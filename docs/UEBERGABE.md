@@ -11,13 +11,13 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 **Stand Code und CI**
 - Erster Commit: Blueprint (Dateien) + Laravel-Grundgerüst wie EduKSX-Glossary. Kein Release.
-- CI-Workflow `ci` (PHP 8.5, Node 26, SQLite + PostgreSQL 18) – Ergebnis des ersten Laufs auf GitHub prüfen.
-- Lokal im Cloud-Chat war nur PHP 8.3 vorhanden und Composer-Downloads von api.github.com gesperrt: die
-  PHP-Tests sind dort **nicht** gelaufen; geprüft wurden TypeScript, Lint/Format (vp check) und PHP-Syntax.
+- CI-Workflow `ci` (PHP 8.5, Node 26, SQLite + PostgreSQL 18) **grün** seit `c6c68de` (8 Tests, Konformitätstest
+  bestanden). Lokal im Cloud-Chat gibt es nur PHP 8.3 und keine Composer-Downloads – PHP-Prüfungen nur über die CI.
+- «Einstellungen anwenden» gelaufen (Secret `BLUEPRINT_ADMIN_TOKEN` gesetzt); Admin-Issue Meilensteine = #5.
 
 **Noch von Hand bzw. vom eigenen Rechner aus**
-- GitHub-Einstellungen, Labels, Meilensteine: `python3 .github/blueprint/apply.py --ziel ../EduKSX-Registry --nur-github`
-  (im Blueprint) bzw. Workflow «Einstellungen anwenden».
+- Liste «Von Hand» aus dem Lauf «Einstellungen anwenden» (Social Preview, «Include in the home page»).
+- Offene Bot-Issues prüfen: #1 Konformität, #2 Fremdkomponenten, #3/#4 Dependabot.
 - Issues der ersten Funktionen: `apply.py --ziel ../EduKSX-Registry --funktionen-anlegen`; Issue «Datenschutz: DSFA
   bzw. Vorabkontrolle klären».
 - Modulregister in EduKSX-Architektur: `registry` als «geplant» eintragen (#127), danach «aktiv» mit Repo.

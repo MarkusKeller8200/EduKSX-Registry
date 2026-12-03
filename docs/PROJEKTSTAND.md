@@ -7,7 +7,7 @@
 
 | Bereich | Stand | Seit Version | Konzept |
 |---|---|---|---|
-| Grundgerüst (Laravel, Inertia, `eduksx/core`, Steckbrief, `/health`, Docker, CI) | angelegt, CI-Lauf ausstehend | – | `docs/PROJEKTSTART.md` |
+| Grundgerüst (Laravel, Inertia, `eduksx/core`, Steckbrief, `/health`, Docker, CI) | angelegt, CI grün | – | `docs/PROJEKTSTART.md` |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 
 ## Offen bzw. geplant

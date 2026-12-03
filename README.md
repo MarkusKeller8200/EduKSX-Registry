@@ -1,0 +1,45 @@
+# EduKSX-Registry
+
+Fachmodul registry der EduKSX-Plattform: Klasseneinteilung, Schullaufbahn und Statistik der Lernenden für Schulen im Kanton Zürich. Arbeitet mit den Stammdaten (Personen, Klassen, Schulhäuser) aus EduKSX-Connect.
+
+> **Stand:** Grundgerüst ohne Fachfunktionen. Das Modul ist im Konzept-Entwurf
+> ([docs/KONZEPT-REGISTRY.md](docs/KONZEPT-REGISTRY.md)); die Aufnahme ins Modulregister der
+> [EduKSX-Architektur](https://github.com/MarkusKeller8200/EduKSX-Architektur) ist beschlossen (Status «geplant»).
+
+## Technik
+
+Aufbau wie [EduKSX-Glossary](https://github.com/MarkusKeller8200/EduKSX-Glossary): Laravel 13 (PHP 8.5), Inertia mit
+React und TypeScript, Tailwind CSS mit `@eduksx/ui`, gemeinsame Bausteine aus `eduksx/core`. Datenbank SQLite
+(Entwicklung, isolierte Instanz) oder PostgreSQL 18. Auslieferung als Docker-Image.
+
+```bash
+composer setup        # Abhängigkeiten, .env, Schlüssel, SQLite, Migrationen, Frontend-Build
+composer dev          # Entwicklungsserver
+composer ci:check     # alle Prüfungen (wie Workflow «ci»)
+docker compose -f docker/compose.yaml up -d --build   # Image lokal, http://localhost:8080
+```
+
+Nur erfundene Testdaten verwenden – das Modul bearbeitet besonders schützenswerte Personendaten
+([docs/DATENSCHUTZ.md](docs/DATENSCHUTZ.md)).
+
+| Adresse | Inhalt |
+|---|---|
+| `/` | Startseite |
+| `/up`, `/health` | Lebenszeichen und Bereitschaft (Plattform S5) |
+| `/.well-known/eduksx-module.json` | Steckbrief des Moduls |
+| `/api/v1/…` | API, beschrieben in `openapi/registry-v1.json` |
+
+## Lizenz
+
+AGPL-3.0-or-later, siehe [LICENSE](LICENSE).
+
+## Mitmachen
+
+Fehler, Verbesserungen und Ideen bitte über die Issue-Formulare melden. Wie Meldungen freigegeben und umgesetzt
+werden, steht in [CONTRIBUTING.md](CONTRIBUTING.md) und [docs/GITHUB-ABLAUF.md](docs/GITHUB-ABLAUF.md).
+Sicherheitslücken bitte nicht öffentlich melden, sondern wie in [SECURITY.md](SECURITY.md) beschrieben.
+
+## Versionen
+
+Änderungen stehen im [CHANGELOG.md](CHANGELOG.md). Releases entstehen nach Freigabe automatisch (`VERSION`,
+Workflow `release.yml`).

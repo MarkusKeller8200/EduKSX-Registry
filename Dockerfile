@@ -1,0 +1,104 @@
+# EduKSX-Registry – Produktions-Image (Aufbau wie EduKSX-Glossary)
+# Build: Composer + Node bauen Abhängigkeiten und Frontend; Laufzeit: PHP 8.5 + Apache.
+
+# ---------- Build ----------
+FROM php:8.5-cli AS build
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY --from=node:26-trixie-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:26-trixie-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+
+WORKDIR /app
+
+# PHP-Abhängigkeiten (ohne Entwicklungswerkzeuge)
+COPY composer.json composer.lock* ./
+RUN composer install --no-dev --no-interaction --no-scripts --no-autoloader --prefer-dist
+
+# Frontend-Abhängigkeiten
+COPY package.json package-lock.json* .npmrc ./
+RUN if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+
+# Quellcode, Autoloader, Frontend-Build (Wayfinder braucht php artisan)
+COPY . .
+RUN composer dump-autoload --no-dev --optimize --classmap-authoritative \
+    && php artisan package:discover --ansi \
+    && npm run build \
+    && rm -rf node_modules tests
+
+# ---------- Laufzeit ----------
+FROM php:8.5-apache AS app
+
+# zip: Excel-Dateien (.xlsx) für Import/Export; sqlite3: Sicherung der Datenbank (.backup); libpq/pdo_pgsql:
+# PostgreSQL
+# Apache-Konfiguration «zz-registry.conf»: nach security.conf von Debian laden, sonst gilt dort «ServerTokens OS»
+#. Kopfzeilen, die auch eduksx/core setzt, genau einmal: die Kopie aus PHP entfernen und für alle Antworten
+# (auch statische Dateien und Fehler) setzen. HSTS nur über HTTPS (hinter dem Proxy: X-Forwarded-Proto).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libzip-dev libpq-dev sqlite3 \
+    && rm -rf /var/lib/apt/lists/* \
+    && docker-php-ext-install zip pdo_pgsql \
+    && a2enmod rewrite headers \
+    && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/000-default.conf \
+    && printf '%s\n' \
+        'ServerName localhost' \
+        'ServerTokens Prod' \
+        'ServerSignature Off' \
+        '<Directory /var/www/html/public>' \
+        '    AllowOverride All' \
+        '</Directory>' \
+        'Header onsuccess unset X-Content-Type-Options' \
+        'Header always set X-Content-Type-Options "nosniff"' \
+        'Header onsuccess unset Referrer-Policy' \
+        'Header always set Referrer-Policy "strict-origin-when-cross-origin"' \
+        'Header onsuccess unset Permissions-Policy' \
+        'Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"' \
+        'Header onsuccess unset Strict-Transport-Security' \
+        'Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{req:X-Forwarded-Proto} =~ /^https$/ || %{HTTPS} =~ /^on$/"' \
+        > /etc/apache2/conf-enabled/zz-registry.conf \
+    && apache2ctl -t \
+    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf '%s\n' \
+        'expose_php=Off' \
+        'upload_max_filesize=10M' \
+        'post_max_size=12M' \
+        'memory_limit=256M' \
+        'opcache.enable=1' \
+        'opcache.validate_timestamps=0' \
+        > "$PHP_INI_DIR/conf.d/registry.ini"
+
+WORKDIR /var/www/html
+COPY --from=build --chown=www-data:www-data /app /var/www/html
+COPY docker/entrypoint.sh /usr/local/bin/registry-entrypoint
+RUN chmod +x /usr/local/bin/registry-entrypoint
+
+# Stand des Images: aus der CI; ein Deployment kann die Werte über .env überschreiben
+ARG REGISTRY_BUILD=""
+ARG REGISTRY_BUILD_DATE=""
+ARG REGISTRY_BUILD_DESCRIBE=""
+ENV REGISTRY_BUILD=$REGISTRY_BUILD \
+    REGISTRY_BUILD_DATE=$REGISTRY_BUILD_DATE \
+    REGISTRY_BUILD_DESCRIBE=$REGISTRY_BUILD_DESCRIBE
+
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    LOG_CHANNEL=stderr \
+    LOG_FORMAT=json \
+    SESSION_DRIVER=database \
+    SESSION_SECURE_COOKIE=true \
+    CACHE_STORE=database \
+    QUEUE_CONNECTION=sync \
+    DB_CONNECTION=sqlite \
+    DB_DATABASE=/var/www/html/storage/app/database/registry.sqlite
+
+EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD php -r 'exit(@file_get_contents("http://127.0.0.1/up") === false ? 1 : 0);'
+
+ENTRYPOINT ["registry-entrypoint"]
+CMD ["apache2-foreground"]

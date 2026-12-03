@@ -1,0 +1,55 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "EduKSX-Registry API",
+        "version": "0.1.0",
+        "description": "API des Moduls registry (Klasseneinteilung, Schullaufbahn, Statistik). Grundgerüst: noch keine fachlichen Endpunkte. Vertrag zuerst – neue Endpunkte erst hier, dann in routes/api.php.",
+        "license": {
+            "name": "AGPL-3.0-or-later",
+            "identifier": "AGPL-3.0-or-later"
+        },
+        "contact": {
+            "name": "EduKSX",
+            "url": "https://github.com/MarkusKeller8200/EduKSX-Registry"
+        },
+        "x-eduksx-module": "registry",
+        "x-eduksx-api-standard": "1.1"
+    },
+    "servers": [
+        {
+            "url": "/api/v1"
+        }
+    ],
+    "security": [
+        {
+            "oidc": []
+        }
+    ],
+    "tags": [],
+    "paths": {},
+    "components": {
+        "securitySchemes": {
+            "oidc": {
+                "type": "openIdConnect",
+                "openIdConnectUrl": "/.well-known/openid-configuration",
+                "description": "Anmeldung über EduKSX-Ident (OIDC)"
+            }
+        },
+        "schemas": {
+            "Problem": {
+                "type": "object",
+                "description": "Fehler nach RFC 9457 mit code und request_id (API-Standard A6)",
+                "required": ["type", "title", "status", "code", "request_id"],
+                "properties": {
+                    "type": { "type": "string", "format": "uri" },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": { "type": "string" },
+                    "code": { "type": "string" },
+                    "request_id": { "type": "string" }
+                }
+            }
+        }
+    }
+}

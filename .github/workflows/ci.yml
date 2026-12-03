@@ -1,0 +1,125 @@
+name: ci
+
+# Prüfungen wie EduKSX-Glossary: PHP 8.5 und Node 26 (KONZEPT-STACK ST2), composer ci:check auf SQLite und die
+# Tests zusätzlich auf PostgreSQL 18 (Modulvorlage M4). Ersetzt den Workflow «pruefungen» des Blueprints, weil die
+# Runner kein PHP 8.5 mitbringen ([ci] aktiv = false in .github/blueprint.toml). Reine Doku-Änderungen ohne Prüfung.
+on:
+  push:
+    paths-ignore: ['**/*.md', 'docs/**', '.github/dependabot.yml']
+  pull_request:
+    paths-ignore: ['**/*.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # Tags für Version und Release-Prüfung
+
+      - name: PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
+      - name: Node 26
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+
+      - name: Zwischenspeicher Composer und npm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/composer
+            ~/.npm
+          key: deps-${{ runner.os }}-${{ hashFiles('composer.lock', 'package-lock.json') }}
+          restore-keys: |
+            deps-${{ runner.os }}-
+
+      - name: Anwendung einrichten
+        run: composer setup
+
+      - name: Bekannte Lücken in Abhängigkeiten
+        # scheitert ab Stufe «hoch»; begründete Ausnahmen in composer.json (config.audit.ignore) dokumentieren
+        run: |
+          composer audit --no-dev --ignore-severity=low --ignore-severity=medium --abandoned=report
+          npm audit --omit=dev --audit-level=high
+
+      - name: Version und CHANGELOG prüfen
+        run: python3 .github/blueprint/release.py check
+
+      - name: OpenAPI-Linter mit Regelsatz eduksx
+        run: npx --yes @stoplight/spectral-cli@6.17.1 lint openapi/registry-v1.json --ruleset vendor/eduksx/core/resources/spectral/eduksx.yaml --fail-severity=warn
+
+      - name: composer ci:check
+        run: composer ci:check
+
+  # Gleiche Tests gegen PostgreSQL: Migrationen, CHECK-Regeln, Fremdschlüssel und Typen auch dort.
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: registry
+          POSTGRES_PASSWORD: registry
+          POSTGRES_DB: registry_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U registry" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_DATABASE: registry_test
+      DB_USERNAME: registry
+      DB_PASSWORD: registry
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql
+          tools: composer:v2
+          coverage: none
+
+      - name: Zwischenspeicher Composer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: |
+            composer-${{ runner.os }}-
+
+      - name: Abhängigkeiten
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Migrationen auf PostgreSQL
+        run: php artisan migrate --force
+
+      - name: Tests auf PostgreSQL
+        # phpunit.xml setzt SQLite :memory:; hier gelten die Werte aus env
+        run: php artisan test --env=testing

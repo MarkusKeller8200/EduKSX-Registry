@@ -24,4 +24,11 @@ final class StartTest extends TestCase
     {
         $this->get('/up')->assertOk();
     }
+
+    public function test_openapi_wird_ausgeliefert(): void
+    {
+        $this->get('/openapi/registry-v1.json')
+            ->assertOk()
+            ->assertJsonPath('info.x-eduksx-module', 'registry');
+    }
 }

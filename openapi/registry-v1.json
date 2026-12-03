@@ -34,22 +34,6 @@
                 "openIdConnectUrl": "/.well-known/openid-configuration",
                 "description": "Anmeldung über EduKSX-Ident (OIDC)"
             }
-        },
-        "schemas": {
-            "Problem": {
-                "type": "object",
-                "description": "Fehler nach RFC 9457 mit code und request_id (API-Standard A6)",
-                "required": ["type", "title", "status", "code", "request_id"],
-                "properties": {
-                    "type": { "type": "string", "format": "uri" },
-                    "title": { "type": "string" },
-                    "status": { "type": "integer" },
-                    "detail": { "type": "string" },
-                    "instance": { "type": "string" },
-                    "code": { "type": "string" },
-                    "request_id": { "type": "string" }
-                }
-            }
         }
     }
 }

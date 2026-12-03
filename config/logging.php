@@ -1,9 +1,9 @@
 <?php
 
+use EduKSX\Core\Logging\UseEduksxFormat;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
-use EduKSX\Core\Logging\UseEduksxFormat;
 use Monolog\Processor\PsrLogMessageProcessor;
 
 return [

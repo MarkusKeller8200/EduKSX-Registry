@@ -9,6 +9,6 @@ Route::get('/', fn () => Inertia::render('start', [
 ]))->name('start');
 
 // API-Beschreibung für den Steckbrief (manifest.urls.openapi); öffentlich, ohne Personendaten
-Route::get('/openapi/registry-v1.json', fn () => response()->file(base_path('openapi/registry-v1.json'), [
+Route::get('/openapi/registry-v1.json', fn () => response(File::get(base_path('openapi/registry-v1.json')), 200, [
     'Content-Type' => 'application/json',
 ]))->name('openapi');

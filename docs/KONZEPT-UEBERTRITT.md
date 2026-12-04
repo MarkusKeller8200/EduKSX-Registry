@@ -90,6 +90,15 @@ Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgel
 - API G4 B – Ausnahmeregister bis Ident (U11).
 - Core: `*_sensitive`-Rechte und OIDC-Client fehlen – Issues in EduKSX-Core.
 
+## Umsetzungsnotizen Etappe 1, Teil A
+
+- U11 (API): Die Verwaltungsoperationen von Teil A stehen **noch nicht** in `openapi/registry-v1.json`. Der
+  Konformitätstest gleicht nur Routen unter `/api/v…` ab; Web-Routen als Operationen zu beschreiben würde ihn bzw. den
+  Spectral-Linter brechen. OFFEN: Form der Beschreibung interner Operationen (Ausnahmeregister bis Ident).
+- Organisation: eine konfigurierte `organization_id` (`EDUKSX_ORGANIZATION_ID`), bis Ident bzw. Connect sie liefern.
+- Import: Feldliste zentral in `App\Transition\Import\ImportFields`; Erweiterung um das Formular Sek Bülach folgt
+  mit eigenem Delta (Datenmodell, Datenschutzauflagen).
+
 ## Verlauf
 
 - 2026-12-04: Entwurf aus Auftrag, VSA-Formularen und Teamplanung.

@@ -14,3 +14,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   `eduksx/core` mit Modulschlüssel `registry`, Steckbrief, `/up` und `/health`; OpenAPI-Gerüst
   `openapi/registry-v1.json`; Konformitätstest; Docker-Image; Workflow `ci` (SQLite und PostgreSQL).
 - Konzeptentwurf `docs/KONZEPT-REGISTRY.md` und Steckbrief `docs/PROJEKTSTART.md`.
+- Übertritt Primar → Sek, Etappe 1 Teil A (Konzept `docs/KONZEPT-UEBERTRITT.md`, nur erfundene Testdaten):
+  - Lokales Login der Verwaltung mit TOTP-Pflicht (Entscheid U6) über die Bausteine von `eduksx/core`;
+    Konten per `php artisan registry:konto-anlegen` (einmaliges Passwort, TOTP beim ersten Anmelden).
+  - Rechte und Rollen `reader`, `editor`, `admin` (`docs/ROLLEN-RECHTE.md`), `placement_decisions.read_sensitive`
+    nur `admin`.
+  - Datenmodell Übertritt (Runden, Gemeinden, Schulen, Lehrpersonen, Klassen, Kinder, Importe, Zugänge,
+    Einmalcodes, Zuteilungsentscheide, Versandprotokoll), STRICT, mit `organization_id` und zusammengesetzten
+    Fremdschlüsseln; besonders schützenswerte Felder verschlüsselt; Datenklassen, Zwecke und Fristen (Vorschlag).
+  - Übertrittsrunden anlegen und bearbeiten (`/verwaltung/runden`).
+  - Import von CSV-Schülerlisten (UTF-8 oder Windows-1252, `;` oder `,`): Spalten zuordnen mit Profil je Gemeinde,
+    Vorschau mit Fehlern und Dubletten, Fehlerliste ohne Namen, Übernahme mit Historie; Datei wird nie gespeichert,
+    Zwischenstand verschlüsselt und nach 24 Stunden gelöscht (`registry:import-aufraeumen`, stündlich).
+  - Leseprotokoll für Zuteilungsentscheide vorbereitet; zusätzliche Maskierung im Protokoll.

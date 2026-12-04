@@ -28,6 +28,19 @@ Nur erfundene Testdaten verwenden – das Modul bearbeitet besonders schützensw
 | `/up`, `/health` | Lebenszeichen und Bereitschaft (Plattform S5) |
 | `/.well-known/eduksx-module.json` | Steckbrief des Moduls |
 | `/api/v1/…` | API, beschrieben in `openapi/registry-v1.json` |
+| `/anmelden` | Anmeldung der Verwaltung (lokal mit TOTP, nur mit `EDUKSX_AUTH_LOCAL=true`) |
+| `/verwaltung/runden` | Übertritt: Runden und Import der Schülerlisten |
+
+### Übertritt Primar → Sek (Etappe 1, in Arbeit)
+
+Konzept: [docs/KONZEPT-UEBERTRITT.md](docs/KONZEPT-UEBERTRITT.md). Konto der Verwaltung anlegen:
+
+```bash
+php artisan registry:konto-anlegen verwaltung@schule.example --rolle=admin   # gibt ein einmaliges Passwort aus
+```
+
+Beim ersten Anmelden wird der zweite Faktor (TOTP) eingerichtet. Etappe 1 kennt eine Organisation:
+`EDUKSX_ORGANIZATION_ID` (UUID; leer = fester Entwicklungswert). Rollen und Rechte: [docs/ROLLEN-RECHTE.md](docs/ROLLEN-RECHTE.md).
 
 ## Lizenz
 

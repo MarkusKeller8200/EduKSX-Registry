@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\User;
+
 return [
 
     /*
@@ -62,8 +64,8 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            // Konten führt EduKSX-Ident (OIDC); ein lokales Modell folgt erst mit der Anmeldung (Konzept registry)
-            'model' => env('AUTH_MODEL'),
+            // Lokale Konten der Verwaltung (Entscheid U6) bis Entra-OIDC; später Ident als weiterer Anbieter
+            'model' => env('AUTH_MODEL', User::class),
         ],
 
         // 'users' => [

@@ -8,7 +8,7 @@ return [
     | genau eine Organisation, die Sekundarschule; die UUID kommt aus der Umgebung. Der feste Vorgabewert gilt nur
     | für Entwicklung und Tests. Mehrere Organisationen folgen mit Ident bzw. Connect.
     */
-    'organization_id' => (string) env('EDUKSX_ORGANIZATION_ID', '01937a00-0000-7000-8000-000000000001'),
+    'organization_id' => (string) (env('EDUKSX_ORGANIZATION_ID') ?: '01937a00-0000-7000-8000-000000000001'),
 
     /*
     | Import der Schülerlisten (U1, Datenschutz-Auflage 22): Datei nur aus dem PHP-Temp gelesen, nie gespeichert.

@@ -58,7 +58,7 @@ final class CsvReader
 
                 throw new ImportFileException("Die Datei hat mehr als {$this->maxRows} Zeilen. Bitte aufteilen.");
             }
-            $rows[$line] = array_values($cells);
+            $rows[$line] = $cells;
         }
         fclose($handle);
 

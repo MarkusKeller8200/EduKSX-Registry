@@ -1,0 +1,65 @@
+name: deploy
+
+# Ausrollen auf den Entwicklungsserver dev (Hostinger, Traefik) – Muster wie EduKSX-Glossary, Anleitung DEPLOY.md.
+# Wird von «image» nach jedem Image aufgerufen; von Hand mit Run workflow und einem vorhandenen Image-Tag.
+# Auf dem Server führt der Schlüssel nur /usr/local/bin/registry-deploy aus (docker/server/registry-deploy.sh).
+# Läuft erst, wenn die Repository-Variable DEPLOY_ENABLED=true gesetzt ist. Auf dev nur erfundene Testdaten.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Image-Tag, z. B. main oder main-<commit>'
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-registry
+      cancel-in-progress: false
+    environment:
+      name: dev
+      url: https://${{ vars.REGISTRY_HOST || 'registry-dev.markussx.ch' }}
+    env:
+      HOST: ${{ vars.VPS_HOST }}
+      VPS_USER: ${{ vars.VPS_USER || 'deploy' }}
+      REGISTRY_HOST: ${{ vars.REGISTRY_HOST || 'registry-dev.markussx.ch' }}
+      IMAGE: ghcr.io/markuskeller8200/eduksx-registry:${{ inputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: SSH vorbereiten
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          test -n "$HOST" || { echo "Variable VPS_HOST fehlt"; exit 1; }
+          test -n "$SSH_KEY" || { echo "Secret VPS_SSH_KEY fehlt"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' | sed 's/[[:space:]]*$//' > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keygen -y -f ~/.ssh/id_deploy > /dev/null || { echo "::error title=VPS_SSH_KEY unlesbar::Secret neu kopieren: ganzer Inhalt inkl. BEGIN- und END-Zeile"; exit 1; }
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' | sed '/^[[:space:]]*$/d' > ~/.ssh/known_hosts
+          printf 'Host vps\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n' "$HOST" "$VPS_USER" > ~/.ssh/config
+
+      - name: compose-Dateien übertragen
+        run: tar -C docker -cf - compose.yaml compose.traefik.yaml | ssh vps "registry-deploy dateien"
+
+      - name: Ausrollen
+        run: |
+          ssh vps "registry-deploy ausrollen $IMAGE $REGISTRY_HOST"
+          echo "### dev: \`$IMAGE\` → https://$REGISTRY_HOST" >> "$GITHUB_STEP_SUMMARY"

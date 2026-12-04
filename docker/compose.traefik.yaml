@@ -1,0 +1,12 @@
+# Zusatz zu compose.yaml: hinter einem vorhandenen Traefik (dev auf Hostinger, wie EduKSX-Glossary).
+# Kein Port auf dem Host; Traefik findet den Container über die Labels und das Netz des Traefik.
+#   COMPOSE_FILE=compose.yaml:compose.traefik.yaml  (in .env)
+services:
+    app:
+        ports: !reset []
+        labels:
+            - traefik.enable=true
+            - traefik.http.routers.registry.rule=Host(`${REGISTRY_HOST}`)
+            - traefik.http.routers.registry.entrypoints=websecure
+            - traefik.http.routers.registry.tls.certresolver=letsencrypt
+            - traefik.http.services.registry.loadbalancer.server.port=80

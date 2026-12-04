@@ -1,0 +1,118 @@
+name: image
+
+# Docker-Image in der GitHub Container Registry (Muster EduKSX-Glossary, DEPLOY.md).
+# main → ghcr.io/markuskeller8200/eduksx-registry:main und :main-<sha> → Ausrollen auf dev (Hostinger).
+# Von Hand (Run workflow) auf einem anderen Branch → :<branch>-<sha>, z. B. zum Anschauen eines Feature-Branches auf
+# dev; Ausrollen nur, wenn «deploy» angekreuzt ist. dev hat nur erfundene Testdaten (DB B12).
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!docs/**'
+      - '!.github/dependabot.yml'
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Danach auf dev ausrollen'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Tags bestimmen
+        id: meta
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/eduksx-registry"
+          sha="${GITHUB_SHA::7}"
+          if [ "$REF_NAME" = "main" ]; then
+            tag="main-$sha"
+            tags="$image:main,$image:$tag"
+          else
+            # Branchname als gültiger Tag: Kleinbuchstaben, nur a-z 0-9 . _ -
+            branch="$(printf '%s' "$REF_NAME" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9._-' '-' | cut -c1-60)"
+            tag="$branch-$sha"
+            tags="$image:$tag"
+          fi
+          {
+            echo "image=$image"
+            echo "tag=$tag"
+            echo "tags=$tags"
+            echo "version=$(tr -d '[:space:]' < VERSION)"
+            echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "describe=$(git describe --tags --always 2>/dev/null || echo "$sha")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Anmelden bei ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Bauen und hochladen
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: |
+            REGISTRY_BUILD=${{ github.sha }}
+            REGISTRY_BUILD_DATE=${{ steps.meta.outputs.date }}
+            REGISTRY_BUILD_DESCRIBE=${{ steps.meta.outputs.describe }}
+          labels: |
+            org.opencontainers.image.title=EduKSX-Registry
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Zusammenfassung
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          echo "### Image: ${TAGS//,/ }" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-dev:
+    needs: image
+    if: github.ref_name == 'main' || inputs.deploy
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+    with:
+      tag: ${{ needs.image.outputs.tag }}

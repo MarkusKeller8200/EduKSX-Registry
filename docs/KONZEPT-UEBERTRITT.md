@@ -1,6 +1,6 @@
 # Konzept: Übertritt Primarstufe → Sekundarstufe (erste Version)
 
-Stand: 2026-12-04 · Status: **ENTWURF – zur Freigabe**
+Stand: 2026-12-04 · Status: **Etappe 1 FREIGEGEBEN** (2026-12-04, Entwicklung nur mit erfundenen Daten)
 
 Entscheidungsgrundlage, keine Freigabe. Erarbeitet vom Entwicklungsteam (product-owner, architect, database-designer,
 ui-designer, privacy-reviewer). Stories, Akzeptanzkriterien und Testliste: [UEBERTRITT-STORIES.md](UEBERTRITT-STORIES.md).
@@ -25,12 +25,12 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U2 | Zugang KLP | persönlicher Link + Einmalcode per E-Mail, ohne Konto | BESCHLOSSEN 2026-12-04 |
 | U3 | Unterschrift | online erfassen, PDF nach VSA-Vorlage, Unterschrift von Hand; Papier massgebend | BESCHLOSSEN 2026-12-04 |
 | U4 | Versand | die App per E-Mail (SMTP bzw. Graph) | BESCHLOSSEN 2026-12-04 (Konto ZU PRÜFEN) |
-| U5 | Stammdaten | Kinder, Klassen, Schulen, KLP als **Übertrittsdaten** in registry, befristet bis Connect produktiv; je Tabelle `platform_id` für den späteren Wechsel | EMPFOHLEN (Ausnahme vom Nichtziel, KONZEPT-REGISTRY) |
-| U6 | Login Verwaltung Sek | Ziel: OIDC mit Entra ID der Sek, MFA-Pflicht; Ident später als weiterer Anbieter | EMPFOHLEN; Übergang OFFEN |
+| U5 | Stammdaten | Kinder, Klassen, Schulen, KLP als **Übertrittsdaten** in registry, befristet bis Connect produktiv; je Tabelle `platform_id` für den späteren Wechsel | BESCHLOSSEN 2026-12-04 (befristete Ausnahme vom Nichtziel) |
+| U6 | Login Verwaltung Sek | Etappe 1–2: lokales Login mit TOTP-Pflicht (Bausteine eduksx/core, Masken wie Glossary); vor Echtbetrieb OIDC mit Entra ID der Sek, MFA-Pflicht; Ident später als weiterer Anbieter | BESCHLOSSEN 2026-12-04 |
 | U7 | Datensparsamkeit | nur Name, Vorname, Jahrgang, Klasse; **kein** Geburtsdatum, Geschlecht, Adresse, Elternkontakt, AHV-Nr. | EMPFOHLEN (Auflage Datenschutz) |
-| U8 | ZE1/ZE2 | eine Tabelle mit `stage` 1/2; Anforderungsstufen je Fach als Untertabelle | EMPFOHLEN |
-| U9 | Fächer, Abteilungen | A/B/C; Stufen I/II/III in Mathematik, Deutsch, Französisch, Englisch – je Runde einstellbar, welche geführt werden | OFFEN (Angebot Sek Bülach) |
-| U10 | Wer erfasst ZE2 | – | OFFEN |
+| U8 | ZE1/ZE2 | eine Tabelle mit `stage` 1/2 | EMPFOHLEN |
+| U9 | Abteilungen | nur Abteilung A/B/C, **keine Anforderungsstufen** (Angebot Sek Bülach); PDF zeigt den Stufenteil des VSA-Formulars nicht bzw. leer | BESCHLOSSEN 2026-12-04 |
+| U10 | Wer erfasst ZE2 | die Primar-KLP über ihren Zugang; Namen von Schulleitung und Sek-Lehrperson als Text | BESCHLOSSEN 2026-12-04 |
 | U11 | API | Vertrag (OpenAPI) beschreibt alle Verwaltungsoperationen; API-Routen erst mit Ident (Ausnahmeregister) | EMPFOHLEN |
 
 ## 3. Zugang der Klassenlehrperson
@@ -48,9 +48,9 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 
 `transition_rounds` · `sending_municipalities` · `sending_schools` · `transition_teachers` · `transition_classes` ·
 `transition_students` · `import_runs` · `import_rows` (Staging, verschlüsselt, 24 h) · `access_links` ·
-`one_time_codes` · `placement_decisions` · `placement_decision_levels` · `email_dispatches`.
+`one_time_codes` · `placement_decisions` · `email_dispatches` (ohne Untertabelle für Anforderungsstufen, U9).
 Alle mit `organization_id`, zusammengesetzte Fremdschlüssel, STRICT, gelöscht über die Runde.
-Abteilung, Stufen, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgeleitete Klartext-Statusspalte.
+Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgeleitete Klartext-Statusspalte.
 
 ## 5. Technik
 
@@ -78,8 +78,8 @@ Abteilung, Stufen, Elternerklärung und Bemerkungen **verschlüsselt** (B6), kei
 
 | Etappe | Inhalt | Voraussetzung |
 |---|---|---|
-| 1 | Datenmodell, Rechtegerüst, Import CSV, Einladungen + Mail (nur Log), Zugang KLP, Formular ZE1, PDF ZE1 | Freigabe; Login-Übergang (U6) |
-| 2 | Übersicht Sek, ZE2 + PDF, Abschluss/Sperre, Import Excel (Beispieldatei), Löschfristen, Export einer Person | Etappe 1, U9, U10 |
+| 1 | Login Verwaltung (lokal + TOTP), Datenmodell, Rechtegerüst, Runde, Import CSV, Einladungen + Mail (nur Log), Zugang KLP, Formular ZE1, PDF ZE1 | FREIGEGEBEN 2026-12-04 |
+| 2 | Übersicht Sek, ZE2 + PDF, Abschluss/Sperre, Import Excel (Beispieldatei), Löschfristen, Export einer Person | Etappe 1, Freigabe |
 | 3 | Vor Echtbetrieb: Entra-OIDC mit MFA, Mailkonto, Hosting, DSFA/Vorabkontrolle, Vereinbarungen, Pentest | Organisation |
 
 ## 8. Widersprüche zu bestehenden Vorgaben
@@ -93,3 +93,4 @@ Abteilung, Stufen, Elternerklärung und Bemerkungen **verschlüsselt** (B6), kei
 ## Verlauf
 
 - 2026-12-04: Entwurf aus Auftrag, VSA-Formularen und Teamplanung.
+- 2026-12-04: Etappe 1 freigegeben; Entscheide U5, U6 (lokal + TOTP), U9 (nur A/B/C), U10 (ZE2 durch KLP).

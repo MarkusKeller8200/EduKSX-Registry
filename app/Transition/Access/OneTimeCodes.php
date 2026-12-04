@@ -79,16 +79,14 @@ final class OneTimeCodes
         $current = OneTimeCode::query()->where('access_link_id', $link->id)->whereNull('consumed_at')
             ->where('expires_at', '>', now())->orderByDesc('created_at')->first();
 
-        $ok = false;
         if ($current !== null && $current->attempt_count < (int) config('registry.access.code_attempts', 5)) {
             $current->forceFill(['attempt_count' => $current->attempt_count + 1])->save();
-            $ok = preg_match('/^\d{6}$/', $code) === 1 && hash_equals($current->code_hash, self::hash($link, $code));
-        }
-        if ($ok && $current !== null) {
-            $current->forceFill(['consumed_at' => now()])->save();
-            $link->forceFill(['last_used_at' => now()])->save();
+            if (preg_match('/^\d{6}$/', $code) === 1 && hash_equals($current->code_hash, self::hash($link, $code))) {
+                $current->forceFill(['consumed_at' => now()])->save();
+                $link->forceFill(['last_used_at' => now()])->save();
 
-            return self::OK;
+                return self::OK;
+            }
         }
 
         $failures = $link->failed_code_attempts + 1;

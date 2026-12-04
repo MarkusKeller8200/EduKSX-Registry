@@ -1,0 +1,113 @@
+import { Head, router, useForm } from '@inertiajs/react';
+import { Alert, Button, Field, NativeSelect } from '@eduksx/ui';
+import type { FormEvent } from 'react';
+import AdminLayout from '@/layouts/admin-layout';
+
+type Props = {
+    run: {
+        id: string;
+        round: { id: string; name: string };
+        municipality: string;
+        row_count: number;
+    };
+    columns: string[];
+    fields: { key: string; label: string; required: boolean }[];
+    suggestion: Record<string, number | null>;
+};
+
+/** V4 Import – Spalten zuordnen: je Zielfeld eine Spalte der Datei (Vorschlag aus Profil bzw. Spaltennamen). */
+export default function ImportMapping({
+    run,
+    columns,
+    fields,
+    suggestion,
+}: Props) {
+    const initial: Record<string, string> = {};
+    for (const field of fields) {
+        const index = suggestion[field.key];
+        initial[field.key] =
+            index === null || index === undefined ? '' : String(index);
+    }
+    const form = useForm<{ map: Record<string, string> }>({ map: initial });
+    const errors = form.errors as Record<string, string | undefined>;
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.transform((data) => {
+            const map: Record<string, number | null> = {};
+            for (const [key, value] of Object.entries(data.map)) {
+                map[key] = value === '' ? null : Number(value);
+            }
+
+            return { map };
+        });
+        form.post(`/verwaltung/importe/${run.id}/zuordnung`);
+    };
+
+    return (
+        <AdminLayout>
+            <Head title="Spalten zuordnen" />
+            <h1 className="text-2xl font-semibold tracking-tight">
+                Spalten zuordnen
+            </h1>
+            <p className="text-sm">
+                {run.municipality} · {run.round.name} · {run.row_count} Zeilen
+            </p>
+            <Alert variant="info">
+                Nicht zugeordnete Spalten werden nicht übernommen und nach
+                diesem Schritt verworfen. Ein Geburtsdatum wird auf den Jahrgang
+                gekürzt.
+            </Alert>
+            <form
+                onSubmit={submit}
+                className="flex max-w-xl flex-col gap-4"
+                noValidate
+            >
+                {fields.map((field) => (
+                    <Field
+                        key={field.key}
+                        label={field.label}
+                        required={field.required}
+                        error={errors[`map.${field.key}`]}
+                    >
+                        <NativeSelect
+                            value={form.data.map[field.key] ?? ''}
+                            placeholder={
+                                field.required
+                                    ? 'Spalte wählen'
+                                    : 'Nicht vorhanden'
+                            }
+                            onChange={(e) =>
+                                form.setData('map', {
+                                    ...form.data.map,
+                                    [field.key]: e.target.value,
+                                })
+                            }
+                        >
+                            {columns.map((column, index) => (
+                                <option key={column} value={String(index)}>
+                                    {column}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                ))}
+                <div className="flex flex-wrap gap-2">
+                    <Button type="submit" loading={form.processing}>
+                        Weiter: Vorschau
+                    </Button>
+                    <Button
+                        variant="outline"
+                        onClick={() =>
+                            router.post(
+                                `/verwaltung/importe/${run.id}/verwerfen`,
+                            )
+                        }
+                    >
+                        Abbrechen
+                    </Button>
+                </div>
+            </form>
+        </AdminLayout>
+    );
+}

@@ -110,8 +110,8 @@ Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgel
 - Delta Sek-Formular umgesetzt (Teil A2): Migrationen direkt angepasst (Ausnahme A5, kein produktives Release).
   Kategorien K1–K4 im Baustein `App\Transition\StudentView`; K4 mit eigenem Schlüssel
   (`App\Casts\SpecialNeedsEncrypted`, `REGISTRY_SPECIAL_NEEDS_KEY`). Falsche AHV-Prüfziffer im Import nur als
-  Hinweis, weil Testdaten absichtlich falsche Prüfziffern haben (Auflage 39). ZU PRÜFEN: Rolle `admin` hat nach
-  Auftrag auch K3/K4, U15 schliesst technische Admins aus. Lösch-Job für K4 (31.10.) folgt mit Etappe 2.
+  Hinweis, weil Testdaten absichtlich falsche Prüfziffern haben (Auflage 39). Nach Review (U15): `admin` ohne K3/K4;
+  K4 (`read_special_needs`) nur `school_head` und `special_needs`, K3 (`read_ahv`) nur `school_head` (ZU PRÜFEN). Lösch-Job für K4 (31.10.) folgt mit Etappe 2.
 - Teil B: Zugang KLP (`App\Transition\Access\*`), Formular (`App\Transition\Form\TransitionFormService`), PDF-Dienst
   (`App\Transition\Form\FormPdf`, Unterschriftsfelder als Konstanten für die spätere digitale Signatur U18 ff.).
   Abweichungen: Die Kopfzeile `Referrer-Policy` setzt eduksx/core global auf `strict-origin-when-cross-origin`; der
@@ -120,6 +120,10 @@ Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgel
   Die Rückseite muss vor dem Abschluss als «ausgefüllt» markiert sein (auch ohne Massnahmen).
   OFFEN: E-Mail-Adresse der KLP in der Verwaltung ändern (C3), Wiederöffnen durch die Verwaltung (D4),
   Erinnerungen (G2), Fristsperre (H1) – Etappe 2.
+- Nacharbeiten Review/Datenschutz (2026-12-04): Unzulässige Spalten (Geschlecht, Religion/Konfession, Gesundheit,
+  Diagnose, Therapie u. ä., Liste `ImportFields::FORBIDDEN_COLUMN_PARTS`) werden schon beim Lesen verworfen und nur
+  mit Namen gemeldet (`import_runs.dropped_columns`). Notiz Etappe 2: `lock_version` in den Formular-Updates der KLP,
+  N+1-Abfragen in der Rundenübersicht.
 
 ## Verlauf
 

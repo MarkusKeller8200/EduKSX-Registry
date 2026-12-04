@@ -41,3 +41,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   2 Stunden), nach dem Abschluss für die Lehrperson nicht mehr lesbar, für die Sek erst nach Bestätigung der
   Elternunterschrift; PDF mit barryvdh/laravel-dompdf als Dienst (Bytes, Formular und Rückseite getrennt,
   Unterschriftsfelder an festen Positionen), Dateiname ohne Kindernamen; Klassen, Zugänge und Stand in der Verwaltung.
+- Übertritt, Nacharbeiten aus Review und Datenschutzprüfung: Rolle `admin` ohne Rückseite und AHV-Nummer (U15);
+  Zuteilung und Formular-PDF für die Sek erst nach Abschluss, ohne `read_sensitive` nur «offen / in Arbeit /
+  abgeschlossen»; Kenntnisnahme Abklärungsakten verschlüsselt; Personalien im PDF nur mit `read_personal`;
+  unzulässige Spalten (Geschlecht, Religion, Gesundheit) beim Import sofort verworfen; Startseite des Zugangs ohne
+  Umleitung, neuer Link beendet eine laufende Sitzung; Leseprotokoll der Klassenliste; atomarer Versuchszähler,
+  gleiche Antwortzeit bei unbekanntem Konto, TOTP-Begrenzung je Konto.

@@ -25,13 +25,16 @@ class AccessController extends Controller
 {
     private const INVALID = 'Dieser Link ist nicht mehr gültig. Bitte melden Sie sich bei der Verwaltung der Sekundarschule.';
 
-    public function start(Request $request): Response|RedirectResponse
+    /**
+     * Immer ausliefern, nie serverseitig umleiten: sonst bliebe ein Token im URL-Fragment in Adresszeile und Verlauf.
+     * Die Seite entfernt das Fragment und leitet bei laufender Sitzung ohne Token selbst weiter.
+     */
+    public function start(Request $request): Response
     {
-        if (TransitionSession::data($request) !== null) {
-            return redirect('/uebertritt/klasse');
-        }
-
-        return Inertia::render('uebertritt/start', ['contact' => (string) config('registry.contact.office')]);
+        return Inertia::render('uebertritt/start', [
+            'contact' => (string) config('registry.contact.office'),
+            'signedIn' => TransitionSession::data($request) !== null,
+        ]);
     }
 
     /** Token aus dem URL-Fragment prüfen (POST, nie in der Adresse). */
@@ -42,6 +45,14 @@ class AccessController extends Controller
         $link = InvitationService::findActive((string) $data['token']);
         if ($link === null || $link->locked_at !== null) {
             throw ValidationException::withMessages(['token' => self::INVALID]);
+        }
+        $current = TransitionSession::data($request);
+        if ($current !== null && $current['link_id'] === $link->id) {
+            return redirect('/uebertritt/klasse');
+        }
+        if ($current !== null) {
+            // anderer gültiger Link: laufende Sitzung beenden, neu mit Code anmelden
+            TransitionSession::end($request);
         }
         TransitionSession::pending($request, $link);
 

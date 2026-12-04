@@ -7,7 +7,13 @@ import TransitionLayout from '@/layouts/transition-layout';
  * Einstieg über den persönlichen Link (Konzept §3, Auflage 4): Das Token steht im URL-Fragment (#t=…), wird per POST
  * übergeben und sofort aus der Adresse entfernt. Vor dem Code keine Personendaten.
  */
-export default function TransitionStart({ contact }: { contact: string }) {
+export default function TransitionStart({
+    contact,
+    signedIn,
+}: {
+    contact: string;
+    signedIn: boolean;
+}) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [hasToken] = useState(() =>
         typeof window !== 'undefined'
@@ -19,12 +25,16 @@ export default function TransitionStart({ contact }: { contact: string }) {
         const token = new URLSearchParams(window.location.hash.slice(1)).get(
             't',
         );
-        if (!token) {
-            return;
+        if (window.location.hash) {
+            // Token nie in Adresszeile oder Verlauf stehen lassen
+            window.history.replaceState(null, '', window.location.pathname);
         }
-        window.history.replaceState(null, '', window.location.pathname);
-        router.post('/uebertritt/einladung', { token });
-    }, []);
+        if (token) {
+            router.post('/uebertritt/einladung', { token });
+        } else if (signedIn) {
+            router.visit('/uebertritt/klasse');
+        }
+    }, [signedIn]);
 
     return (
         <TransitionLayout>

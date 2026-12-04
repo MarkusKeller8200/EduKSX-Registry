@@ -7,6 +7,7 @@ use App\Models\TransitionStudent;
 use App\Transition\Access\TransitionSession;
 use App\Transition\ClassStatus;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\ReadLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +24,8 @@ class ClassController extends Controller
         $link = TransitionSession::link($request);
         $class = $link->transitionClass;
         $students = $class->students()->with(['form', 'placementDecisions'])->orderBy('family_name')->orderBy('given_name')->get();
+        // Stand inkl. Elternerklärung: Leseprotokoll (Auflage 14)
+        ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $class->transition_round_id);
 
         return Inertia::render('uebertritt/klasse', [
             'class' => [

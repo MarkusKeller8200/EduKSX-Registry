@@ -18,6 +18,32 @@ return [
     'special_needs_key' => (string) env('REGISTRY_SPECIAL_NEEDS_KEY', ''),
 
     /*
+    | Zugang der Primar-Klassenlehrperson (U2, Konzept §3, Auflagen 4, 5, 7, 36): Link mit Token im URL-Fragment,
+    | Einmalcode per E-Mail. Werte nach Datenschutzprüfung; kürzer ist erlaubt.
+    */
+    'access' => [
+        'link_max_days' => 90,
+        'code_minutes' => 10,
+        'code_attempts' => 5,
+        'codes_per_day' => 10,
+        'code_resend_seconds' => 60,
+        'lock_after_failures' => 15,
+        'idle_minutes' => 30,
+        'absolute_minutes' => 240,
+        // Rückseite (K4): frischer Code höchstens 15 Minuten alt, Sitzung höchstens 2 Stunden
+        'special_needs_step_up_minutes' => 15,
+        'special_needs_absolute_minutes' => 120,
+    ],
+
+    /*
+    | Absender und Kontakt in den E-Mails an die Klassenlehrpersonen.
+    */
+    'contact' => [
+        'school' => 'Sekundarschule Bülach',
+        'office' => (string) env('REGISTRY_CONTACT', 'Schulverwaltung Sekundarschule Bülach, Bahnhofstrasse 3, 8180 Bülach'),
+    ],
+
+    /*
     | Import der Schülerlisten (U1, Datenschutz-Auflage 22): Datei nur aus dem PHP-Temp gelesen, nie gespeichert.
     */
     'import' => [

@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Models\EmailDispatch;
+use Illuminate\Contracts\Mail\Mailable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * Versand der Mails an Klassenlehrpersonen über die Warteschlange. Der Auftrag ist verschlüsselt (Link bzw. Code
+ * stehen sonst im Klartext in der Tabelle jobs); das Versandprotokoll hält nur Art, Empfänger und Stand fest.
+ */
+final class SendTransitionMail implements ShouldBeEncrypted, ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 5;
+
+    public function __construct(
+        public readonly string $dispatchId,
+        public readonly string $organizationId,
+        public readonly Mailable $mailable,
+    ) {}
+
+    public function handle(): void
+    {
+        $dispatch = EmailDispatch::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $this->organizationId)->find($this->dispatchId);
+        if ($dispatch === null) {
+            return;
+        }
+        $sent = Mail::to($dispatch->recipient_email)->send($this->mailable);
+        $dispatch->forceFill([
+            'status' => 'sent',
+            'sent_at' => now(),
+            'smtp_message_id' => $sent !== null ? Str::limit($sent->getMessageId(), 250, '') : null,
+            'error_code' => null,
+        ])->save();
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        EmailDispatch::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $this->organizationId)->whereKey($this->dispatchId)
+            ->update(['status' => 'failed', 'error_code' => $exception !== null ? Str::limit(class_basename($exception), 60, '') : 'unknown']);
+    }
+}

@@ -28,6 +28,8 @@ use Illuminate\Support\Carbon;
  * @property int $failed_code_attempts
  * @property Carbon|null $last_used_at
  * @property int $lock_version
+ * @property-read TransitionClass $transitionClass
+ * @property-read TransitionTeacher $teacher
  */
 class AccessLink extends Model
 {

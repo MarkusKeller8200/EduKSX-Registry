@@ -18,7 +18,7 @@ class CreateAccountCommand extends Command
     protected $signature = 'registry:konto-anlegen
         {email : Dienstliche E-Mail-Adresse}
         {--name= : Anzeigename (Vorgabe: Teil vor dem @)}
-        {--rolle=reader : reader, editor oder admin}
+        {--rolle=reader : reader, editor, admin, school_head oder special_needs}
         {--zuruecksetzen : Bestehendes Konto: neues Passwort, zweiten Faktor neu einrichten}';
 
     protected $description = 'Lokales Konto der Verwaltung anlegen oder zurücksetzen (einmaliges Passwort, TOTP beim ersten Anmelden)';
@@ -31,7 +31,7 @@ class CreateAccountCommand extends Command
             'email' => ['required', 'email', 'max:254'],
             'role' => ['required', 'in:'.implode(',', User::ROLES)],
         ], [
-            'role.in' => 'Rolle muss reader, editor oder admin sein.',
+            'role.in' => 'Rolle muss reader, editor, admin, school_head oder special_needs sein.',
         ]);
         if ($validator->fails()) {
             foreach ($validator->errors()->all() as $message) {

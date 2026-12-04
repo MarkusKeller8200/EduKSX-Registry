@@ -40,9 +40,12 @@ return [
 
     /*
     | Rechte und Rollen (KONZEPT-ROLLEN RO1–RO3), Übertritt Etappe 1. Geprüft wird immer das Recht (Gate), nie die
-    | Rolle. `placement_decisions.read_sensitive` (Bemerkungen, Elternerklärung) ist besonders schützenswert und nur
-    | in admin (RO3, Datenschutz-Auflage 26). Matrix: docs/ROLLEN-RECHTE.md (php artisan eduksx:rollen-rechte).
-    | Rollen und Rechte sind ein Vorschlag bis zum Entscheid R8 (Konzept registry).
+    | Rolle. Kategorien nach Datenschutz-Auflagen 33 ff.: K2 erweiterte Personalien und Eltern (read_personal),
+    | K3 AHV-Nummer (read_ahv), K4 Rückseite «Sonderpädagogische Massnahmen» (read_special_needs, U14/U15).
+    | Besonders schützenswerte Rechte nie in reader oder editor (RO3). Fachrollen: school_head (Schulleitung Sek),
+    | special_needs (SHP/Koordination Sonderpädagogik). Matrix: docs/ROLLEN-RECHTE.md (php artisan eduksx:rollen-rechte).
+    | Rollen und Rechte sind ein Vorschlag bis zum Entscheid R8 (Konzept registry). ZU PRÜFEN: admin hat nach Auftrag
+    | alle Rechte inkl. K4, U15 schliesst technische Admins aus – vor Echtbetrieb klären.
     */
     'access' => [
         'abilities' => [
@@ -53,11 +56,16 @@ return [
             'invitations.write' => ['scope_action' => 'write', 'label' => 'Zugänge der Klassenlehrpersonen versenden und widerrufen'],
             'placement_decisions.read' => ['scope_action' => 'read', 'label' => 'Stand der Zuteilungsentscheide lesen'],
             'placement_decisions.read_sensitive' => ['scope_action' => 'read', 'label' => 'Zuteilung, Elternerklärung und Bemerkungen lesen', 'sensitive' => true],
+            'transition_students.read_personal' => ['scope_action' => 'read', 'label' => 'Erweiterte Personalien und Eltern lesen (K2)'],
+            'transition_students.read_ahv' => ['scope_action' => 'read', 'label' => 'AHV-Nummer lesen (K3)', 'sensitive' => true],
+            'transition_students.read_special_needs' => ['scope_action' => 'read', 'label' => 'Sonderpädagogische Massnahmen lesen (K4)', 'sensitive' => true],
         ],
         'roles' => [
             'reader' => ['transition_rounds.read', 'placement_decisions.read'],
-            'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write'],
-            'admin' => ['editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive'],
+            'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal'],
+            'admin' => ['editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'transition_students.read_ahv', 'transition_students.read_special_needs'],
+            'school_head' => ['reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive', 'transition_students.read_special_needs'],
+            'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs'],
         ],
     ],
 
@@ -108,6 +116,11 @@ return [
         'mask_keys' => [
             'ahv_number', 'birth_date', 'email', 'token', 'code', 'remark', 'conversation_remark', 'division',
             'parent_consent', 'values', 'family_name', 'given_name',
+            // Delta Sek-Formular (K2–K4)
+            'social_security_number', 'born_on', 'nationality_code', 'first_language_code', 'street_address',
+            'postal_code', 'locality', 'phone', 'mobile_phone', 'last_name', 'first_name', 'remarks',
+            'disadvantage_compensation', 'disadvantage_compensation_note', 'special_attention', 'special_attention_note',
+            'measure_type', 'detail', 'provider_name', 'recommendation',
         ],
         'package' => [
             'public_key' => env('EDUKSX_SUPPORT_PUBLIC_KEY'),

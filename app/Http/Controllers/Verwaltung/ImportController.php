@@ -99,6 +99,7 @@ class ImportController extends Controller
         return Inertia::render('verwaltung/import/mapping', [
             'run' => $this->runProps($run),
             'columns' => $run->source_columns,
+            'droppedColumns' => $run->dropped_columns ?? [],
             'groups' => ImportFields::GROUPS,
             'fields' => collect(ImportFields::FIELDS)->map(fn (array $field, string $key): array => [
                 'key' => $key,
@@ -162,7 +163,7 @@ class ImportController extends Controller
                 'warnings' => $rows->filter(fn (ImportRow $row): bool => ($row->warning_codes ?? []) !== [])->count(),
             ],
             // Allowlist (Auflage 51): verworfene Spalten nur mit Namen, nie mit Werten
-            'ignoredColumns' => ImportFields::ignoredColumns($run->source_columns, $run->column_map ?? []),
+            'ignoredColumns' => [...($run->dropped_columns ?? []), ...ImportFields::ignoredColumns($run->source_columns, $run->column_map ?? [])],
             'errorRows' => $rows->filter(fn (ImportRow $row): bool => $row->hasErrors())
                 ->map(fn (ImportRow $row): array => $this->rowProps($row))->values()->all(),
             'duplicateRows' => $rows->filter(fn (ImportRow $row): bool => $row->duplicate_kind !== null)

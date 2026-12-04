@@ -54,6 +54,28 @@ final class ImportFields
         'teacher_email' => ['label' => 'E-Mail', 'group' => 'teacher', 'category' => 'K1', 'type' => 'email', 'required' => true, 'max' => 254, 'synonyms' => ['klpemail', 'klpmail', 'lehrpersonemail', 'klassenlehrpersonemail', 'email', 'mail']],
     ];
 
+    /**
+     * Spaltennamen, die nie übernommen werden dürfen (U7/U13: kein Geschlecht; keine Religion, Gesundheits- oder
+     * Förderangaben aus der Gemeindeliste). Solche Spalten werden schon beim Lesen verworfen, bevor ein Zwischenstand
+     * entsteht; gemeldet wird nur der Spaltenname. Vergleich mit normalisierten Namen (enthält).
+     */
+    public const FORBIDDEN_COLUMN_PARTS = [
+        'geschlecht', 'gender', 'sex', 'religion', 'konfession', 'bekenntnis', 'diagnose', 'gesundheit', 'krankheit',
+        'behinderung', 'therapie', 'medikament', 'allergie', 'iq', 'abklaerung', 'spd', 'foerderplan', 'massnahme',
+    ];
+
+    public static function isForbiddenColumn(string $header): bool
+    {
+        $normalized = self::normalize($header);
+        foreach (self::FORBIDDEN_COLUMN_PARTS as $part) {
+            if ($normalized === $part || (strlen($part) > 3 && str_contains($normalized, $part))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Felder je erziehungsberechtigter Person (Präfix guardian1_/guardian2_). */
     public const GUARDIAN_FIELDS = ['relationship', 'last_name', 'first_name', 'email', 'mobile_phone'];
 

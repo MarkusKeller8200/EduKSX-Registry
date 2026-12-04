@@ -17,8 +17,23 @@ final class ImportStarter
     public function start(TransitionRound $round, SendingMunicipality $municipality, string $content, ?string $userId): ImportRun
     {
         $parsed = (new CsvReader((int) config('registry.import.max_rows', 2000)))->read($content);
+        // unzulässige Spalten sofort verwerfen, bevor ein Zwischenstand entsteht
+        $keep = [];
+        $dropped = [];
+        foreach ($parsed->headers as $index => $header) {
+            if (ImportFields::isForbiddenColumn($header)) {
+                $dropped[] = $header;
+            } else {
+                $keep[] = $index;
+            }
+        }
+        $headers = array_map(fn (int $i): string => $parsed->headers[$i], $keep);
+        $rows = [];
+        foreach ($parsed->rows as $line => $cells) {
+            $rows[$line] = array_map(fn (int $i): string => $cells[$i] ?? '', $keep);
+        }
 
-        return DB::transaction(function () use ($round, $municipality, $content, $parsed, $userId): ImportRun {
+        return DB::transaction(function () use ($round, $municipality, $content, $parsed, $headers, $rows, $dropped, $userId): ImportRun {
             $run = ImportRun::query()->create([
                 'transition_round_id' => $round->id,
                 'sending_municipality_id' => $municipality->id,
@@ -27,10 +42,11 @@ final class ImportStarter
                 'file_format' => 'csv',
                 'file_encoding' => $parsed->encoding,
                 'status' => ImportStatus::Mapping,
-                'source_columns' => $parsed->headers,
-                'row_count' => count($parsed->rows),
+                'source_columns' => $headers,
+                'dropped_columns' => $dropped === [] ? null : $dropped,
+                'row_count' => count($rows),
             ]);
-            foreach ($parsed->rows as $line => $cells) {
+            foreach ($rows as $line => $cells) {
                 $run->rows()->create(['line_number' => $line, 'values' => $cells]);
             }
 

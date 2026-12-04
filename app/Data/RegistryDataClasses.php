@@ -154,6 +154,7 @@ final class RegistryDataClasses
                 'file_encoding' => self::I,
                 'status' => self::I,
                 'source_columns' => self::I,
+                'dropped_columns' => self::I,
                 'column_map' => self::I,
                 'row_count' => self::I,
                 'error_count' => self::I,

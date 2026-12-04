@@ -11,6 +11,7 @@ type Props = {
         row_count: number;
     };
     columns: string[];
+    droppedColumns: string[];
     groups: Record<string, string>;
     fields: { key: string; label: string; group: string; required: boolean }[];
     suggestion: Record<string, number | null>;
@@ -20,6 +21,7 @@ type Props = {
 export default function ImportMapping({
     run,
     columns,
+    droppedColumns,
     groups,
     fields,
     suggestion,
@@ -33,7 +35,10 @@ export default function ImportMapping({
     const form = useForm<{ map: Record<string, string> }>({ map: initial });
     const errors = form.errors as Record<string, string | undefined>;
     const used = new Set(Object.values(form.data.map).filter((v) => v !== ''));
-    const ignored = columns.filter((_, index) => !used.has(String(index)));
+    const ignored = [
+        ...droppedColumns,
+        ...columns.filter((_, index) => !used.has(String(index))),
+    ];
 
     const submit = (event: FormEvent) => {
         event.preventDefault();

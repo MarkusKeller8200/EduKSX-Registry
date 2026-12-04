@@ -33,3 +33,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Schlüssel (`REGISTRY_SPECIAL_NEEDS_KEY`); mehrere Klassenlehrpersonen je Klasse; Rechte `read_personal`,
   `read_ahv`, `read_special_needs` und Rollen `school_head`, `special_needs`; Import mit Allowlist, Personalien und
   Eltern, verworfene Spalten nur mit Namen gemeldet.
+- Übertritt Teil B (Stories C1–C3, D1–D4, E1–E2, F1–F2): Einladungen der Klassenlehrpersonen je Klasse per E-Mail
+  über die Warteschlange (verschlüsselter Auftrag, Versandprotokoll ohne Inhalt), Widerruf, neu senden, Entsperren;
+  Zugang mit Token im URL-Fragment und Einmalcode (6 Ziffern, HMAC, 10 Minuten, 5 Versuche, 10 je Tag, Sperre nach
+  15 Fehlversuchen), Sitzung 30 Minuten bzw. 4 Stunden, nur die eigene Klasse; Formular je Kind nach Formular
+  Sek Bülach mit ZE1, Elterngespräch und ZE2 durch die Klassenlehrperson; Rückseite mit frischem Code (15 Minuten,
+  2 Stunden), nach dem Abschluss für die Lehrperson nicht mehr lesbar, für die Sek erst nach Bestätigung der
+  Elternunterschrift; PDF mit barryvdh/laravel-dompdf als Dienst (Bytes, Formular und Rückseite getrennt,
+  Unterschriftsfelder an festen Positionen), Dateiname ohne Kindernamen; Klassen, Zugänge und Stand in der Verwaltung.

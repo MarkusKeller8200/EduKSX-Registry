@@ -112,6 +112,14 @@ Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgel
   (`App\Casts\SpecialNeedsEncrypted`, `REGISTRY_SPECIAL_NEEDS_KEY`). Falsche AHV-Prüfziffer im Import nur als
   Hinweis, weil Testdaten absichtlich falsche Prüfziffern haben (Auflage 39). ZU PRÜFEN: Rolle `admin` hat nach
   Auftrag auch K3/K4, U15 schliesst technische Admins aus. Lösch-Job für K4 (31.10.) folgt mit Etappe 2.
+- Teil B: Zugang KLP (`App\Transition\Access\*`), Formular (`App\Transition\Form\TransitionFormService`), PDF-Dienst
+  (`App\Transition\Form\FormPdf`, Unterschriftsfelder als Konstanten für die spätere digitale Signatur U18 ff.).
+  Abweichungen: Die Kopfzeile `Referrer-Policy` setzt eduksx/core global auf `strict-origin-when-cross-origin`; der
+  Zugang setzt deshalb zusätzlich `<meta name="referrer" content="no-referrer">` (Core-Issue: Kopfzeile je Route).
+  Der Stand je Kind wird beim Lesen aus den verschlüsselten Angaben berechnet (keine Klartext-Statusspalte).
+  Die Rückseite muss vor dem Abschluss als «ausgefüllt» markiert sein (auch ohne Massnahmen).
+  OFFEN: E-Mail-Adresse der KLP in der Verwaltung ändern (C3), Wiederöffnen durch die Verwaltung (D4),
+  Erinnerungen (G2), Fristsperre (H1) – Etappe 2.
 
 ## Verlauf
 

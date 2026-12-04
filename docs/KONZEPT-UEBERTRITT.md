@@ -106,8 +106,12 @@ Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgel
   Konformitätstest gleicht nur Routen unter `/api/v…` ab; Web-Routen als Operationen zu beschreiben würde ihn bzw. den
   Spectral-Linter brechen. OFFEN: Form der Beschreibung interner Operationen (Ausnahmeregister bis Ident).
 - Organisation: eine konfigurierte `organization_id` (`EDUKSX_ORGANIZATION_ID`), bis Ident bzw. Connect sie liefern.
-- Import: Feldliste zentral in `App\Transition\Import\ImportFields`; Erweiterung um das Formular Sek Bülach folgt
-  mit eigenem Delta (Datenmodell, Datenschutzauflagen).
+- Import: Feldliste zentral in `App\Transition\Import\ImportFields` (Allowlist, Auflage 51).
+- Delta Sek-Formular umgesetzt (Teil A2): Migrationen direkt angepasst (Ausnahme A5, kein produktives Release).
+  Kategorien K1–K4 im Baustein `App\Transition\StudentView`; K4 mit eigenem Schlüssel
+  (`App\Casts\SpecialNeedsEncrypted`, `REGISTRY_SPECIAL_NEEDS_KEY`). Falsche AHV-Prüfziffer im Import nur als
+  Hinweis, weil Testdaten absichtlich falsche Prüfziffern haben (Auflage 39). ZU PRÜFEN: Rolle `admin` hat nach
+  Auftrag auch K3/K4, U15 schliesst technische Admins aus. Lösch-Job für K4 (31.10.) folgt mit Etappe 2.
 
 ## Verlauf
 

@@ -40,7 +40,8 @@ php artisan registry:konto-anlegen verwaltung@schule.example --rolle=admin   # g
 ```
 
 Beim ersten Anmelden wird der zweite Faktor (TOTP) eingerichtet. Etappe 1 kennt eine Organisation:
-`EDUKSX_ORGANIZATION_ID` (UUID; leer = fester Entwicklungswert). Rollen und Rechte: [docs/ROLLEN-RECHTE.md](docs/ROLLEN-RECHTE.md).
+`EDUKSX_ORGANIZATION_ID` (UUID; leer = fester Entwicklungswert). Die Rückseite «Sonderpädagogische Massnahmen» braucht
+einen eigenen Schlüssel `REGISTRY_SPECIAL_NEEDS_KEY` (base64, 32 Byte, nicht gleich `APP_KEY`). Rollen und Rechte: [docs/ROLLEN-RECHTE.md](docs/ROLLEN-RECHTE.md).
 
 ## Lizenz
 

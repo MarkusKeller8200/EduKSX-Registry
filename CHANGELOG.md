@@ -27,3 +27,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
     Vorschau mit Fehlern und Dubletten, Fehlerliste ohne Namen, Übernahme mit Historie; Datei wird nie gespeichert,
     Zwischenstand verschlüsselt und nach 24 Stunden gelöscht (`registry:import-aufraeumen`, stündlich).
   - Leseprotokoll für Zuteilungsentscheide vorbereitet; zusätzliche Maskierung im Protokoll.
+- Übertritt, Delta Formular Sek Bülach (U12–U17): Personalien mit Geburtsdatum, AHV-Nummer (Prüfziffer, nie
+  Schlüssel), Nationalität, Erstsprache, Adresse und Telefon; bis zwei Erziehungsberechtigte; Formular je Kind
+  (Gymnasium/Privatschule, Bemerkungen, Bestätigungen) und Rückseite «Sonderpädagogische Massnahmen» mit eigenem
+  Schlüssel (`REGISTRY_SPECIAL_NEEDS_KEY`); mehrere Klassenlehrpersonen je Klasse; Rechte `read_personal`,
+  `read_ahv`, `read_special_needs` und Rollen `school_head`, `special_needs`; Import mit Allowlist, Personalien und
+  Eltern, verworfene Spalten nur mit Namen gemeldet.

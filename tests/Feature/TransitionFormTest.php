@@ -1,0 +1,258 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\PlacementDecision;
+use App\Models\TransitionForm;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionMeasure;
+use App\Models\TransitionStudent;
+use App\Transition\Form\FormPdf;
+use App\Transition\Form\TransitionFormService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\TransitionFixtures;
+use Tests\TestCase;
+
+/**
+ * Formular je Kind, Rückseite, PDF und Sicht der Verwaltung (Stories D1–D4, E1–E2, F1–F2; Auflagen 12, 14, 16, 20,
+ * 36, 37, 40–42). Erfundene Daten.
+ */
+final class TransitionFormTest extends TestCase
+{
+    use RefreshDatabase, TransitionFixtures;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        $this->createClassWithStudents();
+    }
+
+    /**
+     * @param  array<string, mixed>  $ze1
+     * @param  array<string, mixed>  $ze2
+     * @return array<string, mixed>
+     */
+    private function payload(array $ze1 = [], array $ze2 = [], array $extra = []): array
+    {
+        return array_replace_recursive([
+            'personal' => [
+                'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12',
+                'social_security_number' => '', 'nationality_code' => 'CH', 'first_language_code' => 'de',
+                'street_address' => 'Musterweg 1', 'postal_code' => '8000', 'locality' => 'Beispielstadt', 'phone' => '',
+                'reviewed' => true,
+            ],
+            'guardians' => [
+                '1' => ['relationship_type' => 'mother', 'last_name' => 'Bärtschi', 'first_name' => 'Erika', 'email' => 'e.baertschi@example.org', 'mobile_phone' => ''],
+                '2' => ['relationship_type' => '', 'last_name' => '', 'first_name' => '', 'email' => '', 'mobile_phone' => ''],
+            ],
+            'ze1' => $ze1 + [
+                'division' => 'B', 'is_registered_gymnasium' => true, 'is_registered_private_school' => false,
+                'decided_place' => 'Beispielstadt', 'decided_on' => now()->toDateString(),
+                'conversation_held_on' => now()->toDateString(), 'conversation_place' => 'Schulhaus',
+                'conversation_remark' => '', 'parent_consent' => 'agreed',
+                'parents_declared_place' => 'Beispielstadt', 'parents_declared_on' => now()->toDateString(),
+            ],
+            'ze2' => $ze2,
+            'remarks' => ['remarks' => 'Erfundene Bemerkung', 'remarks_signed_place' => '', 'remarks_signed_on' => ''],
+        ], $extra);
+    }
+
+    private function completeSpecialNeeds(): void
+    {
+        $this->put('/uebertritt/kinder/'.$this->student->id.'/rueckseite', [
+            'measures' => [['measure_type' => 'speech_therapy', 'detail' => '', 'started_in' => '2024', 'provider_name' => 'Erfunden', 'recommendation' => 'continue']],
+            'disadvantage_compensation' => true,
+            'disadvantage_compensation_note' => 'Erfundener Nachteilsausgleich',
+            'special_attention' => false,
+            'special_attention_note' => '',
+            'records_access_status' => 'signed',
+            'complete' => true,
+        ])->assertSessionHasNoErrors();
+    }
+
+    public function test_formular_speichern_und_abschliessen(): void
+    {
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$this->student->id;
+
+        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('uebertritt/kind')
+            ->where('personal.family_name', 'Bärtschi')
+            ->has('missing.special_needs'));
+
+        $this->put($url, $this->payload())->assertSessionHasNoErrors();
+        $student = TransitionStudent::query()->findOrFail($this->student->id);
+        $this->assertNotNull($student->personal_data_reviewed_at);
+        $this->assertSame('Musterweg 1', $student->street_address);
+        $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
+        $first = PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 1)->firstOrFail();
+        $this->assertSame('B', $first->division);
+        $this->assertTrue(TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail()->is_registered_gymnasium);
+        // Historie: handelnd ist der Link
+        $this->assertTrue(DB::table('data_changes')->where('subject_type', 'placement_decisions')->where('actor_type', 'access_link')->exists());
+
+        // ohne Rückseite nicht abschliessbar
+        $this->post($url.'/abschliessen')->assertSessionHasErrors('special_needs');
+        $this->completeSpecialNeeds();
+        $this->post($url.'/abschliessen')->assertRedirect('/uebertritt/klasse');
+
+        $student->refresh()->load(['form', 'placementDecisions']);
+        $this->assertSame('agreed_ze1', TransitionFormService::status($student));
+        $this->assertSame('submitted', $student->placementDecisions->first()?->status);
+        // danach nur lesen, Rückseite für die KLP nicht mehr einsehbar
+        $this->put($url, $this->payload(['division' => 'A']))->assertSessionHasErrors('form');
+        $this->get($url.'/rueckseite')->assertRedirect($url);
+        $this->get($url.'/rueckseite.pdf')->assertRedirect($url);
+    }
+
+    public function test_ze2_nur_bei_uneinigkeit(): void
+    {
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$this->student->id;
+        $ze2 = ['division' => 'A', 'conversation_held_on' => now()->toDateString(), 'parent_consent' => 'disagreed', 'secondary_teacher_name' => 'Erfundene Sek-LP', 'school_head_name' => 'Erfundene SL'];
+
+        $this->put($url, $this->payload([], $ze2))->assertSessionHasNoErrors();
+        $this->assertFalse(PlacementDecision::query()->where('stage', 2)->exists());
+
+        $this->put($url, $this->payload(['parent_consent' => 'disagreed'], $ze2))->assertSessionHasNoErrors();
+        $second = PlacementDecision::query()->where('stage', 2)->firstOrFail();
+        $this->assertSame('A', $second->division);
+        $this->assertSame('Erfundene Sek-LP', $second->secondary_teacher_name);
+
+        $this->completeSpecialNeeds();
+        $this->post($url.'/abschliessen')->assertRedirect();
+        $student = TransitionStudent::query()->with(['form', 'placementDecisions'])->findOrFail($this->student->id);
+        $this->assertSame('school_board', TransitionFormService::status($student));
+    }
+
+    public function test_pflichtangaben_und_laengen(): void
+    {
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$this->student->id;
+
+        $this->put($url, $this->payload([], [], ['remarks' => ['remarks' => str_repeat('x', 501)]]))->assertSessionHasErrors('remarks.remarks');
+        $this->put($url, $this->payload(['conversation_held_on' => now()->addDay()->toDateString()]))->assertSessionHasErrors('ze1.conversation_held_on');
+        $this->put($url, $this->payload([], [], ['guardians' => ['3' => ['last_name' => 'Dritte']]]))->assertSessionHasErrors('guardians');
+        $this->put($url, $this->payload([], [], ['personal' => ['social_security_number' => '756.12']]))->assertSessionHasErrors('personal.social_security_number');
+
+        $this->put($url, $this->payload(['division' => '', 'parent_consent' => ''], [], ['personal' => ['reviewed' => false]]))->assertSessionHasNoErrors();
+        $this->post($url.'/abschliessen')->assertSessionHasErrors(['personal.reviewed', 'ze1.division', 'ze1.parent_consent', 'special_needs']);
+    }
+
+    public function test_rueckseite_braucht_frischen_code(): void
+    {
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$this->student->id.'/rueckseite';
+        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('uebertritt/rueckseite'));
+        $this->assertTrue(DB::table('security_events')->where('action', 'special_needs.read')->exists());
+
+        // 16 Minuten später (Sitzung noch aktiv): Step-up
+        $this->travel(10)->minutes();
+        $this->get('/uebertritt/klasse')->assertOk();
+        $this->travel(6)->minutes();
+        $this->get($url)->assertRedirect('/uebertritt/code');
+        $this->get('/uebertritt/code')->assertInertia(fn (AssertableInertia $page) => $page->where('stepUp', true));
+        $this->post('/uebertritt/code', ['code' => $this->requestCode()])->assertRedirect($url);
+        $this->get($url)->assertOk();
+    }
+
+    public function test_rueckseite_nach_zwei_stunden_nur_mit_neuer_anmeldung(): void
+    {
+        $this->signInTeacher();
+        for ($i = 0; $i < 5; $i++) {
+            $this->travel(25)->minutes();
+            $this->get('/uebertritt/klasse')->assertOk();
+        }
+
+        $this->get('/uebertritt/kinder/'.$this->student->id.'/rueckseite')->assertRedirect('/uebertritt');
+        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+    }
+
+    public function test_pdf_ohne_kindernamen_im_dateinamen(): void
+    {
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$this->student->id;
+        $this->put($url, $this->payload())->assertSessionHasNoErrors();
+
+        $pdf = $this->get($url.'/formular.pdf')->assertOk();
+        $this->assertSame('application/pdf', $pdf->headers->get('Content-Type'));
+        $this->assertSame('inline; filename="uebertritt-formular.pdf"', $pdf->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('no-store', (string) $pdf->headers->get('Cache-Control'));
+        $this->assertStringStartsWith('%PDF', (string) $pdf->getContent());
+        $contexts = DB::table('security_events')->where('action', 'placement_decisions.read')->pluck('details')
+            ->map(fn (mixed $details): string => (string) (json_decode((string) $details, true)['context'] ?? ''))->all();
+        $this->assertContains('pdf', $contexts);
+
+        $back = $this->get($url.'/rueckseite.pdf')->assertOk();
+        $this->assertSame('inline; filename="uebertritt-rueckseite.pdf"', $back->headers->get('Content-Disposition'));
+    }
+
+    public function test_pdf_dienst_liefert_bytes_und_feste_unterschriftsfelder(): void
+    {
+        $student = TransitionStudent::query()->findOrFail($this->student->id);
+        TransitionForm::factory()->create(['transition_student_id' => $student->id]);
+
+        $this->assertStringStartsWith('%PDF', app(FormPdf::class)->formBytes($student, false));
+        $this->assertStringStartsWith('%PDF', app(FormPdf::class)->specialNeedsBytes($student));
+        $this->assertSame(['teacher_ze1', 'teacher_conversation', 'parents_conversation'], array_keys(FormPdf::formSignatures(false)));
+        $this->assertCount(7, FormPdf::formSignatures(true));
+        foreach ([...FormPdf::FORM_SIGNATURES, ...FormPdf::SPECIAL_NEEDS_SIGNATURES] as $field) {
+            $this->assertLessThanOrEqual(210, $field['x'] + $field['width']);
+            $this->assertLessThanOrEqual(297, $field['y'] + $field['height']);
+        }
+    }
+
+    public function test_klasse_abschliessen_erst_wenn_alle_kinder_fertig(): void
+    {
+        $this->signInTeacher();
+
+        $this->post('/uebertritt/klasse/abschliessen')->assertSessionHasErrors('class');
+        $this->assertSame('link_sent', $this->class->refresh()->status->value);
+    }
+
+    public function test_sek_sieht_rueckseite_erst_nach_abschluss_und_bestaetigung(): void
+    {
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$this->student->id;
+        $this->put($url, $this->payload())->assertSessionHasNoErrors();
+        $this->completeSpecialNeeds();
+        $this->post($url.'/abschliessen')->assertRedirect();
+        $this->post('/uebertritt/abmelden');
+
+        $this->signIn('special_needs');
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('student.special_needs', null));
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/rueckseite.pdf')->assertNotFound();
+
+        $this->signIn('editor');
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->missing('student.special_needs')->missing('student.social_security_number'));
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/rueckseite.pdf')->assertForbidden();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen')->assertRedirect();
+
+        $this->signIn('special_needs');
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('student.special_needs.measures.0.type', 'Logopädie'));
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/rueckseite.pdf')->assertOk();
+        $this->assertSame(1, TransitionMeasure::query()->count());
+    }
+
+    public function test_verwaltung_sieht_klassen_und_stand(): void
+    {
+        $this->signInTeacher();
+        $this->signIn('reader');
+
+        $this->get('/verwaltung/runden/'.$this->round->id.'/klassen')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('verwaltung/runden/klassen')
+                ->has('classes', 2)
+                ->where('classes.0.teachers.0.link.revoked', false));
+        $this->get('/verwaltung/klassen/'.$this->class->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('students', 2)->where('students.0.status', 'open'));
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/formular.pdf')->assertForbidden();
+    }
+}

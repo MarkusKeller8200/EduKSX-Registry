@@ -27,11 +27,17 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U4 | Versand | die App per E-Mail (SMTP bzw. Graph) | BESCHLOSSEN 2026-12-04 (Konto ZU PRÜFEN) |
 | U5 | Stammdaten | Kinder, Klassen, Schulen, KLP als **Übertrittsdaten** in registry, befristet bis Connect produktiv; je Tabelle `platform_id` für den späteren Wechsel | BESCHLOSSEN 2026-12-04 (befristete Ausnahme vom Nichtziel) |
 | U6 | Login Verwaltung Sek | Etappe 1–2: lokales Login mit TOTP-Pflicht (Bausteine eduksx/core, Masken wie Glossary); vor Echtbetrieb OIDC mit Entra ID der Sek, MFA-Pflicht; Ident später als weiterer Anbieter | BESCHLOSSEN 2026-12-04 |
-| U7 | Datensparsamkeit | nur Name, Vorname, Jahrgang, Klasse; **kein** Geburtsdatum, Geschlecht, Adresse, Elternkontakt, AHV-Nr. | EMPFOHLEN (Auflage Datenschutz) |
+| U7 | Datensparsamkeit | ~~nur Name, Vorname, Jahrgang~~ – ersetzt durch U13; weiterhin **kein Geschlecht** | ERSETZT 2026-12-04 |
 | U8 | ZE1/ZE2 | eine Tabelle mit `stage` 1/2 | EMPFOHLEN |
 | U9 | Abteilungen | nur Abteilung A/B/C, **keine Anforderungsstufen** (Angebot Sek Bülach); PDF zeigt den Stufenteil des VSA-Formulars nicht bzw. leer | BESCHLOSSEN 2026-12-04 |
 | U10 | Wer erfasst ZE2 | die Primar-KLP über ihren Zugang; Namen von Schulleitung und Sek-Lehrperson als Text | BESCHLOSSEN 2026-12-04 |
 | U11 | API | Vertrag (OpenAPI) beschreibt alle Verwaltungsoperationen; API-Routen erst mit Ident (Ausnahmeregister) | EMPFOHLEN |
+| U12 | Formulare | Erfasst werden alle Daten **beider** Formulare: VSA ZE1/ZE2 und Formular «Übertritt Primarstufe – dreiteilige Sekundarschule» der Sek Bülach (Personalien, Eltern, Gymnasium/Privatschule, Elterngespräche, ZE1/ZE2, Rückseite). PDF nach Formular Sek Bülach. Feldliste: [UEBERTRITT-FORMULAR.md](UEBERTRITT-FORMULAR.md) | BESCHLOSSEN 2026-12-04 |
+| U13 | Vorausfüllen | Was aus der Gemeindeliste bekannt ist (Personalien inkl. Geburtsdatum, Eltern, Kontakte), wird vorausgefüllt; die KLP prüft und ergänzt mit den Eltern. Gemeinden liefern das Geburtsdatum. Ersetzt U7 | BESCHLOSSEN 2026-12-04 |
+| U14 | Rückseite | Sonderpädagogische Massnahmen (Therapien, IF, ILZ, DaZ, Nachteilsausgleich, ISS, besonderes Augenmerk) schon in Version 1 online. **Befristete Ausnahme vom Nichtziel «keine Gesundheitsdaten»** (KONZEPT-REGISTRY), bis ein Modul `health` besteht; eigenes Recht `read_special_needs`, eigener Schlüssel, Leseprotokoll, Löschung spätestens 31.10. des ersten Sek-Jahres | BESCHLOSSEN 2026-12-04 |
+| U15 | Zugriff Rückseite | Schulleitung Sek und SHP/Koordination Sonderpädagogik (alle Kinder); KLP Sek nur eigene Klasse und erst nach der Klasseneinteilung. Nicht: Sekretariat, Fachstelle ICT, technische Admins | BESCHLOSSEN 2026-12-04 |
+| U16 | Gymnasium/Privatschule | «angemeldet für Gymnasium / Privatschule» beim ZE1 (ohne Schulname) | BESCHLOSSEN 2026-12-04 |
+| U17 | Datensparsamkeit | Empfehlungen des privacy-reviewer (AHV-Nummer und Nationalität weglassen, «Psychotherapie» nicht benennen, keine Namen von Therapeut:innen, Elternkontakte reduzieren) – vorerst **nicht** übernommen, alle Formularfelder vorgesehen | OFFEN (vor Echtbetrieb entscheiden) |
 
 ## 3. Zugang der Klassenlehrperson
 
@@ -65,6 +71,10 @@ Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgel
 ## 6. Datenschutz (privacy-reviewer)
 
 - Entwicklung und Test mit **erfundenen Daten**: unbedenklich mit Auflagen.
+- Erweiterung Sek-Formular (Auflagen 32–51, [Kurzfassung unten](#datenschutz-erweiterung)): Gesundheits- und Förderdaten
+  machen **DSFA und Vorabkontrolle bei der Datenschutzbeauftragten zwingend**. Für die Rückseite braucht die KLP im
+  Echtbetrieb einen zweiten Faktor unabhängig vom Postfach (TOTP, Passkey oder OIDC der Primarschule), sonst bleibt sie
+  auf Papier. «Kenntnisnahme Einsicht in Abklärungsakten» ist eine Information, keine Einwilligung; keine Akten-Uploads.
 - **Echtbetrieb: nicht freigabefähig**, bis geklärt sind:
   1. Verantwortlichkeit: Vorschlag – ZE1 verantwortet die Primarschulgemeinde, die Sek bearbeitet im Auftrag (§ 6 IDG);
      die Liste und das Ergebnis sind Bekanntgaben an die Sek. Schriftliche Vereinbarung je Primarschulgemeinde.
@@ -102,4 +112,29 @@ Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgel
 ## Verlauf
 
 - 2026-12-04: Entwurf aus Auftrag, VSA-Formularen und Teamplanung.
+- 2026-12-04: Formular Sek Bülach aufgenommen, Entscheide U12–U17; Delta Datenmodell und Datenschutz-Auflagen 32–51.
 - 2026-12-04: Etappe 1 freigegeben; Entscheide U5, U6 (lokal + TOTP), U9 (nur A/B/C), U10 (ZE2 durch KLP).
+
+## Datenschutz-Erweiterung
+
+
+Urteil: Entwicklung mit erfundenen Daten mit Auflagen; Rückseite erst nach formellem Ausnahmeentscheid zum Nichtziel «health» und Neuentscheid U7/Auflagen 17/18 (Auflage 32). Echtbetrieb nicht freigeben: DSFA + Vorabkontrolle DSB (§ 10 IDG) zwingend, blockierend.
+
+Auflagen 33–51 (Auszug): Kategorien K1 Grunddaten, K2 erweiterte Personalien (`read_personal`), K3 AHV (`read_ahv`), K4 Rückseite (`read_special_needs`), Standard kein Recht · Rückseite vollständig verschlüsselt mit eigenem Schlüssel, keine Klartext-Flags · Zugriffskreis Sek: SL, SHP, SSA bei Bedarf, KLP Sek erst nach Einteilung; nicht Sekretariat/ICT/Admins · Sek sieht Rückseite erst nach Abschluss + Bestätigung Elternunterschrift · KLP-Sitzung für Rückseite 15 min/2 h, Step-up-Code nach 15 min, nach Abschluss nicht mehr lesbar; Echtbetrieb braucht 2. Faktor unabhängig vom Postfach (TOTP/Passkey/OIDC Primar) sonst Rückseite auf Papier · AHV nie als Schlüssel/Suche/Dublette/Log; Art. 153c ff. AHVG ZU PRÜFEN · Test-AHV mit ungültiger Prüfziffer · Freitexte ≤ 500 Zeichen mit Hinweis · Leseprotokoll jede Ansicht · Rückseite eigenes PDF, nicht in Exporten/Mails · Löschen K2–K4 sofort bei Nicht-Eintritt; K4 spätestens 31.10. Eintrittsjahr · Kenntnisnahme Abklärungsakten = Information, keine Einwilligung; nur Status «auf Papier unterschrieben ja/nein/verweigert»; keine Akten-Uploads · Vereinbarung Primar ergänzen · Import mit Allowlist der Spalten.
+
+Datensparsamkeit (Empfehlung): AHV weglassen; Nationalität weglassen; Erstsprache nur bei DaZ; Elternkontakte auf Zustelladresse + Telefon reduzieren; Jahrgang statt Geburtsdatum falls möglich; Psychotherapie nicht benannt («weitere Therapie»); keine Namen Therapeut:innen/Lehrpersonen; ISS nur «ja, Übergabe über SL»; Privatschule ohne Namen; Rückseite nur wenn Massnahmen bestehen.
+
+Offen: Rechtsgrundlage je Kategorie (VSG §§ 32 ff., VSV § 39, VSM), AHV-Verwendung, Zugriffskreis (SL Sek), 2. Faktor KLP, Abstimmung Formular mit SPD, Fristen/Archiv, schriftlicher Auftrag der Schulbehörde für Entwicklung/Betrieb mit echten besonderen Personendaten.
+
+## Datenmodell-Delta
+
+
+- `transition_students`: `born_on` (Klartext, ersetzt birth_year), `social_security_number` (verschlüsselt, nie Schlüssel/Liste/Log, Prüfziffer im Code), `nationality_code` ISO 3166 (verschlüsselt), `first_language_code` ISO 639 (verschlüsselt), `street_address`, `postal_code`, `locality`, `phone` (verschlüsselt), `personal_data_reviewed_at`.
+- Neu `transition_guardians` (max. 2, `position` 1/2 CHECK, `relationship_type` mother/father/guardian, `last_name`, `first_name`, `email` + `mobile_phone` verschlüsselt, `platform_id`, `import_run_id`).
+- Neu `transition_forms` 1:1 je Kind: `is_registered_gymnasium`, `is_registered_private_school`, Nachteilsausgleich (verschl. bool + Notiz), `special_attention_note`, `remarks` (verschlüsselt, ≤ 1000), `special_needs_completed_at`, `special_needs_teacher_signed_on`, `parents_confirmed_completeness_on`, `records_access_acknowledged_on`, `remarks_signed_place/on`.
+- Neu `transition_measures` (Variante A Untertabelle, alles verschlüsselt): `measure_type` (speech_therapy, psychotherapy, psychomotor_therapy, other_therapy, if_mathematics, if_german, if_other_subject, individual_learning_goals, daz, integrated_special_schooling), `detail`, `started_in`, `provider_name`, `recommendation` continue/suspend/complete. Alternative C: ein verschlüsseltes JSON (verbirgt Anzahl).
+- `placement_decisions`: Ort-Felder (`decided_place`, `conversation_place`, `parents_declared_place`), `secondary_teacher_name` ≤ 200; `remark` → `transition_forms.remarks`; keine Stufentabelle.
+- `transition_rounds.placement_requests_due_on`; `transition_class_teachers` (mehrere KLP je Klasse), `responsible_teacher_id` entfällt.
+- Herkunft je Feld aus `data_changes` (source import vs. actor access_link), keine Snapshot-Spalten.
+- Löschfristen: Rückseite nach Klasseneinteilung, spätestens 31.10. 1. Sek-Jahr, keine Übernahme in Schullaufbahn; Personalien/Eltern nach Übernahme in Connect bzw. 6 Monate nach Rundenende.
+- Blockierend: Ausnahme Nichtziel «Gesundheitsdaten», Neuentscheid U7 / Auflagen 17/18; danach DSFA Pflicht.

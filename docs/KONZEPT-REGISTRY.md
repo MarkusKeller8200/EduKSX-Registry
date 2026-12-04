@@ -18,7 +18,8 @@ Kanton Zürich. Es arbeitet mit den Stammdaten, die `connect` führt (Personen, 
 
 - keine eigene Führung der Kontakt- und Stammdaten – das tut `connect` (W1, W2); registry hält nur die
   Personenreferenz aus Core (C7) (BESCHLOSSEN 28.11.2026)
-- keine Gesundheitsdaten – Modul `health` (W7) (BESCHLOSSEN 28.11.2026)
+- keine Gesundheitsdaten – Modul `health` (W7) (BESCHLOSSEN 28.11.2026); befristete Ausnahme für die Rückseite des
+  Übertrittsformulars, bis `health` besteht (U14, BESCHLOSSEN 2026-12-04)
 - keine Anmeldung und Konten – Modul `ident` (BESCHLOSSEN)
 - keine sonderpädagogischen Massnahmen im Detail (eigenes Fachmodul laut Gegenprobe ENTWURF-DATENMODELL §5) (OFFEN)
 

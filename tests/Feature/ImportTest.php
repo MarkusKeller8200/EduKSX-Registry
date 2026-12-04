@@ -8,10 +8,13 @@ use App\Models\PlacementDecision;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
+use App\Models\TransitionClassTeacher;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Transition\Import\ImportFields;
+use Database\Factories\TransitionStudentFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
@@ -29,7 +32,7 @@ final class ImportTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const HEADER = ['Schulhaus', 'Klasse', 'Name', 'Vorname', 'Jahrgang', 'KLP Name', 'KLP Vorname', 'KLP Telefon', 'KLP E-Mail'];
+    private const HEADER = ['Schulhaus', 'Klasse', 'Name', 'Vorname', 'Geburtsdatum', 'KLP Name', 'KLP Vorname', 'KLP Telefon', 'KLP E-Mail'];
 
     private TransitionRound $round;
 
@@ -77,17 +80,17 @@ final class ImportTest extends TestCase
     }
 
     /** @return list<string> */
-    private function row(string $family, string $given, string $year = '2015', string $class = '6a', string $school = 'Schulhaus Bühl', string $teacherEmail = 'k.kaelin@example.org'): array
+    private function row(string $family, string $given, string $born = '12.03.2015', string $class = '6a', string $school = 'Schulhaus Bühl', string $teacherEmail = 'k.kaelin@example.org'): array
     {
-        return [$school, $class, $family, $given, $year, 'Kälin', 'Jürg', '044 000 00 01', $teacherEmail];
+        return [$school, $class, $family, $given, $born, 'Kälin', 'Jürg', '044 000 00 01', $teacherEmail];
     }
 
     public function test_import_mit_semikolon_und_windows_1252(): void
     {
         $content = $this->csv([
             $this->row('Bärtschi', 'Zoë'),
-            $this->row('Testerin', 'Léa', '2014'),
-            ['Schulhaus Lättenwiesen', '6b', 'Beispiel', 'Noah', '2015', 'Frei', 'Anna', '', 'a.frei@example.org'],
+            $this->row('Testerin', 'Léa', '2014-11-30'),
+            ['Schulhaus Lättenwiesen', '6b', 'Beispiel', 'Noah', '01.07.2015', 'Frei', 'Anna', '', 'a.frei@example.org'],
         ]);
 
         $response = $this->upload($content);
@@ -115,12 +118,14 @@ final class ImportTest extends TestCase
         $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect('/verwaltung/runden/'.$this->round->id);
 
         $this->assertSame(3, TransitionStudent::query()->count());
-        $this->assertTrue(TransitionStudent::query()->where('family_name', 'Bärtschi')->where('given_name', 'Zoë')->where('birth_year', 2015)->exists());
+        $zoe = TransitionStudent::query()->where('family_name', 'Bärtschi')->where('given_name', 'Zoë')->firstOrFail();
+        $this->assertSame('2015-03-12', $zoe->born_on->toDateString());
         $this->assertSame(2, TransitionClass::query()->count());
         $this->assertSame(2, TransitionTeacher::query()->count());
         $this->assertSame(2, SendingSchool::query()->count());
         $this->assertSame('044 000 00 01', TransitionTeacher::query()->where('email_normalized', 'k.kaelin@example.org')->value('phone'));
-        $this->assertNotNull(TransitionClass::query()->where('name', '6a')->value('responsible_teacher_id'));
+        $this->assertSame(2, TransitionClassTeacher::query()->count());
+        $this->assertSame(['k.kaelin@example.org'], TransitionClass::query()->where('name', '6a')->firstOrFail()->teachers->pluck('email')->all());
 
         $run->refresh();
         $this->assertSame('applied', $run->status->value);
@@ -156,14 +161,21 @@ final class ImportTest extends TestCase
 
     public function test_nicht_zugeordnete_spalten_werden_verworfen(): void
     {
-        $header = [...self::HEADER, 'Adresse', 'Geschlecht'];
-        $row = [...$this->row('Bärtschi', 'Zoë'), 'Musterweg 1, 8000 Beispielstadt', 'w'];
+        // Allowlist (Auflage 51): unbekannte Spalten verwerfen, nur mit Namen melden; kein Geschlecht
+        $header = [...self::HEADER, 'Geschlecht', 'Religion', 'Erziehungsberechtigte 3 Name'];
+        $row = [...$this->row('Bärtschi', 'Zoë'), 'w', 'Erfunden', 'Dritte-Person'];
         $run = $this->prepare($this->csv([$row], $header));
 
         $values = ImportRow::query()->where('import_run_id', $run->id)->firstOrFail()->values;
         $this->assertSame(ImportFields::keys(), array_keys($values));
-        $this->assertNotContains('Musterweg 1, 8000 Beispielstadt', $values);
-        $this->assertNotContains('Geschlecht', Schema::getColumnListing('transition_students'));
+        $this->assertNotContains('Erfunden', $values);
+        $this->assertNotContains('Dritte-Person', $values);
+        $this->assertNotContains('gender', Schema::getColumnListing('transition_students'));
+
+        $this->get('/verwaltung/importe/'.$run->id.'/vorschau')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('ignoredColumns', ['Geschlecht', 'Religion', 'Erziehungsberechtigte 3 Name']));
+        $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect();
+        $this->assertSame(0, TransitionGuardian::query()->count());
     }
 
     public function test_fehlerzeilen_mit_zeilennummer_und_fehlerliste_ohne_namen(): void
@@ -171,8 +183,8 @@ final class ImportTest extends TestCase
         $run = $this->prepare($this->csv([
             $this->row('Gültig', 'Mia'),
             $this->row('Ohnevorname', ''),
-            $this->row('Falschemail', 'Ben', '2015', '6a', 'Schulhaus Bühl', 'abc'),
-            $this->row('Zualt', 'Lina', '1990'),
+            $this->row('Falschemail', 'Ben', '12.03.2015', '6a', 'Schulhaus Bühl', 'abc'),
+            $this->row('Zualt', 'Lina', '12.03.1990'),
         ]));
 
         $this->assertSame(3, $run->error_count);
@@ -185,7 +197,7 @@ final class ImportTest extends TestCase
 
         $codes = ImportRow::query()->where('import_run_id', $run->id)->orderBy('line_number')->pluck('error_codes', 'line_number')->all();
         $this->assertSame(['teacher_email.invalid'], $codes[4]);
-        $this->assertSame(['birth_year.implausible'], $codes[5]);
+        $this->assertSame(['born_on.implausible'], $codes[5]);
 
         $csv = $this->get('/verwaltung/importe/'.$run->id.'/fehler.csv')->assertOk()->streamedContent();
         $this->assertStringContainsString('Zeile;Fehlercode;Beschreibung', $csv);
@@ -242,7 +254,7 @@ final class ImportTest extends TestCase
 
         $second = $this->prepare($this->csv([
             ['P-1001', ...$this->row('Bärtschi', 'Zoë')],
-            ['P-1002', ...$this->row('Testerin', 'Léa', '2015', '6b')],
+            ['P-1002', ...$this->row('Testerin', 'Léa', '12.03.2015', '6b')],
             ['P-1003', ...$this->row('Neu', 'Elias')],
         ], $header));
 
@@ -286,22 +298,61 @@ final class ImportTest extends TestCase
         $this->assertSame(['P-1003'], TransitionStudent::query()->pluck('external_ref')->all());
     }
 
-    public function test_geburtsdatum_wird_auf_den_jahrgang_gekuerzt(): void
+    public function test_personalien_und_eltern_werden_vorausgefuellt(): void
     {
-        $header = self::HEADER;
-        $header[4] = 'Geburtsdatum';
+        $ahv = TransitionStudentFactory::invalidSocialSecurityNumber();
+        $header = [...self::HEADER, 'AHV-Nummer', 'Nationalität', 'Erstsprache', 'Adresse', 'PLZ', 'Ort', 'Telefon',
+            'Name Mutter', 'Vorname Mutter', 'E-Mail Mutter', 'Mobile Mutter', 'Name Vater', 'Vorname Vater', 'E-Mail Vater', 'Mobile Vater'];
         $run = $this->prepare($this->csv([
-            $this->row('Bärtschi', 'Zoë', '12.03.2015'),
-            $this->row('Testerin', 'Léa', '2014-11-30'),
+            [...$this->row('Bärtschi', 'Zoë'), $ahv, 'CH', 'de', 'Musterweg 1', '8000', 'Beispielstadt', '044 000 00 02',
+                'Bärtschi', 'Erika', 'e.baertschi@example.org', '079 000 00 01', 'Bärtschi', 'Hans', 'h.baertschi@example.org', '079 000 00 02'],
+            [...$this->row('Testerin', 'Léa'), '', 'it', 'it', '', '', '', '', 'Testerin', 'Maria', '', '', '', '', '', ''],
         ], $header));
 
-        $values = ImportRow::query()->where('import_run_id', $run->id)->orderBy('line_number')->firstOrFail()->values;
-        $this->assertSame(2015, $values['birth_year']);
-        $this->assertStringNotContainsString('12.03', (string) json_encode($values));
+        $this->assertSame(0, $run->error_count);
+        // falsche Prüfziffer der AHV-Nummer (erfundene Testdaten) ist nur ein Hinweis
+        $first = ImportRow::query()->where('import_run_id', $run->id)->orderBy('line_number')->firstOrFail();
+        $this->assertSame(['social_security_number.check_digit'], $first->warning_codes);
 
         $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect();
-        $this->assertSame([2014, 2015], TransitionStudent::query()->orderBy('birth_year')->pluck('birth_year')->all());
-        $this->assertNotContains('birth_date', Schema::getColumnListing('transition_students'));
+
+        $zoe = TransitionStudent::query()->where('given_name', 'Zoë')->firstOrFail();
+        $this->assertSame($ahv, $zoe->social_security_number);
+        $this->assertSame(['CH', 'de', 'Musterweg 1', '8000', 'Beispielstadt'], [$zoe->nationality_code, $zoe->first_language_code, $zoe->street_address, $zoe->postal_code, $zoe->locality]);
+        $guardians = $zoe->guardians()->get();
+        $this->assertSame([1, 2], $guardians->pluck('position')->all());
+        $this->assertSame(['mother', 'father'], $guardians->map(fn (TransitionGuardian $g): string => $g->relationship_type->value)->all());
+        $this->assertSame('e.baertschi@example.org', $guardians[0]->email);
+        $this->assertSame(1, TransitionStudent::query()->where('given_name', 'Léa')->firstOrFail()->guardians()->count());
+
+        // verschlüsselt: kein Klartext in der Datenbank, AHV-Nummer nie in der Historie
+        $raw = (array) DB::table('transition_students')->where('id', $zoe->id)->first();
+        foreach (['social_security_number' => '756.', 'street_address' => 'Musterweg', 'phone' => '044 000'] as $column => $plain) {
+            $this->assertStringNotContainsString($plain, (string) $raw[$column]);
+        }
+        $this->assertStringNotContainsString('e.baertschi', (string) DB::table('transition_guardians')->where('position', 1)->where('transition_student_id', $zoe->id)->value('email'));
+        foreach (DB::table('data_changes')->pluck('changes') as $changes) {
+            $this->assertStringNotContainsString(substr($ahv, 0, 8), (string) $changes);
+        }
+        // AHV-Nummer nie in Ausgaben des Modells
+        $this->assertArrayNotHasKey('social_security_number', $zoe->toArray());
+    }
+
+    public function test_ungueltige_ahv_nummer_wird_nicht_uebernommen(): void
+    {
+        $run = $this->prepare($this->csv([[...$this->row('Bärtschi', 'Zoë'), '756.12']], [...self::HEADER, 'AHV-Nummer']));
+
+        $row = ImportRow::query()->where('import_run_id', $run->id)->firstOrFail();
+        $this->assertSame(['social_security_number.invalid'], $row->error_codes);
+        $this->assertNull($row->values['social_security_number']);
+    }
+
+    public function test_elternangaben_ohne_namen_sind_ein_fehler(): void
+    {
+        $run = $this->prepare($this->csv([[...$this->row('Bärtschi', 'Zoë'), 'e.baertschi@example.org', 'Tante']], [...self::HEADER, 'E-Mail Mutter', 'Beziehung1']));
+
+        $row = ImportRow::query()->where('import_run_id', $run->id)->firstOrFail();
+        $this->assertSame(['guardian1_relationship.invalid', 'guardian1_last_name.missing'], $row->error_codes);
     }
 
     public function test_verwerfen_loescht_den_zwischenstand(): void

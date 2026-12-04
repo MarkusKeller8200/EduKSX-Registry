@@ -83,6 +83,17 @@ final class AccessTest extends TestCase
         $this->assertContains('placement_decisions.read_sensitive', $roles['admin']);
         $this->assertContains('invitations.write', $roles['editor']);
 
+        // K3 nur admin; K4 nicht für reader/editor, aber für Schulleitung und SHP (U15)
+        foreach (['reader', 'editor', 'school_head', 'special_needs'] as $role) {
+            $this->assertNotContains('transition_students.read_ahv', $roles[$role], $role);
+        }
+        $this->assertNotContains('transition_students.read_special_needs', $roles['reader']);
+        $this->assertNotContains('transition_students.read_special_needs', $roles['editor']);
+        $this->assertContains('transition_students.read_special_needs', $roles['school_head']);
+        $this->assertContains('transition_students.read_special_needs', $roles['special_needs']);
+        $this->assertNotContains('transition_rounds.write', $roles['special_needs']);
+        $this->assertNotContains('transition_students.read_personal', $roles['reader']);
+
         $editor = $this->signIn('editor');
         $this->assertFalse(Gate::forUser($editor)->allows('placement_decisions.read_sensitive'));
         $this->assertTrue(Gate::forUser($editor)->allows('imports.write'));
@@ -92,7 +103,7 @@ final class AccessTest extends TestCase
     {
         $this->get('/.well-known/eduksx-module.json')
             ->assertOk()
-            ->assertJsonPath('roles', ['reader', 'editor', 'admin'])
+            ->assertJsonPath('roles', ['reader', 'editor', 'admin', 'school_head', 'special_needs'])
             ->assertJsonFragment(['name' => 'placement_decisions.read_sensitive', 'scope_action' => 'read', 'sensitive' => true]);
     }
 }

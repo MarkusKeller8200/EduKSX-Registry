@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Casts\SpecialNeedsEncrypted;
 use App\Data\Purposes;
 use App\Data\RegistryDataClasses;
 use App\Models\AccessLink;
@@ -13,14 +14,23 @@ use App\Models\PlacementDecision;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
+use App\Models\TransitionClassTeacher;
+use App\Models\TransitionForm;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionMeasure;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
+use App\Support\SocialSecurityNumber;
 use App\Transition\ReadLog;
+use App\Transition\StudentView;
+use Database\Factories\TransitionStudentFactory;
 use EduKSX\Core\Logging\MaskPersonalData;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -41,12 +51,11 @@ final class TransitionDataModelTest extends TestCase
         $decision = PlacementDecision::factory()->create([
             'division' => 'C',
             'parent_consent' => 'disagreed',
-            'remark' => 'Erfundene Bemerkung Testkind',
             'conversation_remark' => 'Erfundenes Gespräch Testkind',
         ]);
 
         $raw = (array) DB::table('placement_decisions')->where('id', $decision->id)->first();
-        foreach (['division' => 'C', 'parent_consent' => 'disagreed', 'remark' => 'Erfundene Bemerkung', 'conversation_remark' => 'Erfundenes Gespräch'] as $column => $plain) {
+        foreach (['division' => 'C', 'parent_consent' => 'disagreed', 'conversation_remark' => 'Erfundenes Gespräch'] as $column => $plain) {
             $this->assertIsString($raw[$column]);
             $this->assertStringNotContainsString($plain, $raw[$column], "Spalte {$column} im Klartext");
         }
@@ -57,7 +66,7 @@ final class TransitionDataModelTest extends TestCase
         // Historie: besonders schützenswert nur «changed»
         $changes = (string) DB::table('data_changes')->where('subject_type', 'placement_decisions')->where('subject_id', $decision->id)->value('changes');
         $this->assertStringContainsString('"division":"changed"', $changes);
-        $this->assertStringNotContainsString('Erfundene Bemerkung', $changes);
+        $this->assertStringNotContainsString('Erfundenes Gespräch', $changes);
     }
 
     public function test_totp_schluessel_und_zwischenstand_sind_verschluesselt(): void
@@ -69,9 +78,10 @@ final class TransitionDataModelTest extends TestCase
         $this->assertStringNotContainsString('Bärtschi', (string) DB::table('import_rows')->where('id', $row->id)->value('values'));
     }
 
-    public function test_keine_spalten_fuer_geschlecht_geburtsdatum_adresse_elternkontakt(): void
+    public function test_kein_geschlecht_und_keine_anforderungsstufen(): void
     {
-        $forbidden = ['gender', 'sex', 'birth_date', 'date_of_birth', 'address', 'street', 'parent_email', 'parent_phone', 'ahv_number'];
+        // U13 erlaubt Personalien und Eltern; Geschlecht weiterhin nicht, keine Akten-Uploads
+        $forbidden = ['gender', 'sex', 'religion', 'file', 'file_path', 'attachment', 'consent'];
         foreach (array_keys(RegistryDataClasses::map()) as $table) {
             $this->assertSame([], array_values(array_intersect($forbidden, Schema::getColumnListing($table))), "Tabelle {$table}");
         }
@@ -116,7 +126,7 @@ final class TransitionDataModelTest extends TestCase
             'transition_class_id' => $class->id,
             'family_name' => 'Fremd',
             'given_name' => 'Test',
-            'birth_year' => 2015,
+            'born_on' => '2015-03-12',
             'lock_version' => 0,
             'created_at' => now(),
             'updated_at' => now(),
@@ -140,11 +150,15 @@ final class TransitionDataModelTest extends TestCase
         $round = TransitionRound::factory()->create();
         $school = SendingSchool::factory()->create();
         $teacher = TransitionTeacher::factory()->create(['transition_round_id' => $round->id]);
-        $class = TransitionClass::factory()->create(['transition_round_id' => $round->id, 'sending_school_id' => $school->id, 'responsible_teacher_id' => $teacher->id]);
+        $class = TransitionClass::factory()->create(['transition_round_id' => $round->id, 'sending_school_id' => $school->id]);
+        TransitionClassTeacher::factory()->create(['transition_class_id' => $class->id, 'transition_teacher_id' => $teacher->id]);
         $run = ImportRun::factory()->create(['transition_round_id' => $round->id, 'sending_municipality_id' => $school->sending_municipality_id]);
         ImportRow::factory()->create(['import_run_id' => $run->id]);
         $student = TransitionStudent::factory()->create(['transition_class_id' => $class->id, 'import_run_id' => $run->id]);
         PlacementDecision::factory()->create(['transition_student_id' => $student->id]);
+        TransitionGuardian::factory()->create(['transition_student_id' => $student->id, 'import_run_id' => $run->id]);
+        TransitionForm::factory()->withSpecialNeeds()->create(['transition_student_id' => $student->id]);
+        TransitionMeasure::factory()->create(['transition_student_id' => $student->id]);
         $link = AccessLink::factory()->create(['transition_class_id' => $class->id, 'transition_teacher_id' => $teacher->id]);
         OneTimeCode::factory()->create(['access_link_id' => $link->id]);
         EmailDispatch::factory()->create(['transition_round_id' => $round->id, 'access_link_id' => $link->id]);
@@ -156,7 +170,7 @@ final class TransitionDataModelTest extends TestCase
         foreach (['transition_teachers', 'transition_classes', 'transition_students', 'import_runs', 'email_dispatches'] as $table) {
             $this->assertSame(0, DB::table($table)->where('transition_round_id', $round->id)->count(), "Tabelle {$table}");
         }
-        foreach (['import_rows', 'placement_decisions', 'access_links', 'one_time_codes'] as $table) {
+        foreach (['import_rows', 'placement_decisions', 'access_links', 'one_time_codes', 'transition_class_teachers', 'transition_guardians', 'transition_forms', 'transition_measures'] as $table) {
             $this->assertSame(0, DB::table($table)->count(), "Tabelle {$table}");
         }
         $this->assertSame(0, DB::table('transition_rounds')->where('id', $round->id)->count());
@@ -217,5 +231,110 @@ final class TransitionDataModelTest extends TestCase
             $this->assertSame(MaskPersonalData::MASK, $masked[$key], $key);
         }
         $this->assertSame('bleibt', $masked['student_id']);
+    }
+
+    public function test_rueckseite_mit_eigenem_schluessel_verschluesselt(): void
+    {
+        $student = TransitionStudent::factory()->create();
+        $form = TransitionForm::factory()->withSpecialNeeds()->create(['transition_student_id' => $student->id, 'special_attention_note' => 'Erfundenes Augenmerk']);
+        $measure = TransitionMeasure::factory()->create(['transition_student_id' => $student->id, 'measure_type' => 'psychotherapy']);
+
+        $rawForm = (array) DB::table('transition_forms')->where('id', $form->id)->first();
+        $rawMeasure = (array) DB::table('transition_measures')->where('id', $measure->id)->first();
+        // keine Klartext-Flags: auch Ja/Nein ist verschlüsselt
+        $this->assertNotContains($rawForm['disadvantage_compensation'], ['1', '0', 1, 0, true, false]);
+        $this->assertStringNotContainsString('psychotherapy', (string) $rawMeasure['measure_type']);
+        $this->assertStringNotContainsString('Augenmerk', (string) $rawForm['special_attention_note']);
+
+        // eigener Schlüssel: mit dem App-Schlüssel nicht lesbar, mit dem K4-Schlüssel schon
+        $this->assertSame('psychotherapy', SpecialNeedsEncrypted::encrypter()->decryptString((string) $rawMeasure['measure_type']));
+        $this->assertNotSame(Crypt::getKey(), SpecialNeedsEncrypted::encrypter()->getKey());
+        try {
+            Crypt::decryptString((string) $rawMeasure['measure_type']);
+            $this->fail('Rückseite darf mit dem App-Schlüssel nicht lesbar sein.');
+        } catch (DecryptException) {
+            $this->addToAssertionCount(1);
+        }
+        $this->assertTrue(TransitionForm::query()->findOrFail($form->id)->disadvantage_compensation);
+
+        // Historie nur «changed»
+        $changes = (string) DB::table('data_changes')->where('subject_type', 'transition_measures')->where('subject_id', $measure->id)->value('changes');
+        $this->assertStringContainsString('"measure_type":"changed"', $changes);
+        $this->assertStringNotContainsString('psychotherapy', $changes);
+    }
+
+    public function test_ohne_k4_schluessel_keine_rueckseite(): void
+    {
+        config(['registry.special_needs_key' => '']);
+
+        $this->expectException(\RuntimeException::class);
+        TransitionMeasure::factory()->create();
+    }
+
+    public function test_k4_schluessel_darf_nicht_der_app_schluessel_sein(): void
+    {
+        config(['registry.special_needs_key' => 'base64:'.base64_encode(Crypt::getKey())]);
+
+        $this->expectException(\RuntimeException::class);
+        SpecialNeedsEncrypted::encrypter();
+    }
+
+    public function test_hoechstens_zwei_erziehungsberechtigte(): void
+    {
+        $student = TransitionStudent::factory()->create();
+        TransitionGuardian::factory()->create(['transition_student_id' => $student->id, 'position' => 1]);
+        TransitionGuardian::factory()->create(['transition_student_id' => $student->id, 'position' => 2]);
+
+        $this->expectException(QueryException::class);
+        TransitionGuardian::factory()->create(['transition_student_id' => $student->id, 'position' => 3]);
+    }
+
+    public function test_rechte_je_kategorie(): void
+    {
+        $student = TransitionStudent::factory()->withSocialSecurityNumber()->create(['street_address' => 'Musterweg 7']);
+        TransitionGuardian::factory()->create(['transition_student_id' => $student->id, 'last_name' => 'Erfunden']);
+        TransitionMeasure::factory()->create(['transition_student_id' => $student->id]);
+        $form = TransitionForm::factory()->withSpecialNeeds()->create(['transition_student_id' => $student->id]);
+
+        $views = [];
+        foreach (['reader', 'editor', 'school_head', 'special_needs', 'admin'] as $role) {
+            $views[$role] = StudentView::forUser(User::factory()->role($role)->create(), $student);
+        }
+
+        // K1 für alle, K2 ab editor bzw. Fachrollen, K3 nur admin
+        $this->assertArrayNotHasKey('personal', $views['reader']);
+        $this->assertSame('Musterweg 7', $views['editor']['personal']['street_address']);
+        $this->assertSame('Erfunden', $views['school_head']['personal']['guardians'][0]['last_name']);
+        foreach (['reader', 'editor', 'school_head', 'special_needs'] as $role) {
+            $this->assertArrayNotHasKey('social_security_number', $views[$role], $role);
+        }
+        $this->assertSame($student->social_security_number, $views['admin']['social_security_number']);
+
+        // K4 nicht für reader/editor; für SL/SHP erst nach Abschluss und bestätigter Elternunterschrift
+        $this->assertArrayNotHasKey('special_needs', $views['reader']);
+        $this->assertArrayNotHasKey('special_needs', $views['editor']);
+        $this->assertNull($views['special_needs']['special_needs']);
+
+        $form->forceFill(['special_needs_completed_at' => now(), 'paper_signature_confirmed_at' => now()])->save();
+        $view = StudentView::forUser(User::factory()->role('special_needs')->create(), $student->refresh());
+        $this->assertSame('Logopädie', $view['special_needs']['measures'][0]['type']);
+        $this->assertTrue($view['special_needs']['disadvantage_compensation']);
+
+        // Leseprotokoll für K3 und K4, ohne Inhalte
+        $this->assertSame(1, DB::table('security_events')->where('action', 'social_security_numbers.read')->count());
+        $this->assertSame(1, DB::table('security_events')->where('action', 'special_needs.read')->count());
+        foreach (DB::table('security_events')->pluck('details') as $details) {
+            $this->assertStringNotContainsString('756.', (string) $details);
+            $this->assertStringNotContainsString('Logopädie', (string) $details);
+        }
+    }
+
+    public function test_ahv_testnummern_haben_falsche_pruefziffer(): void
+    {
+        for ($i = 0; $i < 20; $i++) {
+            $digits = (string) preg_replace('/\D/', '', TransitionStudentFactory::invalidSocialSecurityNumber());
+            $this->assertFalse(SocialSecurityNumber::hasValidCheckDigit($digits));
+        }
+        $this->assertTrue(SocialSecurityNumber::hasValidCheckDigit('7569217076985'));
     }
 }

@@ -13,6 +13,7 @@
     ],
     "require": {
         "php": "^8.5",
+        "barryvdh/laravel-dompdf": "^3.1",
         "eduksx/core": "^0.4.0",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/framework": "^13.17",

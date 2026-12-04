@@ -116,6 +116,12 @@ export default function RoundShow({
                             Liste einlesen
                         </Link>
                     ) : null}
+                    <Link
+                        href={`/verwaltung/runden/${round.id}/klassen`}
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        Klassen und Zugänge
+                    </Link>
                     {canWrite ? (
                         <Button
                             variant="outline"

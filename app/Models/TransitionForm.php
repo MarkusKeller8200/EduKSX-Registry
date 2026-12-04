@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Casts\SpecialNeedsEncrypted;
 use App\Models\Concerns\BelongsToOrganization;
-use App\Transition\RecordsAccessStatus;
 use Database\Factories\TransitionFormFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -33,8 +32,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $special_needs_completed_at
  * @property Carbon|null $special_needs_teacher_signed_on
  * @property Carbon|null $parents_confirmed_completeness_on
- * @property RecordsAccessStatus|null $records_access_status
- * @property Carbon|null $records_access_acknowledged_on
+ * @property string|null $records_access_status Wert von RecordsAccessStatus (verschlüsselt)
+ * @property string|null $records_access_acknowledged_on Datum JJJJ-MM-TT (verschlüsselt)
  * @property Carbon|null $paper_signature_confirmed_at
  * @property Carbon|null $submitted_at
  * @property int $lock_version
@@ -79,8 +78,8 @@ class TransitionForm extends Model
             'special_needs_completed_at' => 'datetime',
             'special_needs_teacher_signed_on' => 'date',
             'parents_confirmed_completeness_on' => 'date',
-            'records_access_status' => RecordsAccessStatus::class,
-            'records_access_acknowledged_on' => 'date',
+            'records_access_status' => SpecialNeedsEncrypted::class,
+            'records_access_acknowledged_on' => SpecialNeedsEncrypted::class,
             'paper_signature_confirmed_at' => 'datetime',
             'submitted_at' => 'datetime',
             'lock_version' => 'integer',

@@ -37,6 +37,8 @@ return new class extends Migration
             $t->string('status', 20)->default('mapping');
             // Spaltennamen der Datei und Zuordnung (keine Werte)
             $t->text('source_columns');
+            // unzulässige Spalten (Geschlecht, Religion, Gesundheit …), schon beim Lesen verworfen – nur die Namen
+            $t->text('dropped_columns')->nullable();
             $t->text('column_map')->nullable();
             $t->integer('row_count')->default(0);
             $t->integer('error_count')->default(0);
@@ -152,9 +154,10 @@ return new class extends Migration
             $t->timestamp('special_needs_completed_at')->nullable();
             $t->date('special_needs_teacher_signed_on')->nullable();
             $t->date('parents_confirmed_completeness_on')->nullable();
-            // Kenntnisnahme Einsicht in Abklärungsakten: Information, keine Einwilligung; nur Stand des Papiers
-            $t->string('records_access_status', 12)->nullable();
-            $t->date('records_access_acknowledged_on')->nullable();
+            // Kenntnisnahme Einsicht in Abklärungsakten (K4, eigener Schlüssel): Information, keine Einwilligung; nur
+            // Stand des Papiers (Enum RecordsAccessStatus, geprüft in der Validierung) und Datum
+            $t->text('records_access_status')->nullable();
+            $t->text('records_access_acknowledged_on')->nullable();
             // Verwaltung bestätigt die unterschriebene Rückseite; erst danach sieht die Sek die Rückseite (Auflage 37)
             $t->timestamp('paper_signature_confirmed_at')->nullable();
             $t->timestamp('submitted_at')->nullable();
@@ -167,7 +170,6 @@ return new class extends Migration
         StrictSchema::harden('transition_forms', [
             'transition_forms_gymnasium_check' => '"is_registered_gymnasium" in (0, 1)',
             'transition_forms_private_school_check' => '"is_registered_private_school" in (0, 1)',
-            'transition_forms_records_access_check' => '"records_access_status" in (\'signed\', \'not_signed\', \'refused\')',
         ]);
 
         // Sonderpädagogische Massnahmen (K4, Variante A): jede Spalte ausser Schlüsseln mit eigenem Schlüssel verschlüsselt

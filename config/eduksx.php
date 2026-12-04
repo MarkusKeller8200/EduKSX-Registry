@@ -44,8 +44,8 @@ return [
     | K3 AHV-Nummer (read_ahv), K4 Rückseite «Sonderpädagogische Massnahmen» (read_special_needs, U14/U15).
     | Besonders schützenswerte Rechte nie in reader oder editor (RO3). Fachrollen: school_head (Schulleitung Sek),
     | special_needs (SHP/Koordination Sonderpädagogik). Matrix: docs/ROLLEN-RECHTE.md (php artisan eduksx:rollen-rechte).
-    | Rollen und Rechte sind ein Vorschlag bis zum Entscheid R8 (Konzept registry). ZU PRÜFEN: admin hat nach Auftrag
-    | alle Rechte inkl. K4, U15 schliesst technische Admins aus – vor Echtbetrieb klären.
+    | Rollen und Rechte sind ein Vorschlag bis zum Entscheid R8 (Konzept registry). Nach U15 hat admin weder K3 noch K4;
+    | K4 nur school_head und special_needs, K3 nur school_head (ZU PRÜFEN).
     */
     'access' => [
         'abilities' => [
@@ -63,8 +63,10 @@ return [
         'roles' => [
             'reader' => ['transition_rounds.read', 'placement_decisions.read'],
             'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal'],
-            'admin' => ['editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'transition_students.read_ahv', 'transition_students.read_special_needs'],
-            'school_head' => ['reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive', 'transition_students.read_special_needs'],
+            // U15: admin (Verwaltung, Fachstelle ICT) ohne K3 und K4
+            'admin' => ['editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive'],
+            // ZU PRÜFEN: AHV-Nummer (K3) nur für die Schulleitung Sek
+            'school_head' => ['reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive', 'transition_students.read_ahv', 'transition_students.read_special_needs'],
             'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs'],
         ],
     ],

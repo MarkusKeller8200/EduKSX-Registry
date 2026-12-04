@@ -12,8 +12,8 @@
 | `transition_rounds.admin` | Übertrittsrunden abschliessen und löschen | `registry:transition_rounds.admin` | privileged |  |  | ✓ |  |  | ✓ |
 | `transition_rounds.read` | Übertrittsrunden lesen | `registry:transition_rounds.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `transition_rounds.write` | Übertrittsrunden anlegen und bearbeiten | `registry:transition_rounds.write` | normal |  | ✓ | ✓ |  |  | ✓ |
-| `transition_students.read_ahv` | AHV-Nummer lesen (K3) | `registry:transition_students.read` | normal, besonders schützenswert |  |  | ✓ |  |  | ✓ |
+| `transition_students.read_ahv` | AHV-Nummer lesen (K3) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  | ✓ |  | ✓ |
 | `transition_students.read_personal` | Erweiterte Personalien und Eltern lesen (K2) | `registry:transition_students.read` | normal |  | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `transition_students.read_special_needs` | Sonderpädagogische Massnahmen lesen (K4) | `registry:transition_students.read` | normal, besonders schützenswert |  |  | ✓ | ✓ | ✓ | ✓ |
+| `transition_students.read_special_needs` | Sonderpädagogische Massnahmen lesen (K4) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  | ✓ | ✓ | ✓ |
 
 Schutzklassen: `normal`; `privileged` verlangt den zweiten Faktor; `system` nur Super-Admin.

@@ -6,7 +6,11 @@ use App\Mail\InvitationMail;
 use App\Mail\OneTimeCodeMail;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
+use App\Models\TransitionClass;
+use App\Models\TransitionClassTeacher;
 use App\Models\TransitionStudent;
+use App\Models\TransitionTeacher;
+use App\Transition\Access\InvitationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -122,6 +126,60 @@ final class TransitionAccessTest extends TestCase
         $this->put('/uebertritt/kinder/'.$this->foreignStudent->id, [])->assertNotFound();
         $this->get('/uebertritt/kinder/'.$this->foreignStudent->id.'/formular.pdf')->assertNotFound();
         $this->get('/uebertritt/kinder/'.$this->foreignStudent->id.'/rueckseite')->assertNotFound();
+        $this->put('/uebertritt/kinder/'.$this->foreignStudent->id.'/rueckseite', ['complete' => true])->assertNotFound();
+        $this->get('/uebertritt/kinder/'.$this->foreignStudent->id.'/rueckseite.pdf')->assertNotFound();
+        $this->post('/uebertritt/kinder/'.$this->foreignStudent->id.'/abschliessen')->assertNotFound();
+    }
+
+    public function test_sitzung_endet_nach_vier_stunden(): void
+    {
+        $this->signInTeacher();
+        for ($i = 0; $i < 8; $i++) {
+            $this->travel(28)->minutes();
+            $this->get('/uebertritt/klasse')->assertOk();
+        }
+
+        $this->travel(20)->minutes();
+        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+    }
+
+    public function test_widerruf_und_sperre_beenden_die_laufende_sitzung(): void
+    {
+        $link = $this->signInTeacher();
+        $this->get('/uebertritt/klasse')->assertOk();
+
+        $link->forceFill(['locked_at' => now()])->save();
+        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+
+        $link = $this->signInTeacher();
+        app(InvitationService::class)->revoke($link);
+        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        $this->get('/uebertritt/kinder/'.$this->student->id)->assertRedirect('/uebertritt');
+    }
+
+    public function test_startseite_leitet_nicht_um_und_neuer_link_beendet_sitzung(): void
+    {
+        $this->signInTeacher();
+        // keine serverseitige Umleitung, damit ein Token im Fragment nicht in der Adresszeile bleibt
+        $this->get('/uebertritt')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('uebertritt/start')
+            ->where('signedIn', true));
+
+        $otherClass = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'name' => '6c']);
+        $otherTeacher = TransitionTeacher::factory()->create(['transition_round_id' => $this->round->id]);
+        TransitionClassTeacher::factory()->create(['transition_class_id' => $otherClass->id, 'transition_teacher_id' => $otherTeacher->id]);
+        app(InvitationService::class)->issue($otherClass, $otherTeacher);
+        $token = null;
+        Mail::assertSent(InvitationMail::class, function (InvitationMail $mail) use (&$token, $otherTeacher): bool {
+            if ($mail->hasTo($otherTeacher->email)) {
+                $token = substr($mail->link, (int) strpos($mail->link, '#t=') + 3);
+            }
+
+            return true;
+        });
+
+        $this->post('/uebertritt/einladung', ['token' => (string) $token])->assertRedirect('/uebertritt/code');
+        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
     }
 
     public function test_ungueltige_links_erhalten_dieselbe_meldung(): void

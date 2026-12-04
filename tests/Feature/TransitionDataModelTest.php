@@ -246,6 +246,9 @@ final class TransitionDataModelTest extends TestCase
         $this->assertNotContains($rawForm['disadvantage_compensation'], ['1', '0', 1, 0, true, false]);
         $this->assertStringNotContainsString('psychotherapy', (string) $rawMeasure['measure_type']);
         $this->assertStringNotContainsString('Augenmerk', (string) $rawForm['special_attention_note']);
+        // Kenntnisnahme Abklärungsakten (K4) ebenfalls verschlüsselt
+        $this->assertNotSame('signed', $rawForm['records_access_status']);
+        $this->assertSame('signed', SpecialNeedsEncrypted::encrypter()->decryptString((string) $rawForm['records_access_status']));
 
         // eigener Schlüssel: mit dem App-Schlüssel nicht lesbar, mit dem K4-Schlüssel schon
         $this->assertSame('psychotherapy', SpecialNeedsEncrypted::encrypter()->decryptString((string) $rawMeasure['measure_type']));
@@ -302,21 +305,26 @@ final class TransitionDataModelTest extends TestCase
             $views[$role] = StudentView::forUser(User::factory()->role($role)->create(), $student);
         }
 
-        // K1 für alle, K2 ab editor bzw. Fachrollen, K3 nur admin
+        // K1 für alle, K2 ab editor bzw. Fachrollen, K3 nur Schulleitung (U15: admin nicht)
         $this->assertArrayNotHasKey('personal', $views['reader']);
         $this->assertSame('Musterweg 7', $views['editor']['personal']['street_address']);
         $this->assertSame('Erfunden', $views['school_head']['personal']['guardians'][0]['last_name']);
-        foreach (['reader', 'editor', 'school_head', 'special_needs'] as $role) {
+        foreach (['reader', 'editor', 'admin', 'special_needs'] as $role) {
             $this->assertArrayNotHasKey('social_security_number', $views[$role], $role);
         }
-        $this->assertSame($student->social_security_number, $views['admin']['social_security_number']);
+        $this->assertSame($student->social_security_number, $views['school_head']['social_security_number']);
 
-        // K4 nicht für reader/editor; für SL/SHP erst nach Abschluss und bestätigter Elternunterschrift
-        $this->assertArrayNotHasKey('special_needs', $views['reader']);
-        $this->assertArrayNotHasKey('special_needs', $views['editor']);
+        // K4 nicht für reader/editor/admin; für SL/SHP erst nach Abschluss und bestätigter Elternunterschrift
+        foreach (['reader', 'editor', 'admin'] as $role) {
+            $this->assertArrayNotHasKey('special_needs', $views[$role], $role);
+        }
         $this->assertNull($views['special_needs']['special_needs']);
 
+        // bestätigt, aber nicht abgeschlossen: noch nicht sichtbar
         $form->forceFill(['special_needs_completed_at' => now(), 'paper_signature_confirmed_at' => now()])->save();
+        $this->assertNull(StudentView::forUser(User::factory()->role('special_needs')->create(), $student->refresh())['special_needs']);
+
+        $form->forceFill(['submitted_at' => now()])->save();
         $view = StudentView::forUser(User::factory()->role('special_needs')->create(), $student->refresh());
         $this->assertSame('Logopädie', $view['special_needs']['measures'][0]['type']);
         $this->assertTrue($view['special_needs']['disadvantage_compensation']);
@@ -336,6 +344,14 @@ final class TransitionDataModelTest extends TestCase
             $digits = (string) preg_replace('/\D/', '', TransitionStudentFactory::invalidSocialSecurityNumber());
             $this->assertFalse(SocialSecurityNumber::hasValidCheckDigit($digits));
         }
-        $this->assertTrue(SocialSecurityNumber::hasValidCheckDigit('7569217076985'));
+        // Prüfziffer im Test berechnen (erfundene Nummer, nie eine echte aus Beispielen)
+        $base = '756000000012';
+        $sum = 0;
+        for ($i = 0; $i < 12; $i++) {
+            $sum += (int) $base[$i] * ($i % 2 === 0 ? 1 : 3);
+        }
+        $valid = $base.(10 - $sum % 10) % 10;
+        $this->assertTrue(SocialSecurityNumber::hasValidCheckDigit($valid));
+        $this->assertFalse(SocialSecurityNumber::hasValidCheckDigit($base.((int) $valid[12] + 1) % 10));
     }
 }

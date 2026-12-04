@@ -255,4 +255,50 @@ final class TransitionFormTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->has('students', 2)->where('students.0.status', 'open'));
         $this->get('/verwaltung/kinder/'.$this->student->id.'/formular.pdf')->assertForbidden();
     }
+
+    public function test_verwaltung_sieht_ergebnis_erst_nach_abschluss_und_mit_recht(): void
+    {
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$this->student->id;
+        $this->put($url, $this->payload())->assertSessionHasNoErrors();
+
+        // Entwurf: keine Zuteilung, kein PDF für die Sek
+        $this->signIn('admin');
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('decisions', null)->where('status', 'draft'));
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/formular.pdf')->assertNotFound();
+
+        $this->post('/uebertritt/abmelden');
+        $this->signInTeacher();
+        $this->completeSpecialNeeds();
+        $this->post($url.'/abschliessen')->assertRedirect();
+
+        $this->signIn('admin');
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('decisions.0.division', 'B')->where('status', 'agreed_ze1'));
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/formular.pdf')->assertOk();
+        // U15: admin liest die Rückseite nicht
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/rueckseite.pdf')->assertForbidden();
+
+        // ohne read_sensitive nur «abgeschlossen», ohne Ergebnis
+        $this->signIn('reader');
+        $this->get('/verwaltung/klassen/'.$this->class->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.status', 'submitted')->where('students.0.status_label', 'Abgeschlossen'));
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('decisions', null)->where('status', 'submitted'));
+    }
+
+    public function test_formular_ohne_k2_ohne_recht_read_personal(): void
+    {
+        $student = TransitionStudent::query()->findOrFail($this->student->id);
+        $student->forceFill(['street_address' => 'Erfundener Weg 9'])->save();
+
+        $with = app(FormPdf::class)->formHtml($student, false, true);
+        $without = app(FormPdf::class)->formHtml($student->refresh(), false, false);
+
+        $this->assertStringContainsString('Erfundener Weg 9', $with);
+        $this->assertStringNotContainsString('Erfundener Weg 9', $without);
+        $this->assertStringNotContainsString((string) $student->social_security_number, $without);
+        $this->assertStringContainsString('Bärtschi', $without);
+    }
 }

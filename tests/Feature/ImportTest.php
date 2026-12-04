@@ -174,8 +174,24 @@ final class ImportTest extends TestCase
 
         $this->get('/verwaltung/importe/'.$run->id.'/vorschau')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ignoredColumns', ['Geschlecht', 'Religion', 'Erziehungsberechtigte 3 Name']));
+        $this->assertSame(['Geschlecht', 'Religion'], $run->dropped_columns);
+        $this->assertNotContains('Geschlecht', $run->source_columns);
         $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect();
         $this->assertSame(0, TransitionGuardian::query()->count());
+    }
+
+    public function test_unzulaessige_spalten_werden_vor_dem_zwischenstand_verworfen(): void
+    {
+        $this->upload($this->csv([[...$this->row('Bärtschi', 'Zoë'), 'w', 'Erfundene-Konfession', 'Erfundene-Diagnose']], [...self::HEADER, 'Geschlecht', 'Konfession', 'Diagnose']))
+            ->assertRedirect();
+
+        $run = ImportRun::query()->firstOrFail();
+        $this->assertSame(['Geschlecht', 'Konfession', 'Diagnose'], $run->dropped_columns);
+        foreach (DB::table('import_rows')->pluck('values') as $raw) {
+            $plain = Crypt::decryptString((string) $raw);
+            $this->assertStringNotContainsString('Erfundene-Konfession', $plain);
+            $this->assertStringNotContainsString('Erfundene-Diagnose', $plain);
+        }
     }
 
     public function test_fehlerzeilen_mit_zeilennummer_und_fehlerliste_ohne_namen(): void
@@ -279,8 +295,9 @@ final class ImportTest extends TestCase
     {
         $header = ['ID', ...self::HEADER];
         $run = $this->prepare($this->csv([
-            ['756.1234.5678.97', ...$this->row('Bärtschi', 'Zoë')],
-            ['7561234567897', ...$this->row('Testerin', 'Léa')],
+            // erfundene Nummern mit absichtlich falscher Prüfziffer (Auflage 39)
+            ['756.1234.5678.90', ...$this->row('Bärtschi', 'Zoë')],
+            ['7561234567890', ...$this->row('Testerin', 'Léa')],
             ['P-1003', ...$this->row('Neu', 'Elias')],
         ], $header));
 

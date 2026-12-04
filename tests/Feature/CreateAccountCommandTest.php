@@ -41,6 +41,15 @@ final class CreateAccountCommandTest extends TestCase
         $this->assertSame('reader', User::query()->where('email', 'leserin@example.org')->value('role'));
     }
 
+    public function test_fachrollen_koennen_vergeben_werden(): void
+    {
+        $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => 'sl@example.org', '--rolle' => 'school_head']));
+        $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => 'shp@example.org', '--rolle' => 'special_needs']));
+
+        $this->assertSame('school_head', User::query()->where('email', 'sl@example.org')->value('role'));
+        $this->assertSame('special_needs', User::query()->where('email', 'shp@example.org')->value('role'));
+    }
+
     public function test_unbekannte_rolle_und_ungueltige_adresse_werden_abgelehnt(): void
     {
         $this->assertSame(1, Artisan::call('registry:konto-anlegen', ['email' => 'test@example.org', '--rolle' => 'superuser']));

@@ -83,10 +83,12 @@ final class AccessTest extends TestCase
         $this->assertContains('placement_decisions.read_sensitive', $roles['admin']);
         $this->assertContains('invitations.write', $roles['editor']);
 
-        // K3 nur admin; K4 nicht für reader/editor, aber für Schulleitung und SHP (U15)
-        foreach (['reader', 'editor', 'school_head', 'special_needs'] as $role) {
+        // U15: admin ohne K3/K4; K3 nur Schulleitung, K4 Schulleitung und SHP
+        foreach (['reader', 'editor', 'admin', 'special_needs'] as $role) {
             $this->assertNotContains('transition_students.read_ahv', $roles[$role], $role);
         }
+        $this->assertContains('transition_students.read_ahv', $roles['school_head']);
+        $this->assertNotContains('transition_students.read_special_needs', $roles['admin']);
         $this->assertNotContains('transition_students.read_special_needs', $roles['reader']);
         $this->assertNotContains('transition_students.read_special_needs', $roles['editor']);
         $this->assertContains('transition_students.read_special_needs', $roles['school_head']);

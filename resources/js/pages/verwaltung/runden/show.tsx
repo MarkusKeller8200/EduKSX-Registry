@@ -27,6 +27,7 @@ type Round = {
     submission_due_on: string;
     second_submission_due_on: string | null;
     links_valid_until_on: string;
+    placement_requests_due_on: string | null;
     status: string;
     status_label: string;
     lock_version: number;
@@ -80,6 +81,7 @@ export default function RoundShow({
         submission_due_on: round.submission_due_on,
         second_submission_due_on: round.second_submission_due_on ?? '',
         links_valid_until_on: round.links_valid_until_on,
+        placement_requests_due_on: round.placement_requests_due_on ?? '',
         status: round.status,
         lock_version: round.lock_version,
     });
@@ -135,6 +137,8 @@ export default function RoundShow({
                 <dd>{formatDate(round.second_submission_due_on)}</dd>
                 <dt className="font-medium">Links gültig bis</dt>
                 <dd>{formatDate(round.links_valid_until_on)}</dd>
+                <dt className="font-medium">Frist Einteilungsgesuche</dt>
+                <dd>{formatDate(round.placement_requests_due_on)}</dd>
             </dl>
 
             <Table scrollLabel="Stand je Gemeinde">

@@ -5,14 +5,17 @@ namespace App\Transition\Import;
 use App\Models\ImportRow;
 use App\Models\ImportRun;
 use App\Models\TransitionStudent;
+use App\Support\SocialSecurityNumber;
 use App\Transition\ImportStatus;
+use App\Transition\RelationshipType;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Schritt «Spalten zuordnen» → «Vorschau» (Stories A1–A3): Zeilen auf die Zielfelder kürzen (nicht zugeordnete Spalten
- * werden verworfen, Geburtsdatum → Jahrgang), prüfen, Dubletten in der Datei und gegenüber bestehenden Kindern der
- * Runde und Gemeinde erkennen. Schlüssel: externe ID, sonst Name + Vorname + Jahrgang + Klasse.
+ * Schritt «Spalten zuordnen» → «Vorschau» (Stories A1–A3, Formular Sek Bülach): Zeilen auf die Felder der Allowlist
+ * kürzen (übrige Spalten werden verworfen), nach Typ prüfen, Dubletten in der Datei und gegenüber bestehenden Kindern
+ * der Runde und Gemeinde erkennen. Schlüssel: externe ID, sonst Name + Vorname + Geburtsdatum + Klasse – nie die
+ * AHV-Nummer (Auflage 39).
  */
 final class ImportPreparer
 {
@@ -22,14 +25,15 @@ final class ImportPreparer
     public function prepare(ImportRun $run, array $map): void
     {
         $round = $run->round;
+        $headers = $run->source_columns;
         $existing = $this->existingStudents($run);
         $seen = [];
         $errors = 0;
         $duplicates = 0;
 
-        DB::transaction(function () use ($run, $map, $round, $existing, &$seen, &$errors, &$duplicates): void {
-            $run->rows()->orderBy('line_number')->each(function (ImportRow $row) use ($map, $round, $existing, &$seen, &$errors, &$duplicates): void {
-                [$values, $codes] = $this->mapRow($row->values, $map, $round->school_year_start);
+        DB::transaction(function () use ($run, $map, $round, $headers, $existing, &$seen, &$errors, &$duplicates): void {
+            $run->rows()->orderBy('line_number')->each(function (ImportRow $row) use ($map, $round, $headers, $existing, &$seen, &$errors, &$duplicates): void {
+                [$values, $codes, $warnings] = $this->mapRow($row->values, $map, $round->school_year_start, $headers);
                 $duplicateKind = null;
                 $existingId = null;
                 $differences = [];
@@ -60,6 +64,7 @@ final class ImportPreparer
                 $row->forceFill([
                     'values' => $values,
                     'error_codes' => $codes === [] ? null : $codes,
+                    'warning_codes' => $warnings === [] ? null : $warnings,
                     'duplicate_kind' => $duplicateKind,
                     'existing_student_id' => $existingId,
                     'difference_codes' => $differences === [] ? null : $differences,
@@ -76,8 +81,8 @@ final class ImportPreparer
             // Spaltenprofil der Gemeinde: nur Spaltennamen (keine Werte)
             $profile = [];
             foreach ($map as $field => $index) {
-                if ($index !== null && isset($run->source_columns[$index])) {
-                    $profile[$field] = $run->source_columns[$index];
+                if ($index !== null && isset($headers[$index])) {
+                    $profile[$field] = $headers[$index];
                 }
             }
             $run->municipality->forceFill(['import_column_map' => $profile])->save();
@@ -93,16 +98,18 @@ final class ImportPreparer
     }
 
     /**
-     * Zeile auf die Zielfelder abbilden und prüfen.
+     * Zeile auf die Felder der Allowlist abbilden und prüfen.
      *
      * @param  array<int|string, string|int|null>  $cells
      * @param  array<string, int|null>  $map
-     * @return array{0: array<string, string|int|null>, 1: list<string>}
+     * @param  list<string>  $headers  Spaltennamen (Beziehung aus «Mutter»/«Vater» ableiten)
+     * @return array{0: array<string, string|null>, 1: list<string>, 2: list<string>} Werte, Fehler, Hinweise
      */
-    public function mapRow(array $cells, array $map, int $schoolYearStart): array
+    public function mapRow(array $cells, array $map, int $schoolYearStart, array $headers = []): array
     {
         $values = [];
         $codes = [];
+        $warnings = [];
         $missingColumns = false;
         foreach (ImportFields::FIELDS as $field => $definition) {
             $index = $map[$field] ?? null;
@@ -128,104 +135,173 @@ final class ImportPreparer
                     $value = null;   // abgelehnter Wert bleibt auch nicht im Zwischenstand
                 }
             }
-            if ($value !== null && $definition['type'] === 'year') {
-                // Jahrgang: aus einem Datum nur das Jahr (TODO Delta: Geburtsdatum als eigenes Feld)
-                $value = $this->year($raw);
-                if ($value === null) {
-                    $codes[] = $field.'.invalid';
-                } elseif ($value < $schoolYearStart - 16 || $value > $schoolYearStart - 9) {
-                    $codes[] = $field.'.implausible';
+            if ($value !== null) {
+                [$value, $problem, $warning] = $this->typed($definition['type'], $value, $schoolYearStart);
+                if ($problem !== null) {
+                    $codes[] = $field.'.'.$problem;
                 }
-            } elseif ($value !== null && $definition['type'] === 'email') {
-                $value = Str::lower($value);
-                if (filter_var($value, FILTER_VALIDATE_EMAIL) === false) {
-                    $codes[] = $field.'.invalid';
+                if ($warning !== null) {
+                    $warnings[] = $field.'.'.$warning;
                 }
             }
             $values[$field] = $value;
         }
+
+        foreach (['guardian1', 'guardian2'] as $guardian) {
+            $given = array_filter(ImportFields::GUARDIAN_FIELDS, fn (string $f): bool => ($values[$guardian.'_'.$f] ?? null) !== null);
+            if ($given === []) {
+                continue;
+            }
+            if (($values[$guardian.'_last_name'] ?? null) === null) {
+                $codes[] = $guardian.'_last_name.missing';
+            }
+            if (($values[$guardian.'_relationship'] ?? null) === null && ! in_array($guardian.'_relationship.invalid', $codes, true)) {
+                $index = $map[$guardian.'_last_name'] ?? null;
+                $values[$guardian.'_relationship'] = $this->relationshipFromHeader($index !== null ? ($headers[$index] ?? '') : '');
+            }
+        }
+
         if ($missingColumns) {
             $codes[] = 'row.column_count';
         }
 
-        return [$values, array_values(array_unique($codes))];
-    }
-
-    /** Jahr aus «2014», «12.03.2014», «2014-03-12» oder «3/12/2014»; sonst null. */
-    public function year(string $value): ?int
-    {
-        $value = trim($value);
-        $patterns = [
-            '/^(\d{4})$/' => 1,
-            '/^\d{1,2}\.\d{1,2}\.(\d{4})$/' => 1,
-            '/^(\d{4})-\d{1,2}-\d{1,2}(?:[ T].*)?$/' => 1,
-            '/^\d{1,2}\/\d{1,2}\/(\d{4})$/' => 1,
-        ];
-        foreach ($patterns as $pattern => $group) {
-            if (preg_match($pattern, $value, $m) === 1) {
-                return (int) $m[$group];
-            }
-        }
-
-        return null;
+        return [$values, array_values(array_unique($codes)), array_values(array_unique($warnings))];
     }
 
     /**
-     * Schlüssel für Dubletten: externe ID und Name + Vorname + Jahrgang + Klasse.
+     * Wert nach Typ umwandeln: [Wert, Fehlercode, Hinweiscode].
      *
-     * @param  array<string, string|int|null>  $values
+     * @return array{0: string|null, 1: string|null, 2: string|null}
+     */
+    private function typed(string $type, string $value, int $schoolYearStart): array
+    {
+        switch ($type) {
+            case 'date':
+                $date = $this->date($value);
+                if ($date === null) {
+                    return [null, 'invalid', null];
+                }
+                $year = (int) substr($date, 0, 4);
+
+                return [$date, ($year < $schoolYearStart - 16 || $year > $schoolYearStart - 9) ? 'implausible' : null, null];
+            case 'email':
+                $email = Str::lower($value);
+
+                return [$email, filter_var($email, FILTER_VALIDATE_EMAIL) === false ? 'invalid' : null, null];
+            case 'ahv':
+                $digits = SocialSecurityNumber::digits($value);
+                if ($digits === null) {
+                    return [null, 'invalid', null];
+                }
+
+                return [SocialSecurityNumber::format($digits), null, SocialSecurityNumber::hasValidCheckDigit($digits) ? null : 'check_digit'];
+            case 'country':
+                return preg_match('/^[A-Za-z]{2}$/', $value) === 1 ? [strtoupper($value), null, null] : [null, 'invalid', null];
+            case 'language':
+                return preg_match('/^[A-Za-z]{2,3}$/', $value) === 1 ? [strtolower($value), null, null] : [null, 'invalid', null];
+            case 'relationship':
+                $relationship = $this->relationship($value);
+
+                return $relationship === null ? [null, 'invalid', null] : [$relationship, null, null];
+            default:
+                return [$value, null, null];
+        }
+    }
+
+    /** Datum «12.03.2015», «2015-03-12» → «2015-03-12»; sonst null. */
+    public function date(string $value): ?string
+    {
+        $value = trim($value);
+        if (preg_match('/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/', $value, $m) === 1) {
+            [$day, $month, $year] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } elseif (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T].*)?$/', $value, $m) === 1) {
+            [$year, $month, $day] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } else {
+            return null;
+        }
+
+        return checkdate($month, $day, $year) ? sprintf('%04d-%02d-%02d', $year, $month, $day) : null;
+    }
+
+    private function relationship(string $value): ?string
+    {
+        $normalized = ImportFields::normalize($value);
+
+        return match (true) {
+            in_array($normalized, ['mutter', 'm', 'mother', 'mama'], true) => RelationshipType::Mother->value,
+            in_array($normalized, ['vater', 'v', 'father', 'papa'], true) => RelationshipType::Father->value,
+            str_starts_with($normalized, 'erziehungsberechtig'), in_array($normalized, ['beistand', 'vormund', 'guardian', 'andere'], true) => RelationshipType::Guardian->value,
+            default => null,
+        };
+    }
+
+    private function relationshipFromHeader(string $header): string
+    {
+        $normalized = ImportFields::normalize($header);
+
+        return match (true) {
+            str_contains($normalized, 'mutter') => RelationshipType::Mother->value,
+            str_contains($normalized, 'vater') => RelationshipType::Father->value,
+            default => RelationshipType::Guardian->value,
+        };
+    }
+
+    /**
+     * Schlüssel für Dubletten: externe ID und Name + Vorname + Geburtsdatum + Klasse (nie die AHV-Nummer).
+     *
+     * @param  array<string, string|null>  $values
      * @return list<string>
      */
     public function keys(array $values): array
     {
         $keys = [];
-        if (($values['external_ref'] ?? null) !== null && $values['external_ref'] !== '') {
-            $keys[] = 'ref:'.mb_strtolower((string) $values['external_ref']);
+        $ref = $values['external_ref'] ?? null;
+        if ($ref !== null && $ref !== '') {
+            $keys[] = 'ref:'.mb_strtolower($ref);
         }
         $keys[] = 'npk:'.implode('|', [
-            mb_strtolower((string) $values['family_name']),
-            mb_strtolower((string) $values['given_name']),
-            (string) $values['birth_year'],
-            mb_strtolower((string) $values['class']),
+            mb_strtolower((string) ($values['family_name'] ?? '')),
+            mb_strtolower((string) ($values['given_name'] ?? '')),
+            (string) ($values['born_on'] ?? ''),
+            mb_strtolower((string) ($values['class'] ?? '')),
         ]);
 
         return $keys;
     }
 
     /**
-     * @return array<int, array{id: string, family_name: string, given_name: string, birth_year: int, external_ref: ?string, class: string, school: string, teacher_email: ?string}>
+     * @return array<int, array{id: string, family_name: string, given_name: string, born_on: string, external_ref: ?string, class: string, school: string}>
      */
     private function existingStudents(ImportRun $run): array
     {
         return TransitionStudent::query()
             ->where('transition_round_id', $run->transition_round_id)
             ->whereHas('transitionClass.school', fn ($query) => $query->where('sending_municipality_id', $run->sending_municipality_id))
-            ->with(['transitionClass.school', 'transitionClass.teacher'])
+            ->with(['transitionClass.school'])
             ->get()
             ->map(fn (TransitionStudent $student): array => [
                 'id' => $student->id,
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
-                'birth_year' => $student->birth_year,
+                'born_on' => $student->born_on->toDateString(),
                 'external_ref' => $student->external_ref,
                 'class' => $student->transitionClass->name,
                 'school' => $student->transitionClass->school->name,
-                'teacher_email' => $student->transitionClass->teacher?->email_normalized,
             ])
             ->values()
             ->all();
     }
 
     /**
-     * @param  array<int, array{id: string, family_name: string, given_name: string, birth_year: int, external_ref: ?string, class: string, school: string, teacher_email: ?string}>  $existing
+     * @param  array<int, array{id: string, family_name: string, given_name: string, born_on: string, external_ref: ?string, class: string, school: string}>  $existing
      * @param  list<string>  $keys
-     * @return array{id: string, family_name: string, given_name: string, birth_year: int, external_ref: ?string, class: string, school: string, teacher_email: ?string}|null
+     * @return array{id: string, family_name: string, given_name: string, born_on: string, external_ref: ?string, class: string, school: string}|null
      */
     private function match(array $existing, array $keys): ?array
     {
         foreach ($keys as $key) {
             foreach ($existing as $student) {
-                $values = ['external_ref' => $student['external_ref'], 'family_name' => $student['family_name'], 'given_name' => $student['given_name'], 'birth_year' => $student['birth_year'], 'class' => $student['class']];
+                $values = ['external_ref' => $student['external_ref'], 'family_name' => $student['family_name'], 'given_name' => $student['given_name'], 'born_on' => $student['born_on'], 'class' => $student['class']];
                 if (in_array($key, $this->keys($values), true)) {
                     return $student;
                 }
@@ -236,22 +312,19 @@ final class ImportPreparer
     }
 
     /**
-     * Abweichungen gegenüber dem bestehenden Kind (nur Codes, keine Werte).
+     * Abweichungen gegenüber dem bestehenden Kind (nur Codes, keine Werte; Personalien K2/K3 werden nicht verglichen).
      *
-     * @param  array{id: string, family_name: string, given_name: string, birth_year: int, external_ref: ?string, class: string, school: string, teacher_email: ?string}  $student
-     * @param  array<string, string|int|null>  $values
+     * @param  array{id: string, family_name: string, given_name: string, born_on: string, external_ref: ?string, class: string, school: string}  $student
+     * @param  array<string, string|null>  $values
      * @return list<string>
      */
     private function differences(array $student, array $values): array
     {
         $codes = [];
-        foreach (['family_name', 'given_name', 'class', 'school', 'teacher_email'] as $field) {
-            if (mb_strtolower((string) $student[$field]) !== mb_strtolower((string) ($values[$field] ?? ''))) {
+        foreach (['family_name', 'given_name', 'born_on', 'class', 'school'] as $field) {
+            if (mb_strtolower($student[$field]) !== mb_strtolower((string) ($values[$field] ?? ''))) {
                 $codes[] = $field.'.changed';
             }
-        }
-        if ($student['birth_year'] !== $values['birth_year']) {
-            $codes[] = 'birth_year.changed';
         }
 
         return $codes;

@@ -6,14 +6,18 @@ use App\Models\ImportRow;
 use App\Models\ImportRun;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
+use App\Models\TransitionClassTeacher;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Transition\ImportStatus;
+use App\Transition\RelationshipType;
 use EduKSX\Core\Data\DataChanges;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Schritt «Übernehmen» (Stories A1–A3): fehlerfreie Zeilen in einer Transaktion übernehmen, Historie mit Quelle
+ * Schritt «Übernehmen» (Stories A1–A3, U13 Vorausfüllen): fehlerfreie Zeilen in einer Transaktion übernehmen –
+ * Kind mit Personalien, bis zu zwei Erziehungsberechtigte, Klasse und Klassenlehrperson(en) –, Historie mit Quelle
  * «import». Bestehende Kinder werden nicht verändert und nichts wird gelöscht (erneuter Import ergänzt nur); Dubletten
  * in der Datei nur auf ausdrücklichen Wunsch. Danach wird der Zwischenstand gelöscht.
  */
@@ -21,12 +25,12 @@ final class ImportApplier
 {
     /**
      * @param  list<string>  $includeDuplicateRowIds  Zeilen mit Dublette in der Datei, die trotzdem übernommen werden
-     * @return array<string, int> Zähler students, classes, teachers, skipped
+     * @return array<string, int> Zähler students, guardians, classes, teachers, skipped
      */
     public function apply(ImportRun $run, array $includeDuplicateRowIds = []): array
     {
         return DataChanges::withSource('import', fn (): array => DB::transaction(function () use ($run, $includeDuplicateRowIds): array {
-            $counts = ['students' => 0, 'classes' => 0, 'teachers' => 0, 'skipped' => 0];
+            $counts = ['students' => 0, 'guardians' => 0, 'classes' => 0, 'teachers' => 0, 'skipped' => 0];
             /** @var array<string, SendingSchool> $schools */
             $schools = [];
             /** @var array<string, TransitionTeacher> $teachers */
@@ -43,8 +47,7 @@ final class ImportApplier
                     return;
                 }
                 $v = array_map(fn (string|int|null $value): string => (string) $value, $row->values);
-                $phone = $v['teacher_phone'] ?? '';
-                $ref = $v['external_ref'] ?? '';
+                $nullable = fn (string $key): ?string => ($v[$key] ?? '') !== '' ? $v[$key] : null;
 
                 $schoolKey = mb_strtolower($v['school']);
                 $schools[$schoolKey] ??= SendingSchool::query()->firstOrCreate(
@@ -62,7 +65,7 @@ final class ImportApplier
                             'transition_round_id' => $run->transition_round_id,
                             'family_name' => $v['teacher_family_name'],
                             'given_name' => $v['teacher_given_name'],
-                            'phone' => $phone !== '' ? $phone : null,
+                            'phone' => $nullable('teacher_phone'),
                             'email' => $email,
                         ]);
                         $counts['teachers']++;
@@ -81,26 +84,54 @@ final class ImportApplier
                         $class = TransitionClass::query()->create([
                             'transition_round_id' => $run->transition_round_id,
                             'sending_school_id' => $schools[$schoolKey]->id,
-                            'responsible_teacher_id' => $teachers[$email]->id,
                             'name' => $v['class'],
                         ]);
                         $counts['classes']++;
-                    } elseif ($class->responsible_teacher_id === null) {
-                        $class->forceFill(['responsible_teacher_id' => $teachers[$email]->id])->save();
                     }
                     $classes[$classKey] = $class;
                 }
+                // Klassenlehrperson(en) der Klasse; eine zweite Adresse ergibt eine zweite Lehrperson (Stellenteilung)
+                TransitionClassTeacher::query()->firstOrCreate([
+                    'transition_class_id' => $classes[$classKey]->id,
+                    'transition_teacher_id' => $teachers[$email]->id,
+                ]);
 
-                TransitionStudent::query()->create([
+                $student = TransitionStudent::query()->create([
                     'transition_round_id' => $run->transition_round_id,
                     'transition_class_id' => $classes[$classKey]->id,
                     'import_run_id' => $run->id,
                     'family_name' => $v['family_name'],
                     'given_name' => $v['given_name'],
-                    'birth_year' => (int) $v['birth_year'],
-                    'external_ref' => $ref !== '' ? $ref : null,
+                    'born_on' => $v['born_on'],
+                    'social_security_number' => $nullable('social_security_number'),
+                    'nationality_code' => $nullable('nationality_code'),
+                    'first_language_code' => $nullable('first_language_code'),
+                    'street_address' => $nullable('street_address'),
+                    'postal_code' => $nullable('postal_code'),
+                    'locality' => $nullable('locality'),
+                    'phone' => $nullable('phone'),
+                    'external_ref' => $nullable('external_ref'),
                 ]);
                 $counts['students']++;
+
+                // höchstens zwei Erziehungsberechtigte (Position 1 und 2)
+                foreach ([1, 2] as $position) {
+                    $prefix = 'guardian'.$position.'_';
+                    if ($nullable($prefix.'last_name') === null) {
+                        continue;
+                    }
+                    TransitionGuardian::query()->create([
+                        'transition_student_id' => $student->id,
+                        'import_run_id' => $run->id,
+                        'position' => $position,
+                        'relationship_type' => $nullable($prefix.'relationship') ?? RelationshipType::Guardian->value,
+                        'last_name' => $v[$prefix.'last_name'],
+                        'first_name' => $nullable($prefix.'first_name'),
+                        'email' => $nullable($prefix.'email'),
+                        'mobile_phone' => $nullable($prefix.'mobile_phone'),
+                    ]);
+                    $counts['guardians']++;
+                }
             });
 
             // Zwischenstand sofort löschen (Auflage 22)

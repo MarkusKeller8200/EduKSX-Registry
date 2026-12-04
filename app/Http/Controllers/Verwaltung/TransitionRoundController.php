@@ -118,6 +118,7 @@ class TransitionRoundController extends Controller
             'submission_due_on' => ['required', 'date_format:Y-m-d'],
             'second_submission_due_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:submission_due_on'],
             'links_valid_until_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:submission_due_on'],
+            'placement_requests_due_on' => ['nullable', 'date_format:Y-m-d'],
         ], [
             'school_year_start.unique' => 'Für dieses Schuljahr gibt es schon eine Runde.',
             'second_submission_due_on.after_or_equal' => 'Die Frist ZE2 liegt nach der Frist ZE1.',
@@ -132,6 +133,7 @@ class TransitionRoundController extends Controller
             'submission_due_on' => $data['submission_due_on'],
             'second_submission_due_on' => $data['second_submission_due_on'] ?? null,
             'links_valid_until_on' => $data['links_valid_until_on'],
+            'placement_requests_due_on' => $data['placement_requests_due_on'] ?? null,
         ];
     }
 
@@ -146,6 +148,7 @@ class TransitionRoundController extends Controller
             'submission_due_on' => $round->submission_due_on->toDateString(),
             'second_submission_due_on' => $round->second_submission_due_on?->toDateString(),
             'links_valid_until_on' => $round->links_valid_until_on->toDateString(),
+            'placement_requests_due_on' => $round->placement_requests_due_on?->toDateString(),
             'status' => $round->status->value,
             'status_label' => $round->status->label(),
         ];

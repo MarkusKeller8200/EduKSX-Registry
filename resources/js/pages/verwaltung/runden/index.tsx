@@ -45,6 +45,7 @@ export default function RoundsIndex({
         submission_due_on: `${nextSchoolYear}-03-31`,
         second_submission_due_on: `${nextSchoolYear}-05-15`,
         links_valid_until_on: `${nextSchoolYear}-06-15`,
+        placement_requests_due_on: `${nextSchoolYear}-03-15`,
     });
 
     const submit = () => {

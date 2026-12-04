@@ -99,9 +99,11 @@ class ImportController extends Controller
         return Inertia::render('verwaltung/import/mapping', [
             'run' => $this->runProps($run),
             'columns' => $run->source_columns,
+            'groups' => ImportFields::GROUPS,
             'fields' => collect(ImportFields::FIELDS)->map(fn (array $field, string $key): array => [
                 'key' => $key,
                 'label' => $field['label'],
+                'group' => $field['group'],
                 'required' => $field['required'],
             ])->values()->all(),
             'suggestion' => ImportFields::suggest($run->source_columns, $run->municipality->import_column_map),
@@ -157,7 +159,10 @@ class ImportController extends Controller
                 'existing' => $rows->where('duplicate_kind', 'existing')->count(),
                 'differences' => $rows->filter(fn (ImportRow $row): bool => ($row->difference_codes ?? []) !== [])->count(),
                 'missing' => $preparer->missingCount($run),
+                'warnings' => $rows->filter(fn (ImportRow $row): bool => ($row->warning_codes ?? []) !== [])->count(),
             ],
+            // Allowlist (Auflage 51): verworfene Spalten nur mit Namen, nie mit Werten
+            'ignoredColumns' => ImportFields::ignoredColumns($run->source_columns, $run->column_map ?? []),
             'errorRows' => $rows->filter(fn (ImportRow $row): bool => $row->hasErrors())
                 ->map(fn (ImportRow $row): array => $this->rowProps($row))->values()->all(),
             'duplicateRows' => $rows->filter(fn (ImportRow $row): bool => $row->duplicate_kind !== null)
@@ -213,8 +218,8 @@ class ImportController extends Controller
         $counts = $applier->apply($run, $include);
 
         return redirect()->route('verwaltung.runden.show', $run->transition_round_id)->with('status', sprintf(
-            'Import übernommen: %d Kinder, %d Klassen und %d Lehrpersonen neu; %d Zeilen nicht übernommen.',
-            $counts['students'] ?? 0, $counts['classes'] ?? 0, $counts['teachers'] ?? 0, $counts['skipped'] ?? 0,
+            'Import übernommen: %d Kinder, %d Erziehungsberechtigte, %d Klassen und %d Lehrpersonen neu; %d Zeilen nicht übernommen.',
+            $counts['students'] ?? 0, $counts['guardians'] ?? 0, $counts['classes'] ?? 0, $counts['teachers'] ?? 0, $counts['skipped'] ?? 0,
         ));
     }
 
@@ -250,7 +255,12 @@ class ImportController extends Controller
         ];
     }
 
-    /** @return array<string, mixed> Zeile für die Vorschau in der Verwaltung (nicht für die Fehlerliste) */
+    /**
+     * Zeile für die Vorschau in der Verwaltung (nicht für die Fehlerliste): Grunddaten (K1) und Anzahl
+     * Erziehungsberechtigte; keine AHV-Nummer und keine weiteren Personalien (Auflage 39, Datensparsamkeit).
+     *
+     * @return array<string, mixed>
+     */
     private function rowProps(ImportRow $row): array
     {
         $v = $row->values;
@@ -260,7 +270,8 @@ class ImportController extends Controller
             'line' => $row->line_number,
             'family_name' => $v['family_name'] ?? null,
             'given_name' => $v['given_name'] ?? null,
-            'birth_year' => $v['birth_year'] ?? null,
+            'born_on' => $v['born_on'] ?? null,
+            'guardians' => count(array_filter([$v['guardian1_last_name'] ?? null, $v['guardian2_last_name'] ?? null], fn (mixed $x): bool => $x !== null)),
             'class' => $v['class'] ?? null,
             'school' => $v['school'] ?? null,
             'teacher' => trim(($v['teacher_given_name'] ?? '').' '.($v['teacher_family_name'] ?? '')),
@@ -268,6 +279,7 @@ class ImportController extends Controller
             'errors' => array_map(fn (string $code): array => ['code' => $code, 'message' => ImportErrors::message($code)], $row->error_codes ?? []),
             'duplicate' => $row->duplicate_kind,
             'differences' => array_map(fn (string $code): string => ImportErrors::message($code), $row->difference_codes ?? []),
+            'warnings' => array_map(fn (string $code): string => ImportErrors::message($code), $row->warning_codes ?? []),
         ];
     }
 }

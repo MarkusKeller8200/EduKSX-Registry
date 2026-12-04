@@ -17,9 +17,15 @@ final class ImportErrors
         'family_name.too_long' => 'Name ist länger als 100 Zeichen.',
         'given_name.missing' => 'Vorname fehlt.',
         'given_name.too_long' => 'Vorname ist länger als 100 Zeichen.',
-        'birth_year.missing' => 'Jahrgang fehlt.',
-        'birth_year.invalid' => 'Jahrgang ist kein Jahr und kein Datum.',
-        'birth_year.implausible' => 'Jahrgang passt nicht zur 6. Klasse dieser Runde.',
+        'born_on.missing' => 'Geburtsdatum fehlt.',
+        'born_on.invalid' => 'Geburtsdatum ist kein gültiges Datum (TT.MM.JJJJ).',
+        'born_on.implausible' => 'Geburtsdatum passt nicht zur 6. Klasse dieser Runde.',
+        'social_security_number.invalid' => 'AHV-Nummer hat nicht das Format 756.xxxx.xxxx.xx und wird nicht übernommen.',
+        'social_security_number.check_digit' => 'Hinweis: Prüfziffer der AHV-Nummer stimmt nicht; bitte von der Klassenlehrperson prüfen lassen.',
+        'nationality_code.invalid' => 'Nationalität als Ländercode mit zwei Buchstaben angeben (z. B. CH).',
+        'first_language_code.invalid' => 'Erstsprache als Sprachcode angeben (z. B. de, it, sq).',
+        'guardian1_relationship.invalid' => 'Beziehung der erziehungsberechtigten Person 1: Mutter, Vater oder erziehungsberechtigt.',
+        'guardian2_relationship.invalid' => 'Beziehung der erziehungsberechtigten Person 2: Mutter, Vater oder erziehungsberechtigt.',
         'external_ref.too_long' => 'Externe ID ist länger als 64 Zeichen.',
         'external_ref.ahv_not_allowed' => 'Externe ID sieht aus wie eine AHV-Nummer; diese wird nicht übernommen.',
         'teacher_family_name.missing' => 'Name der Klassenlehrperson fehlt.',
@@ -33,10 +39,9 @@ final class ImportErrors
         // Abweichungen gegenüber einem früheren Import (nur Hinweis, nichts wird überschrieben)
         'family_name.changed' => 'Name weicht vom früheren Import ab.',
         'given_name.changed' => 'Vorname weicht vom früheren Import ab.',
-        'birth_year.changed' => 'Jahrgang weicht vom früheren Import ab.',
+        'born_on.changed' => 'Geburtsdatum weicht vom früheren Import ab.',
         'class.changed' => 'Klasse weicht vom früheren Import ab.',
         'school.changed' => 'Schulhaus weicht vom früheren Import ab.',
-        'teacher_email.changed' => 'Klassenlehrperson weicht vom früheren Import ab.',
     ];
 
     public static function message(string $code): string
@@ -46,7 +51,7 @@ final class ImportErrors
         }
         // allgemeiner Text für neue Felder der zentralen Feldliste
         [$field, $problem] = array_pad(explode('.', $code, 2), 2, '');
-        $label = ImportFields::FIELDS[$field]['label'] ?? $field;
+        $label = ImportFields::label($field);
 
         return match ($problem) {
             'missing' => $label.' fehlt.',

@@ -16,13 +16,15 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import AdminLayout from '@/layouts/admin-layout';
+import { formatDate } from '@/types/shared';
 
 type Row = {
     id: string;
     line: number;
     family_name: string | null;
     given_name: string | null;
-    birth_year: number | null;
+    born_on: string | null;
+    guardians: number;
     class: string | null;
     school: string | null;
     teacher: string;
@@ -30,6 +32,7 @@ type Row = {
     errors: { code: string; message: string }[];
     duplicate: 'in_file' | 'existing' | null;
     differences: string[];
+    warnings: string[];
 };
 
 type Props = {
@@ -48,7 +51,9 @@ type Props = {
         existing: number;
         differences: number;
         missing: number;
+        warnings: number;
     };
+    ignoredColumns: string[];
     errorRows: Row[];
     duplicateRows: Row[];
     validRows: Row[];
@@ -60,9 +65,10 @@ function RowCells({ row }: { row: Row }) {
             <TableCell numeric>{row.line}</TableCell>
             <TableCell>{row.family_name ?? '–'}</TableCell>
             <TableCell>{row.given_name ?? '–'}</TableCell>
-            <TableCell>{row.birth_year ?? '–'}</TableCell>
+            <TableCell>{formatDate(row.born_on)}</TableCell>
             <TableCell>{row.class ?? '–'}</TableCell>
             <TableCell>{row.school ?? '–'}</TableCell>
+            <TableCell numeric>{row.guardians}</TableCell>
             <TableCell>{row.teacher || '–'}</TableCell>
         </>
     );
@@ -74,9 +80,10 @@ function RowHead() {
             <TableHead numeric>Zeile</TableHead>
             <TableHead>Name</TableHead>
             <TableHead>Vorname</TableHead>
-            <TableHead>Jahrgang</TableHead>
+            <TableHead>Geburtsdatum</TableHead>
             <TableHead>Klasse</TableHead>
             <TableHead>Schulhaus</TableHead>
+            <TableHead numeric>Eltern</TableHead>
             <TableHead>Klassenlehrperson</TableHead>
         </>
     );
@@ -89,6 +96,7 @@ export default function ImportPreview({
     errorRows,
     duplicateRows,
     validRows,
+    ignoredColumns,
 }: Props) {
     const [confirming, setConfirming] = useState(false);
     const form = useForm<{ include_duplicates: string[] }>({
@@ -137,6 +145,19 @@ export default function ImportPreview({
                 <dt className="font-medium">Nicht mehr in der Datei</dt>
                 <dd>{summary.missing}</dd>
             </dl>
+            {ignoredColumns.length > 0 ? (
+                <Alert variant="info">
+                    Diese Spalten der Datei wurden nicht übernommen und
+                    verworfen: {ignoredColumns.join(', ')}.
+                </Alert>
+            ) : null}
+            {summary.warnings > 0 ? (
+                <Alert variant="warning">
+                    {summary.warnings} Zeilen mit Hinweisen (z. B. Prüfziffer
+                    der AHV-Nummer). Sie werden übernommen; die
+                    Klassenlehrperson prüft die Personalien.
+                </Alert>
+            ) : null}
             {summary.missing > 0 ? (
                 <Alert variant="info">
                     {summary.missing} früher eingelesene Kinder dieser Gemeinde
@@ -155,7 +176,7 @@ export default function ImportPreview({
                 </TableHeader>
                 <TableBody>
                     {errorRows.length === 0 ? (
-                        <TableEmpty colSpan={8}>Keine Fehler.</TableEmpty>
+                        <TableEmpty colSpan={9}>Keine Fehler.</TableEmpty>
                     ) : (
                         errorRows.map((row) => (
                             <TableRow key={row.id}>
@@ -195,7 +216,7 @@ export default function ImportPreview({
                 </TableHeader>
                 <TableBody>
                     {duplicateRows.length === 0 ? (
-                        <TableEmpty colSpan={8}>Keine Dubletten.</TableEmpty>
+                        <TableEmpty colSpan={9}>Keine Dubletten.</TableEmpty>
                     ) : (
                         duplicateRows.map((row) => (
                             <TableRow key={row.id}>
@@ -244,7 +265,7 @@ export default function ImportPreview({
                 </TableHeader>
                 <TableBody>
                     {validRows.length === 0 ? (
-                        <TableEmpty colSpan={7}>Keine neuen Kinder.</TableEmpty>
+                        <TableEmpty colSpan={8}>Keine neuen Kinder.</TableEmpty>
                     ) : (
                         validRows.map((row) => (
                             <TableRow key={row.id}>

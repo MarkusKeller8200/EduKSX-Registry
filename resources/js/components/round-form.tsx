@@ -7,6 +7,7 @@ export type RoundFormData = {
     submission_due_on: string;
     second_submission_due_on: string;
     links_valid_until_on: string;
+    placement_requests_due_on: string;
 };
 
 export function RoundFields({
@@ -84,6 +85,19 @@ export function RoundFields({
                     value={data.links_valid_until_on}
                     onChange={(e) =>
                         setData('links_valid_until_on', e.target.value)
+                    }
+                />
+            </Field>
+            <Field
+                label="Frist Einteilungsgesuche"
+                hint="Begründete Wünsche der Eltern an die Sekundarschule"
+                error={errors.placement_requests_due_on}
+            >
+                <Input
+                    type="date"
+                    value={data.placement_requests_due_on}
+                    onChange={(e) =>
+                        setData('placement_requests_due_on', e.target.value)
                     }
                 />
             </Field>

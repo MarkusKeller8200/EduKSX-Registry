@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BelongsToOrganization;
+use Database\Factories\TransitionTeacherFactory;
+use EduKSX\Core\Data\RecordsDataChanges;
+use EduKSX\Core\Eloquent\OptimisticLocking;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * Klassenlehrperson der Primar je Runde (Übertrittsdaten, U5); ohne Konto, Zugang per Link und Einmalcode (U2).
+ *
+ * @property string $id
+ * @property string $organization_id
+ * @property string $transition_round_id
+ * @property string $family_name
+ * @property string $given_name
+ * @property string|null $phone
+ * @property string $email
+ * @property string $email_normalized
+ * @property string|null $platform_id
+ * @property int $lock_version
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+class TransitionTeacher extends Model
+{
+    /** @use HasFactory<TransitionTeacherFactory> */
+    use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges;
+
+    /** @var list<string> */
+    protected $fillable = ['transition_round_id', 'family_name', 'given_name', 'phone', 'email'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['lock_version' => 0];
+
+    protected static function booted(): void
+    {
+        static::saving(function (TransitionTeacher $teacher): void {
+            $teacher->email_normalized = self::normalizeEmail($teacher->email);
+        });
+    }
+
+    public static function normalizeEmail(string $email): string
+    {
+        return Str::lower(trim($email));
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['lock_version' => 'integer'];
+    }
+
+    /** @return BelongsTo<TransitionRound, $this> */
+    public function round(): BelongsTo
+    {
+        return $this->belongsTo(TransitionRound::class, 'transition_round_id');
+    }
+}

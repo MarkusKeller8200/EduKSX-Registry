@@ -30,6 +30,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read SendingSchool $school
+ * @property-read TransitionRound $round
+ * @property-read Collection<int, TransitionStudent> $students
  * @property-read Collection<int, TransitionTeacher> $teachers
  */
 class TransitionClass extends Model

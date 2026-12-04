@@ -1,0 +1,217 @@
+<?php
+
+namespace App\Http\Controllers\Uebertritt;
+
+use App\Http\Controllers\Controller;
+use App\Models\PlacementDecision;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionStudent;
+use App\Support\SocialSecurityNumber;
+use App\Transition\Access\TransitionSession;
+use App\Transition\Division;
+use App\Transition\Form\FormPdf;
+use App\Transition\Form\TransitionFormService;
+use App\Transition\ParentConsent;
+use App\Transition\ReadLog;
+use App\Transition\RelationshipType;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Formular je Kind für die Klassenlehrperson (Bildschirm L4, Stories D1–D3, E1–E2, F1; Formular Sek Bülach):
+ * nur Kinder der eigenen Klasse (BOLA), Entwurf jederzeit, Abschliessen mit Pflichtprüfung, PDF zum Unterschreiben.
+ */
+class StudentController extends Controller
+{
+    public function __construct(private readonly TransitionFormService $forms) {}
+
+    public function show(Request $request, TransitionStudent $student): Response
+    {
+        $this->authorizeStudent($request, $student);
+        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school']);
+        $first = $student->placementDecisions->firstWhere('stage', 1);
+        $second = $student->placementDecisions->firstWhere('stage', 2);
+        $form = $student->form;
+        if ($student->social_security_number !== null) {
+            ReadLog::socialSecurityNumbers('detail', [$student->id], $student->transition_round_id);
+        }
+        ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
+
+        return Inertia::render('uebertritt/kind', [
+            'student' => [
+                'id' => $student->id,
+                'class' => $student->transitionClass->name,
+                'school' => $student->transitionClass->school->name,
+                'submitted' => $form?->submitted_at !== null,
+                'special_needs_completed' => $form?->special_needs_completed_at !== null,
+            ],
+            'personal' => [
+                'family_name' => $student->family_name,
+                'given_name' => $student->given_name,
+                'born_on' => $student->born_on->toDateString(),
+                'social_security_number' => $student->social_security_number ?? '',
+                'nationality_code' => $student->nationality_code ?? '',
+                'first_language_code' => $student->first_language_code ?? '',
+                'street_address' => $student->street_address ?? '',
+                'postal_code' => $student->postal_code ?? '',
+                'locality' => $student->locality ?? '',
+                'phone' => $student->phone ?? '',
+                'reviewed' => $student->personal_data_reviewed_at !== null,
+            ],
+            'guardians' => [
+                '1' => $this->guardianProps($student->guardians->firstWhere('position', 1)),
+                '2' => $this->guardianProps($student->guardians->firstWhere('position', 2)),
+            ],
+            'ze1' => $this->decisionProps($first) + [
+                'is_registered_gymnasium' => (bool) $form?->is_registered_gymnasium,
+                'is_registered_private_school' => (bool) $form?->is_registered_private_school,
+            ],
+            'ze2' => $this->decisionProps($second) + [
+                'secondary_teacher_name' => $second->secondary_teacher_name ?? '',
+                'school_head_name' => $second->school_head_name ?? '',
+            ],
+            'remarks' => [
+                'remarks' => $form->remarks ?? '',
+                'remarks_signed_place' => $form->remarks_signed_place ?? '',
+                'remarks_signed_on' => $form?->remarks_signed_on?->toDateString() ?? '',
+            ],
+            'missing' => $this->forms->missing($student),
+        ]);
+    }
+
+    public function update(Request $request, TransitionStudent $student): RedirectResponse
+    {
+        $this->authorizeStudent($request, $student);
+        $this->assertOpen($student);
+        $data = $request->validate($this->rules());
+        $personal = (array) ($data['personal'] ?? []);
+        if (is_string($personal['social_security_number'] ?? null) && $personal['social_security_number'] !== '') {
+            $personal['social_security_number'] = SocialSecurityNumber::format((string) SocialSecurityNumber::digits($personal['social_security_number']));
+        }
+        $data['personal'] = $personal;
+        $this->forms->save($student, $data);
+
+        return back()->with('status', 'Entwurf gespeichert um '.now()->format('H:i:s').'.');
+    }
+
+    public function submit(Request $request, TransitionStudent $student): RedirectResponse
+    {
+        $this->authorizeStudent($request, $student);
+        $this->assertOpen($student);
+        $student->load(['form', 'placementDecisions']);
+        $missing = $this->forms->missing($student);
+        if ($missing !== []) {
+            throw ValidationException::withMessages($missing);
+        }
+        $this->forms->submit($student);
+
+        return redirect('/uebertritt/klasse')->with('status', 'Formular abgeschlossen. Sie können jetzt das PDF drucken.');
+    }
+
+    public function pdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse
+    {
+        $this->authorizeStudent($request, $student);
+        ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
+        if ($student->social_security_number !== null) {
+            ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
+        }
+
+        return $pdf->form($student, true);
+    }
+
+    /** BOLA: nur Kinder der Klasse des eigenen Links; sonst 404 ohne Hinweis. */
+    public static function authorizeStudent(Request $request, TransitionStudent $student): void
+    {
+        if ($student->transition_class_id !== TransitionSession::link($request)->transition_class_id) {
+            abort(404);
+        }
+    }
+
+    private function assertOpen(TransitionStudent $student): void
+    {
+        if ($student->form?->submitted_at !== null) {
+            throw ValidationException::withMessages(['form' => 'Das Formular ist abgeschlossen. Änderungen sind nur über die Verwaltung möglich.']);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function rules(): array
+    {
+        $decision = fn (string $prefix): array => [
+            $prefix.'.division' => ['nullable', Rule::enum(Division::class)],
+            $prefix.'.decided_place' => ['nullable', 'string', 'max:100'],
+            $prefix.'.decided_on' => ['nullable', 'date_format:Y-m-d'],
+            $prefix.'.conversation_held_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            $prefix.'.conversation_place' => ['nullable', 'string', 'max:100'],
+            $prefix.'.conversation_remark' => ['nullable', 'string', 'max:500'],
+            $prefix.'.parent_consent' => ['nullable', Rule::enum(ParentConsent::class)],
+            $prefix.'.parents_declared_place' => ['nullable', 'string', 'max:100'],
+            $prefix.'.parents_declared_on' => ['nullable', 'date_format:Y-m-d'],
+        ];
+
+        return [
+            'personal' => ['required', 'array'],
+            'personal.family_name' => ['required', 'string', 'max:100'],
+            'personal.given_name' => ['required', 'string', 'max:100'],
+            'personal.born_on' => ['required', 'date_format:Y-m-d'],
+            'personal.social_security_number' => ['nullable', 'string', 'regex:'.SocialSecurityNumber::PATTERN],
+            'personal.nationality_code' => ['nullable', 'string', 'regex:/^[A-Za-z]{2}$/'],
+            'personal.first_language_code' => ['nullable', 'string', 'regex:/^[A-Za-z]{2,3}$/'],
+            'personal.street_address' => ['nullable', 'string', 'max:200'],
+            'personal.postal_code' => ['nullable', 'string', 'max:10'],
+            'personal.locality' => ['nullable', 'string', 'max:100'],
+            'personal.phone' => ['nullable', 'string', 'max:40'],
+            'personal.reviewed' => ['boolean'],
+            // höchstens zwei Erziehungsberechtigte (Position 1 und 2)
+            'guardians' => ['nullable', 'array:1,2'],
+            'guardians.*.relationship_type' => ['nullable', Rule::enum(RelationshipType::class)],
+            'guardians.*.last_name' => ['nullable', 'string', 'max:100'],
+            'guardians.*.first_name' => ['nullable', 'string', 'max:100'],
+            'guardians.*.email' => ['nullable', 'email', 'max:254'],
+            'guardians.*.mobile_phone' => ['nullable', 'string', 'max:40'],
+            'ze1' => ['nullable', 'array'],
+            'ze1.is_registered_gymnasium' => ['boolean'],
+            'ze1.is_registered_private_school' => ['boolean'],
+            'ze2' => ['nullable', 'array'],
+            'ze2.secondary_teacher_name' => ['nullable', 'string', 'max:200'],
+            'ze2.school_head_name' => ['nullable', 'string', 'max:200'],
+            'remarks' => ['nullable', 'array'],
+            'remarks.remarks' => ['nullable', 'string', 'max:500'],
+            'remarks.remarks_signed_place' => ['nullable', 'string', 'max:100'],
+            'remarks.remarks_signed_on' => ['nullable', 'date_format:Y-m-d'],
+        ] + $decision('ze1') + $decision('ze2');
+    }
+
+    /** @return array<string, string> */
+    private function guardianProps(?TransitionGuardian $guardian): array
+    {
+        return [
+            'relationship_type' => $guardian?->relationship_type->value ?? '',
+            'last_name' => $guardian->last_name ?? '',
+            'first_name' => $guardian->first_name ?? '',
+            'email' => $guardian->email ?? '',
+            'mobile_phone' => $guardian->mobile_phone ?? '',
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function decisionProps(?PlacementDecision $decision): array
+    {
+        return [
+            'division' => $decision->division ?? '',
+            'decided_place' => $decision->decided_place ?? '',
+            'decided_on' => $decision?->decided_on?->toDateString() ?? '',
+            'conversation_held_on' => $decision?->conversation_held_on?->toDateString() ?? '',
+            'conversation_place' => $decision->conversation_place ?? '',
+            'conversation_remark' => $decision->conversation_remark ?? '',
+            'parent_consent' => $decision->parent_consent ?? '',
+            'parents_declared_place' => $decision->parents_declared_place ?? '',
+            'parents_declared_on' => $decision?->parents_declared_on?->toDateString() ?? '',
+        ];
+    }
+}

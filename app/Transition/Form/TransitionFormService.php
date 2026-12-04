@@ -1,0 +1,208 @@
+<?php
+
+namespace App\Transition\Form;
+
+use App\Models\PlacementDecision;
+use App\Models\TransitionForm;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionMeasure;
+use App\Models\TransitionStudent;
+use App\Transition\ParentConsent;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * Formular je Kind (Stories D1–D4, E1–E2, Formular Sek Bülach): Personalien prüfen, Erziehungsberechtigte, ZE1 mit
+ * Gymnasium/Privatschule, Elterngespräch, ZE2 bei Nichteinigung (U10, durch die KLP), Bemerkungen und Rückseite.
+ * Entwurf jederzeit; Abschliessen prüft die Pflichtangaben. Nach dem Abschluss ist nichts mehr änderbar und die
+ * Rückseite für die Klassenlehrperson nicht mehr lesbar (Auflage 40). Der Stand wird aus den Angaben berechnet, nie
+ * als Klartext gespeichert (Auflage 12).
+ */
+final class TransitionFormService
+{
+    /** Stand eines Kindes für Listen (ohne Inhalte). */
+    public static function status(TransitionStudent $student): string
+    {
+        $form = $student->form;
+        /** @var array<int, PlacementDecision> $decisions */
+        $decisions = $student->placementDecisions->keyBy('stage')->all();
+        $first = $decisions[1] ?? null;
+        $second = $decisions[2] ?? null;
+        if ($first === null && $form === null) {
+            return 'open';
+        }
+        if ($form?->submitted_at === null) {
+            return 'draft';
+        }
+        if ($first?->parent_consent === ParentConsent::Agreed->value) {
+            return 'agreed_ze1';
+        }
+
+        return $second?->parent_consent === ParentConsent::Agreed->value ? 'agreed_ze2' : 'school_board';
+    }
+
+    public static function statusLabel(string $status): string
+    {
+        return match ($status) {
+            'open' => 'Offen',
+            'draft' => 'Entwurf',
+            'agreed_ze1' => 'Abgeschlossen – einverstanden (ZE1)',
+            'agreed_ze2' => 'Abgeschlossen – einverstanden (ZE2)',
+            'school_board' => 'Abgeschlossen – Entscheid Schulpflege verlangt',
+            default => $status,
+        };
+    }
+
+    public function form(TransitionStudent $student): TransitionForm
+    {
+        return $student->form ?? TransitionForm::query()->create(['transition_student_id' => $student->id]);
+    }
+
+    public function decision(TransitionStudent $student, int $stage): PlacementDecision
+    {
+        return PlacementDecision::query()->firstOrCreate(['transition_student_id' => $student->id, 'stage' => $stage]);
+    }
+
+    /**
+     * Entwurf speichern (validierte Angaben des Controllers).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function save(TransitionStudent $student, array $data): void
+    {
+        $form = $this->form($student);
+        if ($form->submitted_at !== null) {
+            throw new InvalidArgumentException('Das Formular ist abgeschlossen.');
+        }
+
+        DB::transaction(function () use ($student, $form, $data): void {
+            /** @var array<string, mixed> $personal */
+            $personal = (array) ($data['personal'] ?? []);
+            $student->fill(array_intersect_key($personal, array_flip([
+                'family_name', 'given_name', 'born_on', 'social_security_number', 'nationality_code', 'first_language_code',
+                'street_address', 'postal_code', 'locality', 'phone',
+            ])));
+            $student->personal_data_reviewed_at = ($personal['reviewed'] ?? false) ? ($student->personal_data_reviewed_at ?? now()) : null;
+            $student->save();
+
+            foreach ([1, 2] as $position) {
+                /** @var array<string, mixed>|null $guardian */
+                $guardian = $data['guardians'][$position] ?? null;
+                $existing = TransitionGuardian::query()->where('transition_student_id', $student->id)->where('position', $position)->first();
+                if (! is_array($guardian) || trim((string) ($guardian['last_name'] ?? '')) === '') {
+                    $existing?->delete();
+
+                    continue;
+                }
+                $values = array_intersect_key($guardian, array_flip(['relationship_type', 'last_name', 'first_name', 'email', 'mobile_phone']));
+                if ($existing !== null) {
+                    $existing->fill($values)->save();
+                } else {
+                    TransitionGuardian::query()->create($values + ['transition_student_id' => $student->id, 'position' => $position]);
+                }
+            }
+
+            /** @var array<string, mixed> $ze1 */
+            $ze1 = (array) ($data['ze1'] ?? []);
+            $form->fill(array_intersect_key($ze1, array_flip(['is_registered_gymnasium', 'is_registered_private_school'])));
+            /** @var array<string, mixed> $remarks */
+            $remarks = (array) ($data['remarks'] ?? []);
+            $form->fill(array_intersect_key($remarks, array_flip(['remarks', 'remarks_signed_place', 'remarks_signed_on'])));
+            $form->save();
+
+            $fields = ['division', 'decided_place', 'decided_on', 'conversation_held_on', 'conversation_place', 'conversation_remark', 'parent_consent', 'parents_declared_place', 'parents_declared_on'];
+            $first = $this->decision($student, 1);
+            $first->fill(array_intersect_key($ze1, array_flip($fields)))->save();
+
+            /** @var array<string, mixed> $ze2 */
+            $ze2 = (array) ($data['ze2'] ?? []);
+            if ($first->parent_consent === ParentConsent::Disagreed->value) {
+                $this->decision($student, 2)->fill(array_intersect_key($ze2, array_flip([...$fields, 'school_head_name', 'secondary_teacher_name'])))->save();
+            } else {
+                // ZE2 nur nach «nicht einverstanden» im ZE1
+                PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->get()->each->delete();
+            }
+        });
+    }
+
+    /**
+     * Fehlende Angaben für den Abschluss (Feld → Meldung); leer = abschliessbar.
+     *
+     * @return array<string, string>
+     */
+    public function missing(TransitionStudent $student): array
+    {
+        $form = $student->form;
+        $first = $student->placementDecisions->firstWhere('stage', 1);
+        $second = $student->placementDecisions->firstWhere('stage', 2);
+        $missing = [];
+        if ($student->personal_data_reviewed_at === null) {
+            $missing['personal.reviewed'] = 'Bitte die Personalien prüfen und bestätigen.';
+        }
+        if ($first?->division === null) {
+            $missing['ze1.division'] = 'Bitte die Abteilung wählen (A, B oder C).';
+        }
+        if ($first?->conversation_held_on === null) {
+            $missing['ze1.conversation_held_on'] = 'Bitte das Datum des Elterngesprächs eintragen.';
+        }
+        if ($first?->parent_consent === null) {
+            $missing['ze1.parent_consent'] = 'Bitte die Erklärung der Eltern wählen.';
+        }
+        if ($first?->parent_consent === ParentConsent::Disagreed->value) {
+            if ($second?->conversation_held_on === null) {
+                $missing['ze2.conversation_held_on'] = 'Bitte das Datum des zweiten Elterngesprächs eintragen.';
+            }
+            if ($second?->division === null) {
+                $missing['ze2.division'] = 'Bitte die Abteilung des Antrags (ZE2) wählen.';
+            }
+            if ($second?->parent_consent === null) {
+                $missing['ze2.parent_consent'] = 'Bitte die Erklärung der Eltern zum ZE2 wählen.';
+            }
+        }
+        if ($form?->special_needs_completed_at === null) {
+            $missing['special_needs'] = 'Bitte die Rückseite «Sonderpädagogische Massnahmen» ausfüllen und abschliessen (auch wenn keine Massnahmen bestehen).';
+        }
+
+        return $missing;
+    }
+
+    /** Abschliessen: danach nur noch lesen; Rückseite für die Klassenlehrperson nicht mehr sichtbar. */
+    public function submit(TransitionStudent $student): void
+    {
+        DB::transaction(function () use ($student): void {
+            $form = $this->form($student);
+            $form->forceFill(['submitted_at' => now()])->save();
+            PlacementDecision::query()->where('transition_student_id', $student->id)->get()
+                ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'submitted', 'submitted_at' => now()])->save());
+        });
+    }
+
+    /**
+     * Rückseite speichern (K4). Massnahmen werden ersetzt; mit `complete` gilt sie als ausgefüllt.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function saveSpecialNeeds(TransitionStudent $student, array $data, bool $complete): void
+    {
+        $form = $this->form($student);
+        if ($form->submitted_at !== null) {
+            throw new InvalidArgumentException('Das Formular ist abgeschlossen.');
+        }
+        DB::transaction(function () use ($student, $form, $data, $complete): void {
+            TransitionMeasure::query()->where('transition_student_id', $student->id)->get()->each->delete();
+            /** @var list<array<string, mixed>> $measures */
+            $measures = (array) ($data['measures'] ?? []);
+            foreach ($measures as $measure) {
+                TransitionMeasure::query()->create(array_intersect_key($measure, array_flip(['measure_type', 'detail', 'started_in', 'provider_name', 'recommendation']))
+                    + ['transition_student_id' => $student->id]);
+            }
+            $form->fill(array_intersect_key($data, array_flip([
+                'disadvantage_compensation', 'disadvantage_compensation_note', 'special_attention', 'special_attention_note',
+                'special_needs_teacher_signed_on', 'parents_confirmed_completeness_on', 'records_access_status',
+                'records_access_acknowledged_on',
+            ])));
+            $form->special_needs_completed_at = $complete ? ($form->special_needs_completed_at ?? now()) : null;
+            $form->save();
+        });
+    }
+}

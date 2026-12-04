@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToOrganization;
 use Database\Factories\TransitionStudentFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -42,6 +43,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read TransitionClass $transitionClass
  * @property-read TransitionForm|null $form
+ * @property-read Collection<int, PlacementDecision> $placementDecisions
+ * @property-read Collection<int, TransitionGuardian> $guardians
+ * @property-read Collection<int, TransitionMeasure> $measures
  */
 class TransitionStudent extends Model
 {

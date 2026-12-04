@@ -21,7 +21,7 @@ final class ReadLog
     public const CONTEXTS = ['detail', 'list', 'pdf', 'export'];
 
     /**
-     * @param  list<string>  $studentIds
+     * @param  array<int, mixed>  $studentIds
      * @return string event_id
      */
     public static function placementDecisions(string $context, array $studentIds, ?string $roundId = null): string
@@ -32,7 +32,7 @@ final class ReadLog
     /**
      * AHV-Nummer angezeigt oder ins PDF geschrieben (K3).
      *
-     * @param  list<string>  $studentIds
+     * @param  array<int, mixed>  $studentIds
      */
     public static function socialSecurityNumbers(string $context, array $studentIds, ?string $roundId = null): string
     {
@@ -42,14 +42,14 @@ final class ReadLog
     /**
      * Rückseite «Sonderpädagogische Massnahmen» gelesen (K4).
      *
-     * @param  list<string>  $studentIds
+     * @param  array<int, mixed>  $studentIds
      */
     public static function specialNeeds(string $context, array $studentIds, ?string $roundId = null): string
     {
         return self::record(self::ACTION_SPECIAL_NEEDS, $context, $studentIds, $roundId);
     }
 
-    /** @param  list<string>  $studentIds */
+    /** @param  array<int, mixed>  $studentIds */
     private static function record(string $action, string $context, array $studentIds, ?string $roundId): string
     {
         if (! in_array($context, self::CONTEXTS, true)) {
@@ -61,7 +61,7 @@ final class ReadLog
             'round_id' => $roundId,
             'count' => count($studentIds),
             // bei Einzelzugriffen die ID des Kindes, bei Listen nur die Anzahl
-            'student_id' => count($studentIds) === 1 ? $studentIds[0] : null,
+            'student_id' => count($studentIds) === 1 ? (string) array_values($studentIds)[0] : null,
         ], fn (mixed $value): bool => $value !== null));
     }
 }

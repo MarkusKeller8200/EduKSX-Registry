@@ -43,10 +43,11 @@ final class AccessTest extends TestCase
     {
         $this->signIn('reader');
 
+        // Rechte enthalten Punkte im Namen: als Ganzes prüfen statt mit der Punkt-Schreibweise von Inertia
         $this->get('/verwaltung/runden')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('auth.can.transition_rounds.read', true)
-            ->where('auth.can.transition_rounds.write', false)
-            ->where('auth.can.placement_decisions.read_sensitive', false));
+            ->where('auth.can', fn ($can): bool => ($can['transition_rounds.read'] ?? null) === true
+                && ($can['transition_rounds.write'] ?? null) === false
+                && ($can['placement_decisions.read_sensitive'] ?? null) === false));
     }
 
     public function test_editor_darf_anlegen_aber_nicht_abschliessen(): void

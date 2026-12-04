@@ -1,0 +1,97 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\TransitionRound;
+use EduKSX\Core\Access\Abilities;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+/**
+ * Rechte der Verwaltung (config/eduksx.php access, KONZEPT-ROLLEN): geprüft wird das Recht, nicht die Rolle.
+ */
+final class AccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** @return array<string, mixed> */
+    private function roundData(int $year = 2027): array
+    {
+        return [
+            'school_year_start' => $year,
+            'submission_due_on' => $year.'-03-31',
+            'links_valid_until_on' => $year.'-06-15',
+        ];
+    }
+
+    public function test_reader_darf_lesen_aber_nicht_schreiben(): void
+    {
+        $round = TransitionRound::factory()->create();
+        $this->signIn('reader');
+
+        $this->get('/verwaltung/runden')->assertOk();
+        $this->get('/verwaltung/runden/'.$round->id)->assertOk();
+        $this->post('/verwaltung/runden', $this->roundData())->assertForbidden();
+        $this->put('/verwaltung/runden/'.$round->id, $this->roundData($round->school_year_start) + ['status' => 'open'])->assertForbidden();
+        $this->get('/verwaltung/runden/'.$round->id.'/import')->assertForbidden();
+        $this->assertSame(1, TransitionRound::query()->count());
+    }
+
+    public function test_rechte_werden_an_die_oberflaeche_gegeben(): void
+    {
+        $this->signIn('reader');
+
+        $this->get('/verwaltung/runden')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('auth.can.transition_rounds.read', true)
+            ->where('auth.can.transition_rounds.write', false)
+            ->where('auth.can.placement_decisions.read_sensitive', false));
+    }
+
+    public function test_editor_darf_anlegen_aber_nicht_abschliessen(): void
+    {
+        $this->signIn('editor');
+
+        $this->post('/verwaltung/runden', $this->roundData())->assertRedirect();
+        $round = TransitionRound::query()->firstOrFail();
+
+        $this->put('/verwaltung/runden/'.$round->id, $this->roundData() + ['status' => 'closed', 'lock_version' => $round->lock_version])
+            ->assertForbidden();
+        $this->assertSame('draft', $round->refresh()->status->value);
+    }
+
+    public function test_admin_darf_abschliessen(): void
+    {
+        $round = TransitionRound::factory()->create(['school_year_start' => 2027]);
+        $this->signIn('admin');
+
+        $this->put('/verwaltung/runden/'.$round->id, $this->roundData() + ['status' => 'closed', 'lock_version' => $round->lock_version])
+            ->assertRedirect('/verwaltung/runden/'.$round->id);
+        $round->refresh();
+        $this->assertSame('closed', $round->status->value);
+        $this->assertNotNull($round->closed_at);
+    }
+
+    public function test_besonders_schuetzenswert_nur_admin(): void
+    {
+        $roles = Abilities::roles();
+
+        $this->assertNotContains('placement_decisions.read_sensitive', $roles['reader']);
+        $this->assertNotContains('placement_decisions.read_sensitive', $roles['editor']);
+        $this->assertContains('placement_decisions.read_sensitive', $roles['admin']);
+        $this->assertContains('invitations.write', $roles['editor']);
+
+        $editor = $this->signIn('editor');
+        $this->assertFalse(Gate::forUser($editor)->allows('placement_decisions.read_sensitive'));
+        $this->assertTrue(Gate::forUser($editor)->allows('imports.write'));
+    }
+
+    public function test_steckbrief_nennt_rollen_und_rechte(): void
+    {
+        $this->get('/.well-known/eduksx-module.json')
+            ->assertOk()
+            ->assertJsonPath('roles', ['reader', 'editor', 'admin'])
+            ->assertJsonFragment(['name' => 'placement_decisions.read_sensitive', 'scope_action' => 'read', 'sensitive' => true]);
+    }
+}

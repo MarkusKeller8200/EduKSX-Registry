@@ -1,0 +1,66 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+/**
+ * Befehl registry:konto-anlegen (Entscheid U6): einmaliges Passwort, TOTP beim ersten Anmelden. Erfundene Adressen.
+ */
+final class CreateAccountCommandTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_konto_wird_mit_einmaligem_passwort_angelegt(): void
+    {
+        $exit = Artisan::call('registry:konto-anlegen', ['email' => 'Verwaltung.Test@Example.org', '--rolle' => 'editor', '--name' => 'Verwaltung Test']);
+        $output = Artisan::output();
+
+        $this->assertSame(0, $exit);
+        $user = User::query()->where('email', 'verwaltung.test@example.org')->firstOrFail();
+        $this->assertSame('editor', $user->role);
+        $this->assertSame('Verwaltung Test', $user->name);
+        $this->assertFalse($user->hasTwoFactor());
+
+        $this->assertMatchesRegularExpression('/Einmaliges Passwort \(wird nur jetzt angezeigt\): (\S+)/', $output);
+        preg_match('/Einmaliges Passwort \(wird nur jetzt angezeigt\): (\S+)/', $output, $m);
+        $this->assertGreaterThanOrEqual(15, strlen($m[1]));
+        $this->assertTrue(Hash::check($m[1], $user->password));
+        $this->assertTrue(DB::table('security_events')->where('action', 'account.created')->exists());
+    }
+
+    public function test_vorgabe_ist_die_rolle_reader(): void
+    {
+        Artisan::call('registry:konto-anlegen', ['email' => 'leserin@example.org']);
+
+        $this->assertSame('reader', User::query()->where('email', 'leserin@example.org')->value('role'));
+    }
+
+    public function test_unbekannte_rolle_und_ungueltige_adresse_werden_abgelehnt(): void
+    {
+        $this->assertSame(1, Artisan::call('registry:konto-anlegen', ['email' => 'test@example.org', '--rolle' => 'superuser']));
+        $this->assertSame(1, Artisan::call('registry:konto-anlegen', ['email' => 'keine-adresse']));
+        $this->assertSame(0, User::query()->count());
+    }
+
+    public function test_bestehendes_konto_nur_mit_zuruecksetzen(): void
+    {
+        $user = User::factory()->withTwoFactor()->create(['email' => 'admin@example.org']);
+        $oldHash = $user->password;
+
+        $this->assertSame(1, Artisan::call('registry:konto-anlegen', ['email' => 'admin@example.org']));
+        $this->assertSame($oldHash, $user->refresh()->password);
+
+        $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => 'admin@example.org', '--rolle' => 'admin', '--zuruecksetzen' => true]));
+        $user->refresh();
+        $this->assertNotSame($oldHash, $user->password);
+        $this->assertFalse($user->hasTwoFactor());
+        $this->assertNull($user->two_factor_secret);
+        $this->assertTrue(DB::table('security_events')->where('action', 'mfa.reset')->exists());
+    }
+}

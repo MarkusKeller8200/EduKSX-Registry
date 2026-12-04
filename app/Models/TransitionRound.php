@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $submission_due_on
  * @property Carbon|null $second_submission_due_on
  * @property Carbon $links_valid_until_on
+ * @property Carbon|null $placement_requests_due_on
  * @property RoundStatus $status
  * @property Carbon|null $closed_at
  * @property int $lock_version
@@ -37,7 +38,7 @@ class TransitionRound extends Model
     use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges, SoftDeletes;
 
     /** @var list<string> */
-    protected $fillable = ['name', 'school_year_start', 'submission_due_on', 'second_submission_due_on', 'links_valid_until_on', 'status'];
+    protected $fillable = ['name', 'school_year_start', 'submission_due_on', 'second_submission_due_on', 'links_valid_until_on', 'placement_requests_due_on', 'status'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'draft', 'lock_version' => 0];
@@ -50,6 +51,7 @@ class TransitionRound extends Model
             'submission_due_on' => 'date',
             'second_submission_due_on' => 'date',
             'links_valid_until_on' => 'date',
+            'placement_requests_due_on' => 'date',
             'status' => RoundStatus::class,
             'closed_at' => 'datetime',
             'lock_version' => 'integer',

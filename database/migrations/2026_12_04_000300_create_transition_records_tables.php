@@ -10,10 +10,15 @@ use Illuminate\Support\Facades\Schema;
 | Übertritt Primar → Sek, Etappe 1: Importläufe mit Zwischenstand, Kinder, Zugänge der Klassenlehrpersonen, Einmalcodes,
 | Zuteilungsentscheide (ZE1/ZE2 in einer Tabelle, U8) und Versandprotokoll. Regeln wie in ..._000200.
 |
-| Datensparsamkeit (U7, Datenschutz-Auflagen 17, 18): Kinder nur mit Name, Vorname, Jahrgang und Klasse – keine Spalten
-| für Geschlecht, Geburtsdatum, Adresse, Elternkontakt oder AHV-Nummer. Keine Anforderungsstufen (U9).
-| Besonders schützenswerte Felder (Abteilung, Elternerklärung, Bemerkungen) und der Zwischenstand des Imports sind per
-| Eloquent-Cast `encrypted` verschlüsselt (B6) und haben deshalb keinen CHECK; geprüft wird im Code (Enums, Tests).
+| Formular Sek Bülach (U12, U13 ersetzt U7 und die Auflagen 17/18): Personalien inkl. Geburtsdatum, AHV-Nummer,
+| Adresse und bis zu zwei Erziehungsberechtigte werden vorausgefüllt; kein Geschlecht. Keine Anforderungsstufen (U9).
+| Kategorien (Auflagen 33 ff.): K1 Grunddaten, K2 erweiterte Personalien (read_personal), K3 AHV (read_ahv),
+| K4 Rückseite «Sonderpädagogische Massnahmen» (read_special_needs, befristete Ausnahme U14).
+| Verschlüsselt (B6): K2 ausser Geburtsdatum, K3, Abteilung, Elternerklärung, Bemerkungen und Zwischenstand mit dem
+| App-Schlüssel; K4 vollständig mit eigenem Schlüssel (App\Casts\SpecialNeedsEncrypted), ohne Klartext-Flags.
+| Verschlüsselte Spalten haben keinen CHECK; geprüft wird im Code (Enums, Tests).
+|
+| Ausnahme A5 (bis zum ersten produktiven Release): Migration direkt angepasst (Delta Sek-Formular 2026-12-04).
 */
 return new class extends Migration
 {
@@ -65,8 +70,19 @@ return new class extends Migration
             $t->uuid('import_run_id')->nullable();
             $t->string('family_name', 100);
             $t->string('given_name', 100);
-            $t->integer('birth_year');
-            // Kennung der Gemeinde (falls vorhanden); nie die AHV-Nummer (Auflage 18)
+            $t->date('born_on');
+            // K3, verschlüsselt: nie Schlüssel, Suche, Dublette, Liste oder Protokoll
+            $t->text('social_security_number')->nullable();
+            // K2, verschlüsselt
+            $t->text('nationality_code')->nullable();
+            $t->text('first_language_code')->nullable();
+            $t->text('street_address')->nullable();
+            $t->text('postal_code')->nullable();
+            $t->text('locality')->nullable();
+            $t->text('phone')->nullable();
+            // Personalien durch die Klassenlehrperson geprüft (Formular, Teil B)
+            $t->timestamp('personal_data_reviewed_at')->nullable();
+            // Kennung der Gemeinde (falls vorhanden); nie die AHV-Nummer
             $t->string('external_ref', 64)->nullable();
             $t->uuid('platform_id')->nullable();
             $t->integer('lock_version')->default(0);
@@ -85,8 +101,90 @@ return new class extends Migration
         StrictSchema::harden('transition_students', [
             'transition_students_family_name_check' => 'length("family_name") between 1 and 100',
             'transition_students_given_name_check' => 'length("given_name") between 1 and 100',
-            'transition_students_birth_year_check' => '"birth_year" between 1990 and 2100',
         ]);
+
+        // Erziehungsberechtigte (höchstens zwei, Formular: Vater, Mutter), K2
+        Schema::create('transition_guardians', function (Blueprint $t) {
+            $t->uuid('id')->primary();
+            $t->uuid('organization_id');
+            $t->uuid('transition_student_id');
+            $t->uuid('import_run_id')->nullable();
+            $t->integer('position');
+            $t->string('relationship_type', 10);
+            $t->string('last_name', 100);
+            $t->string('first_name', 100)->nullable();
+            $t->text('email')->nullable();
+            $t->text('mobile_phone')->nullable();
+            $t->uuid('platform_id')->nullable();
+            $t->integer('lock_version')->default(0);
+            $t->timestamps();
+            $t->unique(['organization_id', 'transition_student_id', 'position'], 'transition_guardians_student_position_unique');
+            $t->index(['organization_id', 'import_run_id'], 'transition_guardians_import_index');
+            $t->foreign(['organization_id', 'transition_student_id'], 'transition_guardians_student_fk')
+                ->references(['organization_id', 'id'])->on('transition_students')->cascadeOnDelete();
+            $t->foreign(['organization_id', 'import_run_id'], 'transition_guardians_import_fk')
+                ->references(['organization_id', 'id'])->on('import_runs');
+        });
+        StrictSchema::harden('transition_guardians', [
+            'transition_guardians_position_check' => '"position" between 1 and 2',
+            'transition_guardians_relationship_check' => '"relationship_type" in (\'mother\', \'father\', \'guardian\')',
+            'transition_guardians_last_name_check' => 'length("last_name") between 1 and 100',
+        ]);
+
+        // Formular je Kind (1:1): Gymnasium/Privatschule (U16), Bemerkungen, Rückseite (K4) und Bestätigungen
+        Schema::create('transition_forms', function (Blueprint $t) {
+            $t->uuid('id')->primary();
+            $t->uuid('organization_id');
+            $t->uuid('transition_student_id');
+            $t->boolean('is_registered_gymnasium')->default(false);
+            $t->boolean('is_registered_private_school')->default(false);
+            // App-Schlüssel, höchstens 500 Zeichen (Auflage 16 bzw. 46)
+            $t->text('remarks')->nullable();
+            $t->string('remarks_signed_place', 100)->nullable();
+            $t->date('remarks_signed_on')->nullable();
+            // K4, eigener Schlüssel, keine Klartext-Flags
+            $t->text('disadvantage_compensation')->nullable();
+            $t->text('disadvantage_compensation_note')->nullable();
+            $t->text('special_attention')->nullable();
+            $t->text('special_attention_note')->nullable();
+            $t->timestamp('special_needs_completed_at')->nullable();
+            $t->date('special_needs_teacher_signed_on')->nullable();
+            $t->date('parents_confirmed_completeness_on')->nullable();
+            // Kenntnisnahme Einsicht in Abklärungsakten: Information, keine Einwilligung; nur Stand des Papiers
+            $t->string('records_access_status', 12)->nullable();
+            $t->date('records_access_acknowledged_on')->nullable();
+            // Verwaltung bestätigt die unterschriebene Rückseite; erst danach sieht die Sek die Rückseite (Auflage 37)
+            $t->timestamp('paper_signature_confirmed_at')->nullable();
+            $t->timestamp('submitted_at')->nullable();
+            $t->integer('lock_version')->default(0);
+            $t->timestamps();
+            $t->unique(['organization_id', 'transition_student_id'], 'transition_forms_student_unique');
+            $t->foreign(['organization_id', 'transition_student_id'], 'transition_forms_student_fk')
+                ->references(['organization_id', 'id'])->on('transition_students')->cascadeOnDelete();
+        });
+        StrictSchema::harden('transition_forms', [
+            'transition_forms_gymnasium_check' => '"is_registered_gymnasium" in (0, 1)',
+            'transition_forms_private_school_check' => '"is_registered_private_school" in (0, 1)',
+            'transition_forms_records_access_check' => '"records_access_status" in (\'signed\', \'not_signed\', \'refused\')',
+        ]);
+
+        // Sonderpädagogische Massnahmen (K4, Variante A): jede Spalte ausser Schlüsseln mit eigenem Schlüssel verschlüsselt
+        Schema::create('transition_measures', function (Blueprint $t) {
+            $t->uuid('id')->primary();
+            $t->uuid('organization_id');
+            $t->uuid('transition_student_id');
+            $t->text('measure_type');
+            $t->text('detail')->nullable();
+            $t->text('started_in')->nullable();
+            $t->text('provider_name')->nullable();
+            $t->text('recommendation')->nullable();
+            $t->integer('lock_version')->default(0);
+            $t->timestamps();
+            $t->index(['organization_id', 'transition_student_id'], 'transition_measures_student_index');
+            $t->foreign(['organization_id', 'transition_student_id'], 'transition_measures_student_fk')
+                ->references(['organization_id', 'id'])->on('transition_students')->cascadeOnDelete();
+        });
+        StrictSchema::harden('transition_measures');
 
         Schema::create('import_rows', function (Blueprint $t) {
             $t->uuid('id')->primary();
@@ -100,6 +198,8 @@ return new class extends Migration
             // Verweis ohne Fremdschlüssel: Zwischenstand lebt höchstens 24 Stunden
             $t->uuid('existing_student_id')->nullable();
             $t->text('difference_codes')->nullable();
+            // Hinweise ohne Ablehnung, z. B. Prüfziffer der AHV-Nummer (Testdaten haben absichtlich falsche)
+            $t->text('warning_codes')->nullable();
             $t->timestamps();
             $t->unique(['organization_id', 'import_run_id', 'line_number'], 'import_rows_run_line_unique');
             $t->index('created_at', 'import_rows_created_index');
@@ -167,13 +267,16 @@ return new class extends Migration
             $t->uuid('transition_student_id');
             $t->integer('stage');
             $t->string('status', 20)->default('draft');
-            // verschlüsselt (B6, Auflage 12): Abteilung A/B/C, Bemerkungen, Erklärung der Eltern
+            // verschlüsselt (B6, Auflage 12): Abteilung A/B/C, Bemerkung zum Gespräch, Erklärung der Eltern.
+            // Bemerkungen zum Kind stehen in transition_forms.remarks (Formular Sek Bülach).
             $t->text('division')->nullable();
-            $t->text('remark')->nullable();
+            $t->string('decided_place', 100)->nullable();
             $t->date('conversation_held_on')->nullable();
+            $t->string('conversation_place', 100)->nullable();
             $t->text('conversation_remark')->nullable();
             $t->text('parent_consent')->nullable();
             $t->date('parents_declared_on')->nullable();
+            $t->string('parents_declared_place', 100)->nullable();
             $t->date('decided_on')->nullable();
             // nur ZE2 (U10): Namen als Text
             $t->string('school_head_name', 200)->nullable();
@@ -225,6 +328,9 @@ return new class extends Migration
         Schema::dropIfExists('one_time_codes');
         Schema::dropIfExists('access_links');
         Schema::dropIfExists('import_rows');
+        Schema::dropIfExists('transition_measures');
+        Schema::dropIfExists('transition_forms');
+        Schema::dropIfExists('transition_guardians');
         Schema::dropIfExists('transition_students');
         Schema::dropIfExists('import_runs');
     }

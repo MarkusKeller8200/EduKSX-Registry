@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\RelationshipType;
+use Database\Factories\TransitionGuardianFactory;
+use EduKSX\Core\Data\RecordsDataChanges;
+use EduKSX\Core\Eloquent\OptimisticLocking;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Erziehungsberechtigte Person eines Kindes (höchstens zwei, Position 1 oder 2; K2, read_personal). E-Mail und Mobile
+ * verschlüsselt. Übertrittsdaten bis Connect (U5).
+ *
+ * @property string $id
+ * @property string $organization_id
+ * @property string $transition_student_id
+ * @property string|null $import_run_id
+ * @property int $position
+ * @property RelationshipType $relationship_type
+ * @property string $last_name
+ * @property string|null $first_name
+ * @property string|null $email
+ * @property string|null $mobile_phone
+ * @property string|null $platform_id
+ * @property int $lock_version
+ */
+class TransitionGuardian extends Model
+{
+    /** @use HasFactory<TransitionGuardianFactory> */
+    use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges;
+
+    public const MAX = 2;
+
+    /** @var list<string> */
+    protected $fillable = ['transition_student_id', 'import_run_id', 'position', 'relationship_type', 'last_name', 'first_name', 'email', 'mobile_phone'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['lock_version' => 0];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'position' => 'integer',
+            'relationship_type' => RelationshipType::class,
+            'email' => 'encrypted',
+            'mobile_phone' => 'encrypted',
+            'lock_version' => 'integer',
+        ];
+    }
+
+    /** @return BelongsTo<TransitionStudent, $this> */
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(TransitionStudent::class, 'transition_student_id');
+    }
+}

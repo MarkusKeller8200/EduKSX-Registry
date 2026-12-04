@@ -7,10 +7,12 @@ use App\Transition\ClassStatus;
 use Database\Factories\TransitionClassFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -21,7 +23,6 @@ use Illuminate\Support\Carbon;
  * @property string $organization_id
  * @property string $transition_round_id
  * @property string $sending_school_id
- * @property string|null $responsible_teacher_id
  * @property string $name
  * @property ClassStatus $status
  * @property string|null $platform_id
@@ -29,7 +30,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read SendingSchool $school
- * @property-read TransitionTeacher|null $teacher
+ * @property-read Collection<int, TransitionTeacher> $teachers
  */
 class TransitionClass extends Model
 {
@@ -37,7 +38,7 @@ class TransitionClass extends Model
     use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges;
 
     /** @var list<string> */
-    protected $fillable = ['transition_round_id', 'sending_school_id', 'responsible_teacher_id', 'name', 'status'];
+    protected $fillable = ['transition_round_id', 'sending_school_id', 'name', 'status'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'pending', 'lock_version' => 0];
@@ -63,10 +64,15 @@ class TransitionClass extends Model
         return $this->belongsTo(SendingSchool::class, 'sending_school_id');
     }
 
-    /** @return BelongsTo<TransitionTeacher, $this> */
-    public function teacher(): BelongsTo
+    /**
+     * Klassenlehrpersonen (Stellenteilung möglich) über transition_class_teachers. Nur zum Lesen; Zuordnungen legt
+     * man über das Modell TransitionClassTeacher an (UUID und Organisation je Zeile).
+     *
+     * @return BelongsToMany<TransitionTeacher, $this>
+     */
+    public function teachers(): BelongsToMany
     {
-        return $this->belongsTo(TransitionTeacher::class, 'responsible_teacher_id');
+        return $this->belongsToMany(TransitionTeacher::class, 'transition_class_teachers');
     }
 
     /** @return HasMany<TransitionStudent, $this> */

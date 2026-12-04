@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $duplicate_kind
  * @property string|null $existing_student_id
  * @property list<string>|null $difference_codes
+ * @property list<string>|null $warning_codes
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -32,7 +33,7 @@ class ImportRow extends Model
     use BelongsToOrganization, HasFactory, HasUuids;
 
     /** @var list<string> */
-    protected $fillable = ['import_run_id', 'line_number', 'values', 'error_codes', 'duplicate_kind', 'existing_student_id', 'difference_codes'];
+    protected $fillable = ['import_run_id', 'line_number', 'values', 'error_codes', 'duplicate_kind', 'existing_student_id', 'difference_codes', 'warning_codes'];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -42,6 +43,7 @@ class ImportRow extends Model
             'values' => 'encrypted:array',
             'error_codes' => 'array',
             'difference_codes' => 'array',
+            'warning_codes' => 'array',
         ];
     }
 

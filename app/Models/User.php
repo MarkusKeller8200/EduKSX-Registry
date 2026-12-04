@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Lokales Konto der Verwaltung Sek (Entscheid U6): Login mit Passwort und TOTP-Pflicht, angelegt per Befehl
- * registry:konto-anlegen. Eine Rolle je Konto (reader, editor, admin); geprüft wird immer das Recht (Gate).
+ * registry:konto-anlegen. Eine Rolle je Konto (reader, editor, admin, school_head, special_needs); geprüft wird immer das Recht (Gate).
  *
  * @property string $id
  * @property string $organization_id
@@ -32,7 +32,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use BelongsToOrganization, HasFactory, HasUuids, RecordsDataChanges;
 
-    public const ROLES = ['reader', 'editor', 'admin'];
+    public const ROLES = ['reader', 'editor', 'admin', 'school_head', 'special_needs'];
 
     /** @var list<string> */
     protected $fillable = ['name', 'email', 'password', 'role'];

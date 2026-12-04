@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Zuteilungsentscheid nach VSA-Vorlage, ZE1 und ZE2 in einer Tabelle (`stage` 1/2, U8). Abteilung, Elternerklärung und
- * Bemerkungen verschlüsselt (B6, Auflage 12); Werte prüfen die Enums Division und ParentConsent. Lesen nur mit
+ * Gesprächsbemerkung verschlüsselt (B6, Auflage 12); Werte prüfen die Enums Division und ParentConsent. Lesen nur mit
  * Leseprotokoll (App\Transition\ReadLog). Erfassung folgt in Teil B.
  *
  * @property string $id
@@ -23,7 +23,9 @@ use Illuminate\Support\Carbon;
  * @property int $stage
  * @property string $status
  * @property string|null $division
- * @property string|null $remark
+ * @property string|null $decided_place
+ * @property string|null $conversation_place
+ * @property string|null $parents_declared_place
  * @property Carbon|null $conversation_held_on
  * @property string|null $conversation_remark
  * @property string|null $parent_consent
@@ -42,8 +44,9 @@ class PlacementDecision extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'transition_student_id', 'stage', 'status', 'division', 'remark', 'conversation_held_on', 'conversation_remark',
-        'parent_consent', 'parents_declared_on', 'decided_on', 'school_head_name', 'secondary_teacher_name',
+        'transition_student_id', 'stage', 'status', 'division', 'decided_place', 'conversation_held_on', 'conversation_place',
+        'conversation_remark', 'parent_consent', 'parents_declared_on', 'parents_declared_place', 'decided_on',
+        'school_head_name', 'secondary_teacher_name',
     ];
 
     /** @var array<string, mixed> */
@@ -55,7 +58,6 @@ class PlacementDecision extends Model
         return [
             'stage' => 'integer',
             'division' => 'encrypted',
-            'remark' => 'encrypted',
             'conversation_held_on' => 'date',
             'conversation_remark' => 'encrypted',
             'parent_consent' => 'encrypted',

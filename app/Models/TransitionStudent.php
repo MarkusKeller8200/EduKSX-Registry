@@ -11,10 +11,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
- * Kind im Übertritt (Übertrittsdaten bis Connect, U5). Datensparsam (U7): nur Name, Vorname, Jahrgang und Klasse.
+ * Kind im Übertritt (Übertrittsdaten bis Connect, U5) mit Personalien nach Formular Sek Bülach (U12, U13): K1 Name,
+ * Vorname, Geburtsdatum, Klasse; K2 Nationalität, Erstsprache, Adresse, Telefon (verschlüsselt, read_personal);
+ * K3 AHV-Nummer (verschlüsselt, read_ahv). Kein Geschlecht.
  *
  * @property string $id
  * @property string $organization_id
@@ -23,13 +26,22 @@ use Illuminate\Support\Carbon;
  * @property string|null $import_run_id
  * @property string $family_name
  * @property string $given_name
- * @property int $birth_year
+ * @property Carbon $born_on
+ * @property string|null $social_security_number
+ * @property string|null $nationality_code
+ * @property string|null $first_language_code
+ * @property string|null $street_address
+ * @property string|null $postal_code
+ * @property string|null $locality
+ * @property string|null $phone
+ * @property Carbon|null $personal_data_reviewed_at
  * @property string|null $external_ref
  * @property string|null $platform_id
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TransitionClass $transitionClass
+ * @property-read TransitionForm|null $form
  */
 class TransitionStudent extends Model
 {
@@ -37,7 +49,14 @@ class TransitionStudent extends Model
     use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges;
 
     /** @var list<string> */
-    protected $fillable = ['transition_round_id', 'transition_class_id', 'import_run_id', 'family_name', 'given_name', 'birth_year', 'external_ref'];
+    protected $fillable = [
+        'transition_round_id', 'transition_class_id', 'import_run_id', 'family_name', 'given_name', 'born_on',
+        'social_security_number', 'nationality_code', 'first_language_code', 'street_address', 'postal_code', 'locality',
+        'phone', 'external_ref',
+    ];
+
+    /** @var list<string> AHV-Nummer nie in Ausgaben (Auflage 39) */
+    protected $hidden = ['social_security_number'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0];
@@ -46,7 +65,15 @@ class TransitionStudent extends Model
     protected function casts(): array
     {
         return [
-            'birth_year' => 'integer',
+            'born_on' => 'date',
+            'social_security_number' => 'encrypted',
+            'nationality_code' => 'encrypted',
+            'first_language_code' => 'encrypted',
+            'street_address' => 'encrypted',
+            'postal_code' => 'encrypted',
+            'locality' => 'encrypted',
+            'phone' => 'encrypted',
+            'personal_data_reviewed_at' => 'datetime',
             'lock_version' => 'integer',
         ];
     }
@@ -55,6 +82,24 @@ class TransitionStudent extends Model
     public function transitionClass(): BelongsTo
     {
         return $this->belongsTo(TransitionClass::class, 'transition_class_id');
+    }
+
+    /** @return HasMany<TransitionGuardian, $this> */
+    public function guardians(): HasMany
+    {
+        return $this->hasMany(TransitionGuardian::class)->orderBy('position');
+    }
+
+    /** @return HasOne<TransitionForm, $this> */
+    public function form(): HasOne
+    {
+        return $this->hasOne(TransitionForm::class);
+    }
+
+    /** @return HasMany<TransitionMeasure, $this> */
+    public function measures(): HasMany
+    {
+        return $this->hasMany(TransitionMeasure::class);
     }
 
     /** @return HasMany<PlacementDecision, $this> */

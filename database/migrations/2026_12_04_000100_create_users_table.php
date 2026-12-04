@@ -31,7 +31,7 @@ return new class extends Migration
             $t->index('organization_id');
         });
         StrictSchema::harden('users', [
-            'users_role_check' => '"role" in (\'admin\', \'editor\', \'reader\')',
+            'users_role_check' => '"role" in (\'admin\', \'editor\', \'reader\', \'school_head\', \'special_needs\')',
             'users_name_check' => 'length("name") between 1 and 120',
             'users_email_check' => 'length("email") between 3 and 254',
         ]);

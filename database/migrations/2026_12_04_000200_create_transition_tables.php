@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Schema;
 | zusammengesetzt (organization_id, <eltern>_id) – so kann nie eine Zeile auf eine fremde Organisation zeigen.
 | Gelöscht wird über die Runde (cascade). Verweise, die nicht löschen sollen, bleiben ohne Aktion (no action), weil
 | SQLite kein «set null» für einzelne Spalten eines zusammengesetzten Schlüssels kennt.
+|
+| Ausnahme A5 (bis zum ersten produktiven Release): Diese Migration wird direkt angepasst statt ergänzt, solange keine
+| Instanz mit echten Daten besteht. Delta Sek-Formular 2026-12-04: Frist Einteilungsgesuche, mehrere Klassenlehrpersonen
+| je Klasse (transition_class_teachers statt responsible_teacher_id).
 */
 return new class extends Migration
 {
@@ -27,6 +31,8 @@ return new class extends Migration
             $t->date('submission_due_on');
             $t->date('second_submission_due_on')->nullable();
             $t->date('links_valid_until_on');
+            // Einteilungsgesuche der Eltern (Formular Sek Bülach, Rückseite)
+            $t->date('placement_requests_due_on')->nullable();
             $t->string('status', 10)->default('draft');
             $t->timestamp('closed_at')->nullable();
             $t->integer('lock_version')->default(0);
@@ -102,7 +108,6 @@ return new class extends Migration
             $t->uuid('organization_id');
             $t->uuid('transition_round_id');
             $t->uuid('sending_school_id');
-            $t->uuid('responsible_teacher_id')->nullable();
             $t->string('name', 40);
             $t->string('status', 20)->default('pending');
             $t->uuid('platform_id')->nullable();
@@ -111,22 +116,36 @@ return new class extends Migration
             $t->unique(['organization_id', 'id'], 'transition_classes_org_id_unique');
             $t->unique(['organization_id', 'transition_round_id', 'sending_school_id', 'name'], 'transition_classes_org_round_school_name_unique');
             $t->index(['organization_id', 'sending_school_id'], 'transition_classes_school_index');
-            $t->index(['organization_id', 'responsible_teacher_id'], 'transition_classes_teacher_index');
             $t->foreign(['organization_id', 'transition_round_id'], 'transition_classes_round_fk')
                 ->references(['organization_id', 'id'])->on('transition_rounds')->cascadeOnDelete();
             $t->foreign(['organization_id', 'sending_school_id'], 'transition_classes_school_fk')
                 ->references(['organization_id', 'id'])->on('sending_schools');
-            $t->foreign(['organization_id', 'responsible_teacher_id'], 'transition_classes_teacher_fk')
-                ->references(['organization_id', 'id'])->on('transition_teachers');
         });
         StrictSchema::harden('transition_classes', [
             'transition_classes_status_check' => '"status" in (\'pending\', \'link_sent\', \'in_progress\', \'submitted\')',
             'transition_classes_name_check' => 'length("name") between 1 and 40',
         ]);
+
+        // Klassenlehrpersonen je Klasse (Stellenteilung möglich), Formular «Name Klassenlehrperson(en)»
+        Schema::create('transition_class_teachers', function (Blueprint $t) {
+            $t->uuid('id')->primary();
+            $t->uuid('organization_id');
+            $t->uuid('transition_class_id');
+            $t->uuid('transition_teacher_id');
+            $t->timestamps();
+            $t->unique(['organization_id', 'transition_class_id', 'transition_teacher_id'], 'transition_class_teachers_unique');
+            $t->index(['organization_id', 'transition_teacher_id'], 'transition_class_teachers_teacher_index');
+            $t->foreign(['organization_id', 'transition_class_id'], 'transition_class_teachers_class_fk')
+                ->references(['organization_id', 'id'])->on('transition_classes')->cascadeOnDelete();
+            $t->foreign(['organization_id', 'transition_teacher_id'], 'transition_class_teachers_teacher_fk')
+                ->references(['organization_id', 'id'])->on('transition_teachers')->cascadeOnDelete();
+        });
+        StrictSchema::harden('transition_class_teachers');
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('transition_class_teachers');
         Schema::dropIfExists('transition_classes');
         Schema::dropIfExists('transition_teachers');
         Schema::dropIfExists('sending_schools');

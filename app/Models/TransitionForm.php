@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Models;
+
+use App\Casts\SpecialNeedsEncrypted;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\RecordsAccessStatus;
+use Database\Factories\TransitionFormFactory;
+use EduKSX\Core\Data\RecordsDataChanges;
+use EduKSX\Core\Eloquent\OptimisticLocking;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * Formular Sek Bülach je Kind (1:1): Anmeldung Gymnasium/Privatschule (U16), Bemerkungen, Rückseite (K4, eigener
+ * Schlüssel) und Bestätigungen. Bemerkungen höchstens 500 Zeichen (Auflage 46).
+ *
+ * @property string $id
+ * @property string $organization_id
+ * @property string $transition_student_id
+ * @property bool $is_registered_gymnasium
+ * @property bool $is_registered_private_school
+ * @property string|null $remarks
+ * @property string|null $remarks_signed_place
+ * @property Carbon|null $remarks_signed_on
+ * @property bool|null $disadvantage_compensation
+ * @property string|null $disadvantage_compensation_note
+ * @property bool|null $special_attention
+ * @property string|null $special_attention_note
+ * @property Carbon|null $special_needs_completed_at
+ * @property Carbon|null $special_needs_teacher_signed_on
+ * @property Carbon|null $parents_confirmed_completeness_on
+ * @property RecordsAccessStatus|null $records_access_status
+ * @property Carbon|null $records_access_acknowledged_on
+ * @property Carbon|null $paper_signature_confirmed_at
+ * @property Carbon|null $submitted_at
+ * @property int $lock_version
+ */
+class TransitionForm extends Model
+{
+    /** @use HasFactory<TransitionFormFactory> */
+    use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges;
+
+    public const REMARKS_MAX = 500;
+
+    /** Spalten der Rückseite (K4, read_special_needs). */
+    public const SPECIAL_NEEDS_COLUMNS = [
+        'disadvantage_compensation', 'disadvantage_compensation_note', 'special_attention', 'special_attention_note',
+        'special_needs_completed_at', 'special_needs_teacher_signed_on', 'parents_confirmed_completeness_on',
+        'records_access_status', 'records_access_acknowledged_on',
+    ];
+
+    /** @var list<string> */
+    protected $fillable = [
+        'transition_student_id', 'is_registered_gymnasium', 'is_registered_private_school', 'remarks',
+        'remarks_signed_place', 'remarks_signed_on', 'disadvantage_compensation', 'disadvantage_compensation_note',
+        'special_attention', 'special_attention_note', 'special_needs_teacher_signed_on',
+        'parents_confirmed_completeness_on', 'records_access_status', 'records_access_acknowledged_on',
+    ];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['is_registered_gymnasium' => false, 'is_registered_private_school' => false, 'lock_version' => 0];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'is_registered_gymnasium' => 'boolean',
+            'is_registered_private_school' => 'boolean',
+            'remarks' => 'encrypted',
+            'remarks_signed_on' => 'date',
+            'disadvantage_compensation' => SpecialNeedsEncrypted::class.':bool',
+            'disadvantage_compensation_note' => SpecialNeedsEncrypted::class,
+            'special_attention' => SpecialNeedsEncrypted::class.':bool',
+            'special_attention_note' => SpecialNeedsEncrypted::class,
+            'special_needs_completed_at' => 'datetime',
+            'special_needs_teacher_signed_on' => 'date',
+            'parents_confirmed_completeness_on' => 'date',
+            'records_access_status' => RecordsAccessStatus::class,
+            'records_access_acknowledged_on' => 'date',
+            'paper_signature_confirmed_at' => 'datetime',
+            'submitted_at' => 'datetime',
+            'lock_version' => 'integer',
+        ];
+    }
+
+    /** @return BelongsTo<TransitionStudent, $this> */
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(TransitionStudent::class, 'transition_student_id');
+    }
+}

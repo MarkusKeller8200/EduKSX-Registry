@@ -53,10 +53,34 @@ final class Purposes
                 'retention' => 'mit der Runde',
                 'proposal' => true,
             ],
-            'transition_students' => [
-                'purpose' => self::TRANSITION,
+            'transition_class_teachers' => [
+                'purpose' => 'Klassenlehrpersonen je Klasse (Formular, Zugang)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Übernahme in die Schullaufbahn, danach löschen; ohne Eintritt 6 Monate nach Rundenende',
+                'retention' => 'mit der Runde',
+                'proposal' => true,
+            ],
+            'transition_students' => [
+                'purpose' => self::TRANSITION.'; Personalien nach Formular Sek Bülach (U12, U13)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'K1: Übernahme in die Schullaufbahn, danach löschen; K2/K3 nach Übernahme in Connect bzw. 6 Monate nach Rundenende; K2–K4 sofort bei Nicht-Eintritt',
+                'proposal' => true,
+            ],
+            'transition_guardians' => [
+                'purpose' => 'Erziehungsberechtigte und Kontakte (Formular Sek Bülach)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'nach Übernahme in Connect bzw. 6 Monate nach Rundenende; sofort bei Nicht-Eintritt',
+                'proposal' => true,
+            ],
+            'transition_forms' => [
+                'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14)',
+                'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
+                'retention' => 'Rückseite (K4) nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; übrige Angaben mit der Runde',
+                'proposal' => true,
+            ],
+            'transition_measures' => [
+                'purpose' => 'Sonderpädagogische Massnahmen der 6. Klasse (Rückseite, befristete Ausnahme U14)',
+                'legal_basis' => 'VSG §§ 33 ff., VSM (ZU PRÜFEN)',
+                'retention' => 'nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; keine Übernahme in die Schullaufbahn',
                 'proposal' => true,
             ],
             'import_runs' => [

@@ -4,10 +4,12 @@ namespace Database\Factories;
 
 use App\Models\TransitionClass;
 use App\Models\TransitionStudent;
+use App\Support\SocialSecurityNumber;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * Erfundenes Kind (nur Name, Vorname, Jahrgang, Klasse – U7).
+ * Erfundenes Kind mit Personalien (U13). AHV-Nummer nur mit Zustand withSocialSecurityNumber(), immer mit absichtlich
+ * falscher Prüfziffer (Auflage 39).
  *
  * @extends Factory<TransitionStudent>
  */
@@ -21,7 +23,29 @@ class TransitionStudentFactory extends Factory
             'transition_round_id' => /** @param array<string, mixed> $attributes */ fn (array $attributes): string => TransitionClass::query()->findOrFail((string) $attributes['transition_class_id'])->transition_round_id,
             'family_name' => fake()->lastName(),
             'given_name' => fake()->firstName(),
-            'birth_year' => fake()->numberBetween(2014, 2015),
+            'born_on' => fake()->dateTimeBetween('2014-01-01', '2015-12-31')->format('Y-m-d'),
+            'nationality_code' => 'CH',
+            'first_language_code' => 'de',
+            'street_address' => fake()->streetAddress(),
+            'postal_code' => fake()->postcode(),
+            'locality' => fake()->city(),
+            'phone' => fake()->phoneNumber(),
         ];
+    }
+
+    /** Erfundene AHV-Nummer mit falscher Prüfziffer (nie eine gültige Nummer in Testdaten). */
+    public function withSocialSecurityNumber(): static
+    {
+        return $this->state(fn (): array => ['social_security_number' => self::invalidSocialSecurityNumber()]);
+    }
+
+    public static function invalidSocialSecurityNumber(): string
+    {
+        do {
+            $digits = '756'.str_pad((string) fake()->numberBetween(0, 999999999), 9, '0', STR_PAD_LEFT);
+            $digits .= (string) fake()->numberBetween(0, 9);
+        } while (SocialSecurityNumber::hasValidCheckDigit($digits));
+
+        return SocialSecurityNumber::format($digits);
     }
 }

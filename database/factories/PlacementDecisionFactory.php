@@ -22,7 +22,7 @@ class PlacementDecisionFactory extends Factory
             'stage' => 1,
             'status' => 'draft',
             'division' => fake()->randomElement([Division::A->value, Division::B->value, Division::C->value]),
-            'remark' => 'Erfundene Bemerkung zum Antrag.',
+            'decided_place' => 'Beispielhausen',
             'conversation_held_on' => '2027-02-15',
             'conversation_remark' => 'Erfundene Bemerkung zum Gespräch.',
             'parent_consent' => ParentConsent::Agreed->value,

@@ -19,6 +19,8 @@
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="APP_FAKER_LOCALE" value="de_CH"/>
         <env name="EDUKSX_AUTH_LOCAL" value="true"/>
+        <!-- fester Testschlüssel für die Rückseite (K4), nur Tests -->
+        <env name="REGISTRY_SPECIAL_NEEDS_KEY" value="base64:aWaYsBSeZbuLGkmG9WGuxWiPrZNJtojLIof6utdazCs="/>
         <env name="EDUKSX_ORGANIZATION_ID" value="01937a00-0000-7000-8000-000000000001"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

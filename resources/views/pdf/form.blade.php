@@ -37,6 +37,7 @@
         <tr><td class="label">Name, Vorname</td><td>{{ $student->family_name }}, {{ $student->given_name }}</td></tr>
         <tr><td class="label">Geburtsdatum</td><td>{{ $student->born_on->format('d.m.Y') }}</td></tr>
         <tr><td class="label">AHV-Nummer</td><td>{{ $ssn }}</td></tr>
+        @if ($personal)
         <tr><td class="label">Nationalität / Erstsprache</td><td>{{ $student->nationality_code }} / {{ $student->first_language_code }}</td></tr>
         <tr><td class="label">Adresse</td><td>{{ $student->street_address }}, {{ $student->postal_code }} {{ $student->locality }}</td></tr>
         <tr><td class="label">Telefon</td><td>{{ $student->phone }}</td></tr>
@@ -44,6 +45,7 @@
             @php($g = $guardian($position))
             <tr><td class="label">Erziehungsberechtigte Person {{ $position }}</td><td>@if ($g){{ $g->relationship_type->label() }}: {{ $g->first_name }} {{ $g->last_name }} · E-Mail {{ $g->email }} · Mobile {{ $g->mobile_phone }}@endif</td></tr>
         @endforeach
+        @endif
     </table>
 
     <h2>Zuteilungsentscheid 1</h2>

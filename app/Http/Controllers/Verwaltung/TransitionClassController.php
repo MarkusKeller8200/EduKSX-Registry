@@ -36,7 +36,6 @@ class TransitionClassController extends Controller
             ->orderBy('name')->get();
         $links = AccessLink::query()->whereIn('transition_class_id', $classes->pluck('id'))->orderByDesc('created_at')->get()
             ->groupBy(fn (AccessLink $l): string => $l->transition_class_id.'|'.$l->transition_teacher_id);
-        ReadLog::placementDecisions('list', $classes->flatMap(fn (TransitionClass $c) => $c->students->pluck('id'))->values()->all(), $round->id);
 
         return Inertia::render('verwaltung/runden/klassen', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'status' => $round->status->value],
@@ -69,15 +68,19 @@ class TransitionClassController extends Controller
         ]);
     }
 
-    public function show(TransitionClass $class): Response
+    public function show(Request $request, TransitionClass $class): Response
     {
         $students = $class->students()->with(['form', 'placementDecisions'])->orderBy('family_name')->orderBy('given_name')->get();
-        ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $class->transition_round_id);
+        // Ergebnis (Elternerklärung, ZE2) nur mit read_sensitive, sonst nur offen / in Arbeit / abgeschlossen
+        $withResult = Gate::forUser($this->user($request))->allows('placement_decisions.read_sensitive');
+        if ($withResult) {
+            ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $class->transition_round_id);
+        }
 
         return Inertia::render('verwaltung/klassen/show', [
             'class' => ['id' => $class->id, 'name' => $class->name, 'school' => $class->school->name, 'round_id' => $class->transition_round_id],
-            'students' => $students->map(function (TransitionStudent $student): array {
-                $status = TransitionFormService::status($student);
+            'students' => $students->map(function (TransitionStudent $student) use ($withResult): array {
+                $status = TransitionFormService::status($student, $withResult);
 
                 return [
                     'id' => $student->id,
@@ -119,12 +122,13 @@ class TransitionClassController extends Controller
 
     public function student(Request $request, TransitionStudent $student): Response
     {
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->user($request);
         $student->load(['transitionClass', 'form', 'placementDecisions']);
-        $status = TransitionFormService::status($student);
+        $sensitive = Gate::forUser($user)->allows('placement_decisions.read_sensitive');
+        $status = TransitionFormService::status($student, $sensitive);
         $decisions = null;
-        if (Gate::forUser($user)->allows('placement_decisions.read_sensitive')) {
+        // Zuteilung und Elternerklärung erst nach dem Abschluss durch die Klassenlehrperson
+        if ($sensitive && $student->form?->submitted_at !== null) {
             ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
             $decisions = $student->placementDecisions->sortBy('stage')->map(fn (PlacementDecision $d): array => [
                 'stage' => $d->stage,
@@ -163,15 +167,28 @@ class TransitionClassController extends Controller
 
     public function formPdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse
     {
-        /** @var User $user */
-        $user = $request->user();
+        if ($student->form?->submitted_at === null) {
+            abort(404);   // Entwürfe sieht die Sek nicht (Auflage 26)
+        }
+        $user = $this->user($request);
         $withSsn = Gate::forUser($user)->allows('transition_students.read_ahv');
+        $withPersonal = Gate::forUser($user)->allows('transition_students.read_personal');
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
         if ($withSsn && $student->social_security_number !== null) {
             ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
         }
 
-        return $pdf->form($student, $withSsn);
+        return $pdf->form($student, $withSsn, $withPersonal);
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        return $user;
     }
 
     public function specialNeedsPdf(TransitionStudent $student, FormPdf $pdf): HttpResponse

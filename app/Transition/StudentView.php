@@ -56,7 +56,7 @@ final class StudentView
 
         if ($gate->allows('transition_students.read_special_needs')) {
             $form = $student->form;
-            if ($form !== null && $form->special_needs_completed_at !== null && $form->paper_signature_confirmed_at !== null) {
+            if ($form !== null && $form->submitted_at !== null && $form->special_needs_completed_at !== null && $form->paper_signature_confirmed_at !== null) {
                 $view['special_needs'] = [
                     'measures' => $student->measures()->get()->map(fn (TransitionMeasure $m): array => [
                         'type' => MeasureType::tryFrom($m->measure_type)?->label() ?? $m->measure_type,
@@ -69,7 +69,7 @@ final class StudentView
                     'disadvantage_compensation_note' => $form->disadvantage_compensation_note,
                     'special_attention' => $form->special_attention,
                     'special_attention_note' => $form->special_attention_note,
-                    'records_access' => $form->records_access_status?->label(),
+                    'records_access' => $form->records_access_status !== null ? RecordsAccessStatus::tryFrom($form->records_access_status)?->label() : null,
                 ];
                 ReadLog::specialNeeds($context, [$student->id], $student->transition_round_id);
             } else {

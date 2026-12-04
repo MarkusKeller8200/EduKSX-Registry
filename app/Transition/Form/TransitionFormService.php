@@ -20,8 +20,11 @@ use InvalidArgumentException;
  */
 final class TransitionFormService
 {
-    /** Stand eines Kindes für Listen (ohne Inhalte). */
-    public static function status(TransitionStudent $student): string
+    /**
+     * Stand eines Kindes für Listen (ohne Inhalte). Ohne `$withResult` (Rolle ohne placement_decisions.read_sensitive)
+     * nur offen, in Arbeit oder abgeschlossen – ohne Elternerklärung bzw. Ergebnis.
+     */
+    public static function status(TransitionStudent $student, bool $withResult = true): string
     {
         $form = $student->form;
         /** @var array<int, PlacementDecision> $decisions */
@@ -34,6 +37,9 @@ final class TransitionFormService
         if ($form?->submitted_at === null) {
             return 'draft';
         }
+        if (! $withResult) {
+            return 'submitted';
+        }
         if ($first?->parent_consent === ParentConsent::Agreed->value) {
             return 'agreed_ze1';
         }
@@ -45,7 +51,8 @@ final class TransitionFormService
     {
         return match ($status) {
             'open' => 'Offen',
-            'draft' => 'Entwurf',
+            'draft' => 'In Arbeit',
+            'submitted' => 'Abgeschlossen',
             'agreed_ze1' => 'Abgeschlossen – einverstanden (ZE1)',
             'agreed_ze2' => 'Abgeschlossen – einverstanden (ZE2)',
             'school_board' => 'Abgeschlossen – Entscheid Schulpflege verlangt',

@@ -45,15 +45,23 @@ final class FormPdf
     ];
 
     /** Formular (ohne Rückseite) als PDF-Bytes. */
-    public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber): string
+    public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): string
+    {
+        return $this->render($this->formHtml($student, $withSocialSecurityNumber, $withPersonal));
+    }
+
+    /** HTML des Formulars (für PDF und Tests); K2 nur mit $withPersonal, AHV nur mit $withSocialSecurityNumber. */
+    public function formHtml(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): string
     {
         $student->loadMissing(['transitionClass.school.municipality', 'transitionClass.teachers', 'guardians', 'placementDecisions', 'form']);
         $decisions = $student->placementDecisions->keyBy('stage');
         $second = $decisions->get(2);
 
-        return $this->render(view('pdf.form', [
+        return view('pdf.form', [
             'student' => $student,
             'ssn' => $withSocialSecurityNumber ? $student->social_security_number : null,
+            // K2 (erweiterte Personalien und Eltern) nur mit transition_students.read_personal
+            'personal' => $withPersonal,
             'first' => $decisions->get(1),
             'second' => $second,
             'form' => $student->form,
@@ -63,7 +71,7 @@ final class FormPdf
             'signatures' => self::formSignatures($second !== null),
             'marginTop' => self::MARGIN_TOP,
             'marginLeft' => self::MARGIN_LEFT,
-        ])->render());
+        ])->render();
     }
 
     /** Rückseite «Sonderpädagogische Massnahmen» (K4) als eigenes Dokument. */
@@ -93,9 +101,9 @@ final class FormPdf
         return array_filter(self::FORM_SIGNATURES, fn (array $field): bool => $withSecondStage || $field['stage'] === 1);
     }
 
-    public function form(TransitionStudent $student, bool $withSocialSecurityNumber): Response
+    public function form(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): Response
     {
-        return self::download($this->formBytes($student, $withSocialSecurityNumber), 'uebertritt-formular.pdf');
+        return self::download($this->formBytes($student, $withSocialSecurityNumber, $withPersonal), 'uebertritt-formular.pdf');
     }
 
     public function specialNeeds(TransitionStudent $student): Response

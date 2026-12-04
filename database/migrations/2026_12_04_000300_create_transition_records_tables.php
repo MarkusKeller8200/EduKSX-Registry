@@ -90,13 +90,15 @@ return new class extends Migration
             $t->unique(['organization_id', 'id'], 'transition_students_org_id_unique');
             $t->index(['organization_id', 'transition_round_id', 'external_ref'], 'transition_students_round_ref_index');
             $t->index(['organization_id', 'transition_class_id'], 'transition_students_class_index');
-            $t->index(['organization_id', 'import_run_id'], 'transition_students_import_index');
+            $t->index('import_run_id', 'transition_students_import_index');
             $t->foreign(['organization_id', 'transition_round_id'], 'transition_students_round_fk')
                 ->references(['organization_id', 'id'])->on('transition_rounds')->cascadeOnDelete();
             $t->foreign(['organization_id', 'transition_class_id'], 'transition_students_class_fk')
                 ->references(['organization_id', 'id'])->on('transition_classes')->cascadeOnDelete();
-            $t->foreign(['organization_id', 'import_run_id'], 'transition_students_import_fk')
-                ->references(['organization_id', 'id'])->on('import_runs');
+            // Herkunft (Protokollbezug): nur import_run_id, beim Löschen leeren. Nicht zusammengesetzt, sonst würde
+            // «set null» auch organization_id leeren; die Organisation sichert der Verweis auf die Klasse.
+            $t->foreign('import_run_id', 'transition_students_import_fk')
+                ->references('id')->on('import_runs')->nullOnDelete();
         });
         StrictSchema::harden('transition_students', [
             'transition_students_family_name_check' => 'length("family_name") between 1 and 100',
@@ -119,11 +121,11 @@ return new class extends Migration
             $t->integer('lock_version')->default(0);
             $t->timestamps();
             $t->unique(['organization_id', 'transition_student_id', 'position'], 'transition_guardians_student_position_unique');
-            $t->index(['organization_id', 'import_run_id'], 'transition_guardians_import_index');
+            $t->index('import_run_id', 'transition_guardians_import_index');
             $t->foreign(['organization_id', 'transition_student_id'], 'transition_guardians_student_fk')
                 ->references(['organization_id', 'id'])->on('transition_students')->cascadeOnDelete();
-            $t->foreign(['organization_id', 'import_run_id'], 'transition_guardians_import_fk')
-                ->references(['organization_id', 'id'])->on('import_runs');
+            $t->foreign('import_run_id', 'transition_guardians_import_fk')
+                ->references('id')->on('import_runs')->nullOnDelete();
         });
         StrictSchema::harden('transition_guardians', [
             'transition_guardians_position_check' => '"position" between 1 and 2',

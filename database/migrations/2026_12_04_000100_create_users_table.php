@@ -20,7 +20,7 @@ return new class extends Migration
             $t->string('name', 120);
             $t->string('email', 254)->unique();
             $t->string('password', 255);
-            $t->string('role', 10);
+            $t->string('role', 20);
             $t->text('two_factor_secret')->nullable();
             $t->text('two_factor_recovery_codes')->nullable();
             $t->timestamp('two_factor_confirmed_at')->nullable();

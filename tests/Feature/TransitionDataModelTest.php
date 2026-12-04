@@ -55,9 +55,10 @@ final class TransitionDataModelTest extends TestCase
         ]);
 
         $raw = (array) DB::table('placement_decisions')->where('id', $decision->id)->first();
-        foreach (['division' => 'C', 'parent_consent' => 'disagreed', 'conversation_remark' => 'Erfundenes Gespräch'] as $column => $plain) {
+        foreach (['division' => 'C', 'parent_consent' => 'disagreed', 'conversation_remark' => 'Erfundenes Gespräch Testkind'] as $column => $plain) {
             $this->assertIsString($raw[$column]);
-            $this->assertStringNotContainsString($plain, $raw[$column], "Spalte {$column} im Klartext");
+            $this->assertNotSame($plain, $raw[$column], "Spalte {$column} im Klartext");
+            $this->assertSame($plain, Crypt::decryptString($raw[$column]), "Spalte {$column} mit dem App-Schlüssel");
         }
         $fresh = PlacementDecision::query()->findOrFail($decision->id);
         $this->assertSame('C', $fresh->division);

@@ -48,7 +48,9 @@ class LoginController extends Controller
         }
 
         $user = User::query()->where('email', $email)->first();
-        if ($user === null || ! Hash::check((string) $data['password'], $user->password) || ! $user->isActive()) {
+        // auch ohne Konto ein Hash-Vergleich, damit die Antwortzeit nichts über Konten verrät
+        $passwordOk = Hash::check((string) $data['password'], $user->password ?? self::dummyHash());
+        if ($user === null || ! $passwordOk || ! $user->isActive()) {
             LoginThrottle::hit($email, $address);
             LocalLogin::log('login.failed', Organization::id(), $user !== null ? new Actor('user', $user->id) : null, ['step' => 'password']);
 
@@ -63,6 +65,13 @@ class LoginController extends Controller
         return $user->hasTwoFactor()
             ? redirect()->route('login.code')
             : redirect()->route('two-factor.setup');
+    }
+
+    private static function dummyHash(): string
+    {
+        static $hash = null;
+
+        return $hash ??= Hash::make(bin2hex(random_bytes(16)));
     }
 
     public function destroy(Request $request): RedirectResponse

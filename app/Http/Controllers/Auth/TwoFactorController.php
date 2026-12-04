@@ -24,6 +24,8 @@ class TwoFactorController extends Controller
 {
     private const ATTEMPTS = 5;
 
+    private const ACCOUNT_ATTEMPTS = 10;
+
     public function __construct(private readonly TwoFactor $twoFactor) {}
 
     /** Code aus der App oder Wiederherstellungscode eingeben. */
@@ -111,7 +113,11 @@ class TwoFactorController extends Controller
     private function throttle(Request $request, User $user): void
     {
         $key = $this->throttleKey($request, $user);
-        if (RateLimiter::tooManyAttempts($key, self::ATTEMPTS)) {
+        $accountKey = 'registry-2fa-account:'.$user->id;
+        if (RateLimiter::tooManyAttempts($accountKey, self::ACCOUNT_ATTEMPTS)) {
+            $key = $accountKey;
+        }
+        if (RateLimiter::tooManyAttempts($key, $key === $accountKey ? self::ACCOUNT_ATTEMPTS : self::ATTEMPTS)) {
             LocalLogin::log('login.locked', $user->organization_id, new Actor('user', $user->id), ['step' => 'totp']);
 
             throw ValidationException::withMessages(['code' => 'Zu viele Versuche. Bitte in '.RateLimiter::availableIn($key).' Sekunden nochmals.']);
@@ -121,6 +127,8 @@ class TwoFactorController extends Controller
     private function failed(Request $request, User $user, string $message = 'Der Code stimmt nicht.'): never
     {
         RateLimiter::hit($this->throttleKey($request, $user), 60);
+        // zusätzlich je Konto über alle Adressen: 10 Fehlversuche in 15 Minuten
+        RateLimiter::hit('registry-2fa-account:'.$user->id, 900);
         LocalLogin::log('login.failed', $user->organization_id, new Actor('user', $user->id), ['step' => 'totp']);
 
         throw ValidationException::withMessages(['code' => $message]);
@@ -129,6 +137,7 @@ class TwoFactorController extends Controller
     private function signIn(Request $request, User $user): RedirectResponse
     {
         RateLimiter::clear($this->throttleKey($request, $user));
+        RateLimiter::clear('registry-2fa-account:'.$user->id);
         $this->twoFactor->forgetPending($request);
         Auth::login($user);
         $request->session()->regenerate();

@@ -1,6 +1,6 @@
 # Konzept: Übertritt Primarstufe → Sekundarstufe (erste Version)
 
-Stand: 2026-12-05 · Status: **Etappe 1 FREIGEGEBEN** (2026-12-04, Entwicklung nur mit erfundenen Daten); U18–U33
+Stand: 2026-12-05 · Status: **Etappe 1 FREIGEGEBEN** (2026-12-04, Entwicklung nur mit erfundenen Daten); U18–U35
 nachgetragen 2026-12-05 (#37)
 
 Entscheidungsgrundlage, keine Freigabe. Erarbeitet vom Entwicklungsteam (product-owner, architect, database-designer,
@@ -54,7 +54,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U29 | Schulpflege | Überweisung und Entscheid der Schulpflege der Sekundarstufe abbilden: `placement_decisions.stage = 3` mit `referred_on`, `decided_on`, `notified_on`, `division` (verschlüsselt), `decision_reference`; **ohne** `hearing_on`, ohne Begründung und Akten. Erfassung durch `admin` und `school_head` über das eigene Recht `placement_decisions.board_write` (später einschränkbar, Auflage 91) | BESCHLOSSEN 2026-12-05 |
 | U30 | Stände | berechnet, keine Klartext-Statusspalte: Schulpflegeentscheid verlangt → an Schulpflege überwiesen → von Schulpflege entschieden → eröffnet; der Entscheid der Schulpflege gilt als massgebende Zuteilung | EMPFOHLEN |
 | U31 | Nicht eintretend | Stand «nicht eintretend» (Kind tritt nicht in die Sek Bülach ein, z. B. Wegzug, Gymnasium, Privatschule) löst die Löschung von K2–K4 aus (Auflage «Löschen K2–K4 sofort bei Nicht-Eintritt») | EMPFOHLEN (Löschfolge verbindlich) |
-| U32 | Vergabe sensibler Rollen | `school_head` und `special_needs` in der Oberfläche nur Vier-Augen: Antrag mit Auftragsreferenz, zweite berechtigte Person bestätigt, nie sich selbst; `security_events`; Mail an Person und Schulleitung. Sonst nur per Befehl | BESCHLOSSEN 2026-12-05 |
+| U32 | Vergabe sensibler Rollen | `school_head` und `special_needs` in der Oberfläche nur Vier-Augen: Antrag mit Auftragsreferenz, zweite berechtigte Person bestätigt, nie sich selbst; `security_events`; Mail an Person und Schulleitung. Sonst nur per Befehl | BESCHLOSSEN 2026-12-05; OFFEN: Recht der bestätigenden Person, Bestätigung durch die Schulleitung bei `special_needs` (KONZEPT-ADMIN AD6) |
 | U33 | Kleinzahlregel Statistik | Zellen mit kleinen Fallzahlen werden unterdrückt bzw. zusammengefasst, auch über Differenzen nicht rückrechenbar; gilt für Anzeige und jeden Export (Auflage 88) | BESCHLOSSEN 2026-12-05; Schwelle OFFEN (Vorschlag: unter 5) |
 | U34 | Gespräch voraussichtliche Zuteilung (bis Mitte Februar) | nur Termin der Runde anzeigen, kein Datum je Kind (Datensparsamkeit) | OFFEN |
 | U35 | Einigung auf dem Korrespondenzweg | Auswahl beim Elterngespräch ZE1 statt Gesprächsdatum | OFFEN |

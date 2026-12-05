@@ -64,42 +64,103 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 
 ## 7. Textvorschläge (Administration, Signatur, Schulpflege)
 
-**Status: OFFEN** – Vorschläge des Entwicklungsteams vom 2026-12-05 (#37) aus den Datenschutz-Auflagen 52–97; sie
+**Status: OFFEN** – Vorschläge des Entwicklungsteams vom 2026-12-05 (#37) aus den Datenschutz-Auflagen 52–81
+(Planprüfung Deepsign/Escola, 2026-12-04) und 82–97 (Planprüfung Administration, 2026-12-05, Register in § 8); sie
 gelten erst, wenn Projektverantwortliche:r sie bestätigt und die Datenschutzbeauftragte sie im Rahmen der DSFA geprüft
 hat. Grundlagen: [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) (U18–U35), [KONZEPT-ADMIN.md](KONZEPT-ADMIN.md).
+Platzhalter in eckigen Klammern sind OFFEN.
 
 **Zu § 1 Datenfluss (Vorschlag):** Die Schulgemeinden liefern die Listen der 6. Klassen; die Primar-Klassenlehrperson
-erfasst mit den Eltern das Übertrittsformular; die Unterschriften laufen über Deepsign (DeepCloud AG, Hosting in der
-Schweiz); das unterschriebene Formular wird verschlüsselt in registry abgelegt und über EduKSX-Connectors ins
-Escola-Schülerdossier übertragen; bei Uneinigkeit erfasst die Sek die Überweisung an die Schulpflege und deren
-Entscheid (Abteilung, Daten, Referenz – keine Begründung, keine Akten).
+erfasst mit den Eltern das Übertrittsformular; die Unterschriften laufen über Deepsign (DeepCloud AG). Deepsign erhält
+dafür das PDF ohne AHV-Nummer, Name und E-Mail der Unterzeichnenden sowie die **Mobilnummer der Eltern** für den
+zweiten Faktor (SMS). Das unterschriebene Formular wird verschlüsselt in registry abgelegt und über EduKSX-Connectors
+ins Escola-Schülerdossier übertragen; bei Uneinigkeit erfasst die Sek die Überweisung an die Schulpflege und deren
+Entscheid (Daten, Abteilung, Beschlussnummer – keine Begründung, keine Anhörung, keine Akten; U29). Einladungen und
+Einmalcodes gehen per E-Mail (U4).
 
 **Zu § 2 Aufbewahrung und Löschung (Vorschlag):** Tritt ein Kind nicht in die Sek Bülach ein, werden erweiterte
-Personalien, AHV-Nummer und Rückseite sofort gelöscht. Die Rückseite wird spätestens am 31. Oktober des ersten
-Sek-Jahres gelöscht. Das unterschriebene Formular wird 30 Tage nach der Übertragung nach Escola gelöscht, spätestens
-6 Monate nach Ende der Runde. Bei Deepsign wird das Dokument nach dem Abholen aktiv gelöscht. Statistiken bleiben nur
-als Zahlen mit Kleinzahlregel.
+Personalien, AHV-Nummer und Rückseite sofort gelöscht, auch signierte PDFs, bei Deepsign und in Escola (Auflage 93).
+Die Rückseite wird spätestens am 31. Oktober des ersten Sek-Jahres gelöscht. Das unterschriebene Formular wird 30 Tage
+nach der Übertragung nach Escola gelöscht, spätestens 6 Monate nach Ende der Runde. Bei Deepsign wird das Dokument
+nach dem Abholen aktiv gelöscht. Statistiken bleiben nur als Zahlen mit Kleinzahlregel. Noch zu klären (je OFFEN):
+
+- Löschfrist der Rückseite (K4) im Escola-Dossier (U24) und wer sie dort löscht.
+- Aufbewahrung der Angaben zur Schulpflege (Stufe 3, U29): wie die Zuteilung, Löschsperre bei hängigem Rekurs
+  (Auflage 91) – Frist [Dauer].
+- Signaturnachweis bzw. Audit-Trail bei Deepsign: was bleibt nach der aktiven Löschung, wie lange, und ob registry
+  einen eigenen Nachweis (Hash, Zeitpunkt) aufbewahren muss (Auflage 71).
+- Löschung in Sicherungen: gelöschte Daten verschwinden erst mit der Rotation der Sicherungen – Rotationsfrist
+  [Dauer], kein Zurückspielen gelöschter Daten (Auflage 90).
 
 **Zu § 3 Zugriffskonzept (Vorschlag):** Die Verwaltung und die Administration sind nur mit zweitem Faktor erreichbar.
 Administratorinnen und Administratoren sehen weder AHV-Nummer noch Rückseite, auch nicht als Zählung. Die Rollen
-Schulleitung und Sonderpädagogik werden nur nach dem Vier-Augen-Prinzip vergeben; niemand kann sich selbst Rechte
-geben. Bei Konten mit diesen Rollen und bei anderen Admin-Konten können Administratorinnen und Administratoren weder
-E-Mail ändern noch Passwort oder zweiten Faktor zurücksetzen. Heikle Aktionen verlangen eine frische Bestätigung mit
-dem zweiten Faktor (höchstens 10 Minuten alt). In Test und Produktion gibt es kein Super-Admin-Konto mit Zugriff auf
-AHV-Nummer oder Rückseite. Rollenänderungen, Sperren und Zurücksetzen werden im Sicherheitsprotokoll festgehalten und
-der betroffenen Person per E-Mail mitgeteilt.
+Schulleitung und Sonderpädagogik werden nur auf schriftlichen Auftrag und nach dem Vier-Augen-Prinzip vergeben;
+niemand kann sich selbst Rechte geben. Bei Konten mit diesen Rollen und bei anderen Admin-Konten können
+Administratorinnen und Administratoren weder E-Mail ändern noch Passwort oder zweiten Faktor zurücksetzen. Heikle
+Aktionen verlangen eine frische Bestätigung mit dem zweiten Faktor (höchstens 10 Minuten alt). In Test und Produktion
+gibt es kein Super-Admin-Konto mit Zugriff auf AHV-Nummer oder Rückseite. Rollenänderungen, Sperren und Zurücksetzen
+werden im Sicherheitsprotokoll festgehalten und der betroffenen Person per E-Mail mitgeteilt.
 
-**Zu § 4 Drittanbieter (Vorschlag):** Deepsign (Unterschriften, Auftragsbearbeitung nach § 25 IDV, Vertrag
-ausstehend) und Escola (Schülerdossier, Vertrag ausstehend). Die Einstellung «Ansicht» und «hell/dunkel» wird nur im
-Browser gespeichert (feste Werte, kein Cookie, keine Personendaten).
+**Zu § 4 Drittanbieter (Vorschlag):** Die Einstellung «Ansicht» und «hell/dunkel» wird nur im Browser gespeichert
+(feste Werte, kein Cookie, keine Personendaten). Zu klären, je **ZU PRÜFEN**:
+
+| Dienst | Zweck | Zu prüfen |
+|---|---|---|
+| Hosting registry | Betrieb der Anwendung | Hosting in der Schweiz, Vertrag nach § 25 IDV, kein Cloudflare-Proxy |
+| Deepsign (DeepCloud AG) | digitale Unterschrift (U18) | Datenstandort Schweiz, Vertrag § 25 IDV (Auflage 52), Unterauftragnehmer für SMS- und Mailversand (Auflage 53) |
+| Deepsign-Webhook | Statusmeldung an registry (U23) | eigenes Geheimnis mit HMAC-Prüfung (Auflage 87), Protokoll ohne Inhalte und ohne `documentUrl` (Auflagen 57, 79) |
+| Escola | Schülerdossier (U20, U24) | Anbieter und Datenstandort, Vertrag (Auflage 74), Zugriffsstufen der Ordner |
+| EduKSX-Connectors | Anbindung Deepsign und Escola (U21) | Hosting, Betreiberin, Protokollierung ohne Personendaten |
+| Mailversand | Einladungen, Codes, Hinweise (U4) | Konto der Sek, Microsoft Graph bzw. Mail-Relay, Datenstandort, US CLOUD Act |
 
 **Zu § 5 Backups (Vorschlag):** Die Administration zeigt Sicherungen nur als Liste (Datum, Grösse, Status); Herunterladen
-und Wiederherstellen sind nur auf dem Server durch den Betrieb möglich.
+und Wiederherstellen sind nur auf dem Server durch den Betrieb möglich. Sicherungen sind verschlüsselt und liegen
+ausserhalb des Web-Verzeichnisses; Rotationsfrist [Dauer] (Auflage 90).
 
 **Zu § 6 Information (Vorschlag, Elterninformation):** «Die Sekundarschule Bülach bearbeitet für den Übertritt Ihres
 Kindes die Angaben aus dem Übertrittsformular. Sie unterschreiben das Formular digital über Deepsign; dazu erhalten Sie
-eine E-Mail und einen Code auf Ihr Mobiltelefon. Das unterschriebene Formular wird im Schülerdossier der Sekundarschule
-abgelegt. Angaben zu sonderpädagogischen Massnahmen sehen nur die Schulleitung und die Fachpersonen Sonderpädagogik.»
+eine E-Mail und einen Code auf Ihr Mobiltelefon. Deepsign erhält dafür das Formular ohne AHV-Nummer, Ihren Namen, Ihre
+E-Mail-Adresse und Ihre Mobilnummer. Das unterschriebene Formular wird im Schülerdossier der Sekundarschule abgelegt.
+
+Die Angaben zu sonderpädagogischen Massnahmen (Rückseite) erfassen die Klassenlehrperson der Primarschule und Sie;
+Deepsign bearbeitet sie für die Unterschrift. Danach sehen sie nur die Schulleitung der Sekundarschule, die
+Fachpersonen Sonderpädagogik und – nach der Klasseneinteilung – die Klassenlehrperson der Sekundarschule für die
+eigene Klasse. Die unterschriebene Rückseite wird in einem geschützten Ordner des Schülerdossiers abgelegt, den nur die
+Schulleitung und die Fachpersonen Sonderpädagogik öffnen können; Sie und Ihr Kind sehen diesen Ordner nicht. In der
+Anwendung werden die Angaben spätestens am 31. Oktober des ersten Sekundarschuljahres gelöscht, im Schülerdossier
+[Frist]. Tritt Ihr Kind nicht in die Sekundarschule Bülach ein, werden sie sofort gelöscht.
+
+Können Sie sich mit der Schule nicht auf die Abteilung einigen, entscheidet die Schulpflege der Sekundarstufe. Dafür
+halten wir nur fest, wann der Fall überwiesen, entschieden und Ihnen eröffnet wurde, die Abteilung und die
+Beschlussnummer.
+
+Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
+Wenden Sie sich an [Stelle, Adresse].»
+
+## 8. Register der Datenschutz-Auflagen 82–97
+
+**Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
+vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
+(Deepsign/Escola) in der Planprüfung Signatur vom 2026-12-04 (noch nicht im Repository nachgeführt, OFFEN).
+
+| Nr. | Kurztext | Fundstelle / Umsetzung | Status |
+|---|---|---|---|
+| 82 | Vorlagen nicht öffentlich: ausserhalb `public/`, Download nur angemeldet bzw. mit KLP-Zugang; vor Veröffentlichung Zustimmung Sek Bülach und Nutzungsrecht Kantonsformular/-logo ZU PRÜFEN | PR #36 (`resources/vorlagen/`, `TemplateController`) | erfüllt (main); Nutzungsrecht ZU PRÜFEN |
+| 83 | Metadaten der .docx bereinigen (Autor:innen, Vorlagensystem, lokaler Pfad) | PR #36 (Bereinigungsskript, Test) | erfüllt (main) |
+| 84 | Sensible Rollen nur auf schriftlichen Auftrag (Auftragsreferenz Pflicht), Vier-Augen oder Befehl, nie sich selbst (auch nicht per Befehl), `security_events`, Mail an Person und Schulleitung, jährliche Rezertifizierung | KONZEPT-ADMIN AD6, KONZEPT-UEBERTRITT U32; PR Benutzer | offen (Konzept) |
+| 85 | Kontoübernahme verhindern: bei sensiblen und anderen Admin-Konten keine E-Mail-Änderung, kein Passwort-/2FA-Reset durch `admin`; bei jeder Änderung Mail an bisherige Adresse, Sitzungen beenden; frische TOTP-Bestätigung ≤ 10 min | KONZEPT-ADMIN AD7, AD8; PR Benutzer | offen (Konzept) |
+| 86 | Kein Super-Admin mit K3/K4 in Test/Produktion | KONZEPT-ADMIN AD9; registry kennt keinen Super-Admin (kein `Gate::before`) | erfüllt |
+| 87 | Servicekonten erst mit dokumentierter Bekanntgabe; K3/K4 nie wählbar; Token ≥ 256 Bit, nur SHA-256-Hash, nur Authorization-Header, Ablauf ≤ 365 (Empfehlung 180) Tage, frische TOTP vor Ausstellen, Widerruf sofort, Audit ohne Token; Deepsign-Webhook mit eigenem HMAC-Geheimnis | KONZEPT-ADMIN AD16; PR Servicekonten | offen (Konzept) |
+| 88 | Statistik: feste Dimensionen Runde × Gemeinde × Abteilung, kein Drilldown; Zellen 1–4 → «< 5», sekundäre Unterdrückung; Anteile erst ab Gruppe 20; ZE2/Schulpflege/Gymnasium/Privatschule nur Sek-Total je Runde; A/B/C nur mit `statistics.read_sensitive`; nach Löschung/Export nur unterdrückte Werte | KONZEPT-ADMIN AD17, KONZEPT-UEBERTRITT U33; PR Statistik | offen (Konzept) |
+| 89 | Übersicht/Warnungen ohne Kindernamen und ohne K2–K4; Mail-Protokoll nur dienstliche Empfängeradresse, Zeit, Art, Status, Löschung 30 Tage nach Rundenende; Entwickler-Seite ohne Rohprotokolle, in Produktion nicht für `admin` | KONZEPT-ADMIN AD10–AD12; Übersicht #39 | Übersicht erfüllt; Rest offen |
+| 90 | Sicherungen: kein Download/Restore in der Oberfläche, Liste nur Datum/Grösse/Status, verschlüsselt ausserhalb Web-Root, Rotationsfrist dokumentiert | KONZEPT-ADMIN AD13; PR System | offen (Konzept) |
+| 91 | Schulpflege: `referred_on`, `decided_on`, `notified_on`, `division` verschlüsselt, `decision_reference` nur Beschlussnummer; kein `hearing_on`; eigenes Recht `placement_decisions.board_write`; Löschfrist wie Zuteilung, Löschsperre bei hängigem Rekurs; in Auskunft/Export | KONZEPT-UEBERTRITT U29; Recht in #39 angelegt | teilweise (Recht) |
+| 92 | Stände der Schulpflege je Kind nur mit `read_sensitive`; `reader` sieht neutral «Entscheid ausstehend/entschieden» | KONZEPT-UEBERTRITT U30; PR Prozess | offen (Konzept) |
+| 93 | «nicht eintretend»: Recht `privileged`, Bestätigung, Grund nur feste Kategorie, sofortige Löschung K2–K4 inkl. signierter PDFs, Deepsign, Escola; Protokoll nur ID | KONZEPT-UEBERTRITT U31; PR Prozess | offen (Konzept) |
+| 94 | Februar-Gespräch: kein Datum je Kind, nur Termin der Runde; «auf dem Korrespondenzweg» als Auswahl ohne Datum | KONZEPT-UEBERTRITT U34, U35 | offen (Entscheid) |
+| 95 | Formular-Overlay nur im Speicher, keine Temp-/Cache-Dateien (Test, TCPDF-Cache), neutrale Metadaten, Dateiname ohne Namen, keine Formularfelder bzw. unsichtbarer Text, Felder ohne Recht nicht schreiben, `no-store`, Leseprotokoll; Rückseite eigenes Dokument, kein Duplex, Sammeldatei nur Seite 1 ohne AHV | KONZEPT-UEBERTRITT U26, U27; PR Formulare | offen (Konzept) |
+| 96 | `localStorage` nur feste Werte, kein Cookie, keine Konto-ID; Skript gegen Aufblitzen liest `location`/`#t=` nicht | KONZEPT-ADMIN AD21; #38 | erfüllt (Branch, PR folgt) |
+| 97 | Kreisgemeinden nur Funktionsadressen; Vereinbarung nur ja/nein, Datum, Ablageort, kein Upload; Import-Profil nur Spaltennamen/Zuordnung | KONZEPT-ADMIN AD15; PR Organisationen | offen (Konzept) |
 
 ## Entscheide
 

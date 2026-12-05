@@ -54,20 +54,20 @@ hell/dunkel. Auftrag 2026-12-05.
 | AD3 | Neue Rechte | `administration.access` (im Plan «administer»; eduksx/core verlangt `<ressource>.<aktion>`, RO2), `users.manage`, `organizations.write`, `service_accounts.manage`, `settings.write`, `system.read`, `system.write`, `statistics.read`, `statistics.read_sensitive`, `placement_decisions.board_write` (Zuordnung §4) | BESCHLOSSEN 2026-12-05 (Gerüst); Feinzuteilung je Seite EMPFOHLEN |
 | AD4 | `admin` und K3/K4 | `admin` ohne K3/K4; keine Admin-Seite zeigt K3/K4 oder daraus abgeleitete Zählungen (z. B. «Kinder mit Massnahmen») | BESCHLOSSEN 2026-12-04 (U15), Auflage U15 |
 | AD5 | Schulleitung Sek | `school_head` erhält `administration.access` für Übersicht und Statistik, aber keine Konto-, System- oder Servicekonto-Rechte | BESCHLOSSEN 2026-12-05 |
-| AD6 | Vergabe sensibler Rollen (`school_head`, `special_needs`) | nur Vier-Augen: Antrag mit Auftragsreferenz, zweite berechtigte Person bestätigt, nie sich selbst; Eintrag in `security_events`; Mail an die Person und an die Schulleitung (KONZEPT-UEBERTRITT U32) | BESCHLOSSEN 2026-12-05 |
+| AD6 | Vergabe sensibler Rollen (`school_head`, `special_needs`) | nur Vier-Augen: Antrag mit Auftragsreferenz, zweite berechtigte Person bestätigt, nie sich selbst; Eintrag in `security_events`; Mail an die Person und an die Schulleitung; jährliche Rezertifizierung (KONZEPT-UEBERTRITT U32, Auflage 84) | BESCHLOSSEN 2026-12-05; OFFEN: welches Recht die bestätigende Person braucht (Vorschlag `users.manage` plus eigenes Recht `roles.confirm_sensitive`) und ob bei `special_needs` die Schulleitung bestätigen muss |
 | AD7 | Konten mit sensiblen Rollen und andere Admin-Konten | `admin` darf dort die E-Mail nicht ändern und Passwort bzw. zweiten Faktor nicht zurücksetzen; keine Änderung der eigenen Rolle | BESCHLOSSEN 2026-12-05 (Auflage 85) |
 | AD8 | Frische Bestätigung | vor heiklen Aktionen (Rollen, Token ausstellen, 2FA zurücksetzen, Sperren) TOTP-Bestätigung höchstens 10 Minuten alt | BESCHLOSSEN 2026-12-05 (Auflage 85) |
-| AD9 | Super-Admin | kein Super-Admin mit K3/K4 in Test und Produktion; Super-Admin nur in Entwicklung bzw. ohne Rechte auf K3/K4 | BESCHLOSSEN 2026-12-05 (Auflage 86); technische Umsetzung ZU PRÜFEN (eduksx/core) |
-| AD10 | Übersicht | nur Zahlen: aktuelle Runde mit Status und Fristen, Klassen und Kinder je Gemeinde, offene Importe, gesperrte Zugänge (Anzahl), fehlgeschlagene Mails (Anzahl), Systemzustand; keine Kindernamen, keine K2–K4 | BESCHLOSSEN 2026-12-05 (Auflage 89) |
+| AD9 | Super-Admin | kein Super-Admin mit K3/K4 in Test und Produktion. registry kennt heute keinen Super-Admin (kein `Gate::before`); die Spalte «Super-Admin» in [ROLLEN-RECHTE.md](ROLLEN-RECHTE.md) erzeugt eduksx/core immer mit ✓ und gilt für registry nicht. Die Datei wird erzeugt und kann keine Fussnote tragen → Vorschlag Core-Issue: Spalte bzw. Fussnote «Super-Admin» je Modul abschaltbar (nur notiert) | BESCHLOSSEN 2026-12-05 (Auflage 86); erfüllt |
+| AD10 | Übersicht | nur Zahlen: aktuelle Runde mit Status und Fristen, Klassen und Kinder je Gemeinde, offene Importe, gesperrte Zugänge und fehlgeschlagene Mails der aktuellen Runde (Anzahl), Systemzustand nur mit `system.read`; keine Kindernamen, keine K2–K4 | BESCHLOSSEN 2026-12-05 (Auflage 89) |
 | AD11 | Mail-Protokoll | nur dienstlicher Empfänger, Zeit, Art, Status; kein Inhalt, kein Betreff mit Personenbezug | BESCHLOSSEN 2026-12-05 (Auflage 89) |
-| AD12 | Einstellungen › Entwickler | ohne Rohprotokolle; in Produktion nicht für `admin` | BESCHLOSSEN 2026-12-05 (Auflage 89) |
+| AD12 | Einstellungen › Entwickler | ohne Rohprotokolle; in Produktion nicht für `admin`. Eigenes Recht (Vorschlag `developer.read`), nicht `system.read`; vorerst keiner Rolle zugeteilt, der Menüpunkt erscheint erst mit der Seite | BESCHLOSSEN 2026-12-05 (Auflage 89); Rollenzuteilung OFFEN |
 | AD13 | Einstellungen › System › Sicherungen | nur Liste (Datum, Grösse, Status); kein Download, kein Restore | BESCHLOSSEN 2026-12-05 (Auflage 90) |
 | AD14 | Organisationen | die fünf Kreisgemeinden (Bachenbülach, Bülach, Hochfelden, Höri, Winkel) = bestehende `sending_municipalities`, keine neue Tabelle; Seeder | EMPFOHLEN |
 | AD15 | Bezeichnung und Kontaktdaten Organisationen | «Schulgemeinden» unter Benutzer › Organisationen, nur Funktionsadressen | OFFEN |
 | AD16 | Servicekonten | Modell wie Glossary (SHA-256, Präfix `registry_sa_`, höchstens 365 Tage, Protokoll), besser als Baustein in eduksx/core; erst nötig, wenn EduKSX-Connectors Dokumente abholt. Deepsign-Webhook mit eigenem Geheimnis (HMAC), nicht über ein Servicekonto | EMPFOHLEN; Richtung (eingehend/ausgehend) OFFEN |
 | AD17 | Statistik | nur Aggregate; Abteilung A/B/C nur mit `statistics.read_sensitive`; kein K2–K4; Kleinzahlregel (KONZEPT-UEBERTRITT U33) | BESCHLOSSEN 2026-12-05 (Auflage 88); Schwelle OFFEN |
 | AD18 | Statistik-Export (CSV) | – | OFFEN (Vorschlag: nur aggregiert, mit Kleinzahlregel) |
-| AD19 | Ansicht Breite | drei Stufen: mobil (`mobile`), Desktop-optimiert (`narrow`, Vorgabe), maximal (`full`) – Glossary hat vier | BESCHLOSSEN 2026-12-05 (Auftrag) |
+| AD19 | Ansicht Breite | drei Stufen: mobil (`mobile`), Desktop-optimiert (`narrow`, Vorgabe), maximal (`full`) – Glossary hat vier. Formulare und Detailseiten (Anmeldung, Formular je Kind, Detail eines Kindes, Formulare der Administration) bleiben bei «maximal» darstellungsoptimiert (`narrow`), wie `@eduksx/ui` es vorsieht; Listen und Tabellen nutzen die gewählte Breite | BESCHLOSSEN 2026-12-05 (Auftrag; Review R12) |
 | AD20 | Hell/dunkel | hell, dunkel, wie System (Vorgabe); Verwaltung und Administration; im Zugang der KLP nur hell/dunkel ohne Breite; PDFs bleiben hell | BESCHLOSSEN 2026-12-05 |
 | AD21 | Speicherung der Ansicht | nur `localStorage` mit festen Werten (`mobile`/`narrow`/`full`, `light`/`dark`/`system`), kein Cookie, nicht im Konto; Inline-Skript gegen Aufblitzen liest weder `location` noch `location.hash` (Token `#t=` im Zugang der KLP) | BESCHLOSSEN 2026-12-05 (Auflage 96) |
 | AD22 | Abgrenzung Übersicht ↔ Startseite (#15) | – | ZU PRÜFEN |
@@ -100,7 +100,7 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| 1 | Konzept (dieses Dokument, KONZEPT-UEBERTRITT U18–U33) | #37 |
+| 1 | Konzept (dieses Dokument, KONZEPT-UEBERTRITT U18–U35) | #37 |
 | 2 | Ansichten: Breite und hell/dunkel (AD19–AD21) | #38 |
 | 3 | Administration: Gerüst, Navigation, Übersicht (AD1–AD5, AD10) | #39 |
 | 4 | Benutzer (Konten, Rollen mit Vier-Augen, 2FA zurücksetzen, Sperren) | Issue folgt |
@@ -140,4 +140,7 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 ## 6. Verlauf
 
 - 2026-12-05: Konzept angelegt aus Auftrag, Stories (product-owner), Plan (architect) und Datenschutz-Auflagen 82–97
-  (privacy-reviewer, «mit Auflagen»); Gerüst und Übersicht freigegeben (18:32).
+  (privacy-reviewer, «mit Auflagen», Register in [DATENSCHUTZ.md](DATENSCHUTZ.md) § 8); Gerüst und Übersicht
+  freigegeben (18:32).
+- 2026-12-05: Nacharbeit aus Review und Datenschutzprüfung: AD6 offene Punkte, AD9 Super-Admin, AD12 eigenes Recht
+  Entwickler, AD19 optimierte Seiten.

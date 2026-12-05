@@ -18,18 +18,42 @@ for name in $(env | sed -n 's/^\([A-Z0-9_]*\)_FILE=.*/\1/p' | grep -vx COMPOSE);
     fi
 done
 
-# APP_KEY: aus der Umgebung oder einmalig erzeugen und im Volume speichern.
-if [ -z "${APP_KEY:-}" ]; then
-    if [ ! -s storage/app/.app_key ]; then
-        php -r 'echo "base64:".base64_encode(random_bytes(32));' > storage/app/.app_key
-        echo "[registry] Neuer APP_KEY erzeugt (storage/app/.app_key)."
+ROLE="${REGISTRY_ROLE:-web}"
+
+# Schlüssel aus der Umgebung oder aus dem Volume. Nur der Web-Container erzeugt fehlende Schlüssel;
+# worker/scheduler warten darauf (höchstens 2 Minuten), damit alle Container denselben Schlüssel nutzen.
+#   schluessel NAME DATEI ERZEUGEN(ja|nein)
+schluessel() {
+    eval "wert=\${$1:-}"
+    [ -n "$wert" ] && return 0
+    if [ ! -s "$2" ]; then
+        if [ "$ROLE" = "web" ] && [ "$3" = "ja" ]; then
+            php -r 'echo "base64:".base64_encode(random_bytes(32));' > "$2"
+            chmod 600 "$2"
+            chown www-data:www-data "$2" 2>/dev/null || true
+            echo "[registry] Neuer Schlüssel $1 erzeugt ($2)."
+        elif [ "$ROLE" != "web" ]; then
+            i=0
+            until { [ -s "$2" ] && [ -r "$2" ]; } || [ "$i" -ge 60 ]; do i=$((i + 1)); sleep 2; done
+        fi
     fi
-    APP_KEY="$(cat storage/app/.app_key)"
-    export APP_KEY
+    if [ -s "$2" ]; then
+        export "$1=$(cat "$2")"
+    fi
+}
+
+# APP_KEY: aus der Umgebung oder einmalig erzeugen und im Volume speichern.
+schluessel APP_KEY storage/app/.app_key ja
+
+# REGISTRY_SPECIAL_NEEDS_KEY (Rückseite, K4): in Produktion immer aus der Umgebung bzw. einem Secret
+# (Projektverantwortliche:r). Nur ausserhalb von production wird für erfundene Testdaten einer im Volume erzeugt.
+if [ "${APP_ENV:-production}" = "production" ]; then
+    schluessel REGISTRY_SPECIAL_NEEDS_KEY storage/app/.special_needs_key nein
+else
+    schluessel REGISTRY_SPECIAL_NEEDS_KEY storage/app/.special_needs_key ja
 fi
 
 # Rolle des Containers: «web» (Standard) sichert und migriert; «worker»/«scheduler» nur Konfiguration
-ROLE="${REGISTRY_ROLE:-web}"
 if [ "$ROLE" != "web" ]; then
     php artisan optimize --no-ansi
     exec "$@"

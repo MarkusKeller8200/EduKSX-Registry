@@ -2,19 +2,59 @@
 # Fertiges Image:   docker compose up -d  (REGISTRY_IMAGE in .env, Vorgabe :main)
 # Lokal gebaut:     docker build -t eduksx-registry:local .  und  REGISTRY_IMAGE=eduksx-registry:local
 # Hinter Traefik (dev auf Hostinger): COMPOSE_FILE=compose.yaml:compose.traefik.yaml in .env (DEPLOY.md)
+# Dienste wie EduKSX-Glossary: app (Web), worker (Mails über die Warteschlange), scheduler (Aufräumen).
+name: registry
+
+x-logging: &logging
+    driver: json-file
+    options:
+        max-size: 10m
+        max-file: '3'
+
+x-app: &app
+    image: ${REGISTRY_IMAGE:-ghcr.io/markuskeller8200/eduksx-registry:main}
+    restart: unless-stopped
+    logging: *logging
+    env_file:
+        - path: .env
+          required: false
+    volumes:
+        - registry-storage:/var/www/html/storage
+
 services:
     app:
-        image: ${REGISTRY_IMAGE:-ghcr.io/markuskeller8200/eduksx-registry:main}
+        <<: *app
         ports:
             - '8080:80'
-        env_file:
-            - path: .env
-              required: false
         environment:
             APP_URL: https://${REGISTRY_HOST:-localhost:8080}
-        volumes:
-            - registry-storage:/var/www/html/storage
-        restart: unless-stopped
+            QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
+
+    worker:
+        <<: *app
+        user: www-data
+        depends_on:
+            - app
+        environment:
+            APP_URL: https://${REGISTRY_HOST:-localhost:8080}
+            QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
+            REGISTRY_ROLE: worker
+        command: php artisan queue:work --tries=3 --backoff=60 --max-time=3600
+        healthcheck:
+            disable: true
+
+    scheduler:
+        <<: *app
+        user: www-data
+        depends_on:
+            - app
+        environment:
+            APP_URL: https://${REGISTRY_HOST:-localhost:8080}
+            QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
+            REGISTRY_ROLE: scheduler
+        command: php artisan schedule:work
+        healthcheck:
+            disable: true
 
 volumes:
     registry-storage:

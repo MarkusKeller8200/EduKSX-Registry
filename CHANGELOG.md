@@ -51,3 +51,6 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   ergänzt (Deepsign/Escola, Formular-Technik Overlay FPDI + TCPDF, massgebende PDFs, Prozess nach Handreichung VSA mit
   Schulpflege, Vier-Augen-Rollenvergabe, Kleinzahlregel) und Widerspruch W6 (Benutzerverwaltung bis Ident);
   Textvorschläge Datenschutz (OFFEN).
+- Ansichten wie im EduKSX-Glossary (#38): Breite mobil / Desktop-optimiert / maximal in der Verwaltung, hell / dunkel /
+  wie System in Verwaltung und Zugang der Klassenlehrperson; gespeichert nur im Browser (feste Werte, kein Cookie);
+  Inline-Skript gegen Aufblitzen ohne Zugriff auf die Adresse; PDFs bleiben hell.

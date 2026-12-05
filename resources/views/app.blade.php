@@ -10,6 +10,27 @@
         {{-- Zugang der Klassenlehrperson: kein Referrer (Auflage 4); die Kopfzeile setzt eduksx/core global --}}
         <meta name="referrer" content="{{ request()->is('uebertritt', 'uebertritt/*') ? 'no-referrer' : 'strict-origin-when-cross-origin' }}">
 
+        {{-- Hell/dunkel vor dem ersten Zeichnen (#38, KONZEPT-ADMIN AD21): liest nur den festen Wert aus localStorage,
+             kein Cookie und bewusst weder location noch das URL-Fragment (Token #t= im Zugang, Auflage 96).
+             Nonce, sobald eine Script-CSP gilt (eduksx/core setzt heute keine script-src). --}}
+        <script @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif>
+            (function () {
+                var value = null;
+                var system = false;
+                try {
+                    value = window.localStorage.getItem('eduksx:farbschema');
+                } catch (e) {}
+                try {
+                    system = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                } catch (e) {}
+                var dark = value === 'dark' || (value !== 'light' && system);
+                if (dark) {
+                    document.documentElement.classList.add('dark');
+                    document.documentElement.style.colorScheme = 'dark';
+                }
+            })();
+        </script>
+
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>

@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { initializeAppearance } from '@/hooks/use-appearance';
 
 const appName = import.meta.env.VITE_APP_NAME || 'EduKSX-Registry';
 
@@ -17,3 +18,6 @@ void createInertiaApp({
     title: (title) => (title ? `${title} – ${appName}` : appName),
     strictMode: true,
 });
+
+// Hell/dunkel nach der Wahl im Browser (#38); das Inline-Skript in app.blade.php hat die Klasse schon gesetzt
+initializeAppearance();

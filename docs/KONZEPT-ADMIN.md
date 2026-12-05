@@ -54,7 +54,7 @@ hell/dunkel. Auftrag 2026-12-05.
 | AD3 | Neue Rechte | `administration.access` (im Plan «administer»; eduksx/core verlangt `<ressource>.<aktion>`, RO2), `users.manage`, `organizations.write`, `service_accounts.manage`, `settings.write`, `system.read`, `system.write`, `statistics.read`, `statistics.read_sensitive`, `placement_decisions.board_write` (Zuordnung §4) | BESCHLOSSEN 2026-12-05 (Gerüst); Feinzuteilung je Seite EMPFOHLEN |
 | AD4 | `admin` und K3/K4 | `admin` ohne K3/K4; keine Admin-Seite zeigt K3/K4 oder daraus abgeleitete Zählungen (z. B. «Kinder mit Massnahmen») | BESCHLOSSEN 2026-12-04 (U15), Auflage U15 |
 | AD5 | Schulleitung Sek | `school_head` erhält `administration.access` für Übersicht und Statistik, aber keine Konto-, System- oder Servicekonto-Rechte | BESCHLOSSEN 2026-12-05 |
-| AD6 | Vergabe sensibler Rollen (`school_head`, `special_needs`) | nur Vier-Augen: Antrag mit Auftragsreferenz, zweite berechtigte Person bestätigt, nie sich selbst; Eintrag in `security_events`; Mail an die Person und an die Schulleitung; jährliche Rezertifizierung (KONZEPT-UEBERTRITT U32, Auflage 84) | BESCHLOSSEN 2026-12-05; OFFEN: welches Recht die bestätigende Person braucht (Vorschlag `users.manage` plus eigenes Recht `roles.confirm_sensitive`) und ob bei `special_needs` die Schulleitung bestätigen muss |
+| AD6 | Vergabe sensibler Rollen (`school_head`, `special_needs`) | nur Vier-Augen: Antrag mit Auftragsreferenz, zweite berechtigte Person bestätigt, nie sich selbst; Eintrag in `security_events`; Mail an die Person und an die Schulleitung; jährliche Rezertifizierung (KONZEPT-UEBERTRITT U32, Auflage 84) | BESCHLOSSEN 2026-12-05; OFFEN: welches Recht die bestätigende Person braucht (Vorschlag `users.manage` plus eigenes Recht `roles.confirm_sensitive`) und ob bei `special_needs` die Schulleitung bestätigen muss. **Vorläufig umgesetzt (#43):** bestätigen und ablehnen darf eine Person mit `users.manage`, die weder antragstellend noch Zielperson ist; zurückziehen darf auch die antragstellende Person; Verfall nach 7 Tagen; jährliche Rezertifizierung folgt |
 | AD7 | Konten mit sensiblen Rollen und andere Admin-Konten | `admin` darf dort die E-Mail nicht ändern und Passwort bzw. zweiten Faktor nicht zurücksetzen; keine Änderung der eigenen Rolle | BESCHLOSSEN 2026-12-05 (Auflage 85) |
 | AD8 | Frische Bestätigung | vor heiklen Aktionen (Rollen, Token ausstellen, 2FA zurücksetzen, Sperren) TOTP-Bestätigung höchstens 10 Minuten alt | BESCHLOSSEN 2026-12-05 (Auflage 85) |
 | AD9 | Super-Admin | kein Super-Admin mit K3/K4 in Test und Produktion. registry kennt heute keinen Super-Admin (kein `Gate::before`); die Spalte «Super-Admin» in [ROLLEN-RECHTE.md](ROLLEN-RECHTE.md) erzeugt eduksx/core immer mit ✓ und gilt für registry nicht. Die Datei wird erzeugt und kann keine Fussnote tragen → Vorschlag Core-Issue: Spalte bzw. Fussnote «Super-Admin» je Modul abschaltbar (nur notiert) | BESCHLOSSEN 2026-12-05 (Auflage 86); erfüllt |
@@ -103,8 +103,8 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 | 1 | Konzept (dieses Dokument, KONZEPT-UEBERTRITT U18–U35) | #37 |
 | 2 | Ansichten: Breite und hell/dunkel (AD19–AD21) | #38 |
 | 3 | Administration: Gerüst, Navigation, Übersicht (AD1–AD5, AD10) | #39 |
-| 4 | Benutzer (Konten, Rollen mit Vier-Augen, 2FA zurücksetzen, Sperren) | Issue folgt |
-| 5 | Organisationen (fünf Kreisgemeinden) | Issue folgt |
+| 4 | Benutzer (Konten, Rollen mit Vier-Augen, 2FA zurücksetzen, Sperren) | #43 |
+| 5 | Organisationen (fünf Kreisgemeinden) | #44 |
 | 6 | Einstellungen (Vorgaben Schuljahr und Fristen, Absender, System, Entwickler) | Issue folgt |
 | 7 | Statistik | Issue folgt |
 | 8 | Servicekonten | Issue folgt (mit Auftrag Deepsign/Escola) |
@@ -136,11 +136,14 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 | #37 | Konzept Administration, Ansichten, Prozess VSA, Formular-Technik | `_2 in Arbeit` |
 | #38 | Ansichten: Breite und hell/dunkel | `_2 in Arbeit` |
 | #39 | Administration: Gerüst mit Übersicht | `_2 in Arbeit` |
+| #43 | Benutzer mit Vier-Augen-Vergabe sensibler Rollen | `_2 in Arbeit` |
+| #44 | Organisationen (Kreisgemeinden) | `_2 in Arbeit` |
 
 ## 6. Verlauf
 
 - 2026-12-05: Konzept angelegt aus Auftrag, Stories (product-owner), Plan (architect) und Datenschutz-Auflagen 82–97
   (privacy-reviewer, «mit Auflagen», Register in [DATENSCHUTZ.md](DATENSCHUTZ.md) § 8); Gerüst und Übersicht
   freigegeben (18:32).
+- 2026-12-05: Benutzer umgesetzt (#43), AD6 vorläufige Regel bis Entscheid S4.
 - 2026-12-05: Nacharbeit aus Review und Datenschutzprüfung: AD6 offene Punkte, AD9 Super-Admin, AD12 eigenes Recht
   Entwickler, AD19 optimierte Seiten.

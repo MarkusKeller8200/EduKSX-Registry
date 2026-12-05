@@ -67,3 +67,10 @@ Aus dem GitHub-Blueprint, Details in `docs/GITHUB-ABLAUF.md`.
 - Nichtziel: keine Anmeldung und Konten (Modul ident)
 
 <!-- /blueprint:github-ablauf -->
+
+## Projektregeln (ausserhalb des Blueprints)
+
+- **Beta (Entscheid 2026-12-05):** Die Registry ist eine Beta. Freigegebene PRs werden nach grüner CI und Review
+  gemergt, auch wenn Datenschutz-Auflagen offen sind. Alle Einwände – insbesondere des Datenschutzes – werden in einer
+  abschliessenden Prüfung vor dem Echtbetrieb erneut aufgenommen (Issue #45). Offene Auflagen deshalb immer im Register
+  `docs/DATENSCHUTZ.md` § 8 bzw. im Konzept nachführen, nicht stillschweigend fallen lassen.

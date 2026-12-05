@@ -12,7 +12,7 @@ class TransitionRoundFactory extends Factory
 {
     public function definition(): array
     {
-        $year = fake()->unique()->numberBetween(2027, 2999); // eindeutig: (Organisation, Jahr) ist UNIQUE
+        $year = fake()->unique()->numberBetween(2027, 2099); // eindeutig: (Organisation, Jahr) ist UNIQUE
 
         return [
             'name' => 'Übertritt '.$year.'/'.str_pad((string) (($year + 1) % 100), 2, '0', STR_PAD_LEFT),

@@ -68,7 +68,7 @@ class OrganizationController extends Controller
             $fields[] = [
                 'key' => $key,
                 'label' => $field['label'],
-                'group' => ImportFields::GROUPS[$field['group']] ?? $field['group'],
+                'group' => ImportFields::GROUPS[$field['group']],
                 'column' => isset($profile[$key]) ? (string) $profile[$key] : '',
             ];
         }

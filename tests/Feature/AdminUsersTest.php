@@ -285,7 +285,9 @@ final class AdminUsersTest extends TestCase
         $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'special_needs', 'mandate_reference' => 'SB-2026-24'])->assertRedirect();
         $request = RoleRequest::query()->firstOrFail();
 
+        // neue Sitzung: die alte endet nach höchstens 12 Stunden (AN5)
         $this->travel(8)->days();
+        $this->flushSession();
         $this->signIn('admin');
         $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertSessionHasErrors('request');
         $this->assertSame('expired', $request->refresh()->status);

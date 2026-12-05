@@ -17,6 +17,12 @@ final class Purposes
     public static function all(): array
     {
         return [
+            'role_requests' => [
+                'purpose' => 'Vier-Augen-Vergabe sensibler Rollen mit Auftragsreferenz (U32, Auflage 84)',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit)',
+                'retention' => 'wie das Sicherheitsprotokoll (1 Jahr nach Entscheid), spätestens mit dem Konto',
+                'proposal' => true,
+            ],
             'users' => [
                 'purpose' => 'Anmeldung der Verwaltung Sek (Notfall- und Verwaltungskonten, Entscheid U6)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',

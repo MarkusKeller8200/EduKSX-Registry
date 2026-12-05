@@ -37,7 +37,9 @@ trait TransitionFixtures
             'links_valid_until_on' => now()->addMonths(4)->toDateString(),
         ]);
         $this->class = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'name' => '6a']);
-        $this->teacher = TransitionTeacher::factory()->create(['transition_round_id' => $this->round->id, 'email' => 'klp.6a@example.org']);
+        $this->teacher = TransitionTeacher::factory()->create([
+            'transition_round_id' => $this->round->id, 'email' => 'klp.6a@example.org', 'family_name' => 'Lehrperson', 'given_name' => 'Klara',
+        ]); // feste Namen: der Test prüft, dass Kindernamen nicht in der Mail stehen (keine zufällige Kollision)
         TransitionClassTeacher::factory()->create(['transition_class_id' => $this->class->id, 'transition_teacher_id' => $this->teacher->id]);
         $this->student = TransitionStudent::factory()->withSocialSecurityNumber()->create([
             'transition_class_id' => $this->class->id, 'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12',

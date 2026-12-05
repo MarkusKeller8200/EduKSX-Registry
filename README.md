@@ -30,6 +30,7 @@ Nur erfundene Testdaten verwenden – das Modul bearbeitet besonders schützensw
 | `/api/v1/…` | API, beschrieben in `openapi/registry-v1.json` |
 | `/anmelden` | Anmeldung der Verwaltung (lokal mit TOTP, nur mit `EDUKSX_AUTH_LOCAL=true`) |
 | `/verwaltung/runden` | Übertritt: Runden, Import, Klassen, Zugänge und Stand |
+| `/admin` | Administration: Übersicht (nur Zahlen); Einstellungen, Servicekonten, Benutzer, Statistik folgen |
 | `/uebertritt` | Zugang der Primar-Klassenlehrperson (persönlicher Link aus der E-Mail und Einmalcode) |
 
 ### Übertritt Primar → Sek (Etappe 1, in Arbeit)

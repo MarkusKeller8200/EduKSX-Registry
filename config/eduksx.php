@@ -46,6 +46,13 @@ return [
     | special_needs (SHP/Koordination Sonderpädagogik). Matrix: docs/ROLLEN-RECHTE.md (php artisan eduksx:rollen-rechte).
     | Rollen und Rechte sind ein Vorschlag bis zum Entscheid R8 (Konzept registry). Nach U15 hat admin weder K3 noch K4;
     | K4 nur school_head und special_needs, K3 nur school_head (ZU PRÜFEN).
+    |
+    | Administration /admin (#39, KONZEPT-ADMIN AD3–AD5): eigenes Recht je Seite. Rechte, die nur in der Administration
+    | gelten, haben scope_action «admin» (Schutzklasse privileged), auch wenn sie nur lesen (system.read,
+    | statistics.read) – sonst verlangt RO1 sie für reader. «Administration öffnen» heisst administration.access, weil
+    | Rechte dem Schema <ressource>.<aktion> folgen (RO2; im Plan «administer»). admin ohne K3/K4 (U15); school_head
+    | erhält administration.access nur für Übersicht und Statistik. placement_decisions.board_write (Entscheid der
+    | Schulpflege, U29) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Auflage 91).
     */
     'access' => [
         'abilities' => [
@@ -59,14 +66,33 @@ return [
             'transition_students.read_personal' => ['scope_action' => 'read', 'label' => 'Erweiterte Personalien und Eltern lesen (K2)'],
             'transition_students.read_ahv' => ['scope_action' => 'read', 'label' => 'AHV-Nummer lesen (K3)', 'sensitive' => true],
             'transition_students.read_special_needs' => ['scope_action' => 'read', 'label' => 'Sonderpädagogische Massnahmen lesen (K4)', 'sensitive' => true],
+            'placement_decisions.board_write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Überweisung und Entscheid der Schulpflege erfassen'],
+            // Administration (#39)
+            'administration.access' => ['scope_action' => 'admin', 'label' => 'Administration öffnen (Übersicht)'],
+            'users.manage' => ['scope_action' => 'admin', 'label' => 'Benutzer und Rollen verwalten'],
+            'organizations.write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Organisationen (Schulgemeinden) pflegen'],
+            'service_accounts.manage' => ['scope_action' => 'admin', 'label' => 'Servicekonten und Token verwalten'],
+            'settings.write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Einstellungen ändern'],
+            'system.read' => ['scope_action' => 'admin', 'label' => 'Systemzustand und Sicherungen ansehen'],
+            'system.write' => ['scope_action' => 'admin', 'label' => 'System bedienen (Warteschlange, Wartung)'],
+            'statistics.read' => ['scope_action' => 'admin', 'label' => 'Statistik lesen (Aggregate, Kleinzahlregel)'],
+            'statistics.read_sensitive' => ['scope_action' => 'admin', 'label' => 'Statistik mit Verteilung der Abteilungen lesen', 'sensitive' => true],
         ],
         'roles' => [
             'reader' => ['transition_rounds.read', 'placement_decisions.read'],
             'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal'],
             // U15: admin (Verwaltung, Fachstelle ICT) ohne K3 und K4
-            'admin' => ['editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive'],
-            // ZU PRÜFEN: AHV-Nummer (K3) nur für die Schulleitung Sek
-            'school_head' => ['reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive', 'transition_students.read_ahv', 'transition_students.read_special_needs'],
+            'admin' => [
+                'editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
+                'administration.access', 'users.manage', 'organizations.write', 'service_accounts.manage', 'settings.write',
+                'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive',
+            ],
+            // ZU PRÜFEN: AHV-Nummer (K3) nur für die Schulleitung Sek; Administration nur Übersicht und Statistik (AD5)
+            'school_head' => [
+                'reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive', 'transition_students.read_ahv',
+                'transition_students.read_special_needs', 'placement_decisions.board_write',
+                'administration.access', 'statistics.read', 'statistics.read_sensitive',
+            ],
             'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs'],
         ],
     ],
@@ -144,11 +170,12 @@ return [
     /*
     | Anmeldung (Entscheid U6, 2026-12-04): Etappen 1–2 lokales Login der Verwaltung Sek mit TOTP-Pflicht über die
     | Bausteine von eduksx/core; vor dem Echtbetrieb OIDC mit Entra ID der Sek (MFA-Pflicht), Ident später als weiterer
-    | Anbieter. Lokal nur mit EDUKSX_AUTH_LOCAL=true. Verwaltung = Administration (30 Minuten Leerlauf, AN5).
+    | Anbieter. Lokal nur mit EDUKSX_AUTH_LOCAL=true. Verwaltung und Administration (/admin, #39): 30 Minuten Leerlauf
+    | (AN5).
     */
     'auth' => [
         'local' => (bool) env('EDUKSX_AUTH_LOCAL', false),
-        'admin_paths' => ['verwaltung', 'verwaltung/*'],
+        'admin_paths' => ['verwaltung', 'verwaltung/*', 'admin', 'admin/*'],
         'login_path' => '/anmelden',
         'password_blocklist' => env('EDUKSX_PASSWORD_BLOCKLIST'),
     ],

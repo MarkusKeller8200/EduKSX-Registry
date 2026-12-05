@@ -54,3 +54,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Ansichten wie im EduKSX-Glossary (#38): Breite mobil / Desktop-optimiert / maximal in der Verwaltung, hell / dunkel /
   wie System in Verwaltung und Zugang der Klassenlehrperson; gespeichert nur im Browser (feste Werte, kein Cookie);
   Inline-Skript gegen Aufblitzen ohne Zugriff auf die Adresse; PDFs bleiben hell.
+- Administration `/admin` (#39): nur mit zweitem Faktor und Recht `administration.access`; Menü wie im Glossary
+  (Übersicht, Einstellungen, Servicekonten, Benutzer, Statistik – ausser Übersicht «folgt»), Link «Administration» in
+  der Verwaltung. Übersicht nur lesend und nur mit Zahlen: aktuelle Runde mit Status und Fristen, Klassen und Kinder
+  je Gemeinde, offene Importe, gesperrte Zugänge, fehlgeschlagene E-Mails, Systemzustand – ohne Namen, ohne K2–K4.
+  Neue Rechte `administration.access`, `users.manage`, `organizations.write`, `service_accounts.manage`,
+  `settings.write`, `system.read`, `system.write`, `statistics.read`, `statistics.read_sensitive`,
+  `placement_decisions.board_write`; `admin` weiterhin ohne K3/K4, `school_head` nur Übersicht und Statistik
+  (`docs/ROLLEN-RECHTE.md`).

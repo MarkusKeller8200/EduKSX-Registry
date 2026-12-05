@@ -1,27 +1,35 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-04: Etappe 1 «Übertritt Primar → Sek» auf `feature/uebertritt-etappe-1` umgesetzt (noch nicht in
-> `main`, kein Release). Als Nächstes: PR und Beta-Test mit erfundenen Daten, Issues zuordnen, danach Etappe 2
-> (digitale Signatur Deepsign und Escola-Ablage, Abschluss, Löschfristen). Älteres: PROJEKTSTAND-ARCHIV.md.
+> Stand 2026-12-05: Etappe 1 «Übertritt Primar → Sek» in `main` (Beta-Test #14). Neu auf Branches (PR offen):
+> Konzept Administration (#37), Ansichten Breite und hell/dunkel (#38), Administration mit Übersicht (#39). Als
+> Nächstes: Benutzer, Organisationen, Einstellungen, Statistik, Formulare exakt (FPDI+TCPDF), Prozess VSA, Deepsign.
+> Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 
 | Bereich | Stand | Seit Version | Konzept |
 |---|---|---|---|
 | Grundgerüst (Laravel, Inertia, `eduksx/core`, Steckbrief, `/health`, Docker, CI) | CI grün | – | `docs/PROJEKTSTART.md` |
-| Login Verwaltung lokal mit TOTP-Pflicht, Konto-Befehl `registry:konto-anlegen` | Branch, CI grün | – | KONZEPT-UEBERTRITT U6 |
-| Rechte und Rollen (reader, editor, admin, school_head, special_needs; K2–K4) | Branch | – | `docs/ROLLEN-RECHTE.md`, U15 |
-| Datenmodell Übertritt inkl. Formular Sek Bülach, Rückseite mit eigenem Schlüssel | Branch | – | U12–U14, Auflagen 32 ff. |
-| Übertrittsrunden (B1) | Branch | – | Stories B1 |
-| CSV-Import mit Allowlist, Personalien, Eltern, Dubletten, Fehlerliste ohne Namen | Branch | – | Stories A1–A3 |
-| Einladungen und Zugang KLP (Link im Fragment, Einmalcode, Sperre, BOLA) | Branch | – | Konzept §3, Stories C1–C3 |
-| Formular je Kind (ZE1, Elterngespräch, ZE2), Rückseite mit Step-up, PDF-Dienst | Branch | – | Stories D1–D4, E1–E2, F1–F2 |
-| Verwaltung: Klassen, Zugänge, Stand, Kind nach Kategorie, Bestätigung Rückseite | Branch | – | Story G1 |
+| Login Verwaltung lokal mit TOTP-Pflicht, Konto-Befehl `registry:konto-anlegen` | main, CI grün | – | KONZEPT-UEBERTRITT U6 |
+| Rechte und Rollen (reader, editor, admin, school_head, special_needs; K2–K4) | main | – | `docs/ROLLEN-RECHTE.md`, U15 |
+| Datenmodell Übertritt inkl. Formular Sek Bülach, Rückseite mit eigenem Schlüssel | main | – | U12–U14, Auflagen 32 ff. |
+| Übertrittsrunden (B1) | main | – | Stories B1 |
+| CSV-Import mit Allowlist, Personalien, Eltern, Dubletten, Fehlerliste ohne Namen | main | – | Stories A1–A3 |
+| Einladungen und Zugang KLP (Link im Fragment, Einmalcode, Sperre, BOLA) | main | – | Konzept §3, Stories C1–C3 |
+| Formular je Kind (ZE1, Elterngespräch, ZE2), Rückseite mit Step-up, PDF-Dienst | main | – | Stories D1–D4, E1–E2, F1–F2 |
+| Verwaltung: Klassen, Zugänge, Stand, Kind nach Kategorie, Bestätigung Rückseite | main | – | Story G1 |
+| Ansichten: Breite (3 Stufen) und hell/dunkel, nur `localStorage` | Branch `ansichten/breite-hell-dunkel` | – | KONZEPT-ADMIN AD19–AD21, #38 |
+| Administration `/admin`: Menü, Übersicht (nur Zahlen), neue Rechte | Branch `admin/geruest` | – | KONZEPT-ADMIN, #39 |
+| Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | Branch `konzept/admin-formulare` | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 
 ## Offen bzw. geplant
 
-- Etappe 2 Übertritt: digitale Signatur (Deepsign, U18–U21) und Ablage Escola über EduKSX-Connectors; Abschluss Runde,
+- Administration (KONZEPT-ADMIN § 4): Benutzer mit Vier-Augen-Rollenvergabe, Organisationen, Einstellungen (System,
+  Entwickler, Vorgaben), Statistik mit Kleinzahlregel, Servicekonten.
+- Formulare exakt (U26, U27): Overlay FPDI + TCPDF für ZE1/ZE2, danach Formular Sek Bülach (Originaldatei folgt);
+  Prozess nach VSA (U28–U31, Schulpflege Stufe 3).
+- Etappe 2 Übertritt: digitale Signatur (Deepsign, U18–U25) und Ablage Escola über EduKSX-Connectors; Abschluss Runde,
   Fristsperre, Wiederöffnen, Erinnerungen, E-Mail KLP ändern, Löschfristen mit Job, Export einer Person, Import Excel.
 - Vor Echtbetrieb: DSFA und Vorabkontrolle, Vereinbarungen mit den Primarschulgemeinden, Entra-OIDC mit MFA,
   Mailkonto, Hosting CH, Pentest (Konzept §6, §7 Etappe 3).
@@ -32,7 +40,10 @@
 - Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui`, `eduksx/core` ^0.4 (Modulschlüssel
   `registry`, `config/eduksx.php`), `config/registry.php` (Organisation, Zugang, Import, Schlüssel K4).
   SQLite `storage/app/database/registry.sqlite` bzw. PostgreSQL 18.
-- PDF: `barryvdh/laravel-dompdf`, Dienst `App\Transition\Form\FormPdf` (Bytes, feste Unterschriftsfelder).
+- PDF: `barryvdh/laravel-dompdf`, Dienst `App\Transition\Form\FormPdf` (Bytes, feste Unterschriftsfelder); Umstellung
+  auf Overlay FPDI + TCPDF beschlossen (U26).
+- Administration: `/admin` (Recht `administration.access`), Layout `resources/js/layouts/administration-layout.tsx`,
+  Menü `resources/js/lib/admin-nav.ts`; Ansicht in `resources/js/hooks/use-view-width.tsx` und `use-appearance.tsx`.
 - Mail über Warteschlange (`App\Jobs\SendTransitionMail`, verschlüsselt), Versandprotokoll `email_dispatches`.
 - API nur `/api/v1/…`, Vertrag `openapi/registry-v1.json`; Steckbrief `/.well-known/eduksx-module.json`.
 - Docker: `Dockerfile`, `docker/entrypoint.sh` (Sicherung vor Migration), `docker/compose.yaml`.

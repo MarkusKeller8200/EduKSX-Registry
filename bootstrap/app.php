@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Http\Middleware\EnsureTwoFactorConfirmed;
 use App\Http\Middleware\HandleInertiaRequests;
 use EduKSX\Core\Http\Middleware\SessionTimeout;
@@ -31,7 +32,11 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Lokales Login der Verwaltung (Entscheid U6): Verwaltung nur mit bestätigtem zweitem Faktor
-        $middleware->alias(['two-factor' => EnsureTwoFactorConfirmed::class]);
+        $middleware->alias([
+            'two-factor' => EnsureTwoFactorConfirmed::class,
+            // frische Bestätigung (≤ 10 Minuten) vor heiklen Aktionen der Administration (Auflage 85)
+            'two-factor.fresh' => EnsureRecentTwoFactor::class,
+        ]);
         $middleware->redirectGuestsTo('/anmelden');
         $middleware->redirectUsersTo('/verwaltung/runden');
     })

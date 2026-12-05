@@ -39,7 +39,12 @@ Konzept: [docs/KONZEPT-UEBERTRITT.md](docs/KONZEPT-UEBERTRITT.md). Konto der Ver
 
 ```bash
 php artisan registry:konto-anlegen verwaltung@schule.example --rolle=admin   # gibt ein einmaliges Passwort aus
+php artisan registry:konto-anlegen sl@schule.example --rolle=school_head --auftrag=SB-2026-17   # sensible Rolle nur mit Auftrag
 ```
+
+Weitere Konten legt die Administration unter `/admin/benutzer` an (Einladung mit Link zum Setzen des Passworts). Die
+Rollen `school_head` und `special_needs` vergibt sie nur nach dem Vier-Augen-Prinzip; die Funktionsadresse der
+Schulleitung für die Mitteilungen steht in `REGISTRY_SCHOOL_HEAD_EMAIL`.
 
 Beim ersten Anmelden wird der zweite Faktor (TOTP) eingerichtet. Etappe 1 kennt eine Organisation:
 `EDUKSX_ORGANIZATION_ID` (UUID; leer = fester Entwicklungswert). Die Rückseite «Sonderpädagogische Massnahmen» braucht

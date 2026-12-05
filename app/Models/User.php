@@ -34,6 +34,18 @@ class User extends Authenticatable
 
     public const ROLES = ['reader', 'editor', 'admin', 'school_head', 'special_needs'];
 
+    /** Rollen mit Zugriff auf K3/K4: Vergabe nur Vier-Augen oder per Befehl mit Auftragsreferenz (U32, Auflage 84). */
+    public const SENSITIVE_ROLES = ['school_head', 'special_needs'];
+
+    /** Bezeichnungen für die Oberfläche. */
+    public const ROLE_LABELS = [
+        'reader' => 'Lesen',
+        'editor' => 'Bearbeiten',
+        'admin' => 'Administration',
+        'school_head' => 'Schulleitung Sek',
+        'special_needs' => 'Sonderpädagogik',
+    ];
+
     /** @var list<string> */
     protected $fillable = ['name', 'email', 'password', 'role'];
 
@@ -62,6 +74,20 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->disabled_at === null;
+    }
+
+    public function hasSensitiveRole(): bool
+    {
+        return in_array($this->role, self::SENSITIVE_ROLES, true);
+    }
+
+    /**
+     * Geschütztes Konto (Auflage 85): sensible Rolle oder Administration. Hier ändert die Administration weder E-Mail
+     * noch setzt sie Passwort oder zweiten Faktor zurück – nur per Befehl.
+     */
+    public function isProtectedAccount(): bool
+    {
+        return $this->hasSensitiveRole() || $this->role === 'admin';
     }
 
     /** @return list<string> Rollen für Abilities::registerGates */

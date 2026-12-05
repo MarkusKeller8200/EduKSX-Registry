@@ -37,6 +37,18 @@ final class RegistryDataClasses
                 'last_login_on' => self::I,
                 'disabled_at' => self::I,
             ],
+            'role_requests' => $standard + [
+                'target_user_id' => self::I,
+                'requested_role' => self::I,
+                'previous_role' => self::I,
+                'mandate_reference' => self::I,
+                'requested_by_id' => self::I,
+                'status' => self::I,
+                'decided_by_id' => self::I,
+                'decided_at' => self::I,
+                'expires_at' => self::I,
+                'lock_version' => self::I,
+            ],
             'transition_rounds' => $standard + [
                 'name' => self::I,
                 'school_year_start' => self::I,

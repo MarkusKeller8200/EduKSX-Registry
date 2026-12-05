@@ -44,7 +44,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
         href: '/admin/benutzer',
         label: 'Benutzer',
         recht: 'users.manage',
-        ready: false,
+        ready: true,
         children: [
             {
                 href: '/admin/benutzer',

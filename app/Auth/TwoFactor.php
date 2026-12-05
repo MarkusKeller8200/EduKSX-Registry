@@ -18,6 +18,18 @@ final class TwoFactor
     /** Sitzung: zweiter Faktor in dieser Sitzung bestätigt (Middleware EnsureTwoFactorConfirmed). */
     public const SESSION_CONFIRMED = 'auth.two_factor_confirmed_at';
 
+    /** Sitzung: letzte frische Bestätigung mit dem zweiten Faktor vor heiklen Aktionen (Auflage 85, Middleware). */
+    public const SESSION_STEP_UP = 'auth.two_factor_step_up_at';
+
+    /** Sitzung: letzte frische Bestätigung (Anmeldung oder Step-up) noch höchstens so alt? */
+    public static function isFresh(Request $request, int $minutes): bool
+    {
+        $session = $request->session();
+        $at = max((int) $session->get(self::SESSION_CONFIRMED, 0), (int) $session->get(self::SESSION_STEP_UP, 0));
+
+        return $at > 0 && now()->getTimestamp() - $at <= $minutes * 60;
+    }
+
     /** Sitzung: Passwort richtig, zweiter Schritt offen (Konto-ID und Zeitpunkt). */
     public const SESSION_PENDING_ID = 'login.id';
 

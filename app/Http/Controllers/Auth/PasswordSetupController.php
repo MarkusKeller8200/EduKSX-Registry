@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Access\AccountAdministration;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use EduKSX\Core\Auth\LocalLogin;
+use EduKSX\Core\Auth\PasswordRules;
+use EduKSX\Core\Data\Actor;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Passwort über den Link aus der Einladung setzen (#43): signiert, befristet (registry.accounts.invitation_hours) und an
+ * das bisherige Passwort gebunden – nach dem Setzen ist der Link ungültig. Danach Anmeldung mit Einrichtung des
+ * zweiten Faktors. Kopfzeilen no-store, noindex, no-referrer (Link im Verlauf bzw. Referrer).
+ */
+class PasswordSetupController extends Controller
+{
+    public function show(Request $request, string $user): Response
+    {
+        $account = $this->account($request, $user);
+
+        return Inertia::render('auth/passwort-setzen', [
+            'account' => $account->email,
+            'action' => $request->fullUrl(),
+        ]);
+    }
+
+    public function store(Request $request, string $user): RedirectResponse
+    {
+        $account = $this->account($request, $user);
+        $data = $request->validate([
+            'password' => ['required', 'string', 'confirmed', PasswordRules::rule(true)],
+        ]);
+        $account->forceFill(['password' => (string) $data['password']])->save();
+        LocalLogin::log('password.set', $account->organization_id, new Actor('user', $account->id), ['user_id' => $account->id]);
+
+        return redirect()->route('login')->with('status', 'Passwort gesetzt. Bitte melden Sie sich an.');
+    }
+
+    /** Gültiger, noch nicht benutzter Link zu einem aktiven Konto – sonst 403 ohne Hinweis auf das Konto. */
+    private function account(Request $request, string $id): User
+    {
+        abort_unless($request->hasValidSignature(), 403, 'Der Link ist abgelaufen oder ungültig.');
+        $account = User::query()->find($id);
+        if (! $account instanceof User || ! $account->isActive()) {
+            abort(403, 'Der Link ist abgelaufen oder ungültig.');
+        }
+        abort_unless(hash_equals(AccountAdministration::passwordVersion($account), (string) $request->query('v')), 403, 'Der Link wurde schon benutzt.');
+
+        return $account;
+    }
+}

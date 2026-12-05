@@ -1,0 +1,193 @@
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import {
+    Alert,
+    Button,
+    Dialog,
+    Field,
+    Input,
+    NativeSelect,
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@eduksx/ui';
+import { useState } from 'react';
+import RoleRequestTable from '@/components/role-request-table';
+import UserAdminTabs from '@/components/user-admin-tabs';
+import AdministrationLayout from '@/layouts/administration-layout';
+import type { Account, Option, RoleRequestRow } from '@/types/accounts';
+import { formatDate, type SharedProps } from '@/types/shared';
+
+/**
+ * Administration › Benutzer (#43, Story A10): Konten der Verwaltung, offene Anträge auf sensible Rollen, Konto anlegen
+ * mit Einladung. Befristete Ausnahme bis Ident (W6).
+ */
+export default function UsersIndex({
+    users,
+    openRequests,
+    roles,
+    schoolHeadAddressMissing,
+}: {
+    users: Account[];
+    openRequests: RoleRequestRow[];
+    roles: Option[];
+    schoolHeadAddressMissing: boolean;
+}) {
+    const { errors } = usePage<
+        SharedProps & { errors: Record<string, string> }
+    >().props;
+    const [open, setOpen] = useState(false);
+    const form = useForm({ name: '', email: '', role: 'reader' });
+
+    const submit = () => {
+        form.post('/admin/benutzer', { onSuccess: () => setOpen(false) });
+    };
+
+    return (
+        <AdministrationLayout>
+            <Head title="Administration – Benutzer" />
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <h1 className="text-2xl font-semibold tracking-tight">
+                    Benutzer
+                </h1>
+                <Button onClick={() => setOpen(true)}>Konto anlegen</Button>
+            </div>
+            <UserAdminTabs />
+
+            {errors.request ? (
+                <Alert variant="destructive">{errors.request}</Alert>
+            ) : null}
+            {schoolHeadAddressMissing ? (
+                <Alert variant="warning">
+                    Die Funktionsadresse der Schulleitung ist nicht
+                    eingerichtet. Mitteilungen zu sensiblen Rollen gehen nur an
+                    die betroffene Person.
+                </Alert>
+            ) : null}
+
+            <section aria-labelledby="antraege" className="flex flex-col gap-3">
+                <h2 id="antraege" className="text-lg font-semibold">
+                    Offene Anträge auf sensible Rollen
+                </h2>
+                <RoleRequestTable
+                    caption="Offene Anträge (Bestätigung durch eine zweite Person)"
+                    requests={openRequests}
+                />
+            </section>
+
+            <section aria-labelledby="konten" className="flex flex-col gap-3">
+                <h2 id="konten" className="text-lg font-semibold">
+                    Konten
+                </h2>
+                <Table scrollLabel="Konten">
+                    <TableCaption>Konten der Verwaltung</TableCaption>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Name</TableHead>
+                            <TableHead>E-Mail</TableHead>
+                            <TableHead>Rolle</TableHead>
+                            <TableHead>Zweiter Faktor</TableHead>
+                            <TableHead>Gesperrt</TableHead>
+                            <TableHead>Letzte Anmeldung</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {users.length === 0 ? (
+                            <TableEmpty colSpan={6}>Keine Konten.</TableEmpty>
+                        ) : (
+                            users.map((user) => (
+                                <TableRow key={user.id}>
+                                    <TableHead scope="row">
+                                        <Link
+                                            href={`/admin/benutzer/${user.id}`}
+                                            className="underline underline-offset-4"
+                                        >
+                                            {user.name}
+                                        </Link>
+                                    </TableHead>
+                                    <TableCell>{user.email}</TableCell>
+                                    <TableCell>{user.role_label}</TableCell>
+                                    <TableCell>
+                                        {user.two_factor
+                                            ? 'eingerichtet'
+                                            : 'nicht eingerichtet'}
+                                    </TableCell>
+                                    <TableCell>
+                                        {user.disabled ? 'gesperrt' : 'nein'}
+                                    </TableCell>
+                                    <TableCell>
+                                        {formatDate(user.last_login_on)}
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </section>
+
+            <Dialog
+                open={open}
+                onOpenChange={setOpen}
+                title="Konto anlegen"
+                description="Die Person erhält eine Einladung mit einem Link zum Setzen des Passworts. Die Rollen Schulleitung Sek und Sonderpädagogik werden danach über einen Antrag vergeben."
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setOpen(false)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button onClick={submit} loading={form.processing}>
+                            Anlegen und einladen
+                        </Button>
+                    </>
+                }
+            >
+                <div className="flex flex-col gap-4">
+                    <Field label="Name" error={form.errors.name} required>
+                        <Input
+                            value={form.data.name}
+                            autoComplete="off"
+                            onChange={(e) =>
+                                form.setData('name', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Dienstliche E-Mail"
+                        error={form.errors.email}
+                        required
+                    >
+                        <Input
+                            type="email"
+                            autoComplete="off"
+                            value={form.data.email}
+                            onChange={(e) =>
+                                form.setData('email', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field label="Rolle" error={form.errors.role} required>
+                        <NativeSelect
+                            value={form.data.role}
+                            onChange={(e) =>
+                                form.setData('role', e.target.value)
+                            }
+                        >
+                            {roles.map((role) => (
+                                <option key={role.value} value={role.value}>
+                                    {role.label}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                </div>
+            </Dialog>
+        </AdministrationLayout>
+    );
+}

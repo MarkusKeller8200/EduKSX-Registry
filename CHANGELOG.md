@@ -62,3 +62,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   `settings.write`, `system.read`, `system.write`, `statistics.read`, `statistics.read_sensitive`,
   `placement_decisions.board_write`; `admin` weiterhin ohne K3/K4, `school_head` nur Übersicht und Statistik
   (`docs/ROLLEN-RECHTE.md`).
+- Administration › Benutzer (#43): Liste, Detail, Konto anlegen mit Einladung (signierter Link zum Setzen des
+  Passworts, 72 Stunden, nur einmal gültig), Name/E-Mail, Rolle, sperren/entsperren, zweiten Faktor zurücksetzen,
+  Einladung erneut senden. Nie die eigene Rolle ändern oder sich selbst sperren. Sensible Rollen (`school_head`,
+  `special_needs`) nur über Antrag mit Auftragsreferenz und Bestätigung durch eine zweite Person (Verfall nach 7 Tagen,
+  Tabelle `role_requests`, Mitteilung an Person und Schulleitung `REGISTRY_SCHOOL_HEAD_EMAIL`). Geschützte Konten
+  (sensible Rolle oder Administration): keine Änderung der E-Mail, kein Zurücksetzen von Passwort oder zweitem Faktor.
+  E-Mail-Änderung und 2FA-Reset informieren die bisherige Adresse und beenden die Sitzungen der Person. Frische
+  Bestätigung mit dem zweiten Faktor (höchstens 10 Minuten) vor Rollenänderung, 2FA-Reset, E-Mail-Änderung, Einladung
+  und Bestätigung sensibler Rollen. `registry:konto-anlegen` setzt sensible Rollen nur mit `--auftrag`.

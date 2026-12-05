@@ -44,6 +44,19 @@ return [
     ],
 
     /*
+    | Benutzerverwaltung der Administration (#43, KONZEPT-ADMIN AD6–AD9, Auflagen 84, 85). Befristete Ausnahme W6 bis
+    | Ident: lokale Konten mit Einladungslink statt Passwort im Klartext.
+    | - school_head_email: Funktionsadresse der Schulleitung Sek für Mitteilungen zu sensiblen Rollen; leer = nur die
+    |   Zielperson erhält eine Mail, die Oberfläche warnt.
+    */
+    'accounts' => [
+        'invitation_hours' => 72,
+        'step_up_minutes' => 10,
+        'role_request_days' => 7,
+        'school_head_email' => (string) env('REGISTRY_SCHOOL_HEAD_EMAIL', ''),
+    ],
+
+    /*
     | Import der Schülerlisten (U1, Datenschutz-Auflage 22): Datei nur aus dem PHP-Temp gelesen, nie gespeichert.
     */
     'import' => [

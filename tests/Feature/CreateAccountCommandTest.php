@@ -41,13 +41,34 @@ final class CreateAccountCommandTest extends TestCase
         $this->assertSame('reader', User::query()->where('email', 'leserin@example.org')->value('role'));
     }
 
-    public function test_fachrollen_koennen_vergeben_werden(): void
+    public function test_fachrollen_nur_mit_auftragsreferenz(): void
     {
-        $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => 'sl@example.org', '--rolle' => 'school_head']));
-        $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => 'shp@example.org', '--rolle' => 'special_needs']));
+        // Auflage 84: sensible Rollen nur mit Referenz des schriftlichen Auftrags
+        $this->assertSame(1, Artisan::call('registry:konto-anlegen', ['email' => 'sl@example.org', '--rolle' => 'school_head']));
+        $this->assertSame(0, User::query()->count());
+
+        $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => 'sl@example.org', '--rolle' => 'school_head', '--auftrag' => 'SB-2026-17']));
+        $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => 'shp@example.org', '--rolle' => 'special_needs', '--auftrag' => 'SB-2026-18']));
 
         $this->assertSame('school_head', User::query()->where('email', 'sl@example.org')->value('role'));
         $this->assertSame('special_needs', User::query()->where('email', 'shp@example.org')->value('role'));
+        $this->assertTrue(DB::table('security_events')->where('action', 'account.created')->where('reason', 'like', '%SB-2026-17%')->exists());
+    }
+
+    public function test_zuruecksetzen_auf_sensible_rolle_nur_mit_auftrag_und_protokoll(): void
+    {
+        $user = User::factory()->role('editor')->create(['email' => 'konto@example.org']);
+
+        $this->assertSame(1, Artisan::call('registry:konto-anlegen', ['email' => 'konto@example.org', '--rolle' => 'special_needs', '--zuruecksetzen' => true]));
+        $this->assertSame('editor', $user->refresh()->role);
+
+        $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => 'konto@example.org', '--rolle' => 'special_needs', '--zuruecksetzen' => true, '--auftrag' => 'SB-2026-19']));
+        $this->assertSame('special_needs', $user->refresh()->role);
+        $event = DB::table('security_events')->where('action', 'roles.changed')->first();
+        $this->assertNotNull($event);
+        $this->assertStringContainsString('SB-2026-19', (string) $event->reason);
+        $this->assertStringContainsString($user->id, (string) $event->details);
+        $this->assertStringNotContainsString('konto@example.org', (string) $event->details);
     }
 
     public function test_unbekannte_rolle_und_ungueltige_adresse_werden_abgelehnt(): void

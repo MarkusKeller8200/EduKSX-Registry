@@ -14,13 +14,41 @@ final class AppearanceScriptTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_startseite_enthaelt_skript_vor_den_assets(): void
+    public function test_skript_steht_im_kopf_vor_titel_und_assets(): void
     {
-        $html = $this->withoutVite()->get('/')->assertOk()->getContent();
+        $html = (string) $this->withoutVite()->get('/')->assertOk()->getContent();
 
-        $script = $this->inlineScript((string) $html);
+        $script = $this->inlineScript($html);
         $this->assertStringContainsString("localStorage.getItem('eduksx:farbschema')", $script);
         $this->assertStringContainsString("classList.add('dark')", $script);
+        // @vite steht im Blade direkt nach dem Skript und vor dem Titel; im Test ohne Vite dient der Titel als Marke
+        $position = strpos($html, $script);
+        $this->assertNotFalse($position);
+        $this->assertLessThan((int) strpos($html, '<title'), $position);
+        $this->assertLessThan((int) strpos($html, '</head>'), $position);
+    }
+
+    /**
+     * Gilt eine Content-Security-Policy mit script-src, muss das Inline-Skript deren Nonce tragen – sonst blockiert der
+     * Browser es. Ohne script-src darf es keinen leeren Nonce tragen.
+     */
+    public function test_nonce_passt_zur_script_csp(): void
+    {
+        foreach (['/', '/uebertritt'] as $path) {
+            $response = $this->withoutVite()->get($path)->assertOk();
+            $html = (string) $response->getContent();
+            preg_match('/<script([^>]*)>\s*\(function \(\) \{\s*var value/s', $html, $tag);
+            $this->assertNotEmpty($tag, $path);
+            $csp = (string) $response->headers->get('Content-Security-Policy');
+
+            if (str_contains($csp, 'script-src')) {
+                $this->assertMatchesRegularExpression('/nonce="([^"]+)"/', $tag[1], $path);
+                preg_match('/nonce="([^"]+)"/', $tag[1], $nonce);
+                $this->assertStringContainsString("'nonce-".$nonce[1]."'", $csp, $path);
+            } else {
+                $this->assertStringNotContainsString('nonce=""', $tag[1], $path);
+            }
+        }
     }
 
     public function test_skript_im_zugang_liest_weder_location_noch_cookie(): void

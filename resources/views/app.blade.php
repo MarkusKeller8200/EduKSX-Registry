@@ -15,12 +15,15 @@
              Nonce, sobald eine Script-CSP gilt (eduksx/core setzt heute keine script-src). --}}
         <script @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif>
             (function () {
-                var dark = false;
+                var value = null;
+                var system = false;
                 try {
-                    var value = window.localStorage.getItem('eduksx:farbschema');
-                    dark = value === 'dark' || (value !== 'light'
-                        && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                    value = window.localStorage.getItem('eduksx:farbschema');
                 } catch (e) {}
+                try {
+                    system = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                } catch (e) {}
+                var dark = value === 'dark' || (value !== 'light' && system);
                 if (dark) {
                     document.documentElement.classList.add('dark');
                     document.documentElement.style.colorScheme = 'dark';

@@ -80,7 +80,7 @@ class OverviewController extends Controller
     /**
      * Anzahl Klassen und Kinder je Gemeinde (K1, nur Zahlen). Alle Gemeinden erscheinen, auch ohne Klassen.
      *
-     * @return list<array{name: string, classes_count: int, students_count: int}>
+     * @return array<int, array{name: string, classes_count: int, students_count: int}>
      */
     private function countsByMunicipality(TransitionRound $round): array
     {

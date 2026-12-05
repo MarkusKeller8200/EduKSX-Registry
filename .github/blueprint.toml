@@ -242,7 +242,7 @@ ohne_rollen = []                  # Rollen weglassen, z. B. ["ui-designer"] für
 # ein; die Rollen oben arbeiten dann als Teammates parallel und schreiben sich gegenseitig. Kostet deutlich mehr Tokens;
 # benannte Subagents starten dann als Teammates. CLAUDE.md erhält den Abschnitt «Entwicklungsteam» mit den Regeln.
 agent_team = false
-regeln = ["Schutzbedarf «vertraulich»: nur erfundene Testdaten; keine echten Daten in Issues, Commits oder Bildschirmfotos", "Barrierefreiheit: Oberfläche nach WCAG 2.1 AA (eCH-0059) gestalten und prüfen", "Nichtziel: keine eigene Führung der Kontakt- und Stammdaten (Personen, Klassen, Schulhäuser führt connect)", "Nichtziel: keine Gesundheitsdaten (Modul health)", "Nichtziel: keine Anmeldung und Konten (Modul ident)"] # eigene Leitplanken für AGENTS.md, z. B. ["Keine neue Pflicht-Abhängigkeit im Kern"]
+regeln = ["Schutzbedarf «vertraulich»: nur erfundene Testdaten; keine echten Daten in Issues, Commits oder Bildschirmfotos", "Barrierefreiheit: Oberfläche nach WCAG 2.1 AA (eCH-0059) gestalten und prüfen", "Nichtziel: keine eigene Führung der Kontakt- und Stammdaten (Personen, Klassen, Schulhäuser führt connect)", "Nichtziel: keine Gesundheitsdaten (Modul health) – befristete Ausnahme: Rückseite des Übertrittsformulars (sonderpädagogische Massnahmen), Entscheid U14 in docs/KONZEPT-UEBERTRITT.md", "Nichtziel: keine Anmeldung und Konten (Modul ident)"] # eigene Leitplanken für AGENTS.md, z. B. ["Keine neue Pflicht-Abhängigkeit im Kern"]
 
 [betrieb]
 # Trennung von Entwicklung, Test und Produktion (Start-Checkliste: Frage «Umgebungen»).

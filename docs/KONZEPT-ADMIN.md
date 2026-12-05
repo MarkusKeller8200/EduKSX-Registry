@@ -1,0 +1,141 @@
+# Konzept: Administration und Ansichten (#37)
+
+Stand: 2026-12-05 (Meilenstein «0.1.0 – Grundgerüst») · Status: **IN ARBEIT** (Gerüst und Übersicht freigegeben
+2026-12-05, 18:32; übrige Seiten je eigenes Issue)
+
+Entscheidungsgrundlage, keine Freigabe. Erarbeitet vom Entwicklungsteam (product-owner, architect, ui-designer,
+privacy-reviewer) aus dem Auftrag vom 2026-12-05 «Administration, Ansichten, Prozess VSA, Formulare exakt». Vorbild:
+Administration von EduKSX-Glossary 0.20.0. Prozess nach VSA und Formular-Technik stehen in
+[KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) (U26 ff.). Stufen nach [KONZEPT-VORLAGE.md](KONZEPT-VORLAGE.md).
+
+**Verbindlichkeit:** **BESCHLOSSEN** (Vorgabe Projektverantwortliche:r, mit Datum) · **EMPFOHLEN** (Vorschlag) ·
+**OFFEN** (vor der Umsetzung entscheiden) · **ZU PRÜFEN** (Machbarkeit, Lizenz, Kosten).
+
+## 1. Ziel
+
+Die Verwaltung der Sek Bülach erhält eine Administration wie im Glossary – Übersicht, Einstellungen, Servicekonten,
+Benutzer, Statistik –, bezogen auf den Kontext registry. Dazu kommen die Ansichten des Glossary: Breite der Seite und
+hell/dunkel. Auftrag 2026-12-05.
+
+**Nichtziele:**
+
+- Keine Personendaten der Kategorien K3 (AHV-Nummer) und K4 (Rückseite) in der Administration – auch nicht als
+  abgeleitete Zählung (U15, Auflage U15).
+- Keine Namen von Kindern in Übersicht, Warnungen und Statistik (Auflage 89).
+- Keine Wiederherstellung und kein Herunterladen von Sicherungen in der Oberfläche (Auflage 90).
+- Keine eigene Führung von Konten über Ident hinaus: die Benutzerverwaltung ist eine befristete Ausnahme
+  (KONZEPT-UEBERTRITT W6).
+- Die Übertrittsverwaltung (`/verwaltung`: Runden, Import, Klassen, Stand) bleibt Fachprozess und wird nicht Teil der
+  Administration.
+
+## 2. Ablauf
+
+```
+/admin                     Übersicht (nur lesend)                      administer
+/admin/einstellungen       Einstellungen · System · Entwickler          settings.write / system.read / system.write
+/admin/servicekonten       Servicekonten                                service_accounts.manage
+/admin/benutzer            Benutzer · Organisationen                    users.manage / organizations.write
+/admin/statistik           Statistik (Aggregate)                        statistics.read (+ statistics.read_sensitive)
+```
+
+- Erreichbar nur angemeldet **mit bestätigtem zweitem Faktor** und dem Recht `administer`; ohne zweiten Faktor führt
+  die Anmeldung zuerst zur Einrichtung.
+- Jede Seite prüft ihr eigenes Recht, nie den Rollennamen (KONZEPT-ROLLEN RO1–RO3). Die Navigation zeigt nur Punkte,
+  für die das Recht besteht; noch nicht umgesetzte Punkte erscheinen als «folgt» (nicht anklickbar).
+- In der Kopfzeile der Verwaltung führt ein Link «Administration» dorthin (nur mit `administer`).
+- Die Administration hat dieselbe Sitzungsdauer wie die Verwaltung (30 Minuten Leerlauf, `eduksx.auth.admin_paths`).
+
+## 3. Entscheide
+
+| Nr. | Frage | Entscheid | Status |
+|---|---|---|---|
+| AD1 | Ort der Administration | eigener Bereich `/admin`, getrennt von `/verwaltung` (Fachprozess) | BESCHLOSSEN 2026-12-05 (Freigabe PR 1–3) |
+| AD2 | Zugang | Middleware `auth` + `two-factor` + `can:administer`; `admin_paths` um `admin`, `admin/*` erweitert | BESCHLOSSEN 2026-12-05 |
+| AD3 | Neue Rechte | `administer`, `users.manage`, `organizations.write`, `service_accounts.manage`, `settings.write`, `system.read`, `system.write`, `statistics.read`, `statistics.read_sensitive`, `placement_decisions.board_write` (Zuordnung §4) | BESCHLOSSEN 2026-12-05 (Gerüst); Feinzuteilung je Seite EMPFOHLEN |
+| AD4 | `admin` und K3/K4 | `admin` ohne K3/K4; keine Admin-Seite zeigt K3/K4 oder daraus abgeleitete Zählungen (z. B. «Kinder mit Massnahmen») | BESCHLOSSEN 2026-12-04 (U15), Auflage U15 |
+| AD5 | Schulleitung Sek | `school_head` erhält `administer` für Übersicht und Statistik, aber keine Konto-, System- oder Servicekonto-Rechte | BESCHLOSSEN 2026-12-05 |
+| AD6 | Vergabe sensibler Rollen (`school_head`, `special_needs`) | nur Vier-Augen: Antrag mit Auftragsreferenz, zweite berechtigte Person bestätigt, nie sich selbst; Eintrag in `security_events`; Mail an die Person und an die Schulleitung (KONZEPT-UEBERTRITT U32) | BESCHLOSSEN 2026-12-05 |
+| AD7 | Konten mit sensiblen Rollen und andere Admin-Konten | `admin` darf dort die E-Mail nicht ändern und Passwort bzw. zweiten Faktor nicht zurücksetzen; keine Änderung der eigenen Rolle | BESCHLOSSEN 2026-12-05 (Auflage 85) |
+| AD8 | Frische Bestätigung | vor heiklen Aktionen (Rollen, Token ausstellen, 2FA zurücksetzen, Sperren) TOTP-Bestätigung höchstens 10 Minuten alt | BESCHLOSSEN 2026-12-05 (Auflage 85) |
+| AD9 | Super-Admin | kein Super-Admin mit K3/K4 in Test und Produktion; Super-Admin nur in Entwicklung bzw. ohne Rechte auf K3/K4 | BESCHLOSSEN 2026-12-05 (Auflage 86); technische Umsetzung ZU PRÜFEN (eduksx/core) |
+| AD10 | Übersicht | nur Zahlen: aktuelle Runde mit Status und Fristen, Klassen und Kinder je Gemeinde, offene Importe, gesperrte Zugänge (Anzahl), fehlgeschlagene Mails (Anzahl), Systemzustand; keine Kindernamen, keine K2–K4 | BESCHLOSSEN 2026-12-05 (Auflage 89) |
+| AD11 | Mail-Protokoll | nur dienstlicher Empfänger, Zeit, Art, Status; kein Inhalt, kein Betreff mit Personenbezug | BESCHLOSSEN 2026-12-05 (Auflage 89) |
+| AD12 | Einstellungen › Entwickler | ohne Rohprotokolle; in Produktion nicht für `admin` | BESCHLOSSEN 2026-12-05 (Auflage 89) |
+| AD13 | Einstellungen › System › Sicherungen | nur Liste (Datum, Grösse, Status); kein Download, kein Restore | BESCHLOSSEN 2026-12-05 (Auflage 90) |
+| AD14 | Organisationen | die fünf Kreisgemeinden (Bachenbülach, Bülach, Hochfelden, Höri, Winkel) = bestehende `sending_municipalities`, keine neue Tabelle; Seeder | EMPFOHLEN |
+| AD15 | Bezeichnung und Kontaktdaten Organisationen | «Schulgemeinden» unter Benutzer › Organisationen, nur Funktionsadressen | OFFEN |
+| AD16 | Servicekonten | Modell wie Glossary (SHA-256, Präfix `registry_sa_`, höchstens 365 Tage, Protokoll), besser als Baustein in eduksx/core; erst nötig, wenn EduKSX-Connectors Dokumente abholt. Deepsign-Webhook mit eigenem Geheimnis (HMAC), nicht über ein Servicekonto | EMPFOHLEN; Richtung (eingehend/ausgehend) OFFEN |
+| AD17 | Statistik | nur Aggregate; Abteilung A/B/C nur mit `statistics.read_sensitive`; kein K2–K4; Kleinzahlregel (KONZEPT-UEBERTRITT U33) | BESCHLOSSEN 2026-12-05 (Auflage 88); Schwelle OFFEN |
+| AD18 | Statistik-Export (CSV) | – | OFFEN (Vorschlag: nur aggregiert, mit Kleinzahlregel) |
+| AD19 | Ansicht Breite | drei Stufen: mobil (`mobile`), Desktop-optimiert (`narrow`, Vorgabe), maximal (`full`) – Glossary hat vier | BESCHLOSSEN 2026-12-05 (Auftrag) |
+| AD20 | Hell/dunkel | hell, dunkel, wie System (Vorgabe); Verwaltung und Administration; im Zugang der KLP nur hell/dunkel ohne Breite; PDFs bleiben hell | BESCHLOSSEN 2026-12-05 |
+| AD21 | Speicherung der Ansicht | nur `localStorage` mit festen Werten (`mobile`/`narrow`/`full`, `light`/`dark`/`system`), kein Cookie, nicht im Konto; Inline-Skript gegen Aufblitzen liest weder `location` noch `location.hash` (Token `#t=` im Zugang der KLP) | BESCHLOSSEN 2026-12-05 (Auflage 96) |
+| AD22 | Abgrenzung Übersicht ↔ Startseite (#15) | – | ZU PRÜFEN |
+
+## 4. Umsetzung
+
+### Rechte und Rollen (AD3–AD5)
+
+| Recht | `reader` | `editor` | `admin` | `school_head` | `special_needs` |
+|---|:---:|:---:|:---:|:---:|:---:|
+| `administer` |  |  | ✓ | ✓ |  |
+| `users.manage` |  |  | ✓ |  |  |
+| `organizations.write` |  |  | ✓ |  |  |
+| `service_accounts.manage` |  |  | ✓ |  |  |
+| `settings.write` |  |  | ✓ |  |  |
+| `system.read` |  |  | ✓ |  |  |
+| `system.write` |  |  | ✓ |  |  |
+| `statistics.read` |  |  | ✓ | ✓ |  |
+| `statistics.read_sensitive` |  |  | ✓ | ✓ |  |
+| `placement_decisions.board_write` |  |  | ✓ | ✓ |  |
+
+Die Matrix aller Rechte erzeugt `php artisan eduksx:rollen-rechte` in [ROLLEN-RECHTE.md](ROLLEN-RECHTE.md).
+`statistics.read_sensitive` betrifft nur die Verteilung A/B/C (Zuteilung, nicht K3/K4); `admin` sieht die Zuteilung
+schon heute über `placement_decisions.read_sensitive`. `placement_decisions.board_write` (Entscheid der Schulpflege
+erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Auflage 91).
+
+### Seiten und Reihenfolge (PR)
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| 1 | Konzept (dieses Dokument, KONZEPT-UEBERTRITT U18–U33) | #37 |
+| 2 | Ansichten: Breite und hell/dunkel (AD19–AD21) | #38 |
+| 3 | Administration: Gerüst, Navigation, Übersicht (AD1–AD5, AD10) | #39 |
+| 4 | Benutzer (Konten, Rollen mit Vier-Augen, 2FA zurücksetzen, Sperren) | Issue folgt |
+| 5 | Organisationen (fünf Kreisgemeinden) | Issue folgt |
+| 6 | Einstellungen (Vorgaben Schuljahr und Fristen, Absender, System, Entwickler) | Issue folgt |
+| 7 | Statistik | Issue folgt |
+| 8 | Servicekonten | Issue folgt (mit Auftrag Deepsign/Escola) |
+
+### Ansichten (AD19–AD21)
+
+- Hooks wie im Glossary: `resources/js/hooks/use-view-width.tsx` und `use-appearance.tsx` (gemeinsamer Zustand über
+  `useSyncExternalStore`, jeder Zugriff auf `localStorage` und `matchMedia` in `try/catch`, ohne Cookie).
+- Umschalter `view-width-tabs.tsx` und `appearance-tabs.tsx` nutzen die Bausteine `ViewWidthToggle` und
+  `ColorSchemeToggle` aus `@eduksx/ui`; Farben nur über die Tokens von `@eduksx/ui` (Klasse `dark`).
+- Inline-Skript in `resources/views/app.blade.php` vor `@vite` setzt die Klasse `dark` vor dem ersten Zeichnen; mit
+  CSP-Nonce (`Vite::cspNonce()`), sobald eine Script-CSP gilt.
+
+### Datenschutz und Sicherheit
+
+- Pflicht privacy-reviewer für alle Seiten der Administration (Rechte, Konten, Protokolle, Statistik, Servicekonten).
+- Rollenänderungen, 2FA-Zurücksetzen, Sperren und Token in `security_events`; Leseprotokoll bleibt für Fachdaten.
+- Feature-Tests je Seite: Gast → Anmeldung, ohne Recht 403, `reader` kein Zugriff, keine Kindernamen, keine K3/K4.
+
+### Abweichungen vom Glossary
+
+- vier Breiten → drei (AD19); Cookie `appearance` → kein Cookie (AD21); Admin sieht alles → ohne K3/K4 (AD4);
+  Sicherungen wiederherstellen → nur Liste (AD13).
+
+## 5. Issues
+
+| Issue | Inhalt | Status |
+|---|---|---|
+| #37 | Konzept Administration, Ansichten, Prozess VSA, Formular-Technik | `_2 in Arbeit` |
+| #38 | Ansichten: Breite und hell/dunkel | `_2 in Arbeit` |
+| #39 | Administration: Gerüst mit Übersicht | `_2 in Arbeit` |
+
+## 6. Verlauf
+
+- 2026-12-05: Konzept angelegt aus Auftrag, Stories (product-owner), Plan (architect) und Datenschutz-Auflagen 82–97
+  (privacy-reviewer, «mit Auflagen»); Gerüst und Übersicht freigegeben (18:32).

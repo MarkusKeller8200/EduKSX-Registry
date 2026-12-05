@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\TemplateController;
@@ -82,6 +83,14 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::post('/kinder/{student}/unterschrift-bestaetigen', [TransitionClassController::class, 'confirmPaper'])->middleware('can:transition_rounds.write')->name('kinder.confirm');
         Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.pdf');
         Route::get('/kinder/{student}/rueckseite.pdf', [TransitionClassController::class, 'specialNeedsPdf'])->middleware('can:transition_students.read_special_needs')->name('kinder.special-needs-pdf');
+    });
+
+    /*
+    | Administration (#39, KONZEPT-ADMIN): nur mit zweitem Faktor und Recht «Administration öffnen»; jede Seite prüft
+    | zusätzlich ihr eigenes Recht. Keine Seite zeigt K3/K4 oder daraus abgeleitete Zählungen (U15).
+    */
+    Route::prefix('admin')->name('admin.')->middleware('can:administration.access')->group(function (): void {
+        Route::get('/', OverviewController::class)->name('uebersicht');
     });
 });
 

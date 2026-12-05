@@ -1,0 +1,207 @@
+import { Head, Link } from '@inertiajs/react';
+import {
+    Alert,
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@eduksx/ui';
+import AdministrationLayout from '@/layouts/administration-layout';
+import { formatDate } from '@/types/shared';
+
+type Round = {
+    name: string;
+    school_year: string;
+    status: string;
+    status_label: string;
+    deadlines: { label: string; date: string | null }[];
+};
+
+type Municipality = {
+    name: string;
+    classes_count: number;
+    students_count: number;
+};
+
+type Counts = {
+    open_imports: number;
+    locked_access_links: number;
+    failed_mails: number;
+};
+
+type System = {
+    status: string;
+    version: string;
+    checks: { name: string; status: string }[];
+};
+
+const CHECK_LABELS: Record<string, string> = {
+    database: 'Datenbank',
+    migrations: 'Datenbank-Struktur',
+    queue: 'Warteschlange',
+    storage: 'Speicher',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+    ok: 'in Ordnung',
+    degraded: 'eingeschränkt',
+    fail: 'gestört',
+};
+
+/**
+ * Übersicht der Administration (#39, Story A2): nur Zahlen, keine Namen von Kindern, keine Angaben K2–K4 (Auflage 89,
+ * U15). Nur lesend.
+ */
+export default function AdminOverview({
+    round,
+    municipalities,
+    counts,
+    system,
+}: {
+    round: Round | null;
+    municipalities: Municipality[];
+    counts: Counts;
+    system: System;
+}) {
+    const totals = municipalities.reduce(
+        (sum, m) => ({
+            classes: sum.classes + m.classes_count,
+            students: sum.students + m.students_count,
+        }),
+        { classes: 0, students: 0 },
+    );
+
+    return (
+        <AdministrationLayout>
+            <Head title="Administration – Übersicht" />
+            <h1 className="text-2xl font-semibold tracking-tight">Übersicht</h1>
+
+            <section aria-labelledby="runde" className="flex flex-col gap-3">
+                <h2 id="runde" className="text-lg font-semibold">
+                    Aktuelle Runde
+                </h2>
+                {round === null ? (
+                    <Alert variant="info">
+                        Es gibt noch keine Übertrittsrunde.{' '}
+                        <Link
+                            href="/verwaltung/runden"
+                            className="underline underline-offset-4"
+                        >
+                            Zu den Runden
+                        </Link>
+                    </Alert>
+                ) : (
+                    <>
+                        <p>
+                            {round.name} (Schuljahr {round.school_year}) –
+                            Status: <strong>{round.status_label}</strong>
+                        </p>
+                        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+                            {round.deadlines.map((deadline) => (
+                                <div key={deadline.label} className="contents">
+                                    <dt className="text-muted-foreground">
+                                        {deadline.label}
+                                    </dt>
+                                    <dd>{formatDate(deadline.date)}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </>
+                )}
+            </section>
+
+            {round !== null ? (
+                <Table scrollLabel="Klassen und Kinder je Gemeinde">
+                    <TableCaption>
+                        Klassen und Kinder je Gemeinde (Anzahl)
+                    </TableCaption>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Gemeinde</TableHead>
+                            <TableHead numeric>Klassen</TableHead>
+                            <TableHead numeric>Kinder</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {municipalities.length === 0 ? (
+                            <TableEmpty colSpan={3}>
+                                Noch keine Gemeinde erfasst.
+                            </TableEmpty>
+                        ) : (
+                            <>
+                                {municipalities.map((m) => (
+                                    <TableRow key={m.name}>
+                                        <TableCell>{m.name}</TableCell>
+                                        <TableCell numeric>
+                                            {m.classes_count}
+                                        </TableCell>
+                                        <TableCell numeric>
+                                            {m.students_count}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                                <TableRow>
+                                    <TableCell>
+                                        <strong>Total</strong>
+                                    </TableCell>
+                                    <TableCell numeric>
+                                        <strong>{totals.classes}</strong>
+                                    </TableCell>
+                                    <TableCell numeric>
+                                        <strong>{totals.students}</strong>
+                                    </TableCell>
+                                </TableRow>
+                            </>
+                        )}
+                    </TableBody>
+                </Table>
+            ) : null}
+
+            <section aria-labelledby="hinweise" className="flex flex-col gap-3">
+                <h2 id="hinweise" className="text-lg font-semibold">
+                    Zu beachten
+                </h2>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+                    <dt className="text-muted-foreground">Offene Importe</dt>
+                    <dd>{counts.open_imports}</dd>
+                    <dt className="text-muted-foreground">Gesperrte Zugänge</dt>
+                    <dd>{counts.locked_access_links}</dd>
+                    <dt className="text-muted-foreground">
+                        Fehlgeschlagene E-Mails
+                    </dt>
+                    <dd>{counts.failed_mails}</dd>
+                </dl>
+            </section>
+
+            <section aria-labelledby="system" className="flex flex-col gap-3">
+                <h2 id="system" className="text-lg font-semibold">
+                    Systemzustand
+                </h2>
+                {system.status !== 'ok' ? (
+                    <Alert variant="warning">
+                        Der Systemzustand ist{' '}
+                        {STATUS_LABELS[system.status] ?? system.status}.
+                    </Alert>
+                ) : null}
+                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+                    <dt className="text-muted-foreground">Version</dt>
+                    <dd>{system.version}</dd>
+                    {system.checks.map((check) => (
+                        <div key={check.name} className="contents">
+                            <dt className="text-muted-foreground">
+                                {CHECK_LABELS[check.name] ?? check.name}
+                            </dt>
+                            <dd>
+                                {STATUS_LABELS[check.status] ?? check.status}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+            </section>
+        </AdministrationLayout>
+    );
+}

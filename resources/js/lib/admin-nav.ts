@@ -1,0 +1,75 @@
+/**
+ * Menü der Administration (#39, KONZEPT-ADMIN §2) nach dem Vorbild des Glossary. Ein Eintrag erscheint nur mit dem
+ * nötigen Recht; geprüft wird das Recht, nie der Rollenname. `ready: false` = Seite folgt (sichtbar, nicht anklickbar).
+ */
+export type AdminNavItem = {
+    href: string;
+    label: string;
+    /** Recht aus config/eduksx.php (access); null = für alle mit «Administration öffnen». */
+    recht: string | null;
+    ready: boolean;
+    /** Unterseiten (folgen mit den eigenen Issues). */
+    children?: { href: string; label: string; recht: string }[];
+};
+
+export const ADMIN_NAV: AdminNavItem[] = [
+    { href: '/admin', label: 'Übersicht', recht: null, ready: true },
+    {
+        href: '/admin/einstellungen',
+        label: 'Einstellungen',
+        recht: 'settings.write',
+        ready: false,
+        children: [
+            {
+                href: '/admin/einstellungen',
+                label: 'Einstellungen',
+                recht: 'settings.write',
+            },
+            { href: '/admin/system', label: 'System', recht: 'system.read' },
+            {
+                href: '/admin/entwickler',
+                label: 'Entwickler',
+                recht: 'system.read',
+            },
+        ],
+    },
+    {
+        href: '/admin/servicekonten',
+        label: 'Servicekonten',
+        recht: 'service_accounts.manage',
+        ready: false,
+    },
+    {
+        href: '/admin/benutzer',
+        label: 'Benutzer',
+        recht: 'users.manage',
+        ready: false,
+        children: [
+            {
+                href: '/admin/benutzer',
+                label: 'Benutzer',
+                recht: 'users.manage',
+            },
+            {
+                href: '/admin/organisationen',
+                label: 'Organisationen',
+                recht: 'organizations.write',
+            },
+        ],
+    },
+    {
+        href: '/admin/statistik',
+        label: 'Statistik',
+        recht: 'statistics.read',
+        ready: false,
+    },
+];
+
+/** Einträge, die die Person mit ihren Rechten sieht. */
+export function visibleAdminNav(
+    can: Record<string, boolean> | undefined,
+): AdminNavItem[] {
+    return ADMIN_NAV.filter(
+        (item) => item.recht === null || can?.[item.recht] === true,
+    );
+}

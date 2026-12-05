@@ -191,7 +191,8 @@ export default function RoundShow({
                 <TableBody>
                     {imports.length === 0 ? (
                         <TableEmpty colSpan={7}>
-                            Für diese Einschulung ist noch keine Liste eingelesen.
+                            Für diese Einschulung ist noch keine Liste
+                            eingelesen.
                         </TableEmpty>
                     ) : (
                         imports.map((run) => (

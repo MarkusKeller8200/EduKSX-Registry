@@ -49,7 +49,9 @@ export default function RoundsIndex({
     });
 
     const submit = () => {
-        form.post('/verwaltung/einschulungen', { onSuccess: () => setOpen(false) });
+        form.post('/verwaltung/einschulungen', {
+            onSuccess: () => setOpen(false),
+        });
     };
 
     return (
@@ -60,7 +62,9 @@ export default function RoundsIndex({
                     Einschulungen
                 </h1>
                 {canWrite ? (
-                    <Button onClick={() => setOpen(true)}>Neue Einschulung</Button>
+                    <Button onClick={() => setOpen(true)}>
+                        Neue Einschulung
+                    </Button>
                 ) : null}
             </div>
             <Table scrollLabel="Einschulungen">
@@ -79,8 +83,8 @@ export default function RoundsIndex({
                 <TableBody>
                     {rounds.length === 0 ? (
                         <TableEmpty colSpan={7}>
-                            Noch keine Einschulung. Legen Sie die erste Einschulung für das
-                            kommende Schuljahr an.
+                            Noch keine Einschulung. Legen Sie die erste
+                            Einschulung für das kommende Schuljahr an.
                         </TableEmpty>
                     ) : (
                         rounds.map((round) => (

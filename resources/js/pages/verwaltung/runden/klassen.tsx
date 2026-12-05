@@ -88,8 +88,8 @@ export default function RoundClasses({
             </h1>
             {round.status !== 'open' ? (
                 <p>
-                    Zugänge können erst versendet werden, wenn die Einschulung offen
-                    ist.
+                    Zugänge können erst versendet werden, wenn die Einschulung
+                    offen ist.
                 </p>
             ) : null}
             {errors.teacher_id ? (

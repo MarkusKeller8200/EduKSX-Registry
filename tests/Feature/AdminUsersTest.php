@@ -9,6 +9,7 @@ use App\Mail\AccountNoticeMail;
 use App\Mail\RoleRequestMail;
 use App\Models\RoleRequest;
 use App\Models\User;
+use Database\Factories\UserFactory;
 use EduKSX\Core\Auth\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -61,7 +62,7 @@ final class AdminUsersTest extends TestCase
         $this->post('/admin/benutzer', ['name' => 'Neue Person', 'email' => 'Neu@Example.org', 'role' => 'editor'])->assertRedirect();
         $user = User::query()->where('email', 'neu@example.org')->firstOrFail();
         $this->assertSame('editor', $user->role);
-        $this->assertFalse(Hash::check(\Database\Factories\UserFactory::PASSWORD, $user->password));
+        $this->assertFalse(Hash::check(UserFactory::PASSWORD, $user->password));
 
         $link = null;
         Mail::assertQueued(AccountInvitationMail::class, function (AccountInvitationMail $mail) use (&$link): bool {

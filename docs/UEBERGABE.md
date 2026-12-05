@@ -1,39 +1,43 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-04 (23:30)** – Etappe 1 Übertritt auf `feature/uebertritt-etappe-1` umgesetzt, noch kein Release; Meilenstein «0.1.0 – Grundgerüst».
+Stand: **2026-12-05** – Etappe 1 Übertritt in `main`; Konzept Administration, Ansichten und Admin-Gerüst auf drei Branches (#37–#39), noch kein Release; Meilenstein «0.1.0 – Grundgerüst».
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
-## Start nächster Chat (Übergabe 2026-12-04, 23:30)
+## Start nächster Chat (Übergabe 2026-12-05)
 
-**Zuerst lesen:** CLAUDE.md → AGENTS.md → dieser Abschnitt → PROJEKTSTAND.md → KONZEPT-UEBERTRITT.md
-(Entscheide U1–U21, Umsetzungsnotizen) → UEBERTRITT-FORMULAR.md.
+**Zuerst lesen:** CLAUDE.md → AGENTS.md → dieser Abschnitt → PROJEKTSTAND.md → KONZEPT-ADMIN.md →
+KONZEPT-UEBERTRITT.md (Entscheide U1–U35, § 9 Prozess VSA, W1–W6).
 
 **Stand Code und CI**
-- Branch `feature/uebertritt-etappe-1` (noch nicht in `main`, kein PR, kein Release): Etappe 1 Übertritt umgesetzt –
-  Teil A (Login Verwaltung lokal + TOTP, Rechte, Datenmodell, Runde, CSV-Import), A2 (Delta Formular Sek Bülach:
-  Personalien, Eltern, Formular, Rückseite mit eigenem Schlüssel) und B (Einladungen, Zugang KLP mit Link + Code,
-  Formular, Rückseite, PDF-Dienst, Verwaltung Klassen/Stand) plus Nacharbeiten aus Review und Datenschutzprüfung.
-- CI (`ci` SQLite, `postgres`) grün auch nach den Nacharbeiten (Commit `cd33fbf`).
-  Lokal im Cloud-Chat nur PHP 8.3: PHP-Tests und PHPStan nur in der CI.
-- Neue Abhängigkeit: `barryvdh/laravel-dompdf` (MIT, mit dompdf LGPL), in `docs/third-party.json`.
-- Umgebung: `EDUKSX_AUTH_LOCAL=true`, `EDUKSX_ORGANIZATION_ID`, `REGISTRY_SPECIAL_NEEDS_KEY` (eigener Schlüssel K4,
-  trägt Projektverantwortliche:r ein), Konten mit `php artisan registry:konto-anlegen <mail> --rolle=…`.
+- Etappe 1 Übertritt ist in `main` (PR #6), Vorlagen geschützt in `resources/vorlagen/` (PR #36). Kein Release.
+- Drei Branches für die PRs (Projektverantwortliche:r eröffnet sie), Reihenfolge beim Mergen **1 → 2 → 3**:
+  1. `konzept/admin-formulare` (#37, nur Doku): KONZEPT-ADMIN.md, KONZEPT-UEBERTRITT U18–U35 und W6, Textvorschläge
+     DATENSCHUTZ.md (OFFEN).
+  2. `ansichten/breite-hell-dunkel` (#38): Breite mobil/Desktop-optimiert/maximal, hell/dunkel/System; nur
+     `localStorage` (feste Werte), kein Cookie; Inline-Skript ohne Zugriff auf die Adresse.
+  3. `admin/geruest` (#39, baut auf 2 auf): `/admin` mit Übersicht (nur Zahlen), neue Rechte, ROLLEN-RECHTE.md.
+- Lokal geprüft: `tsc --noEmit`, `vp check`, `php -l`; Rollen-Matrix mit der Logik von eduksx/core erzeugt.
+  PHP-Tests, PHPStan, Pint und `vp build` laufen nur in der CI (lokal kein Composer) – CI der drei Branches prüfen.
 
-**Noch zu tun (organisatorisch)**
-- Issues zu Etappe 1 anlegen bzw. zuordnen (Commits haben noch kein `Refs #n`), PR `feature/uebertritt-etappe-1` → `main`.
-- Echtbetrieb nicht freigegeben: DSFA + Vorabkontrolle, Vereinbarungen Primarschulgemeinden, Entra-OIDC, Mailkonto,
-  Hosting CH (Konzept §6, Auflagen 32 ff.).
+**Abweichungen vom Plan (gemeldet)**
+- Recht `administer` heisst `administration.access`: eduksx/core verlangt das Schema `<ressource>.<aktion>` (RO2).
+- Reine Admin-Rechte (`system.read`, `statistics.read` u. a.) mit `scope_action` «admin», sonst verlangt RO1 sie für
+  `reader`. Scope damit `registry:system.admin` bzw. `registry:statistics.admin`.
+- Entscheid-Nummern: U22–U25 waren schon für Deepsign/Escola vergeben → Formular-Technik U26, Prozess U28–U31,
+  Vier-Augen U32, Kleinzahlregel U33.
+- Umschalter nutzen die Bausteine `ViewWidthToggle`/`ColorSchemeToggle` aus `@eduksx/ui` (keine neue Abhängigkeit
+  wie lucide-react); Zustand in eigenen Hooks nach Glossary.
 
-**Offen für Etappe 2** (Konzept §7, Umsetzungsnotizen)
-- Digitale Signatur über Deepsign (U18–U21) und Ablage ins Escola-Dossier über EduKSX-Connectors – eigener Auftrag;
-  ersetzt `paper_signature_confirmed_at`. PDF-Dienst und Unterschriftsfelder (`FormPdf::*_SIGNATURES`) sind vorbereitet.
-- E-Mail der KLP ändern (C3), Wiederöffnen durch die Verwaltung (D4), Erinnerungen (G2), Fristsperre (H1),
-  Abschluss Runde (H2), Löschfristen und Lösch-Job (K4 spätestens 31.10.), Export einer Person, Import Excel.
-- OpenAPI für Verwaltungsoperationen (U11), Core-Issue Referrer-Policy je Route.
-- Kleinere Punkte aus dem Review: `lock_version` in den Formular-Updates (KLP), N+1 in der Rundenübersicht.
-- ZU PRÜFEN: K3 (AHV) nur `school_head`; U17 Datensparsamkeit vor Echtbetrieb.
+**Offen** (Reihenfolge KONZEPT-ADMIN § 4)
+- Issues für PR 4–12 anlegen (Benutzer mit Vier-Augen, Organisationen, Einstellungen, Statistik, Vorlagen-Download,
+  Formular-Engine FPDI+TCPDF, ZE1/ZE2, Prozess VSA, Servicekonten, dompdf entfernen) – erst nach Freigabe umsetzen.
+- OFFEN: Bezeichnung Organisationen (AD15), Servicekonten-Richtung (AD16), Kleinzahl-Schwelle (U33), Statistik-Export
+  (AD18), U34/U35, Abgrenzung Übersicht ↔ Startseite #15 (AD22), Lizenzprüfung TCPDF (U26).
+- Weiter offen aus Etappe 1: Deepsign/Escola (#16, #17), C3, D4, G2, H1/H2 (#18–#21), Löschfristen #22, Export #23,
+  Entra #28; Echtbetrieb nicht freigegeben (DSFA, Vereinbarungen, Hosting CH).
+- Kopien im Claude-Projekt (`claude/uebergabe.md`, `claude/projektstand.md`) nachführen.
 
 **Arbeitsregeln** (siehe AGENTS.md)
 - Jedes Thema aus dem Chat → Issue mit Testliste; Status `_1 bereit` → `_2 in Arbeit` → `_3 Beta-Test`.
@@ -44,6 +48,13 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 Neueste oben. Je Sitzung: Datum und Zeit, Thema, umgesetzte Issues, Entscheide (mit Datum), Offenes. Ältere Sitzungen
 gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
+
+### Sitzung 2026-12-05 – Administration, Ansichten, Prozess VSA
+
+- Issues #37 (Konzept), #38 (Ansichten), #39 (Admin-Gerüst) angelegt und umgesetzt auf `konzept/admin-formulare`,
+  `ansichten/breite-hell-dunkel`, `admin/geruest`; Datenschutz-Auflagen 85, 86, 89, 90, 96, U15 berücksichtigt.
+- Entscheide 2026-12-05 (Freigabe 18:32) übernommen: Overlay FPDI+TCPDF, alle drei PDFs massgebend, Vier-Augen-
+  Rollenvergabe, Schulpflege mit Recht `placement_decisions.board_write`.
 
 ### Sitzung 2026-12-04 – Übertritt Etappe 1
 
@@ -62,7 +73,10 @@ gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
 Beschlüsse mit Datum, damit sie nicht erneut diskutiert werden («Entscheid JJJJ-MM-TT: …»). Dauerhafte Regeln
 gehören zusätzlich in AGENTS.md.
 
-- Entscheid 2026-12-04: Übertritt Etappe 1 freigegeben; Entscheide U5–U21 siehe KONZEPT-UEBERTRITT.md.
+- Entscheid 2026-12-05: PR 1–3 freigegeben (Konzept, Ansichten, Admin-Gerüst mit Übersicht); Formular-Technik
+  Overlay FPDI + TCPDF (U26); alle drei PDFs massgebend, Anforderungsstufen leer (U27); Schulpflege abbilden,
+  Erfassung admin + school_head über eigenes Recht (U29); sensible Rollen nur Vier-Augen (U32).
+- Entscheid 2026-12-04: Übertritt Etappe 1 freigegeben; Entscheide U5–U25 siehe KONZEPT-UEBERTRITT.md.
 - Entscheid 2026-12-04: Rolle `admin` ohne Rückseite (K4) und ohne AHV (K3) (U15); K4 für `school_head` und
   `special_needs`, K3 für `school_head` (ZU PRÜFEN).
 - Entscheid 2026-12-03: Repository öffentlich, AGPL-3.0-or-later.

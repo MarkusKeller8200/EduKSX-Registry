@@ -43,9 +43,11 @@ php artisan registry:konto-anlegen sl@schule.example --rolle=school_head --auftr
 ```
 
 Weitere Konten legt die Administration unter `/admin/benutzer` an (Einladung mit Link zum Setzen des Passworts). Die
-Rollen `school_head` und `special_needs` vergibt sie nur nach dem Vier-Augen-Prinzip; die Funktionsadresse der
-Schulleitung für die Mitteilungen steht in `REGISTRY_SCHOOL_HEAD_EMAIL`. Die fünf Kreisgemeinden legt
-`php artisan registry:gemeinden-anlegen` an (mehrfach ausführbar).
+Rollen `admin`, `school_head` und `special_needs` vergibt sie nur nach dem Vier-Augen-Prinzip; die Funktionsadresse der
+Schulleitung für die Mitteilungen steht in `REGISTRY_SCHOOL_HEAD_EMAIL`, die erlaubten Domains der dienstlichen
+Adressen in `REGISTRY_ALLOWED_EMAIL_DOMAINS` (kommagetrennt; in Produktion setzen). Entschiedene Rollenanträge löscht
+`registry:rollenantraege-aufraeumen` (täglich geplant) ein Jahr nach dem Entscheid.
+Die fünf Kreisgemeinden legt `php artisan registry:gemeinden-anlegen` an (mehrfach ausführbar).
 
 Beim ersten Anmelden wird der zweite Faktor (TOTP) eingerichtet. Etappe 1 kennt eine Organisation:
 `EDUKSX_ORGANIZATION_ID` (UUID; leer = fester Entwicklungswert). Die Rückseite «Sonderpädagogische Massnahmen» braucht

@@ -36,6 +36,9 @@ final class RegistryDataClasses
                 'two_factor_last_step' => self::I,
                 'last_login_on' => self::I,
                 'disabled_at' => self::I,
+                'created_by_id' => self::I,
+                'role_changed_at' => self::I,
+                'protected_until' => self::I,
             ],
             'role_requests' => $standard + [
                 'target_user_id' => self::I,

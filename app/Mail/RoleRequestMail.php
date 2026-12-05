@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Access\RoleRequests;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -9,17 +10,19 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
 /**
- * Mitteilung zu einer sensiblen Rolle (U32, Auflage 84) an die Zielperson und die Schulleitung Sek: beantragt,
- * bestätigt oder abgelehnt. Nennt Konto, Rolle und Auftragsreferenz, keine Daten von Kindern.
+ * Mitteilung zu einer Rolle mit erweiterten Rechten (U32, Auflagen 84, 85) an die Zielperson und die Schulleitung Sek:
+ * beantragt, bestätigt oder abgelehnt; an die Schulleitung zudem, wenn eine sensible Rolle entzogen wurde. Nennt Konto,
+ * Rolle und Auftragsreferenz, keine Daten von Kindern. Die Frist für die Bestätigung kommt aus der Konfiguration.
  */
 final class RoleRequestMail extends Mailable implements ShouldQueue
 {
     use Queueable;
 
     public const SUBJECTS = [
-        'requested' => 'Sensible Rolle beantragt',
-        'approved' => 'Sensible Rolle bestätigt',
-        'rejected' => 'Antrag auf sensible Rolle abgelehnt',
+        'requested' => 'Rolle beantragt',
+        'approved' => 'Rolle bestätigt',
+        'rejected' => 'Antrag auf Rolle abgelehnt',
+        'revoked' => 'Rolle entzogen',
     ];
 
     public function __construct(
@@ -31,13 +34,14 @@ final class RoleRequestMail extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: (self::SUBJECTS[$this->kind] ?? 'Sensible Rolle').': '.$this->roleLabel);
+        return new Envelope(subject: (self::SUBJECTS[$this->kind] ?? 'Rolle').': '.$this->roleLabel);
     }
 
     public function content(): Content
     {
         return new Content(text: 'mail.role-request', with: [
             'school' => (string) config('registry.contact.school'),
+            'days' => RoleRequests::validDays(),
         ]);
     }
 }

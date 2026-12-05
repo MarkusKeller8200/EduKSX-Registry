@@ -4,7 +4,7 @@ import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
 
 /**
- * Reiter «Benutzer | Organisationen» der Administration (#43, #44) wie im Glossary (`user-admin-tabs.tsx`). Ein Reiter
+ * Reiter «Benutzer | Rollenanträge | Organisationen» der Administration (#43, #44) wie im Glossary (`user-admin-tabs.tsx`). Ein Reiter
  * erscheint nur mit dem nötigen Recht; `ready: false` = Seite folgt.
  */
 const TABS = [
@@ -12,6 +12,12 @@ const TABS = [
         href: '/admin/benutzer',
         label: 'Benutzer',
         recht: 'users.manage',
+        ready: true,
+    },
+    {
+        href: '/admin/rollenantraege',
+        label: 'Rollenanträge',
+        recht: 'roles.confirm',
         ready: true,
     },
     {

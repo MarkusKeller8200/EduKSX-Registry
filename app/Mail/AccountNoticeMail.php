@@ -10,7 +10,8 @@ use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Hinweis an die Kontoinhaberin bzw. den Kontoinhaber nach einer Änderung durch die Administration (Auflage 85):
- * E-Mail geändert (an die bisherige Adresse), zweiter Faktor zurückgesetzt, Rolle geändert, gesperrt. Ohne Links.
+ * E-Mail geändert (an die bisherige Adresse), zweiter Faktor zurückgesetzt, Rolle geändert, gesperrt, entsperrt.
+ * Ohne Links.
  */
 final class AccountNoticeMail extends Mailable implements ShouldQueue
 {
@@ -21,6 +22,7 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
         'mfa_reset' => 'Der zweite Faktor Ihres Kontos wurde zurückgesetzt',
         'role_changed' => 'Die Rolle Ihres Kontos wurde geändert',
         'disabled' => 'Ihr Konto wurde gesperrt',
+        'enabled' => 'Ihr Konto wurde entsperrt',
     ];
 
     public function __construct(

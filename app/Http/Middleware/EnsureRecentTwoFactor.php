@@ -9,7 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Frische Bestätigung mit dem zweiten Faktor vor heiklen Aktionen der Administration (Auflage 85, KONZEPT-ADMIN AD8):
- * Rolle ändern, zweiten Faktor zurücksetzen, Einladung neu senden, E-Mail ändern, sensible Rolle bestätigen. Gilt als
+ * jede Änderung an Konten (anlegen, Angaben, Rolle, sperren, entsperren, zweiten Faktor zurücksetzen, Einladung) und
+ * jeder Schritt eines Rollenantrags (stellen, bestätigen, ablehnen). Gilt als
  * frisch, wenn die Anmeldung oder die letzte Bestätigung höchstens registry.accounts.step_up_minutes (10) zurückliegt.
  * Sonst führt die Middleware zur Bestätigung; danach wiederholt die Person die Aktion (nichts wird automatisch
  * nachgeholt).

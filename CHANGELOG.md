@@ -76,3 +76,19 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   (ja/nein, Datum, Ablageort, kein Upload), Plattform-ID, Reihenfolge, Archivierung; Import-Profil nur mit
   Spaltennamen; Löschen nur ohne Schulen und Importe. Befehl `registry:gemeinden-anlegen` für Bachenbülach, Bülach,
   Hochfelden, Höri und Winkel. Archivierte Gemeinden sind beim Import nicht mehr wählbar.
+- Benutzer, Nacharbeit aus Review und Datenschutzprüfung (#43): auch `admin` nur über den Vier-Augen-Antrag (anlegen
+  und Rollenwechsel); bestätigen darf nicht, wer die eigene Rolle in den letzten 7 Tagen erhalten hat oder von der
+  antragstellenden Person angelegt wurde (`users.created_by_id`, `users.role_changed_at`). Erlaubte E-Mail-Domains
+  `REGISTRY_ALLOWED_EMAIL_DOMAINS` beim Anlegen und Ändern (auch im Befehl), Warnung in der Benutzerliste, wenn in
+  Produktion leer. Frische Bestätigung nun für jede Änderung an Konten (auch anlegen, sperren, entsperren, Antrag
+  stellen, ablehnen). Einladungslink zusätzlich an die E-Mail-Adresse gebunden. Rollenanträge: höchstens ein offener
+  Antrag je Person (teilweiser Index), Bestätigen in einer Transaktion mit Neulesen (Antrag offen, Zielperson aktiv
+  und Rolle unverändert, antragstellende Person weiterhin berechtigt), Konflikte als Meldung statt Fehler 500; offene
+  Anträge verfallen, wenn die antragstellende Person gesperrt oder herabgestuft wird. Herabstufen geschützter Konten
+  direkt, danach 24 Stunden Schutz (`users.protected_until`) und beim Entzug einer sensiblen Rolle Mitteilung an die
+  Schulleitung; das letzte aktive Admin-Konto lässt sich weder sperren noch herabstufen. Auftragsreferenz nur
+  Geschäftsnummer (höchstens 50 Zeichen, Buchstaben, Ziffern, Leerzeichen, `.` `/` `-`). Mitteilung beim Entsperren;
+  Frist im Mailtext aus der Konfiguration. Entschiedene Anträge löscht `registry:rollenantraege-aufraeumen` (täglich)
+  ein Jahr nach dem Entscheid; Antragsteller und Bestätiger bei Löschung ihres Kontos leer.
+- Rollenanträge bestätigen Schulleitung oder Administration (Entscheid S4): neues Recht `roles.confirm` für `admin`
+  und `school_head`, Seite `/admin/rollenantraege` (Schulleitung ohne Benutzerverwaltung).

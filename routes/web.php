@@ -109,12 +109,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Benutzer (#43, KONZEPT-ADMIN AD6–AD9): Regeln in App\Access\AccountAdministration und RoleRequests
         Route::middleware('can:users.manage')->prefix('benutzer')->name('benutzer.')->group(function (): void {
             Route::get('/', [UserController::class, 'index'])->name('index');
-            Route::post('/', [UserController::class, 'store'])->name('store');
             Route::get('/{user}', [UserController::class, 'show'])->name('show');
-            Route::post('/{user}/sperren', [UserController::class, 'disable'])->name('disable');
-            Route::post('/{user}/entsperren', [UserController::class, 'enable'])->name('enable');
-            Route::post('/{user}/rollenantrag', [UserController::class, 'requestRole'])->name('role-request');
+            // jede Änderung an Konten verlangt eine frische Bestätigung (AD8, Auflage 85)
             Route::middleware('two-factor.fresh')->group(function (): void {
+                Route::post('/', [UserController::class, 'store'])->name('store');
+                Route::post('/{user}/sperren', [UserController::class, 'disable'])->name('disable');
+                Route::post('/{user}/entsperren', [UserController::class, 'enable'])->name('enable');
+                Route::post('/{user}/rollenantrag', [UserController::class, 'requestRole'])->name('role-request');
                 Route::put('/{user}', [UserController::class, 'update'])->name('update');
                 Route::put('/{user}/rolle', [UserController::class, 'role'])->name('role');
                 Route::post('/{user}/zwei-faktor-zuruecksetzen', [UserController::class, 'resetTwoFactor'])->name('reset-two-factor');
@@ -130,9 +131,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->name('profile');
             Route::delete('/{municipality}', [OrganizationController::class, 'destroy'])->name('destroy');
         });
-        Route::middleware('can:users.manage')->prefix('rollenantraege')->name('rollenantraege.')->group(function (): void {
-            Route::post('/{roleRequest}/bestaetigen', [UserController::class, 'approve'])->middleware('two-factor.fresh')->name('approve');
-            Route::post('/{roleRequest}/ablehnen', [UserController::class, 'reject'])->name('reject');
+        // Bestätigen und ablehnen: Schulleitung oder Administration (Entscheid S4, Recht roles.confirm)
+        Route::middleware('can:roles.confirm')->prefix('rollenantraege')->name('rollenantraege.')->group(function (): void {
+            Route::get('/', [UserController::class, 'requests'])->name('index');
+            Route::middleware('two-factor.fresh')->group(function (): void {
+                Route::post('/{roleRequest}/bestaetigen', [UserController::class, 'approve'])->name('approve');
+                Route::post('/{roleRequest}/ablehnen', [UserController::class, 'reject'])->name('reject');
+            });
         });
     });
 });

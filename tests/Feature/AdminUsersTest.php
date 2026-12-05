@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\AccountAdministration;
+use App\Access\RoleRequests;
 use App\Auth\TwoFactor;
 use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
@@ -11,10 +12,12 @@ use App\Models\RoleRequest;
 use App\Models\User;
 use Database\Factories\UserFactory;
 use EduKSX\Core\Auth\Totp;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -92,6 +95,19 @@ final class AdminUsersTest extends TestCase
         $this->assertStringContainsString($user->id, (string) $event->details);
     }
 
+    public function test_einladungslink_nach_email_aenderung_ungueltig(): void
+    {
+        $this->signIn('admin');
+        $target = User::factory()->role('reader')->create(['email' => 'vorher@example.org']);
+        $link = AccountAdministration::passwordLink($target);
+
+        $this->put('/admin/benutzer/'.$target->id, ['name' => $target->name, 'email' => 'nachher@example.org'])->assertRedirect();
+
+        auth()->logout();
+        $this->get($link)->assertForbidden();
+        $this->get(AccountAdministration::passwordLink($target->refresh()))->assertOk();
+    }
+
     public function test_einladungslink_verfaellt(): void
     {
         $user = User::factory()->role('reader')->create();
@@ -106,9 +122,12 @@ final class AdminUsersTest extends TestCase
         $this->signIn('admin');
         $target = User::factory()->role('editor')->create();
 
-        $this->post('/admin/benutzer', ['name' => 'X', 'email' => 'x@example.org', 'role' => 'school_head'])->assertSessionHasErrors('role');
-        $this->put('/admin/benutzer/'.$target->id.'/rolle', ['role' => 'special_needs'])->assertSessionHasErrors('role');
+        foreach (['school_head', 'special_needs', 'admin'] as $role) {
+            $this->post('/admin/benutzer', ['name' => 'X', 'email' => 'x-'.$role.'@example.org', 'role' => $role])->assertSessionHasErrors('role');
+            $this->put('/admin/benutzer/'.$target->id.'/rolle', ['role' => $role])->assertSessionHasErrors('role');
+        }
         $this->assertSame('editor', $target->refresh()->role);
+        $this->assertFalse(User::query()->where('email', 'like', 'x-%')->exists());
     }
 
     public function test_eigenes_konto_nicht_sperren_und_rolle_nicht_aendern(): void
@@ -158,11 +177,27 @@ final class AdminUsersTest extends TestCase
 
         $this->put('/admin/benutzer/'.$target->id.'/rolle', ['role' => 'reader'])->assertRedirect();
         $this->assertSame('reader', $target->refresh()->role);
+    }
 
-        // Sperren ist nicht heikel im Sinne der Auflage und geht ohne neue Bestätigung
+    public function test_jede_aenderung_an_konten_verlangt_frische_bestaetigung(): void
+    {
+        $this->signIn('admin');
+        $target = User::factory()->role('editor')->create();
+        $disabled = User::factory()->role('editor')->create(['disabled_at' => now()]);
+        $request = $this->pendingRequest($target, 'school_head');
+
         $this->travel(11)->minutes();
-        $this->post('/admin/benutzer/'.$target->id.'/sperren')->assertRedirect();
-        $this->assertFalse($target->refresh()->isActive());
+        $this->post('/admin/benutzer', ['name' => 'Neu', 'email' => 'spaet@example.org', 'role' => 'reader'])->assertRedirect('/admin/bestaetigen');
+        $this->post('/admin/benutzer/'.$target->id.'/sperren')->assertRedirect('/admin/bestaetigen');
+        $this->post('/admin/benutzer/'.$disabled->id.'/entsperren')->assertRedirect('/admin/bestaetigen');
+        $this->post('/admin/benutzer/'.$disabled->id.'/rollenantrag', ['role' => 'special_needs', 'mandate_reference' => 'SB-2026-30'])->assertRedirect('/admin/bestaetigen');
+        $this->post('/admin/rollenantraege/'.$request->id.'/ablehnen')->assertRedirect('/admin/bestaetigen');
+
+        $this->assertFalse(User::query()->where('email', 'spaet@example.org')->exists());
+        $this->assertTrue($target->refresh()->isActive());
+        $this->assertFalse($disabled->refresh()->isActive());
+        $this->assertSame('pending', $request->refresh()->status);
+        $this->assertSame(1, RoleRequest::query()->count());
     }
 
     public function test_geschuetzte_konten_kein_email_und_kein_2fa_reset(): void
@@ -307,6 +342,281 @@ final class AdminUsersTest extends TestCase
         Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->hasTo('person@example.org'));
     }
 
+    public function test_administration_nur_ueber_vier_augen(): void
+    {
+        $first = $this->signIn('admin');
+        $target = User::factory()->role('editor')->create();
+
+        $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'admin', 'mandate_reference' => 'SB-2026-40'])->assertRedirect();
+        $request = RoleRequest::query()->firstOrFail();
+        $this->assertSame('editor', $target->refresh()->role);
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertSessionHasErrors('request');
+
+        $this->signIn('admin');
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertRedirect();
+        $target->refresh();
+        $this->assertSame('admin', $target->role);
+        $this->assertNotNull($target->role_changed_at);
+        $this->assertSame($first->id, $request->refresh()->requested_by_id);
+    }
+
+    public function test_schulleitung_bestaetigt_ohne_benutzerverwaltung(): void
+    {
+        $requester = $this->signIn('admin');
+        $target = User::factory()->role('editor')->create();
+        $request = $this->pendingRequest($target, 'special_needs');
+
+        // lesen und bearbeiten dürfen weder die Liste sehen noch entscheiden
+        foreach (['reader', 'editor', 'special_needs'] as $role) {
+            $this->signIn($role);
+            $this->get('/admin/rollenantraege')->assertForbidden();
+            $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertForbidden();
+            $this->post('/admin/rollenantraege/'.$request->id.'/ablehnen')->assertForbidden();
+        }
+        $this->assertSame('pending', $request->refresh()->status);
+
+        // Schulleitung: Antragsliste und Bestätigung, aber keine Benutzerverwaltung
+        $head = $this->signIn('school_head');
+        $this->get('/admin/benutzer')->assertForbidden();
+        $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'admin', 'mandate_reference' => 'SB-2026-43'])->assertForbidden();
+        $this->get('/admin/rollenantraege')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('admin/rollenantraege')
+            ->has('openRequests', 1)
+            ->where('openRequests.0.can_approve', true)
+            ->where('auth.can', fn ($can): bool => ($can['roles.confirm'] ?? null) === true && ($can['users.manage'] ?? null) === false));
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertRedirect();
+
+        $this->assertSame('special_needs', $target->refresh()->role);
+        $request->refresh();
+        $this->assertSame($head->id, $request->decided_by_id);
+        $this->assertSame($requester->id, $request->requested_by_id);
+    }
+
+    public function test_bestaetigen_nicht_durch_neue_admins_oder_strohmann(): void
+    {
+        $requester = $this->signIn('admin');
+        $target = User::factory()->role('editor')->create();
+        $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'school_head', 'mandate_reference' => 'SB-2026-41'])->assertRedirect();
+        $request = RoleRequest::query()->firstOrFail();
+
+        // Administration erst vor zwei Tagen erhalten
+        $recent = $this->signIn('admin');
+        $recent->forceFill(['role_changed_at' => now()->subDays(2)])->save();
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertSessionHasErrors('request');
+
+        // von der antragstellenden Person angelegt
+        $puppet = $this->signIn('admin');
+        $puppet->forceFill(['created_by_id' => $requester->id])->save();
+        $this->get('/admin/benutzer')->assertInertia(fn (AssertableInertia $page) => $page->where('openRequests.0.can_approve', false));
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertSessionHasErrors('request');
+        $this->assertSame('editor', $target->refresh()->role);
+
+        // nach Ablauf der Sperrfrist darf die erste Person bestätigen
+        $this->travel(6)->days();
+        $this->flushSession();
+        $this->actingAs($recent->refresh())->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertRedirect();
+        $this->assertSame('school_head', $target->refresh()->role);
+    }
+
+    public function test_angelegtes_konto_merkt_sich_wer_es_angelegt_hat(): void
+    {
+        $admin = $this->signIn('admin');
+        $this->post('/admin/benutzer', ['name' => 'Neu', 'email' => 'neu-ersteller@example.org', 'role' => 'reader'])->assertRedirect();
+
+        $this->assertSame($admin->id, User::query()->where('email', 'neu-ersteller@example.org')->value('created_by_id'));
+    }
+
+    public function test_erlaubte_domains_beim_anlegen_und_aendern(): void
+    {
+        config(['registry.accounts.allowed_domains' => ['example.org']]);
+        $this->signIn('admin');
+        $target = User::factory()->role('reader')->create(['email' => 'person@example.org']);
+
+        $this->post('/admin/benutzer', ['name' => 'Fremd', 'email' => 'fremd@example.com', 'role' => 'reader'])->assertSessionHasErrors('email');
+        $this->post('/admin/benutzer', ['name' => 'Sub', 'email' => 'sub@mail.example.org', 'role' => 'reader'])->assertSessionHasErrors('email');
+        $this->assertFalse(User::query()->where('name', 'Fremd')->exists());
+        $this->post('/admin/benutzer', ['name' => 'Gut', 'email' => 'gut@Example.org', 'role' => 'reader'])->assertRedirect();
+
+        $this->put('/admin/benutzer/'.$target->id, ['name' => $target->name, 'email' => 'person@example.com'])->assertSessionHasErrors('email');
+        $this->assertSame('person@example.org', $target->refresh()->email);
+        $this->get('/admin/benutzer')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('allowedDomains', ['example.org'])
+            ->where('allowedDomainsMissing', false));
+    }
+
+    public function test_doppelter_offener_antrag_auch_per_index_ausgeschlossen(): void
+    {
+        $this->signIn('admin');
+        $target = User::factory()->role('editor')->create();
+        $this->pendingRequest($target, 'school_head');
+
+        $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'special_needs', 'mandate_reference' => 'SB-2026-42'])
+            ->assertSessionHasErrors('role');
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        DB::transaction(fn () => $this->pendingRequest($target, 'special_needs'));
+    }
+
+    public function test_gleichzeitiges_entscheiden(): void
+    {
+        $this->signIn('admin');
+        $target = User::factory()->role('editor')->create();
+        $request = $this->pendingRequest($target, 'school_head');
+        $stale = RoleRequest::query()->findOrFail($request->id);
+
+        $rejecter = User::factory()->role('admin')->withTwoFactor()->create();
+        app(RoleRequests::class)->reject($rejecter, RoleRequest::query()->findOrFail($request->id));
+
+        $approver = User::factory()->role('admin')->withTwoFactor()->create();
+        try {
+            app(RoleRequests::class)->approve($approver, $stale);
+            $this->fail('Ein schon entschiedener Antrag darf nicht bestätigt werden.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('request', $e->errors());
+        }
+        $this->assertSame('editor', $target->refresh()->role);
+        $this->assertSame('rejected', $request->refresh()->status);
+    }
+
+    public function test_gesperrtes_ziel_oder_geaenderte_rolle_nicht_bestaetigen(): void
+    {
+        $this->signIn('admin');
+        $target = User::factory()->role('editor')->create();
+        $request = $this->pendingRequest($target, 'school_head');
+        $target->forceFill(['disabled_at' => now()])->save();
+
+        $this->signIn('admin');
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertSessionHasErrors('request');
+        $this->assertSame('editor', $target->refresh()->role);
+        $this->assertSame('pending', $request->refresh()->status);
+
+        $target->forceFill(['disabled_at' => null, 'role' => 'reader'])->save();
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertSessionHasErrors('request');
+        $this->assertSame('reader', $target->refresh()->role);
+    }
+
+    public function test_antraege_verfallen_wenn_antragsteller_gesperrt_oder_herabgestuft(): void
+    {
+        $this->signIn('admin');
+        $requester = User::factory()->role('admin')->withTwoFactor()->create();
+        $other = User::factory()->role('admin')->withTwoFactor()->create();
+        $first = $this->pendingRequest(User::factory()->role('editor')->create(), 'school_head', $requester);
+        $second = $this->pendingRequest(User::factory()->role('editor')->create(), 'special_needs', $other);
+
+        $this->post('/admin/benutzer/'.$requester->id.'/sperren')->assertRedirect();
+        $this->assertSame('expired', $first->refresh()->status);
+
+        $this->put('/admin/benutzer/'.$other->id.'/rolle', ['role' => 'editor'])->assertRedirect();
+        $this->assertSame('expired', $second->refresh()->status);
+        $this->assertTrue(DB::table('security_events')->where('action', 'roles.request_expired')->exists());
+    }
+
+    public function test_herabstufen_mit_schutzfrist_und_mitteilung_an_schulleitung(): void
+    {
+        $this->signIn('admin');
+        $target = User::factory()->role('school_head')->withTwoFactor()->create(['email' => 'sl-alt@example.org']);
+
+        $this->put('/admin/benutzer/'.$target->id.'/rolle', ['role' => 'reader'])->assertRedirect();
+        $target->refresh();
+        $this->assertSame('reader', $target->role);
+        $this->assertTrue($target->isProtectedAccount());
+        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'revoked' && $mail->hasTo('schulleitung@example.org'));
+
+        $this->put('/admin/benutzer/'.$target->id, ['name' => $target->name, 'email' => 'sl-neu@example.org'])->assertSessionHasErrors('email');
+        $this->post('/admin/benutzer/'.$target->id.'/zwei-faktor-zuruecksetzen')->assertSessionHasErrors('account');
+        $this->assertTrue($target->refresh()->hasTwoFactor());
+
+        $this->travel(25)->hours();
+        $this->flushSession();
+        $this->signIn('admin');
+        $this->put('/admin/benutzer/'.$target->id, ['name' => $target->name, 'email' => 'sl-neu@example.org'])->assertRedirect();
+        $this->assertSame('sl-neu@example.org', $target->refresh()->email);
+    }
+
+    public function test_letztes_aktives_admin_konto_bleibt(): void
+    {
+        $admin = User::factory()->role('admin')->withTwoFactor()->create();
+        $actor = User::factory()->role('editor')->withTwoFactor()->create();
+        $accounts = app(AccountAdministration::class);
+
+        $actions = [
+            function () use ($accounts, $actor, $admin): void {
+                $accounts->disable($actor, $admin);
+            },
+            function () use ($accounts, $actor, $admin): void {
+                $accounts->changeRole($actor, $admin, 'editor');
+            },
+        ];
+        foreach ($actions as $action) {
+            try {
+                $action();
+                $this->fail('Das letzte Admin-Konto darf nicht gesperrt oder herabgestuft werden.');
+            } catch (ValidationException) {
+                // erwartet
+            }
+        }
+        $admin->refresh();
+        $this->assertSame('admin', $admin->role);
+        $this->assertTrue($admin->isActive());
+
+        // mit einem zweiten aktiven Admin-Konto geht es
+        User::factory()->role('admin')->create();
+        $accounts->disable($actor, $admin);
+        $this->assertFalse($admin->refresh()->isActive());
+    }
+
+    public function test_entsperren_mit_mitteilung(): void
+    {
+        $this->signIn('admin');
+        $target = User::factory()->role('editor')->create(['email' => 'gesperrt@example.org', 'disabled_at' => now()]);
+
+        $this->post('/admin/benutzer/'.$target->id.'/entsperren')->assertRedirect();
+        $this->assertTrue($target->refresh()->isActive());
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'enabled' && $mail->hasTo('gesperrt@example.org'));
+    }
+
+    public function test_auftragsreferenz_nur_geschaeftsnummer(): void
+    {
+        $this->signIn('admin');
+        $target = User::factory()->role('editor')->create();
+
+        foreach (['Müller', 'SB, Kind X', str_repeat('A', 51), 'Ref: 12'] as $reference) {
+            $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'school_head', 'mandate_reference' => $reference])
+                ->assertSessionHasErrors('mandate_reference');
+        }
+        $this->assertSame(0, RoleRequest::query()->count());
+        $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'school_head', 'mandate_reference' => 'SB 2026/12-3.a'])->assertRedirect();
+    }
+
+    public function test_mailtext_frist_aus_konfiguration(): void
+    {
+        config(['registry.accounts.role_request_days' => 3]);
+        $mail = new RoleRequestMail('requested', 'Erfundene Person', 'Schulleitung Sek', 'SB-2026-50');
+
+        $this->assertSame(3, $mail->content()->with['days']);
+        $this->assertStringContainsString('innert 3 Tagen', view('mail.role-request', [
+            'kind' => 'requested', 'accountName' => 'Erfundene Person', 'roleLabel' => 'Schulleitung Sek',
+            'mandateReference' => 'SB-2026-50', 'days' => 3, 'school' => 'Sek',
+        ])->render());
+    }
+
+    public function test_entschiedene_antraege_werden_nach_einem_jahr_geloescht(): void
+    {
+        $this->signIn('admin');
+        $old = $this->pendingRequest(User::factory()->role('editor')->create(), 'school_head');
+        $old->forceFill(['status' => 'rejected', 'decided_at' => now()->subDays(366)])->save();
+        $recent = $this->pendingRequest(User::factory()->role('editor')->create(), 'school_head');
+        $recent->forceFill(['status' => 'rejected', 'decided_at' => now()->subDays(10)])->save();
+        $open = $this->pendingRequest(User::factory()->role('editor')->create(), 'special_needs');
+
+        $this->artisan('registry:rollenantraege-aufraeumen')->assertSuccessful();
+
+        $this->assertNull(RoleRequest::query()->find($old->id));
+        $this->assertNotNull(RoleRequest::query()->find($recent->id));
+        $this->assertNotNull(RoleRequest::query()->find($open->id));
+    }
+
     public function test_konto_einer_anderen_organisation_nicht_erreichbar(): void
     {
         $this->signIn('admin');
@@ -317,5 +627,23 @@ final class AdminUsersTest extends TestCase
         $this->post('/admin/benutzer/'.$foreign->id.'/sperren')->assertNotFound();
         $this->put('/admin/benutzer/'.$foreign->id.'/rolle', ['role' => 'reader'])->assertNotFound();
         $this->get('/admin/benutzer')->assertInertia(fn (AssertableInertia $page) => $page->has('users', 1));
+    }
+
+    /** Offener Antrag direkt in der Datenbank (ohne Mail und Prüfungen), für Tests der Entscheidung. */
+    private function pendingRequest(User $target, string $role, ?User $requester = null): RoleRequest
+    {
+        $requester ??= auth()->user();
+        $this->assertInstanceOf(User::class, $requester);
+        $request = new RoleRequest;
+        $request->forceFill([
+            'target_user_id' => $target->id,
+            'requested_role' => $role,
+            'previous_role' => $target->role,
+            'mandate_reference' => 'SB-2026-99',
+            'requested_by_id' => $requester->id,
+            'expires_at' => now()->addDays(7),
+        ])->save();
+
+        return $request;
     }
 }

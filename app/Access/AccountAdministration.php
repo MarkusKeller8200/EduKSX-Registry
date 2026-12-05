@@ -4,6 +4,7 @@ namespace App\Access;
 
 use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
+use App\Mail\RoleRequestMail;
 use App\Models\User;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
@@ -17,26 +18,35 @@ use Illuminate\Validation\ValidationException;
  * Konten der Verwaltung über die Administration (#43, KONZEPT-ADMIN AD6–AD8, Auflagen 84, 85; befristete Ausnahme W6
  * bis Ident). Regeln:
  * - nie die eigene Rolle ändern, sich nicht selbst sperren, eigene E-Mail und eigenen zweiten Faktor nicht hier;
- * - sensible Rollen nur über den Vier-Augen-Antrag (RoleRequests), nie direkt;
- * - geschützte Konten (sensible Rolle oder Administration): keine Änderung der E-Mail, kein Zurücksetzen von Passwort
- *   oder zweitem Faktor – nur per Befehl registry:konto-anlegen;
+ * - Administration und sensible Rollen (User::ESCALATING_ROLES) nur über den Vier-Augen-Antrag (RoleRequests), nie
+ *   direkt; herabstufen ist direkt erlaubt, danach bleibt das Konto registry.accounts.downgrade_protection_hours
+ *   geschützt, und beim Entzug einer sensiblen Rolle erhält die Schulleitung eine Mitteilung;
+ * - das letzte aktive Konto mit Administration wird weder gesperrt noch herabgestuft;
+ * - geschützte Konten: keine Änderung der E-Mail, kein Zurücksetzen von Passwort oder zweitem Faktor – nur per Befehl
+ *   registry:konto-anlegen;
+ * - E-Mail-Adressen nur aus den erlaubten Domains (registry.accounts.allowed_domains; leer = alle);
  * - nach E-Mail-Änderung und 2FA-Reset: Mail an die bisherige Adresse, alle Sitzungen der Person beenden;
+ * - wird die Person gesperrt oder verliert sie users.manage, verfallen ihre offenen Anträge;
  * - Sicherheitsprotokoll nur mit IDs und Rollennamen.
  */
 final class AccountAdministration
 {
-    /** Neues Konto mit Einladungslink (kein Passwort im Klartext). Sensible Rollen nur über einen Antrag. */
+    /** Neues Konto mit Einladungslink (kein Passwort im Klartext). Administration und sensible Rollen nur über einen Antrag. */
     public function create(User $actor, string $name, string $email, string $role): User
     {
-        if (in_array($role, User::SENSITIVE_ROLES, true)) {
+        if (in_array($role, User::ESCALATING_ROLES, true)) {
             $this->deny('role', 'Diese Rolle wird nach dem Anlegen über einen Antrag mit zweiter Bestätigung vergeben.');
         }
-        $user = User::query()->create([
+        $email = Str::lower(trim($email));
+        $this->denyForeignDomain($email);
+        $user = new User;
+        $user->forceFill([
             'name' => $name,
-            'email' => Str::lower(trim($email)),
+            'email' => $email,
             'password' => self::unusablePassword(),
             'role' => $role,
-        ]);
+            'created_by_id' => $actor->id,
+        ])->save();
         LocalLogin::log('account.created', $user->organization_id, self::actor($actor), ['user_id' => $user->id, 'role' => $role]);
         $this->sendInvitation($user);
 
@@ -66,6 +76,7 @@ final class AccountAdministration
                 $this->deny('email', 'Die eigene E-Mail-Adresse ändert eine andere Person der Administration.');
             }
             $this->denyProtected($target, 'Bei diesem Konto ändert die Administration die E-Mail-Adresse nicht.', 'email');
+            $this->denyForeignDomain($email);
         }
         $target->forceFill(['name' => $name, 'email' => $email])->save();
         if ($email !== $previous) {
@@ -75,21 +86,39 @@ final class AccountAdministration
         }
     }
 
-    /** Rolle direkt ändern – nur nicht sensible Rollen, nie die eigene. */
+    /**
+     * Rolle direkt ändern – nie zu Administration oder einer sensiblen Rolle, nie die eigene. Herabstufen eines
+     * geschützten Kontos ist erlaubt; danach Schutzfrist und beim Entzug einer sensiblen Rolle Mitteilung an die
+     * Schulleitung.
+     */
     public function changeRole(User $actor, User $target, string $role): void
     {
         $this->denySelf($actor, $target, 'role', 'Die eigene Rolle ändert eine andere Person der Administration.');
-        if (in_array($role, User::SENSITIVE_ROLES, true)) {
+        if (in_array($role, User::ESCALATING_ROLES, true)) {
             $this->deny('role', 'Diese Rolle wird über einen Antrag mit zweiter Bestätigung vergeben.');
         }
         $previous = $target->role;
         if ($previous === $role) {
             return;
         }
-        $target->forceFill(['role' => $role])->save();
+        if ($previous === 'admin') {
+            $this->denyLastAdmin($target, 'role', 'Das letzte aktive Konto mit Administration lässt sich nicht herabstufen.');
+        }
+        $changes = ['role' => $role, 'role_changed_at' => now()];
+        if (in_array($previous, User::ESCALATING_ROLES, true)) {
+            $changes['protected_until'] = now()->addHours(max(1, (int) config('registry.accounts.downgrade_protection_hours', 24)));
+        }
+        $target->forceFill($changes)->save();
         RoleRequests::expireOpenFor($target);
+        if ($previous === 'admin') {
+            RoleRequests::expireRequestedBy($target);
+        }
         LocalLogin::log('roles.changed', $target->organization_id, self::actor($actor), ['user_id' => $target->id, 'from' => $previous, 'to' => $role]);
         Mail::to($target->email)->queue(new AccountNoticeMail('role_changed', $target->name, User::ROLE_LABELS[$role] ?? $role));
+        $schoolHead = RoleRequests::schoolHeadAddress();
+        if (in_array($previous, User::SENSITIVE_ROLES, true) && $schoolHead !== null && $schoolHead !== $target->email) {
+            Mail::to($schoolHead)->queue(new RoleRequestMail('revoked', $target->name, User::ROLE_LABELS[$previous] ?? $previous, ''));
+        }
     }
 
     public function disable(User $actor, User $target): void
@@ -98,8 +127,12 @@ final class AccountAdministration
         if (! $target->isActive()) {
             return;
         }
+        if ($target->role === 'admin') {
+            $this->denyLastAdmin($target, 'account', 'Das letzte aktive Konto mit Administration lässt sich nicht sperren.');
+        }
         $target->forceFill(['disabled_at' => now()])->save();
         $this->endSessions($target);
+        RoleRequests::expireRequestedBy($target);
         LocalLogin::log('account.disabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
         Mail::to($target->email)->queue(new AccountNoticeMail('disabled', $target->name));
     }
@@ -112,6 +145,7 @@ final class AccountAdministration
         }
         $target->forceFill(['disabled_at' => null])->save();
         LocalLogin::log('account.enabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+        Mail::to($target->email)->queue(new AccountNoticeMail('enabled', $target->name));
     }
 
     /** Zweiten Faktor zurücksetzen: nicht bei geschützten Konten, nicht beim eigenen Konto. */
@@ -138,7 +172,10 @@ final class AccountAdministration
         }
     }
 
-    /** Link zum Setzen des Passworts: signiert, befristet, nur einmal gültig (an den aktuellen Passwort-Hash gebunden). */
+    /**
+     * Link zum Setzen des Passworts: signiert, befristet, nur einmal gültig (an den aktuellen Passwort-Hash und die
+     * E-Mail-Adresse gebunden).
+     */
     public static function passwordLink(User $user): string
     {
         return URL::temporarySignedRoute('password.setup', now()->addHours(self::invitationHours()), [
@@ -147,10 +184,31 @@ final class AccountAdministration
         ]);
     }
 
-    /** Kennung des aktuellen Passworts; ändert sich mit jedem neuen Passwort und macht alte Links ungültig. */
+    /**
+     * Kennung aus aktuellem Passwort-Hash und E-Mail-Adresse; ändert sich mit jedem neuen Passwort und jeder neuen
+     * Adresse und macht alte Links ungültig.
+     */
     public static function passwordVersion(User $user): string
     {
-        return substr(hash('sha256', $user->password), 0, 32);
+        return substr(hash('sha256', $user->password."\0".Str::lower($user->email)), 0, 32);
+    }
+
+    /** @return list<string> erlaubte Domains der dienstlichen E-Mail-Adressen; leer = alle */
+    public static function allowedDomains(): array
+    {
+        $domains = config('registry.accounts.allowed_domains', []);
+
+        return is_array($domains)
+            ? array_values(array_filter(array_map(fn (mixed $d): string => Str::lower(trim(is_string($d) ? $d : '')), $domains), fn (string $d): bool => $d !== ''))
+            : [];
+    }
+
+    /** Liegt die Adresse in einer erlaubten Domain (exakt, ohne Subdomains)? Ohne Liste ist jede Domain erlaubt. */
+    public static function isAllowedEmail(string $email): bool
+    {
+        $domains = self::allowedDomains();
+
+        return $domains === [] || in_array(Str::lower(Str::afterLast($email, '@')), $domains, true);
     }
 
     public static function actor(User $user): Actor
@@ -178,6 +236,22 @@ final class AccountAdministration
     private function denySelf(User $actor, User $target, string $field = 'account', string $message = 'Diese Aktion ist beim eigenen Konto nicht möglich.'): void
     {
         if ($actor->is($target)) {
+            $this->deny($field, $message);
+        }
+    }
+
+    private function denyForeignDomain(string $email): void
+    {
+        if (! self::isAllowedEmail($email)) {
+            $this->deny('email', 'Diese E-Mail-Domain ist nicht erlaubt. Erlaubt: '.implode(', ', self::allowedDomains()).'.');
+        }
+    }
+
+    /** Bleibt nach der Aktion noch ein anderes aktives Konto mit Administration? */
+    private function denyLastAdmin(User $target, string $field, string $message): void
+    {
+        $others = User::query()->where('role', 'admin')->whereNull('disabled_at')->whereKeyNot($target->id)->exists();
+        if (! $others) {
             $this->deny($field, $message);
         }
     }

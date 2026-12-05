@@ -26,6 +26,10 @@ use Illuminate\Support\Carbon;
  * @property int|null $two_factor_last_step
  * @property Carbon|null $last_login_on
  * @property Carbon|null $disabled_at
+ * @property string|null $created_by_id
+ * @property Carbon|null $role_changed_at
+ * @property Carbon|null $protected_until
+ * @property Carbon|null $created_at
  */
 class User extends Authenticatable
 {
@@ -36,6 +40,12 @@ class User extends Authenticatable
 
     /** Rollen mit Zugriff auf K3/K4: Vergabe nur Vier-Augen oder per Befehl mit Auftragsreferenz (U32, Auflage 84). */
     public const SENSITIVE_ROLES = ['school_head', 'special_needs'];
+
+    /**
+     * Rollen mit erweiterten Rechten (sensible Rollen und Administration): in der Oberfläche nur über den
+     * Vier-Augen-Antrag, nie direkt beim Anlegen oder Rollenwechsel (#43, Auflagen 84, 85).
+     */
+    public const ESCALATING_ROLES = ['admin', 'school_head', 'special_needs'];
 
     /** Bezeichnungen für die Oberfläche. */
     public const ROLE_LABELS = [
@@ -63,6 +73,8 @@ class User extends Authenticatable
             'two_factor_last_step' => 'integer',
             'last_login_on' => 'date',
             'disabled_at' => 'datetime',
+            'role_changed_at' => 'datetime',
+            'protected_until' => 'datetime',
         ];
     }
 
@@ -82,12 +94,14 @@ class User extends Authenticatable
     }
 
     /**
-     * Geschütztes Konto (Auflage 85): sensible Rolle oder Administration. Hier ändert die Administration weder E-Mail
-     * noch setzt sie Passwort oder zweiten Faktor zurück – nur per Befehl.
+     * Geschütztes Konto (Auflage 85): sensible Rolle oder Administration, dazu während der Schutzfrist nach dem Entzug
+     * einer solchen Rolle (protected_until). Hier ändert die Administration weder E-Mail noch setzt sie Passwort oder
+     * zweiten Faktor zurück – nur per Befehl.
      */
     public function isProtectedAccount(): bool
     {
-        return $this->hasSensitiveRole() || $this->role === 'admin';
+        return in_array($this->role, self::ESCALATING_ROLES, true)
+            || ($this->protected_until !== null && $this->protected_until->isFuture());
     }
 
     /** @return list<string> Rollen für Abilities::registerGates */

@@ -58,6 +58,13 @@ export const ADMIN_NAV: AdminNavItem[] = [
             },
         ],
     },
+    // Entscheid S4: auch die Schulleitung bestätigt Rollenanträge, ohne Benutzerverwaltung
+    {
+        href: '/admin/rollenantraege',
+        label: 'Rollenanträge',
+        recht: 'roles.confirm',
+        ready: true,
+    },
     {
         href: '/admin/statistik',
         label: 'Statistik',

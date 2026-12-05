@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\RoleRequest;
+use Illuminate\Console\Command;
+
+/**
+ * Entschiedene Rollenanträge (bestätigt, abgelehnt, verfallen) nach der Frist löschen (Vorgabe 365 Tage nach dem
+ * Entscheid, wie das Sicherheitsprotokoll; Datenschutz-Register Nr. 98, App\Data\Purposes). Offene Anträge bleiben.
+ * Läuft täglich (routes/console.php).
+ */
+class PruneRoleRequestsCommand extends Command
+{
+    protected $signature = 'registry:rollenantraege-aufraeumen';
+
+    protected $description = 'Entschiedene Rollenanträge nach der Frist löschen (Vorgabe 1 Jahr nach Entscheid)';
+
+    public function handle(): int
+    {
+        $limit = now()->subDays(max(1, (int) config('registry.accounts.role_request_retention_days', 365)));
+
+        $deleted = RoleRequest::query()->withoutGlobalScope('organization')
+            ->where('status', '<>', 'pending')
+            ->where('decided_at', '<', $limit)
+            ->delete();
+
+        $this->info("Rollenanträge gelöscht: {$deleted}.");
+
+        return self::SUCCESS;
+    }
+}

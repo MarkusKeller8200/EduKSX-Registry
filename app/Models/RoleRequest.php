@@ -11,8 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Antrag auf eine sensible Rolle (school_head, special_needs) nach dem Vier-Augen-Prinzip (#43, KONZEPT-ADMIN AD6,
- * U32, Auflage 84): Antrag mit Auftragsreferenz, Bestätigung durch eine andere berechtigte Person, Verfall nach 7 Tagen.
+ * Antrag auf eine Rolle mit erweiterten Rechten (admin, school_head, special_needs; User::ESCALATING_ROLES) nach dem
+ * Vier-Augen-Prinzip (#43, KONZEPT-ADMIN AD6, U32, Auflagen 84, 85): Antrag mit Auftragsreferenz, Bestätigung durch
+ * eine andere berechtigte Person, Verfall nach 7 Tagen, Löschung 1 Jahr nach Entscheid.
  *
  * @property string $id
  * @property string $organization_id
@@ -20,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string $requested_role
  * @property string $previous_role
  * @property string $mandate_reference
- * @property string $requested_by_id
+ * @property string|null $requested_by_id
  * @property string $status pending, approved, rejected, expired
  * @property string|null $decided_by_id
  * @property Carbon|null $decided_at
@@ -29,15 +30,16 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User $target
- * @property-read User $requester
+ * @property-read User|null $requester
  */
 class RoleRequest extends Model
 {
     use BelongsToOrganization, HasUuids, OptimisticLocking, RecordsDataChanges;
 
-    public const SENSITIVE_ROLES = ['school_head', 'special_needs'];
-
     public const VALID_DAYS = 7;
+
+    /** Auftragsreferenz: Geschäfts- oder Beschlussnummer, keine Namen (Auflage 84). */
+    public const REFERENCE_PATTERN = '/^[A-Za-z0-9.\/\- ]{1,50}$/';
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'pending', 'lock_version' => 0];

@@ -18,9 +18,9 @@ final class Purposes
     {
         return [
             'role_requests' => [
-                'purpose' => 'Vier-Augen-Vergabe sensibler Rollen mit Auftragsreferenz (U32, Auflage 84)',
+                'purpose' => 'Vier-Augen-Vergabe von Administration und sensiblen Rollen mit Auftragsreferenz (U32, Auflagen 84, 85)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => 'wie das Sicherheitsprotokoll (1 Jahr nach Entscheid), spätestens mit dem Konto',
+                'retention' => '1 Jahr nach Entscheid (Löschjob registry:rollenantraege-aufraeumen, täglich), mit dem Konto der Zielperson; antragstellende bzw. bestätigende Person bei Löschung ihres Kontos leer',
                 'proposal' => true,
             ],
             'users' => [

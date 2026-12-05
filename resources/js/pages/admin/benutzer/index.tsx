@@ -23,19 +23,23 @@ import type { Account, Option, RoleRequestRow } from '@/types/accounts';
 import { formatDate, type SharedProps } from '@/types/shared';
 
 /**
- * Administration › Benutzer (#43, Story A10): Konten der Verwaltung, offene Anträge auf sensible Rollen, Konto anlegen
- * mit Einladung. Befristete Ausnahme bis Ident (W6).
+ * Administration › Benutzer (#43, Story A10): Konten der Verwaltung, offene Anträge auf Administration und sensible
+ * Rollen, Konto anlegen mit Einladung. Befristete Ausnahme bis Ident (W6).
  */
 export default function UsersIndex({
     users,
     openRequests,
     roles,
     schoolHeadAddressMissing,
+    allowedDomains,
+    allowedDomainsMissing,
 }: {
     users: Account[];
     openRequests: RoleRequestRow[];
     roles: Option[];
     schoolHeadAddressMissing: boolean;
+    allowedDomains: string[];
+    allowedDomainsMissing: boolean;
 }) {
     const { errors } = usePage<
         SharedProps & { errors: Record<string, string> }
@@ -68,10 +72,17 @@ export default function UsersIndex({
                     die betroffene Person.
                 </Alert>
             ) : null}
+            {allowedDomainsMissing ? (
+                <Alert variant="warning">
+                    Es sind keine erlaubten E-Mail-Domains eingerichtet
+                    (REGISTRY_ALLOWED_EMAIL_DOMAINS). Konten lassen sich mit
+                    jeder Adresse anlegen.
+                </Alert>
+            ) : null}
 
             <section aria-labelledby="antraege" className="flex flex-col gap-3">
                 <h2 id="antraege" className="text-lg font-semibold">
-                    Offene Anträge auf sensible Rollen
+                    Offene Anträge auf Administration und sensible Rollen
                 </h2>
                 <RoleRequestTable
                     caption="Offene Anträge (Bestätigung durch eine zweite Person)"
@@ -161,6 +172,11 @@ export default function UsersIndex({
                     <Field
                         label="Dienstliche E-Mail"
                         error={form.errors.email}
+                        hint={
+                            allowedDomains.length > 0
+                                ? `Erlaubt: ${allowedDomains.join(', ')}`
+                                : undefined
+                        }
                         required
                     >
                         <Input
@@ -172,7 +188,12 @@ export default function UsersIndex({
                             }
                         />
                     </Field>
-                    <Field label="Rolle" error={form.errors.role} required>
+                    <Field
+                        label="Rolle"
+                        error={form.errors.role}
+                        hint="Administration und sensible Rollen nach dem Anlegen über einen Antrag (Vier-Augen)."
+                        required
+                    >
                         <NativeSelect
                             value={form.data.role}
                             onChange={(e) =>

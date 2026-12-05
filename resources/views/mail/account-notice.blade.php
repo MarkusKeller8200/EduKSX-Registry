@@ -8,6 +8,8 @@ Der zweite Faktor Ihres Kontos wurde durch die Administration zurückgesetzt. Be
 Die Rolle Ihres Kontos wurde durch die Administration geändert. Neue Rolle: {!! $roleLabel !!}.
 @elseif ($kind === 'disabled')
 Ihr Konto wurde durch die Administration gesperrt. Alle Ihre Sitzungen wurden beendet.
+@elseif ($kind === 'enabled')
+Ihr Konto wurde durch die Administration entsperrt. Sie können sich wieder anmelden.
 @endif
 
 War Ihnen diese Änderung nicht bekannt? Bitte melden Sie sich sofort bei: {!! $contact !!}

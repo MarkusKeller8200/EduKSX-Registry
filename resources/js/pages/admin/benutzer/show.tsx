@@ -18,6 +18,7 @@ type Detail = Account & {
     is_self: boolean;
     is_protected: boolean;
     never_signed_in: boolean;
+    protected_until: string | null;
 };
 
 type Confirm = 'disable' | 'reset' | 'invitation' | null;
@@ -30,14 +31,18 @@ export default function UserShow({
     account,
     roleRequests,
     roles,
-    sensitiveRoles,
+    escalatingRoles,
     schoolHeadAddressMissing,
+    allowedDomains,
+    requestDays,
 }: {
     account: Detail;
     roleRequests: RoleRequestRow[];
     roles: Option[];
-    sensitiveRoles: Option[];
+    escalatingRoles: Option[];
     schoolHeadAddressMissing: boolean;
+    allowedDomains: string[];
+    requestDays: number;
 }) {
     const { errors } = usePage<
         SharedProps & { errors: Record<string, string> }
@@ -46,12 +51,13 @@ export default function UserShow({
     const details = useForm({ name: account.name, email: account.email });
     const role = useForm({ role: account.role });
     const request = useForm({
-        role: sensitiveRoles[0]?.value ?? '',
+        role:
+            escalatingRoles.find((r) => r.value !== account.role)?.value ?? '',
         mandate_reference: '',
     });
     const base = `/admin/benutzer/${account.id}`;
     const emailLocked = account.is_self || account.is_protected;
-    const sensitive = sensitiveRoles.some((r) => r.value === account.role);
+    const escalating = escalatingRoles.some((r) => r.value === account.role);
 
     const post = (path: string) =>
         router.post(`${base}/${path}`, {}, { preserveScroll: true });
@@ -79,7 +85,9 @@ export default function UserShow({
             ) : null}
             {account.is_protected && !account.is_self ? (
                 <Alert variant="info">
-                    Geschütztes Konto (Administration oder sensible Rolle):
+                    {account.protected_until && !escalating
+                        ? `Geschütztes Konto bis ${account.protected_until} Uhr (Rolle mit erweiterten Rechten kürzlich entzogen): `
+                        : 'Geschütztes Konto (Administration oder sensible Rolle): '}
                     E-Mail, Passwort und zweiter Faktor werden hier nicht
                     geändert, nur per Befehl mit Auftragsreferenz.
                 </Alert>
@@ -130,7 +138,7 @@ export default function UserShow({
                         hint={
                             emailLocked
                                 ? 'Bei diesem Konto wird die E-Mail-Adresse hier nicht geändert.'
-                                : 'Nach einer Änderung erhält die bisherige Adresse eine Mitteilung; alle Sitzungen der Person enden.'
+                                : `Nach einer Änderung erhält die bisherige Adresse eine Mitteilung; alle Sitzungen der Person enden.${allowedDomains.length > 0 ? ` Erlaubt: ${allowedDomains.join(', ')}` : ''}`
                         }
                         required
                     >
@@ -169,7 +177,7 @@ export default function UserShow({
                         <Field
                             label="Rolle"
                             error={role.errors.role}
-                            hint="Verlangt eine frische Bestätigung mit dem zweiten Faktor."
+                            hint="Verlangt eine frische Bestätigung mit dem zweiten Faktor. Administration und sensible Rollen nur über einen Antrag."
                         >
                             <NativeSelect
                                 value={role.data.role}
@@ -177,7 +185,7 @@ export default function UserShow({
                                     role.setData('role', e.target.value)
                                 }
                             >
-                                {sensitive ? (
+                                {escalating ? (
                                     <option value={account.role}>
                                         {account.role_label} (aktuell)
                                     </option>
@@ -197,7 +205,8 @@ export default function UserShow({
                     </form>
 
                     <h3 className="font-semibold">
-                        Sensible Rolle beantragen (Vier-Augen)
+                        Administration oder sensible Rolle beantragen
+                        (Vier-Augen)
                     </h3>
                     {schoolHeadAddressMissing ? (
                         <Alert variant="warning">
@@ -205,6 +214,10 @@ export default function UserShow({
                             eingerichtet; die Mitteilung geht nur an die Person.
                         </Alert>
                     ) : null}
+                    <p className="text-sm text-muted-foreground">
+                        Eine zweite berechtigte Person muss den Antrag innert{' '}
+                        {requestDays} Tagen bestätigen.
+                    </p>
                     <form
                         className="flex max-w-xl flex-col gap-4"
                         onSubmit={(e) => {
@@ -223,22 +236,24 @@ export default function UserShow({
                                     request.setData('role', e.target.value)
                                 }
                             >
-                                {sensitiveRoles.map((r) => (
-                                    <option key={r.value} value={r.value}>
-                                        {r.label}
-                                    </option>
-                                ))}
+                                {escalatingRoles
+                                    .filter((r) => r.value !== account.role)
+                                    .map((r) => (
+                                        <option key={r.value} value={r.value}>
+                                            {r.label}
+                                        </option>
+                                    ))}
                             </NativeSelect>
                         </Field>
                         <Field
                             label="Referenz des schriftlichen Auftrags"
                             error={request.errors.mandate_reference}
-                            hint="Zum Beispiel Geschäfts- oder Beschlussnummer; keine Angaben zu Kindern."
+                            hint="Geschäfts- oder Beschlussnummer, keine Namen (Buchstaben, Ziffern, Leerzeichen, Punkt, Schrägstrich, Bindestrich)."
                             required
                         >
                             <Input
                                 value={request.data.mandate_reference}
-                                maxLength={100}
+                                maxLength={50}
                                 onChange={(e) =>
                                     request.setData(
                                         'mandate_reference',

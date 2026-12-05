@@ -10,13 +10,14 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
  * Administration › Benutzer (#43, Stories A10, A11; KONZEPT-ADMIN AD6–AD9): Liste, Detail, anlegen mit Einladung,
- * Name/E-Mail, Rolle, sperren/entsperren, zweiten Faktor zurücksetzen, Antrag auf sensible Rolle. Die Regeln setzt
+ * Name/E-Mail, Rolle, sperren/entsperren, zweiten Faktor zurücksetzen, Antrag auf Administration bzw. sensible Rolle. Die Regeln setzt
  * App\Access\AccountAdministration bzw. RoleRequests durch; hier nur Eingaben und Darstellung.
  */
 class UserController extends Controller
@@ -36,6 +37,25 @@ class UserController extends Controller
             'openRequests' => $open,
             'roles' => $this->roleOptions(),
             'schoolHeadAddressMissing' => RoleRequests::schoolHeadAddress() === null,
+            'allowedDomains' => AccountAdministration::allowedDomains(),
+            'allowedDomainsMissing' => app()->isProduction() && AccountAdministration::allowedDomains() === [],
+        ]);
+    }
+
+    /**
+     * Offene Rollenanträge zum Bestätigen (Entscheid S4): für alle mit `roles.confirm`, also auch die Schulleitung, die
+     * sonst keine Benutzerverwaltung sieht. Nur Name der Zielperson, Rolle, Auftrag und antragstellende Person.
+     */
+    public function requests(Request $request): Response
+    {
+        $open = RoleRequest::query()->with(['target', 'requester'])->where('status', 'pending')
+            ->where('expires_at', '>', now())->orderBy('expires_at')->get()
+            ->map(fn (RoleRequest $roleRequest): array => $this->requestProps($roleRequest, $request->user()))
+            ->values()->all();
+
+        return Inertia::render('admin/rollenantraege', [
+            'openRequests' => $open,
+            'requestDays' => RoleRequests::validDays(),
         ]);
     }
 
@@ -44,8 +64,11 @@ class UserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:254', Rule::unique('users', 'email')],
-            'role' => ['required', Rule::in(array_diff(User::ROLES, User::SENSITIVE_ROLES))],
-        ], ['email.unique' => 'Für diese E-Mail-Adresse besteht schon ein Konto.']);
+            'role' => ['required', Rule::in(array_diff(User::ROLES, User::ESCALATING_ROLES))],
+        ], [
+            'email.unique' => 'Für diese E-Mail-Adresse besteht schon ein Konto.',
+            'role.in' => 'Diese Rolle wird nach dem Anlegen über einen Antrag mit zweiter Bestätigung vergeben.',
+        ]);
         $user = $this->accounts->create($this->actor($request), (string) $data['name'], (string) $data['email'], (string) $data['role']);
 
         return redirect()->route('admin.benutzer.show', $user)->with('status', 'Konto angelegt. Die Einladung ist unterwegs.');
@@ -63,11 +86,16 @@ class UserController extends Controller
                 'is_self' => $actor->is($user),
                 'is_protected' => $user->isProtectedAccount(),
                 'never_signed_in' => $user->last_login_on === null,
+                'protected_until' => $user->protected_until !== null && $user->protected_until->isFuture()
+                    ? $user->protected_until->copy()->timezone('Europe/Zurich')->format('d.m.Y, H:i')
+                    : null,
             ],
             'roleRequests' => $requests,
             'roles' => $this->roleOptions(),
-            'sensitiveRoles' => array_map(fn (string $role): array => ['value' => $role, 'label' => User::ROLE_LABELS[$role]], User::SENSITIVE_ROLES),
+            'escalatingRoles' => array_map(fn (string $role): array => ['value' => $role, 'label' => User::ROLE_LABELS[$role]], User::ESCALATING_ROLES),
             'schoolHeadAddressMissing' => RoleRequests::schoolHeadAddress() === null,
+            'allowedDomains' => AccountAdministration::allowedDomains(),
+            'requestDays' => RoleRequests::validDays(),
         ]);
     }
 
@@ -121,10 +149,12 @@ class UserController extends Controller
     public function requestRole(Request $request, User $user): RedirectResponse
     {
         $data = $request->validate([
-            'role' => ['required', Rule::in(User::SENSITIVE_ROLES)],
-            'mandate_reference' => ['required', 'string', 'min:3', 'max:100'],
+            'role' => ['required', Rule::in(User::ESCALATING_ROLES)],
+            'mandate_reference' => ['required', 'string', 'max:50', 'regex:'.RoleRequest::REFERENCE_PATTERN],
         ], [
             'mandate_reference.required' => 'Bitte die Referenz des schriftlichen Auftrags angeben.',
+            'mandate_reference.max' => 'Die Auftragsreferenz hat höchstens 50 Zeichen.',
+            'mandate_reference.regex' => 'Bitte nur die Geschäfts- oder Beschlussnummer angeben (Buchstaben ohne Umlaute, Ziffern, Leerzeichen, Punkt, Schrägstrich, Bindestrich), keine Namen.',
         ]);
         $this->roleRequests->request($this->actor($request), $user, (string) $data['role'], (string) $data['mandate_reference']);
 
@@ -175,6 +205,9 @@ class UserController extends Controller
     {
         $actorId = $actor instanceof User ? $actor->id : null;
         $open = $roleRequest->isOpen();
+        $blocked = $actor instanceof User && RoleRequests::approverBlockReason($actor, $roleRequest) !== null;
+        $confirms = $actor instanceof User && Gate::forUser($actor)->allows('roles.confirm');
+        $isRequester = $actorId !== null && $actorId === $roleRequest->requested_by_id;
         $status = $roleRequest->status === 'pending' && ! $open ? 'expired' : $roleRequest->status;
 
         return [
@@ -183,11 +216,11 @@ class UserController extends Controller
             'target_name' => $roleRequest->target->name,
             'role_label' => User::ROLE_LABELS[$roleRequest->requested_role] ?? $roleRequest->requested_role,
             'mandate_reference' => $roleRequest->mandate_reference,
-            'requester_name' => $roleRequest->requester->name,
+            'requester_name' => $roleRequest->requester !== null ? $roleRequest->requester->name : '–',
             'status' => $status,
             'expires_at' => $this->date($roleRequest->expires_at),
-            'can_approve' => $open && $actorId !== null && $actorId !== $roleRequest->requested_by_id && $actorId !== $roleRequest->target_user_id,
-            'can_reject' => $open && $actorId !== null && $actorId !== $roleRequest->target_user_id,
+            'can_approve' => $open && $confirms && ! $blocked && ! $isRequester && $actorId !== $roleRequest->target_user_id,
+            'can_reject' => $open && ($confirms || $isRequester) && $actorId !== null && $actorId !== $roleRequest->target_user_id,
         ];
     }
 
@@ -201,7 +234,7 @@ class UserController extends Controller
     {
         return array_map(
             fn (string $role): array => ['value' => $role, 'label' => User::ROLE_LABELS[$role]],
-            array_values(array_diff(User::ROLES, User::SENSITIVE_ROLES)),
+            array_values(array_diff(User::ROLES, User::ESCALATING_ROLES)),
         );
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Access\AccountAdministration;
+use App\Models\RoleRequest;
 use App\Models\User;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\PasswordRules;
@@ -12,8 +14,9 @@ use Illuminate\Support\Str;
 /**
  * Lokales Konto der Verwaltung Sek anlegen bzw. zurücksetzen (Entscheid U6). Gibt ein einmaliges Passwort aus; den
  * zweiten Faktor (TOTP) richtet die Person beim ersten Anmelden ein. Keine Registrierung über die Oberfläche.
- * Sensible Rollen (school_head, special_needs) nur mit --auftrag (Referenz des schriftlichen Auftrags, Auflage 84);
- * die Referenz steht im Sicherheitsprotokoll.
+ * Sensible Rollen (school_head, special_needs) nur mit --auftrag (Referenz des schriftlichen Auftrags, Auflage 84:
+ * Geschäftsnummer, keine Namen); die Referenz steht im Sicherheitsprotokoll. E-Mail nur aus den erlaubten Domains
+ * (registry.accounts.allowed_domains). Ein Rollenwechsel setzt role_changed_at (Sperrfrist für Bestätigungen).
  */
 class CreateAccountCommand extends Command
 {
@@ -44,10 +47,21 @@ class CreateAccountCommand extends Command
             return self::FAILURE;
         }
 
+        if (! AccountAdministration::isAllowedEmail($email)) {
+            $this->error('Diese E-Mail-Domain ist nicht erlaubt. Erlaubt: '.implode(', ', AccountAdministration::allowedDomains()).'.');
+
+            return self::FAILURE;
+        }
+
         $mandate = trim($this->text($this->option('auftrag')));
         $sensitive = in_array($role, User::SENSITIVE_ROLES, true);
         if ($sensitive && mb_strlen($mandate) < 3) {
             $this->error('Für die Rolle '.$role.' ist --auftrag mit der Referenz des schriftlichen Auftrags nötig.');
+
+            return self::FAILURE;
+        }
+        if ($mandate !== '' && preg_match(RoleRequest::REFERENCE_PATTERN, $mandate) !== 1) {
+            $this->error('--auftrag: nur Geschäfts- oder Beschlussnummer (Buchstaben, Ziffern, Leerzeichen, Punkt, Schrägstrich, Bindestrich; höchstens 50 Zeichen), keine Namen.');
 
             return self::FAILURE;
         }
@@ -65,6 +79,7 @@ class CreateAccountCommand extends Command
             $user->forceFill([
                 'password' => $password,
                 'role' => $role,
+                'role_changed_at' => $previousRole !== $role ? now() : $user->role_changed_at,
                 'two_factor_secret' => null,
                 'two_factor_confirmed_at' => null,
                 'two_factor_recovery_codes' => null,
@@ -79,12 +94,14 @@ class CreateAccountCommand extends Command
             $this->info('Konto zurückgesetzt.');
         } else {
             $name = trim($this->text($this->option('name')));
-            $user = User::query()->create([
+            $user = new User;
+            $user->forceFill([
                 'name' => $name !== '' ? mb_substr($name, 0, 120) : Str::before($email, '@'),
                 'email' => $email,
                 'password' => $password,
                 'role' => $role,
-            ]);
+                'role_changed_at' => now(),
+            ])->save();
             LocalLogin::log('account.created', $user->organization_id, null, ['user_id' => $user->id, 'role' => $role], $this->reason($mandate));
             $this->info('Konto angelegt.');
         }

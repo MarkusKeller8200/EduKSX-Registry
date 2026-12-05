@@ -70,7 +70,9 @@ return [
             // Administration (#39)
             'administration.access' => ['scope_action' => 'admin', 'label' => 'Administration öffnen (Übersicht)'],
             'users.manage' => ['scope_action' => 'admin', 'label' => 'Benutzer und Rollen verwalten'],
-            'organizations.write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Organisationen (Schulgemeinden) pflegen'],
+            // Entscheid S4 (2026-12-05): Vier-Augen-Bestätigung durch Schulleitung oder Administration
+            'roles.confirm' => ['scope_action' => 'admin', 'label' => 'Rollenanträge bestätigen oder ablehnen (Vier-Augen)'],
+            'organizations.write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Primarschulgemeinden pflegen'],
             'service_accounts.manage' => ['scope_action' => 'admin', 'label' => 'Servicekonten und Token verwalten'],
             'settings.write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Einstellungen ändern'],
             'system.read' => ['scope_action' => 'admin', 'label' => 'Systemzustand und Sicherungen ansehen'],
@@ -84,14 +86,14 @@ return [
             // U15: admin (Verwaltung, Fachstelle ICT) ohne K3 und K4
             'admin' => [
                 'editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
-                'administration.access', 'users.manage', 'organizations.write', 'service_accounts.manage', 'settings.write',
+                'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
                 'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive',
             ],
             // ZU PRÜFEN: AHV-Nummer (K3) nur für die Schulleitung Sek; Administration nur Übersicht und Statistik (AD5)
             'school_head' => [
                 'reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive', 'transition_students.read_ahv',
                 'transition_students.read_special_needs', 'placement_decisions.board_write',
-                'administration.access', 'statistics.read', 'statistics.read_sensitive',
+                'administration.access', 'roles.confirm', 'statistics.read', 'statistics.read_sensitive',
             ],
             'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs'],
         ],

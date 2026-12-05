@@ -1,7 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
+use App\Http\Controllers\Admin\StepUpController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\Uebertritt\AccessController;
@@ -39,6 +43,12 @@ if (config('eduksx.auth.local')) {
         Route::post('/anmelden/code/abbrechen', [TwoFactorController::class, 'cancel'])->name('login.code.cancel');
         Route::get('/anmelden/zwei-faktor', [TwoFactorController::class, 'setup'])->name('two-factor.setup');
         Route::post('/anmelden/zwei-faktor', [TwoFactorController::class, 'confirm'])->name('two-factor.confirm');
+    });
+
+    // Passwort über den Link aus der Einladung setzen (#43): signiert, befristet, nur einmal gültig
+    Route::middleware([TransitionHeaders::class, 'throttle:10,1'])->group(function (): void {
+        Route::get('/anmelden/passwort/{user}', [PasswordSetupController::class, 'show'])->whereUuid('user')->name('password.setup');
+        Route::post('/anmelden/passwort/{user}', [PasswordSetupController::class, 'store'])->whereUuid('user')->name('password.setup.store');
     });
 }
 
@@ -91,6 +101,47 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     */
     Route::prefix('admin')->name('admin.')->middleware('can:administration.access')->group(function (): void {
         Route::get('/', OverviewController::class)->name('uebersicht');
+
+        // Frische Bestätigung mit dem zweiten Faktor vor heiklen Aktionen (Auflage 85)
+        Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
+        Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+
+        // Benutzer (#43, KONZEPT-ADMIN AD6–AD9): Regeln in App\Access\AccountAdministration und RoleRequests
+        Route::middleware('can:users.manage')->prefix('benutzer')->name('benutzer.')->group(function (): void {
+            Route::get('/', [UserController::class, 'index'])->name('index');
+            Route::get('/{user}', [UserController::class, 'show'])->name('show');
+            // jede Änderung an Konten verlangt eine frische Bestätigung (AD8, Auflage 85)
+            Route::middleware('two-factor.fresh')->group(function (): void {
+                Route::post('/', [UserController::class, 'store'])->name('store');
+                Route::post('/{user}/sperren', [UserController::class, 'disable'])->name('disable');
+                Route::post('/{user}/entsperren', [UserController::class, 'enable'])->name('enable');
+                Route::post('/{user}/rollenantrag', [UserController::class, 'requestRole'])->name('role-request');
+                Route::put('/{user}', [UserController::class, 'update'])->name('update');
+                Route::put('/{user}/rolle', [UserController::class, 'role'])->name('role');
+                Route::post('/{user}/zwei-faktor-zuruecksetzen', [UserController::class, 'resetTwoFactor'])->name('reset-two-factor');
+                Route::post('/{user}/einladung', [UserController::class, 'invitation'])->name('invitation');
+            });
+        });
+        // Primarschulgemeinden = Kreisgemeinden (#44, AD15): Lesen und Schreiben mit organizations.write
+        Route::middleware('can:organizations.write')->prefix('primarschulgemeinden')->name('primarschulgemeinden.')->group(function (): void {
+            Route::get('/', [OrganizationController::class, 'index'])->name('index');
+            Route::post('/', [OrganizationController::class, 'store'])->name('store');
+            Route::get('/{municipality}', [OrganizationController::class, 'show'])->name('show');
+            Route::put('/{municipality}', [OrganizationController::class, 'update'])->name('update');
+            Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->name('profile');
+            Route::delete('/{municipality}', [OrganizationController::class, 'destroy'])->name('destroy');
+        });
+        // früherer Pfad /admin/organisationen (bis AD15) leitet weiter
+        Route::get('/organisationen/{path?}', fn (?string $path = null) => redirect('/admin/primarschulgemeinden'.($path !== null ? '/'.$path : ''), 301))
+            ->where('path', '.*')->name('organisationen.redirect');
+        // Bestätigen und ablehnen: Schulleitung oder Administration (Entscheid S4, Recht roles.confirm)
+        Route::middleware('can:roles.confirm')->prefix('rollenantraege')->name('rollenantraege.')->group(function (): void {
+            Route::get('/', [UserController::class, 'requests'])->name('index');
+            Route::middleware('two-factor.fresh')->group(function (): void {
+                Route::post('/{roleRequest}/bestaetigen', [UserController::class, 'approve'])->name('approve');
+                Route::post('/{roleRequest}/ablehnen', [UserController::class, 'reject'])->name('reject');
+            });
+        });
     });
 });
 

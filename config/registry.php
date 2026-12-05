@@ -44,6 +44,32 @@ return [
     ],
 
     /*
+    | Benutzerverwaltung der Administration (#43, KONZEPT-ADMIN AD6–AD9, Auflagen 84, 85). Befristete Ausnahme W6 bis
+    | Ident: lokale Konten mit Einladungslink statt Passwort im Klartext.
+    | - school_head_email: Funktionsadresse der Schulleitung Sek für Mitteilungen zu sensiblen Rollen; leer = nur die
+    |   Zielperson erhält eine Mail, die Oberfläche warnt.
+    | - allowed_domains: erlaubte Domains für dienstliche E-Mail-Adressen (REGISTRY_ALLOWED_EMAIL_DOMAINS, kommagetrennt,
+    |   z. B. «sekbuelach.ch»); leer = alle Domains. In Produktion leer → Warnung in der Benutzerliste.
+    | - approver_role_days: wer seit weniger Tagen Administration hat, bestätigt keine Rollenanträge.
+    | - downgrade_protection_hours: nach dem Entzug einer geschützten Rolle (admin, school_head, special_needs) bleibt
+    |   das Konto so lange geschützt (keine E-Mail-Änderung, kein 2FA-Reset durch die Administration).
+    | - role_request_retention_days: entschiedene Anträge werden nach dieser Frist gelöscht (wie Sicherheitsprotokoll).
+    */
+    'accounts' => [
+        'invitation_hours' => 72,
+        'step_up_minutes' => 10,
+        'role_request_days' => 7,
+        'approver_role_days' => 7,
+        'downgrade_protection_hours' => 24,
+        'role_request_retention_days' => 365,
+        'school_head_email' => (string) env('REGISTRY_SCHOOL_HEAD_EMAIL', ''),
+        'allowed_domains' => array_values(array_filter(array_map(
+            fn (string $domain): string => strtolower(trim($domain)),
+            explode(',', (string) env('REGISTRY_ALLOWED_EMAIL_DOMAINS', '')),
+        ), fn (string $domain): bool => $domain !== '')),
+    ],
+
+    /*
     | Import der Schülerlisten (U1, Datenschutz-Auflage 22): Datei nur aus dem PHP-Temp gelesen, nie gespeichert.
     */
     'import' => [

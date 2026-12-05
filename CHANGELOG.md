@@ -62,3 +62,37 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   `settings.write`, `system.read`, `system.write`, `statistics.read`, `statistics.read_sensitive`,
   `placement_decisions.board_write`; `admin` weiterhin ohne K3/K4, `school_head` nur Übersicht und Statistik
   (`docs/ROLLEN-RECHTE.md`).
+- Administration › Benutzer (#43): Liste, Detail, Konto anlegen mit Einladung (signierter Link zum Setzen des
+  Passworts, 72 Stunden, nur einmal gültig), Name/E-Mail, Rolle, sperren/entsperren, zweiten Faktor zurücksetzen,
+  Einladung erneut senden. Nie die eigene Rolle ändern oder sich selbst sperren. Sensible Rollen (`school_head`,
+  `special_needs`) nur über Antrag mit Auftragsreferenz und Bestätigung durch eine zweite Person (Verfall nach 7 Tagen,
+  Tabelle `role_requests`, Mitteilung an Person und Schulleitung `REGISTRY_SCHOOL_HEAD_EMAIL`). Geschützte Konten
+  (sensible Rolle oder Administration): keine Änderung der E-Mail, kein Zurücksetzen von Passwort oder zweitem Faktor.
+  E-Mail-Änderung und 2FA-Reset informieren die bisherige Adresse und beenden die Sitzungen der Person. Frische
+  Bestätigung mit dem zweiten Faktor (höchstens 10 Minuten) vor Rollenänderung, 2FA-Reset, E-Mail-Änderung, Einladung
+  und Bestätigung sensibler Rollen. `registry:konto-anlegen` setzt sensible Rollen nur mit `--auftrag`.
+- Administration › Organisationen (#44): Kreisgemeinden (Primarschulgemeinden) mit Schulen, Klassen und Kindern der
+  aktuellen Runde (nur Zahlen) und letztem Import; Bearbeiten von Name, Funktions-E-Mail/-Telefon, Vereinbarung
+  (ja/nein, Datum, Ablageort, kein Upload), Plattform-ID, Reihenfolge, Archivierung; Import-Profil nur mit
+  Spaltennamen; Löschen nur ohne Schulen und Importe. Befehl `registry:gemeinden-anlegen` für Bachenbülach, Bülach,
+  Hochfelden, Höri und Winkel. Archivierte Gemeinden sind beim Import nicht mehr wählbar.
+- Primarschulgemeinden, Nacharbeit (#44): Bezeichnung «Primarschulgemeinden» (Entscheid AD15), Pfad
+  `/admin/primarschulgemeinden` mit Weiterleitung vom alten Pfad; archivierte Gemeinde auch per Name beim Import
+  abgewiesen; CHECK: ohne Vereinbarung weder Datum noch Ablageort, `has_agreement` nur 0/1; Hinweis beim Ablageort
+  «nur Pfad oder Geschäftsnummer, keine Personennamen».
+- Benutzer, Nacharbeit aus Review und Datenschutzprüfung (#43): auch `admin` nur über den Vier-Augen-Antrag (anlegen
+  und Rollenwechsel); bestätigen darf nicht, wer die eigene Rolle in den letzten 7 Tagen erhalten hat oder von der
+  antragstellenden Person angelegt wurde (`users.created_by_id`, `users.role_changed_at`). Erlaubte E-Mail-Domains
+  `REGISTRY_ALLOWED_EMAIL_DOMAINS` beim Anlegen und Ändern (auch im Befehl), Warnung in der Benutzerliste, wenn in
+  Produktion leer. Frische Bestätigung nun für jede Änderung an Konten (auch anlegen, sperren, entsperren, Antrag
+  stellen, ablehnen). Einladungslink zusätzlich an die E-Mail-Adresse gebunden. Rollenanträge: höchstens ein offener
+  Antrag je Person (teilweiser Index), Bestätigen in einer Transaktion mit Neulesen (Antrag offen, Zielperson aktiv
+  und Rolle unverändert, antragstellende Person weiterhin berechtigt), Konflikte als Meldung statt Fehler 500; offene
+  Anträge verfallen, wenn die antragstellende Person gesperrt oder herabgestuft wird. Herabstufen geschützter Konten
+  direkt, danach 24 Stunden Schutz (`users.protected_until`) und beim Entzug einer sensiblen Rolle Mitteilung an die
+  Schulleitung; das letzte aktive Admin-Konto lässt sich weder sperren noch herabstufen. Auftragsreferenz nur
+  Geschäftsnummer (höchstens 50 Zeichen, Buchstaben, Ziffern, Leerzeichen, `.` `/` `-`). Mitteilung beim Entsperren;
+  Frist im Mailtext aus der Konfiguration. Entschiedene Anträge löscht `registry:rollenantraege-aufraeumen` (täglich)
+  ein Jahr nach dem Entscheid; Antragsteller und Bestätiger bei Löschung ihres Kontos leer.
+- Rollenanträge bestätigen Schulleitung oder Administration (Entscheid S4): neues Recht `roles.confirm` für `admin`
+  und `school_head`, Seite `/admin/rollenantraege` (Schulleitung ohne Benutzerverwaltung).

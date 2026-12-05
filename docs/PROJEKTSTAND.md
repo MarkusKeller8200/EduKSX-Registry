@@ -1,9 +1,8 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-05: Etappe 1 «Übertritt Primar → Sek» in `main` (Beta-Test #14). Neu auf Branches (PR offen):
-> Konzept Administration (#37), Ansichten Breite und hell/dunkel (#38), Administration mit Übersicht (#39). Als
-> Nächstes: Benutzer, Organisationen, Einstellungen, Statistik, Formulare exakt (FPDI+TCPDF), Prozess VSA, Deepsign.
-> Älteres: PROJEKTSTAND-ARCHIV.md.
+> Stand 2026-12-05 (Abend): Etappe 1 «Übertritt Primar → Sek», Konzept Administration, Ansichten und Administration
+> mit Übersicht in `main` (Beta, #14). Auf Branches: Benutzer mit Vier-Augen (#43), Primarschulgemeinden (#44). Als Nächstes:
+> Einstellungen, Statistik, Formulare exakt (FPDI+TCPDF), Prozess VSA, Deepsign. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 
@@ -18,16 +17,19 @@
 | Einladungen und Zugang KLP (Link im Fragment, Einmalcode, Sperre, BOLA) | main | – | Konzept §3, Stories C1–C3 |
 | Formular je Kind (ZE1, Elterngespräch, ZE2), Rückseite mit Step-up, PDF-Dienst | main | – | Stories D1–D4, E1–E2, F1–F2 |
 | Verwaltung: Klassen, Zugänge, Stand, Kind nach Kategorie, Bestätigung Rückseite | main | – | Story G1 |
-| Ansichten: Breite (3 Stufen) und hell/dunkel, nur `localStorage` | Branch `ansichten/breite-hell-dunkel` | – | KONZEPT-ADMIN AD19–AD21, #38 |
-| Administration `/admin`: Menü, Übersicht (nur Zahlen), neue Rechte | Branch `admin/geruest` | – | KONZEPT-ADMIN, #39 |
-| Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | Branch `konzept/admin-formulare` | – | `docs/KONZEPT-ADMIN.md`, #37 |
+| Ansichten: Breite (3 Stufen) und hell/dunkel, nur `localStorage` | main (#41) | – | KONZEPT-ADMIN AD19–AD21, #38 |
+| Administration `/admin`: Menü, Übersicht (nur Zahlen), neue Rechte | main (#42) | – | KONZEPT-ADMIN, #39 |
+| Administration › Benutzer: Einladung, Rolle, Sperren, 2FA-Reset, Vier-Augen für `admin` und sensible Rollen (Bestätigung Schulleitung oder Administration, `roles.confirm`), Domain-Allowlist, frische TOTP-Bestätigung, Löschjob Anträge | Branch `admin/benutzer` | – | KONZEPT-ADMIN AD6–AD9, #43 |
+| Administration › Primarschulgemeinden (Kreisgemeinden), `registry:gemeinden-anlegen` | Branch `admin/organisationen` | – | KONZEPT-ADMIN AD14, AD15, #44 |
+| Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 
 ## Offen bzw. geplant
 
-- Administration (KONZEPT-ADMIN § 4): Benutzer mit Vier-Augen-Rollenvergabe, Organisationen, Einstellungen (System,
-  Entwickler, Vorgaben), Statistik mit Kleinzahlregel, Servicekonten.
-- Formulare exakt (U26, U27): Overlay FPDI + TCPDF für ZE1/ZE2, danach Formular Sek Bülach (Originaldatei folgt);
+- Administration (KONZEPT-ADMIN § 4): Einstellungen (System, Entwickler, Vorgaben), Statistik mit Kleinzahlregel,
+  Servicekonten; Rezertifizierung sensibler Rollen (Auflage 84).
+- Vor dem Echtbetrieb: abschliessende Prüfung aller Einwände (Beta-Regel, #45).
+- Formulare exakt (U26, U27): Overlay FPDI + TCPDF für ZE1/ZE2 und Formular Sek Bülach (Scan als Hintergrund);
   Prozess nach VSA (U28–U31, Schulpflege Stufe 3).
 - Etappe 2 Übertritt: digitale Signatur (Deepsign, U18–U25) und Ablage Escola über EduKSX-Connectors; Abschluss Runde,
   Fristsperre, Wiederöffnen, Erinnerungen, E-Mail KLP ändern, Löschfristen mit Job, Export einer Person, Import Excel.

@@ -7,15 +7,13 @@ use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
-use App\Models\TransitionClass;
 use App\Models\TransitionRound;
-use App\Models\TransitionStudent;
+use App\Transition\CurrentRound;
 use App\Transition\ImportStatus;
-use App\Transition\RoundStatus;
+use App\Transition\MunicipalityCounts;
 use EduKSX\Core\Module;
 use EduKSX\Core\Platform\Health;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,7 +28,7 @@ class OverviewController extends Controller
 {
     public function __invoke(): Response
     {
-        $round = $this->currentRound();
+        $round = CurrentRound::find();
 
         return Inertia::render('admin/uebersicht', [
             'round' => $round !== null ? $this->roundProps($round) : null,
@@ -60,19 +58,6 @@ class OverviewController extends Controller
         ];
     }
 
-    /** Laufende Runde: offen vor vorbereitet, jeweils das jüngste Schuljahr; sonst die jüngste Runde. */
-    private function currentRound(): ?TransitionRound
-    {
-        foreach ([RoundStatus::Open, RoundStatus::Draft] as $status) {
-            $round = TransitionRound::query()->where('status', $status->value)->orderByDesc('school_year_start')->first();
-            if ($round !== null) {
-                return $round;
-            }
-        }
-
-        return TransitionRound::query()->orderByDesc('school_year_start')->first();
-    }
-
     /** @return array<string, mixed> */
     private function roundProps(TransitionRound $round): array
     {
@@ -99,28 +84,13 @@ class OverviewController extends Controller
      */
     private function countsByMunicipality(TransitionRound $round): array
     {
-        /** @var Collection<string, int|string> $classes */
-        $classes = TransitionClass::query()
-            ->where('transition_classes.transition_round_id', $round->id)
-            ->join('sending_schools', 'sending_schools.id', '=', 'transition_classes.sending_school_id')
-            ->groupBy('sending_schools.sending_municipality_id')
-            ->selectRaw('sending_schools.sending_municipality_id as municipality_id, count(*) as aggregate')
-            ->pluck('aggregate', 'municipality_id');
+        ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round);
 
-        /** @var Collection<string, int|string> $students */
-        $students = TransitionStudent::query()
-            ->where('transition_students.transition_round_id', $round->id)
-            ->join('transition_classes', 'transition_classes.id', '=', 'transition_students.transition_class_id')
-            ->join('sending_schools', 'sending_schools.id', '=', 'transition_classes.sending_school_id')
-            ->groupBy('sending_schools.sending_municipality_id')
-            ->selectRaw('sending_schools.sending_municipality_id as municipality_id, count(*) as aggregate')
-            ->pluck('aggregate', 'municipality_id');
-
-        return SendingMunicipality::query()->orderBy('name')->get()
+        return SendingMunicipality::query()->orderBy('sort_order')->orderBy('name')->get()
             ->map(fn (SendingMunicipality $municipality): array => [
                 'name' => $municipality->name,
-                'classes_count' => (int) ($classes[$municipality->id] ?? 0),
-                'students_count' => (int) ($students[$municipality->id] ?? 0),
+                'classes_count' => $classes[$municipality->id] ?? 0,
+                'students_count' => $students[$municipality->id] ?? 0,
             ])
             ->values()
             ->all();

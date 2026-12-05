@@ -40,7 +40,8 @@ class ImportController extends Controller
     {
         return Inertia::render('verwaltung/import/create', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'closed' => $round->status === RoundStatus::Closed],
-            'municipalities' => SendingMunicipality::query()->orderBy('name')->get(['id', 'name'])
+            // archivierte Gemeinden (Administration › Primarschulgemeinden, #44) nicht mehr zur Wahl
+            'municipalities' => SendingMunicipality::query()->whereNull('archived_at')->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (SendingMunicipality $m): array => ['id' => $m->id, 'name' => $m->name])->values()->all(),
             'maxKilobytes' => (int) config('registry.import.max_kilobytes', 2048),
             'maxRows' => (int) config('registry.import.max_rows', 2000),
@@ -55,7 +56,7 @@ class ImportController extends Controller
         $data = $request->validate([
             'sending_municipality_id' => [
                 'nullable', 'required_without:new_municipality_name', 'uuid',
-                Rule::exists('sending_municipalities', 'id')->where('organization_id', Organization::id()),
+                Rule::exists('sending_municipalities', 'id')->where('organization_id', Organization::id())->whereNull('archived_at'),
             ],
             'new_municipality_name' => ['nullable', 'required_without:sending_municipality_id', 'string', 'max:120'],
             'file' => ['required', 'file', 'max:'.(int) config('registry.import.max_kilobytes', 2048), 'extensions:csv,txt'],
@@ -79,7 +80,7 @@ class ImportController extends Controller
             $run = DB::transaction(function () use ($data, $round, $content, $userId, $starter): ImportRun {
                 $municipality = isset($data['sending_municipality_id'])
                     ? SendingMunicipality::query()->findOrFail((string) $data['sending_municipality_id'])
-                    : SendingMunicipality::query()->firstOrCreate(['name' => trim((string) $data['new_municipality_name'])]);
+                    : $this->municipalityByName(trim((string) $data['new_municipality_name']));
 
                 return $starter->start($round, $municipality, $content, is_string($userId) ? $userId : null);
             });
@@ -88,6 +89,22 @@ class ImportController extends Controller
         }
 
         return redirect()->route('verwaltung.import.mapping', $run);
+    }
+
+    /**
+     * Gemeinde per Namen (gross/klein egal) finden oder anlegen; eine archivierte Gemeinde wird nicht still wieder
+     * verwendet (#44, Auflage 97).
+     */
+    private function municipalityByName(string $name): SendingMunicipality
+    {
+        $existing = SendingMunicipality::query()->whereRaw('lower(name) = ?', [mb_strtolower($name)])->first();
+        if ($existing instanceof SendingMunicipality && $existing->archived_at !== null) {
+            throw ValidationException::withMessages([
+                'new_municipality_name' => 'Diese Gemeinde ist archiviert. Bitte in der Administration › Primarschulgemeinden wieder aktivieren oder eine andere wählen.',
+            ]);
+        }
+
+        return $existing ?? SendingMunicipality::query()->create(['name' => $name]);
     }
 
     public function mapping(ImportRun $run): Response|RedirectResponse

@@ -7,8 +7,8 @@
         <meta name="description" content="EduKSX-Registry – Klasseneinteilung, Schullaufbahn und Statistik der Lernenden.">
         {{-- Nicht für Suchmaschinen: Fachmodul mit Personendaten --}}
         <meta name="robots" content="noindex, nofollow">
-        {{-- Zugang der Klassenlehrperson: kein Referrer (Auflage 4); die Kopfzeile setzt eduksx/core global --}}
-        <meta name="referrer" content="{{ request()->is('uebertritt', 'uebertritt/*') ? 'no-referrer' : 'strict-origin-when-cross-origin' }}">
+        {{-- Zugang der Klassenlehrperson und Link zum Passwort: kein Referrer (Auflage 4); die Kopfzeile setzt eduksx/core global --}}
+        <meta name="referrer" content="{{ request()->is('uebertritt', 'uebertritt/*', 'anmelden/passwort/*') ? 'no-referrer' : 'strict-origin-when-cross-origin' }}">
 
         {{-- Hell/dunkel vor dem ersten Zeichnen (#38, KONZEPT-ADMIN AD21): liest nur den festen Wert aus localStorage,
              kein Cookie und bewusst weder location noch das URL-Fragment (Token #t= im Zugang, Auflage 96).

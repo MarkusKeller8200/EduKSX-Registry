@@ -1,46 +1,65 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-05** – Etappe 1 Übertritt in `main`; Konzept Administration, Ansichten und Admin-Gerüst auf drei Branches (#37–#39), noch kein Release; Meilenstein «0.1.0 – Grundgerüst».
+Stand: **2026-12-05 (Abend)** – Administration mit Übersicht in `main`; Benutzer (#43) und Organisationen (#44) auf Branches, noch kein Release; Meilenstein «0.1.0 – Grundgerüst».
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
-## Start nächster Chat (Übergabe 2026-12-05)
+## Start nächster Chat (Übergabe 2026-12-05, Abend)
 
-**Zuerst lesen:** CLAUDE.md → AGENTS.md → dieser Abschnitt → PROJEKTSTAND.md → KONZEPT-ADMIN.md →
-KONZEPT-UEBERTRITT.md (Entscheide U1–U35, § 9 Prozess VSA, W1–W6).
+**Zuerst lesen:** CLAUDE.md → AGENTS.md (inkl. «Projektregeln»: Beta) → dieser Abschnitt → PROJEKTSTAND.md →
+KONZEPT-ADMIN.md → KONZEPT-UEBERTRITT.md (U1–U35, § 9 Prozess VSA, W1–W6) → DATENSCHUTZ.md § 8 (Auflagen 82–98).
+
+**Beta-Regel (Entscheid 2026-12-05):** Die Registry ist eine Beta. Freigegebene PRs werden nach grüner CI und Review
+gemergt, auch wenn Datenschutz-Auflagen offen sind. Alle Einwände – insbesondere des Datenschutzes – werden in einer
+abschliessenden Prüfung vor dem Echtbetrieb erneut aufgenommen (Issue #45).
 
 **Stand Code und CI**
-- Etappe 1 Übertritt ist in `main` (PR #6), Vorlagen geschützt in `resources/vorlagen/` (PR #36). Kein Release.
-- Drei Branches für die PRs (Projektverantwortliche:r eröffnet sie), Reihenfolge beim Mergen **1 → 2 → 3**:
-  1. `konzept/admin-formulare` (#37, nur Doku): KONZEPT-ADMIN.md, KONZEPT-UEBERTRITT U18–U35 und W6, Textvorschläge
-     DATENSCHUTZ.md (OFFEN).
-  2. `ansichten/breite-hell-dunkel` (#38): Breite mobil/Desktop-optimiert/maximal, hell/dunkel/System; nur
-     `localStorage` (feste Werte), kein Cookie; Inline-Skript ohne Zugriff auf die Adresse.
-  3. `admin/geruest` (#39, baut auf 2 auf, Stand von 2 eingemergt): `/admin` mit Übersicht (nur Zahlen der aktuellen
-     Runde, Systemzustand nur mit `system.read`), neue Rechte, ROLLEN-RECHTE.md.
-- Lokal geprüft: `tsc --noEmit`, `vp check`, `php -l`; Rollen-Matrix mit der Logik von eduksx/core erzeugt.
-  PHP-Tests, PHPStan, Pint und `vp build` laufen nur in der CI (lokal kein Composer) – CI der drei Branches prüfen.
+- In `main` (Squash): Etappe 1 Übertritt (#6), Vorlagen (#36), Konzept Administration (#40), Ansichten (#41),
+  Administration mit Übersicht (#42). Kein Release.
+- Neue Branches (PRs eröffnet Projektverantwortliche:r), Reihenfolge **4 → 5**:
+  4. `admin/benutzer` (#43, auf `main`): Benutzer mit Einladung (signierter Link, 72 h, einmalig), Rolle, Sperren,
+     2FA-Reset, Vier-Augen-Antrag für sensible Rollen (Tabelle `role_requests`, Verfall 7 Tage), geschützte Konten
+     (Auflage 85), frische TOTP-Bestätigung (Middleware `two-factor.fresh`, `/admin/bestaetigen`),
+     `registry:konto-anlegen --auftrag`; Beta-Regel in AGENTS.md. Nacharbeit (Review/Datenschutz): auch `admin` nur
+     Vier-Augen, Bestätigung durch Schulleitung oder Administration (Recht `roles.confirm`, Seite
+     `/admin/rollenantraege`, Entscheid S4), Sperrfrist für neue Admins und vom Antragsteller angelegte Konten,
+     Domain-Allowlist, `two-factor.fresh` für jede Kontoänderung, Einladungslink an E-Mail gebunden, ein offener
+     Antrag je Person (Index), Bestätigen mit Neulesen in Transaktion, Schutz 24 h nach Herabstufung, letztes Admin-Konto
+     bleibt, Löschjob `registry:rollenantraege-aufraeumen`.
+  5. `admin/organisationen` (#44, auf 4): Kreisgemeinden mit Funktionsadresse, Vereinbarung (ja/nein, Datum, Ablageort),
+     Import-Profil, archivieren, Reihenfolge, löschen nur ohne Schulen/Importe; `registry:gemeinden-anlegen`;
+     archivierte Gemeinden nicht mehr beim Import wählbar (auch nicht per Name). Bezeichnung «Primarschulgemeinden»
+     (AD15), Pfad `/admin/primarschulgemeinden` mit Weiterleitung; CHECK ohne Vereinbarung kein Datum/Ablageort.
+- Lokal geprüft: `tsc --noEmit`, `vp check`, `php -l`, Pint (PHAR). PHP-Tests und PHPStan nur in der CI.
+- Umgebung neu: `REGISTRY_SCHOOL_HEAD_EMAIL` (Funktionsadresse der Schulleitung für Mitteilungen zu Rollen;
+  leer = nur die Person, Warnung in der Oberfläche; Pflicht vor Echtbetrieb) und `REGISTRY_ALLOWED_EMAIL_DOMAINS`
+  (kommagetrennt; leer = alle, in Produktion Warnung in der Benutzerliste).
 
-**Abweichungen vom Plan (gemeldet)**
-- Recht `administer` heisst `administration.access`: eduksx/core verlangt das Schema `<ressource>.<aktion>` (RO2).
-- Reine Admin-Rechte (`system.read`, `statistics.read` u. a.) mit `scope_action` «admin», sonst verlangt RO1 sie für
-  `reader`. Scope damit `registry:system.admin` bzw. `registry:statistics.admin`.
-- Entscheid-Nummern: U22–U25 waren schon für Deepsign/Escola vergeben → Formular-Technik U26, Prozess U28–U31,
-  Vier-Augen U32, Kleinzahlregel U33.
-- Umschalter nutzen die Bausteine `ViewWidthToggle`/`ColorSchemeToggle` aus `@eduksx/ui` (keine neue Abhängigkeit
-  wie lucide-react); Zustand in eigenen Hooks nach Glossary.
+**Abweichungen bzw. vorläufige Regeln (gemeldet)**
+- Vier-Augen (S4 BESCHLOSSEN 21:10): bestätigen/ablehnen mit `roles.confirm` (admin, school_head), weder antragstellend
+  noch Zielperson; zurückziehen auch die antragstellende Person.
+- Konten aus `registry:konto-anlegen` setzen `role_changed_at`: per Befehl angelegte Admins bestätigen 7 Tage lang keine
+  Anträge.
+- CHECK «bestätigt ⇒ Bestätiger gesetzt»: ein Konto, das bestätigt hat, lässt sich erst löschen, wenn der Löschjob den
+  Antrag entfernt hat (1 Jahr); Antragsteller/Bestätiger als einfacher Fremdschlüssel (SET NULL) statt zusammengesetzt.
+- Domain-Allowlist-Warnung nur in der Benutzerliste, nicht in `/health` (Health kommt aus eduksx/core).
+- Sensible Rollen nicht beim Anlegen, sondern danach per Antrag. Einladung erneut senden nur, solange die Person sich
+  nie angemeldet hat, und nicht bei geschützten Konten (dort Befehl).
+- Primarschulgemeinden: Lesen und Schreiben mit `organizations.write` (nur `admin`); Recht und Seitendateien heissen
+  weiter `organizations`/`organisationen`.
+- Sitzungen beenden wirkt nur mit `SESSION_DRIVER=database` (Standard der App).
 
 **Offen** (Reihenfolge KONZEPT-ADMIN § 4)
-- Issues für PR 4–12 anlegen (Benutzer mit Vier-Augen, Organisationen, Einstellungen, Statistik, Vorlagen-Download,
-  Formular-Engine FPDI+TCPDF, ZE1/ZE2, Prozess VSA, Servicekonten, dompdf entfernen) – erst nach Freigabe umsetzen.
-- OFFEN: Bezeichnung Organisationen (AD15), Servicekonten-Richtung (AD16), Kleinzahl-Schwelle (U33), Statistik-Export
-  (AD18), U34/U35, Abgrenzung Übersicht ↔ Startseite #15 (AD22), Lizenzprüfung TCPDF (U26).
+- Nächste PRs nach Freigabe: Einstellungen (System, Entwickler mit `developer.read`, Vorgaben), Statistik
+  (Kleinzahlregel), Vorlagen-Download, Formular-Engine FPDI+TCPDF, ZE1/ZE2, Prozess VSA, Servicekonten, dompdf entfernen.
+- Entscheide 2026-12-05 (21:10): S4/AD6/U32, AD15, U33 + AD18 («< 5», kein Export), U34 (Datum je Kind –
+  Abweichung von Auflage 94, erneut prüfen in #45; Umsetzung im PR Prozess VSA), U26/U27 (Scan als Hintergrund).
+- OFFEN: jährliche Rezertifizierung (Auflage 84), Mail beim Befehl-Weg, Servicekonten-Richtung (AD16), U35,
+  Startseite #15 (AD22), Lizenz TCPDF (U26); Register 98 (Frist mit DSB bestätigen).
 - Weiter offen aus Etappe 1: Deepsign/Escola (#16, #17), C3, D4, G2, H1/H2 (#18–#21), Löschfristen #22, Export #23,
-  Entra #28; Echtbetrieb nicht freigegeben (DSFA, Vereinbarungen, Hosting CH).
-- Vorschlag Core-Issue (nur notiert): Spalte «Super-Admin» in der erzeugten Rollen-Matrix je Modul abschaltbar bzw.
-  mit Fussnote (registry hat keinen Super-Admin, KONZEPT-ADMIN AD9).
-- Recht `developer.read` für die Entwickler-Seite noch nicht angelegt (AD12, keiner Rolle zugeteilt).
+  Entra #28; Echtbetrieb nicht freigegeben (DSFA, Vereinbarungen, Hosting CH; abschliessende Prüfung #45).
+- Vorschlag Core-Issue (nur notiert): Spalte «Super-Admin» in der Rollen-Matrix je Modul abschaltbar (AD9).
 - Kopien im Claude-Projekt (`claude/uebergabe.md`, `claude/projektstand.md`) nachführen.
 
 **Arbeitsregeln** (siehe AGENTS.md)
@@ -52,6 +71,17 @@ KONZEPT-UEBERTRITT.md (Entscheide U1–U35, § 9 Prozess VSA, W1–W6).
 
 Neueste oben. Je Sitzung: Datum und Zeit, Thema, umgesetzte Issues, Entscheide (mit Datum), Offenes. Ältere Sitzungen
 gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
+
+### Sitzung 2026-12-05 (spätabends) – Nacharbeit #43/#44 und Entscheide 21:10
+
+- #43: Nacharbeit aus Review und Datenschutzprüfung (blockierend 1–4, sollte 5–12) und Entscheid S4 (`roles.confirm`).
+- #44: Import archivierte Gemeinde per Name, CHECKs, Hinweis Ablageort, Bezeichnung «Primarschulgemeinden» (AD15).
+- Konzepte und Register nachgeführt (AD6, AD8, AD15, AD18, U26/U27, U32–U34; DATENSCHUTZ § 8 Nr. 84, 85, 88, 94, 97, 98).
+
+### Sitzung 2026-12-05 (Abend) – Benutzer und Organisationen
+
+- #40–#42 per Squash in `main`. Neu #43 (Benutzer, Vier-Augen) auf `admin/benutzer`, #44 (Organisationen) auf
+  `admin/organisationen`. Beta-Regel festgehalten (AGENTS.md, Issue #45).
 
 ### Sitzung 2026-12-05 – Administration, Ansichten, Prozess VSA
 
@@ -80,6 +110,11 @@ gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
 Beschlüsse mit Datum, damit sie nicht erneut diskutiert werden («Entscheid JJJJ-MM-TT: …»). Dauerhafte Regeln
 gehören zusätzlich in AGENTS.md.
 
+- Entscheid 2026-12-05: Beta-Regel – freigegebene PRs werden nach grüner CI und Review gemergt, auch wenn
+  Datenschutz-Auflagen offen sind; alle Einwände werden vor dem Echtbetrieb in einer abschliessenden Prüfung erneut
+  aufgenommen (Issue #45). Festgehalten in AGENTS.md (Projektregeln).
+- Entscheid 2026-12-05: Weiter mit Benutzer (#43) und Organisationen (#44); Vier-Augen vorläufig mit `users.manage`
+  (nicht antragstellend, nicht Zielperson) bis Entscheid S4.
 - Entscheid 2026-12-05: PR 1–3 freigegeben (Konzept, Ansichten, Admin-Gerüst mit Übersicht); Formular-Technik
   Overlay FPDI + TCPDF (U26); alle drei PDFs massgebend, Anforderungsstufen leer (U27); Schulpflege abbilden,
   Erfassung admin + school_head über eigenes Recht (U29); sensible Rollen nur Vier-Augen (U32).

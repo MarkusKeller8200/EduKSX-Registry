@@ -44,7 +44,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
         href: '/admin/benutzer',
         label: 'Benutzer',
         recht: 'users.manage',
-        ready: false,
+        ready: true,
         children: [
             {
                 href: '/admin/benutzer',
@@ -52,11 +52,18 @@ export const ADMIN_NAV: AdminNavItem[] = [
                 recht: 'users.manage',
             },
             {
-                href: '/admin/organisationen',
-                label: 'Organisationen',
+                href: '/admin/primarschulgemeinden',
+                label: 'Primarschulgemeinden',
                 recht: 'organizations.write',
             },
         ],
+    },
+    // Entscheid S4: auch die Schulleitung bestätigt Rollenanträge, ohne Benutzerverwaltung
+    {
+        href: '/admin/rollenantraege',
+        label: 'Rollenanträge',
+        recht: 'roles.confirm',
+        ready: true,
     },
     {
         href: '/admin/statistik',

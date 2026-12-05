@@ -27,20 +27,25 @@ initializeAppearance();
 // nichts. Nie die Meldefunktion des Glossary aufrufen (Auflage 101: würde den Pfad senden).
 type GlossaryEmbed = { scan: (root: Element) => Promise<number> };
 
-function scanGlossary(): void {
+// Script und Seite sind unabhängig bereit (async, oft aus dem Cache vor der App): bis 5 s erneut versuchen.
+function scanGlossary(attempt = 0): void {
     const glossary = (window as Window & { EduksxGlossary?: GlossaryEmbed })
         .EduksxGlossary;
-    if (glossary === undefined) {
+    const mains = document.querySelectorAll('main');
+    if (glossary === undefined || mains.length === 0) {
+        if (attempt < 25) {
+            window.setTimeout(() => scanGlossary(attempt + 1), 200);
+        }
         return;
     }
-    window.requestAnimationFrame(() => {
-        document.querySelectorAll('main').forEach((main) => {
-            glossary.scan(main).catch(() => undefined);
-        });
+    mains.forEach((main) => {
+        glossary.scan(main).catch(() => undefined);
     });
 }
 
-document
-    .getElementById('eduksx-glossary')
-    ?.addEventListener('load', scanGlossary, { once: true });
-router.on('navigate', scanGlossary);
+if (document.getElementById('eduksx-glossary') !== null) {
+    scanGlossary();
+    router.on('navigate', () => {
+        window.requestAnimationFrame(() => scanGlossary());
+    });
+}

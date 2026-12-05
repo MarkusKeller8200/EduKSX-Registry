@@ -1,23 +1,24 @@
 import { router, usePage } from '@inertiajs/react';
-import {
-    Alert,
-    AppHeader,
-    Button,
-    ColorSchemeToggle,
-    useColorScheme,
-} from '@eduksx/ui';
+import { Alert, AppHeader, Button, cn } from '@eduksx/ui';
 import type { ReactNode } from 'react';
+import AppearanceTabs from '@/components/appearance-tabs';
+import ViewWidthTabs from '@/components/view-width-tabs';
+import { useViewWidth, widthClass } from '@/hooks/use-view-width';
 import type { SharedProps } from '@/types/shared';
 
-/** Rahmen der Verwaltung Sek (UI-Plan §2): Kopfzeile, Abmelden, Statusmeldung. */
+/**
+ * Rahmen der Verwaltung Sek (UI-Plan §2): Kopfzeile mit Breite und hell/dunkel (#38), Abmelden, Statusmeldung.
+ * Die Breite des Hauptinhalts folgt der gewählten Ansicht.
+ */
 export default function AdminLayout({ children }: { children: ReactNode }) {
     const { auth, flash } = usePage<SharedProps>().props;
-    const [scheme, setScheme] = useColorScheme();
+    const { view } = useViewWidth();
 
     return (
         <>
             <AppHeader product="Registry" homeUrl="/verwaltung/runden">
-                <ColorSchemeToggle value={scheme} onChange={setScheme} />
+                <ViewWidthTabs className="hidden sm:inline-flex" />
+                <AppearanceTabs />
                 {auth ? (
                     <span className="text-sm text-muted-foreground">
                         {auth.user.name}
@@ -33,7 +34,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </AppHeader>
             <main
                 id="inhalt"
-                className="mx-auto flex max-w-page-optimized flex-col gap-6 p-6"
+                className={cn(
+                    'mx-auto flex w-full flex-col gap-6 p-6',
+                    widthClass(view),
+                )}
             >
                 {flash.status ? (
                     <Alert variant="success" announce>

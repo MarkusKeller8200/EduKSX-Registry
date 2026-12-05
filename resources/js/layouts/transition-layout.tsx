@@ -1,11 +1,13 @@
 import { router, usePage } from '@inertiajs/react';
 import { Alert, AppHeader, Button } from '@eduksx/ui';
 import type { ReactNode } from 'react';
+import AppearanceTabs from '@/components/appearance-tabs';
 import type { SharedProps } from '@/types/shared';
 
 /**
  * Schlankes Layout für die Primar-Klassenlehrperson (UI-Plan §2): ohne Modulwechsel und Personenmenü, nur «Abmelden»
- * nach der Anmeldung; tabletgerecht.
+ * nach der Anmeldung; tabletgerecht. Nur hell/dunkel umschaltbar, auch vor der Code-Eingabe (#38); die Wahl liegt
+ * nur im Browser und enthält keine Personendaten.
  */
 export default function TransitionLayout({
     children,
@@ -19,6 +21,7 @@ export default function TransitionLayout({
     return (
         <>
             <AppHeader product="Übertritt" homeUrl="/uebertritt">
+                <AppearanceTabs />
                 {signedIn ? (
                     <Button
                         variant="outline"

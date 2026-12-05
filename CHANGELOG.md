@@ -47,3 +47,6 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   unzulässige Spalten (Geschlecht, Religion, Gesundheit) beim Import sofort verworfen; Startseite des Zugangs ohne
   Umleitung, neuer Link beendet eine laufende Sitzung; Leseprotokoll der Klassenliste; atomarer Versuchszähler,
   gleiche Antwortzeit bei unbekanntem Konto, TOTP-Begrenzung je Konto.
+- Ansichten wie im EduKSX-Glossary (#38): Breite mobil / Desktop-optimiert / maximal in der Verwaltung, hell / dunkel /
+  wie System in Verwaltung und Zugang der Klassenlehrperson; gespeichert nur im Browser (feste Werte, kein Cookie);
+  Inline-Skript gegen Aufblitzen ohne Zugriff auf die Adresse; PDFs bleiben hell.

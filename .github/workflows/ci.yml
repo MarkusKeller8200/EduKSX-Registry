@@ -2,12 +2,12 @@ name: ci
 
 # Prüfungen wie EduKSX-Glossary: PHP 8.5 und Node 26 (KONZEPT-STACK ST2), composer ci:check auf SQLite und die
 # Tests zusätzlich auf PostgreSQL 18 (Modulvorlage M4). Ersetzt den Workflow «pruefungen» des Blueprints, weil die
-# Runner kein PHP 8.5 mitbringen ([ci] aktiv = false in .github/blueprint.toml). Reine Doku-Änderungen ohne Prüfung.
+# Runner kein PHP 8.5 mitbringen ([ci] aktiv = false in .github/blueprint.toml). Pushes mit reinen Doku-Änderungen
+# ohne Prüfung; Pull Requests immer, weil «ci» und «postgres» Pflichtprüfungen des Rulesets sind.
 on:
   push:
     paths-ignore: ['**/*.md', 'docs/**', '.github/dependabot.yml']
   pull_request:
-    paths-ignore: ['**/*.md', 'docs/**']
   workflow_dispatch:
   workflow_call: # vom Workflow «image» vor dem Bauen
 

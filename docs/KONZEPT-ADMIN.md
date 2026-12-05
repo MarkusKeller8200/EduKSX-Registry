@@ -25,7 +25,7 @@ hell/dunkel. Auftrag 2026-12-05.
 - Keine Wiederherstellung und kein Herunterladen von Sicherungen in der Oberfläche (Auflage 90).
 - Keine eigene Führung von Konten über Ident hinaus: die Benutzerverwaltung ist eine befristete Ausnahme
   (KONZEPT-UEBERTRITT W6).
-- Die Übertrittsverwaltung (`/verwaltung`: Runden, Import, Klassen, Stand) bleibt Fachprozess und wird nicht Teil der
+- Die Übertrittsverwaltung (`/verwaltung`: Einschulungen, Import, Klassen, Stand) bleibt Fachprozess und wird nicht Teil der
   Administration.
 
 ## 2. Ablauf
@@ -58,7 +58,7 @@ hell/dunkel. Auftrag 2026-12-05.
 | AD7 | Konten mit sensiblen Rollen und andere Admin-Konten | `admin` darf dort die E-Mail nicht ändern und Passwort bzw. zweiten Faktor nicht zurücksetzen; keine Änderung der eigenen Rolle | BESCHLOSSEN 2026-12-05 (Auflage 85) |
 | AD8 | Frische Bestätigung | vor jeder Änderung an Konten (anlegen, Angaben, Rolle, sperren, entsperren, 2FA zurücksetzen, Einladung), jedem Schritt eines Rollenantrags und vor Token ausstellen: TOTP-Bestätigung höchstens 10 Minuten alt | BESCHLOSSEN 2026-12-05 (Auflage 85) |
 | AD9 | Super-Admin | kein Super-Admin mit K3/K4 in Test und Produktion. registry kennt heute keinen Super-Admin (kein `Gate::before`); die Spalte «Super-Admin» in [ROLLEN-RECHTE.md](ROLLEN-RECHTE.md) erzeugt eduksx/core immer mit ✓ und gilt für registry nicht. Die Datei wird erzeugt und kann keine Fussnote tragen → Vorschlag Core-Issue: Spalte bzw. Fussnote «Super-Admin» je Modul abschaltbar (nur notiert) | BESCHLOSSEN 2026-12-05 (Auflage 86); erfüllt |
-| AD10 | Übersicht | nur Zahlen: aktuelle Runde mit Status und Fristen, Klassen und Kinder je Gemeinde, offene Importe, gesperrte Zugänge und fehlgeschlagene Mails der aktuellen Runde (Anzahl), Systemzustand nur mit `system.read`; keine Kindernamen, keine K2–K4 | BESCHLOSSEN 2026-12-05 (Auflage 89) |
+| AD10 | Übersicht | nur Zahlen: aktuelle Einschulung mit Status und Fristen, Klassen und Kinder je Gemeinde, offene Importe, gesperrte Zugänge und fehlgeschlagene Mails der aktuellen Einschulung (Anzahl), Systemzustand nur mit `system.read`; keine Kindernamen, keine K2–K4 | BESCHLOSSEN 2026-12-05 (Auflage 89) |
 | AD11 | Mail-Protokoll | nur dienstlicher Empfänger, Zeit, Art, Status; kein Inhalt, kein Betreff mit Personenbezug | BESCHLOSSEN 2026-12-05 (Auflage 89) |
 | AD12 | Einstellungen › Entwickler | ohne Rohprotokolle; in Produktion nicht für `admin`. Eigenes Recht (Vorschlag `developer.read`), nicht `system.read`; vorerst keiner Rolle zugeteilt, der Menüpunkt erscheint erst mit der Seite | BESCHLOSSEN 2026-12-05 (Auflage 89); Rollenzuteilung OFFEN |
 | AD13 | Einstellungen › System › Sicherungen | nur Liste (Datum, Grösse, Status); kein Download, kein Restore | BESCHLOSSEN 2026-12-05 (Auflage 90) |

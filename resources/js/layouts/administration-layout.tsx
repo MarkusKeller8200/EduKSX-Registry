@@ -28,7 +28,7 @@ export default function AdministrationLayout({
         <>
             <AppHeader product="Registry" homeUrl="/admin">
                 <Link
-                    href="/verwaltung/runden"
+                    href="/verwaltung/einschulungen"
                     className={cn(
                         'text-sm underline-offset-4 hover:underline',
                         FOCUS_RING,

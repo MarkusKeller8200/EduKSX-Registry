@@ -6,7 +6,7 @@ use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 
-/** Anzahl Klassen und Kinder je Gemeinde in einer Runde (nur Zahlen, K1) für Übersicht und Organisationen. */
+/** Anzahl Klassen und Kinder je Gemeinde in einer Einschulung (nur Zahlen, K1) für Übersicht und Organisationen. */
 final class MunicipalityCounts
 {
     /** @return array{classes: array<string, int>, students: array<string, int>} Gemeinde-ID → Anzahl */

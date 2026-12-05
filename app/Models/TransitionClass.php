@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * 6. Klasse einer abgebenden Schule in einer Runde (Übertrittsdaten, U5).
+ * 6. Klasse einer abgebenden Schule in einer Einschulung (Übertrittsdaten, U5).
  *
  * @property string $id
  * @property string $organization_id

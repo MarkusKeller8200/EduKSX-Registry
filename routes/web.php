@@ -60,19 +60,23 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     | Verwaltung Übertritt (Stories B1, A1–A3). Rechte nach config/eduksx.php (access); geprüft wird das Recht.
     */
     Route::prefix('verwaltung')->name('verwaltung.')->group(function (): void {
-        Route::redirect('/', '/verwaltung/runden');
+        Route::redirect('/', '/verwaltung/einschulungen');
 
         // Leere Vorlagen als Hilfestellung (Auflagen 82, 83): nur angemeldet, feste Allowlist
         Route::get('/vorlagen/{template}', TemplateController::class)->name('vorlagen');
 
-        Route::get('/runden', [TransitionRoundController::class, 'index'])->middleware('can:transition_rounds.read')->name('runden.index');
-        Route::post('/runden', [TransitionRoundController::class, 'store'])->middleware('can:transition_rounds.write')->name('runden.store');
-        Route::get('/runden/{round}', [TransitionRoundController::class, 'show'])->middleware('can:transition_rounds.read')->name('runden.show');
-        Route::put('/runden/{round}', [TransitionRoundController::class, 'update'])->middleware('can:transition_rounds.write')->name('runden.update');
+        // Frühere Adressen /verwaltung/runden/… (vor der Umbenennung in «Einschulung») leiten dauerhaft weiter
+        Route::get('/runden/{pfad?}', fn (?string $pfad = null) => redirect('/verwaltung/einschulungen'.($pfad !== null ? '/'.$pfad : ''), 301))
+            ->where('pfad', '[A-Za-z0-9\\-/]+');
+
+        Route::get('/einschulungen', [TransitionRoundController::class, 'index'])->middleware('can:transition_rounds.read')->name('runden.index');
+        Route::post('/einschulungen', [TransitionRoundController::class, 'store'])->middleware('can:transition_rounds.write')->name('runden.store');
+        Route::get('/einschulungen/{round}', [TransitionRoundController::class, 'show'])->middleware('can:transition_rounds.read')->name('runden.show');
+        Route::put('/einschulungen/{round}', [TransitionRoundController::class, 'update'])->middleware('can:transition_rounds.write')->name('runden.update');
 
         Route::middleware('can:imports.write')->group(function (): void {
-            Route::get('/runden/{round}/import', [ImportController::class, 'create'])->name('import.create');
-            Route::post('/runden/{round}/import', [ImportController::class, 'store'])->name('import.store');
+            Route::get('/einschulungen/{round}/import', [ImportController::class, 'create'])->name('import.create');
+            Route::post('/einschulungen/{round}/import', [ImportController::class, 'store'])->name('import.store');
             Route::get('/importe/{run}/zuordnung', [ImportController::class, 'mapping'])->name('import.mapping');
             Route::post('/importe/{run}/zuordnung', [ImportController::class, 'saveMapping'])->name('import.mapping.save');
             Route::get('/importe/{run}/vorschau', [ImportController::class, 'preview'])->name('import.preview');
@@ -82,7 +86,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         });
 
         // Klassen, Einladungen und Stand (Stories C1, C3, G1)
-        Route::get('/runden/{round}/klassen', [TransitionClassController::class, 'index'])->middleware('can:placement_decisions.read')->name('klassen.index');
+        Route::get('/einschulungen/{round}/klassen', [TransitionClassController::class, 'index'])->middleware('can:placement_decisions.read')->name('klassen.index');
         Route::get('/klassen/{class}', [TransitionClassController::class, 'show'])->middleware('can:placement_decisions.read')->name('klassen.show');
         Route::middleware('can:invitations.write')->group(function (): void {
             Route::post('/klassen/{class}/einladungen', [TransitionClassController::class, 'invite'])->name('einladungen.store');

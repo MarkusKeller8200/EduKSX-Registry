@@ -19,7 +19,7 @@ export default function RecoveryCodes({ codes }: { codes: string[] }) {
                     <li key={code}>{code}</li>
                 ))}
             </ul>
-            <Link href="/verwaltung/runden" className={buttonClasses()}>
+            <Link href="/verwaltung/einschulungen" className={buttonClasses()}>
                 Weiter zur Verwaltung
             </Link>
         </AuthLayout>

@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * Klassenlehrperson der Primar je Runde (Übertrittsdaten, U5); ohne Konto, Zugang per Link und Einmalcode (U2).
+ * Klassenlehrperson der Primar je Einschulung (Übertrittsdaten, U5); ohne Konto, Zugang per Link und Einmalcode (U2).
  *
  * @property string $id
  * @property string $organization_id

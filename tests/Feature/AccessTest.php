@@ -31,11 +31,11 @@ final class AccessTest extends TestCase
         $round = TransitionRound::factory()->create();
         $this->signIn('reader');
 
-        $this->get('/verwaltung/runden')->assertOk();
-        $this->get('/verwaltung/runden/'.$round->id)->assertOk();
-        $this->post('/verwaltung/runden', $this->roundData())->assertForbidden();
-        $this->put('/verwaltung/runden/'.$round->id, $this->roundData($round->school_year_start) + ['status' => 'open'])->assertForbidden();
-        $this->get('/verwaltung/runden/'.$round->id.'/import')->assertForbidden();
+        $this->get('/verwaltung/einschulungen')->assertOk();
+        $this->get('/verwaltung/einschulungen/'.$round->id)->assertOk();
+        $this->post('/verwaltung/einschulungen', $this->roundData())->assertForbidden();
+        $this->put('/verwaltung/einschulungen/'.$round->id, $this->roundData($round->school_year_start) + ['status' => 'open'])->assertForbidden();
+        $this->get('/verwaltung/einschulungen/'.$round->id.'/import')->assertForbidden();
         $this->assertSame(1, TransitionRound::query()->count());
     }
 
@@ -44,7 +44,7 @@ final class AccessTest extends TestCase
         $this->signIn('reader');
 
         // Rechte enthalten Punkte im Namen: als Ganzes prüfen statt mit der Punkt-Schreibweise von Inertia
-        $this->get('/verwaltung/runden')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('auth.can', fn ($can): bool => ($can['transition_rounds.read'] ?? null) === true
                 && ($can['transition_rounds.write'] ?? null) === false
                 && ($can['placement_decisions.read_sensitive'] ?? null) === false));
@@ -54,10 +54,10 @@ final class AccessTest extends TestCase
     {
         $this->signIn('editor');
 
-        $this->post('/verwaltung/runden', $this->roundData())->assertRedirect();
+        $this->post('/verwaltung/einschulungen', $this->roundData())->assertRedirect();
         $round = TransitionRound::query()->firstOrFail();
 
-        $this->put('/verwaltung/runden/'.$round->id, $this->roundData() + ['status' => 'closed', 'lock_version' => $round->lock_version])
+        $this->put('/verwaltung/einschulungen/'.$round->id, $this->roundData() + ['status' => 'closed', 'lock_version' => $round->lock_version])
             ->assertForbidden();
         $this->assertSame('draft', $round->refresh()->status->value);
     }
@@ -67,8 +67,8 @@ final class AccessTest extends TestCase
         $round = TransitionRound::factory()->create(['school_year_start' => 2027]);
         $this->signIn('admin');
 
-        $this->put('/verwaltung/runden/'.$round->id, $this->roundData() + ['status' => 'closed', 'lock_version' => $round->lock_version])
-            ->assertRedirect('/verwaltung/runden/'.$round->id);
+        $this->put('/verwaltung/einschulungen/'.$round->id, $this->roundData() + ['status' => 'closed', 'lock_version' => $round->lock_version])
+            ->assertRedirect('/verwaltung/einschulungen/'.$round->id);
         $round->refresh();
         $this->assertSame('closed', $round->status->value);
         $this->assertNotNull($round->closed_at);

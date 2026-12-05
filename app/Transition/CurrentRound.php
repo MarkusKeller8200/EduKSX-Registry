@@ -4,7 +4,7 @@ namespace App\Transition;
 
 use App\Models\TransitionRound;
 
-/** Laufende Runde für Übersichten der Administration: offen vor vorbereitet, jeweils das jüngste Schuljahr; sonst die jüngste Runde. */
+/** Laufende Einschulung für Übersichten der Administration: offen vor vorbereitet, jeweils das jüngste Schuljahr; sonst die jüngste Einschulung. */
 final class CurrentRound
 {
     public static function find(): ?TransitionRound

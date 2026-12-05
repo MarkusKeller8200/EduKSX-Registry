@@ -29,7 +29,7 @@ export default function ImportCreate({
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post(`/verwaltung/runden/${round.id}/import`, {
+        form.post(`/verwaltung/einschulungen/${round.id}/import`, {
             forceFormData: true,
         });
     };
@@ -39,7 +39,7 @@ export default function ImportCreate({
             <Head title="Liste einlesen" />
             <p className="text-sm">
                 <Link
-                    href={`/verwaltung/runden/${round.id}`}
+                    href={`/verwaltung/einschulungen/${round.id}`}
                     className="underline underline-offset-4"
                 >
                     {round.name}
@@ -50,7 +50,7 @@ export default function ImportCreate({
             </h1>
             {round.closed ? (
                 <Alert variant="warning">
-                    Die Runde ist abgeschlossen. Ein Import ist nicht mehr
+                    Die Einschulung ist abgeschlossen. Ein Import ist nicht mehr
                     möglich.
                 </Alert>
             ) : null}

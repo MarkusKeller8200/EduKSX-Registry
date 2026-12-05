@@ -19,9 +19,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Übersicht der Administration (#39, Story A2, KONZEPT-ADMIN AD10): nur lesend und **nur Zahlen** – aktuelle Runde mit
+ * Übersicht der Administration (#39, Story A2, KONZEPT-ADMIN AD10): nur lesend und **nur Zahlen** – aktuelle Einschulung mit
  * Status und Fristen, Klassen und Kinder je Gemeinde sowie offene Importe, gesperrte Zugänge und fehlgeschlagene Mails
- * **der aktuellen Runde**; Systemzustand nur mit Recht `system.read` (Schulleitung sieht ihn nicht). Keine Namen von Kindern oder Lehrpersonen, keine Angaben der Kategorien K2–K4 und keine daraus
+ * **der aktuellen Einschulung**; Systemzustand nur mit Recht `system.read` (Schulleitung sieht ihn nicht). Keine Namen von Kindern oder Lehrpersonen, keine Angaben der Kategorien K2–K4 und keine daraus
  * abgeleiteten Zählungen (Auflage 89, U15). Kein Leseprotokoll nötig, weil keine Personendaten gezeigt werden.
  */
 class OverviewController extends Controller
@@ -38,7 +38,7 @@ class OverviewController extends Controller
         ]);
     }
 
-    /** @return array{open_imports: int, locked_access_links: int, failed_mails: int} nur aktuelle Runde */
+    /** @return array{open_imports: int, locked_access_links: int, failed_mails: int} nur aktuelle Einschulung */
     private function counts(TransitionRound $round): array
     {
         return [

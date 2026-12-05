@@ -50,7 +50,7 @@
     <h2>Einsicht in Abklärungsakten</h2>
     <p class="small">Die Eltern nehmen zur Kenntnis, dass Informationen zu bisherigen Stütz- und Fördermassnahmen (Abklärungsberichte, Verlaufsberichte, Förderpläne, Stellungnahmen der Lehrperson oder des SPD, Vereinbarungen zum Nachteilsausgleich) an zuständige Lehrpersonen, Schulleitungen oder Behördenvertreter weitergegeben werden.</p>
     <p>Datum: {{ $date($form?->records_access_acknowledged_on) }} · Unterschrift Eltern: Seite 2</p>
-    <p class="small">Einteilungsgesuche: Gut begründete Wünsche bitte schriftlich bis zur Frist der Runde an die Sekundarschule. Erstellt am {{ now()->format('d.m.Y H:i:s') }}.</p>
+    <p class="small">Einteilungsgesuche: Gut begründete Wünsche bitte schriftlich bis zur Frist der Einschulung an die Sekundarschule. Erstellt am {{ now()->format('d.m.Y H:i:s') }}.</p>
 
     <div class="page2">
         <h2>Unterschriften – Sonderpädagogische Massnahmen</h2>

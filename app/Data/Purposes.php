@@ -32,7 +32,7 @@ final class Purposes
             'transition_rounds' => [
                 'purpose' => self::TRANSITION,
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit den Übertrittsdaten der Runde (Archivpflicht ZU PRÜFEN)',
+                'retention' => 'mit den Übertrittsdaten der Einschulung (Archivpflicht ZU PRÜFEN)',
                 'proposal' => true,
             ],
             'sending_municipalities' => [
@@ -50,37 +50,37 @@ final class Purposes
             'transition_teachers' => [
                 'purpose' => 'Zugang und Kontakt der Primar-Klassenlehrpersonen',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => '3 Monate nach Abschluss der Runde',
+                'retention' => '3 Monate nach Abschluss der Einschulung',
                 'proposal' => true,
             ],
             'transition_classes' => [
                 'purpose' => self::TRANSITION,
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit der Runde',
+                'retention' => 'mit der Einschulung',
                 'proposal' => true,
             ],
             'transition_class_teachers' => [
                 'purpose' => 'Klassenlehrpersonen je Klasse (Formular, Zugang)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit der Runde',
+                'retention' => 'mit der Einschulung',
                 'proposal' => true,
             ],
             'transition_students' => [
                 'purpose' => self::TRANSITION.'; Personalien nach Formular Sek Bülach (U12, U13)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'K1: Übernahme in die Schullaufbahn, danach löschen; K2/K3 nach Übernahme in Connect bzw. 6 Monate nach Rundenende; K2–K4 sofort bei Nicht-Eintritt',
+                'retention' => 'K1: Übernahme in die Schullaufbahn, danach löschen; K2/K3 nach Übernahme in Connect bzw. 6 Monate nach Ende der Einschulung; K2–K4 sofort bei Nicht-Eintritt',
                 'proposal' => true,
             ],
             'transition_guardians' => [
                 'purpose' => 'Erziehungsberechtigte und Kontakte (Formular Sek Bülach)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'nach Übernahme in Connect bzw. 6 Monate nach Rundenende; sofort bei Nicht-Eintritt',
+                'retention' => 'nach Übernahme in Connect bzw. 6 Monate nach Ende der Einschulung; sofort bei Nicht-Eintritt',
                 'proposal' => true,
             ],
             'transition_forms' => [
                 'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14)',
                 'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
-                'retention' => 'Rückseite (K4) nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; übrige Angaben mit der Runde',
+                'retention' => 'Rückseite (K4) nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; übrige Angaben mit der Einschulung',
                 'proposal' => true,
             ],
             'transition_measures' => [
@@ -92,7 +92,7 @@ final class Purposes
             'import_runs' => [
                 'purpose' => 'Nachvollziehbarkeit der Importe (ohne Dateiinhalt)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit der Runde',
+                'retention' => 'mit der Einschulung',
                 'proposal' => true,
             ],
             'import_rows' => [
@@ -122,7 +122,7 @@ final class Purposes
             'email_dispatches' => [
                 'purpose' => 'Nachweis des Versands von Zugang und Code (ohne Inhalt)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => 'mit der Runde plus 30 Tage',
+                'retention' => 'mit der Einschulung plus 30 Tage',
                 'proposal' => true,
             ],
         ];

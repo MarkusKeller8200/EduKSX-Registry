@@ -58,7 +58,7 @@ const IMPORT_STATUS: Record<string, string> = {
     discarded: 'Verworfen',
 };
 
-/** V2 Runde: Angaben, Stand je Gemeinde, Importe (Stories B1, A1). */
+/** V2 Einschulung: Angaben, Stand je Gemeinde, Importe (Stories B1, A1). */
 export default function RoundShow({
     round,
     municipalities,
@@ -87,7 +87,7 @@ export default function RoundShow({
     });
 
     const submit = () => {
-        form.put(`/verwaltung/runden/${round.id}`, {
+        form.put(`/verwaltung/einschulungen/${round.id}`, {
             onSuccess: () => setEditing(false),
         });
     };
@@ -97,10 +97,10 @@ export default function RoundShow({
             <Head title={round.name} />
             <p className="text-sm">
                 <Link
-                    href="/verwaltung/runden"
+                    href="/verwaltung/einschulungen"
                     className="underline underline-offset-4"
                 >
-                    Übertrittsrunden
+                    Einschulungen
                 </Link>
             </p>
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -110,14 +110,14 @@ export default function RoundShow({
                 <div className="flex flex-wrap gap-2">
                     {canImport && round.status !== 'closed' ? (
                         <Link
-                            href={`/verwaltung/runden/${round.id}/import`}
+                            href={`/verwaltung/einschulungen/${round.id}/import`}
                             className={buttonClasses()}
                         >
                             Liste einlesen
                         </Link>
                     ) : null}
                     <Link
-                        href={`/verwaltung/runden/${round.id}/klassen`}
+                        href={`/verwaltung/einschulungen/${round.id}/klassen`}
                         className={buttonClasses({ variant: 'outline' })}
                     >
                         Klassen und Zugänge
@@ -176,7 +176,7 @@ export default function RoundShow({
             </Table>
 
             <Table scrollLabel="Importe">
-                <TableCaption>Importe dieser Runde</TableCaption>
+                <TableCaption>Importe dieser Einschulung</TableCaption>
                 <TableHeader>
                     <TableRow>
                         <TableHead>Gemeinde</TableHead>
@@ -191,7 +191,8 @@ export default function RoundShow({
                 <TableBody>
                     {imports.length === 0 ? (
                         <TableEmpty colSpan={7}>
-                            Für diese Runde ist noch keine Liste eingelesen.
+                            Für diese Einschulung ist noch keine Liste
+                            eingelesen.
                         </TableEmpty>
                     ) : (
                         imports.map((run) => (
@@ -230,7 +231,7 @@ export default function RoundShow({
             <Dialog
                 open={editing}
                 onOpenChange={setEditing}
-                title="Runde bearbeiten"
+                title="Einschulung bearbeiten"
                 footer={
                     <>
                         <Button
@@ -253,7 +254,7 @@ export default function RoundShow({
                     />
                     <Field
                         label="Status"
-                        hint="Abschliessen nur mit Recht «Runden abschliessen»"
+                        hint="Abschliessen nur mit Recht «Einschulungen abschliessen»"
                         error={form.errors.status ?? form.errors.lock_version}
                         required
                     >

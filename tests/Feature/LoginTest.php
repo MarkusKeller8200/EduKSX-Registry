@@ -28,7 +28,7 @@ final class LoginTest extends TestCase
 
     public function test_verwaltung_verlangt_anmeldung(): void
     {
-        $this->get('/verwaltung/runden')->assertRedirect('/anmelden');
+        $this->get('/verwaltung/einschulungen')->assertRedirect('/anmelden');
     }
 
     public function test_falsches_passwort_wird_abgelehnt_und_protokolliert(): void
@@ -70,7 +70,7 @@ final class LoginTest extends TestCase
             ->assertRedirect('/anmelden/zwei-faktor');
         $this->assertGuest();
         // ohne zweiten Faktor keine Verwaltung
-        $this->get('/verwaltung/runden')->assertRedirect('/anmelden');
+        $this->get('/verwaltung/einschulungen')->assertRedirect('/anmelden');
 
         $this->get('/anmelden/zwei-faktor')
             ->assertOk()
@@ -95,7 +95,7 @@ final class LoginTest extends TestCase
                 ->component('auth/recovery-codes')
                 ->has('codes', RecoveryCodes::COUNT));
 
-        $this->get('/verwaltung/runden')->assertOk();
+        $this->get('/verwaltung/einschulungen')->assertOk();
         $this->assertTrue(DB::table('security_events')->where('action', 'mfa.enabled')->exists());
     }
 
@@ -115,12 +115,12 @@ final class LoginTest extends TestCase
         $this->assertGuest();
 
         $this->post('/anmelden/code', ['code' => Totp::code((string) $user->two_factor_secret)])
-            ->assertRedirect('/verwaltung/runden');
+            ->assertRedirect('/verwaltung/einschulungen');
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull($user->refresh()->last_login_on);
         $this->assertTrue(DB::table('security_events')->where('action', 'login.succeeded')->exists());
 
-        $this->get('/verwaltung/runden')->assertOk();
+        $this->get('/verwaltung/einschulungen')->assertOk();
     }
 
     public function test_sperre_nach_fuenf_falschen_codes(): void
@@ -142,7 +142,7 @@ final class LoginTest extends TestCase
         $user = User::factory()->withTwoFactor()->create(['two_factor_recovery_codes' => $hashes]);
 
         $this->post('/anmelden', ['email' => $user->email, 'password' => UserFactory::PASSWORD]);
-        $this->post('/anmelden/code', ['code' => $plain[0]])->assertRedirect('/verwaltung/runden');
+        $this->post('/anmelden/code', ['code' => $plain[0]])->assertRedirect('/verwaltung/einschulungen');
         $this->assertCount(RecoveryCodes::COUNT - 1, $user->refresh()->two_factor_recovery_codes ?? []);
 
         $this->post('/abmelden')->assertRedirect('/anmelden');
@@ -157,7 +157,7 @@ final class LoginTest extends TestCase
     {
         $user = User::factory()->withTwoFactor()->create();
 
-        $this->actingAs($user)->get('/verwaltung/runden')->assertRedirect('/anmelden');
+        $this->actingAs($user)->get('/verwaltung/einschulungen')->assertRedirect('/anmelden');
         $this->assertGuest();
     }
 

@@ -26,7 +26,7 @@ final class InvitationService
     {
         $round = $class->round;
         if ($round->status !== RoundStatus::Open) {
-            throw new InvalidArgumentException('Zugänge können erst versendet werden, wenn die Runde offen ist.');
+            throw new InvalidArgumentException('Zugänge können erst versendet werden, wenn die Einschulung offen ist.');
         }
         if (! $class->teachers()->whereKey($teacher->id)->exists()) {
             throw new InvalidArgumentException('Die Lehrperson gehört nicht zu dieser Klasse.');
@@ -83,7 +83,7 @@ final class InvitationService
         SecurityLog::record('invitation.unlocked', Organization::id(), ['access_link_id' => $link->id]);
     }
 
-    /** Ablauf: Gültigkeit der Runde (Ende des Tages), höchstens 90 Tage ab heute. */
+    /** Ablauf: Gültigkeit der Einschulung (Ende des Tages), höchstens 90 Tage ab heute. */
     public function expiry(Carbon $validUntil): Carbon
     {
         $max = now()->addDays((int) config('registry.access.link_max_days', 90));
@@ -92,7 +92,7 @@ final class InvitationService
         return $end->lessThan($max) ? $end : $max;
     }
 
-    /** Aktiver Link zum Token (nicht widerrufen, nicht abgelaufen, Runde offen), sonst null. Generisch: kein Grund. */
+    /** Aktiver Link zum Token (nicht widerrufen, nicht abgelaufen, Einschulung offen), sonst null. Generisch: kein Grund. */
     public static function findActive(string $token): ?AccessLink
     {
         if (! AccessToken::looksValid($token)) {

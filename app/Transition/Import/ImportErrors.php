@@ -19,7 +19,7 @@ final class ImportErrors
         'given_name.too_long' => 'Vorname ist länger als 100 Zeichen.',
         'born_on.missing' => 'Geburtsdatum fehlt.',
         'born_on.invalid' => 'Geburtsdatum ist kein gültiges Datum (TT.MM.JJJJ).',
-        'born_on.implausible' => 'Geburtsdatum passt nicht zur 6. Klasse dieser Runde.',
+        'born_on.implausible' => 'Geburtsdatum passt nicht zur 6. Klasse dieser Einschulung.',
         'social_security_number.invalid' => 'AHV-Nummer hat nicht das Format 756.xxxx.xxxx.xx und wird nicht übernommen.',
         'social_security_number.check_digit' => 'Hinweis: Prüfziffer der AHV-Nummer stimmt nicht; bitte von der Klassenlehrperson prüfen lassen.',
         'nationality_code.invalid' => 'Nationalität als Ländercode mit zwei Buchstaben angeben (z. B. CH).',

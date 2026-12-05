@@ -51,7 +51,7 @@ class ImportController extends Controller
     public function store(Request $request, TransitionRound $round, ImportStarter $starter): RedirectResponse
     {
         if ($round->status === RoundStatus::Closed) {
-            throw ValidationException::withMessages(['file' => 'Die Runde ist abgeschlossen. Ein Import ist nicht mehr möglich.']);
+            throw ValidationException::withMessages(['file' => 'Die Einschulung ist abgeschlossen. Ein Import ist nicht mehr möglich.']);
         }
         $data = $request->validate([
             'sending_municipality_id' => [
@@ -221,7 +221,7 @@ class ImportController extends Controller
             return $this->continueRun($run);
         }
         if ($run->round->status === RoundStatus::Closed) {
-            throw ValidationException::withMessages(['run' => 'Die Runde ist abgeschlossen. Ein Import ist nicht mehr möglich.']);
+            throw ValidationException::withMessages(['run' => 'Die Einschulung ist abgeschlossen. Ein Import ist nicht mehr möglich.']);
         }
         $data = $request->validate([
             'include_duplicates' => ['nullable', 'array', 'max:2000'],

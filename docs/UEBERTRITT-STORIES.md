@@ -23,7 +23,7 @@ Version).
 
 | Rolle | Wer | Was sie in dieser Version tut |
 |---|---|---|
-| Verwaltung Sek | Schulverwaltung Sekundarschule Bülach, Anmeldung über Ident | Übertrittsrunde anlegen, Listen importieren, Zugänge versenden und verwalten, Stand verfolgen, Runde abschliessen |
+| Verwaltung Sek | Schulverwaltung Sekundarschule Bülach, Anmeldung über Ident | Einschulung anlegen, Listen importieren, Zugänge versenden und verwalten, Stand verfolgen, Einschulung abschliessen |
 | Schulleitung Sek | Schulleitungen der Sek (Hinterbirch, Mettmenriet) | Stand einsehen, ZE2-Fälle verfolgen; ob sie ZE2 selbst erfasst: OFFEN (Frage F4) |
 | Primar-Klassenlehrperson (KLP) | KLP der 6. Klassen in den fünf Kreisgemeinden, **kein** EduKSX-Konto | Über Link + Einmalcode ihre Klasse öffnen, ZE1 (und ggf. ZE2) je Kind erfassen, PDF erzeugen, Erfassung abschliessen |
 | Eltern / Erziehungsberechtigte | indirekt, keine eigene Anmeldung | Elterngespräch, Erklärung «einverstanden / nicht einverstanden», Unterschrift auf Papier; ihre Erklärung erfasst die KLP |
@@ -63,7 +63,7 @@ einlesen und vor dem Übernehmen eine Vorschau sehen, **damit** ich die Daten ni
 Speichern erkenne.
 
 Akzeptanzkriterien:
-- Gegeben eine Übertrittsrunde ist angelegt, wenn ich eine Datei im vereinbarten Format hochlade und die Kreisgemeinde
+- Gegeben eine Einschulung ist angelegt, wenn ich eine Datei im vereinbarten Format hochlade und die Kreisgemeinde
   wähle, dann sehe ich eine Vorschau aller Zeilen mit den erkannten Feldern (mindestens Name, Vorname, Jahrgang,
   Klasse, Schulhaus, KLP Name/Vorname/E-Mail; Telefon KLP, falls in der Datei).
 - Es wird erst gespeichert, wenn ich die Vorschau ausdrücklich bestätige. Abbrechen speichert nichts.
@@ -106,7 +106,7 @@ einem früheren Import), **damit** kein Kind doppelt erfasst wird und bereits er
 
 Akzeptanzkriterien:
 - Mögliche Dubletten (gleicher Name, Vorname, Jahrgang) werden in der Vorschau markiert, innerhalb der Datei und
-  gegenüber bereits gespeicherten Kindern der Runde.
+  gegenüber bereits gespeicherten Kindern der Einschulung.
 - Bei einer Dublette kann ich wählen: überspringen oder als eigenes Kind übernehmen (z. B. Namensgleichheit).
 - Ein erneuter Import derselben Gemeinde überschreibt **keine** bereits erfassten Zuteilungsangaben.
 - Wie ein erneuter Import mit geänderten Angaben (Klassenwechsel, Wegzug) wirkt: OFFEN (Frage F5).
@@ -116,49 +116,49 @@ Zum Testen abhaken:
 - [ ] Dieselbe Datei ein zweites Mal importieren → alle Kinder als vorhanden markiert, nichts doppelt.
 - [ ] Für ein Kind ZE1 erfassen, dann Datei nochmals importieren → Erfassung ist unverändert.
 
-#### A4 · Einzelnes Kind von Hand nachtragen, korrigieren oder aus der Runde nehmen · Art: `funktion`
+#### A4 · Einzelnes Kind von Hand nachtragen, korrigieren oder aus der Einschulung nehmen · Art: `funktion`
 
 **Als** Verwaltung Sek **möchte ich** ein Kind nachträglich hinzufügen, Angaben korrigieren oder ein Kind aus der
-Runde nehmen (z. B. Wegzug, Privatschule), **damit** ich nicht für jede Änderung eine neue Liste anfordern muss.
+Einschulung nehmen (z. B. Wegzug, Privatschule), **damit** ich nicht für jede Änderung eine neue Liste anfordern muss.
 
 Akzeptanzkriterien:
 - Ich kann ein Kind mit denselben Pflichtfeldern wie beim Import einer bestehenden Klasse zuordnen.
 - Ich kann Name, Vorname, Jahrgang und Klasse korrigieren; die Änderung wird mit Datum und Person protokolliert.
-- «Aus der Runde nehmen» verlangt einen Grund (Auswahl + Bemerkung) und ist rückgängig machbar, solange die Runde
+- «Aus der Einschulung nehmen» verlangt einen Grund (Auswahl + Bemerkung) und ist rückgängig machbar, solange die Einschulung
   nicht abgeschlossen ist. Ob endgültiges Löschen möglich ist: siehe Gruppe I.
 
 Zum Testen abhaken:
 - [ ] Ein erfundenes Kind in eine bestehende Klasse nachtragen → erscheint auch im Zugang der KLP.
 - [ ] Vornamen korrigieren → Protokoll zeigt alte/neue Angabe, Datum, meine Person.
-- [ ] Kind aus der Runde nehmen → ist bei der KLP nicht mehr sichtbar; zurückholen → wieder sichtbar.
+- [ ] Kind aus der Einschulung nehmen → ist bei der KLP nicht mehr sichtbar; zurückholen → wieder sichtbar.
 
-### Gruppe B – Schuljahr / Übertrittsrunde mit Frist
+### Gruppe B – Schuljahr / Einschulung mit Frist
 
-#### B1 · Übertrittsrunde anlegen · Art: `funktion`
+#### B1 · Einschulung anlegen · Art: `funktion`
 
-**Als** Verwaltung Sek **möchte ich** eine Übertrittsrunde für ein Schuljahr mit Eingabefrist anlegen, **damit**
+**Als** Verwaltung Sek **möchte ich** eine Einschulung für ein Schuljahr mit Eingabefrist anlegen, **damit**
 alle Imports, Zugänge und Erfassungen eindeutig einem Übertrittsjahrgang zugeordnet sind.
 
 Akzeptanzkriterien:
-- Eine Runde hat: Bezeichnung (z. B. «Übertritt 2027/28»), Schuljahr des Eintritts in die Sek, Frist ZE1, Frist ZE2,
+- Eine Einschulung hat: Bezeichnung (z. B. «Übertritt 2027/28»), Schuljahr des Eintritts in die Sek, Frist ZE1, Frist ZE2,
   Status (`vorbereitet`, `offen`, `abgeschlossen`).
-- Pro Schuljahr gibt es höchstens eine Runde (EMPFOHLEN, Frage F6).
+- Pro Schuljahr gibt es höchstens eine Einschulung (EMPFOHLEN, Frage F6).
 - Die Liste der Anforderungsstufen-Fächer (Mathematik, Deutsch, Französisch, Englisch) und die Abteilungen (A/B/C)
-  werden je Runde festgelegt, damit nur die Felder erscheinen, die die Sek Bülach führt (Frage F7).
-- Zugänge können erst versendet werden, wenn die Runde `offen` ist.
+  werden je Einschulung festgelegt, damit nur die Felder erscheinen, die die Sek Bülach führt (Frage F7).
+- Zugänge können erst versendet werden, wenn die Einschulung `offen` ist.
 
 Zum Testen abhaken:
-- [ ] Runde «Übertritt 2027/28» mit Fristen anlegen → erscheint in der Übersicht mit Status `vorbereitet`.
-- [ ] Zweite Runde für dasselbe Schuljahr anlegen → wird verhindert bzw. verständlich gemeldet.
+- [ ] Einschulung «Übertritt 2027/28» mit Fristen anlegen → erscheint in der Übersicht mit Status `vorbereitet`.
+- [ ] Zweite Einschulung für dasselbe Schuljahr anlegen → wird verhindert bzw. verständlich gemeldet.
 - [ ] Fach «Französisch» abwählen → das Feld fehlt im Erfassungsformular der KLP.
 
 #### B2 · Frist ändern oder für eine Klasse verlängern · Art: `funktion`
 
-**Als** Verwaltung Sek **möchte ich** die Frist der Runde oder einzelner Klassen verlängern, **damit** ich auf
+**Als** Verwaltung Sek **möchte ich** die Frist der Einschulung oder einzelner Klassen verlängern, **damit** ich auf
 verschobene Elterngespräche reagieren kann.
 
 Akzeptanzkriterien:
-- Die Frist der Runde kann ich ändern, solange die Runde nicht abgeschlossen ist.
+- Die Frist der Einschulung kann ich ändern, solange die Einschulung nicht abgeschlossen ist.
 - Für eine einzelne Klasse kann ich eine abweichende, spätere Frist setzen.
 - Die KLP sieht in ihrem Zugang die für sie gültige Frist.
 - Ob die KLP über die Verlängerung per E-Mail informiert wird: OFFEN (Frage F8).
@@ -175,11 +175,11 @@ Zum Testen abhaken:
 Klasse senden, **damit** sie ohne EduKSX-Konto die Übertrittsangaben erfassen kann.
 
 Akzeptanzkriterien:
-- Ich kann den Versand für eine Klasse, eine Gemeinde oder alle Klassen der Runde auslösen; vorher sehe ich, an wen
+- Ich kann den Versand für eine Klasse, eine Gemeinde oder alle Klassen der Einschulung auslösen; vorher sehe ich, an wen
   wie viele E-Mails gehen.
 - Die E-Mail enthält: Absender Sek Bülach, Zweck, Frist, Link, Hinweis auf den Einmalcode, Kontakt der Verwaltung.
 - Die E-Mail enthält **keine** Namen oder Angaben von Kindern.
-- Der Link gilt nur für die eine Klasse und hat ein Ablaufdatum (Standard: Frist der Runde plus Spanne, Frage F9).
+- Der Link gilt nur für die eine Klasse und hat ein Ablaufdatum (Standard: Frist der Einschulung plus Spanne, Frage F9).
 - Je Klasse sehe ich: versendet am, an welche Adresse, Zustellfehler (falls der Versand fehlschlug).
 - Der Text der E-Mail ist in de-CH, verständlich und ohne Fachjargon (UI-Designer).
 
@@ -308,7 +308,7 @@ Akzeptanzkriterien:
   Namen der teilnehmenden Schulleitung und Sekundarlehrperson (für das PDF; welche Schulleitung – Primar oder Sek –
   siehe Frage F4).
 - Die Werte aus ZE1 sind sichtbar, damit der Unterschied erkennbar ist; ZE1 bleibt unverändert gespeichert.
-- Eigene Frist ZE2 aus der Runde gilt.
+- Eigene Frist ZE2 aus der Einschulung gilt.
 
 Zum Testen abhaken:
 - [ ] Kind mit `nicht einverstanden → ZE2` öffnen → ZE2-Formular erscheint, ZE1-Werte daneben sichtbar.
@@ -417,42 +417,42 @@ Zum Testen abhaken:
 - [ ] Frist einer Testklasse auf gestern setzen → KLP kann nicht mehr speichern, Meldung ist verständlich.
 - [ ] Frist verlängern → KLP kann wieder speichern.
 
-#### H2 · Runde abschliessen · Art: `funktion`
+#### H2 · Einschulung abschliessen · Art: `funktion`
 
-**Als** Verwaltung Sek **möchte ich** die ganze Übertrittsrunde abschliessen, **damit** alle Zugänge enden und der
+**Als** Verwaltung Sek **möchte ich** die ganze Einschulung abschliessen, **damit** alle Zugänge enden und der
 Datenstand für die Weiterverwendung feststeht.
 
 Akzeptanzkriterien:
 - Vor dem Abschliessen zeigt die App, wie viele Kinder noch nicht `einverstanden (ZE1/ZE2)` bzw.
   `Schulpflegeentscheid verlangt` sind; ich muss bestätigen.
-- Beim Abschliessen werden alle Links und Codes der Runde ungültig.
+- Beim Abschliessen werden alle Links und Codes der Einschulung ungültig.
 - Nach dem Abschluss sind alle Angaben nur noch lesbar; Wiederöffnen nur durch eine berechtigte Rolle (Frage F11) und
   protokolliert.
 
 Zum Testen abhaken:
-- [ ] Runde abschliessen → Warnung mit Anzahl offener Kinder erscheint.
+- [ ] Einschulung abschliessen → Warnung mit Anzahl offener Kinder erscheint.
 - [ ] Nach dem Abschluss → Testlink einer KLP ist ungültig.
 - [ ] Angaben in der Sek-Übersicht sind noch lesbar, aber nicht änderbar.
 
 ### Gruppe I – Löschen bzw. Aufbewahrung
 
-#### I1 · Aufbewahrungsfrist und Löschen einer Runde · Art: `funktion`
+#### I1 · Aufbewahrungsfrist und Löschen einer Einschulung · Art: `funktion`
 
-**Als** Verwaltung Sek **möchte ich**, dass die Daten einer Runde nach der festgelegten Aufbewahrungsfrist gelöscht
+**Als** Verwaltung Sek **möchte ich**, dass die Daten einer Einschulung nach der festgelegten Aufbewahrungsfrist gelöscht
 werden, **damit** die Schule das IDG einhält und keine Schullaufbahnentscheide länger als nötig aufbewahrt.
 
 Akzeptanzkriterien:
-- Je Runde ist sichtbar, bis wann die Daten aufbewahrt werden (Frist laut Entscheid, Frage F10).
+- Je Einschulung ist sichtbar, bis wann die Daten aufbewahrt werden (Frist laut Entscheid, Frage F10).
 - Vor dem Löschen zeigt die App, was gelöscht wird, und verlangt eine Bestätigung; das Löschen wird protokolliert
   (ohne Kinderdaten im Protokoll).
 - Zugangsdaten (Links, Codes) und Versandangaben werden früher gelöscht als die Zuteilungen, spätestens beim Abschluss
-  der Runde plus kurzer Frist (EMPFOHLEN).
+  der Einschulung plus kurzer Frist (EMPFOHLEN).
 - Ob die Zuteilungen vor dem Löschen in die Schullaufbahn (registry) bzw. ein Archiv übergehen: OFFEN (Frage F10,
   KONZEPT-REGISTRY R9).
 
 Zum Testen abhaken:
 - [ ] Bei einer Testrunde ist das Aufbewahrungsdatum sichtbar.
-- [ ] Testrunde löschen → Bestätigung verlangt, danach keine Kinder dieser Runde mehr auffindbar.
+- [ ] Testrunde löschen → Bestätigung verlangt, danach keine Kinder dieser Einschulung mehr auffindbar.
 - [ ] Protokoll zeigt den Löschvorgang ohne Namen von Kindern.
 
 #### I2 · Einzelnes Kind auf Anfrage löschen · Art: `funktion`
@@ -463,7 +463,7 @@ falsche Gemeinde), **damit** keine Daten von Kindern gespeichert bleiben, die ni
 Akzeptanzkriterien:
 - Löschen nur mit Begründung und Bestätigung; protokolliert.
 - Nach dem Löschen erscheint das Kind weder in der Übersicht noch im Zugang der KLP.
-- Ob ein Kind mit bereits erfasstem ZE1 gelöscht werden darf oder nur «aus der Runde genommen» wird: OFFEN (Frage F10).
+- Ob ein Kind mit bereits erfasstem ZE1 gelöscht werden darf oder nur «aus der Einschulung genommen» wird: OFFEN (Frage F10).
 
 Zum Testen abhaken:
 - [ ] Erfundenes Kind löschen → Bestätigung verlangt; danach nirgends mehr sichtbar.
@@ -484,8 +484,8 @@ Zum Testen abhaken:
 - Automatische Erinnerungen und Mahnungen.
 - Statistik und Meldungen an den Kanton.
 - Sonderpädagogische Massnahmen, Gesundheitsangaben, Zeugnisnoten, Prüfungsergebnisse.
-- Übertritte ausserhalb der regulären Runde (Zuzug während des Schuljahres, Gymnasium, Privatschule) – nur «aus der
-  Runde nehmen» mit Grund.
+- Übertritte ausserhalb der regulären Einschulung (Zuzug während des Schuljahres, Gymnasium, Privatschule) – nur «aus der
+  Einschulung nehmen» mit Grund.
 - Mehrsprachige Oberfläche (nur de-CH).
 
 ---
@@ -501,9 +501,9 @@ Jede Frage mit Antwortvorschlag (V = Vorschlag PO).
 | F3 | Welche Felder liefern die Gemeinden (Beispieldatei)? Kommt Jahrgang oder Geburtsdatum? Ist die E-Mail der KLP enthalten? | OFFEN | (V) Beispieldatei abwarten; nur Jahrgang übernehmen · Geburtsdatum nötig zur Dublettenerkennung |
 | F4 | Wer erfasst ZE2, und welche Schulleitung unterschreibt (Primar oder Sek)? | OFFEN | (V) Primar-KLP über ihren Zugang, Schulleitung = Primar · Schulleitung Sek erfasst in der App · Andere |
 | F5 | Erneuter Import mit geänderten Angaben (Klassenwechsel, Wegzug): ergänzen oder Abweichungen zur Prüfung anzeigen? | OFFEN | (V) Nur neue Kinder ergänzen, Abweichungen anzeigen, nichts automatisch löschen · ganze Liste ersetzen |
-| F6 | Eine Runde je Schuljahr, oder auch Nachtragsrunden? | OFFEN | (V) Eine Runde je Schuljahr · mehrere erlaubt |
+| F6 | Eine Einschulung je Schuljahr, oder auch Nachtragsrunden? | OFFEN | (V) Eine Einschulung je Schuljahr · mehrere erlaubt |
 | F7 | Welche Abteilungen und Anforderungsstufen-Fächer führt die Sek Bülach (A/B/C? Stufen in M, D, F, E)? | OFFEN | (V) A/B/C ohne Stufenfächer · A/B mit Stufen in M und E · Andere |
-| F8 | Welche Fristen gelten (ZE1, ZE2)? Gehören Erinnerung (G2) und Info-Mail bei Fristverlängerung in Version 1? | OFFEN | (V) Fristen je Runde frei einstellbar; G2 erst in Version 2 · G2 in Version 1 |
+| F8 | Welche Fristen gelten (ZE1, ZE2)? Gehören Erinnerung (G2) und Info-Mail bei Fristverlängerung in Version 1? | OFFEN | (V) Fristen je Einschulung frei einstellbar; G2 erst in Version 2 · G2 in Version 1 |
 | F9 | Wie lange gilt ein Link? Darf die KLP nach Frist noch lesen und PDF erzeugen? | OFFEN | (V) bis Frist ZE2 + 14 Tage, danach kein Zugang · nur bis Frist |
 | F10 | Aufbewahrung: wie lange bleiben Zuteilungen gespeichert, gehen sie in die Schullaufbahn bzw. ein Archiv (R9)? | OFFEN | (V) bis Ende 1. Sek-Schuljahr, dann Schullaufbahn-Ereignis und Löschen der Formulardaten · Archivpflicht mit Fachperson klären |
 | F11 | Rollen Sek: wer sieht was (Verwaltung, Schulleitung), wer darf wiedereröffnen und löschen (R8)? | OFFEN | (V) Verwaltung: alles inkl. Bearbeiten; Schulleitung: lesen inkl. Bemerkungen; Wiedereröffnen/Löschen nur Verwaltung mit Admin-Recht |
@@ -523,11 +523,11 @@ Jede Frage mit Antwortvorschlag (V = Vorschlag PO).
 Nur mit erfundenen Testdaten (zwei erfundene Gemeinden, je zwei Klassen, eigene Test-E-Mail-Adressen).
 
 Zum Testen abhaken:
-- [ ] Übertrittsrunde «Übertritt 2027/28» mit Fristen ZE1 und ZE2 anlegen; geführte Fächer und Abteilungen festlegen.
+- [ ] Einschulung «Übertritt 2027/28» mit Fristen ZE1 und ZE2 anlegen; geführte Fächer und Abteilungen festlegen.
 - [ ] Erfundene Liste Gemeinde 1 als xlsx importieren: Vorschau stimmt, Fehlerzeilen werden mit Grund gemeldet.
 - [ ] Erfundene Liste Gemeinde 2 als CSV importieren; eine Dublette wird erkannt.
 - [ ] Dieselbe Liste nochmals importieren → nichts doppelt, erfasste Angaben bleiben.
-- [ ] Ein Kind von Hand nachtragen und eines aus der Runde nehmen.
+- [ ] Ein Kind von Hand nachtragen und eines aus der Einschulung nehmen.
 - [ ] Links an alle Testklassen versenden; E-Mail kommt an und enthält keine Kindernamen.
 - [ ] Link öffnen → ohne Code keine Namen sichtbar; Code aus E-Mail funktioniert genau einmal.
 - [ ] Mehrere falsche Codes → Sperrmeldung.
@@ -540,7 +540,7 @@ Zum Testen abhaken:
 - [ ] Sek-Übersicht: Zahlen je Gemeinde, Klasse und Status stimmen; Filter funktionieren.
 - [ ] Zugang widerrufen → alter Link ungültig; neu senden → neuer Link geht.
 - [ ] Frist einer Klasse auf gestern setzen → KLP kann nicht mehr speichern; Verlängerung hebt Sperre auf.
-- [ ] Runde abschliessen → alle Links ungültig, Daten in der Übersicht nur noch lesbar.
+- [ ] Einschulung abschliessen → alle Links ungültig, Daten in der Übersicht nur noch lesbar.
 - [ ] Protokoll zeigt Korrekturen, Wiedereröffnung, Löschungen mit Datum und Person.
-- [ ] Testrunde löschen → keine Kinder dieser Runde mehr auffindbar.
+- [ ] Testrunde löschen → keine Kinder dieser Einschulung mehr auffindbar.
 - [ ] Erfassungsformular der KLP nur mit Tastatur ausfüllbar; Texte verständlich.

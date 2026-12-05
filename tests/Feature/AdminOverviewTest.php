@@ -48,7 +48,7 @@ final class AdminOverviewTest extends TestCase
     {
         $this->signIn('reader');
 
-        $this->get('/verwaltung/runden')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('auth.can', fn ($can): bool => ($can['administration.access'] ?? null) === false));
     }
 
@@ -63,7 +63,7 @@ final class AdminOverviewTest extends TestCase
         EmailDispatch::factory()->create(['transition_round_id' => $this->round->id, 'status' => 'sent']);
         ImportRun::factory()->create(['transition_round_id' => $this->round->id, 'status' => 'preview']);
         ImportRun::factory()->create(['transition_round_id' => $this->round->id, 'status' => 'applied']);
-        // Gesperrter Zugang, fehlgeschlagene Mail und offener Import einer anderen Runde zählen nicht (R4)
+        // Gesperrter Zugang, fehlgeschlagene Mail und offener Import einer anderen Einschulung zählen nicht (R4)
         $other = TransitionRound::factory()->create(['school_year_start' => $this->round->school_year_start + 1]);
         $otherClass = TransitionClass::factory()->create(['transition_round_id' => $other->id]);
         AccessLink::factory()->create(['transition_class_id' => $otherClass->id, 'locked_at' => now()]);
@@ -130,7 +130,7 @@ final class AdminOverviewTest extends TestCase
     {
         $this->createClassWithStudents();
         $year = $this->round->school_year_start;
-        // vorbereitete Runde eines späteren Schuljahrs in einer zweiten Gemeinde und eine abgeschlossene Runde
+        // vorbereitete Einschulung eines späteren Schuljahrs in einer zweiten Gemeinde und eine abgeschlossene Einschulung
         $draft = TransitionRound::factory()->create(['school_year_start' => $year + 1, 'status' => 'draft']);
         $draftClass = TransitionClass::factory()->create(['transition_round_id' => $draft->id]);
         TransitionStudent::factory()->count(4)->create(['transition_class_id' => $draftClass->id]);
@@ -141,7 +141,7 @@ final class AdminOverviewTest extends TestCase
         $second = TransitionClass::query()->where('name', '6b')->firstOrFail()->school->municipality->name;
         $draftMunicipality = $draftClass->school->municipality->name;
 
-        // offen geht vor vorbereitet, auch wenn das Schuljahr der vorbereiteten Runde jünger ist
+        // offen geht vor vorbereitet, auch wenn das Schuljahr der vorbereiteten Einschulung jünger ist
         $this->get('/admin')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('round.name', $this->round->name)
             ->where('municipalities', function ($list) use ($own, $second, $draftMunicipality): bool {
@@ -149,12 +149,12 @@ final class AdminOverviewTest extends TestCase
 
                 return $byName[$own]['classes_count'] === 1 && $byName[$own]['students_count'] === 2
                     && $byName[$second]['classes_count'] === 1 && $byName[$second]['students_count'] === 1
-                    // Gemeinde nur mit Klassen einer anderen Runde: 0, nicht 4
+                    // Gemeinde nur mit Klassen einer anderen Einschulung: 0, nicht 4
                     && $byName[$draftMunicipality]['classes_count'] === 0
                     && $byName[$draftMunicipality]['students_count'] === 0;
             }));
 
-        // ohne offene Runde gilt die vorbereitete
+        // ohne offene Einschulung gilt die vorbereitete
         $this->round->forceFill(['status' => 'closed'])->save();
         $this->get('/admin')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('round.name', $draft->name)
@@ -165,7 +165,7 @@ final class AdminOverviewTest extends TestCase
 
     public function test_leerlauf_von_30_minuten_beendet_die_sitzung(): void
     {
-        foreach (['/admin', '/verwaltung/runden'] as $path) {
+        foreach (['/admin', '/verwaltung/einschulungen'] as $path) {
             $this->signIn('admin');
             $this->get($path)->assertOk();
             $this->travel(29)->minutes();

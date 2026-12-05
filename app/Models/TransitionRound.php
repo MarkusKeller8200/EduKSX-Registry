@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
- * Übertrittsrunde je Schuljahr (Story B1). Alle Übertrittsdaten hängen an der Runde und werden mit ihr gelöscht.
+ * Einschulung je Schuljahr, z. B. «Einschulung SJ 27/28» (Story B1). Alle Übertrittsdaten hängen an der Einschulung und werden mit ihr gelöscht.
  *
  * @property string $id
  * @property string $organization_id
@@ -56,6 +56,12 @@ class TransitionRound extends Model
             'closed_at' => 'datetime',
             'lock_version' => 'integer',
         ];
+    }
+
+    /** Bezeichnung, wenn keine eingegeben wird, z. B. «Einschulung SJ 27/28» für Beginn 2027. */
+    public static function defaultName(int $schoolYearStart): string
+    {
+        return sprintf('Einschulung SJ %02d/%02d', $schoolYearStart % 100, ($schoolYearStart + 1) % 100);
     }
 
     /** Schuljahr in der Schreibweise der Schule, z. B. «2027/28». */

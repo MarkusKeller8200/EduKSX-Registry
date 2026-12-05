@@ -28,7 +28,7 @@ type Round = {
     students_count: number;
 };
 
-/** V1 Runden: Liste der Übertrittsrunden, «Neue Runde» (Story B1). */
+/** V1 Einschulungen: Liste der Einschulungen, «Neue Einschulung» (Story B1). */
 export default function RoundsIndex({
     rounds,
     nextSchoolYear,
@@ -49,25 +49,29 @@ export default function RoundsIndex({
     });
 
     const submit = () => {
-        form.post('/verwaltung/runden', { onSuccess: () => setOpen(false) });
+        form.post('/verwaltung/einschulungen', {
+            onSuccess: () => setOpen(false),
+        });
     };
 
     return (
         <AdminLayout>
-            <Head title="Übertrittsrunden" />
+            <Head title="Einschulungen" />
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="text-2xl font-semibold tracking-tight">
-                    Übertrittsrunden
+                    Einschulungen
                 </h1>
                 {canWrite ? (
-                    <Button onClick={() => setOpen(true)}>Neue Runde</Button>
+                    <Button onClick={() => setOpen(true)}>
+                        Neue Einschulung
+                    </Button>
                 ) : null}
             </div>
-            <Table scrollLabel="Übertrittsrunden">
-                <TableCaption>Runden je Schuljahr</TableCaption>
+            <Table scrollLabel="Einschulungen">
+                <TableCaption>Einschulungen je Schuljahr</TableCaption>
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Runde</TableHead>
+                        <TableHead>Einschulung</TableHead>
                         <TableHead>Schuljahr</TableHead>
                         <TableHead>Frist ZE1</TableHead>
                         <TableHead>Links gültig bis</TableHead>
@@ -79,15 +83,15 @@ export default function RoundsIndex({
                 <TableBody>
                     {rounds.length === 0 ? (
                         <TableEmpty colSpan={7}>
-                            Noch keine Runde. Legen Sie die erste Runde für das
-                            kommende Schuljahr an.
+                            Noch keine Einschulung. Legen Sie die erste
+                            Einschulung für das kommende Schuljahr an.
                         </TableEmpty>
                     ) : (
                         rounds.map((round) => (
                             <TableRow key={round.id}>
                                 <TableCell>
                                     <Link
-                                        href={`/verwaltung/runden/${round.id}`}
+                                        href={`/verwaltung/einschulungen/${round.id}`}
                                         className="underline underline-offset-4"
                                     >
                                         {round.name}
@@ -115,8 +119,8 @@ export default function RoundsIndex({
             <Dialog
                 open={open}
                 onOpenChange={setOpen}
-                title="Neue Runde"
-                description="Eine Runde je Schuljahr. Status zuerst «Vorbereitet»."
+                title="Neue Einschulung"
+                description="Eine Einschulung je Schuljahr. Status zuerst «Vorbereitet»."
                 footer={
                     <>
                         <Button

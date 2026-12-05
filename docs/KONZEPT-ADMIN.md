@@ -31,18 +31,18 @@ hell/dunkel. Auftrag 2026-12-05.
 ## 2. Ablauf
 
 ```
-/admin                     Übersicht (nur lesend)                      administer
+/admin                     Übersicht (nur lesend)                      administration.access
 /admin/einstellungen       Einstellungen · System · Entwickler          settings.write / system.read / system.write
 /admin/servicekonten       Servicekonten                                service_accounts.manage
 /admin/benutzer            Benutzer · Organisationen                    users.manage / organizations.write
 /admin/statistik           Statistik (Aggregate)                        statistics.read (+ statistics.read_sensitive)
 ```
 
-- Erreichbar nur angemeldet **mit bestätigtem zweitem Faktor** und dem Recht `administer`; ohne zweiten Faktor führt
-  die Anmeldung zuerst zur Einrichtung.
+- Erreichbar nur angemeldet **mit bestätigtem zweitem Faktor** und dem Recht `administration.access`; ohne zweiten
+  Faktor führt die Anmeldung zuerst zur Einrichtung.
 - Jede Seite prüft ihr eigenes Recht, nie den Rollennamen (KONZEPT-ROLLEN RO1–RO3). Die Navigation zeigt nur Punkte,
   für die das Recht besteht; noch nicht umgesetzte Punkte erscheinen als «folgt» (nicht anklickbar).
-- In der Kopfzeile der Verwaltung führt ein Link «Administration» dorthin (nur mit `administer`).
+- In der Kopfzeile der Verwaltung führt ein Link «Administration» dorthin (nur mit `administration.access`).
 - Die Administration hat dieselbe Sitzungsdauer wie die Verwaltung (30 Minuten Leerlauf, `eduksx.auth.admin_paths`).
 
 ## 3. Entscheide
@@ -50,10 +50,10 @@ hell/dunkel. Auftrag 2026-12-05.
 | Nr. | Frage | Entscheid | Status |
 |---|---|---|---|
 | AD1 | Ort der Administration | eigener Bereich `/admin`, getrennt von `/verwaltung` (Fachprozess) | BESCHLOSSEN 2026-12-05 (Freigabe PR 1–3) |
-| AD2 | Zugang | Middleware `auth` + `two-factor` + `can:administer`; `admin_paths` um `admin`, `admin/*` erweitert | BESCHLOSSEN 2026-12-05 |
-| AD3 | Neue Rechte | `administer`, `users.manage`, `organizations.write`, `service_accounts.manage`, `settings.write`, `system.read`, `system.write`, `statistics.read`, `statistics.read_sensitive`, `placement_decisions.board_write` (Zuordnung §4) | BESCHLOSSEN 2026-12-05 (Gerüst); Feinzuteilung je Seite EMPFOHLEN |
+| AD2 | Zugang | Middleware `auth` + `two-factor` + `can:administration.access`; `admin_paths` um `admin`, `admin/*` erweitert | BESCHLOSSEN 2026-12-05 |
+| AD3 | Neue Rechte | `administration.access` (im Plan «administer»; eduksx/core verlangt `<ressource>.<aktion>`, RO2), `users.manage`, `organizations.write`, `service_accounts.manage`, `settings.write`, `system.read`, `system.write`, `statistics.read`, `statistics.read_sensitive`, `placement_decisions.board_write` (Zuordnung §4) | BESCHLOSSEN 2026-12-05 (Gerüst); Feinzuteilung je Seite EMPFOHLEN |
 | AD4 | `admin` und K3/K4 | `admin` ohne K3/K4; keine Admin-Seite zeigt K3/K4 oder daraus abgeleitete Zählungen (z. B. «Kinder mit Massnahmen») | BESCHLOSSEN 2026-12-04 (U15), Auflage U15 |
-| AD5 | Schulleitung Sek | `school_head` erhält `administer` für Übersicht und Statistik, aber keine Konto-, System- oder Servicekonto-Rechte | BESCHLOSSEN 2026-12-05 |
+| AD5 | Schulleitung Sek | `school_head` erhält `administration.access` für Übersicht und Statistik, aber keine Konto-, System- oder Servicekonto-Rechte | BESCHLOSSEN 2026-12-05 |
 | AD6 | Vergabe sensibler Rollen (`school_head`, `special_needs`) | nur Vier-Augen: Antrag mit Auftragsreferenz, zweite berechtigte Person bestätigt, nie sich selbst; Eintrag in `security_events`; Mail an die Person und an die Schulleitung (KONZEPT-UEBERTRITT U32) | BESCHLOSSEN 2026-12-05 |
 | AD7 | Konten mit sensiblen Rollen und andere Admin-Konten | `admin` darf dort die E-Mail nicht ändern und Passwort bzw. zweiten Faktor nicht zurücksetzen; keine Änderung der eigenen Rolle | BESCHLOSSEN 2026-12-05 (Auflage 85) |
 | AD8 | Frische Bestätigung | vor heiklen Aktionen (Rollen, Token ausstellen, 2FA zurücksetzen, Sperren) TOTP-Bestätigung höchstens 10 Minuten alt | BESCHLOSSEN 2026-12-05 (Auflage 85) |
@@ -78,7 +78,7 @@ hell/dunkel. Auftrag 2026-12-05.
 
 | Recht | `reader` | `editor` | `admin` | `school_head` | `special_needs` |
 |---|:---:|:---:|:---:|:---:|:---:|
-| `administer` |  |  | ✓ | ✓ |  |
+| `administration.access` |  |  | ✓ | ✓ |  |
 | `users.manage` |  |  | ✓ |  |  |
 | `organizations.write` |  |  | ✓ |  |  |
 | `service_accounts.manage` |  |  | ✓ |  |  |
@@ -90,6 +90,8 @@ hell/dunkel. Auftrag 2026-12-05.
 | `placement_decisions.board_write` |  |  | ✓ | ✓ |  |
 
 Die Matrix aller Rechte erzeugt `php artisan eduksx:rollen-rechte` in [ROLLEN-RECHTE.md](ROLLEN-RECHTE.md).
+Rechte, die nur in der Administration gelten, haben `scope_action` «admin» (Schutzklasse `privileged`), auch wenn
+sie nur lesen (`system.read`, `statistics.read`) – sonst verlangt RO1 sie für `reader`.
 `statistics.read_sensitive` betrifft nur die Verteilung A/B/C (Zuteilung, nicht K3/K4); `admin` sieht die Zuteilung
 schon heute über `placement_decisions.read_sensitive`. `placement_decisions.board_write` (Entscheid der Schulpflege
 erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Auflage 91).

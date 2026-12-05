@@ -1,5 +1,16 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\Uebertritt\AccessController;
+use App\Http\Controllers\Uebertritt\ClassController;
+use App\Http\Controllers\Uebertritt\SpecialNeedsController;
+use App\Http\Controllers\Uebertritt\StudentController;
+use App\Http\Controllers\Verwaltung\ImportController;
+use App\Http\Controllers\Verwaltung\TransitionClassController;
+use App\Http\Controllers\Verwaltung\TransitionRoundController;
+use App\Http\Middleware\EnsureTransitionAccess;
+use App\Http\Middleware\TransitionHeaders;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -12,3 +23,85 @@ Route::get('/', fn () => Inertia::render('start', [
 Route::get('/openapi/registry-v1.json', fn () => response(File::get(base_path('openapi/registry-v1.json')), 200, [
     'Content-Type' => 'application/json',
 ]))->name('openapi');
+
+/*
+| Anmeldung der Verwaltung Sek (Entscheid U6): lokales Konto mit TOTP-Pflicht, nur mit EDUKSX_AUTH_LOCAL=true.
+| Vor dem Echtbetrieb ersetzt durch OIDC mit Entra ID.
+*/
+if (config('eduksx.auth.local')) {
+    Route::middleware('guest')->group(function (): void {
+        Route::get('/anmelden', [LoginController::class, 'create'])->name('login');
+        Route::post('/anmelden', [LoginController::class, 'store'])->name('login.store');
+        Route::get('/anmelden/code', [TwoFactorController::class, 'challenge'])->name('login.code');
+        Route::post('/anmelden/code', [TwoFactorController::class, 'verify'])->name('login.code.verify');
+        Route::post('/anmelden/code/abbrechen', [TwoFactorController::class, 'cancel'])->name('login.code.cancel');
+        Route::get('/anmelden/zwei-faktor', [TwoFactorController::class, 'setup'])->name('two-factor.setup');
+        Route::post('/anmelden/zwei-faktor', [TwoFactorController::class, 'confirm'])->name('two-factor.confirm');
+    });
+}
+
+Route::middleware(['auth', 'two-factor'])->group(function (): void {
+    Route::post('/abmelden', [LoginController::class, 'destroy'])->name('logout');
+    Route::get('/anmelden/zwei-faktor/codes', [TwoFactorController::class, 'codes'])->name('two-factor.codes');
+
+    /*
+    | Verwaltung Übertritt (Stories B1, A1–A3). Rechte nach config/eduksx.php (access); geprüft wird das Recht.
+    */
+    Route::prefix('verwaltung')->name('verwaltung.')->group(function (): void {
+        Route::redirect('/', '/verwaltung/runden');
+
+        Route::get('/runden', [TransitionRoundController::class, 'index'])->middleware('can:transition_rounds.read')->name('runden.index');
+        Route::post('/runden', [TransitionRoundController::class, 'store'])->middleware('can:transition_rounds.write')->name('runden.store');
+        Route::get('/runden/{round}', [TransitionRoundController::class, 'show'])->middleware('can:transition_rounds.read')->name('runden.show');
+        Route::put('/runden/{round}', [TransitionRoundController::class, 'update'])->middleware('can:transition_rounds.write')->name('runden.update');
+
+        Route::middleware('can:imports.write')->group(function (): void {
+            Route::get('/runden/{round}/import', [ImportController::class, 'create'])->name('import.create');
+            Route::post('/runden/{round}/import', [ImportController::class, 'store'])->name('import.store');
+            Route::get('/importe/{run}/zuordnung', [ImportController::class, 'mapping'])->name('import.mapping');
+            Route::post('/importe/{run}/zuordnung', [ImportController::class, 'saveMapping'])->name('import.mapping.save');
+            Route::get('/importe/{run}/vorschau', [ImportController::class, 'preview'])->name('import.preview');
+            Route::get('/importe/{run}/fehler.csv', [ImportController::class, 'errors'])->name('import.errors');
+            Route::post('/importe/{run}/uebernehmen', [ImportController::class, 'apply'])->name('import.apply');
+            Route::post('/importe/{run}/verwerfen', [ImportController::class, 'discard'])->name('import.discard');
+        });
+
+        // Klassen, Einladungen und Stand (Stories C1, C3, G1)
+        Route::get('/runden/{round}/klassen', [TransitionClassController::class, 'index'])->middleware('can:placement_decisions.read')->name('klassen.index');
+        Route::get('/klassen/{class}', [TransitionClassController::class, 'show'])->middleware('can:placement_decisions.read')->name('klassen.show');
+        Route::middleware('can:invitations.write')->group(function (): void {
+            Route::post('/klassen/{class}/einladungen', [TransitionClassController::class, 'invite'])->name('einladungen.store');
+            Route::post('/zugaenge/{link}/widerrufen', [TransitionClassController::class, 'revoke'])->name('zugaenge.revoke');
+            Route::post('/zugaenge/{link}/entsperren', [TransitionClassController::class, 'unlock'])->name('zugaenge.unlock');
+        });
+        Route::get('/kinder/{student}', [TransitionClassController::class, 'student'])->middleware('can:placement_decisions.read')->name('kinder.show');
+        Route::post('/kinder/{student}/unterschrift-bestaetigen', [TransitionClassController::class, 'confirmPaper'])->middleware('can:transition_rounds.write')->name('kinder.confirm');
+        Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.pdf');
+        Route::get('/kinder/{student}/rueckseite.pdf', [TransitionClassController::class, 'specialNeedsPdf'])->middleware('can:transition_students.read_special_needs')->name('kinder.special-needs-pdf');
+    });
+});
+
+/*
+| Zugang der Primar-Klassenlehrperson ohne Konto (U2, Konzept §3): Link mit Token im URL-Fragment, Einmalcode per E-Mail,
+| nur die eigene Klasse. Kopfzeilen no-store, noindex, no-referrer.
+*/
+Route::middleware(TransitionHeaders::class)->prefix('uebertritt')->group(function (): void {
+    Route::get('/', [AccessController::class, 'start'])->name('uebertritt.start');
+    Route::post('/einladung', [AccessController::class, 'invitation'])->name('uebertritt.invitation');
+    Route::get('/code', [AccessController::class, 'code'])->name('uebertritt.code');
+    Route::post('/code/senden', [AccessController::class, 'sendCode'])->name('uebertritt.code.send');
+    Route::post('/code', [AccessController::class, 'verify'])->name('uebertritt.code.verify');
+    Route::post('/abmelden', [AccessController::class, 'logout'])->name('uebertritt.logout');
+
+    Route::middleware(EnsureTransitionAccess::class)->group(function (): void {
+        Route::get('/klasse', [ClassController::class, 'index'])->name('uebertritt.class');
+        Route::post('/klasse/abschliessen', [ClassController::class, 'submit'])->name('uebertritt.class.submit');
+        Route::get('/kinder/{student}', [StudentController::class, 'show'])->name('uebertritt.student');
+        Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
+        Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');
+        Route::get('/kinder/{student}/formular.pdf', [StudentController::class, 'pdf'])->name('uebertritt.student.pdf');
+        Route::get('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'show'])->name('uebertritt.special-needs');
+        Route::put('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'update'])->name('uebertritt.special-needs.update');
+        Route::get('/kinder/{student}/rueckseite.pdf', [SpecialNeedsController::class, 'pdf'])->name('uebertritt.special-needs.pdf');
+    });
+});

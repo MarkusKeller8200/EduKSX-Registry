@@ -39,11 +39,36 @@ return [
     ],
 
     /*
-    | Rechte und Rollen (KONZEPT-ROLLEN RO1, RO2): folgen mit dem Konzept registry.
+    | Rechte und Rollen (KONZEPT-ROLLEN RO1–RO3), Übertritt Etappe 1. Geprüft wird immer das Recht (Gate), nie die
+    | Rolle. Kategorien nach Datenschutz-Auflagen 33 ff.: K2 erweiterte Personalien und Eltern (read_personal),
+    | K3 AHV-Nummer (read_ahv), K4 Rückseite «Sonderpädagogische Massnahmen» (read_special_needs, U14/U15).
+    | Besonders schützenswerte Rechte nie in reader oder editor (RO3). Fachrollen: school_head (Schulleitung Sek),
+    | special_needs (SHP/Koordination Sonderpädagogik). Matrix: docs/ROLLEN-RECHTE.md (php artisan eduksx:rollen-rechte).
+    | Rollen und Rechte sind ein Vorschlag bis zum Entscheid R8 (Konzept registry). Nach U15 hat admin weder K3 noch K4;
+    | K4 nur school_head und special_needs, K3 nur school_head (ZU PRÜFEN).
     */
     'access' => [
-        'abilities' => [],
-        'roles' => [],
+        'abilities' => [
+            'transition_rounds.read' => ['scope_action' => 'read', 'label' => 'Übertrittsrunden lesen'],
+            'transition_rounds.write' => ['scope_action' => 'write', 'label' => 'Übertrittsrunden anlegen und bearbeiten'],
+            'transition_rounds.admin' => ['scope_action' => 'admin', 'label' => 'Übertrittsrunden abschliessen und löschen'],
+            'imports.write' => ['scope_action' => 'write', 'label' => 'Schülerlisten importieren'],
+            'invitations.write' => ['scope_action' => 'write', 'label' => 'Zugänge der Klassenlehrpersonen versenden und widerrufen'],
+            'placement_decisions.read' => ['scope_action' => 'read', 'label' => 'Stand der Zuteilungsentscheide lesen'],
+            'placement_decisions.read_sensitive' => ['scope_action' => 'read', 'label' => 'Zuteilung, Elternerklärung und Bemerkungen lesen', 'sensitive' => true],
+            'transition_students.read_personal' => ['scope_action' => 'read', 'label' => 'Erweiterte Personalien und Eltern lesen (K2)'],
+            'transition_students.read_ahv' => ['scope_action' => 'read', 'label' => 'AHV-Nummer lesen (K3)', 'sensitive' => true],
+            'transition_students.read_special_needs' => ['scope_action' => 'read', 'label' => 'Sonderpädagogische Massnahmen lesen (K4)', 'sensitive' => true],
+        ],
+        'roles' => [
+            'reader' => ['transition_rounds.read', 'placement_decisions.read'],
+            'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal'],
+            // U15: admin (Verwaltung, Fachstelle ICT) ohne K3 und K4
+            'admin' => ['editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive'],
+            // ZU PRÜFEN: AHV-Nummer (K3) nur für die Schulleitung Sek
+            'school_head' => ['reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive', 'transition_students.read_ahv', 'transition_students.read_special_needs'],
+            'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs'],
+        ],
     ],
 
     /*
@@ -86,10 +111,19 @@ return [
     ],
 
     /*
-    | Protokollierung: besonders schützenswerte Felder zusätzlich maskieren (Ergänzung mit dem Konzept).
+    | Protokollierung: besonders schützenswerte Felder zusätzlich maskieren (Datenschutz-Auflage 3, Übertritt):
+    | Namen, Kontakte, Tokens und Codes, Bemerkungen, Zuteilung und Elternerklärung, Werte des Import-Zwischenstands.
     */
     'logging' => [
-        'mask_keys' => ['ahv_number', 'birth_date'],
+        'mask_keys' => [
+            'ahv_number', 'birth_date', 'email', 'token', 'code', 'remark', 'conversation_remark', 'division',
+            'parent_consent', 'values', 'family_name', 'given_name',
+            // Delta Sek-Formular (K2–K4)
+            'social_security_number', 'born_on', 'nationality_code', 'first_language_code', 'street_address',
+            'postal_code', 'locality', 'phone', 'mobile_phone', 'last_name', 'first_name', 'remarks',
+            'disadvantage_compensation', 'disadvantage_compensation_note', 'special_attention', 'special_attention_note',
+            'measure_type', 'detail', 'provider_name', 'recommendation',
+        ],
         'package' => [
             'public_key' => env('EDUKSX_SUPPORT_PUBLIC_KEY'),
             'sources' => null,
@@ -108,13 +142,15 @@ return [
     'schedule' => true,
 
     /*
-    | Anmeldung nur über Ident (OIDC); kein lokales Login in einem Modul mit besonders schützenswerten Daten.
+    | Anmeldung (Entscheid U6, 2026-12-04): Etappen 1–2 lokales Login der Verwaltung Sek mit TOTP-Pflicht über die
+    | Bausteine von eduksx/core; vor dem Echtbetrieb OIDC mit Entra ID der Sek (MFA-Pflicht), Ident später als weiterer
+    | Anbieter. Lokal nur mit EDUKSX_AUTH_LOCAL=true. Verwaltung = Administration (30 Minuten Leerlauf, AN5).
     */
     'auth' => [
-        'local' => false,
-        'admin_paths' => ['admin', 'admin/*'],
+        'local' => (bool) env('EDUKSX_AUTH_LOCAL', false),
+        'admin_paths' => ['verwaltung', 'verwaltung/*'],
         'login_path' => '/anmelden',
-        'password_blocklist' => null,
+        'password_blocklist' => env('EDUKSX_PASSWORD_BLOCKLIST'),
     ],
 
     'rate_limit' => [

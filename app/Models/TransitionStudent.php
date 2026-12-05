@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BelongsToOrganization;
+use Database\Factories\TransitionStudentFactory;
+use EduKSX\Core\Data\RecordsDataChanges;
+use EduKSX\Core\Eloquent\OptimisticLocking;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+
+/**
+ * Kind im Übertritt (Übertrittsdaten bis Connect, U5) mit Personalien nach Formular Sek Bülach (U12, U13): K1 Name,
+ * Vorname, Geburtsdatum, Klasse; K2 Nationalität, Erstsprache, Adresse, Telefon (verschlüsselt, read_personal);
+ * K3 AHV-Nummer (verschlüsselt, read_ahv). Kein Geschlecht.
+ *
+ * @property string $id
+ * @property string $organization_id
+ * @property string $transition_round_id
+ * @property string $transition_class_id
+ * @property string|null $import_run_id
+ * @property string $family_name
+ * @property string $given_name
+ * @property Carbon $born_on
+ * @property string|null $social_security_number
+ * @property string|null $nationality_code
+ * @property string|null $first_language_code
+ * @property string|null $street_address
+ * @property string|null $postal_code
+ * @property string|null $locality
+ * @property string|null $phone
+ * @property Carbon|null $personal_data_reviewed_at
+ * @property string|null $external_ref
+ * @property string|null $platform_id
+ * @property int $lock_version
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read TransitionClass $transitionClass
+ * @property-read TransitionForm|null $form
+ * @property-read Collection<int, PlacementDecision> $placementDecisions
+ * @property-read Collection<int, TransitionGuardian> $guardians
+ * @property-read Collection<int, TransitionMeasure> $measures
+ */
+class TransitionStudent extends Model
+{
+    /** @use HasFactory<TransitionStudentFactory> */
+    use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges;
+
+    /** @var list<string> */
+    protected $fillable = [
+        'transition_round_id', 'transition_class_id', 'import_run_id', 'family_name', 'given_name', 'born_on',
+        'social_security_number', 'nationality_code', 'first_language_code', 'street_address', 'postal_code', 'locality',
+        'phone', 'external_ref',
+    ];
+
+    /** @var list<string> AHV-Nummer nie in Ausgaben (Auflage 39) */
+    protected $hidden = ['social_security_number'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['lock_version' => 0];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'born_on' => 'date',
+            'social_security_number' => 'encrypted',
+            'nationality_code' => 'encrypted',
+            'first_language_code' => 'encrypted',
+            'street_address' => 'encrypted',
+            'postal_code' => 'encrypted',
+            'locality' => 'encrypted',
+            'phone' => 'encrypted',
+            'personal_data_reviewed_at' => 'datetime',
+            'lock_version' => 'integer',
+        ];
+    }
+
+    /** @return BelongsTo<TransitionClass, $this> */
+    public function transitionClass(): BelongsTo
+    {
+        return $this->belongsTo(TransitionClass::class, 'transition_class_id');
+    }
+
+    /** @return HasMany<TransitionGuardian, $this> */
+    public function guardians(): HasMany
+    {
+        return $this->hasMany(TransitionGuardian::class)->orderBy('position');
+    }
+
+    /** @return HasOne<TransitionForm, $this> */
+    public function form(): HasOne
+    {
+        return $this->hasOne(TransitionForm::class);
+    }
+
+    /** @return HasMany<TransitionMeasure, $this> */
+    public function measures(): HasMany
+    {
+        return $this->hasMany(TransitionMeasure::class);
+    }
+
+    /** @return HasMany<PlacementDecision, $this> */
+    public function placementDecisions(): HasMany
+    {
+        return $this->hasMany(PlacementDecision::class);
+    }
+}

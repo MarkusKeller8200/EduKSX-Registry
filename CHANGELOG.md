@@ -14,3 +14,36 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   `eduksx/core` mit Modulschlüssel `registry`, Steckbrief, `/up` und `/health`; OpenAPI-Gerüst
   `openapi/registry-v1.json`; Konformitätstest; Docker-Image; Workflow `ci` (SQLite und PostgreSQL).
 - Konzeptentwurf `docs/KONZEPT-REGISTRY.md` und Steckbrief `docs/PROJEKTSTART.md`.
+- Übertritt Primar → Sek, Etappe 1 Teil A (Konzept `docs/KONZEPT-UEBERTRITT.md`, nur erfundene Testdaten):
+  - Lokales Login der Verwaltung mit TOTP-Pflicht (Entscheid U6) über die Bausteine von `eduksx/core`;
+    Konten per `php artisan registry:konto-anlegen` (einmaliges Passwort, TOTP beim ersten Anmelden).
+  - Rechte und Rollen `reader`, `editor`, `admin` (`docs/ROLLEN-RECHTE.md`), `placement_decisions.read_sensitive`
+    nur `admin`.
+  - Datenmodell Übertritt (Runden, Gemeinden, Schulen, Lehrpersonen, Klassen, Kinder, Importe, Zugänge,
+    Einmalcodes, Zuteilungsentscheide, Versandprotokoll), STRICT, mit `organization_id` und zusammengesetzten
+    Fremdschlüsseln; besonders schützenswerte Felder verschlüsselt; Datenklassen, Zwecke und Fristen (Vorschlag).
+  - Übertrittsrunden anlegen und bearbeiten (`/verwaltung/runden`).
+  - Import von CSV-Schülerlisten (UTF-8 oder Windows-1252, `;` oder `,`): Spalten zuordnen mit Profil je Gemeinde,
+    Vorschau mit Fehlern und Dubletten, Fehlerliste ohne Namen, Übernahme mit Historie; Datei wird nie gespeichert,
+    Zwischenstand verschlüsselt und nach 24 Stunden gelöscht (`registry:import-aufraeumen`, stündlich).
+  - Leseprotokoll für Zuteilungsentscheide vorbereitet; zusätzliche Maskierung im Protokoll.
+- Übertritt, Delta Formular Sek Bülach (U12–U17): Personalien mit Geburtsdatum, AHV-Nummer (Prüfziffer, nie
+  Schlüssel), Nationalität, Erstsprache, Adresse und Telefon; bis zwei Erziehungsberechtigte; Formular je Kind
+  (Gymnasium/Privatschule, Bemerkungen, Bestätigungen) und Rückseite «Sonderpädagogische Massnahmen» mit eigenem
+  Schlüssel (`REGISTRY_SPECIAL_NEEDS_KEY`); mehrere Klassenlehrpersonen je Klasse; Rechte `read_personal`,
+  `read_ahv`, `read_special_needs` und Rollen `school_head`, `special_needs`; Import mit Allowlist, Personalien und
+  Eltern, verworfene Spalten nur mit Namen gemeldet.
+- Übertritt Teil B (Stories C1–C3, D1–D4, E1–E2, F1–F2): Einladungen der Klassenlehrpersonen je Klasse per E-Mail
+  über die Warteschlange (verschlüsselter Auftrag, Versandprotokoll ohne Inhalt), Widerruf, neu senden, Entsperren;
+  Zugang mit Token im URL-Fragment und Einmalcode (6 Ziffern, HMAC, 10 Minuten, 5 Versuche, 10 je Tag, Sperre nach
+  15 Fehlversuchen), Sitzung 30 Minuten bzw. 4 Stunden, nur die eigene Klasse; Formular je Kind nach Formular
+  Sek Bülach mit ZE1, Elterngespräch und ZE2 durch die Klassenlehrperson; Rückseite mit frischem Code (15 Minuten,
+  2 Stunden), nach dem Abschluss für die Lehrperson nicht mehr lesbar, für die Sek erst nach Bestätigung der
+  Elternunterschrift; PDF mit barryvdh/laravel-dompdf als Dienst (Bytes, Formular und Rückseite getrennt,
+  Unterschriftsfelder an festen Positionen), Dateiname ohne Kindernamen; Klassen, Zugänge und Stand in der Verwaltung.
+- Übertritt, Nacharbeiten aus Review und Datenschutzprüfung: Rolle `admin` ohne Rückseite und AHV-Nummer (U15);
+  Zuteilung und Formular-PDF für die Sek erst nach Abschluss, ohne `read_sensitive` nur «offen / in Arbeit /
+  abgeschlossen»; Kenntnisnahme Abklärungsakten verschlüsselt; Personalien im PDF nur mit `read_personal`;
+  unzulässige Spalten (Geschlecht, Religion, Gesundheit) beim Import sofort verworfen; Startseite des Zugangs ohne
+  Umleitung, neuer Link beendet eine laufende Sitzung; Leseprotokoll der Klassenliste; atomarer Versuchszähler,
+  gleiche Antwortzeit bei unbekanntem Konto, TOTP-Begrenzung je Konto.

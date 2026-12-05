@@ -1,0 +1,55 @@
+import { Head, useForm } from '@inertiajs/react';
+import { Button, Field, Input } from '@eduksx/ui';
+import type { FormEvent } from 'react';
+import AuthLayout from '@/layouts/auth-layout';
+
+/**
+ * Anmeldung der Verwaltung Sek mit lokalem Konto (Entscheid U6). Danach folgt immer der zweite Faktor.
+ * Keine Registrierung: Konten legt die Fachstelle ICT an.
+ */
+export default function Login() {
+    const form = useForm({ email: '', password: '' });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post('/anmelden', { onFinish: () => form.reset('password') });
+    };
+
+    return (
+        <AuthLayout title="Anmelden">
+            <Head title="Anmelden" />
+            <p className="text-sm text-muted-foreground">
+                Verwaltung Übertritt der Sekundarschule. Nach dem Passwort folgt
+                der Code aus der Authenticator-App.
+            </p>
+            <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+                <Field label="E-Mail" error={form.errors.email} required>
+                    <Input
+                        type="email"
+                        autoComplete="username"
+                        autoFocus
+                        value={form.data.email}
+                        onChange={(e) => form.setData('email', e.target.value)}
+                    />
+                </Field>
+                <Field label="Passwort" error={form.errors.password} required>
+                    <Input
+                        type="password"
+                        autoComplete="current-password"
+                        value={form.data.password}
+                        onChange={(e) =>
+                            form.setData('password', e.target.value)
+                        }
+                    />
+                </Field>
+                <Button type="submit" loading={form.processing}>
+                    Anmelden
+                </Button>
+            </form>
+            <p className="text-sm text-muted-foreground">
+                Kein Konto oder Passwort vergessen? Bitte bei der Fachstelle ICT
+                melden.
+            </p>
+        </AuthLayout>
+    );
+}

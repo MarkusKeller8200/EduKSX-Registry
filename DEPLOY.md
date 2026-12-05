@@ -24,6 +24,7 @@ APP_ENV=staging
 APP_DEBUG=false
 LOG_LEVEL=info
 MAIL_MAILER=log
+MAIL_LOG_CHANNEL=stderr
 EDUKSX_AUTH_LOCAL=true
 ENV
 chown deploy:deploy /docker/registry/.env && chmod 600 /docker/registry/.env
@@ -64,5 +65,19 @@ cat /root/registry-deploy-neu                      # → Secret VPS_SSH_KEY (gan
    `cd /docker/registry && docker compose exec app php artisan registry:konto-anlegen` (Name und E-Mail erfunden
    bzw. dienstlich, TOTP beim ersten Login einrichten).
 5. Aufräumen: `shred -u /root/registry-deploy-neu` (privater Schlüssel nur noch in GitHub).
+
+Dienste: `app` (Web), `worker` (verschickt Mails aus der Warteschlange), `scheduler` (Aufräumen). `APP_KEY` und auf dev
+auch `REGISTRY_SPECIAL_NEEDS_KEY` (Rückseite) erzeugt der Container einmalig im Volume. In Produktion muss
+`REGISTRY_SPECIAL_NEEDS_KEY` als Secret gesetzt sein (Projektverantwortliche:r), sonst ist die Rückseite gesperrt.
+
+## Testen auf dev (nur erfundene Daten)
+
+- Mails gehen auf dev **nicht** hinaus (`MAIL_MAILER=log`). Einladungslink und Einmalcode der Lehrperson stehen im
+  Protokoll des Workers: `cd /docker/registry && docker compose logs --tail=100 worker`.
+- Testlisten mit erfundenen Kindern: [docs/testdaten/](docs/testdaten/) (je Gemeinde eine Datei, Trennzeichen `;`).
+- Ablauf: Konto anlegen (Rolle `admin`, für Rückseite und AHV zusätzlich ein Konto `school_head`) → anmelden, TOTP
+  einrichten → Runde anlegen → Liste je Gemeinde importieren → Einladungen versenden → Link aus dem Worker-Protokoll im
+  privaten Fenster öffnen, Code ebenfalls aus dem Protokoll → Formular ausfüllen und abschliessen → als Verwaltung Stand
+  und PDF prüfen.
 
 Zustand und Protokoll ohne Shell: `ssh deploy@76.13.156.138 status` bzw. `logs` mit dem Registry-Schlüssel.

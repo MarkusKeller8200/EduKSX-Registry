@@ -1,0 +1,607 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import {
+    Alert,
+    AlertDialog,
+    Button,
+    buttonClasses,
+    Checkbox,
+    Field,
+    Input,
+    NativeSelect,
+    Textarea,
+} from '@eduksx/ui';
+import { useState } from 'react';
+import { ChoiceGroup } from '@/components/choice-group';
+import TransitionLayout from '@/layouts/transition-layout';
+
+type Personal = {
+    family_name: string;
+    given_name: string;
+    born_on: string;
+    social_security_number: string;
+    nationality_code: string;
+    first_language_code: string;
+    street_address: string;
+    postal_code: string;
+    locality: string;
+    phone: string;
+    reviewed: boolean;
+};
+
+type Guardian = {
+    relationship_type: string;
+    last_name: string;
+    first_name: string;
+    email: string;
+    mobile_phone: string;
+};
+
+type Decision = {
+    division: string;
+    decided_place: string;
+    decided_on: string;
+    conversation_held_on: string;
+    conversation_place: string;
+    conversation_remark: string;
+    parent_consent: string;
+    parents_declared_place: string;
+    parents_declared_on: string;
+};
+
+type FormData = {
+    personal: Personal;
+    guardians: Record<'1' | '2', Guardian>;
+    ze1: Decision & {
+        is_registered_gymnasium: boolean;
+        is_registered_private_school: boolean;
+    };
+    ze2: Decision & {
+        secondary_teacher_name: string;
+        school_head_name: string;
+    };
+    remarks: {
+        remarks: string;
+        remarks_signed_place: string;
+        remarks_signed_on: string;
+    };
+};
+
+type Props = FormData & {
+    student: {
+        id: string;
+        class: string;
+        school: string;
+        submitted: boolean;
+        special_needs_completed: boolean;
+    };
+    missing: Record<string, string>;
+};
+
+const DIVISIONS = [
+    { value: 'A', label: 'A' },
+    { value: 'B', label: 'B' },
+    { value: 'C', label: 'C' },
+];
+
+const RELATIONSHIPS = [
+    { value: 'mother', label: 'Mutter' },
+    { value: 'father', label: 'Vater' },
+    { value: 'guardian', label: 'Erziehungsberechtigte Person' },
+];
+
+/**
+ * L4 Formular je Kind nach Formular Sek Bülach (Stories D1–D3, E1–E2): Personalien prüfen, Eltern, ZE1 mit
+ * Gymnasium/Privatschule, Elterngespräch, ZE2 bei Nichteinigung, Bemerkungen; Rückseite als eigene Seite.
+ * Seitentitel ohne Namen (UI-Plan §5).
+ */
+export default function TransitionStudentForm(props: Props) {
+    const { student, missing } = props;
+    const readOnly = student.submitted;
+    const [confirming, setConfirming] = useState(false);
+    const form = useForm<FormData>({
+        personal: props.personal,
+        guardians: props.guardians,
+        ze1: props.ze1,
+        ze2: props.ze2,
+        remarks: props.remarks,
+    });
+    const errors = form.errors as Record<string, string | undefined>;
+    const ze2Visible = form.data.ze1.parent_consent === 'disagreed';
+
+    const set = (
+        section: 'personal' | 'ze1' | 'ze2' | 'remarks',
+        key: string,
+        value: unknown,
+    ) =>
+        form.setData((data) => ({
+            ...data,
+            [section]: { ...data[section], [key]: value },
+        }));
+    const setGuardian = (
+        position: '1' | '2',
+        key: keyof Guardian,
+        value: string,
+    ) =>
+        form.setData('guardians', {
+            ...form.data.guardians,
+            [position]: { ...form.data.guardians[position], [key]: value },
+        });
+
+    const save = () =>
+        form.put(`/uebertritt/kinder/${student.id}`, { preserveScroll: true });
+    const submit = () =>
+        new Promise<void>((resolve, reject) => {
+            router.post(
+                `/uebertritt/kinder/${student.id}/abschliessen`,
+                {},
+                {
+                    onSuccess: () => resolve(),
+                    onError: () => reject(new Error('nicht abschliessbar')),
+                },
+            );
+        });
+
+    const text = (
+        section: 'personal' | 'remarks',
+        key: string,
+        label: string,
+        options: { type?: string; max?: number; required?: boolean } = {},
+    ) => (
+        <Field
+            label={label}
+            required={options.required}
+            error={errors[`${section}.${key}`]}
+        >
+            <Input
+                type={options.type ?? 'text'}
+                maxLength={options.max}
+                disabled={readOnly}
+                value={(() => {
+                    const v = (form.data[section] as Record<string, unknown>)[
+                        key
+                    ];
+
+                    return typeof v === 'string' ? v : '';
+                })()}
+                onChange={(e) => set(section, key, e.target.value)}
+            />
+        </Field>
+    );
+
+    const decision = (stage: 'ze1' | 'ze2') => {
+        const d = form.data[stage];
+        const field = (key: keyof Decision, label: string, type = 'text') => (
+            <Field label={label} error={errors[`${stage}.${key}`]}>
+                <Input
+                    type={type}
+                    disabled={readOnly}
+                    value={d[key]}
+                    onChange={(e) => set(stage, key, e.target.value)}
+                />
+            </Field>
+        );
+
+        return { d, field };
+    };
+
+    const ze1 = decision('ze1');
+    const ze2 = decision('ze2');
+
+    return (
+        <TransitionLayout signedIn>
+            <Head title="Formular – Übertritt" />
+            <p className="text-sm">
+                <Link
+                    href="/uebertritt/klasse"
+                    className="underline underline-offset-4"
+                >
+                    Zurück zur Klassenliste
+                </Link>
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">
+                {form.data.personal.given_name} {form.data.personal.family_name}
+            </h1>
+            <p>
+                Klasse {student.class}, {student.school}
+            </p>
+            {readOnly ? (
+                <Alert variant="info">
+                    Das Formular ist abgeschlossen und nur noch lesbar.
+                </Alert>
+            ) : null}
+            {Object.keys(missing).length > 0 && !readOnly ? (
+                <Alert variant="warning" title="Noch offen für den Abschluss">
+                    <ul className="list-disc pl-5">
+                        {Object.entries(missing).map(([key, message]) => (
+                            <li key={key}>{message}</li>
+                        ))}
+                    </ul>
+                </Alert>
+            ) : null}
+
+            <section className="flex flex-col gap-4">
+                <h2 className="text-lg font-semibold">Personalien</h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                    {text('personal', 'family_name', 'Name', {
+                        max: 100,
+                        required: true,
+                    })}
+                    {text('personal', 'given_name', 'Vorname', {
+                        max: 100,
+                        required: true,
+                    })}
+                    {text('personal', 'born_on', 'Geburtsdatum', {
+                        type: 'date',
+                        required: true,
+                    })}
+                    {text('personal', 'social_security_number', 'AHV-Nummer', {
+                        max: 16,
+                    })}
+                    {text(
+                        'personal',
+                        'nationality_code',
+                        'Nationalität (z. B. CH)',
+                        {
+                            max: 2,
+                        },
+                    )}
+                    {text(
+                        'personal',
+                        'first_language_code',
+                        'Erstsprache (z. B. de)',
+                        {
+                            max: 3,
+                        },
+                    )}
+                    {text('personal', 'street_address', 'Adresse', {
+                        max: 200,
+                    })}
+                    {text('personal', 'postal_code', 'PLZ', { max: 10 })}
+                    {text('personal', 'locality', 'Ort', { max: 100 })}
+                    {text('personal', 'phone', 'Telefon', { max: 40 })}
+                </div>
+                <Checkbox
+                    label="Personalien mit den Eltern geprüft"
+                    checked={form.data.personal.reviewed}
+                    disabled={readOnly}
+                    onChange={(e) =>
+                        set('personal', 'reviewed', e.target.checked)
+                    }
+                    error={errors['personal.reviewed']}
+                />
+            </section>
+
+            <section className="flex flex-col gap-4">
+                <h2 className="text-lg font-semibold">Erziehungsberechtigte</h2>
+                {(['1', '2'] as const).map((position) => (
+                    <fieldset
+                        key={position}
+                        className="grid gap-4 rounded-md border border-border p-4 sm:grid-cols-2"
+                    >
+                        <legend className="px-1 font-medium">
+                            Person {position}
+                        </legend>
+                        <Field label="Beziehung">
+                            <NativeSelect
+                                value={
+                                    form.data.guardians[position]
+                                        .relationship_type
+                                }
+                                placeholder="Bitte wählen"
+                                disabled={readOnly}
+                                onChange={(e) =>
+                                    setGuardian(
+                                        position,
+                                        'relationship_type',
+                                        e.target.value,
+                                    )
+                                }
+                            >
+                                {RELATIONSHIPS.map((r) => (
+                                    <option key={r.value} value={r.value}>
+                                        {r.label}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        </Field>
+                        {(
+                            [
+                                ['last_name', 'Name', 'text'],
+                                ['first_name', 'Vorname', 'text'],
+                                ['email', 'E-Mail', 'email'],
+                                ['mobile_phone', 'Mobile', 'tel'],
+                            ] as const
+                        ).map(([key, label, type]) => (
+                            <Field
+                                key={key}
+                                label={label}
+                                error={errors[`guardians.${position}.${key}`]}
+                            >
+                                <Input
+                                    type={type}
+                                    disabled={readOnly}
+                                    value={form.data.guardians[position][key]}
+                                    onChange={(e) =>
+                                        setGuardian(
+                                            position,
+                                            key,
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </Field>
+                        ))}
+                    </fieldset>
+                ))}
+            </section>
+
+            <section className="flex flex-col gap-4">
+                <h2 className="text-lg font-semibold">Zuteilungsentscheid 1</h2>
+                <p className="text-sm">
+                    Gestützt auf die Gesamtbeurteilung, welche die schulischen
+                    Leistungen in allen Fächern, das Arbeits-, Lern- und
+                    Sozialverhalten sowie die Persönlichkeit des Kindes
+                    berücksichtigt, empfiehlt die Klassenlehrperson die
+                    Zuteilung in die Sekundarschule der Abteilung:
+                </p>
+                <ChoiceGroup
+                    legend="Abteilung"
+                    name="ze1-division"
+                    value={ze1.d.division}
+                    options={DIVISIONS}
+                    disabled={readOnly}
+                    error={errors['ze1.division']}
+                    onChange={(v) => set('ze1', 'division', v)}
+                />
+                <fieldset className="flex flex-col gap-2">
+                    <legend className="mb-1 text-sm font-medium">
+                        Das Kind ist angemeldet für
+                    </legend>
+                    <Checkbox
+                        label="Gymnasium"
+                        checked={form.data.ze1.is_registered_gymnasium}
+                        disabled={readOnly}
+                        onChange={(e) =>
+                            set(
+                                'ze1',
+                                'is_registered_gymnasium',
+                                e.target.checked,
+                            )
+                        }
+                    />
+                    <Checkbox
+                        label="Privatschule"
+                        checked={form.data.ze1.is_registered_private_school}
+                        disabled={readOnly}
+                        onChange={(e) =>
+                            set(
+                                'ze1',
+                                'is_registered_private_school',
+                                e.target.checked,
+                            )
+                        }
+                    />
+                </fieldset>
+                <div className="grid gap-4 sm:grid-cols-2">
+                    {ze1.field('decided_place', 'Ort')}
+                    {ze1.field('decided_on', 'Datum', 'date')}
+                </div>
+            </section>
+
+            <section className="flex flex-col gap-4">
+                <h2 className="text-lg font-semibold">Elterngespräch</h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                    {ze1.field(
+                        'conversation_held_on',
+                        'Gespräch stattgefunden am',
+                        'date',
+                    )}
+                    {ze1.field('conversation_place', 'Ort')}
+                </div>
+                <ChoiceGroup
+                    legend="Erklärung der Eltern"
+                    name="ze1-consent"
+                    value={ze1.d.parent_consent}
+                    disabled={readOnly}
+                    error={errors['ze1.parent_consent']}
+                    options={[
+                        {
+                            value: 'agreed',
+                            label: 'Die Eltern sind einverstanden.',
+                        },
+                        {
+                            value: 'disagreed',
+                            label: 'Die Eltern sind nicht einverstanden und verlangen eine Aussprache (Elterngespräch bei Uneinigkeit).',
+                        },
+                    ]}
+                    onChange={(v) => set('ze1', 'parent_consent', v)}
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                    {ze1.field('parents_declared_place', 'Ort der Erklärung')}
+                    {ze1.field(
+                        'parents_declared_on',
+                        'Datum der Erklärung',
+                        'date',
+                    )}
+                </div>
+                <Field
+                    label="Bemerkung zum Gespräch"
+                    hint="Höchstens 500 Zeichen. Keine Gesundheitsangaben oder Details zu Abklärungen."
+                    error={errors['ze1.conversation_remark']}
+                >
+                    <Textarea
+                        maxLength={500}
+                        disabled={readOnly}
+                        value={ze1.d.conversation_remark}
+                        onChange={(e) =>
+                            set('ze1', 'conversation_remark', e.target.value)
+                        }
+                    />
+                </Field>
+            </section>
+
+            {ze2Visible ? (
+                <section className="flex flex-col gap-4">
+                    <h2 className="text-lg font-semibold">
+                        Elterngespräch bei Uneinigkeit und Zuteilungsentscheid 2
+                    </h2>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {ze2.field(
+                            'conversation_held_on',
+                            'Zweites Gespräch am',
+                            'date',
+                        )}
+                        {ze2.field('conversation_place', 'Ort')}
+                        <Field
+                            label="Lehrperson(en) Sekundarschule (Name)"
+                            error={errors['ze2.secondary_teacher_name']}
+                        >
+                            <Input
+                                maxLength={200}
+                                disabled={readOnly}
+                                value={form.data.ze2.secondary_teacher_name}
+                                onChange={(e) =>
+                                    set(
+                                        'ze2',
+                                        'secondary_teacher_name',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
+                        <Field
+                            label="Schulleitung Primarschule (Name)"
+                            error={errors['ze2.school_head_name']}
+                        >
+                            <Input
+                                maxLength={200}
+                                disabled={readOnly}
+                                value={form.data.ze2.school_head_name}
+                                onChange={(e) =>
+                                    set(
+                                        'ze2',
+                                        'school_head_name',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
+                    </div>
+                    <ChoiceGroup
+                        legend="Antrag auf Abteilung"
+                        name="ze2-division"
+                        value={ze2.d.division}
+                        options={DIVISIONS}
+                        disabled={readOnly}
+                        error={errors['ze2.division']}
+                        onChange={(v) => set('ze2', 'division', v)}
+                    />
+                    <ChoiceGroup
+                        legend="Erklärung der Eltern zum Zuteilungsentscheid 2"
+                        name="ze2-consent"
+                        value={ze2.d.parent_consent}
+                        disabled={readOnly}
+                        error={errors['ze2.parent_consent']}
+                        options={[
+                            {
+                                value: 'agreed',
+                                label: 'Die Eltern sind einverstanden.',
+                            },
+                            {
+                                value: 'disagreed',
+                                label: 'Die Eltern sind nicht einverstanden und verlangen einen Entscheid durch die Sekundarschulpflege.',
+                            },
+                        ]}
+                        onChange={(v) => set('ze2', 'parent_consent', v)}
+                    />
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {ze2.field('decided_place', 'Ort')}
+                        {ze2.field('decided_on', 'Datum', 'date')}
+                    </div>
+                </section>
+            ) : null}
+
+            <section className="flex flex-col gap-4">
+                <h2 className="text-lg font-semibold">Bemerkungen</h2>
+                <Field
+                    label="Bemerkungen"
+                    hint="Höchstens 500 Zeichen. Keine Gesundheitsangaben; sonderpädagogische Massnahmen gehören auf die Rückseite."
+                    error={errors['remarks.remarks']}
+                >
+                    <Textarea
+                        maxLength={500}
+                        disabled={readOnly}
+                        value={form.data.remarks.remarks}
+                        onChange={(e) =>
+                            set('remarks', 'remarks', e.target.value)
+                        }
+                    />
+                </Field>
+                <div className="grid gap-4 sm:grid-cols-2">
+                    {text('remarks', 'remarks_signed_place', 'Ort', {
+                        max: 100,
+                    })}
+                    {text('remarks', 'remarks_signed_on', 'Datum', {
+                        type: 'date',
+                    })}
+                </div>
+            </section>
+
+            <section className="flex flex-col gap-2">
+                <h2 className="text-lg font-semibold">
+                    Rückseite: Sonderpädagogische Massnahmen
+                </h2>
+                {readOnly ? (
+                    <p>
+                        Nach dem Abschluss ist die Rückseite für Sie nicht mehr
+                        einsehbar.
+                    </p>
+                ) : (
+                    <p>
+                        {student.special_needs_completed
+                            ? 'Ausgefüllt.'
+                            : 'Noch nicht ausgefüllt.'}{' '}
+                        <Link
+                            href={`/uebertritt/kinder/${student.id}/rueckseite`}
+                            className="underline underline-offset-4"
+                        >
+                            Rückseite öffnen
+                        </Link>
+                    </p>
+                )}
+            </section>
+
+            <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-border bg-background py-3">
+                {!readOnly ? (
+                    <>
+                        <Button onClick={save} loading={form.processing}>
+                            Entwurf speichern
+                        </Button>
+                        <Button
+                            variant="outline"
+                            onClick={() => setConfirming(true)}
+                        >
+                            Abschliessen
+                        </Button>
+                    </>
+                ) : null}
+                <a
+                    href={`/uebertritt/kinder/${student.id}/formular.pdf`}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className={buttonClasses({ variant: 'outline' })}
+                >
+                    PDF öffnen
+                </a>
+            </div>
+            <AlertDialog
+                open={confirming}
+                onOpenChange={setConfirming}
+                title="Formular abschliessen?"
+                description="Bitte zuerst speichern. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen, und die Rückseite ist für Sie nicht mehr einsehbar."
+                confirmLabel="Abschliessen"
+                onConfirm={submit}
+            />
+        </TransitionLayout>
+    );
+}

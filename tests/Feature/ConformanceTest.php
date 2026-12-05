@@ -37,4 +37,15 @@ final class ConformanceTest extends TestCase
     {
         $this->assertLoggingMasksPersonalData();
     }
+
+    public function test_data_classes(): void
+    {
+        $this->assertDataClassesComplete();
+    }
+
+    public function test_roles(): void
+    {
+        // Rollen reader ⊆ editor ⊆ admin, read_sensitive nur admin; Matrix docs/ROLLEN-RECHTE.md aktuell
+        $this->assertRolesConform();
+    }
 }

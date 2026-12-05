@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Transition;
+
+use App\Support\Organization;
+use EduKSX\Core\Security\SecurityLog;
+
+/**
+ * Leseprotokoll (DB B11, Datenschutz-Auflagen 14 und 47): jeder Lesezugriff auf Zuteilungsentscheide, AHV-Nummern (K3)
+ * und die Rückseite (K4) – Detail, Listen, PDF, Export – kommt ins Sicherheitsprotokoll; nur IDs und Anzahl, nie
+ * Inhalte.
+ */
+final class ReadLog
+{
+    public const ACTION = 'placement_decisions.read';
+
+    public const ACTION_SOCIAL_SECURITY_NUMBER = 'social_security_numbers.read';
+
+    public const ACTION_SPECIAL_NEEDS = 'special_needs.read';
+
+    public const CONTEXTS = ['detail', 'list', 'pdf', 'export'];
+
+    /**
+     * @param  array<int, mixed>  $studentIds
+     * @return string event_id
+     */
+    public static function placementDecisions(string $context, array $studentIds, ?string $roundId = null): string
+    {
+        return self::record(self::ACTION, $context, $studentIds, $roundId);
+    }
+
+    /**
+     * AHV-Nummer angezeigt oder ins PDF geschrieben (K3).
+     *
+     * @param  array<int, mixed>  $studentIds
+     */
+    public static function socialSecurityNumbers(string $context, array $studentIds, ?string $roundId = null): string
+    {
+        return self::record(self::ACTION_SOCIAL_SECURITY_NUMBER, $context, $studentIds, $roundId);
+    }
+
+    /**
+     * Rückseite «Sonderpädagogische Massnahmen» gelesen (K4).
+     *
+     * @param  array<int, mixed>  $studentIds
+     */
+    public static function specialNeeds(string $context, array $studentIds, ?string $roundId = null): string
+    {
+        return self::record(self::ACTION_SPECIAL_NEEDS, $context, $studentIds, $roundId);
+    }
+
+    /** @param  array<int, mixed>  $studentIds */
+    private static function record(string $action, string $context, array $studentIds, ?string $roundId): string
+    {
+        if (! in_array($context, self::CONTEXTS, true)) {
+            throw new \InvalidArgumentException("Unbekannter Zusammenhang «{$context}» (detail, list, pdf, export).");
+        }
+
+        return SecurityLog::record($action, Organization::id(), array_filter([
+            'context' => $context,
+            'round_id' => $roundId,
+            'count' => count($studentIds),
+            // bei Einzelzugriffen die ID des Kindes, bei Listen nur die Anzahl
+            'student_id' => count($studentIds) === 1 ? (string) array_values($studentIds)[0] : null,
+        ], fn (mixed $value): bool => $value !== null));
+    }
+}

@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureTwoFactorConfirmed;
 use App\Http\Middleware\HandleInertiaRequests;
+use EduKSX\Core\Http\Middleware\SessionTimeout;
 use EduKSX\Core\Http\Problem;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,9 +24,16 @@ return Application::configure(basePath: dirname(__DIR__))
         // Schutz-Kopfzeilen und X-Request-Id für alle Antworten kommen aus eduksx/core.
 
         $middleware->web(append: [
+            // Sitzungsdauer nach AN5: Verwaltung 30 Minuten Leerlauf, absolut 12 Stunden (eduksx.auth.admin_paths)
+            SessionTimeout::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        // Lokales Login der Verwaltung (Entscheid U6): Verwaltung nur mit bestätigtem zweitem Faktor
+        $middleware->alias(['two-factor' => EnsureTwoFactorConfirmed::class]);
+        $middleware->redirectGuestsTo('/anmelden');
+        $middleware->redirectUsersTo('/verwaltung/runden');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -1,0 +1,142 @@
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import {
+    Button,
+    Dialog,
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@eduksx/ui';
+import { useState } from 'react';
+import AdminLayout from '@/layouts/admin-layout';
+import { formatDate, type SharedProps } from '@/types/shared';
+import { RoundFields, type RoundFormData } from '@/components/round-form';
+
+type Round = {
+    id: string;
+    name: string;
+    school_year: string;
+    submission_due_on: string;
+    links_valid_until_on: string;
+    status: string;
+    status_label: string;
+    classes_count: number;
+    students_count: number;
+};
+
+/** V1 Runden: Liste der Übertrittsrunden, «Neue Runde» (Story B1). */
+export default function RoundsIndex({
+    rounds,
+    nextSchoolYear,
+}: {
+    rounds: Round[];
+    nextSchoolYear: number;
+}) {
+    const { auth } = usePage<SharedProps>().props;
+    const canWrite = auth?.can['transition_rounds.write'] === true;
+    const [open, setOpen] = useState(false);
+    const form = useForm<RoundFormData>({
+        school_year_start: String(nextSchoolYear),
+        name: '',
+        submission_due_on: `${nextSchoolYear}-03-31`,
+        second_submission_due_on: `${nextSchoolYear}-05-15`,
+        links_valid_until_on: `${nextSchoolYear}-06-15`,
+        placement_requests_due_on: `${nextSchoolYear}-03-15`,
+    });
+
+    const submit = () => {
+        form.post('/verwaltung/runden', { onSuccess: () => setOpen(false) });
+    };
+
+    return (
+        <AdminLayout>
+            <Head title="Übertrittsrunden" />
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <h1 className="text-2xl font-semibold tracking-tight">
+                    Übertrittsrunden
+                </h1>
+                {canWrite ? (
+                    <Button onClick={() => setOpen(true)}>Neue Runde</Button>
+                ) : null}
+            </div>
+            <Table scrollLabel="Übertrittsrunden">
+                <TableCaption>Runden je Schuljahr</TableCaption>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Runde</TableHead>
+                        <TableHead>Schuljahr</TableHead>
+                        <TableHead>Frist ZE1</TableHead>
+                        <TableHead>Links gültig bis</TableHead>
+                        <TableHead numeric>Klassen</TableHead>
+                        <TableHead numeric>Kinder</TableHead>
+                        <TableHead>Status</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {rounds.length === 0 ? (
+                        <TableEmpty colSpan={7}>
+                            Noch keine Runde. Legen Sie die erste Runde für das
+                            kommende Schuljahr an.
+                        </TableEmpty>
+                    ) : (
+                        rounds.map((round) => (
+                            <TableRow key={round.id}>
+                                <TableCell>
+                                    <Link
+                                        href={`/verwaltung/runden/${round.id}`}
+                                        className="underline underline-offset-4"
+                                    >
+                                        {round.name}
+                                    </Link>
+                                </TableCell>
+                                <TableCell>{round.school_year}</TableCell>
+                                <TableCell>
+                                    {formatDate(round.submission_due_on)}
+                                </TableCell>
+                                <TableCell>
+                                    {formatDate(round.links_valid_until_on)}
+                                </TableCell>
+                                <TableCell numeric>
+                                    {round.classes_count}
+                                </TableCell>
+                                <TableCell numeric>
+                                    {round.students_count}
+                                </TableCell>
+                                <TableCell>{round.status_label}</TableCell>
+                            </TableRow>
+                        ))
+                    )}
+                </TableBody>
+            </Table>
+            <Dialog
+                open={open}
+                onOpenChange={setOpen}
+                title="Neue Runde"
+                description="Eine Runde je Schuljahr. Status zuerst «Vorbereitet»."
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setOpen(false)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button onClick={submit} loading={form.processing}>
+                            Anlegen
+                        </Button>
+                    </>
+                }
+            >
+                <RoundFields
+                    data={form.data}
+                    errors={form.errors}
+                    setData={(key, value) => form.setData(key, value)}
+                />
+            </Dialog>
+        </AdminLayout>
+    );
+}

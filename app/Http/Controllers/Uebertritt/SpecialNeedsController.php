@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Controllers\Uebertritt;
+
+use App\Http\Controllers\Controller;
+use App\Models\TransitionMeasure;
+use App\Models\TransitionStudent;
+use App\Transition\Access\TransitionSession;
+use App\Transition\Form\FormPdf;
+use App\Transition\Form\TransitionFormService;
+use App\Transition\MeasureType;
+use App\Transition\ReadLog;
+use App\Transition\Recommendation;
+use App\Transition\RecordsAccessStatus;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Rückseite «Sonderpädagogische Massnahmen» für die Klassenlehrperson (U14, K4; Auflagen 36, 40, 45, 46, 48): nur mit
+ * frischem Code (höchstens 15 Minuten, Sitzung höchstens 2 Stunden), nur vor dem Abschluss des Formulars, jede Ansicht
+ * im Leseprotokoll. «Einsicht in Abklärungsakten» ist nur der Stand des Papiers, keine Einwilligung, keine Uploads.
+ */
+class SpecialNeedsController extends Controller
+{
+    public function __construct(private readonly TransitionFormService $forms) {}
+
+    public function show(Request $request, TransitionStudent $student): Response|RedirectResponse
+    {
+        if (($redirect = $this->guard($request, $student)) !== null) {
+            return $redirect;
+        }
+        $form = $this->forms->form($student);
+        ReadLog::specialNeeds('detail', [$student->id], $student->transition_round_id);
+
+        return Inertia::render('uebertritt/rueckseite', [
+            'student' => ['id' => $student->id, 'name' => $student->given_name.' '.$student->family_name],
+            'measures' => $student->measures()->get()->map(fn (TransitionMeasure $m): array => [
+                'measure_type' => $m->measure_type,
+                'detail' => $m->detail ?? '',
+                'started_in' => $m->started_in ?? '',
+                'provider_name' => $m->provider_name ?? '',
+                'recommendation' => $m->recommendation ?? '',
+            ])->values()->all(),
+            'values' => [
+                'disadvantage_compensation' => (bool) $form->disadvantage_compensation,
+                'disadvantage_compensation_note' => $form->disadvantage_compensation_note ?? '',
+                'special_attention' => (bool) $form->special_attention,
+                'special_attention_note' => $form->special_attention_note ?? '',
+                'special_needs_teacher_signed_on' => $form->special_needs_teacher_signed_on?->toDateString() ?? '',
+                'parents_confirmed_completeness_on' => $form->parents_confirmed_completeness_on?->toDateString() ?? '',
+                'records_access_status' => $form->records_access_status ?? '',
+                'records_access_acknowledged_on' => $form->records_access_acknowledged_on ?? '',
+            ],
+            'completed' => $form->special_needs_completed_at !== null,
+            'types' => array_map(fn (MeasureType $t): array => ['value' => $t->value, 'label' => $t->label()], MeasureType::cases()),
+            'recommendations' => array_map(fn (Recommendation $r): array => ['value' => $r->value, 'label' => $r->label()], Recommendation::cases()),
+            'recordsAccess' => array_map(fn (RecordsAccessStatus $r): array => ['value' => $r->value, 'label' => $r->label()], RecordsAccessStatus::cases()),
+        ]);
+    }
+
+    public function update(Request $request, TransitionStudent $student): RedirectResponse
+    {
+        if (($redirect = $this->guard($request, $student)) !== null) {
+            return $redirect;
+        }
+        $data = $request->validate([
+            'measures' => ['nullable', 'array', 'max:20'],
+            'measures.*.measure_type' => ['required', Rule::enum(MeasureType::class)],
+            'measures.*.detail' => ['nullable', 'string', 'max:200'],
+            'measures.*.started_in' => ['nullable', 'string', 'max:30'],
+            'measures.*.provider_name' => ['nullable', 'string', 'max:200'],
+            'measures.*.recommendation' => ['nullable', Rule::enum(Recommendation::class)],
+            'disadvantage_compensation' => ['boolean'],
+            'disadvantage_compensation_note' => ['nullable', 'string', 'max:500'],
+            'special_attention' => ['boolean'],
+            'special_attention_note' => ['nullable', 'string', 'max:500'],
+            'special_needs_teacher_signed_on' => ['nullable', 'date_format:Y-m-d'],
+            'parents_confirmed_completeness_on' => ['nullable', 'date_format:Y-m-d'],
+            'records_access_status' => ['nullable', Rule::enum(RecordsAccessStatus::class)],
+            'records_access_acknowledged_on' => ['nullable', 'date_format:Y-m-d'],
+            'complete' => ['boolean'],
+        ]);
+        $this->forms->saveSpecialNeeds($student, $data, (bool) ($data['complete'] ?? false));
+
+        return back()->with('status', ($data['complete'] ?? false) ? 'Rückseite ausgefüllt.' : 'Entwurf der Rückseite gespeichert.');
+    }
+
+    public function pdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse|RedirectResponse
+    {
+        if (($redirect = $this->guard($request, $student)) !== null) {
+            return $redirect;
+        }
+        ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);
+
+        return $pdf->specialNeeds($student);
+    }
+
+    /** Eigene Klasse, Formular nicht abgeschlossen, frischer Code – sonst Step-up bzw. Hinweis. */
+    private function guard(Request $request, TransitionStudent $student): ?RedirectResponse
+    {
+        StudentController::authorizeStudent($request, $student);
+        if ($student->form?->submitted_at !== null) {
+            return redirect('/uebertritt/kinder/'.$student->id)
+                ->with('status', 'Das Formular ist abgeschlossen. Die Rückseite ist nicht mehr einsehbar.');
+        }
+        if (TransitionSession::specialNeedsSessionExpired($request)) {
+            TransitionSession::end($request);
+
+            return redirect('/uebertritt')->with('status', 'Für die Rückseite melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
+        }
+        if (! TransitionSession::specialNeedsAllowed($request)) {
+            $request->session()->put('url.intended', '/uebertritt/kinder/'.$student->id.'/rueckseite');
+
+            return redirect('/uebertritt/code')->with('status', 'Für die Rückseite brauchen Sie einen neuen Code. Bitte fordern Sie ihn an.');
+        }
+
+        return null;
+    }
+}

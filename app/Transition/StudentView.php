@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Transition;
+
+use App\Models\TransitionGuardian;
+use App\Models\TransitionMeasure;
+use App\Models\TransitionStudent;
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Angaben eines Kindes für die Verwaltung Sek nach Kategorie (Datenschutz-Auflagen 33 ff.): K1 Grunddaten immer
+ * (transition_rounds.read), K2 erweiterte Personalien und Eltern nur mit transition_students.read_personal, K3
+ * AHV-Nummer nur mit transition_students.read_ahv, K4 Rückseite nur mit transition_students.read_special_needs und
+ * erst nach Abschluss durch die Klassenlehrperson und bestätigter Elternunterschrift (Auflage 37). K3- und
+ * K4-Zugriffe kommen ins Leseprotokoll. Einzige Stelle, an der die Verwaltung diese Felder liest.
+ */
+final class StudentView
+{
+    /** @return array<string, mixed> */
+    public static function forUser(User $user, TransitionStudent $student, string $context = 'detail'): array
+    {
+        $gate = Gate::forUser($user);
+        $view = [
+            'id' => $student->id,
+            'family_name' => $student->family_name,
+            'given_name' => $student->given_name,
+            'born_on' => $student->born_on->toDateString(),
+            'class' => $student->transitionClass->name,
+        ];
+
+        if ($gate->allows('transition_students.read_personal')) {
+            $view['personal'] = [
+                'nationality_code' => $student->nationality_code,
+                'first_language_code' => $student->first_language_code,
+                'street_address' => $student->street_address,
+                'postal_code' => $student->postal_code,
+                'locality' => $student->locality,
+                'phone' => $student->phone,
+                'reviewed_at' => $student->personal_data_reviewed_at?->toIso8601String(),
+                'guardians' => $student->guardians()->get()->map(fn (TransitionGuardian $g): array => [
+                    'position' => $g->position,
+                    'relationship' => $g->relationship_type->label(),
+                    'last_name' => $g->last_name,
+                    'first_name' => $g->first_name,
+                    'email' => $g->email,
+                    'mobile_phone' => $g->mobile_phone,
+                ])->values()->all(),
+            ];
+        }
+
+        if ($gate->allows('transition_students.read_ahv') && $student->social_security_number !== null) {
+            $view['social_security_number'] = $student->social_security_number;
+            ReadLog::socialSecurityNumbers($context, [$student->id], $student->transition_round_id);
+        }
+
+        if ($gate->allows('transition_students.read_special_needs')) {
+            $form = $student->form;
+            if ($form !== null && $form->submitted_at !== null && $form->special_needs_completed_at !== null && $form->paper_signature_confirmed_at !== null) {
+                $view['special_needs'] = [
+                    'measures' => $student->measures()->get()->map(fn (TransitionMeasure $m): array => [
+                        'type' => MeasureType::tryFrom($m->measure_type)?->label() ?? $m->measure_type,
+                        'detail' => $m->detail,
+                        'started_in' => $m->started_in,
+                        'provider_name' => $m->provider_name,
+                        'recommendation' => $m->recommendation !== null ? Recommendation::tryFrom($m->recommendation)?->label() : null,
+                    ])->values()->all(),
+                    'disadvantage_compensation' => $form->disadvantage_compensation,
+                    'disadvantage_compensation_note' => $form->disadvantage_compensation_note,
+                    'special_attention' => $form->special_attention,
+                    'special_attention_note' => $form->special_attention_note,
+                    'records_access' => $form->records_access_status !== null ? RecordsAccessStatus::tryFrom($form->records_access_status)?->label() : null,
+                ];
+                ReadLog::specialNeeds($context, [$student->id], $student->transition_round_id);
+            } else {
+                $view['special_needs'] = null;   // noch nicht abgeschlossen bzw. Unterschrift nicht bestätigt
+            }
+        }
+
+        return $view;
+    }
+}

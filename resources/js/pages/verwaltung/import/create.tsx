@@ -1,0 +1,128 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+import { Alert, Button, Field, Input, NativeSelect } from '@eduksx/ui';
+import type { FormEvent } from 'react';
+import AdminLayout from '@/layouts/admin-layout';
+
+type Props = {
+    round: { id: string; name: string; closed: boolean };
+    municipalities: { id: string; name: string }[];
+    maxKilobytes: number;
+    maxRows: number;
+};
+
+/** V3 Import – Datei: Gemeinde wählen oder neu erfassen, CSV-Datei wählen (Story A1). */
+export default function ImportCreate({
+    round,
+    municipalities,
+    maxKilobytes,
+    maxRows,
+}: Props) {
+    const form = useForm<{
+        sending_municipality_id: string;
+        new_municipality_name: string;
+        file: File | null;
+    }>({
+        sending_municipality_id: municipalities[0]?.id ?? '',
+        new_municipality_name: '',
+        file: null,
+    });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post(`/verwaltung/runden/${round.id}/import`, {
+            forceFormData: true,
+        });
+    };
+
+    return (
+        <AdminLayout>
+            <Head title="Liste einlesen" />
+            <p className="text-sm">
+                <Link
+                    href={`/verwaltung/runden/${round.id}`}
+                    className="underline underline-offset-4"
+                >
+                    {round.name}
+                </Link>
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">
+                Liste einlesen
+            </h1>
+            {round.closed ? (
+                <Alert variant="warning">
+                    Die Runde ist abgeschlossen. Ein Import ist nicht mehr
+                    möglich.
+                </Alert>
+            ) : null}
+            <Alert variant="info">
+                CSV-Datei (Trennzeichen ; oder ,), bis {maxKilobytes / 1024} MB
+                und {maxRows} Zeilen. Die Datei wird nur gelesen und nicht
+                gespeichert. Übernommen werden nur Name, Vorname, Jahrgang,
+                Klasse, Schulhaus und die Angaben zur Klassenlehrperson.
+            </Alert>
+            <form
+                onSubmit={submit}
+                className="flex max-w-xl flex-col gap-4"
+                noValidate
+            >
+                <Field
+                    label="Gemeinde"
+                    error={form.errors.sending_municipality_id}
+                >
+                    <NativeSelect
+                        value={form.data.sending_municipality_id}
+                        placeholder="Neue Gemeinde erfassen"
+                        onChange={(e) =>
+                            form.setData(
+                                'sending_municipality_id',
+                                e.target.value,
+                            )
+                        }
+                    >
+                        {municipalities.map((m) => (
+                            <option key={m.id} value={m.id}>
+                                {m.name}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </Field>
+                {form.data.sending_municipality_id === '' ? (
+                    <Field
+                        label="Name der neuen Gemeinde"
+                        error={form.errors.new_municipality_name}
+                        required
+                    >
+                        <Input
+                            maxLength={120}
+                            value={form.data.new_municipality_name}
+                            onChange={(e) =>
+                                form.setData(
+                                    'new_municipality_name',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </Field>
+                ) : null}
+                <Field label="Datei" error={form.errors.file} required>
+                    <Input
+                        type="file"
+                        accept=".csv,text/csv"
+                        onChange={(e) =>
+                            form.setData('file', e.target.files?.[0] ?? null)
+                        }
+                    />
+                </Field>
+                <div className="flex gap-2">
+                    <Button
+                        type="submit"
+                        loading={form.processing}
+                        disabled={round.closed}
+                    >
+                        Weiter: Spalten zuordnen
+                    </Button>
+                </div>
+            </form>
+        </AdminLayout>
+    );
+}

@@ -1,0 +1,55 @@
+<?php
+
+// Einstellungen des Moduls registry (ausser eduksx/core). Übertritt Primar → Sek: docs/KONZEPT-UEBERTRITT.md.
+
+return [
+    /*
+    | Organisation (Mandant), der alle Daten gehören (DB-Standard: organization_id in jeder Tabelle). Etappe 1 kennt
+    | genau eine Organisation, die Sekundarschule; die UUID kommt aus der Umgebung. Der feste Vorgabewert gilt nur
+    | für Entwicklung und Tests. Mehrere Organisationen folgen mit Ident bzw. Connect.
+    */
+    'organization_id' => (string) (env('EDUKSX_ORGANIZATION_ID') ?: '01937a00-0000-7000-8000-000000000001'),
+
+    /*
+    | Eigener Schlüssel für die Rückseite «Sonderpädagogische Massnahmen» (K4, U14, Auflage 34), getrennt vom APP_KEY:
+    | base64:… mit 32 Byte (php -r "echo 'base64:'.base64_encode(random_bytes(32));"). Ohne Schlüssel ist die
+    | Rückseite nicht verfügbar. Trägt Projektverantwortliche:r je Umgebung ein.
+    */
+    'special_needs_key' => (string) env('REGISTRY_SPECIAL_NEEDS_KEY', ''),
+
+    /*
+    | Zugang der Primar-Klassenlehrperson (U2, Konzept §3, Auflagen 4, 5, 7, 36): Link mit Token im URL-Fragment,
+    | Einmalcode per E-Mail. Werte nach Datenschutzprüfung; kürzer ist erlaubt.
+    */
+    'access' => [
+        'link_max_days' => 90,
+        'code_minutes' => 10,
+        'code_attempts' => 5,
+        'codes_per_day' => 10,
+        'code_resend_seconds' => 60,
+        'lock_after_failures' => 15,
+        'idle_minutes' => 30,
+        'absolute_minutes' => 240,
+        // Rückseite (K4): frischer Code höchstens 15 Minuten alt, Sitzung höchstens 2 Stunden
+        'special_needs_step_up_minutes' => 15,
+        'special_needs_absolute_minutes' => 120,
+    ],
+
+    /*
+    | Absender und Kontakt in den E-Mails an die Klassenlehrpersonen.
+    */
+    'contact' => [
+        'school' => 'Sekundarschule Bülach',
+        'office' => (string) env('REGISTRY_CONTACT', 'Schulverwaltung Sekundarschule Bülach, Bahnhofstrasse 3, 8180 Bülach'),
+    ],
+
+    /*
+    | Import der Schülerlisten (U1, Datenschutz-Auflage 22): Datei nur aus dem PHP-Temp gelesen, nie gespeichert.
+    */
+    'import' => [
+        'max_kilobytes' => 2048,
+        'max_rows' => 2000,
+        // Zwischenstand (import_rows) wird nach Übernahme oder Verwerfen gelöscht, spätestens nach dieser Frist
+        'staging_hours' => 24,
+    ],
+];

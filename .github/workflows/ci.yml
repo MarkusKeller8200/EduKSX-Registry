@@ -122,5 +122,8 @@ jobs:
         run: php artisan migrate --force
 
       - name: Tests auf PostgreSQL
-        # phpunit.xml setzt SQLite :memory:; hier gelten die Werte aus env
-        run: php artisan test --env=testing
+        # PHPUnit direkt (nicht artisan test, das die Werte aus .env weiterreicht): phpunit.xml gilt, nur die
+        # DB_*-Werte aus env überschreiben SQLite :memory:
+        env:
+          APP_ENV: testing
+        run: vendor/bin/phpunit

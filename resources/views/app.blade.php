@@ -7,6 +7,8 @@
         <meta name="description" content="EduKSX-Registry – Klasseneinteilung, Schullaufbahn und Statistik der Lernenden.">
         {{-- Nicht für Suchmaschinen: Fachmodul mit Personendaten --}}
         <meta name="robots" content="noindex, nofollow">
+        {{-- Zugang der Klassenlehrperson: kein Referrer (Auflage 4); die Kopfzeile setzt eduksx/core global --}}
+        <meta name="referrer" content="{{ request()->is('uebertritt', 'uebertritt/*') ? 'no-referrer' : 'strict-origin-when-cross-origin' }}">
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])

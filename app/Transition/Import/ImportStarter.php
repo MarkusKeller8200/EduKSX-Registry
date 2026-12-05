@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Transition\Import;
+
+use App\Models\ImportRun;
+use App\Models\SendingMunicipality;
+use App\Models\TransitionRound;
+use App\Transition\ImportStatus;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Schritt «Datei»: Inhalt aus dem PHP-Temp lesen und als verschlüsselten Zwischenstand ablegen. Die Datei selbst wird
+ * nie gespeichert; vom Lauf bleiben nur SHA-256, Format, Kodierung und Spaltennamen (Datenschutz-Auflage 22).
+ */
+final class ImportStarter
+{
+    public function start(TransitionRound $round, SendingMunicipality $municipality, string $content, ?string $userId): ImportRun
+    {
+        $parsed = (new CsvReader((int) config('registry.import.max_rows', 2000)))->read($content);
+        // unzulässige Spalten sofort verwerfen, bevor ein Zwischenstand entsteht
+        $keep = [];
+        $dropped = [];
+        foreach ($parsed->headers as $index => $header) {
+            if (ImportFields::isForbiddenColumn($header)) {
+                $dropped[] = $header;
+            } else {
+                $keep[] = $index;
+            }
+        }
+        $headers = array_map(fn (int $i): string => $parsed->headers[$i], $keep);
+        $rows = [];
+        foreach ($parsed->rows as $line => $cells) {
+            $rows[$line] = array_map(fn (int $i): string => $cells[$i] ?? '', $keep);
+        }
+
+        return DB::transaction(function () use ($round, $municipality, $content, $parsed, $headers, $rows, $dropped, $userId): ImportRun {
+            $run = ImportRun::query()->create([
+                'transition_round_id' => $round->id,
+                'sending_municipality_id' => $municipality->id,
+                'started_by_id' => $userId,
+                'file_sha256' => hash('sha256', $content),
+                'file_format' => 'csv',
+                'file_encoding' => $parsed->encoding,
+                'status' => ImportStatus::Mapping,
+                'source_columns' => $headers,
+                'dropped_columns' => $dropped === [] ? null : $dropped,
+                'row_count' => count($rows),
+            ]);
+            foreach ($rows as $line => $cells) {
+                $run->rows()->create(['line_number' => $line, 'values' => $cells]);
+            }
+
+            return $run;
+        });
+    }
+}

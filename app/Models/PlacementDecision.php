@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BelongsToOrganization;
+use Database\Factories\PlacementDecisionFactory;
+use EduKSX\Core\Data\RecordsDataChanges;
+use EduKSX\Core\Eloquent\OptimisticLocking;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * Zuteilungsentscheid nach VSA-Vorlage, ZE1 und ZE2 in einer Tabelle (`stage` 1/2, U8). Abteilung, Elternerklärung und
+ * Gesprächsbemerkung verschlüsselt (B6, Auflage 12); Werte prüfen die Enums Division und ParentConsent. Lesen nur mit
+ * Leseprotokoll (App\Transition\ReadLog). Erfassung folgt in Teil B.
+ *
+ * @property string $id
+ * @property string $organization_id
+ * @property string $transition_student_id
+ * @property int $stage
+ * @property string $status
+ * @property string|null $division
+ * @property string|null $decided_place
+ * @property string|null $conversation_place
+ * @property string|null $parents_declared_place
+ * @property Carbon|null $conversation_held_on
+ * @property string|null $conversation_remark
+ * @property string|null $parent_consent
+ * @property Carbon|null $parents_declared_on
+ * @property Carbon|null $decided_on
+ * @property string|null $school_head_name
+ * @property string|null $secondary_teacher_name
+ * @property Carbon|null $submitted_at
+ * @property Carbon|null $signed_form_received_on
+ * @property int $lock_version
+ */
+class PlacementDecision extends Model
+{
+    /** @use HasFactory<PlacementDecisionFactory> */
+    use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges;
+
+    /** @var list<string> */
+    protected $fillable = [
+        'transition_student_id', 'stage', 'status', 'division', 'decided_place', 'conversation_held_on', 'conversation_place',
+        'conversation_remark', 'parent_consent', 'parents_declared_on', 'parents_declared_place', 'decided_on',
+        'school_head_name', 'secondary_teacher_name',
+    ];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['status' => 'draft', 'lock_version' => 0];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'stage' => 'integer',
+            'division' => 'encrypted',
+            'conversation_held_on' => 'date',
+            'conversation_remark' => 'encrypted',
+            'parent_consent' => 'encrypted',
+            'parents_declared_on' => 'date',
+            'decided_on' => 'date',
+            'submitted_at' => 'datetime',
+            'signed_form_received_on' => 'date',
+            'lock_version' => 'integer',
+        ];
+    }
+
+    /** @return BelongsTo<TransitionStudent, $this> */
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(TransitionStudent::class, 'transition_student_id');
+    }
+}

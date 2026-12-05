@@ -199,9 +199,9 @@ class UserController extends Controller
     /** @return list<array{value: string, label: string}> */
     private function roleOptions(): array
     {
-        return array_values(array_map(
+        return array_map(
             fn (string $role): array => ['value' => $role, 'label' => User::ROLE_LABELS[$role]],
             array_values(array_diff(User::ROLES, User::SENSITIVE_ROLES)),
-        ));
+        );
     }
 }

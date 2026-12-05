@@ -59,6 +59,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U34 | Gespräch voraussichtliche Zuteilung (bis Mitte Februar) | **Datum je Kind wird erfasst** (Entscheid gegen die Empfehlung der Datenschutz-Auflage 94); Umsetzung im PR Prozess VSA | BESCHLOSSEN 2026-12-05 (21:10) – **Abweichung von Auflage 94, erneut prüfen in #45** |
 | U35 | Einigung auf dem Korrespondenzweg | Auswahl beim Elterngespräch ZE1 statt Gesprächsdatum | OFFEN |
 | U36 | Begriff | «Runde» bzw. «Übertrittsrunde» heisst **«Einschulung»**, Anzeige z. B. «Einschulung SJ 27/28»; Adresse `/verwaltung/einschulungen` (alte `/verwaltung/runden/…` leitet weiter). Interne Namen im Code (`TransitionRound`, `transition_rounds.*`) bleiben | BESCHLOSSEN 2026-12-05 (22:04) |
+| U37 | Glossary | Abkürzungen auf **allen Seiten** mit dem Script zur Einbindung von glossary.eduksx.ch hervorheben (Erklärbox, Link ins Glossary): feste Version mit SRI-Hash, `async`, Bereich `main` nach dem Laden und nach Seitenwechseln; abschaltbar mit `GLOSSARY_EMBED_ENABLED=false` (in Produktion ohne Einstellung aus). Gewählt statt Kern im eigenen Bundle mit Index über Registry; Folge: Browser verbinden sich mit dem Glossary-Server (DATENSCHUTZ §4) | BESCHLOSSEN 2026-12-05 (22:20) – Datenschutz mit Auflagen 99–106 (DATENSCHUTZ § 8), Rest in #45 |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -192,6 +193,7 @@ Schullaufbahn (#32), nicht zum Übertritt.
 - 2026-12-05 (21:10): Entscheide U26/U27 (Scan als Hintergrund), U32 (S4: Schulleitung oder Administration bestätigt,
   auch `admin` nur Vier-Augen), U33 («< 5», kein Export), U34 (Datum je Kind, Abweichung von Auflage 94 → #45).
 - 2026-12-05 (22:04): U36 – «Runde» heisst «Einschulung» (z. B. «Einschulung SJ 27/28»).
+- 2026-12-05: U37 – Abkürzungen aus dem EduKSX-Glossary hervorheben (Script von glossary.eduksx.ch, überall).
 
 ## Datenschutz-Erweiterung
 

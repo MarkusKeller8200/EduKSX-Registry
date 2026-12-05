@@ -78,4 +78,21 @@ return [
         // Zwischenstand (import_rows) wird nach Übernahme oder Verwerfen gelöscht, spätestens nach dieser Frist
         'staging_hours' => 24,
     ],
+
+    /*
+    | Abkürzungen aus dem EduKSX-Glossary hervorheben (U37, Auflagen 99–106 in docs/DATENSCHUTZ.md § 8): Script zur
+    | Einbindung von glossary.eduksx.ch, feste Version mit SRI-Hash (Subresource Integrity), «async». Das Script wird
+    | ohne Referrer geladen; der Index (/api/v1/index, höchstens täglich, ohne Cookies) mit der Referrer-Policy der
+    | Seite, der Browser sendet dabei den Origin-Header (Domain der Registry). Seiteninhalte, Formularfelder, Pfade und
+    | das Token #t= verlassen den Browser nicht. Index im Browser unter «gls-index-v1» (öffentliche Daten).
+    | Neue Version (Auflage 101): zuerst den Quellcode-Diff von packages/highlighter im Glossary prüfen (location,
+    | fetch, report), dann Datei und Hash aus https://glossary.eduksx.ch/embed/manifest.json eintragen.
+    | Ausschalten je Umgebung mit GLOSSARY_EMBED_ENABLED=false; in Produktion erst nach Auflagen 103 und 104 (Auflage 105).
+    */
+    'glossary' => [
+        // Vorgabe: an, ausser in Produktion (Auflage 105); ausdrücklich gesetzter Wert gilt immer
+        'enabled' => (bool) env('GLOSSARY_EMBED_ENABLED', env('APP_ENV') !== 'production'),
+        'src' => 'https://glossary.eduksx.ch/embed/v1.1.1/glossary.js',
+        'integrity' => 'sha384-sL3zKgiC9JCARq6i1T52DBWjf/WfaV4n6H4gsr7wVIB25UyztjZTmbCGJu7qrAR8',
+    ],
 ];

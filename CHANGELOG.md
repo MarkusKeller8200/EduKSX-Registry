@@ -14,6 +14,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Abkürzungen aus dem EduKSX-Glossary werden auf allen Seiten hervorgehoben (U37): Script zur Einbindung von
+  glossary.eduksx.ch in fester Version mit SRI-Hash (`async`, blockiert den Start nicht), Erklärbox bei Maus und
+  Tastatur, nach Seitenwechseln erneut; abschaltbar mit `GLOSSARY_EMBED_ENABLED=false`, in Produktion ohne
+  Einstellung aus (Datenschutz-Auflagen 99–106).
 - Repository nach my-github-blueprint eingerichtet: Issues mit Freigabe, Meilensteine, Release, CodeQL,
   Dependabot, Fremdkomponenten, Konformität, Entwicklungsteam als Claude-Subagents.
 - Laravel-Grundgerüst wie EduKSX-Glossary: Laravel 13, Inertia, React, TypeScript, Tailwind und `@eduksx/ui`;

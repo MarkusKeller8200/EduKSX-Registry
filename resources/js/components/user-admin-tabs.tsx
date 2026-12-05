@@ -4,7 +4,7 @@ import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
 
 /**
- * Reiter «Benutzer | Rollenanträge | Organisationen» der Administration (#43, #44) wie im Glossary (`user-admin-tabs.tsx`). Ein Reiter
+ * Reiter «Benutzer | Rollenanträge | Primarschulgemeinden» der Administration (#43, #44) wie im Glossary (`user-admin-tabs.tsx`). Ein Reiter
  * erscheint nur mit dem nötigen Recht; `ready: false` = Seite folgt.
  */
 const TABS = [
@@ -21,8 +21,8 @@ const TABS = [
         ready: true,
     },
     {
-        href: '/admin/organisationen',
-        label: 'Organisationen',
+        href: '/admin/primarschulgemeinden',
+        label: 'Primarschulgemeinden',
         recht: 'organizations.write',
         ready: true,
     },
@@ -34,7 +34,7 @@ export default function UserAdminTabs() {
     const path = page.url.split('?')[0];
 
     return (
-        <nav aria-label="Benutzer und Organisationen">
+        <nav aria-label="Benutzer und Primarschulgemeinden">
             <ul className="flex gap-1 border-b border-border text-sm">
                 {TABS.filter((tab) => can?.[tab.recht] === true).map((tab) => {
                     const current =

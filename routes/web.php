@@ -122,8 +122,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/{user}/einladung', [UserController::class, 'invitation'])->name('invitation');
             });
         });
-        // Organisationen = Kreisgemeinden (#44): Lesen und Schreiben mit organizations.write
-        Route::middleware('can:organizations.write')->prefix('organisationen')->name('organisationen.')->group(function (): void {
+        // Primarschulgemeinden = Kreisgemeinden (#44, AD15): Lesen und Schreiben mit organizations.write
+        Route::middleware('can:organizations.write')->prefix('primarschulgemeinden')->name('primarschulgemeinden.')->group(function (): void {
             Route::get('/', [OrganizationController::class, 'index'])->name('index');
             Route::post('/', [OrganizationController::class, 'store'])->name('store');
             Route::get('/{municipality}', [OrganizationController::class, 'show'])->name('show');
@@ -131,6 +131,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->name('profile');
             Route::delete('/{municipality}', [OrganizationController::class, 'destroy'])->name('destroy');
         });
+        // früherer Pfad /admin/organisationen (bis AD15) leitet weiter
+        Route::get('/organisationen/{path?}', fn (?string $path = null) => redirect('/admin/primarschulgemeinden'.($path !== null ? '/'.$path : ''), 301))
+            ->where('path', '.*')->name('organisationen.redirect');
         // Bestätigen und ablehnen: Schulleitung oder Administration (Entscheid S4, Recht roles.confirm)
         Route::middleware('can:roles.confirm')->prefix('rollenantraege')->name('rollenantraege.')->group(function (): void {
             Route::get('/', [UserController::class, 'requests'])->name('index');

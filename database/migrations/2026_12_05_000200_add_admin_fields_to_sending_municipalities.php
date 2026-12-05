@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\Schema;
 /*
 | Administration › Organisationen (#44, KONZEPT-ADMIN AD14, AD15, Auflage 97): Kreisgemeinden (Primarschulgemeinden)
 | mit Funktionsadresse (keine Personennamen), Vereinbarung nur ja/nein, Datum und Ablageort (kein Upload),
-| Archivierung und Reihenfolge. Additiv über StrictSchema::addColumns.
+| Archivierung und Reihenfolge. Additiv über StrictSchema::addColumns. CHECK: ohne Vereinbarung sind Datum und
+| Ablageort leer; has_agreement nur 0/1 (SQLite; PostgreSQL boolean).
 */
 return new class extends Migration
 {
@@ -25,7 +26,9 @@ return new class extends Migration
         }, [
             'contact_email' => ['sending_municipalities_contact_email_check', '"contact_email" is null or length("contact_email") between 3 and 254'],
             'contact_phone' => ['sending_municipalities_contact_phone_check', '"contact_phone" is null or length("contact_phone") between 3 and 40'],
-            'agreement_location' => ['sending_municipalities_agreement_location_check', '"agreement_location" is null or length("agreement_location") <= 200'],
+            'has_agreement' => ['sending_municipalities_has_agreement_check', '"has_agreement" in (false, true)'],
+            // ohne Vereinbarung weder Datum noch Ablageort (gleiche Schreibweise in SQLite und PostgreSQL)
+            'agreement_location' => ['sending_municipalities_agreement_location_check', '("agreement_location" is null or length("agreement_location") <= 200) and ("has_agreement" or ("agreement_signed_on" is null and "agreement_location" is null))'],
             'sort_order' => ['sending_municipalities_sort_order_check', '"sort_order" between 0 and 9999'],
         ]);
     }

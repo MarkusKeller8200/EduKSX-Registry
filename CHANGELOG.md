@@ -76,6 +76,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   (ja/nein, Datum, Ablageort, kein Upload), Plattform-ID, Reihenfolge, Archivierung; Import-Profil nur mit
   Spaltennamen; Löschen nur ohne Schulen und Importe. Befehl `registry:gemeinden-anlegen` für Bachenbülach, Bülach,
   Hochfelden, Höri und Winkel. Archivierte Gemeinden sind beim Import nicht mehr wählbar.
+- Primarschulgemeinden, Nacharbeit (#44): Bezeichnung «Primarschulgemeinden» (Entscheid AD15), Pfad
+  `/admin/primarschulgemeinden` mit Weiterleitung vom alten Pfad; archivierte Gemeinde auch per Name beim Import
+  abgewiesen; CHECK: ohne Vereinbarung weder Datum noch Ablageort, `has_agreement` nur 0/1; Hinweis beim Ablageort
+  «nur Pfad oder Geschäftsnummer, keine Personennamen».
 - Benutzer, Nacharbeit aus Review und Datenschutzprüfung (#43): auch `admin` nur über den Vier-Augen-Antrag (anlegen
   und Rollenwechsel); bestätigen darf nicht, wer die eigene Rolle in den letzten 7 Tagen erhalten hat oder von der
   antragstellenden Person angelegt wurde (`users.created_by_id`, `users.role_changed_at`). Erlaubte E-Mail-Domains

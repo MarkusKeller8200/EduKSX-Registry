@@ -8,14 +8,16 @@ use App\Models\SendingSchool;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 /**
- * Administration › Organisationen = Kreisgemeinden (#44, KONZEPT-ADMIN AD14, AD15, Auflage 97). Nur erfundene Daten.
+ * Administration › Primarschulgemeinden = Kreisgemeinden (#44, KONZEPT-ADMIN AD14, AD15, Auflage 97). Nur erfundene Daten.
  */
 final class AdminOrganizationsTest extends TestCase
 {
@@ -23,10 +25,10 @@ final class AdminOrganizationsTest extends TestCase
 
     public function test_gast_und_ohne_recht_kein_zugriff(): void
     {
-        $this->get('/admin/organisationen')->assertRedirect('/anmelden');
+        $this->get('/admin/primarschulgemeinden')->assertRedirect('/anmelden');
         foreach (['reader', 'editor', 'school_head', 'special_needs'] as $role) {
             $this->signIn($role);
-            $this->get('/admin/organisationen')->assertForbidden();
+            $this->get('/admin/primarschulgemeinden')->assertForbidden();
         }
     }
 
@@ -55,7 +57,7 @@ final class AdminOrganizationsTest extends TestCase
         SendingMunicipality::factory()->create(['name' => 'Testgemeinde B']);
         $this->signIn('admin');
 
-        $response = $this->get('/admin/organisationen')->assertOk();
+        $response = $this->get('/admin/primarschulgemeinden')->assertOk();
         $response->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/organisationen/index')
             ->where('roundName', $round->name)
@@ -89,9 +91,9 @@ final class AdminOrganizationsTest extends TestCase
             'lock_version' => $municipality->lock_version,
         ];
 
-        $this->put('/admin/organisationen/'.$municipality->id, $data)->assertSessionHasErrors('agreement_signed_on');
-        $this->put('/admin/organisationen/'.$municipality->id, ['contact_phone' => 'Frau Muster'] + $data)->assertSessionHasErrors('contact_phone');
-        $this->put('/admin/organisationen/'.$municipality->id, ['agreement_signed_on' => '2026-11-30'] + $data)->assertRedirect();
+        $this->put('/admin/primarschulgemeinden/'.$municipality->id, $data)->assertSessionHasErrors('agreement_signed_on');
+        $this->put('/admin/primarschulgemeinden/'.$municipality->id, ['contact_phone' => 'Frau Muster'] + $data)->assertSessionHasErrors('contact_phone');
+        $this->put('/admin/primarschulgemeinden/'.$municipality->id, ['agreement_signed_on' => '2026-11-30'] + $data)->assertRedirect();
 
         $municipality->refresh();
         $this->assertTrue($municipality->has_agreement);
@@ -101,11 +103,11 @@ final class AdminOrganizationsTest extends TestCase
         $this->assertTrue(DB::table('data_changes')->where('subject_type', 'sending_municipalities')->where('action', 'updated')->exists());
 
         // veralteter Stand wird abgewiesen
-        $this->put('/admin/organisationen/'.$municipality->id, ['agreement_signed_on' => '2026-11-30', 'lock_version' => 0] + $data)
+        $this->put('/admin/primarschulgemeinden/'.$municipality->id, ['agreement_signed_on' => '2026-11-30', 'lock_version' => 0] + $data)
             ->assertSessionHasErrors('lock_version');
 
         // ohne Vereinbarung werden Datum und Ablageort geleert; archivieren
-        $this->put('/admin/organisationen/'.$municipality->id, ['has_agreement' => false, 'archived' => true, 'lock_version' => $municipality->lock_version] + $data)
+        $this->put('/admin/primarschulgemeinden/'.$municipality->id, ['has_agreement' => false, 'archived' => true, 'lock_version' => $municipality->lock_version] + $data)
             ->assertRedirect();
         $municipality->refresh();
         $this->assertNull($municipality->agreement_signed_on);
@@ -118,7 +120,7 @@ final class AdminOrganizationsTest extends TestCase
         $municipality = SendingMunicipality::factory()->create();
         $this->signIn('admin');
 
-        $this->put('/admin/organisationen/'.$municipality->id.'/import-profil', [
+        $this->put('/admin/primarschulgemeinden/'.$municipality->id.'/import-profil', [
             'columns' => ['family_name' => 'Nachname', 'given_name' => ' Vorname ', 'school' => '', 'religion' => 'Konfession'],
             'lock_version' => $municipality->lock_version,
         ])->assertRedirect();
@@ -135,9 +137,9 @@ final class AdminOrganizationsTest extends TestCase
         $empty = SendingMunicipality::factory()->create();
         $this->signIn('admin');
 
-        $this->delete('/admin/organisationen/'.$withSchool->id)->assertSessionHasErrors('municipality');
-        $this->delete('/admin/organisationen/'.$withImport->id)->assertSessionHasErrors('municipality');
-        $this->delete('/admin/organisationen/'.$empty->id)->assertRedirect('/admin/organisationen');
+        $this->delete('/admin/primarschulgemeinden/'.$withSchool->id)->assertSessionHasErrors('municipality');
+        $this->delete('/admin/primarschulgemeinden/'.$withImport->id)->assertSessionHasErrors('municipality');
+        $this->delete('/admin/primarschulgemeinden/'.$empty->id)->assertRedirect('/admin/primarschulgemeinden');
 
         $this->assertNotNull(SendingMunicipality::query()->find($withSchool->id));
         $this->assertNull(SendingMunicipality::query()->find($empty->id));
@@ -154,13 +156,46 @@ final class AdminOrganizationsTest extends TestCase
             ->where('municipalities', fn ($list): bool => collect($list)->pluck('name')->all() === ['Aktiv']));
     }
 
+    public function test_archivierte_gemeinde_auch_nicht_per_namen_oder_id_beim_import(): void
+    {
+        $round = TransitionRound::factory()->create();
+        $archived = SendingMunicipality::factory()->create(['name' => 'Archivhausen', 'archived_at' => now()]);
+        $this->signIn('editor');
+        $file = fn () => UploadedFile::fake()->createWithContent('liste.csv', "Name;Vorname\r\nMuster;Erfunden\r\n");
+
+        $this->post('/verwaltung/runden/'.$round->id.'/import', ['file' => $file(), 'new_municipality_name' => 'archivhausen'])
+            ->assertSessionHasErrors('new_municipality_name');
+        $this->post('/verwaltung/runden/'.$round->id.'/import', ['file' => $file(), 'sending_municipality_id' => $archived->id])
+            ->assertSessionHasErrors('sending_municipality_id');
+
+        $this->assertSame(0, ImportRun::query()->count());
+        $this->assertSame(1, SendingMunicipality::query()->count());
+    }
+
+    public function test_alter_pfad_leitet_weiter(): void
+    {
+        $this->signIn('admin');
+        $municipality = SendingMunicipality::factory()->create();
+
+        $this->get('/admin/organisationen')->assertRedirect('/admin/primarschulgemeinden');
+        $this->get('/admin/organisationen/'.$municipality->id)->assertRedirect('/admin/primarschulgemeinden/'.$municipality->id);
+    }
+
+    public function test_ohne_vereinbarung_kein_datum_und_kein_ablageort_in_der_datenbank(): void
+    {
+        $municipality = SendingMunicipality::factory()->create(['has_agreement' => false]);
+
+        $this->expectException(QueryException::class);
+        DB::transaction(fn () => DB::table('sending_municipalities')->where('id', $municipality->id)->update(['agreement_location' => 'Ablage/2026-11']));
+    }
+
     public function test_gemeinde_einer_anderen_organisation_nicht_erreichbar(): void
     {
         $foreign = SendingMunicipality::factory()->create();
         DB::table('sending_municipalities')->where('id', $foreign->id)->update(['organization_id' => '01937a00-0000-7000-8000-0000000000ff']);
         $this->signIn('admin');
 
-        $this->get('/admin/organisationen/'.$foreign->id)->assertNotFound();
-        $this->delete('/admin/organisationen/'.$foreign->id)->assertNotFound();
+        $this->get('/admin/primarschulgemeinden/'.$foreign->id)->assertNotFound();
+        $this->delete('/admin/primarschulgemeinden/'.$foreign->id)->assertNotFound();
     }
 }

@@ -1,7 +1,7 @@
 # EduKSX-Registry – Projektstand
 
 > Stand 2026-12-05 (Abend): Etappe 1 «Übertritt Primar → Sek», Konzept Administration, Ansichten und Administration
-> mit Übersicht in `main` (Beta, #14). Auf Branches: Benutzer mit Vier-Augen (#43), Organisationen (#44). Als Nächstes:
+> mit Übersicht in `main` (Beta, #14). Auf Branches: Benutzer mit Vier-Augen (#43), Primarschulgemeinden (#44). Als Nächstes:
 > Einstellungen, Statistik, Formulare exakt (FPDI+TCPDF), Prozess VSA, Deepsign. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
@@ -19,8 +19,8 @@
 | Verwaltung: Klassen, Zugänge, Stand, Kind nach Kategorie, Bestätigung Rückseite | main | – | Story G1 |
 | Ansichten: Breite (3 Stufen) und hell/dunkel, nur `localStorage` | main (#41) | – | KONZEPT-ADMIN AD19–AD21, #38 |
 | Administration `/admin`: Menü, Übersicht (nur Zahlen), neue Rechte | main (#42) | – | KONZEPT-ADMIN, #39 |
-| Administration › Benutzer: Einladung, Rolle, Sperren, 2FA-Reset, Vier-Augen für sensible Rollen, frische TOTP-Bestätigung | Branch `admin/benutzer` | – | KONZEPT-ADMIN AD6–AD9, #43 |
-| Administration › Organisationen (Kreisgemeinden), `registry:gemeinden-anlegen` | Branch `admin/organisationen` | – | KONZEPT-ADMIN AD14, AD15, #44 |
+| Administration › Benutzer: Einladung, Rolle, Sperren, 2FA-Reset, Vier-Augen für `admin` und sensible Rollen (Bestätigung Schulleitung oder Administration, `roles.confirm`), Domain-Allowlist, frische TOTP-Bestätigung, Löschjob Anträge | Branch `admin/benutzer` | – | KONZEPT-ADMIN AD6–AD9, #43 |
+| Administration › Primarschulgemeinden (Kreisgemeinden), `registry:gemeinden-anlegen` | Branch `admin/organisationen` | – | KONZEPT-ADMIN AD14, AD15, #44 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 
@@ -29,7 +29,7 @@
 - Administration (KONZEPT-ADMIN § 4): Einstellungen (System, Entwickler, Vorgaben), Statistik mit Kleinzahlregel,
   Servicekonten; Rezertifizierung sensibler Rollen (Auflage 84).
 - Vor dem Echtbetrieb: abschliessende Prüfung aller Einwände (Beta-Regel, #45).
-- Formulare exakt (U26, U27): Overlay FPDI + TCPDF für ZE1/ZE2, danach Formular Sek Bülach (Originaldatei folgt);
+- Formulare exakt (U26, U27): Overlay FPDI + TCPDF für ZE1/ZE2 und Formular Sek Bülach (Scan als Hintergrund);
   Prozess nach VSA (U28–U31, Schulpflege Stufe 3).
 - Etappe 2 Übertritt: digitale Signatur (Deepsign, U18–U25) und Ablage Escola über EduKSX-Connectors; Abschluss Runde,
   Fristsperre, Wiederöffnen, Erinnerungen, E-Mail KLP ändern, Löschfristen mit Job, Export einer Person, Import Excel.

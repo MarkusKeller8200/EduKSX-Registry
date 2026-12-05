@@ -63,7 +63,7 @@ hell/dunkel. Auftrag 2026-12-05.
 | AD12 | Einstellungen › Entwickler | ohne Rohprotokolle; in Produktion nicht für `admin`. Eigenes Recht (Vorschlag `developer.read`), nicht `system.read`; vorerst keiner Rolle zugeteilt, der Menüpunkt erscheint erst mit der Seite | BESCHLOSSEN 2026-12-05 (Auflage 89); Rollenzuteilung OFFEN |
 | AD13 | Einstellungen › System › Sicherungen | nur Liste (Datum, Grösse, Status); kein Download, kein Restore | BESCHLOSSEN 2026-12-05 (Auflage 90) |
 | AD14 | Organisationen | die fünf Kreisgemeinden (Bachenbülach, Bülach, Hochfelden, Höri, Winkel) = bestehende `sending_municipalities`, keine neue Tabelle; zusätzliche Spalten Funktionsadresse, Vereinbarung (ja/nein, Datum, Ablageort), `archived_at`, `sort_order`; Befehl `registry:gemeinden-anlegen`. Lesen und Schreiben mit `organizations.write` (nur `admin`; die Schulleitung braucht die Liste nicht) | umgesetzt #44 (EMPFOHLEN) |
-| AD15 | Bezeichnung und Kontaktdaten Organisationen | «Schulgemeinden» unter Benutzer › Organisationen, nur Funktionsadressen. Vorläufig: «Organisationen» mit Untertitel «Kreisgemeinden (Primarschulgemeinden)» | OFFEN |
+| AD15 | Bezeichnung und Kontaktdaten Organisationen | Menüpunkt, Reiter und Seitentitel **«Primarschulgemeinden»**, Pfad `/admin/primarschulgemeinden` (alter Pfad `/admin/organisationen` leitet weiter); nur Funktionsadressen; Ablageort nur Pfad oder Geschäftsnummer | BESCHLOSSEN 2026-12-05 (21:10); umgesetzt #44 |
 | AD16 | Servicekonten | Modell wie Glossary (SHA-256, Präfix `registry_sa_`, höchstens 365 Tage, Protokoll), besser als Baustein in eduksx/core; erst nötig, wenn EduKSX-Connectors Dokumente abholt. Deepsign-Webhook mit eigenem Geheimnis (HMAC), nicht über ein Servicekonto | EMPFOHLEN; Richtung (eingehend/ausgehend) OFFEN |
 | AD17 | Statistik | nur Aggregate; Abteilung A/B/C nur mit `statistics.read_sensitive`; kein K2–K4; Kleinzahlregel (KONZEPT-UEBERTRITT U33) | BESCHLOSSEN 2026-12-05 (Auflage 88); Schwelle OFFEN |
 | AD18 | Statistik-Export (CSV) | kein Export; Statistik nur in der Oberfläche mit Kleinzahlregel «< 5» (KONZEPT-UEBERTRITT U33) | BESCHLOSSEN 2026-12-05 (21:10) |
@@ -150,3 +150,4 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
   Entwickler, AD19 optimierte Seiten.
 - 2026-12-05 (21:10): Entscheide S4 (AD6: Bestätigung durch Schulleitung oder Administration, Recht `roles.confirm`)
   und AD18 (kein Statistik-Export); Nacharbeit #43: Vier-Augen auch für `admin`, AD8 für jede Kontoänderung.
+- 2026-12-05 (21:10): Entscheid AD15 «Primarschulgemeinden» umgesetzt (#44).

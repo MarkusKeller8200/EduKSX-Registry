@@ -52,8 +52,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
                 recht: 'users.manage',
             },
             {
-                href: '/admin/organisationen',
-                label: 'Organisationen',
+                href: '/admin/primarschulgemeinden',
+                label: 'Primarschulgemeinden',
                 recht: 'organizations.write',
             },
         ],

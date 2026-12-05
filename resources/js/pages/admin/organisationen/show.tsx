@@ -28,7 +28,7 @@ type ProfileField = {
 };
 
 /**
- * Administration › Organisationen › Gemeinde (#44, Auflage 97): nur Funktionsadressen, Vereinbarung ohne Upload,
+ * Administration › Primarschulgemeinden › Gemeinde (#44, Auflage 97): nur Funktionsadressen, Vereinbarung ohne Upload,
  * Import-Profil nur mit Spaltennamen.
  */
 export default function OrganizationShow({
@@ -42,7 +42,7 @@ export default function OrganizationShow({
         SharedProps & { errors: Record<string, string> }
     >().props;
     const [confirmDelete, setConfirmDelete] = useState(false);
-    const base = `/admin/organisationen/${municipality.id}`;
+    const base = `/admin/primarschulgemeinden/${municipality.id}`;
     const form = useForm({
         name: municipality.name,
         contact_email: municipality.contact_email,
@@ -68,10 +68,10 @@ export default function OrganizationShow({
             <Head title={`Administration – ${municipality.name}`} />
             <p>
                 <Link
-                    href="/admin/organisationen"
+                    href="/admin/primarschulgemeinden"
                     className="text-sm underline underline-offset-4"
                 >
-                    Zurück zu den Organisationen
+                    Zurück zu den Primarschulgemeinden
                 </Link>
             </p>
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -156,7 +156,7 @@ export default function OrganizationShow({
                             <Field
                                 label="Ablageort"
                                 error={form.errors.agreement_location}
-                                hint="Wo die unterzeichnete Vereinbarung liegt; kein Upload."
+                                hint="Wo die unterzeichnete Vereinbarung liegt: nur Pfad oder Geschäftsnummer, keine Personennamen; kein Upload."
                             >
                                 <Input
                                     value={form.data.agreement_location}

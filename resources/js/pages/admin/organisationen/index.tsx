@@ -30,7 +30,7 @@ type Row = {
 };
 
 /**
- * Administration › Organisationen (#44): Kreisgemeinden (Primarschulgemeinden) mit Zahlen der aktuellen Runde, ohne
+ * Administration › Primarschulgemeinden (#44, AD15): Kreisgemeinden (Primarschulgemeinden) mit Zahlen der aktuellen Runde, ohne
  * Namen von Kindern. Bezeichnung vorläufig bis zum Entscheid AD15.
  */
 export default function OrganizationsIndex({
@@ -45,11 +45,11 @@ export default function OrganizationsIndex({
 
     return (
         <AdministrationLayout>
-            <Head title="Administration – Organisationen" />
+            <Head title="Administration – Primarschulgemeinden" />
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">
-                        Organisationen
+                        Primarschulgemeinden
                     </h1>
                     <p className="text-muted-foreground">
                         Kreisgemeinden (Primarschulgemeinden)
@@ -87,7 +87,7 @@ export default function OrganizationsIndex({
                             <TableRow key={m.id}>
                                 <TableHead scope="row">
                                     <Link
-                                        href={`/admin/organisationen/${m.id}`}
+                                        href={`/admin/primarschulgemeinden/${m.id}`}
                                         className="underline underline-offset-4"
                                     >
                                         {m.name}
@@ -130,7 +130,7 @@ export default function OrganizationsIndex({
                         <Button
                             loading={form.processing}
                             onClick={() =>
-                                form.post('/admin/organisationen', {
+                                form.post('/admin/primarschulgemeinden', {
                                     onSuccess: () => setOpen(false),
                                 })
                             }

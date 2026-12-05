@@ -18,7 +18,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Administration › Organisationen = Kreisgemeinden (Primarschulgemeinden) (#44, Stories A12, A14; KONZEPT-ADMIN
+ * Administration › Primarschulgemeinden = Kreisgemeinden (AD15) (#44, Stories A12, A14; KONZEPT-ADMIN
  * AD14, AD15, Auflage 97). Lesen und Schreiben mit `organizations.write` (die Schulleitung braucht die Liste nicht).
  * Nur Funktionsadressen, Vereinbarung nur ja/nein mit Datum und Ablageort, Import-Profil nur Spaltennamen; Zahlen der
  * aktuellen Runde ohne Namen. Historie über data_changes (Modell). Löschen nur ohne Schulen und Importe.
@@ -57,7 +57,7 @@ class OrganizationController extends Controller
         ], ['name.unique' => 'Diese Gemeinde besteht schon.']);
         $municipality = SendingMunicipality::query()->create(['name' => trim((string) $data['name'])]);
 
-        return redirect()->route('admin.organisationen.show', $municipality)->with('status', 'Gemeinde angelegt.');
+        return redirect()->route('admin.primarschulgemeinden.show', $municipality)->with('status', 'Gemeinde angelegt.');
     }
 
     public function show(SendingMunicipality $municipality): Response
@@ -154,7 +154,7 @@ class OrganizationController extends Controller
         }
         $municipality->delete();
 
-        return redirect()->route('admin.organisationen.index')->with('status', 'Gemeinde gelöscht.');
+        return redirect()->route('admin.primarschulgemeinden.index')->with('status', 'Gemeinde gelöscht.');
     }
 
     /** @param  array<string, mixed>  $values */

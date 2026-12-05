@@ -72,7 +72,7 @@ return [
             'users.manage' => ['scope_action' => 'admin', 'label' => 'Benutzer und Rollen verwalten'],
             // Entscheid S4 (2026-12-05): Vier-Augen-Bestätigung durch Schulleitung oder Administration
             'roles.confirm' => ['scope_action' => 'admin', 'label' => 'Rollenanträge bestätigen oder ablehnen (Vier-Augen)'],
-            'organizations.write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Organisationen (Schulgemeinden) pflegen'],
+            'organizations.write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Primarschulgemeinden pflegen'],
             'service_accounts.manage' => ['scope_action' => 'admin', 'label' => 'Servicekonten und Token verwalten'],
             'settings.write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Einstellungen ändern'],
             'system.read' => ['scope_action' => 'admin', 'label' => 'Systemzustand und Sicherungen ansehen'],

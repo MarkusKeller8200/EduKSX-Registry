@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\Uebertritt\AccessController;
 use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
@@ -49,6 +50,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     */
     Route::prefix('verwaltung')->name('verwaltung.')->group(function (): void {
         Route::redirect('/', '/verwaltung/runden');
+
+        // Leere Vorlagen als Hilfestellung (Auflagen 82, 83): nur angemeldet, feste Allowlist
+        Route::get('/vorlagen/{template}', TemplateController::class)->name('vorlagen');
 
         Route::get('/runden', [TransitionRoundController::class, 'index'])->middleware('can:transition_rounds.read')->name('runden.index');
         Route::post('/runden', [TransitionRoundController::class, 'store'])->middleware('can:transition_rounds.write')->name('runden.store');
@@ -103,5 +107,6 @@ Route::middleware(TransitionHeaders::class)->prefix('uebertritt')->group(functio
         Route::get('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'show'])->name('uebertritt.special-needs');
         Route::put('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'update'])->name('uebertritt.special-needs.update');
         Route::get('/kinder/{student}/rueckseite.pdf', [SpecialNeedsController::class, 'pdf'])->name('uebertritt.special-needs.pdf');
+        Route::get('/vorlagen/{template}', TemplateController::class)->name('uebertritt.vorlagen');
     });
 });

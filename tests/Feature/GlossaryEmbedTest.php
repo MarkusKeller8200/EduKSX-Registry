@@ -18,8 +18,8 @@ final class GlossaryEmbedTest extends TestCase
         foreach (['/', '/uebertritt', '/anmelden'] as $path) {
             $html = (string) $this->withoutVite()->get($path)->assertOk()->getContent();
 
-            $this->assertMatchesRegularExpression('#<script src="https://glossary\.eduksx\.ch/embed/v\d+\.\d+\.\d+/glossary\.js"#', $html, $path);
-            preg_match('#<script src="https://glossary\.eduksx\.ch/[^>]*>#', $html, $tag);
+            $this->assertMatchesRegularExpression('#<script id="eduksx-glossary" src="https://glossary\.eduksx\.ch/embed/v\d+\.\d+\.\d+/glossary\.js"#', $html, $path);
+            preg_match('#<script id="eduksx-glossary" src="https://glossary\.eduksx\.ch/[^>]*>#', $html, $tag);
             $this->assertNotEmpty($tag, $path);
             $this->assertMatchesRegularExpression('/integrity="sha384-[A-Za-z0-9+\/]{64}"/', $tag[0], $path);
             $this->assertStringContainsString('crossorigin="anonymous"', $tag[0], $path);

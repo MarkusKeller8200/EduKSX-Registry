@@ -5,7 +5,10 @@ namespace Tests\Feature;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\ImportRun;
+use App\Models\TransitionClass;
 use App\Models\TransitionMeasure;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -60,6 +63,12 @@ final class AdminOverviewTest extends TestCase
         EmailDispatch::factory()->create(['transition_round_id' => $this->round->id, 'status' => 'sent']);
         ImportRun::factory()->create(['transition_round_id' => $this->round->id, 'status' => 'preview']);
         ImportRun::factory()->create(['transition_round_id' => $this->round->id, 'status' => 'applied']);
+        // Gesperrter Zugang, fehlgeschlagene Mail und offener Import einer anderen Runde zählen nicht (R4)
+        $other = TransitionRound::factory()->create(['school_year_start' => $this->round->school_year_start + 1]);
+        $otherClass = TransitionClass::factory()->create(['transition_round_id' => $other->id]);
+        AccessLink::factory()->create(['transition_class_id' => $otherClass->id, 'locked_at' => now()]);
+        EmailDispatch::factory()->create(['transition_round_id' => $other->id, 'status' => 'failed']);
+        ImportRun::factory()->create(['transition_round_id' => $other->id, 'status' => 'mapping']);
         $this->signIn('admin');
 
         $response = $this->get('/admin')->assertOk();
@@ -73,7 +82,8 @@ final class AdminOverviewTest extends TestCase
             ->where('counts.failed_mails', 1)
             ->where('municipalities', fn ($list): bool => collect($list)->sum('students_count') === 3
                 && collect($list)->sum('classes_count') === 2)
-            ->has('system.checks'));
+            ->has('system.checks')
+            ->has('system.version'));
 
         // Keine Namen von Kindern oder Lehrpersonen, keine Kontakte, keine K3/K4 (Rechte unter «auth» ausgenommen)
         $props = [];
@@ -90,13 +100,15 @@ final class AdminOverviewTest extends TestCase
         }
     }
 
-    public function test_schulleitung_sieht_uebersicht(): void
+    public function test_schulleitung_sieht_uebersicht_ohne_systemzustand(): void
     {
         $this->signIn('school_head');
 
         $this->get('/admin')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/uebersicht')
             ->where('round', null)
+            ->where('counts', null)
+            ->where('system', null)
             ->where('auth.can', fn ($can): bool => ($can['administration.access'] ?? null) === true
                 && ($can['statistics.read'] ?? null) === true
                 && ($can['users.manage'] ?? null) === false
@@ -112,5 +124,55 @@ final class AdminOverviewTest extends TestCase
                 && ($can['users.manage'] ?? null) === true
                 && ($can['transition_students.read_ahv'] ?? null) === false
                 && ($can['transition_students.read_special_needs'] ?? null) === false));
+    }
+
+    public function test_aktuelle_runde_und_zahlen_je_gemeinde(): void
+    {
+        $this->createClassWithStudents();
+        $year = $this->round->school_year_start;
+        // vorbereitete Runde eines späteren Schuljahrs in einer zweiten Gemeinde und eine abgeschlossene Runde
+        $draft = TransitionRound::factory()->create(['school_year_start' => $year + 1, 'status' => 'draft']);
+        $draftClass = TransitionClass::factory()->create(['transition_round_id' => $draft->id]);
+        TransitionStudent::factory()->count(4)->create(['transition_class_id' => $draftClass->id]);
+        TransitionRound::factory()->create(['school_year_start' => $year - 1, 'status' => 'closed']);
+        $this->signIn('admin');
+
+        $own = $this->class->school->municipality->name;
+        $second = TransitionClass::query()->where('name', '6b')->firstOrFail()->school->municipality->name;
+        $draftMunicipality = $draftClass->school->municipality->name;
+
+        // offen geht vor vorbereitet, auch wenn das Schuljahr der vorbereiteten Runde jünger ist
+        $this->get('/admin')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('round.name', $this->round->name)
+            ->where('municipalities', function ($list) use ($own, $second, $draftMunicipality): bool {
+                $byName = collect($list)->keyBy('name');
+
+                return $byName[$own]['classes_count'] === 1 && $byName[$own]['students_count'] === 2
+                    && $byName[$second]['classes_count'] === 1 && $byName[$second]['students_count'] === 1
+                    // Gemeinde nur mit Klassen einer anderen Runde: 0, nicht 4
+                    && $byName[$draftMunicipality]['classes_count'] === 0
+                    && $byName[$draftMunicipality]['students_count'] === 0;
+            }));
+
+        // ohne offene Runde gilt die vorbereitete
+        $this->round->forceFill(['status' => 'closed'])->save();
+        $this->get('/admin')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('round.name', $draft->name)
+            ->where('round.status', 'draft')
+            ->where('municipalities', fn ($list): bool => collect($list)->keyBy('name')[$draftMunicipality]['students_count'] === 4
+                && collect($list)->keyBy('name')[$own]['students_count'] === 0));
+    }
+
+    public function test_leerlauf_von_30_minuten_beendet_die_sitzung(): void
+    {
+        foreach (['/admin', '/verwaltung/runden'] as $path) {
+            $this->signIn('admin');
+            $this->get($path)->assertOk();
+            $this->travel(29)->minutes();
+            $this->get($path)->assertOk();
+            $this->travel(31)->minutes();
+            $this->get($path)->assertRedirect('/anmelden');
+            $this->assertGuest();
+        }
     }
 }

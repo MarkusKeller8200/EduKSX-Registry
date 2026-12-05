@@ -26,10 +26,11 @@ export const ADMIN_NAV: AdminNavItem[] = [
                 recht: 'settings.write',
             },
             { href: '/admin/system', label: 'System', recht: 'system.read' },
+            // eigenes Recht, nicht system.read (KONZEPT-ADMIN AD12, Auflage 89); vorerst keiner Rolle zugeteilt
             {
                 href: '/admin/entwickler',
                 label: 'Entwickler',
-                recht: 'system.read',
+                recht: 'developer.read',
             },
         ],
     },
@@ -65,11 +66,22 @@ export const ADMIN_NAV: AdminNavItem[] = [
     },
 ];
 
-/** Einträge, die die Person mit ihren Rechten sieht. */
+/**
+ * Einträge, die die Person mit ihren Rechten sieht: mit dem Recht des Eintrags oder dem Recht mindestens einer
+ * Unterseite (z. B. «Einstellungen» nur mit `system.read`). Unterseiten ohne Recht werden entfernt.
+ */
 export function visibleAdminNav(
     can: Record<string, boolean> | undefined,
 ): AdminNavItem[] {
-    return ADMIN_NAV.filter(
-        (item) => item.recht === null || can?.[item.recht] === true,
-    );
+    const allowed = (recht: string | null): boolean =>
+        recht === null || can?.[recht] === true;
+
+    return ADMIN_NAV.flatMap((item) => {
+        const children = item.children?.filter((child) => allowed(child.recht));
+        if (!allowed(item.recht) && (children ?? []).length === 0) {
+            return [];
+        }
+
+        return [{ ...item, children }];
+    });
 }

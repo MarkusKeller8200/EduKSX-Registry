@@ -17,7 +17,8 @@ KONZEPT-UEBERTRITT.md (Entscheide U1–U35, § 9 Prozess VSA, W1–W6).
      DATENSCHUTZ.md (OFFEN).
   2. `ansichten/breite-hell-dunkel` (#38): Breite mobil/Desktop-optimiert/maximal, hell/dunkel/System; nur
      `localStorage` (feste Werte), kein Cookie; Inline-Skript ohne Zugriff auf die Adresse.
-  3. `admin/geruest` (#39, baut auf 2 auf): `/admin` mit Übersicht (nur Zahlen), neue Rechte, ROLLEN-RECHTE.md.
+  3. `admin/geruest` (#39, baut auf 2 auf, Stand von 2 eingemergt): `/admin` mit Übersicht (nur Zahlen der aktuellen
+     Runde, Systemzustand nur mit `system.read`), neue Rechte, ROLLEN-RECHTE.md.
 - Lokal geprüft: `tsc --noEmit`, `vp check`, `php -l`; Rollen-Matrix mit der Logik von eduksx/core erzeugt.
   PHP-Tests, PHPStan, Pint und `vp build` laufen nur in der CI (lokal kein Composer) – CI der drei Branches prüfen.
 
@@ -37,6 +38,9 @@ KONZEPT-UEBERTRITT.md (Entscheide U1–U35, § 9 Prozess VSA, W1–W6).
   (AD18), U34/U35, Abgrenzung Übersicht ↔ Startseite #15 (AD22), Lizenzprüfung TCPDF (U26).
 - Weiter offen aus Etappe 1: Deepsign/Escola (#16, #17), C3, D4, G2, H1/H2 (#18–#21), Löschfristen #22, Export #23,
   Entra #28; Echtbetrieb nicht freigegeben (DSFA, Vereinbarungen, Hosting CH).
+- Vorschlag Core-Issue (nur notiert): Spalte «Super-Admin» in der erzeugten Rollen-Matrix je Modul abschaltbar bzw.
+  mit Fussnote (registry hat keinen Super-Admin, KONZEPT-ADMIN AD9).
+- Recht `developer.read` für die Entwickler-Seite noch nicht angelegt (AD12, keiner Rolle zugeteilt).
 - Kopien im Claude-Projekt (`claude/uebergabe.md`, `claude/projektstand.md`) nachführen.
 
 **Arbeitsregeln** (siehe AGENTS.md)
@@ -52,7 +56,10 @@ gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
 ### Sitzung 2026-12-05 – Administration, Ansichten, Prozess VSA
 
 - Issues #37 (Konzept), #38 (Ansichten), #39 (Admin-Gerüst) angelegt und umgesetzt auf `konzept/admin-formulare`,
-  `ansichten/breite-hell-dunkel`, `admin/geruest`; Datenschutz-Auflagen 85, 86, 89, 90, 96, U15 berücksichtigt.
+  `ansichten/breite-hell-dunkel`, `admin/geruest`. Datenschutz-Auflagen erfüllt: 86, 89 (Übersicht), 96, U15;
+  85, 88, 90 nur im Konzept, Umsetzung in späteren PRs (Register in DATENSCHUTZ.md § 8).
+- Nacharbeit aus Review («bereit») und Datenschutzprüfung (Code unbedenklich, Konzept mit Muss-Punkten): Konzept
+  M1–M3, S1, S3, S4, H2; Ansichten R5–R7, R12; Administration R1–R4, R8–R10, S2. PR #40 = Konzept.
 - Entscheide 2026-12-05 (Freigabe 18:32) übernommen: Overlay FPDI+TCPDF, alle drei PDFs massgebend, Vier-Augen-
   Rollenvergabe, Schulpflege mit Recht `placement_decisions.board_write`.
 
@@ -76,7 +83,9 @@ gehören zusätzlich in AGENTS.md.
 - Entscheid 2026-12-05: PR 1–3 freigegeben (Konzept, Ansichten, Admin-Gerüst mit Übersicht); Formular-Technik
   Overlay FPDI + TCPDF (U26); alle drei PDFs massgebend, Anforderungsstufen leer (U27); Schulpflege abbilden,
   Erfassung admin + school_head über eigenes Recht (U29); sensible Rollen nur Vier-Augen (U32).
-- Entscheid 2026-12-04: Übertritt Etappe 1 freigegeben; Entscheide U5–U25 siehe KONZEPT-UEBERTRITT.md.
+- Entscheid 2026-12-05: Entscheide U18–U25 (Deepsign/Escola, 2026-12-04) in KONZEPT-UEBERTRITT.md nachgetragen; neu
+  U26–U35.
+- Entscheid 2026-12-04: Übertritt Etappe 1 freigegeben; Entscheide U5–U21 siehe KONZEPT-UEBERTRITT.md.
 - Entscheid 2026-12-04: Rolle `admin` ohne Rückseite (K4) und ohne AHV (K3) (U15); K4 für `school_head` und
   `special_needs`, K3 für `school_head` (ZU PRÜFEN).
 - Entscheid 2026-12-03: Repository öffentlich, AGPL-3.0-or-later.

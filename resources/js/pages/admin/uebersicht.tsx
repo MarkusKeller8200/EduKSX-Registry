@@ -6,6 +6,7 @@ import {
     TableCaption,
     TableCell,
     TableEmpty,
+    TableFooter,
     TableHead,
     TableHeader,
     TableRow,
@@ -54,7 +55,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 /**
  * Übersicht der Administration (#39, Story A2): nur Zahlen, keine Namen von Kindern, keine Angaben K2–K4 (Auflage 89,
- * U15). Nur lesend.
+ * U15). Nur lesend. Zählungen beziehen sich auf die aktuelle Runde; Systemzustand nur mit Recht `system.read`.
  */
 export default function AdminOverview({
     round,
@@ -64,8 +65,8 @@ export default function AdminOverview({
 }: {
     round: Round | null;
     municipalities: Municipality[];
-    counts: Counts;
-    system: System;
+    counts: Counts | null;
+    system: System | null;
 }) {
     const totals = municipalities.reduce(
         (sum, m) => ({
@@ -132,76 +133,87 @@ export default function AdminOverview({
                                 Noch keine Gemeinde erfasst.
                             </TableEmpty>
                         ) : (
-                            <>
-                                {municipalities.map((m) => (
-                                    <TableRow key={m.name}>
-                                        <TableCell>{m.name}</TableCell>
-                                        <TableCell numeric>
-                                            {m.classes_count}
-                                        </TableCell>
-                                        <TableCell numeric>
-                                            {m.students_count}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                                <TableRow>
-                                    <TableCell>
-                                        <strong>Total</strong>
+                            municipalities.map((m) => (
+                                <TableRow key={m.name}>
+                                    <TableHead scope="row">{m.name}</TableHead>
+                                    <TableCell numeric>
+                                        {m.classes_count}
                                     </TableCell>
                                     <TableCell numeric>
-                                        <strong>{totals.classes}</strong>
-                                    </TableCell>
-                                    <TableCell numeric>
-                                        <strong>{totals.students}</strong>
+                                        {m.students_count}
                                     </TableCell>
                                 </TableRow>
-                            </>
+                            ))
                         )}
                     </TableBody>
+                    {municipalities.length > 0 ? (
+                        <TableFooter>
+                            <TableRow>
+                                <TableHead scope="row">Total</TableHead>
+                                <TableCell numeric>{totals.classes}</TableCell>
+                                <TableCell numeric>{totals.students}</TableCell>
+                            </TableRow>
+                        </TableFooter>
+                    ) : null}
                 </Table>
             ) : null}
 
-            <section aria-labelledby="hinweise" className="flex flex-col gap-3">
-                <h2 id="hinweise" className="text-lg font-semibold">
-                    Zu beachten
-                </h2>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
-                    <dt className="text-muted-foreground">Offene Importe</dt>
-                    <dd>{counts.open_imports}</dd>
-                    <dt className="text-muted-foreground">Gesperrte Zugänge</dt>
-                    <dd>{counts.locked_access_links}</dd>
-                    <dt className="text-muted-foreground">
-                        Fehlgeschlagene E-Mails
-                    </dt>
-                    <dd>{counts.failed_mails}</dd>
-                </dl>
-            </section>
+            {counts !== null ? (
+                <section
+                    aria-labelledby="hinweise"
+                    className="flex flex-col gap-3"
+                >
+                    <h2 id="hinweise" className="text-lg font-semibold">
+                        Zu beachten in dieser Runde
+                    </h2>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+                        <dt className="text-muted-foreground">
+                            Offene Importe
+                        </dt>
+                        <dd>{counts.open_imports}</dd>
+                        <dt className="text-muted-foreground">
+                            Gesperrte Zugänge
+                        </dt>
+                        <dd>{counts.locked_access_links}</dd>
+                        <dt className="text-muted-foreground">
+                            Fehlgeschlagene E-Mails
+                        </dt>
+                        <dd>{counts.failed_mails}</dd>
+                    </dl>
+                </section>
+            ) : null}
 
-            <section aria-labelledby="system" className="flex flex-col gap-3">
-                <h2 id="system" className="text-lg font-semibold">
-                    Systemzustand
-                </h2>
-                {system.status !== 'ok' ? (
-                    <Alert variant="warning">
-                        Der Systemzustand ist{' '}
-                        {STATUS_LABELS[system.status] ?? system.status}.
-                    </Alert>
-                ) : null}
-                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
-                    <dt className="text-muted-foreground">Version</dt>
-                    <dd>{system.version}</dd>
-                    {system.checks.map((check) => (
-                        <div key={check.name} className="contents">
-                            <dt className="text-muted-foreground">
-                                {CHECK_LABELS[check.name] ?? check.name}
-                            </dt>
-                            <dd>
-                                {STATUS_LABELS[check.status] ?? check.status}
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
-            </section>
+            {system !== null ? (
+                <section
+                    aria-labelledby="system"
+                    className="flex flex-col gap-3"
+                >
+                    <h2 id="system" className="text-lg font-semibold">
+                        Systemzustand
+                    </h2>
+                    {system.status !== 'ok' ? (
+                        <Alert variant="warning">
+                            Der Systemzustand ist{' '}
+                            {STATUS_LABELS[system.status] ?? system.status}.
+                        </Alert>
+                    ) : null}
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+                        <dt className="text-muted-foreground">Version</dt>
+                        <dd>{system.version}</dd>
+                        {system.checks.map((check) => (
+                            <div key={check.name} className="contents">
+                                <dt className="text-muted-foreground">
+                                    {CHECK_LABELS[check.name] ?? check.name}
+                                </dt>
+                                <dd>
+                                    {STATUS_LABELS[check.status] ??
+                                        check.status}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </section>
+            ) : null}
         </AdministrationLayout>
     );
 }

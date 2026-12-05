@@ -5,6 +5,7 @@ import AppearanceTabs from '@/components/appearance-tabs';
 import ViewWidthTabs from '@/components/view-width-tabs';
 import { useViewWidth, widthClass } from '@/hooks/use-view-width';
 import { visibleAdminNav } from '@/lib/admin-nav';
+import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
 
 /**
@@ -28,7 +29,10 @@ export default function AdministrationLayout({
             <AppHeader product="Registry" homeUrl="/admin">
                 <Link
                     href="/verwaltung/runden"
-                    className="text-sm underline-offset-4 hover:underline"
+                    className={cn(
+                        'text-sm underline-offset-4 hover:underline',
+                        FOCUS_RING,
+                    )}
                 >
                     Übertritt
                 </Link>
@@ -64,7 +68,8 @@ export default function AdministrationLayout({
                                         path === item.href ? 'page' : undefined
                                     }
                                     className={cn(
-                                        'inline-block rounded-md px-3 py-1.5 hover:bg-accent hover:text-accent-foreground',
+                                        'inline-block px-3 py-1.5 hover:bg-accent hover:text-accent-foreground',
+                                        FOCUS_RING,
                                         path === item.href &&
                                             'bg-secondary font-medium text-secondary-foreground',
                                     )}
@@ -72,10 +77,7 @@ export default function AdministrationLayout({
                                     {item.label}
                                 </Link>
                             ) : (
-                                <span
-                                    aria-disabled="true"
-                                    className="inline-block cursor-not-allowed rounded-md px-3 py-1.5 text-muted-foreground"
-                                >
+                                <span className="inline-block cursor-not-allowed rounded-md px-3 py-1.5 text-muted-foreground">
                                     {item.label}{' '}
                                     <span className="text-xs">(folgt)</span>
                                 </span>

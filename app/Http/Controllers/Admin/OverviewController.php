@@ -16,13 +16,14 @@ use EduKSX\Core\Module;
 use EduKSX\Core\Platform\Health;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
  * Übersicht der Administration (#39, Story A2, KONZEPT-ADMIN AD10): nur lesend und **nur Zahlen** – aktuelle Runde mit
- * Status und Fristen, Klassen und Kinder je Gemeinde, offene Importe, gesperrte Zugänge, fehlgeschlagene Mails,
- * Systemzustand. Keine Namen von Kindern oder Lehrpersonen, keine Angaben der Kategorien K2–K4 und keine daraus
+ * Status und Fristen, Klassen und Kinder je Gemeinde sowie offene Importe, gesperrte Zugänge und fehlgeschlagene Mails
+ * **der aktuellen Runde**; Systemzustand nur mit Recht `system.read` (Schulleitung sieht ihn nicht). Keine Namen von Kindern oder Lehrpersonen, keine Angaben der Kategorien K2–K4 und keine daraus
  * abgeleiteten Zählungen (Auflage 89, U15). Kein Leseprotokoll nötig, weil keine Personendaten gezeigt werden.
  */
 class OverviewController extends Controller
@@ -34,15 +35,29 @@ class OverviewController extends Controller
         return Inertia::render('admin/uebersicht', [
             'round' => $round !== null ? $this->roundProps($round) : null,
             'municipalities' => $round !== null ? $this->countsByMunicipality($round) : [],
-            'counts' => [
-                'open_imports' => ImportRun::query()
-                    ->whereIn('status', [ImportStatus::Mapping->value, ImportStatus::Preview->value])
-                    ->count(),
-                'locked_access_links' => AccessLink::query()->whereNotNull('locked_at')->whereNull('revoked_at')->count(),
-                'failed_mails' => EmailDispatch::query()->where('status', 'failed')->count(),
-            ],
-            'system' => $this->system(),
+            'counts' => $round !== null ? $this->counts($round) : null,
+            'system' => Gate::allows('system.read') ? $this->system() : null,
         ]);
+    }
+
+    /** @return array{open_imports: int, locked_access_links: int, failed_mails: int} nur aktuelle Runde */
+    private function counts(TransitionRound $round): array
+    {
+        return [
+            'open_imports' => ImportRun::query()
+                ->where('transition_round_id', $round->id)
+                ->whereIn('status', [ImportStatus::Mapping->value, ImportStatus::Preview->value])
+                ->count(),
+            'locked_access_links' => AccessLink::query()
+                ->whereHas('transitionClass', fn ($query) => $query->where('transition_round_id', $round->id))
+                ->whereNotNull('locked_at')
+                ->whereNull('revoked_at')
+                ->count(),
+            'failed_mails' => EmailDispatch::query()
+                ->where('transition_round_id', $round->id)
+                ->where('status', 'failed')
+                ->count(),
+        ];
     }
 
     /** Laufende Runde: offen vor vorbereitet, jeweils das jüngste Schuljahr; sonst die jüngste Runde. */

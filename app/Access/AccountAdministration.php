@@ -117,7 +117,7 @@ final class AccountAdministration
         Mail::to($target->email)->queue(new AccountNoticeMail('role_changed', $target->name, User::ROLE_LABELS[$role] ?? $role));
         $schoolHead = RoleRequests::schoolHeadAddress();
         if (in_array($previous, User::SENSITIVE_ROLES, true) && $schoolHead !== null && $schoolHead !== $target->email) {
-            Mail::to($schoolHead)->queue(new RoleRequestMail('revoked', $target->name, User::ROLE_LABELS[$previous] ?? $previous, ''));
+            Mail::to($schoolHead)->queue(new RoleRequestMail('revoked', $target->name, User::ROLE_LABELS[$previous], ''));
         }
     }
 

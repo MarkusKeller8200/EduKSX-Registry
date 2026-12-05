@@ -78,4 +78,17 @@ return [
         // Zwischenstand (import_rows) wird nach Übernahme oder Verwerfen gelöscht, spätestens nach dieser Frist
         'staging_hours' => 24,
     ],
+
+    /*
+    | Abkürzungen aus dem EduKSX-Glossary hervorheben (U37, docs/KONZEPT-UEBERTRITT.md): Script zur Einbindung von
+    | glossary.eduksx.ch, feste Version mit SRI-Hash (Subresource Integrity). Das Script lädt nur den öffentlichen Index
+    | der Begriffe und sucht im Browser; Seiteninhalte, Adressen und Kennungen gehen nicht an das Glossary. Neue Version:
+    | Datei und Hash aus https://glossary.eduksx.ch/embed/manifest.json übernehmen und hier eintragen.
+    | Ausschalten je Umgebung mit GLOSSARY_EMBED_ENABLED=false.
+    */
+    'glossary' => [
+        'enabled' => (bool) env('GLOSSARY_EMBED_ENABLED', true),
+        'src' => 'https://glossary.eduksx.ch/embed/v1.1.1/glossary.js',
+        'integrity' => 'sha384-sL3zKgiC9JCARq6i1T52DBWjf/WfaV4n6H4gsr7wVIB25UyztjZTmbCGJu7qrAR8',
+    ],
 ];

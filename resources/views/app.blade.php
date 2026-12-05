@@ -31,6 +31,12 @@
             })();
         </script>
 
+        {{-- Abkürzungen aus dem EduKSX-Glossary (U37): feste Version mit SRI, ohne Cookies; sucht nur im Browser, lädt
+             nur den öffentlichen Index. Bereich «main», nachgeladene Inhalte über data-observe und resources/js/app.tsx. --}}
+        @if (config('registry.glossary.enabled'))
+            <script src="{{ config('registry.glossary.src') }}" integrity="{{ config('registry.glossary.integrity') }}" crossorigin="anonymous" referrerpolicy="no-referrer" defer data-scope="main" data-observe="true" @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif></script>
+        @endif
+
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>

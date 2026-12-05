@@ -112,6 +112,7 @@ werden im Sicherheitsprotokoll festgehalten und der betroffenen Person per E-Mai
 | Escola | Schülerdossier (U20, U24) | Anbieter und Datenstandort, Vertrag (Auflage 74), Zugriffsstufen der Ordner |
 | EduKSX-Connectors | Anbindung Deepsign und Escola (U21) | Hosting, Betreiberin, Protokollierung ohne Personendaten |
 | Mailversand | Einladungen, Codes, Hinweise (U4) | Konto der Sek, Microsoft Graph bzw. Mail-Relay, Datenstandort, US CLOUD Act |
+| EduKSX-Glossary (glossary.eduksx.ch) | Abkürzungen hervorheben (U37): Script zur Einbindung (feste Version, SRI) und öffentlicher Index; Suche nur im Browser, keine Seiteninhalte, Adressen oder Kennungen an das Glossary, ohne Referrer, keine Cookies | Beim Laden von Script und Index erhält der Glossary-Server Verbindungsdaten (IP-Adresse, Zeit, Browser) der Nutzenden, auch der Klassenlehrpersonen; Hosting und Aufbewahrung der Serverprotokolle, Hinweis in der Datenschutzerklärung, Verfügbarkeit (fällt das Glossary aus, fehlt nur die Hervorhebung) |
 
 **Zu § 5 Backups (Vorschlag):** Die Administration zeigt Sicherungen nur als Liste (Datum, Grösse, Status); Herunterladen
 und Wiederherstellen sind nur auf dem Server durch den Betrieb möglich. Sicherungen sind verschlüsselt und liegen

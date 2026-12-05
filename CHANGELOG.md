@@ -47,3 +47,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   unzulässige Spalten (Geschlecht, Religion, Gesundheit) beim Import sofort verworfen; Startseite des Zugangs ohne
   Umleitung, neuer Link beendet eine laufende Sitzung; Leseprotokoll der Klassenliste; atomarer Versuchszähler,
   gleiche Antwortzeit bei unbekanntem Konto, TOTP-Begrenzung je Konto.
+- Konzept Administration und Ansichten (`docs/KONZEPT-ADMIN.md`, #37); Konzept Übertritt um die Entscheide U18–U35
+  ergänzt (Deepsign/Escola, Formular-Technik Overlay FPDI + TCPDF, massgebende PDFs, Prozess nach Handreichung VSA mit
+  Schulpflege, Vier-Augen-Rollenvergabe, Kleinzahlregel) und Widerspruch W6 (Benutzerverwaltung bis Ident);
+  Textvorschläge Datenschutz (OFFEN).

@@ -1,6 +1,7 @@
 # Konzept: Übertritt Primarstufe → Sekundarstufe (erste Version)
 
-Stand: 2026-12-04 · Status: **Etappe 1 FREIGEGEBEN** (2026-12-04, Entwicklung nur mit erfundenen Daten)
+Stand: 2026-12-05 · Status: **Etappe 1 FREIGEGEBEN** (2026-12-04, Entwicklung nur mit erfundenen Daten); U18–U35
+nachgetragen 2026-12-05 (#37)
 
 Entscheidungsgrundlage, keine Freigabe. Erarbeitet vom Entwicklungsteam (product-owner, architect, database-designer,
 ui-designer, privacy-reviewer). Stories, Akzeptanzkriterien und Testliste: [UEBERTRITT-STORIES.md](UEBERTRITT-STORIES.md).
@@ -15,7 +16,8 @@ bei Nichteinigung **Zuteilungsentscheid 2**. Die App erzeugt das vorausgefüllte
 Die Sek sieht den Stand je Gemeinde, Klasse und Kind. Rechtsgrundlage: § 32 VSG, § 39 VSV.
 
 Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht einverstanden → ZE2 → einverstanden (ZE2)
-**oder** Schulpflegeentscheid verlangt.
+**oder** Schulpflegeentscheid verlangt → an Schulpflege überwiesen → von Schulpflege entschieden → eröffnet
+(Prozess nach Handreichung VSA, [§ 9](#9-prozess-nach-handreichung-vsa)).
 
 ## 2. Entscheide
 
@@ -23,13 +25,13 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 |---|---|---|---|
 | U1 | Import | Excel/CSV der Gemeinden, Spaltenzuordnung je Gemeinde, Vorschau, Fehler, Dubletten; Format nach Beispieldatei | BESCHLOSSEN 2026-12-04 (Format OFFEN) |
 | U2 | Zugang KLP | persönlicher Link + Einmalcode per E-Mail, ohne Konto | BESCHLOSSEN 2026-12-04 |
-| U3 | Unterschrift | online erfassen, PDF nach VSA-Vorlage, Unterschrift von Hand; Papier massgebend | BESCHLOSSEN 2026-12-04 |
+| U3 | Unterschrift | ~~online erfassen, PDF nach VSA-Vorlage, Unterschrift von Hand; Papier massgebend~~ – ersetzt durch U18; Papier bleibt Rückfallweg | ERSETZT 2026-12-04 |
 | U4 | Versand | die App per E-Mail (SMTP bzw. Graph) | BESCHLOSSEN 2026-12-04 (Konto ZU PRÜFEN) |
 | U5 | Stammdaten | Kinder, Klassen, Schulen, KLP als **Übertrittsdaten** in registry, befristet bis Connect produktiv; je Tabelle `platform_id` für den späteren Wechsel | BESCHLOSSEN 2026-12-04 (befristete Ausnahme vom Nichtziel) |
 | U6 | Login Verwaltung Sek | Etappe 1–2: lokales Login mit TOTP-Pflicht (Bausteine eduksx/core, Masken wie Glossary); vor Echtbetrieb OIDC mit Entra ID der Sek, MFA-Pflicht; Ident später als weiterer Anbieter | BESCHLOSSEN 2026-12-04 |
 | U7 | Datensparsamkeit | ~~nur Name, Vorname, Jahrgang~~ – ersetzt durch U13; weiterhin **kein Geschlecht** | ERSETZT 2026-12-04 |
 | U8 | ZE1/ZE2 | eine Tabelle mit `stage` 1/2 | EMPFOHLEN |
-| U9 | Abteilungen | nur Abteilung A/B/C, **keine Anforderungsstufen** (Angebot Sek Bülach); PDF zeigt den Stufenteil des VSA-Formulars nicht bzw. leer | BESCHLOSSEN 2026-12-04 |
+| U9 | Abteilungen | nur Abteilung A/B/C, **keine Anforderungsstufen** (Angebot Sek Bülach); auf den PDFs ZE1/ZE2 bleiben die Anforderungsstufen I/II/III leer (U27) | BESCHLOSSEN 2026-12-04, präzisiert 2026-12-05 |
 | U10 | Wer erfasst ZE2 | die Primar-KLP über ihren Zugang; Namen von Schulleitung und Sek-Lehrperson als Text | BESCHLOSSEN 2026-12-04 |
 | U11 | API | Vertrag (OpenAPI) beschreibt alle Verwaltungsoperationen; API-Routen erst mit Ident (Ausnahmeregister) | EMPFOHLEN |
 | U12 | Formulare | Erfasst werden alle Daten **beider** Formulare: VSA ZE1/ZE2 und Formular «Übertritt Primarstufe – dreiteilige Sekundarschule» der Sek Bülach (Personalien, Eltern, Gymnasium/Privatschule, Elterngespräche, ZE1/ZE2, Rückseite). PDF nach Formular Sek Bülach. Feldliste: [UEBERTRITT-FORMULAR.md](UEBERTRITT-FORMULAR.md) | BESCHLOSSEN 2026-12-04 |
@@ -38,6 +40,27 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U15 | Zugriff Rückseite | Schulleitung Sek und SHP/Koordination Sonderpädagogik (alle Kinder); KLP Sek nur eigene Klasse und erst nach der Klasseneinteilung. Nicht: Sekretariat, Fachstelle ICT, technische Admins | BESCHLOSSEN 2026-12-04 |
 | U16 | Gymnasium/Privatschule | «angemeldet für Gymnasium / Privatschule» beim ZE1 (ohne Schulname) | BESCHLOSSEN 2026-12-04 |
 | U17 | Datensparsamkeit | Empfehlungen des privacy-reviewer (AHV-Nummer und Nationalität weglassen, «Psychotherapie» nicht benennen, keine Namen von Therapeut:innen, Elternkontakte reduzieren) – vorerst **nicht** übernommen, alle Formularfelder vorgesehen | OFFEN (vor Echtbetrieb entscheiden) |
+| U18 | Signatur | digitale Unterschrift über **Deepsign**, Stufe **AES** (fortgeschritten, mit Zwei-Faktor); ersetzt U3 | BESCHLOSSEN 2026-12-04 |
+| U19 | Konto Deepsign | Konto der Sek Bülach bei DeepCloud/Deepsign mit API-Zugang (Client-ID, Service-User) | BESCHLOSSEN 2026-12-04 |
+| U20 | Escola | Ablage im Escola-Schülerdossier über **EduKSX-Connectors** `apis/escola` (`POST /schueler/{id}/dokumente/{ordner_id}`, Schreiben nur mit Schalter, Standard Probelauf) | BESCHLOSSEN 2026-12-04 |
+| U21 | Ort der Anbindungen | Fremd-APIs gehören nach EduKSX-Connectors; Deepsign kommt als `apis/deepsign` dazu; registry ruft die Dienste per HTTP | BESCHLOSSEN 2026-12-04 |
+| U22 | Rückseite digital | Rückseite von Anfang an über Deepsign signiert (eigenes Dokument, nur KLP + Eltern). Weicht bewusst von Datenschutz-Auflage 64 (Soll: bis DSFA Papier) ab; Echtbetrieb ohnehin bis DSFA gesperrt | BESCHLOSSEN 2026-12-04 |
+| U23 | Status Signatur | Webhook direkt an registry (befristete Ausnahme zu U21) plus Abfrage alle 15 Minuten als Absicherung | BESCHLOSSEN 2026-12-04 |
+| U24 | Escola-Ablage | Vorder- **und** Rückseite ins Escola-Dossier; Rückseite nur in einen Ordner für SL Sek/SHP, Vorderseite in Ordner «Übertritt», beide nicht für Eltern/SuS sichtbar. Weicht bewusst von Auflage 72 ab → in der DSFA begründen, Löschfrist K4 in Escola klären | BESCHLOSSEN 2026-12-04 |
+| U25 | Escola-Anmeldung | eine berechtigte Person meldet sich (2FA) an und löst den Upload aus; Sitzung endet danach; kein Dauer-Cookie | BESCHLOSSEN 2026-12-04 |
+| U26 | Formular-Technik | **Overlay auf Vorlagen-PDF** mit FPDI (MIT) + TCPDF (LGPL-3.0): Vorlage als Hintergrund, Einträge an festen Koordinaten (`resources/forms/*.php`, Feld → mm, inkl. Unterschriftsfelder für Deepsign). Ersetzt dompdf (§ 5); dompdf wird nach der Umstellung entfernt. Verworfen: Nachbau mit dompdf (nicht exakt), docx + LibreOffice zur Laufzeit | BESCHLOSSEN 2026-12-05 (Lizenzprüfung TCPDF ZU PRÜFEN) |
+| U27 | Massgebende PDFs | alle drei massgebend: Formular Sek Bülach, VSA ZE1, VSA ZE2. Anforderungsstufen I/II/III auf ZE1/ZE2 leer. Formular Sek Bülach nach der Originaldatei (wird nachgeliefert); bis dahin zuerst ZE1/ZE2. Rückseite bleibt eigenes Dokument; Datum der Einteilungsgesuche aus der Runde | BESCHLOSSEN 2026-12-05 |
+| U28 | Terminplan je Runde | Termine der Handreichung je Runde (§ 9): Infoveranstaltung, Gespräch voraussichtliche Zuteilung, Empfehlung, ZE1, Einteilungsgesuche, ZE2 (= alle Entscheide), Promotionssitzung Schulpflege, wirksam ab | EMPFOHLEN |
+| U29 | Schulpflege | Überweisung und Entscheid der Schulpflege der Sekundarstufe abbilden: `placement_decisions.stage = 3` mit `referred_on`, `decided_on`, `notified_on`, `division` (verschlüsselt), `decision_reference`; **ohne** `hearing_on`, ohne Begründung und Akten. Erfassung durch `admin` und `school_head` über das eigene Recht `placement_decisions.board_write` (später einschränkbar, Auflage 91) | BESCHLOSSEN 2026-12-05 |
+| U30 | Stände | berechnet, keine Klartext-Statusspalte: Schulpflegeentscheid verlangt → an Schulpflege überwiesen → von Schulpflege entschieden → eröffnet; der Entscheid der Schulpflege gilt als massgebende Zuteilung | EMPFOHLEN |
+| U31 | Nicht eintretend | Stand «nicht eintretend» (Kind tritt nicht in die Sek Bülach ein, z. B. Wegzug, Gymnasium, Privatschule) löst die Löschung von K2–K4 aus (Auflage «Löschen K2–K4 sofort bei Nicht-Eintritt») | EMPFOHLEN (Löschfolge verbindlich) |
+| U32 | Vergabe sensibler Rollen | `school_head` und `special_needs` in der Oberfläche nur Vier-Augen: Antrag mit Auftragsreferenz, zweite berechtigte Person bestätigt, nie sich selbst; `security_events`; Mail an Person und Schulleitung. Sonst nur per Befehl | BESCHLOSSEN 2026-12-05; OFFEN: Recht der bestätigenden Person, Bestätigung durch die Schulleitung bei `special_needs` (KONZEPT-ADMIN AD6) |
+| U33 | Kleinzahlregel Statistik | Zellen mit kleinen Fallzahlen werden unterdrückt bzw. zusammengefasst, auch über Differenzen nicht rückrechenbar; gilt für Anzeige und jeden Export (Auflage 88) | BESCHLOSSEN 2026-12-05; Schwelle OFFEN (Vorschlag: unter 5) |
+| U34 | Gespräch voraussichtliche Zuteilung (bis Mitte Februar) | nur Termin der Runde anzeigen, kein Datum je Kind (Datensparsamkeit) | OFFEN |
+| U35 | Einigung auf dem Korrespondenzweg | Auswahl beim Elterngespräch ZE1 statt Gesprächsdatum | OFFEN |
+
+Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
+Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
 
 ## 3. Zugang der Klassenlehrperson
 
@@ -62,8 +85,11 @@ Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgel
 
 - Import: **openspout/openspout** (MIT); `.xls` nur falls nötig mit phpoffice/phpspreadsheet (MIT). Datei nur im
   PHP-Temp, nie gespeichert; max. 2 MB / 2000 Zeilen.
-- PDF: **barryvdh/laravel-dompdf** (MIT) mit dompdf (LGPL-2.1); nur on-the-fly, Dateiname und Metadaten ohne
-  Kindernamen. mPDF (GPL-2.0-only) ausgeschlossen.
+- PDF: ~~**barryvdh/laravel-dompdf** (MIT) mit dompdf (LGPL-2.1)~~ – ersetzt durch **U26**: Overlay auf die
+  Vorlagen-PDF mit **setasign/fpdi** (MIT) und **tecnickcom/tcpdf** (LGPL-3.0, ZU PRÜFEN); ZE1/ZE2 einmalig per
+  LibreOffice als Vektor-PDF (PDF/A-1b, Prüfsumme) erzeugt, Formular Sek Bülach nach Originaldatei. dompdf bleibt, bis
+  alle drei Formulare umgestellt sind. Weiterhin: ungespeichert erzeugt (ausser signiertes PDF, U18), Dateiname und
+  Metadaten ohne Kindernamen. mPDF (GPL-2.0-only) ausgeschlossen.
 - Mail: Laravel Mail über Warteschlange; Versandprotokoll ohne Inhalt; in Entwicklung nur `log`/Mailpit.
 - Oberfläche: Verwaltung mit Plattform-Layout; KLP mit schlankem Layout, tabletgerecht, WCAG 2.1 AA.
 - Historie nur «changed» für schützenswerte Felder; Leseprotokoll für Detail, Listen mit Zuteilung, PDF und Export.
@@ -89,16 +115,45 @@ Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgel
 | Etappe | Inhalt | Voraussetzung |
 |---|---|---|
 | 1 | Login Verwaltung (lokal + TOTP), Datenmodell, Rechtegerüst, Runde, Import CSV, Einladungen + Mail (nur Log), Zugang KLP, Formular ZE1, PDF ZE1 | FREIGEGEBEN 2026-12-04 |
-| 2 | Übersicht Sek, ZE2 + PDF, Abschluss/Sperre, Import Excel (Beispieldatei), Löschfristen, Export einer Person | Etappe 1, Freigabe |
+| 2 | Administration und Ansichten (KONZEPT-ADMIN), Prozess nach VSA (U28–U31), Formulare exakt (U26, U27), Signatur Deepsign und Escola (U18–U25), Abschluss/Sperre, Import Excel, Löschfristen, Export einer Person | Etappe 1, Freigabe je Issue |
 | 3 | Vor Echtbetrieb: Entra-OIDC mit MFA, Mailkonto, Hosting, DSFA/Vorabkontrolle, Vereinbarungen, Pentest | Organisation |
 
 ## 8. Widersprüche zu bestehenden Vorgaben
 
-- `auth.local = false` vs. KONZEPT-ANMELDUNG (Notfallkonten lokal) – Entscheid U6.
-- Nichtziele «keine eigenen Stammdaten» und «keine Anmeldung/Konten» – befristete Ausnahmen U5 und U2.
-- «keine Tabelle users» vs. DB B4 (lokale Benutzerreferenz `issuer`+`subject`) – Benutzerreferenz einführen.
-- API G4 B – Ausnahmeregister bis Ident (U11).
-- Core: `*_sensitive`-Rechte und OIDC-Client fehlen – Issues in EduKSX-Core.
+- **W1** `auth.local = false` vs. KONZEPT-ANMELDUNG (Notfallkonten lokal) – Entscheid U6.
+- **W2** Nichtziele «keine eigenen Stammdaten» und «keine Anmeldung/Konten» – befristete Ausnahmen U5 und U2.
+- **W3** «keine Tabelle users» vs. DB B4 (lokale Benutzerreferenz `issuer`+`subject`) – Benutzerreferenz einführen.
+- **W4** API G4 B – Ausnahmeregister bis Ident (U11).
+- **W5** Core: `*_sensitive`-Rechte und OIDC-Client fehlen – Issues in EduKSX-Core.
+- **W6** Nichtziel «keine Anmeldung und Konten (Modul ident)» vs. Benutzerverwaltung in der Administration (Konten
+  anlegen, Rollen vergeben, zweiten Faktor zurücksetzen, sperren; KONZEPT-ADMIN): **befristete Ausnahme bis Ident
+  produktiv** ist, Folge von U6 und U32 (BESCHLOSSEN 2026-12-05). Danach verwaltet Ident die Konten; registry behält
+  nur die Zuordnung der Rechte. Gilt sinngemäss für «Organisationen» (U5).
+
+## 9. Prozess nach Handreichung VSA
+
+Quelle: Handreichung der Bildungsdirektion «Beurteilung und Schullaufbahnentscheide» (§ 32 VSG, § 39 VSV).
+Gesamtbeurteilung prognostisch, kein Notendurchschnitt; keine Sonderprüfungen; die Anmeldung zur Zentralen
+Aufnahmeprüfung (Gymnasium) ersetzt den Zuteilungsentscheid nicht; Umstufungen in der Sek (§ 40 VSV) gehören zur
+Schullaufbahn (#32), nicht zum Übertritt.
+
+| Schritt (Handreichung) | Termin je Runde (U28, Spalte) | Abbildung | Stufe |
+|---|---|---|---|
+| Infoveranstaltung Eltern (6. Klasse, 1. Quartal) | `info_event_on` | nur Termin, keine Teilnahme | EMPFOHLEN |
+| Gespräch voraussichtliche Zuteilung (bis Mitte Februar) | `preliminary_talk_due_on` | nur Termin (U34) | OFFEN |
+| Gesamtbeurteilung und Empfehlung (bis Mitte März) | `assessment_due_on` | Hinweistext im Formular | EMPFOHLEN |
+| Elterngespräch, ZE1 bei Einigkeit (bis Ende März) | Frist ZE1 (bestehend) | ZE1, Korrespondenzweg U35 | BESCHLOSSEN (Etappe 1) |
+| Einteilungsgesuche (bis Mitte März, Formular Sek Bülach) | `placement_requests_due_on` (bestehend) | Datum aus der Runde aufs PDF (U27) | BESCHLOSSEN 2026-12-05 |
+| bei Uneinigkeit zweites Gespräch mit SL Primar und Sek-LP, ZE2 (April) | Frist ZE2 = `decisions_due_on` | ZE2 (U10) | BESCHLOSSEN (Etappe 1) |
+| ohne Einigung Überweisung an die Schulpflege der Sekundarstufe | – | Stufe 3 `referred_on` (U29) | BESCHLOSSEN 2026-12-05 |
+| Anhörung, Entscheid in der Promotionssitzung (Mai/Juni) | `board_meeting_on` | `decided_on`, `division`, `decision_reference`; Anhörung **nicht** erfasst | BESCHLOSSEN 2026-12-05 |
+| Eröffnung des Entscheids | – | `notified_on` | BESCHLOSSEN 2026-12-05 |
+| wirksam ab Schuljahresbeginn (Woche 34) | `effective_on` | Anzeige | EMPFOHLEN |
+
+- Die Spalten kommen additiv zu `transition_rounds` (Datenbank-Plan im Issue zum Prozess). Reihenfolge wird geprüft
+  (z. B. ZE2 nicht vor ZE1), Abweichungen nur mit Hinweis.
+- Löschfristen (#22) schliessen die Angaben der Stufe 3 ein; «nicht eintretend» (U31) löscht K2–K4 sofort.
+- Rekurs gegen den Entscheid der Schulpflege wird nicht abgebildet; eine Korrektur erfolgt mit Protokoll (OFFEN).
 
 ## Umsetzungsnotizen Etappe 1, Teil A
 
@@ -130,6 +185,9 @@ Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgel
 - 2026-12-04: Entwurf aus Auftrag, VSA-Formularen und Teamplanung.
 - 2026-12-04: Formular Sek Bülach aufgenommen, Entscheide U12–U17; Delta Datenmodell und Datenschutz-Auflagen 32–51.
 - 2026-12-04: Etappe 1 freigegeben; Entscheide U5, U6 (lokal + TOTP), U9 (nur A/B/C), U10 (ZE2 durch KLP).
+- 2026-12-05: U18–U25 (Deepsign, Escola) aus dem Auftrag Signatur nachgetragen; neu U26–U35 (Formular-Technik,
+  massgebende PDFs, Prozess nach VSA, Schulpflege, Vier-Augen-Rollenvergabe, Kleinzahlregel); § 9 Prozess; Widersprüche
+  nummeriert, neu W6 (#37).
 
 ## Datenschutz-Erweiterung
 

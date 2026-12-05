@@ -22,11 +22,12 @@ void createInertiaApp({
 // Hell/dunkel nach der Wahl im Browser (#38); das Inline-Skript in app.blade.php hat die Klasse schon gesetzt
 initializeAppearance();
 
-// Abkürzungen aus dem EduKSX-Glossary (U37): Das Script in app.blade.php durchsucht «main» beim Laden. Nach einem
-// Seitenwechsel in Inertia wird der neue Inhalt erneut durchsucht; ohne eingebundenes Script geschieht nichts.
+// Abkürzungen aus dem EduKSX-Glossary (U37): Das Script in app.blade.php lädt «async» und sucht nicht selbst.
+// Durchsucht wird «main» nach dem Laden des Scripts und nach jedem Seitenwechsel in Inertia; ohne Script geschieht
+// nichts. Nie die Meldefunktion des Glossary aufrufen (Auflage 101: würde den Pfad senden).
 type GlossaryEmbed = { scan: (root: Element) => Promise<number> };
 
-router.on('navigate', () => {
+function scanGlossary(): void {
     const glossary = (window as Window & { EduksxGlossary?: GlossaryEmbed })
         .EduksxGlossary;
     if (glossary === undefined) {
@@ -37,4 +38,9 @@ router.on('navigate', () => {
             glossary.scan(main).catch(() => undefined);
         });
     });
-});
+}
+
+document
+    .getElementById('eduksx-glossary')
+    ?.addEventListener('load', scanGlossary, { once: true });
+router.on('navigate', scanGlossary);

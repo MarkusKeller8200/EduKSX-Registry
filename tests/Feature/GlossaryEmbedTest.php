@@ -24,7 +24,10 @@ final class GlossaryEmbedTest extends TestCase
             $this->assertMatchesRegularExpression('/integrity="sha384-[A-Za-z0-9+\/]{64}"/', $tag[0], $path);
             $this->assertStringContainsString('crossorigin="anonymous"', $tag[0], $path);
             $this->assertStringContainsString('referrerpolicy="no-referrer"', $tag[0], $path);
-            $this->assertStringContainsString('data-scope="main"', $tag[0], $path);
+            // Auflage 99: «async», nie «defer» – sonst blockiert ein hängendes Glossary den Start der Registry
+            $this->assertMatchesRegularExpression('/\sasync[\s>]/', $tag[0], $path);
+            $this->assertDoesNotMatchRegularExpression('/\sdefer[\s>=]/', $tag[0], $path);
+            $this->assertStringContainsString('data-scope="none"', $tag[0], $path);
             // keine Meldungen an das Glossary aus der Registry
             $this->assertStringNotContainsString('data-report', $tag[0], $path);
         }
@@ -36,6 +39,23 @@ final class GlossaryEmbedTest extends TestCase
 
         $this->assertMatchesRegularExpression('#^https://glossary\.eduksx\.ch/embed/v\d+\.\d+\.\d+/glossary\.js$#', $src);
         $this->assertStringStartsWith('sha384-', (string) config('registry.glossary.integrity'));
+    }
+
+    /** Auflage 101: Die Registry meldet nie etwas an das Glossary (Melden würde den Pfad übertragen). */
+    public function test_nie_melden_an_das_glossary(): void
+    {
+        $files = array_merge(
+            glob(resource_path('views/*.blade.php')) ?: [],
+            glob(resource_path('js/*.tsx')) ?: [],
+            glob(resource_path('js/**/*.tsx')) ?: [],
+            glob(resource_path('js/**/**/*.tsx')) ?: [],
+        );
+        $this->assertNotEmpty($files);
+        foreach ($files as $file) {
+            $content = (string) file_get_contents($file);
+            $this->assertStringNotContainsString('EduksxGlossary.report', $content, $file);
+            $this->assertStringNotContainsString('data-report', $content, $file);
+        }
     }
 
     public function test_abschaltbar(): void

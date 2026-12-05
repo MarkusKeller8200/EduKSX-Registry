@@ -112,7 +112,16 @@ werden im Sicherheitsprotokoll festgehalten und der betroffenen Person per E-Mai
 | Escola | Schülerdossier (U20, U24) | Anbieter und Datenstandort, Vertrag (Auflage 74), Zugriffsstufen der Ordner |
 | EduKSX-Connectors | Anbindung Deepsign und Escola (U21) | Hosting, Betreiberin, Protokollierung ohne Personendaten |
 | Mailversand | Einladungen, Codes, Hinweise (U4) | Konto der Sek, Microsoft Graph bzw. Mail-Relay, Datenstandort, US CLOUD Act |
-| EduKSX-Glossary (glossary.eduksx.ch) | Abkürzungen hervorheben (U37): Script zur Einbindung (feste Version, SRI) und öffentlicher Index; Suche nur im Browser, keine Seiteninhalte, Adressen oder Kennungen an das Glossary, ohne Referrer, keine Cookies | Beim Laden von Script und Index erhält der Glossary-Server Verbindungsdaten (IP-Adresse, Zeit, Browser) der Nutzenden, auch der Klassenlehrpersonen; Hosting und Aufbewahrung der Serverprotokolle, Hinweis in der Datenschutzerklärung, Verfügbarkeit (fällt das Glossary aus, fehlt nur die Hervorhebung) |
+| EduKSX-Glossary (glossary.eduksx.ch) | Abkürzungen hervorheben (U37) | Betreiberin, Hosting, Aufbewahrung der Webserver-Protokolle, Vertrag § 25 IDV (Auflagen 103–105); Text unten |
+
+**EduKSX-Glossary (U37) – Status: OFFEN.** Das Script (feste Version mit SRI, `async`) wird ohne Referrer geladen.
+Der Index (`/api/v1/index?client=embed`, höchstens täglich, ohne Cookies) wird mit der Referrer-Policy der Seite
+abgerufen; der Browser sendet dabei den `Origin`-Header (Domain der Registry). Das Glossary zählt Abrufe pro Domain und
+Tag ohne IP-Adresse; der Webserver sieht IP-Adresse, Zeit und Browser (Aufbewahrung ZU PRÜFEN). Der Index liegt im
+Browser unter `gls-index-v1` (öffentliche Daten). Seiteninhalte, Formularfelder, Pfade und das Token `#t=` verlassen
+den Browser nicht; das Melden ist abgeschaltet. Fällt das Glossary aus, fehlt nur die Hervorhebung (Auflage 99).
+Betreiberin, Hosting und Vertrag nach § 25 IDV: ZU PRÜFEN (Auflage 103). In Produktion ist die Einbindung ohne
+ausdrückliche Einstellung aus (Auflage 105).
 
 **Zu § 5 Backups (Vorschlag):** Die Administration zeigt Sicherungen nur als Liste (Datum, Grösse, Status); Herunterladen
 und Wiederherstellen sind nur auf dem Server durch den Betrieb möglich. Sicherungen sind verschlüsselt und liegen
@@ -138,7 +147,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–98
+## 8. Register der Datenschutz-Auflagen 82–106
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -163,6 +172,14 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 96 | `localStorage` nur feste Werte, kein Cookie, keine Konto-ID; Skript gegen Aufblitzen liest `location`/`#t=` nicht | KONZEPT-ADMIN AD21; #38 | erfüllt (Branch, PR folgt) |
 | 97 | Kreisgemeinden nur Funktionsadressen; Vereinbarung nur ja/nein, Datum, Ablageort, kein Upload; Import-Profil nur Spaltennamen/Zuordnung | KONZEPT-ADMIN AD15; Branch `admin/organisationen` (#44): Felder, CHECK (ohne Vereinbarung kein Datum/Ablageort), Hinweis «nur Pfad/Geschäftsnummer» beim Ablageort, archivierte Gemeinde nicht im Import | erfüllt (#44), organisatorisch OFFEN (nur Funktionsadressen erfassen, Ablageort ohne Personennamen) |
 | 98 | `role_requests`: Löschung 1 Jahr nach Entscheid per Job, Fremdschlüssel Antragsteller/Bestätiger bei Kontolöschung leer, Frist in `App\Data\Purposes`; Mitteilungen zu Konten (Einladung, Änderung, Sperren/Entsperren, Rollen) nur über die Warteschlange, ohne Daten von Kindern | Branch `admin/benutzer` (#43): `registry:rollenantraege-aufraeumen` (täglich), `role_requests` ON DELETE SET NULL; Hinweis: ein Konto, das einen Antrag bestätigt hat, lässt sich erst nach dessen Löschung löschen (CHECK) | teilweise (Branch #43); OFFEN: Frist mit DSB bestätigen (Vorschlag), Mailversand Kontomitteilungen im Versandprotokoll |
+| 99 | Glossary-Script darf den Start der Registry nicht blockieren (Verfügbarkeit, § 7 IDG) | `app.blade.php`: `async` statt `defer`, keine automatische Suche; Test `GlossaryEmbedTest` | erfüllt (Branch `funktion/glossary`) |
+| 100 | Doku zur Glossary-Einbindung richtig: Referrer nur beim Script aus, Index mit Origin-Header, Zählung je Domain, `gls-index-v1` | § 4 (Text oben), `config/registry.php`, Kommentar `app.blade.php` | erfüllt (Branch) |
+| 101 | Neue Glossary-Version nur nach Prüfung des Quellcode-Diffs (`location`, `fetch`, `report`); Melden nie einschalten, Meldefunktion nie aufrufen | `config/registry.php`; Test `test_nie_melden_an_das_glossary` | erfüllt (Branch), organisatorisch bei jedem Versionswechsel |
+| 102 | Auflagen 99–106 im Register, Status bei U37 | dieses Register; KONZEPT-UEBERTRITT U37 | erfüllt (Branch) |
+| 103 | Glossary: Betreiberin, Hosting, Standort, Unterauftragnehmer, Aufbewahrung der Webserver-Protokolle klären; Vertrag bzw. Vereinbarung oder Begründung, warum kein Bearbeiten im Auftrag (auch für Klassenlehrpersonen anderer Schulgemeinden) | #45 | OFFEN – vor Echtbetrieb |
+| 104 | Datenschutzerklärung der Registry nennt die Verbindung zu glossary.eduksx.ch, auch auf der Seite der Klassenlehrpersonen | #45 | OFFEN – vor Echtbetrieb |
+| 105 | In Produktion Einbindung erst nach 103 und 104 einschalten; Variante «Kern im eigenen Bundle, Index über Registry» bzw. Ausnahme für `/uebertritt` erneut vorlegen | `config/registry.php` (Vorgabe in Produktion aus); #45 | teilweise (Vorgabe), Entscheid OFFEN |
+| 106 | Bei Einführung einer CSP `script-src` und `connect-src` nur für `https://glossary.eduksx.ch` freigeben | #45 | OFFEN (noch keine CSP) |
 
 ## Entscheide
 

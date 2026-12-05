@@ -50,8 +50,8 @@ return new class extends Migration
             $t->timestamps();
             $t->unique(['organization_id', 'id'], 'role_requests_org_id_unique');
             $t->index(['organization_id', 'target_user_id', 'status'], 'role_requests_target_index');
-            $t->index(['organization_id', 'requested_by_id'], 'role_requests_requested_by_index');
-            $t->index(['organization_id', 'decided_by_id'], 'role_requests_decided_by_index');
+            $t->index('requested_by_id', 'role_requests_requested_by_index');
+            $t->index('decided_by_id', 'role_requests_decided_by_index');
             $t->foreign(['organization_id', 'target_user_id'], 'role_requests_target_fk')
                 ->references(['organization_id', 'id'])->on('users')->cascadeOnDelete();
             $t->foreign('requested_by_id', 'role_requests_requested_by_fk')->references('id')->on('users')->nullOnDelete();

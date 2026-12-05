@@ -6,6 +6,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Begriff «Runde» heisst neu «Einschulung» (U36): alle Texte, Standardname «Einschulung SJ 27/28», Adresse
+  `/verwaltung/einschulungen`; frühere Adressen `/verwaltung/runden/…` leiten dauerhaft weiter. Bestehende
+  Standardnamen «Übertritt JJJJ/JJ» werden per Migration umbenannt, eigene Bezeichnungen bleiben.
+
 ### Hinzugefügt
 
 - Repository nach my-github-blueprint eingerichtet: Issues mit Freigabe, Meilensteine, Release, CodeQL,

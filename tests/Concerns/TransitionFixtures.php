@@ -14,7 +14,7 @@ use App\Transition\Access\InvitationService;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Erfundene Runde mit einer Klasse, Klassenlehrperson und Kindern sowie Anmeldung der Lehrperson über Link und Code.
+ * Erfundene Einschulung mit einer Klasse, Klassenlehrperson und Kindern sowie Anmeldung der Lehrperson über Link und Code.
  * Voraussetzung: Mail::fake() im Test.
  */
 trait TransitionFixtures
@@ -45,7 +45,7 @@ trait TransitionFixtures
             'transition_class_id' => $this->class->id, 'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12',
         ]);
         TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'family_name' => 'Testerin', 'given_name' => 'Léa']);
-        // Kind einer anderen Klasse derselben Runde (BOLA)
+        // Kind einer anderen Klasse derselben Einschulung (BOLA)
         $other = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'name' => '6b']);
         $this->foreignStudent = TransitionStudent::factory()->create(['transition_class_id' => $other->id, 'family_name' => 'Fremdklasse', 'given_name' => 'Tim']);
     }

@@ -1,6 +1,6 @@
 # Feldliste Übertrittsformulare (Sek Bülach und VSA)
 
-Entscheide Projektverantwortlicher 2026-12-04 (zweite Runde):
+Entscheide Projektverantwortlicher 2026-12-04 (zweite Einschulung):
 - Grundlage sind **beide** Formulare (Sek Bülach + VSA ZE1/ZE2); alle Daten beider Formulare werden erhoben.
 - **Was schon bekannt ist (aus dem Import der Gemeindelisten), wird vorausgefüllt**; die KLP prüft und ergänzt mit den Eltern.
 - Personalien kommen aus dem Import, die KLP prüft.

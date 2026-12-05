@@ -18,7 +18,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Übertrittsrunden der Verwaltung Sek (Story B1, Bildschirme V1 und V2): anlegen, bearbeiten, Übersicht je Gemeinde.
+ * Einschulungen der Verwaltung Sek (Story B1, Bildschirme V1 und V2): anlegen, bearbeiten, Übersicht je Gemeinde.
  */
 class TransitionRoundController extends Controller
 {
@@ -46,7 +46,7 @@ class TransitionRoundController extends Controller
         $data = $this->validated($request);
         $round = TransitionRound::query()->create($data + ['status' => RoundStatus::Draft->value]);
 
-        return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Runde angelegt.');
+        return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung angelegt.');
     }
 
     public function show(TransitionRound $round): Response
@@ -87,7 +87,7 @@ class TransitionRoundController extends Controller
         $status = RoundStatus::from((string) $request->validate([
             'status' => ['required', Rule::enum(RoundStatus::class)],
         ])['status']);
-        // Abschliessen und Wiederöffnen einer abgeschlossenen Runde nur mit transition_rounds.admin
+        // Abschliessen und Wiederöffnen einer abgeschlossenen Einschulung nur mit transition_rounds.admin
         if (($status === RoundStatus::Closed || $round->status === RoundStatus::Closed) && $status !== $round->status) {
             Gate::authorize('transition_rounds.admin');
         }
@@ -98,10 +98,10 @@ class TransitionRoundController extends Controller
             $round->closed_at = $status === RoundStatus::Closed ? ($round->closed_at ?? now()) : null;
             $round->save();
         } catch (StaleModel) {
-            throw ValidationException::withMessages(['lock_version' => 'Die Runde wurde inzwischen geändert. Bitte die Seite neu laden.']);
+            throw ValidationException::withMessages(['lock_version' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
         }
 
-        return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Runde gespeichert.');
+        return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung gespeichert.');
     }
 
     /** @return array<string, mixed> */
@@ -120,7 +120,7 @@ class TransitionRoundController extends Controller
             'links_valid_until_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:submission_due_on'],
             'placement_requests_due_on' => ['nullable', 'date_format:Y-m-d'],
         ], [
-            'school_year_start.unique' => 'Für dieses Schuljahr gibt es schon eine Runde.',
+            'school_year_start.unique' => 'Für dieses Schuljahr gibt es schon eine Einschulung.',
             'second_submission_due_on.after_or_equal' => 'Die Frist ZE2 liegt nach der Frist ZE1.',
             'links_valid_until_on.after_or_equal' => 'Die Links gelten mindestens bis zur Frist ZE1.',
         ]);
@@ -129,7 +129,7 @@ class TransitionRoundController extends Controller
 
         return [
             'school_year_start' => $year,
-            'name' => $name !== '' ? $name : 'Übertritt '.$year.'/'.str_pad((string) (($year + 1) % 100), 2, '0', STR_PAD_LEFT),
+            'name' => $name !== '' ? $name : TransitionRound::defaultName($year),
             'submission_due_on' => $data['submission_due_on'],
             'second_submission_due_on' => $data['second_submission_due_on'] ?? null,
             'links_valid_until_on' => $data['links_valid_until_on'],

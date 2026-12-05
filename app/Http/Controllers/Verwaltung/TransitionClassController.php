@@ -25,7 +25,7 @@ use Inertia\Response;
 use InvalidArgumentException;
 
 /**
- * Verwaltung Sek: Klassen einer Runde mit Einladungen und Stand (Stories C1, C3, G1), Kind im Detail nach Kategorie
+ * Verwaltung Sek: Klassen einer Einschulung mit Einladungen und Stand (Stories C1, C3, G1), Kind im Detail nach Kategorie
  * (StudentView), Bestätigung der unterschriebenen Rückseite (Auflage 37). Rechte nach config/eduksx.php.
  */
 class TransitionClassController extends Controller

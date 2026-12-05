@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Versandprotokoll (Teil B): nie Inhalt, Token oder Code; gelöscht mit der Runde. Selbst ein Protokoll, daher ohne
+ * Versandprotokoll (Teil B): nie Inhalt, Token oder Code; gelöscht mit der Einschulung. Selbst ein Protokoll, daher ohne
  * Historie.
  *
  * @property string $id

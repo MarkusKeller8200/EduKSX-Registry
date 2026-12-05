@@ -56,9 +56,9 @@ return [
     */
     'access' => [
         'abilities' => [
-            'transition_rounds.read' => ['scope_action' => 'read', 'label' => 'Übertrittsrunden lesen'],
-            'transition_rounds.write' => ['scope_action' => 'write', 'label' => 'Übertrittsrunden anlegen und bearbeiten'],
-            'transition_rounds.admin' => ['scope_action' => 'admin', 'label' => 'Übertrittsrunden abschliessen und löschen'],
+            'transition_rounds.read' => ['scope_action' => 'read', 'label' => 'Einschulungen lesen'],
+            'transition_rounds.write' => ['scope_action' => 'write', 'label' => 'Einschulungen anlegen und bearbeiten'],
+            'transition_rounds.admin' => ['scope_action' => 'admin', 'label' => 'Einschulungen abschliessen und löschen'],
             'imports.write' => ['scope_action' => 'write', 'label' => 'Schülerlisten importieren'],
             'invitations.write' => ['scope_action' => 'write', 'label' => 'Zugänge der Klassenlehrpersonen versenden und widerrufen'],
             'placement_decisions.read' => ['scope_action' => 'read', 'label' => 'Stand der Zuteilungsentscheide lesen'],

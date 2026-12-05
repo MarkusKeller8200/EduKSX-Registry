@@ -2,7 +2,7 @@
 
 namespace App\Transition;
 
-/** Status einer Übertrittsrunde (Story B1): vorbereitet, offen, abgeschlossen. */
+/** Status einer Einschulung (Story B1): vorbereitet, offen, abgeschlossen. */
 enum RoundStatus: string
 {
     case Draft = 'draft';

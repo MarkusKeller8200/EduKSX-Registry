@@ -38,7 +38,7 @@ use Tests\TestCase;
 
 /**
  * Datenmodell Übertritt (Datenmodell-Plan 2026-12-04, Datenschutz-Auflagen 12, 17, 18): Verschlüsselung,
- * Mandantentrennung, Löschen über die Runde, Zwecke, Leseprotokoll. Nur erfundene Daten.
+ * Mandantentrennung, Löschen über die Einschulung, Zwecke, Leseprotokoll. Nur erfundene Daten.
  */
 final class TransitionDataModelTest extends TestCase
 {
@@ -142,7 +142,7 @@ final class TransitionDataModelTest extends TestCase
         config(['registry.organization_id' => '01937a00-0000-7000-8000-000000000001']);
         $this->signIn('admin');
 
-        $this->get('/verwaltung/runden/'.$foreign->id)->assertNotFound();
+        $this->get('/verwaltung/einschulungen/'.$foreign->id)->assertNotFound();
         $this->get('/verwaltung/importe/'.$run->id.'/vorschau')->assertNotFound();
     }
 
@@ -163,7 +163,7 @@ final class TransitionDataModelTest extends TestCase
         $link = AccessLink::factory()->create(['transition_class_id' => $class->id, 'transition_teacher_id' => $teacher->id]);
         OneTimeCode::factory()->create(['access_link_id' => $link->id]);
         EmailDispatch::factory()->create(['transition_round_id' => $round->id, 'access_link_id' => $link->id]);
-        // andere Runde bleibt
+        // andere Einschulung bleibt
         $otherStudent = TransitionStudent::factory()->create();
 
         $round->forceDelete();
@@ -176,7 +176,7 @@ final class TransitionDataModelTest extends TestCase
         }
         $this->assertSame(0, DB::table('transition_rounds')->where('id', $round->id)->count());
         $this->assertTrue(TransitionStudent::query()->whereKey($otherStudent->id)->exists());
-        // Gemeinden und Schulen sind keine Rundendaten
+        // Gemeinden und Schulen sind keine Daten einer Einschulung
         $this->assertTrue(SendingSchool::query()->whereKey($school->id)->exists());
         $this->assertTrue(SendingMunicipality::query()->whereKey($school->sending_municipality_id)->exists());
     }

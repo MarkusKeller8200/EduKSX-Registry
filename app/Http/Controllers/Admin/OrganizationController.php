@@ -21,7 +21,7 @@ use Inertia\Response;
  * Administration › Primarschulgemeinden = Kreisgemeinden (AD15) (#44, Stories A12, A14; KONZEPT-ADMIN
  * AD14, AD15, Auflage 97). Lesen und Schreiben mit `organizations.write` (die Schulleitung braucht die Liste nicht).
  * Nur Funktionsadressen, Vereinbarung nur ja/nein mit Datum und Ablageort, Import-Profil nur Spaltennamen; Zahlen der
- * aktuellen Runde ohne Namen. Historie über data_changes (Modell). Löschen nur ohne Schulen und Importe.
+ * aktuellen Einschulung ohne Namen. Historie über data_changes (Modell). Löschen nur ohne Schulen und Importe.
  */
 class OrganizationController extends Controller
 {

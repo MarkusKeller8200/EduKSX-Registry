@@ -246,7 +246,7 @@ final class TransitionFormTest extends TestCase
         $this->signInTeacher();
         $this->signIn('reader');
 
-        $this->get('/verwaltung/runden/'.$this->round->id.'/klassen')->assertOk()
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/klassen')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('verwaltung/runden/klassen')
                 ->has('classes', 2)

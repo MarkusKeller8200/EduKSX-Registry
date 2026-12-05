@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 /**
  * Schritt «Spalten zuordnen» → «Vorschau» (Stories A1–A3, Formular Sek Bülach): Zeilen auf die Felder der Allowlist
  * kürzen (übrige Spalten werden verworfen), nach Typ prüfen, Dubletten in der Datei und gegenüber bestehenden Kindern
- * der Runde und Gemeinde erkennen. Schlüssel: externe ID, sonst Name + Vorname + Geburtsdatum + Klasse – nie die
+ * der Einschulung und Gemeinde erkennen. Schlüssel: externe ID, sonst Name + Vorname + Geburtsdatum + Klasse – nie die
  * AHV-Nummer (Auflage 39).
  */
 final class ImportPreparer
@@ -89,7 +89,7 @@ final class ImportPreparer
         });
     }
 
-    /** Bestehende Kinder der Runde aus dieser Gemeinde, die in der Datei nicht mehr vorkommen. */
+    /** Bestehende Kinder der Einschulung aus dieser Gemeinde, die in der Datei nicht mehr vorkommen. */
     public function missingCount(ImportRun $run): int
     {
         $matched = $run->rows()->whereNotNull('existing_student_id')->pluck('existing_student_id')->all();

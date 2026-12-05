@@ -32,7 +32,7 @@ export default function ClassShow({
             <Head title={`Klasse ${klass.name}`} />
             <p className="text-sm">
                 <Link
-                    href={`/verwaltung/runden/${klass.round_id}/klassen`}
+                    href={`/verwaltung/einschulungen/${klass.round_id}/klassen`}
                     className="underline underline-offset-4"
                 >
                     Klassen und Zugänge

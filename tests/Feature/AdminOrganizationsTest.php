@@ -152,7 +152,7 @@ final class AdminOrganizationsTest extends TestCase
         SendingMunicipality::factory()->create(['name' => 'Archiv', 'archived_at' => now()]);
         $this->signIn('editor');
 
-        $this->get('/verwaltung/runden/'.$round->id.'/import')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/verwaltung/einschulungen/'.$round->id.'/import')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('municipalities', fn ($list): bool => collect($list)->pluck('name')->all() === ['Aktiv']));
     }
 
@@ -163,9 +163,9 @@ final class AdminOrganizationsTest extends TestCase
         $this->signIn('editor');
         $file = fn () => UploadedFile::fake()->createWithContent('liste.csv', "Name;Vorname\r\nMuster;Erfunden\r\n");
 
-        $this->post('/verwaltung/runden/'.$round->id.'/import', ['file' => $file(), 'new_municipality_name' => 'archivhausen'])
+        $this->post('/verwaltung/einschulungen/'.$round->id.'/import', ['file' => $file(), 'new_municipality_name' => 'archivhausen'])
             ->assertSessionHasErrors('new_municipality_name');
-        $this->post('/verwaltung/runden/'.$round->id.'/import', ['file' => $file(), 'sending_municipality_id' => $archived->id])
+        $this->post('/verwaltung/einschulungen/'.$round->id.'/import', ['file' => $file(), 'sending_municipality_id' => $archived->id])
             ->assertSessionHasErrors('sending_municipality_id');
 
         $this->assertSame(0, ImportRun::query()->count());

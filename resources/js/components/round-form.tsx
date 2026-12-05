@@ -1,6 +1,6 @@
 import { Field, Input } from '@eduksx/ui';
 
-/** Felder einer Übertrittsrunde (Story B1), gemeinsam für «Neue Runde» und «Bearbeiten». */
+/** Felder einer Einschulung (Story B1), gemeinsam für «Neue Einschulung» und «Bearbeiten». */
 export type RoundFormData = {
     school_year_start: string;
     name: string;
@@ -40,7 +40,7 @@ export function RoundFields({
             </Field>
             <Field
                 label="Bezeichnung"
-                hint="Leer: «Übertritt JJJJ/JJ»"
+                hint="Leer: «Einschulung SJ JJ/JJ»"
                 error={errors.name}
             >
                 <Input

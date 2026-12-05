@@ -30,7 +30,7 @@ type Row = {
 };
 
 /**
- * Administration › Primarschulgemeinden (#44, AD15): Kreisgemeinden (Primarschulgemeinden) mit Zahlen der aktuellen Runde, ohne
+ * Administration › Primarschulgemeinden (#44, AD15): Kreisgemeinden (Primarschulgemeinden) mit Zahlen der aktuellen Einschulung, ohne
  * Namen von Kindern. Bezeichnung vorläufig bis zum Entscheid AD15.
  */
 export default function OrganizationsIndex({
@@ -62,7 +62,7 @@ export default function OrganizationsIndex({
             <Table scrollLabel="Kreisgemeinden">
                 <TableCaption>
                     {roundName
-                        ? `Kreisgemeinden – Zahlen der Runde ${roundName}`
+                        ? `Kreisgemeinden – Zahlen der Einschulung ${roundName}`
                         : 'Kreisgemeinden'}
                 </TableCaption>
                 <TableHeader>

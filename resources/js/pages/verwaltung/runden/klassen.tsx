@@ -54,7 +54,7 @@ function linkState(teacher: Teacher): string {
     return `Versendet am ${formatDate(link.sent_at)}, gültig bis ${formatDate(link.expires_at)}`;
 }
 
-/** V6 Klassen und Zugänge der Runde (Stories C1, C3, G1). */
+/** V6 Klassen und Zugänge der Einschulung (Stories C1, C3, G1). */
 export default function RoundClasses({
     round,
     classes,
@@ -77,7 +77,7 @@ export default function RoundClasses({
             <Head title="Klassen und Zugänge" />
             <p className="text-sm">
                 <Link
-                    href={`/verwaltung/runden/${round.id}`}
+                    href={`/verwaltung/einschulungen/${round.id}`}
                     className="underline underline-offset-4"
                 >
                     {round.name}
@@ -88,7 +88,7 @@ export default function RoundClasses({
             </h1>
             {round.status !== 'open' ? (
                 <p>
-                    Zugänge können erst versendet werden, wenn die Runde offen
+                    Zugänge können erst versendet werden, wenn die Einschulung offen
                     ist.
                 </p>
             ) : null}
@@ -96,7 +96,7 @@ export default function RoundClasses({
                 <p className="text-destructive">{errors.teacher_id}</p>
             ) : null}
             <Table scrollLabel="Klassen">
-                <TableCaption>Klassen der Runde</TableCaption>
+                <TableCaption>Klassen der Einschulung</TableCaption>
                 <TableHeader>
                     <TableRow>
                         <TableHead>Klasse</TableHead>

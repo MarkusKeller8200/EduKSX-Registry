@@ -62,7 +62,7 @@ final class ImportTest extends TestCase
     /** @param  array<string, mixed>  $extra */
     private function upload(string $content, array $extra = ['new_municipality_name' => 'Primarschule Beispielhausen'], string $name = 'liste.csv'): TestResponse
     {
-        return $this->post('/verwaltung/runden/'.$this->round->id.'/import', [
+        return $this->post('/verwaltung/einschulungen/'.$this->round->id.'/import', [
             'file' => UploadedFile::fake()->createWithContent($name, $content),
         ] + $extra);
     }
@@ -115,7 +115,7 @@ final class ImportTest extends TestCase
             ->where('summary.errors', 0)
             ->has('validRows', 3));
 
-        $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect('/verwaltung/runden/'.$this->round->id);
+        $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect('/verwaltung/einschulungen/'.$this->round->id);
 
         $this->assertSame(3, TransitionStudent::query()->count());
         $zoe = TransitionStudent::query()->where('family_name', 'Bärtschi')->where('given_name', 'Zoë')->firstOrFail();
@@ -376,7 +376,7 @@ final class ImportTest extends TestCase
     {
         $run = $this->prepare($this->csv([$this->row('Bärtschi', 'Zoë')]));
 
-        $this->post('/verwaltung/importe/'.$run->id.'/verwerfen')->assertRedirect('/verwaltung/runden/'.$this->round->id);
+        $this->post('/verwaltung/importe/'.$run->id.'/verwerfen')->assertRedirect('/verwaltung/einschulungen/'.$this->round->id);
 
         $this->assertSame(0, ImportRow::query()->count());
         $this->assertSame('discarded', $run->refresh()->status->value);

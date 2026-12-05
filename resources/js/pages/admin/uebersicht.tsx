@@ -55,7 +55,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 /**
  * Übersicht der Administration (#39, Story A2): nur Zahlen, keine Namen von Kindern, keine Angaben K2–K4 (Auflage 89,
- * U15). Nur lesend. Zählungen beziehen sich auf die aktuelle Runde; Systemzustand nur mit Recht `system.read`.
+ * U15). Nur lesend. Zählungen beziehen sich auf die aktuelle Einschulung; Systemzustand nur mit Recht `system.read`.
  */
 export default function AdminOverview({
     round,
@@ -83,16 +83,16 @@ export default function AdminOverview({
 
             <section aria-labelledby="runde" className="flex flex-col gap-3">
                 <h2 id="runde" className="text-lg font-semibold">
-                    Aktuelle Runde
+                    Aktuelle Einschulung
                 </h2>
                 {round === null ? (
                     <Alert variant="info">
-                        Es gibt noch keine Übertrittsrunde.{' '}
+                        Es gibt noch keine Einschulung.{' '}
                         <Link
-                            href="/verwaltung/runden"
+                            href="/verwaltung/einschulungen"
                             className="underline underline-offset-4"
                         >
-                            Zu den Runden
+                            Zu den Einschulungen
                         </Link>
                     </Alert>
                 ) : (
@@ -164,7 +164,7 @@ export default function AdminOverview({
                     className="flex flex-col gap-3"
                 >
                     <h2 id="hinweise" className="text-lg font-semibold">
-                        Zu beachten in dieser Runde
+                        Zu beachten in dieser Einschulung
                     </h2>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
                         <dt className="text-muted-foreground">

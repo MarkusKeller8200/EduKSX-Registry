@@ -19,7 +19,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
     return (
         <>
-            <AppHeader product="Registry" homeUrl="/verwaltung/runden">
+            <AppHeader product="Registry" homeUrl="/verwaltung/einschulungen">
                 {auth?.can['administration.access'] === true ? (
                     <Link
                         href="/admin"

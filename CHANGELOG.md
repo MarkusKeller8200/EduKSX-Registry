@@ -71,3 +71,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   E-Mail-Änderung und 2FA-Reset informieren die bisherige Adresse und beenden die Sitzungen der Person. Frische
   Bestätigung mit dem zweiten Faktor (höchstens 10 Minuten) vor Rollenänderung, 2FA-Reset, E-Mail-Änderung, Einladung
   und Bestätigung sensibler Rollen. `registry:konto-anlegen` setzt sensible Rollen nur mit `--auftrag`.
+- Administration › Organisationen (#44): Kreisgemeinden (Primarschulgemeinden) mit Schulen, Klassen und Kindern der
+  aktuellen Runde (nur Zahlen) und letztem Import; Bearbeiten von Name, Funktions-E-Mail/-Telefon, Vereinbarung
+  (ja/nein, Datum, Ablageort, kein Upload), Plattform-ID, Reihenfolge, Archivierung; Import-Profil nur mit
+  Spaltennamen; Löschen nur ohne Schulen und Importe. Befehl `registry:gemeinden-anlegen` für Bachenbülach, Bülach,
+  Hochfelden, Höri und Winkel. Archivierte Gemeinden sind beim Import nicht mehr wählbar.

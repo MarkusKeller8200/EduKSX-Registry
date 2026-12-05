@@ -14,12 +14,21 @@ use Illuminate\Support\Carbon;
 
 /**
  * Abgebende Kreisgemeinde (Primarschulgemeinde). Übertrittsdaten bis Connect produktiv ist (U5); keine Mandantin.
+ * In der Administration «Organisationen» (#44): Funktionsadresse, Vereinbarung (nur ja/nein, Datum, Ablageort),
+ * Archivierung und Reihenfolge.
  *
  * @property string $id
  * @property string $organization_id
  * @property string $name
  * @property string|null $platform_id
  * @property array<string, string>|null $import_column_map
+ * @property string|null $contact_email
+ * @property string|null $contact_phone
+ * @property bool $has_agreement
+ * @property Carbon|null $agreement_signed_on
+ * @property string|null $agreement_location
+ * @property Carbon|null $archived_at
+ * @property int $sort_order
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -33,7 +42,7 @@ class SendingMunicipality extends Model
     protected $fillable = ['name', 'platform_id', 'import_column_map'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['lock_version' => 0];
+    protected $attributes = ['lock_version' => 0, 'has_agreement' => false, 'sort_order' => 0];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -41,6 +50,10 @@ class SendingMunicipality extends Model
         return [
             'import_column_map' => 'array',
             'lock_version' => 'integer',
+            'has_agreement' => 'boolean',
+            'agreement_signed_on' => 'date',
+            'archived_at' => 'datetime',
+            'sort_order' => 'integer',
         ];
     }
 

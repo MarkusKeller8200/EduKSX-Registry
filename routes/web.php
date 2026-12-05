@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\StepUpController;
 use App\Http\Controllers\Admin\UserController;
@@ -119,6 +120,15 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/{user}/zwei-faktor-zuruecksetzen', [UserController::class, 'resetTwoFactor'])->name('reset-two-factor');
                 Route::post('/{user}/einladung', [UserController::class, 'invitation'])->name('invitation');
             });
+        });
+        // Organisationen = Kreisgemeinden (#44): Lesen und Schreiben mit organizations.write
+        Route::middleware('can:organizations.write')->prefix('organisationen')->name('organisationen.')->group(function (): void {
+            Route::get('/', [OrganizationController::class, 'index'])->name('index');
+            Route::post('/', [OrganizationController::class, 'store'])->name('store');
+            Route::get('/{municipality}', [OrganizationController::class, 'show'])->name('show');
+            Route::put('/{municipality}', [OrganizationController::class, 'update'])->name('update');
+            Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->name('profile');
+            Route::delete('/{municipality}', [OrganizationController::class, 'destroy'])->name('destroy');
         });
         Route::middleware('can:users.manage')->prefix('rollenantraege')->name('rollenantraege.')->group(function (): void {
             Route::post('/{roleRequest}/bestaetigen', [UserController::class, 'approve'])->middleware('two-factor.fresh')->name('approve');

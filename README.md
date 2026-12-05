@@ -30,7 +30,7 @@ Nur erfundene Testdaten verwenden – das Modul bearbeitet besonders schützensw
 | `/api/v1/…` | API, beschrieben in `openapi/registry-v1.json` |
 | `/anmelden` | Anmeldung der Verwaltung (lokal mit TOTP, nur mit `EDUKSX_AUTH_LOCAL=true`) |
 | `/verwaltung/runden` | Übertritt: Runden, Import, Klassen, Zugänge und Stand |
-| `/admin` | Administration: Übersicht (nur Zahlen); Einstellungen, Servicekonten, Benutzer, Statistik folgen |
+| `/admin` | Administration: Übersicht (nur Zahlen), Benutzer, Organisationen; Einstellungen, Servicekonten, Statistik folgen |
 | `/uebertritt` | Zugang der Primar-Klassenlehrperson (persönlicher Link aus der E-Mail und Einmalcode) |
 
 ### Übertritt Primar → Sek (Etappe 1, in Arbeit)
@@ -44,7 +44,8 @@ php artisan registry:konto-anlegen sl@schule.example --rolle=school_head --auftr
 
 Weitere Konten legt die Administration unter `/admin/benutzer` an (Einladung mit Link zum Setzen des Passworts). Die
 Rollen `school_head` und `special_needs` vergibt sie nur nach dem Vier-Augen-Prinzip; die Funktionsadresse der
-Schulleitung für die Mitteilungen steht in `REGISTRY_SCHOOL_HEAD_EMAIL`.
+Schulleitung für die Mitteilungen steht in `REGISTRY_SCHOOL_HEAD_EMAIL`. Die fünf Kreisgemeinden legt
+`php artisan registry:gemeinden-anlegen` an (mehrfach ausführbar).
 
 Beim ersten Anmelden wird der zweite Faktor (TOTP) eingerichtet. Etappe 1 kennt eine Organisation:
 `EDUKSX_ORGANIZATION_ID` (UUID; leer = fester Entwicklungswert). Die Rückseite «Sonderpädagogische Massnahmen» braucht

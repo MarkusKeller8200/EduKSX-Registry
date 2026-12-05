@@ -18,7 +18,7 @@ const TABS = [
         href: '/admin/organisationen',
         label: 'Organisationen',
         recht: 'organizations.write',
-        ready: false,
+        ready: true,
     },
 ];
 

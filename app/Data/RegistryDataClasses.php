@@ -66,6 +66,14 @@ final class RegistryDataClasses
                 'platform_id' => self::I,
                 'import_column_map' => self::I,
                 'lock_version' => self::I,
+                // Funktionsadressen der Gemeinde, keine Personennamen (Auflage 97)
+                'contact_email' => self::I,
+                'contact_phone' => self::I,
+                'has_agreement' => self::I,
+                'agreement_signed_on' => self::I,
+                'agreement_location' => self::I,
+                'archived_at' => self::I,
+                'sort_order' => self::I,
             ],
             'sending_schools' => $standard + [
                 'sending_municipality_id' => self::I,

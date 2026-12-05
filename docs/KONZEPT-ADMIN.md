@@ -62,8 +62,8 @@ hell/dunkel. Auftrag 2026-12-05.
 | AD11 | Mail-Protokoll | nur dienstlicher Empfänger, Zeit, Art, Status; kein Inhalt, kein Betreff mit Personenbezug | BESCHLOSSEN 2026-12-05 (Auflage 89) |
 | AD12 | Einstellungen › Entwickler | ohne Rohprotokolle; in Produktion nicht für `admin`. Eigenes Recht (Vorschlag `developer.read`), nicht `system.read`; vorerst keiner Rolle zugeteilt, der Menüpunkt erscheint erst mit der Seite | BESCHLOSSEN 2026-12-05 (Auflage 89); Rollenzuteilung OFFEN |
 | AD13 | Einstellungen › System › Sicherungen | nur Liste (Datum, Grösse, Status); kein Download, kein Restore | BESCHLOSSEN 2026-12-05 (Auflage 90) |
-| AD14 | Organisationen | die fünf Kreisgemeinden (Bachenbülach, Bülach, Hochfelden, Höri, Winkel) = bestehende `sending_municipalities`, keine neue Tabelle; Seeder | EMPFOHLEN |
-| AD15 | Bezeichnung und Kontaktdaten Organisationen | «Schulgemeinden» unter Benutzer › Organisationen, nur Funktionsadressen | OFFEN |
+| AD14 | Organisationen | die fünf Kreisgemeinden (Bachenbülach, Bülach, Hochfelden, Höri, Winkel) = bestehende `sending_municipalities`, keine neue Tabelle; zusätzliche Spalten Funktionsadresse, Vereinbarung (ja/nein, Datum, Ablageort), `archived_at`, `sort_order`; Befehl `registry:gemeinden-anlegen`. Lesen und Schreiben mit `organizations.write` (nur `admin`; die Schulleitung braucht die Liste nicht) | umgesetzt #44 (EMPFOHLEN) |
+| AD15 | Bezeichnung und Kontaktdaten Organisationen | «Schulgemeinden» unter Benutzer › Organisationen, nur Funktionsadressen. Vorläufig: «Organisationen» mit Untertitel «Kreisgemeinden (Primarschulgemeinden)» | OFFEN |
 | AD16 | Servicekonten | Modell wie Glossary (SHA-256, Präfix `registry_sa_`, höchstens 365 Tage, Protokoll), besser als Baustein in eduksx/core; erst nötig, wenn EduKSX-Connectors Dokumente abholt. Deepsign-Webhook mit eigenem Geheimnis (HMAC), nicht über ein Servicekonto | EMPFOHLEN; Richtung (eingehend/ausgehend) OFFEN |
 | AD17 | Statistik | nur Aggregate; Abteilung A/B/C nur mit `statistics.read_sensitive`; kein K2–K4; Kleinzahlregel (KONZEPT-UEBERTRITT U33) | BESCHLOSSEN 2026-12-05 (Auflage 88); Schwelle OFFEN |
 | AD18 | Statistik-Export (CSV) | – | OFFEN (Vorschlag: nur aggregiert, mit Kleinzahlregel) |
@@ -144,6 +144,7 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - 2026-12-05: Konzept angelegt aus Auftrag, Stories (product-owner), Plan (architect) und Datenschutz-Auflagen 82–97
   (privacy-reviewer, «mit Auflagen», Register in [DATENSCHUTZ.md](DATENSCHUTZ.md) § 8); Gerüst und Übersicht
   freigegeben (18:32).
+- 2026-12-05: Organisationen umgesetzt (#44), AD14 Rechte, AD15 vorläufige Beschriftung.
 - 2026-12-05: Benutzer umgesetzt (#43), AD6 vorläufige Regel bis Entscheid S4.
 - 2026-12-05: Nacharbeit aus Review und Datenschutzprüfung: AD6 offene Punkte, AD9 Super-Admin, AD12 eigenes Recht
   Entwickler, AD19 optimierte Seiten.

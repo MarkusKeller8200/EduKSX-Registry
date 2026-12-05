@@ -40,7 +40,8 @@ class ImportController extends Controller
     {
         return Inertia::render('verwaltung/import/create', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'closed' => $round->status === RoundStatus::Closed],
-            'municipalities' => SendingMunicipality::query()->orderBy('name')->get(['id', 'name'])
+            // archivierte Gemeinden (Administration › Organisationen, #44) nicht mehr zur Wahl
+            'municipalities' => SendingMunicipality::query()->whereNull('archived_at')->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (SendingMunicipality $m): array => ['id' => $m->id, 'name' => $m->name])->values()->all(),
             'maxKilobytes' => (int) config('registry.import.max_kilobytes', 2048),
             'maxRows' => (int) config('registry.import.max_rows', 2000),
@@ -55,7 +56,7 @@ class ImportController extends Controller
         $data = $request->validate([
             'sending_municipality_id' => [
                 'nullable', 'required_without:new_municipality_name', 'uuid',
-                Rule::exists('sending_municipalities', 'id')->where('organization_id', Organization::id()),
+                Rule::exists('sending_municipalities', 'id')->where('organization_id', Organization::id())->whereNull('archived_at'),
             ],
             'new_municipality_name' => ['nullable', 'required_without:sending_municipality_id', 'string', 'max:120'],
             'file' => ['required', 'file', 'max:'.(int) config('registry.import.max_kilobytes', 2048), 'extensions:csv,txt'],

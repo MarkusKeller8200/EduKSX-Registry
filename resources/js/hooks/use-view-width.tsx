@@ -51,6 +51,38 @@ export function widthClass(
     }
 }
 
+/**
+ * Formulare und Detailseiten bleiben bei «maximal» darstellungsoptimiert (KONZEPT-ADMIN AD19, wie im Glossary und in
+ * `@eduksx/ui` vorgesehen); Listen und Tabellen nutzen die gewählte Breite. Einträge = Inertia-Komponente bzw. Präfix
+ * mit «/» am Ende.
+ */
+const OPTIMIZED = [
+    'verwaltung/import/create',
+    'verwaltung/import/mapping',
+    'verwaltung/kinder/show',
+    'uebertritt/',
+    'auth/',
+];
+
+export function isOptimizedPage(component: string): boolean {
+    return OPTIMIZED.some((p) =>
+        p.endsWith('/') ? component.startsWith(p) : component === p,
+    );
+}
+
+/** Breite des Hauptinhalts für eine Seite: optimierte Seiten nie breiter als `narrow`. */
+export function pageWidthClass(
+    view: ViewWidth,
+    component: string,
+    narrow = 'max-w-page-optimized',
+): string {
+    if (view === 'full' && isOptimizedPage(component)) {
+        return narrow;
+    }
+
+    return widthClass(view, narrow);
+}
+
 export function useViewWidth(): {
     view: ViewWidth;
     setView: (view: ViewWidth) => void;

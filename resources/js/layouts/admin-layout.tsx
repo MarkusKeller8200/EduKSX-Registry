@@ -3,15 +3,18 @@ import { Alert, AppHeader, Button, cn } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import ViewWidthTabs from '@/components/view-width-tabs';
-import { useViewWidth, widthClass } from '@/hooks/use-view-width';
+import { pageWidthClass, useViewWidth } from '@/hooks/use-view-width';
+import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
 
 /**
  * Rahmen der Verwaltung Sek (UI-Plan §2): Kopfzeile mit Breite und hell/dunkel (#38), Link zur Administration (nur
- * mit Recht, #39), Abmelden, Statusmeldung. Die Breite des Hauptinhalts folgt der gewählten Ansicht.
+ * mit Recht, #39), Abmelden, Statusmeldung. Die Breite des Hauptinhalts folgt der gewählten Ansicht; Formulare und
+ * Detailseiten bleiben optimiert (AD19).
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
-    const { auth, flash } = usePage<SharedProps>().props;
+    const page = usePage<SharedProps>();
+    const { auth, flash } = page.props;
     const { view } = useViewWidth();
 
     return (
@@ -20,7 +23,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 {auth?.can['administration.access'] === true ? (
                     <Link
                         href="/admin"
-                        className="text-sm underline-offset-4 hover:underline"
+                        className={cn(
+                            'text-sm underline-offset-4 hover:underline',
+                            FOCUS_RING,
+                        )}
                     >
                         Administration
                     </Link>
@@ -44,7 +50,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 id="inhalt"
                 className={cn(
                     'mx-auto flex w-full flex-col gap-6 p-6',
-                    widthClass(view),
+                    pageWidthClass(view, page.component),
                 )}
             >
                 {flash.status ? (

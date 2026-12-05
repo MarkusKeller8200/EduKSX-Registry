@@ -64,10 +64,24 @@ export function initializeAppearance(): void {
     initialized = true;
     current = read();
     apply(current);
-    mediaQuery()?.addEventListener('change', () => {
+    const query = mediaQuery();
+    if (query === null) {
+        return;
+    }
+    const onChange = (): void => {
         apply(current);
         notify();
-    });
+    };
+    try {
+        query.addEventListener('change', onChange);
+    } catch {
+        // ältere Browser (Safari < 14) kennen nur addListener
+        try {
+            query.addListener(onChange);
+        } catch {
+            // ohne Benachrichtigung gilt die Systemvorgabe vom Laden
+        }
+    }
 }
 
 const subscribe = (callback: () => void) => {

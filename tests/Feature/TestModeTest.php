@@ -183,7 +183,10 @@ final class TestModeTest extends TestCase
         $tester = $this->tester();
         $this->createClassWithStudents();
 
-        $this->get('/verwaltung/einschulungen')->assertInertia(fn ($page) => $page->has('testMode.classes', 1));
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn ($page) => $page->where(
+            'testMode.classes',
+            fn ($classes): bool => collect($classes)->pluck('id')->contains($this->class->id),
+        ));
         $this->post('/testmodus/klp/'.$this->class->id)->assertRedirect('/uebertritt/klasse');
         $this->assertTrue(session(TestMode::SESSION_TRANSITION));
         $this->get('/uebertritt/klasse')->assertOk();

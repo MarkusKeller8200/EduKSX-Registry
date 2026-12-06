@@ -8,6 +8,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Die Schulleitung Sek liest die AHV-Nummer (K3) nicht mehr; Entscheid U17: alle Formularfelder bleiben (#27).
 - Ansichten (#38): Farbschema, Kontrast und Breite nutzen Zustand und Start-Skript direkt aus `@eduksx/ui`
   (`useColorScheme`, `useViewWidth`, `colorSchemeInitScript`) statt eigener Kopien; Verhalten und Schlüssel bleiben
   gleich, kein Cookie.
@@ -39,6 +40,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Sie sind als API noch nicht freigeschaltet (Ausnahmeregister bis Ident, `x-registry-implementation.status:
   planned`) und nennen die entsprechende Web-Route; der neue `OpenApiContractTest` hält Vertrag, Web-Routen und
   Rechte gleich. `servers` neu `/api`, Pfade beginnen mit `/v1`.
+- Neue Rolle «Sekretariat / Fachabteilung Lernende» (`secretariat`, #27): Rechte wie «Bearbeiten» und als einzige
+  Rolle die AHV-Nummer (K3); keine Rückseite (K4), keine Zuteilung. Vergabe wie bei Schulleitung und
+  Sonderpädagogik nur über den Vier-Augen-Antrag bzw. `registry:konto-anlegen --auftrag`. Eine Migration erweitert
+  die Rollen-CHECKs. Die Testperson «Test Sekretariat» erhält die neue Rolle (auf dev einmal Testpersonen
+  zurücksetzen).
+
 - Projektseite auf GitHub Pages (#59): `[pages] aktiv = true`, Startseite in `site/` mit Links und Knöpfen zum
   Unterstützen, veröffentlicht über den Workflow «pages». Die Seite ist öffentlich und enthält nur allgemeine Angaben.
 

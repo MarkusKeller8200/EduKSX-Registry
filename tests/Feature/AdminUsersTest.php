@@ -38,7 +38,7 @@ final class AdminUsersTest extends TestCase
     public function test_gast_und_ohne_recht_kein_zugriff(): void
     {
         $this->get('/admin/benutzer')->assertRedirect('/anmelden');
-        foreach (['reader', 'editor', 'special_needs', 'school_head'] as $role) {
+        foreach (['reader', 'editor', 'special_needs', 'school_head', 'secretariat'] as $role) {
             $this->signIn($role);
             $this->get('/admin/benutzer')->assertForbidden();
         }
@@ -122,7 +122,7 @@ final class AdminUsersTest extends TestCase
         $this->signIn('admin');
         $target = User::factory()->role('editor')->create();
 
-        foreach (['school_head', 'special_needs', 'admin'] as $role) {
+        foreach (['school_head', 'special_needs', 'secretariat', 'admin'] as $role) {
             $this->post('/admin/benutzer', ['name' => 'X', 'email' => 'x-'.$role.'@example.org', 'role' => $role])->assertSessionHasErrors('role');
             $this->put('/admin/benutzer/'.$target->id.'/rolle', ['role' => $role])->assertSessionHasErrors('role');
         }
@@ -203,7 +203,7 @@ final class AdminUsersTest extends TestCase
     public function test_geschuetzte_konten_kein_email_und_kein_2fa_reset(): void
     {
         $this->signIn('admin');
-        foreach (['admin', 'school_head', 'special_needs'] as $role) {
+        foreach (['admin', 'school_head', 'special_needs', 'secretariat'] as $role) {
             $target = User::factory()->role($role)->withTwoFactor()->create();
 
             $this->put('/admin/benutzer/'.$target->id, ['name' => $target->name, 'email' => 'geaendert-'.$role.'@example.org'])
@@ -367,7 +367,7 @@ final class AdminUsersTest extends TestCase
         $request = $this->pendingRequest($target, 'special_needs');
 
         // lesen und bearbeiten dürfen weder die Liste sehen noch entscheiden
-        foreach (['reader', 'editor', 'special_needs'] as $role) {
+        foreach (['reader', 'editor', 'special_needs', 'secretariat'] as $role) {
             $this->signIn($role);
             $this->get('/admin/rollenantraege')->assertForbidden();
             $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertForbidden();
@@ -645,5 +645,20 @@ final class AdminUsersTest extends TestCase
         ])->save();
 
         return $request;
+    }
+
+    public function test_rolle_sekretariat_ueber_vier_augen_antrag(): void
+    {
+        // #27: Sekretariat / Fachabteilung Lernende (AHV-Nummer) nur über Antrag und zweite Bestätigung
+        $this->signIn('admin');
+        $target = User::factory()->role('editor')->create();
+        $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'secretariat', 'mandate_reference' => 'SB-2026-27'])->assertRedirect();
+        $request = RoleRequest::query()->firstOrFail();
+        $this->assertSame('secretariat', $request->requested_role);
+        $this->assertSame('editor', $target->refresh()->role);
+
+        $this->signIn('admin');
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertRedirect();
+        $this->assertSame('secretariat', $target->refresh()->role);
     }
 }

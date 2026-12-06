@@ -26,7 +26,7 @@ final class AdminOrganizationsTest extends TestCase
     public function test_gast_und_ohne_recht_kein_zugriff(): void
     {
         $this->get('/admin/primarschulgemeinden')->assertRedirect('/anmelden');
-        foreach (['reader', 'editor', 'school_head', 'special_needs'] as $role) {
+        foreach (['reader', 'editor', 'school_head', 'special_needs', 'secretariat'] as $role) {
             $this->signIn($role);
             $this->get('/admin/primarschulgemeinden')->assertForbidden();
         }

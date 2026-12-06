@@ -93,8 +93,12 @@ nach dem Abholen aktiv gelöscht. Statistiken bleiben nur als Zahlen mit Kleinza
   [Dauer], kein Zurückspielen gelöschter Daten (Auflage 90).
 
 **Zu § 3 Zugriffskonzept (Vorschlag):** Die Verwaltung und die Administration sind nur mit zweitem Faktor erreichbar.
-Administratorinnen und Administratoren sehen weder AHV-Nummer noch Rückseite, auch nicht als Zählung. Die Rollen
-Schulleitung und Sonderpädagogik werden nur auf schriftlichen Auftrag und nach dem Vier-Augen-Prinzip vergeben;
+Administratorinnen und Administratoren sehen weder AHV-Nummer noch Rückseite, auch nicht als Zählung. Die AHV-Nummer
+sieht nur das Sekretariat bzw. die Fachabteilung Lernende (#27); die Rolle hat sonst die Rechte von «Bearbeiten»
+(Einschulungen, Import, Zugänge der Klassenlehrpersonen, erweiterte Personalien), aber weder Zuteilung noch Rückseite.
+Rechtsgrundlage und Zweck der systematischen Verwendung der AHV-Nummer durch das Sekretariat (Art. 153c ff. AHVG,
+§ 8 IDG): **OFFEN** (ZU PRÜFEN mit der bzw. dem Datenschutzverantwortlichen der Schule). Die Rollen Schulleitung, Sonderpädagogik und
+Sekretariat / Fachabteilung Lernende werden nur auf schriftlichen Auftrag und nach dem Vier-Augen-Prinzip vergeben;
 niemand kann sich selbst Rechte geben. Bei Konten mit diesen Rollen und bei anderen Admin-Konten können
 Administratorinnen und Administratoren weder E-Mail ändern noch Passwort oder zweiten Faktor zurücksetzen. Heikle
 Aktionen verlangen eine frische Bestätigung mit dem zweiten Faktor (höchstens 10 Minuten alt). In Test und Produktion
@@ -202,4 +206,4 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 
 | Datum | Punkt | Entscheid | Quelle |
 |---|---|---|---|
-| | | | |
+| 2026-12-06 | AHV-Nummer (K3), Datensparsamkeit (U17) | Alle Formularfelder bleiben, auch AHV-Nummer und Nationalität (Empfehlung Datensparsamkeit nicht übernommen). Die AHV-Nummer liest vorerst nur die neue Rolle `secretariat` (Sekretariat / Fachabteilung Lernende); die Schulleitung Sek nicht mehr. Die Rolle ist sensibel: nur auf schriftlichen Auftrag, Vier-Augen-Antrag, ohne Rückseite (U15). Bleibt Thema der abschliessenden Datenschutz-Prüfung vor dem Echtbetrieb (Beta-Regel) | Projektverantwortlicher, #27 |

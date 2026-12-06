@@ -43,9 +43,10 @@ return [
     | Rolle. Kategorien nach Datenschutz-Auflagen 33 ff.: K2 erweiterte Personalien und Eltern (read_personal),
     | K3 AHV-Nummer (read_ahv), K4 Rückseite «Sonderpädagogische Massnahmen» (read_special_needs, U14/U15).
     | Besonders schützenswerte Rechte nie in reader oder editor (RO3). Fachrollen: school_head (Schulleitung Sek),
-    | special_needs (SHP/Koordination Sonderpädagogik). Matrix: docs/ROLLEN-RECHTE.md (php artisan eduksx:rollen-rechte).
+    | special_needs (SHP/Koordination Sonderpädagogik), secretariat (Sekretariat / Fachabteilung Lernende, #27).
+    | Matrix: docs/ROLLEN-RECHTE.md (php artisan eduksx:rollen-rechte).
     | Rollen und Rechte sind ein Vorschlag bis zum Entscheid R8 (Konzept registry). Nach U15 hat admin weder K3 noch K4;
-    | K4 nur school_head und special_needs, K3 nur school_head (ZU PRÜFEN).
+    | K4 nur school_head und special_needs. K3 (AHV-Nummer) vorerst nur secretariat (Entscheid K3, 2026-12-06, #27).
     |
     | Administration /admin (#39, KONZEPT-ADMIN AD3–AD5): eigenes Recht je Seite. Rechte, die nur in der Administration
     | gelten, haben scope_action «admin» (Schutzklasse privileged), auch wenn sie nur lesen (system.read,
@@ -89,13 +90,16 @@ return [
                 'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
                 'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive',
             ],
-            // ZU PRÜFEN: AHV-Nummer (K3) nur für die Schulleitung Sek; Administration nur Übersicht und Statistik (AD5)
+            // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)
             'school_head' => [
-                'reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive', 'transition_students.read_ahv',
+                'reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive',
                 'transition_students.read_special_needs', 'placement_decisions.board_write',
                 'administration.access', 'roles.confirm', 'statistics.read', 'statistics.read_sensitive',
             ],
             'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs'],
+            // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
+            // nie die Rückseite K4 (U15)
+            'secretariat' => ['editor', 'transition_students.read_ahv'],
         ],
     ],
 

@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 /**
  * Lokales Konto der Verwaltung Sek anlegen bzw. zurücksetzen (Entscheid U6). Gibt ein einmaliges Passwort aus; den
  * zweiten Faktor (TOTP) richtet die Person beim ersten Anmelden ein. Keine Registrierung über die Oberfläche.
- * Sensible Rollen (school_head, special_needs) nur mit --auftrag (Referenz des schriftlichen Auftrags, Auflage 84:
+ * Sensible Rollen (school_head, special_needs, secretariat) nur mit --auftrag (Referenz des schriftlichen Auftrags, Auflage 84:
  * Geschäftsnummer, keine Namen); die Referenz steht im Sicherheitsprotokoll. E-Mail nur aus den erlaubten Domains
  * (registry.accounts.allowed_domains). Ein Rollenwechsel setzt role_changed_at (Sperrfrist für Bestätigungen).
  */
@@ -24,9 +24,9 @@ class CreateAccountCommand extends Command
     protected $signature = 'registry:konto-anlegen
         {email : Dienstliche E-Mail-Adresse}
         {--name= : Anzeigename (Vorgabe: Teil vor dem @)}
-        {--rolle=reader : reader, editor, admin, school_head oder special_needs}
+        {--rolle=reader : reader, editor, admin, school_head, special_needs oder secretariat}
         {--zuruecksetzen : Bestehendes Konto: neues Passwort, zweiten Faktor neu einrichten}
-        {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht für school_head und special_needs)}';
+        {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht für school_head, special_needs und secretariat)}';
 
     protected $description = 'Lokales Konto der Verwaltung anlegen oder zurücksetzen (einmaliges Passwort, TOTP beim ersten Anmelden)';
 
@@ -38,7 +38,7 @@ class CreateAccountCommand extends Command
             'email' => ['required', 'email', 'max:254'],
             'role' => ['required', 'in:'.implode(',', User::ROLES)],
         ], [
-            'role.in' => 'Rolle muss reader, editor, admin, school_head oder special_needs sein.',
+            'role.in' => 'Rolle muss reader, editor, admin, school_head, special_needs oder secretariat sein.',
         ]);
         if ($validator->fails()) {
             foreach ($validator->errors()->all() as $message) {

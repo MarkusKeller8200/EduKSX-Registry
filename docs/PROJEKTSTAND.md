@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Grundgerüst (Laravel, Inertia, `eduksx/core`, Steckbrief, `/health`, Docker, CI) | CI grün | – | `docs/PROJEKTSTART.md` |
 | Login Verwaltung lokal mit TOTP-Pflicht, Konto-Befehl `registry:konto-anlegen` | main, CI grün | – | KONZEPT-UEBERTRITT U6 |
-| Rechte und Rollen (reader, editor, admin, school_head, special_needs; K2–K4) | main | – | `docs/ROLLEN-RECHTE.md`, U15 |
+| Rechte und Rollen (reader, editor, admin, school_head, special_needs, secretariat; K2–K4) | main | – | `docs/ROLLEN-RECHTE.md`, U15 |
 | Datenmodell Übertritt inkl. Formular Sek Bülach, Rückseite mit eigenem Schlüssel | main | – | U12–U14, Auflagen 32 ff. |
 | Einschulungen (B1) | main | – | Stories B1 |
 | CSV-Import mit Allowlist, Personalien, Eltern, Dubletten, Fehlerliste ohne Namen | main | – | Stories A1–A3 |

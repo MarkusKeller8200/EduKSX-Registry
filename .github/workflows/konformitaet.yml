@@ -7,7 +7,7 @@ name: Konformität prüfen
 # Ausschalten: [konformitaet] workflow = false in .github/blueprint.toml. Im Blueprint selbst passiert nichts.
 on:
   schedule:
-    - cron: "41 5 2 * *"   # am 2. jedes Monats
+    - cron: "41 5 2 * *" # am 2. jedes Monats
   workflow_dispatch:
   push:
     branches: [main]

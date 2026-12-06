@@ -2,7 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\SendingMunicipality;
+use App\Models\SendingSchool;
+use App\Models\TransitionClass;
 use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
@@ -112,5 +116,53 @@ final class TransitionRoundTest extends TestCase
 
         $this->get('/verwaltung/einschulungen/'.$round->id)->assertNotFound();
         $this->assertSoftDeleted('transition_rounds', ['id' => $round->id]);
+    }
+
+    public function test_rundenuebersicht_mit_fester_zahl_abfragen(): void
+    {
+        $this->signIn('reader');
+        $round = TransitionRound::factory()->create();
+        $other = TransitionRound::factory()->create(['school_year_start' => $round->school_year_start + 1]);
+
+        // je Gemeinde eine Schule mit $classes Klassen zu je zwei Kindern; dazu eine Klasse einer anderen Einschulung
+        $n = 0;
+        $build = function (int $municipalities, int $classes) use ($round, $other, &$n): void {
+            for ($m = 0; $m < $municipalities; $m++) {
+                $n++;
+                $school = SendingSchool::factory()->create([
+                    'sending_municipality_id' => SendingMunicipality::factory()->create(['name' => 'Erfundene Gemeinde '.$n]),
+                    'name' => 'Schulhaus Erfunden '.$n,
+                ]);
+                for ($c = 0; $c < $classes; $c++) {
+                    $class = TransitionClass::factory()->create(['transition_round_id' => $round->id, 'sending_school_id' => $school->id, 'name' => '6'.chr(97 + $c)]);
+                    TransitionStudent::factory()->count(2)->create(['transition_class_id' => $class->id]);
+                }
+                TransitionClass::factory()->create(['transition_round_id' => $other->id, 'sending_school_id' => $school->id, 'name' => '6z']);
+            }
+        };
+        // Liste der Abfragen (ohne Werte), damit ein Unterschied im Fehlerfall sichtbar ist
+        $queries = function () use ($round): array {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->get('/verwaltung/einschulungen/'.$round->id)->assertOk();
+            DB::disableQueryLog();
+
+            return array_map(fn (array $query): string => (string) $query['query'], DB::getQueryLog());
+        };
+
+        $build(2, 1);
+        $queries(); // Aufwärmen (einmalige Abfragen von Middleware und Caches)
+        $few = $queries();
+        $build(6, 3);
+        $many = $queries();
+
+        $this->assertSame($few, $many, 'Die Zahl der Abfragen darf nicht mit Gemeinden und Klassen wachsen.');
+        $this->get('/verwaltung/einschulungen/'.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('municipalities', 8)
+            ->where('municipalities.0.name', 'Erfundene Gemeinde 1')
+            ->where('municipalities.0.classes_count', 1)
+            ->where('municipalities.0.students_count', 2)
+            ->where('municipalities.7.classes_count', 3)
+            ->where('municipalities.7.students_count', 6));
     }
 }

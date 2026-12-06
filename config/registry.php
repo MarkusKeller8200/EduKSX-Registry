@@ -80,19 +80,31 @@ return [
     ],
 
     /*
-    | Abkürzungen aus dem EduKSX-Glossary hervorheben (U37, Auflagen 99–106 in docs/DATENSCHUTZ.md § 8): Script zur
-    | Einbindung von glossary.eduksx.ch, feste Version mit SRI-Hash (Subresource Integrity), «async». Das Script wird
-    | ohne Referrer geladen; der Index (/api/v1/index, höchstens täglich, ohne Cookies) mit der Referrer-Policy der
-    | Seite, der Browser sendet dabei den Origin-Header (Domain der Registry). Seiteninhalte, Formularfelder, Pfade und
-    | das Token #t= verlassen den Browser nicht. Index im Browser unter «gls-index-v1» (öffentliche Daten).
+    | Abkürzungen aus dem EduKSX-Glossary hervorheben (U37, Auflagen 99–106 in docs/DATENSCHUTZ.md § 8): eine Zeile
+    | (app.blade.php) mit dem Script zur Einbindung, feste Version mit SRI-Hash, «async». Ab Einbindung 1.2.0 markiert
+    | das Script, ohne den Text der Seite umzubauen (sicher für React/Inertia), und folgt Änderungen selbst; per
+    | Tastatur über den Knopf «Begriffe auf dieser Seite» (Alt+Shift+G). Das Script wird ohne Referrer geladen; der
+    | Index (/api/v1/index, höchstens täglich, ohne Cookies) mit der Referrer-Policy der Seite, der Browser sendet dabei
+    | den Origin-Header (Domain der Registry). Seiteninhalte, Formularfelder, Pfade und das Token #t= verlassen den
+    | Browser nicht. Index im Browser unter «gls-index-v1» (öffentliche Daten).
     | Neue Version (Auflage 101): zuerst den Quellcode-Diff von packages/highlighter im Glossary prüfen (location,
-    | fetch, report), dann Datei und Hash aus https://glossary.eduksx.ch/embed/manifest.json eintragen.
-    | Ausschalten je Umgebung mit GLOSSARY_EMBED_ENABLED=false; in Produktion erst nach Auflagen 103 und 104 (Auflage 105).
+    | fetch, report), dann Version und Hash aus <origin>/embed/manifest.json eintragen.
+    | Herkunft: GLOSSARY_EMBED_ORIGIN, nur aus der Liste unten (Produktion glossary.eduksx.ch; dev nutzt das dev-Glossary,
+    | docker/compose.traefik.yaml). Ausschalten mit GLOSSARY_EMBED_ENABLED=false; in Produktion erst nach Auflagen 103
+    | und 104 (Auflage 105).
     */
-    'glossary' => [
-        // Vorgabe: an, ausser in Produktion (Auflage 105); ausdrücklich gesetzter Wert gilt immer
-        'enabled' => (bool) env('GLOSSARY_EMBED_ENABLED', env('APP_ENV') !== 'production'),
-        'src' => 'https://glossary.eduksx.ch/embed/v1.1.1/glossary.js',
-        'integrity' => 'sha384-sL3zKgiC9JCARq6i1T52DBWjf/WfaV4n6H4gsr7wVIB25UyztjZTmbCGJu7qrAR8',
-    ],
+    'glossary' => (function (): array {
+        $allowed = ['https://glossary.eduksx.ch', 'https://glossary-dev.markussx.ch'];
+        $origin = in_array(env('GLOSSARY_EMBED_ORIGIN'), $allowed, true) ? (string) env('GLOSSARY_EMBED_ORIGIN') : $allowed[0];
+        $version = '1.2.0';
+
+        return [
+            // Vorgabe: an, ausser in Produktion (Auflage 105); ausdrücklich gesetzter Wert gilt immer
+            'enabled' => (bool) env('GLOSSARY_EMBED_ENABLED', env('APP_ENV') !== 'production'),
+            'origin' => $origin,
+            'version' => $version,
+            'src' => $origin.'/embed/v'.$version.'/glossary.js',
+            'integrity' => 'sha384-+BFraXYpissGXjzERt00dEHzNCvbIooq/fAAEK7I9ayr1AAlz/VlDM2qRN3XG+lJ',
+        ];
+    })(),
 ];

@@ -1,6 +1,6 @@
 # Konzept: Modul registry (Issue «Konzept registry»)
 
-Stand: 2026-12-03 (0.1.0 – Grundgerüst) · Status: **ENTWURF**
+Stand: 2026-12-06 (0.1.0 – Grundgerüst) · Status: **FREIGEGEBEN** 2026-12-06 (22:53, Markus im Chat; #30)
 
 Entscheidungsgrundlage, keine Freigabe: umgesetzt wird erst, was als Issue mit `_1 bereit` freigegeben ist.
 Grundlage: EduKSX-Architektur, Branch `entwurf/datenmodell-kontakt-kern`, `docs/ENTWURF-DATENMODELL.md` §6

@@ -17,6 +17,8 @@ import { formatDate } from '@/types/shared';
 type Round = {
     name: string;
     school_year: string;
+    /** Langform nach Guideline §6.1, z. B. «Schuljahr 2027/28» (Fliesstext) */
+    school_year_long: string;
     status: string;
     status_label: string;
     deadlines: { label: string; date: string | null }[];
@@ -98,8 +100,8 @@ export default function AdminOverview({
                 ) : (
                     <>
                         <p>
-                            {round.name} (Schuljahr {round.school_year}) –
-                            Status: <strong>{round.status_label}</strong>
+                            {round.name} ({round.school_year_long}) – Status:{' '}
+                            <strong>{round.status_label}</strong>
                         </p>
                         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
                             {round.deadlines.map((deadline) => (

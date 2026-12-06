@@ -8,6 +8,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Ansicht nach EduKSX-UI DS15 (#54): vier Stufen Mobil / Darstellungsoptimiert / **Breit (neu)** / Voll und
+  Vollbild-Knopf; gespeichert unter dem gemeinsamen Schlüssel `eduksx:ansicht` (bisherige Wahl aus `registry:ansicht`
+  wird übernommen). Der Zugang der Klassenlehrperson hat dieselben Umschalter wie Verwaltung und Administration.
+  Detail- und Bestätigungsseiten der Administration bleiben bei «Breit»/«Voll» darstellungsoptimiert.
+- Schuljahr einheitlich nach EduKSX-UI DS18 (#56): «SJ 27/28» in Tabellen und Namen, «Schuljahr 2027/28» im
+  Fliesstext, mit geschütztem Leerzeichen (`App\Support\SchoolYear`). Die Einstellung des Stichtags folgt mit dem PR
+  «Einstellungen».
+
 - Begriff «Runde» heisst neu «Einschulung» (U36): alle Texte, Standardname «Einschulung SJ 27/28», Adresse
   `/verwaltung/einschulungen`; frühere Adressen `/verwaltung/runden/…` leiten dauerhaft weiter. Bestehende
   Standardnamen «Übertritt JJJJ/JJ» werden per Migration umbenannt, eigene Bezeichnungen bleiben.

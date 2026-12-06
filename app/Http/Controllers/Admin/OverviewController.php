@@ -65,7 +65,8 @@ class OverviewController extends Controller
 
         return [
             'name' => $round->name,
-            'school_year' => $round->school_year_start.'/'.substr((string) ($round->school_year_start + 1), -2),
+            'school_year' => $round->schoolYearLabel(),
+            'school_year_long' => $round->schoolYearLabel('lang'),
             'status' => $round->status->value,
             'status_label' => $round->status->label(),
             'deadlines' => [

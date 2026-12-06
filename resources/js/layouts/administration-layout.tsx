@@ -46,7 +46,7 @@ export default function AdministrationLayout({
                 ) : null}
                 <Button
                     variant="outline"
-                    size="sm"
+                    size="default"
                     onClick={() => router.post('/abmelden')}
                 >
                     Abmelden

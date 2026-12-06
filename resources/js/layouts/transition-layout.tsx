@@ -32,7 +32,7 @@ export default function TransitionLayout({
                 {signedIn ? (
                     <Button
                         variant="outline"
-                        size="sm"
+                        size="default"
                         onClick={() => router.post('/uebertritt/abmelden')}
                     >
                         Abmelden

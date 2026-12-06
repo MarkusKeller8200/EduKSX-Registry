@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Ansichten (#38): Farbschema, Kontrast und Breite nutzen Zustand und Start-Skript direkt aus `@eduksx/ui`
+  (`useColorScheme`, `useViewWidth`, `colorSchemeInitScript`) statt eigener Kopien; Verhalten und Schlüssel bleiben
+  gleich, kein Cookie.
 - Workflow «ci» ohne `paths-ignore` (#59): Er läuft bei jedem Push und Pull Request, damit die Pflichtprüfungen
   «ci» und «postgres» nie ausbleiben. Bei reinen Doku-Änderungen in Pull Requests und auf `main` überspringt der neue
   Job «aenderungen» die Prüfungen (gelten als bestanden); Pushes auf andere Branches und der Aufruf aus «image» prüfen

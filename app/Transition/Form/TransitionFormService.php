@@ -86,6 +86,8 @@ final class TransitionFormService
      * Entwurf speichern (validierte Angaben des Controllers).
      *
      * @param  array<string, mixed>  $data
+     *
+     * @throws FormConflict veralteter Stand
      */
     public function save(TransitionStudent $student, array $data, int $version): void
     {
@@ -186,6 +188,7 @@ final class TransitionFormService
      * werden nach der Sperre am aktuellen Stand geprüft; fehlt etwas, bleibt alles unverändert.
      *
      * @throws ValidationException fehlende Angaben (Feld → Meldung)
+     * @throws FormConflict veralteter Stand
      */
     public function submit(TransitionStudent $student, int $version): void
     {
@@ -208,6 +211,8 @@ final class TransitionFormService
      * Rückseite speichern (K4). Massnahmen werden ersetzt; mit `complete` gilt sie als ausgefüllt.
      *
      * @param  array<string, mixed>  $data
+     *
+     * @throws FormConflict veralteter Stand
      */
     public function saveSpecialNeeds(TransitionStudent $student, array $data, bool $complete, int $version): void
     {

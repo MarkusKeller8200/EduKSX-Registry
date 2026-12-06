@@ -140,20 +140,21 @@ final class TransitionRoundTest extends TestCase
                 TransitionClass::factory()->create(['transition_round_id' => $other->id, 'sending_school_id' => $school->id, 'name' => '6z']);
             }
         };
-        $count = function () use ($round): int {
+        // Liste der Abfragen (ohne Werte), damit ein Unterschied im Fehlerfall sichtbar ist
+        $queries = function () use ($round): array {
             DB::flushQueryLog();
             DB::enableQueryLog();
             $this->get('/verwaltung/einschulungen/'.$round->id)->assertOk();
             DB::disableQueryLog();
 
-            return count(DB::getQueryLog());
+            return array_map(fn (array $query): string => (string) $query['query'], DB::getQueryLog());
         };
 
         $build(2, 1);
-        $count(); // Aufwärmen (einmalige Abfragen von Middleware und Caches)
-        $few = $count();
+        $queries(); // Aufwärmen (einmalige Abfragen von Middleware und Caches)
+        $few = $queries();
         $build(6, 3);
-        $many = $count();
+        $many = $queries();
 
         $this->assertSame($few, $many, 'Die Zahl der Abfragen darf nicht mit Gemeinden und Klassen wachsen.');
         $this->get('/verwaltung/einschulungen/'.$round->id)->assertInertia(fn (AssertableInertia $page) => $page

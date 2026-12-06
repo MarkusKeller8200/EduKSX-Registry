@@ -23,7 +23,8 @@ type Props = {
     loginUrl: string | null;
     /** Funktionsadresse der Schulverwaltung (keine Person) */
     contact: string;
-    glossaryUrl: string;
+    /** null, wenn das Glossary in dieser Umgebung ausgeschaltet ist */
+    glossaryUrl: string | null;
 };
 
 /** Bis zur Datenschutzerklärung für Betroffene (#45, Auflage 122) die Projektdokumentation */
@@ -183,11 +184,13 @@ export default function Start({
                             Datenschutz (Projektdokumentation)
                         </a>
                     </li>
-                    <li>
-                        <a href={glossaryUrl} className={LINK_CLASSES}>
-                            Glossary
-                        </a>
-                    </li>
+                    {glossaryUrl !== null ? (
+                        <li>
+                            <a href={glossaryUrl} className={LINK_CLASSES}>
+                                Glossary
+                            </a>
+                        </li>
+                    ) : null}
                     <li>Kontakt: {contact}</li>
                 </ul>
             </footer>

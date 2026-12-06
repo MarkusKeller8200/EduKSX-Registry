@@ -28,7 +28,8 @@ Route::get('/', fn () => Inertia::render('start', [
     'version' => trim((string) File::get(base_path('VERSION'))),
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
     'contact' => (string) config('registry.contact.office'),
-    'glossaryUrl' => (string) config('registry.glossary.origin'),
+    // Link aufs Glossary nur, wenn es eingebunden ist (abschaltbar je Umgebung, Auflage 105)
+    'glossaryUrl' => config('registry.glossary.enabled') ? (string) config('registry.glossary.origin') : null,
 ]))->name('start');
 
 // API-Beschreibung für den Steckbrief (manifest.urls.openapi); öffentlich, ohne Personendaten

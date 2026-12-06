@@ -7,6 +7,7 @@ use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Support\Organization;
+use App\Transition\MunicipalityCounts;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Http\RedirectResponse;
@@ -51,17 +52,14 @@ class TransitionRoundController extends Controller
 
     public function show(TransitionRound $round): Response
     {
-        $municipalities = SendingMunicipality::query()->orderBy('name')->get()->map(function (SendingMunicipality $municipality) use ($round): array {
-            $schoolIds = $municipality->schools()->pluck('id')->all();
-            $classIds = $round->classes()->whereIn('sending_school_id', $schoolIds)->pluck('id')->all();
-
-            return [
-                'id' => $municipality->id,
-                'name' => $municipality->name,
-                'classes_count' => count($classIds),
-                'students_count' => $round->students()->whereIn('transition_class_id', $classIds)->count(),
-            ];
-        })->values()->all();
+        // feste Zahl Abfragen, unabhängig von der Zahl der Gemeinden und Klassen (#26)
+        ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round);
+        $municipalities = SendingMunicipality::query()->orderBy('name')->get()->map(fn (SendingMunicipality $municipality): array => [
+            'id' => $municipality->id,
+            'name' => $municipality->name,
+            'classes_count' => $classes[$municipality->id] ?? 0,
+            'students_count' => $students[$municipality->id] ?? 0,
+        ])->values()->all();
 
         $imports = $round->importRuns()->with('municipality')->latest()->limit(20)->get()->map(fn (ImportRun $run): array => [
             'id' => $run->id,

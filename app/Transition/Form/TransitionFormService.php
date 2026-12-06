@@ -8,7 +8,9 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Transition\ParentConsent;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
@@ -17,6 +19,11 @@ use InvalidArgumentException;
  * Entwurf jederzeit; Abschliessen prüft die Pflichtangaben. Nach dem Abschluss ist nichts mehr änderbar und die
  * Rückseite für die Klassenlehrperson nicht mehr lesbar (Auflage 40). Der Stand wird aus den Angaben berechnet, nie
  * als Klartext gespeichert (Auflage 12).
+ *
+ * Gleichzeitige Bearbeitung (#26): Vorder- und Rückseite teilen einen Stand (`transition_forms.lock_version`). Jedes
+ * Speichern und Abschliessen nennt den Stand, mit dem die Seite geladen wurde; ist er nicht mehr aktuell, wird nichts
+ * gespeichert ({@see FormConflict}). Der Stand steigt bei jedem Speichern, auch wenn sich am Formular selbst nichts
+ * ändert (z. B. nur Personalien), damit ein zweites Fenster den Konflikt immer bemerkt.
  */
 final class TransitionFormService
 {
@@ -60,6 +67,12 @@ final class TransitionFormService
         };
     }
 
+    /** Stand für die Konfliktprüfung; 0, solange es noch kein Formular gibt. */
+    public static function version(TransitionStudent $student): int
+    {
+        return $student->form->lock_version ?? 0;
+    }
+
     public function form(TransitionStudent $student): TransitionForm
     {
         return $student->form ?? TransitionForm::query()->create(['transition_student_id' => $student->id]);
@@ -75,14 +88,10 @@ final class TransitionFormService
      *
      * @param  array<string, mixed>  $data
      */
-    public function save(TransitionStudent $student, array $data): void
+    public function save(TransitionStudent $student, array $data, int $version): void
     {
-        $form = $this->form($student);
-        if ($form->submitted_at !== null) {
-            throw new InvalidArgumentException('Das Formular ist abgeschlossen.');
-        }
-
-        DB::transaction(function () use ($student, $form, $data): void {
+        DB::transaction(function () use ($student, $data, $version): void {
+            $form = $this->claim($student, $version);
             /** @var array<string, mixed> $personal */
             $personal = (array) ($data['personal'] ?? []);
             $student->fill(array_intersect_key($personal, array_flip([
@@ -173,11 +182,23 @@ final class TransitionFormService
         return $missing;
     }
 
-    /** Abschliessen: danach nur noch lesen; Rückseite für die Klassenlehrperson nicht mehr sichtbar. */
-    public function submit(TransitionStudent $student): void
+    /**
+     * Abschliessen: danach nur noch lesen; Rückseite für die Klassenlehrperson nicht mehr sichtbar. Die Pflichtangaben
+     * werden nach der Sperre am aktuellen Stand geprüft; fehlt etwas, bleibt alles unverändert.
+     *
+     * @throws ValidationException fehlende Angaben (Feld → Meldung)
+     */
+    public function submit(TransitionStudent $student, int $version): void
     {
-        DB::transaction(function () use ($student): void {
-            $form = $this->form($student);
+        DB::transaction(function () use ($student, $version): void {
+            $form = $this->claim($student, $version);
+            $student->refresh();
+            $student->setRelation('form', $form);
+            $student->load('placementDecisions');
+            $missing = $this->missing($student);
+            if ($missing !== []) {
+                throw ValidationException::withMessages($missing);
+            }
             $form->forceFill(['submitted_at' => now()])->save();
             PlacementDecision::query()->where('transition_student_id', $student->id)->get()
                 ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'submitted', 'submitted_at' => now()])->save());
@@ -189,13 +210,10 @@ final class TransitionFormService
      *
      * @param  array<string, mixed>  $data
      */
-    public function saveSpecialNeeds(TransitionStudent $student, array $data, bool $complete): void
+    public function saveSpecialNeeds(TransitionStudent $student, array $data, bool $complete, int $version): void
     {
-        $form = $this->form($student);
-        if ($form->submitted_at !== null) {
-            throw new InvalidArgumentException('Das Formular ist abgeschlossen.');
-        }
-        DB::transaction(function () use ($student, $form, $data, $complete): void {
+        DB::transaction(function () use ($student, $data, $complete, $version): void {
+            $form = $this->claim($student, $version);
             TransitionMeasure::query()->where('transition_student_id', $student->id)->get()->each->delete();
             /** @var list<array<string, mixed>> $measures */
             $measures = (array) ($data['measures'] ?? []);
@@ -211,5 +229,32 @@ final class TransitionFormService
             $form->special_needs_completed_at = $complete ? ($form->special_needs_completed_at ?? now()) : null;
             $form->save();
         });
+    }
+
+    /**
+     * Konfliktprüfung (#26), nur innerhalb einer Transaktion: Formularzeile sperren, Stand vergleichen, Stand erhöhen.
+     * Gibt es noch kein Formular, gilt Stand 0; legen zwei Fenster es gleichzeitig an, verliert das zweite.
+     */
+    private function claim(TransitionStudent $student, int $version): TransitionForm
+    {
+        $form = TransitionForm::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
+        if ($form === null) {
+            if ($version !== 0) {
+                throw new FormConflict;
+            }
+            try {
+                $form = TransitionForm::query()->create(['transition_student_id' => $student->id]);
+            } catch (UniqueConstraintViolationException) {
+                throw new FormConflict;
+            }
+        } elseif ($form->lock_version !== $version) {
+            throw new FormConflict;
+        }
+        if ($form->submitted_at !== null) {
+            throw new InvalidArgumentException('Das Formular ist abgeschlossen.');
+        }
+        TransitionForm::query()->whereKey($form->id)->increment('lock_version');
+
+        return $form->refresh();
     }
 }

@@ -189,7 +189,7 @@ anders vermerkt):
 
 - **C3 Adresse ändern (#18):** Recht `invitations.write` (editor und höher, wie im Issue). Alle Links der Lehrperson
   (alle Klassen) werden widerrufen; bei offener Einschulung geht für jede Klasse mit bisherigem Link automatisch ein
-  neuer Link an die neue Adresse, sonst erst mit «Link senden».  Datenschutz-Auflage 120 (Recht bzw. Vier-Augen,
+  neuer Link an die neue Adresse, sonst erst mit «Link senden». Datenschutz-Auflage 120 (Recht bzw. Vier-Augen,
   Mitteilung an die bisherige Adresse) ist OFFEN – Beta nur mit erfundenen Daten. Die alte Adresse erhält keine Mitteilung. Adresse je Einschulung eindeutig.
 - **D4 Wiederöffnen (#19):** je Kind, nicht je Klasse; Recht `transition_rounds.write` (wie «Unterschrift bestätigen»),
   Begründung Pflicht (10–500 Zeichen, verschlüsselt, Hinweis «keine Gesundheitsangaben»). Wiederöffnen setzt auch die

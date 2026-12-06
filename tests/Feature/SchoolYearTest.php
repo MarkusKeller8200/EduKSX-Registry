@@ -66,7 +66,9 @@ final class SchoolYearTest extends TestCase
             ->component('verwaltung/runden/index')
             ->where('nextSchoolYear', 2027));
 
+        // neue Sitzung, sonst beendet der Leerlauf-Timeout die alte
         $this->travelTo(new \DateTimeImmutable('2027-10-01 10:00', new \DateTimeZone('Europe/Zurich')));
+        $this->signIn('admin');
         $this->get('/verwaltung/einschulungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('nextSchoolYear', 2028));
     }

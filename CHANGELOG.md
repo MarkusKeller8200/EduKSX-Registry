@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Fremdkomponenten geprüft (#2): Stände vom 6.12.2026 in `docs/third-party.json` übernommen. React und React
+  Compiler liegen neu unter `react/react`, TypeScript 7 wieder unter `microsoft/TypeScript` (`typescript-go` ist
+  archiviert). `@eduksx/ui` und `eduksx/core` werden über ihre GitHub-Releases geprüft, weil sie nicht auf npm bzw.
+  Packagist liegen. Lizenzen von EduKSX-Architektur (GPL-3.0) und my-github-blueprint (MIT) nachgetragen, auch in
+  `docs/LIZENZEN.md`.
 - Ansicht nach EduKSX-UI DS15 (#54): vier Stufen Mobil / Darstellungsoptimiert / **Breit (neu)** / Voll und
   Vollbild-Knopf; gespeichert unter dem gemeinsamen Schlüssel `eduksx:ansicht` (bisherige Wahl aus `registry:ansicht`
   wird übernommen). Der Zugang der Klassenlehrperson hat dieselben Umschalter wie Verwaltung und Administration.

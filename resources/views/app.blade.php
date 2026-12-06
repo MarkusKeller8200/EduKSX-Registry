@@ -37,8 +37,6 @@
         @if (config('registry.glossary.enabled'))
             <script id="eduksx-glossary" src="{{ config('registry.glossary.src') }}" integrity="{{ config('registry.glossary.integrity') }}" crossorigin="anonymous" referrerpolicy="no-referrer" async data-scope="main" @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif></script>
         @endif
-</script>
-        @endif
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])

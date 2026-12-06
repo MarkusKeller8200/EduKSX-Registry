@@ -217,8 +217,8 @@ final class TransitionWorkflowTest extends TestCase
         $this->post('/verwaltung/einschulungen/'.$this->round->id.'/erinnerungen')->assertRedirect();
         $this->assertSame(1, EmailDispatch::query()->where('message_type', 'reminder')->count());
 
-        $this->travel(1)->days();
-        $this->signIn('editor'); // Anmeldung der Verwaltung ist nach einem Tag abgelaufen
+        // am nächsten Tag wieder möglich: die erste Erinnerung auf gestern legen (Zeitreise würde die Anmeldung beenden)
+        EmailDispatch::query()->where('message_type', 'reminder')->update(['created_at' => now()->subDay()]);
         $this->post('/verwaltung/einschulungen/'.$this->round->id.'/erinnerungen')->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame(2, EmailDispatch::query()->where('message_type', 'reminder')->count());
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/klassen')->assertOk()

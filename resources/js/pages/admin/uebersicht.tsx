@@ -1,6 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
 import {
     Alert,
+    StatCount,
+    StatCountLegend,
     Table,
     TableBody,
     TableCaption,
@@ -11,6 +13,7 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import type { StatValue } from '@eduksx/ui';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { formatDate } from '@/types/shared';
 
@@ -24,10 +27,16 @@ type Round = {
     deadlines: { label: string; date: string | null }[];
 };
 
+/** Kinderzahlen nach der Kleinzahlregel (#55): unterdrückt wird im Backend, hier nur angezeigt. */
 type Municipality = {
     name: string;
     classes_count: number;
-    students_count: number;
+    students_count: StatValue;
+};
+
+type Totals = {
+    classes: number;
+    students: StatValue;
 };
 
 type Counts = {
@@ -57,27 +66,21 @@ const STATUS_LABELS: Record<string, string> = {
 
 /**
  * Übersicht der Administration (#39, Story A2): nur Zahlen, keine Namen von Kindern, keine Angaben K2–K4 (Auflage 89,
- * U15). Nur lesend. Zählungen beziehen sich auf die aktuelle Einschulung; Systemzustand nur mit Recht `system.read`.
+ * U15). Kinderzahlen mit Kleinzahlregel (#55): Werte und Total kommen fertig unterdrückt vom Server. Nur lesend. Zählungen beziehen sich auf die aktuelle Einschulung; Systemzustand nur mit Recht `system.read`.
  */
 export default function AdminOverview({
     round,
     municipalities,
+    totals,
     counts,
     system,
 }: {
     round: Round | null;
     municipalities: Municipality[];
+    totals: Totals | null;
     counts: Counts | null;
     system: System | null;
 }) {
-    const totals = municipalities.reduce(
-        (sum, m) => ({
-            classes: sum.classes + m.classes_count,
-            students: sum.students + m.students_count,
-        }),
-        { classes: 0, students: 0 },
-    );
-
     return (
         <AdministrationLayout>
             <Head title="Administration – Übersicht" />
@@ -118,46 +121,57 @@ export default function AdminOverview({
             </section>
 
             {round !== null ? (
-                <Table scrollLabel="Klassen und Kinder je Gemeinde">
-                    <TableCaption>
-                        Klassen und Kinder je Gemeinde (Anzahl)
-                    </TableCaption>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Gemeinde</TableHead>
-                            <TableHead numeric>Klassen</TableHead>
-                            <TableHead numeric>Kinder</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {municipalities.length === 0 ? (
-                            <TableEmpty colSpan={3}>
-                                Noch keine Gemeinde erfasst.
-                            </TableEmpty>
-                        ) : (
-                            municipalities.map((m) => (
-                                <TableRow key={m.name}>
-                                    <TableHead scope="row">{m.name}</TableHead>
+                <div className="flex flex-col gap-2">
+                    <Table scrollLabel="Klassen und Kinder je Gemeinde">
+                        <TableCaption>
+                            Klassen und Kinder je Gemeinde (Anzahl)
+                        </TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Gemeinde</TableHead>
+                                <TableHead numeric>Klassen</TableHead>
+                                <TableHead numeric>Kinder</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {municipalities.length === 0 ? (
+                                <TableEmpty colSpan={3}>
+                                    Noch keine Gemeinde erfasst.
+                                </TableEmpty>
+                            ) : (
+                                municipalities.map((m) => (
+                                    <TableRow key={m.name}>
+                                        <TableHead scope="row">
+                                            {m.name}
+                                        </TableHead>
+                                        <TableCell numeric>
+                                            {m.classes_count}
+                                        </TableCell>
+                                        <TableCell numeric>
+                                            <StatCount
+                                                value={m.students_count}
+                                            />
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                        {totals !== null ? (
+                            <TableFooter>
+                                <TableRow>
+                                    <TableHead scope="row">Total</TableHead>
                                     <TableCell numeric>
-                                        {m.classes_count}
+                                        {totals.classes}
                                     </TableCell>
                                     <TableCell numeric>
-                                        {m.students_count}
+                                        <StatCount value={totals.students} />
                                     </TableCell>
                                 </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                    {municipalities.length > 0 ? (
-                        <TableFooter>
-                            <TableRow>
-                                <TableHead scope="row">Total</TableHead>
-                                <TableCell numeric>{totals.classes}</TableCell>
-                                <TableCell numeric>{totals.students}</TableCell>
-                            </TableRow>
-                        </TableFooter>
-                    ) : null}
-                </Table>
+                            </TableFooter>
+                        ) : null}
+                    </Table>
+                    <StatCountLegend />
+                </div>
             ) : null}
 
             {counts !== null ? (

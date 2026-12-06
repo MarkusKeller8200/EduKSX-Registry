@@ -154,7 +154,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–119
+## 8. Register der Datenschutz-Auflagen 82–123
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -168,7 +168,7 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 85 | Kontoübernahme verhindern: bei sensiblen und anderen Admin-Konten keine E-Mail-Änderung, kein Passwort-/2FA-Reset durch `admin`; bei jeder Änderung Mail an bisherige Adresse, Sitzungen beenden; frische TOTP-Bestätigung ≤ 10 min | KONZEPT-ADMIN AD7, AD8; Branch `admin/benutzer` (#43): geschützte Konten inkl. 24 Stunden nach Herabstufung, Einladungslink an Passwort und E-Mail gebunden, frische Bestätigung für jede Kontoänderung, letztes Admin-Konto bleibt, Domain-Allowlist `REGISTRY_ALLOWED_EMAIL_DOMAINS` | teilweise (Branch #43); OFFEN: Domain-Allowlist in Produktion setzen (heute nur Warnung), Mail beim Befehl-Weg |
 | 86 | Kein Super-Admin mit K3/K4 in Test/Produktion | KONZEPT-ADMIN AD9; registry kennt keinen Super-Admin (kein `Gate::before`) | erfüllt |
 | 87 | Servicekonten erst mit dokumentierter Bekanntgabe; K3/K4 nie wählbar; Token ≥ 256 Bit, nur SHA-256-Hash, nur Authorization-Header, Ablauf ≤ 365 (Empfehlung 180) Tage, frische TOTP vor Ausstellen, Widerruf sofort, Audit ohne Token; Deepsign-Webhook mit eigenem HMAC-Geheimnis | KONZEPT-ADMIN AD16; PR Servicekonten | offen (Konzept) |
-| 88 | Statistik: feste Dimensionen Einschulung × Gemeinde × Abteilung, kein Drilldown; Zellen 1–4 → «< 5», sekundäre Unterdrückung; Anteile erst ab Gruppe 20; ZE2/Schulpflege/Gymnasium/Privatschule nur Sek-Total je Einschulung; A/B/C nur mit `statistics.read_sensitive`; nach Löschung/Export nur unterdrückte Werte | KONZEPT-ADMIN AD17, AD18 (kein Export, BESCHLOSSEN), KONZEPT-UEBERTRITT U33 («< 5», BESCHLOSSEN); PR Statistik | offen (Konzept entschieden) |
+| 88 | Statistik: feste Dimensionen Einschulung × Gemeinde × Abteilung, kein Drilldown; Zellen 1–4 → «< 5», sekundäre Unterdrückung; Anteile erst ab Gruppe 20; ZE2/Schulpflege/Gymnasium/Privatschule nur Sek-Total je Einschulung; A/B/C nur mit `statistics.read_sensitive`; nach Löschung/Export nur unterdrückte Werte | KONZEPT-ADMIN AD17, AD18 (kein Export, BESCHLOSSEN), KONZEPT-UEBERTRITT U33 («< 5», BESCHLOSSEN); `App\Statistics\SmallCounts` (#55): Zellen 1–4 → `small`, Total → `secondary`, im Backend, angewendet in `/admin` und `/admin/primarschulgemeinden`; PR Statistik (#64) | teilweise (Kleinzahlregel umgesetzt, Statistikseite offen) |
 | 89 | Übersicht/Warnungen ohne Kindernamen und ohne K2–K4; Mail-Protokoll nur dienstliche Empfängeradresse, Zeit, Art, Status, Löschung 30 Tage nach Ende der Einschulung; Entwickler-Seite ohne Rohprotokolle, in Produktion nicht für `admin` | KONZEPT-ADMIN AD10–AD12; Übersicht #39 | Übersicht erfüllt; Rest offen |
 | 90 | Sicherungen: kein Download/Restore in der Oberfläche, Liste nur Datum/Grösse/Status, verschlüsselt ausserhalb Web-Root, Rotationsfrist dokumentiert | KONZEPT-ADMIN AD13; PR System | offen (Konzept) |
 | 91 | Schulpflege: `referred_on`, `decided_on`, `notified_on`, `division` verschlüsselt, `decision_reference` nur Beschlussnummer; kein `hearing_on`; eigenes Recht `placement_decisions.board_write`; Löschfrist wie Zuteilung, Löschsperre bei hängigem Rekurs; in Auskunft/Export | KONZEPT-UEBERTRITT U29; Recht in #39 angelegt | teilweise (Recht) |
@@ -200,6 +200,10 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 117 | Testpersonen: zufälliges Passwort und TOTP-Geheimnis (verschlüsselt), nie ausgegeben; Namen «Test …»; eine Organisation je Instanz | `TestMode::personas` | erfüllt (Branch) |
 | 118 | Register und Entscheid AD23 | dieses Register; KONZEPT-ADMIN AD23 | erfüllt (Branch) |
 | 119 | Produktion: Checkliste ohne `REGISTRY_TEST_MODE`, ohne Testpersonen, ohne Schlüssel `registry.test_instance` in `settings`; dev erhält nie Produktionsdaten (auch Sicherungen) | #45 | OFFEN – vor Echtbetrieb |
+| 120 | Kleinzahlregel: Geltungsbereich festhalten. Verwaltung (Einschulungen, Klassen) zeigt Zahlen ungeschützt (Need-to-know). Vor der Statistikseite bzw. vor einer Rolle mit `statistics.read` ohne `transition_rounds.read`: keine zweite ungeschützte Quelle derselben Totale; Test über alle für diese Rolle erreichbaren Seiten | `OverviewController`, `TransitionRoundController`, `TransitionClassController`; PR Statistik (#64) | OFFEN |
+| 121 | Statistik: Rückrechnung über zeitliche Differenzen (U33) verhindern, z. B. Werte zu einem Stichtag statt live, oder Begründung festhalten | PR Statistik (#64) | OFFEN |
+| 122 | Startseite `/`: öffentlich ohne Zahlen, Termine und Namen; Kontakt nur Funktionsadresse (`REGISTRY_CONTACT`); Link «Datenschutz (Projektdokumentation)» mit #45 durch die Datenschutzerklärung für Betroffene ersetzen (vgl. 104) | `routes/web.php`, `start.tsx`, `StartTest` (#15) | teilweise (ohne Zahlen/Namen erfüllt; Erklärung OFFEN) |
+| 123 | Öffentliche Versionsanzeige auf `/`: weiter nötig? (§ 7 IDG) | `start.tsx` Fusszeile | OFFEN (Hinweis) |
 
 ## Entscheide
 

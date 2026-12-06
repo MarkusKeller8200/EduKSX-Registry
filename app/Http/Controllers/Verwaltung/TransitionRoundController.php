@@ -7,6 +7,7 @@ use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Support\Organization;
+use App\Support\SchoolYear;
 use App\Transition\MunicipalityCounts;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -38,7 +39,8 @@ class TransitionRoundController extends Controller
 
         return Inertia::render('verwaltung/runden/index', [
             'rounds' => $rounds,
-            'nextSchoolYear' => (int) now()->year + 1,
+            // Kommendes Schuljahr nach Stichtag (#56): im Frühling 2027 ist das 2027/28, nicht 2028/29
+            'nextSchoolYear' => SchoolYear::current() + 1,
         ]);
     }
 

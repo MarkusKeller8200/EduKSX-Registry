@@ -36,6 +36,24 @@ return [
     ],
 
     /*
+    | Schuljahr (#56, DS18, Guideline §6.1): Stichtag «MM-TT», ab dem ein Datum zum neuen Schuljahr gehört (Vorgabe
+    | 1. August). Gespeichert wird nur das Startjahr (school_year_start). Die Wahl der Quelle (eigene Einstellung oder
+    | zentrales Modul mit Schuljahresdaten) folgt mit der Seite «Einstellungen» (#63).
+    */
+    'school_year' => [
+        'cutoff' => (string) env('REGISTRY_SCHOOL_YEAR_CUTOFF', '08-01'),
+    ],
+
+    /*
+    | Statistik (#55, DS17, KONZEPT-ADMIN AD17): Kleinzahlregel – Fallzahlen unter der Schwelle erscheinen als «< 5»,
+    | rückrechenbare Totale als «–» (App\Statistics\SmallCounts). Vorgabe 5 nach DS17. Gekoppelt an
+    | STAT_THRESHOLD_DEFAULT in @eduksx/ui (Anzeige «< 5» in StatCount): nur zusammen ändern.
+    */
+    'statistics' => [
+        'threshold' => 5,
+    ],
+
+    /*
     | Absender und Kontakt in den E-Mails an die Klassenlehrpersonen.
     */
     'contact' => [

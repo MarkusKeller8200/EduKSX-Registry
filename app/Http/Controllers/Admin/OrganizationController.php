@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
+use App\Statistics\SmallCounts;
 use App\Support\Organization;
 use App\Transition\CurrentRound;
 use App\Transition\Import\ImportFields;
@@ -38,7 +39,8 @@ class OrganizationController extends Controller
                 'name' => $m->name,
                 'schools_count' => (int) $m->getAttribute('schools_count'),
                 'classes_count' => $counts['classes'][$m->id] ?? 0,
-                'students_count' => $counts['students'][$m->id] ?? 0,
+                // Kinder sind Personen: Kleinzahlregel (#55), kein Total auf dieser Seite
+                'students_count' => SmallCounts::value($counts['students'][$m->id] ?? 0),
                 'last_import_on' => isset($lastImports[$m->id]) ? substr((string) $lastImports[$m->id], 0, 10) : null,
                 'has_agreement' => $m->has_agreement,
                 'archived' => $m->archived_at !== null,

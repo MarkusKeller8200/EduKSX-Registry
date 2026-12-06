@@ -80,8 +80,10 @@ final class AdminOverviewTest extends TestCase
             ->where('counts.open_imports', 1)
             ->where('counts.locked_access_links', 1)
             ->where('counts.failed_mails', 1)
-            ->where('municipalities', fn ($list): bool => collect($list)->sum('students_count') === 3
-                && collect($list)->sum('classes_count') === 2)
+            // Kleinzahlregel (#55): 2 und 1 Kinder → «< 5», Total 3 → «< 5»; Klassen sind keine Personen
+            ->where('municipalities', fn ($list): bool => collect($list)->sum('classes_count') === 2)
+            ->where('totals.classes', 2)
+            ->where('totals.students', ['suppressed' => 'small'])
             ->has('system.checks')
             ->has('system.version'));
 
@@ -147,8 +149,8 @@ final class AdminOverviewTest extends TestCase
             ->where('municipalities', function ($list) use ($own, $second, $draftMunicipality): bool {
                 $byName = collect($list)->keyBy('name');
 
-                return $byName[$own]['classes_count'] === 1 && $byName[$own]['students_count'] === 2
-                    && $byName[$second]['classes_count'] === 1 && $byName[$second]['students_count'] === 1
+                return $byName[$own]['classes_count'] === 1 && $byName[$own]['students_count'] === ['suppressed' => 'small']
+                    && $byName[$second]['classes_count'] === 1 && $byName[$second]['students_count'] === ['suppressed' => 'small']
                     // Gemeinde nur mit Klassen einer anderen Einschulung: 0, nicht 4
                     && $byName[$draftMunicipality]['classes_count'] === 0
                     && $byName[$draftMunicipality]['students_count'] === 0;
@@ -159,7 +161,7 @@ final class AdminOverviewTest extends TestCase
         $this->get('/admin')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('round.name', $draft->name)
             ->where('round.status', 'draft')
-            ->where('municipalities', fn ($list): bool => collect($list)->keyBy('name')[$draftMunicipality]['students_count'] === 4
+            ->where('municipalities', fn ($list): bool => collect($list)->keyBy('name')[$draftMunicipality]['students_count'] === ['suppressed' => 'small']
                 && collect($list)->keyBy('name')[$own]['students_count'] === 0));
     }
 

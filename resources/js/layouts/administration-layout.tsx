@@ -1,10 +1,10 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Alert, AppHeader, Button, cn } from '@eduksx/ui';
+import { Alert, AppHeader, Button, cn, useViewWidth } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import TestModeBar from '@/components/test-mode-bar';
 import ViewWidthTabs from '@/components/view-width-tabs';
-import { pageWidthClass, useViewWidth } from '@/hooks/use-view-width';
+import { pageWidthClass } from '@/hooks/use-view-width';
 import { visibleAdminNav } from '@/lib/admin-nav';
 import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
@@ -22,7 +22,7 @@ export default function AdministrationLayout({
     const page = usePage<SharedProps>();
     const { auth, flash } = page.props;
     const path = page.url.split('?')[0];
-    const { view } = useViewWidth();
+    const [view, setView] = useViewWidth();
     const nav = visibleAdminNav(auth?.can);
 
     return (
@@ -37,7 +37,11 @@ export default function AdministrationLayout({
                 >
                     Übertritt
                 </Link>
-                <ViewWidthTabs className="hidden sm:inline-flex" />
+                <ViewWidthTabs
+                    value={view}
+                    onChange={setView}
+                    className="hidden sm:inline-flex"
+                />
                 <AppearanceTabs />
                 {auth ? (
                     <span className="text-sm text-muted-foreground">

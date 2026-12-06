@@ -6,9 +6,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Inline-Skript gegen das Aufblitzen beim Farbschema (#38, KONZEPT-ADMIN AD21, Datenschutz-Auflage 96): liest nur den
- * festen Wert aus localStorage, setzt kein Cookie und greift nie auf location bzw. das URL-Fragment zu (Token #t= im
- * Zugang der Klassenlehrperson).
+ * Inline-Skript gegen das Aufblitzen beim Farbschema (#38, KONZEPT-ADMIN AD21, Datenschutz-Auflage 96): wörtlich
+ * `colorSchemeInitScript()` aus @eduksx/ui; liest nur feste Werte aus localStorage, setzt kein Cookie und greift nie
+ * auf location bzw. das URL-Fragment zu (Token #t= im Zugang der Klassenlehrperson).
  */
 final class AppearanceScriptTest extends TestCase
 {
@@ -20,7 +20,7 @@ final class AppearanceScriptTest extends TestCase
 
         $script = $this->inlineScript($html);
         $this->assertStringContainsString("localStorage.getItem('eduksx:farbschema')", $script);
-        $this->assertStringContainsString("classList.add('dark')", $script);
+        $this->assertStringContainsString("classList.toggle('dark',d)", $script);
         // @vite steht im Blade direkt nach dem Skript und vor dem Titel; im Test ohne Vite dient der Titel als Marke
         $position = strpos($html, $script);
         $this->assertNotFalse($position);
@@ -37,7 +37,7 @@ final class AppearanceScriptTest extends TestCase
         foreach (['/', '/uebertritt'] as $path) {
             $response = $this->withoutVite()->get($path)->assertOk();
             $html = (string) $response->getContent();
-            preg_match('/<script([^>]*)>\s*\(function \(\) \{\s*var value/s', $html, $tag);
+            preg_match('/<script([^>]*)>\(function\(\)\{try\{var s=localStorage/s', $html, $tag);
             $this->assertNotEmpty($tag, $path);
             $csp = (string) $response->headers->get('Content-Security-Policy');
 
@@ -60,6 +60,22 @@ final class AppearanceScriptTest extends TestCase
         $this->assertStringNotContainsString('hash', $script);
         $this->assertStringNotContainsString('cookie', $script);
         $this->assertStringNotContainsString('setItem', $script);
+    }
+
+    /**
+     * Das Skript entspricht wörtlich `colorSchemeInitScript()` aus dem installierten @eduksx/ui. Ohne node_modules (z. B.
+     * Job PostgreSQL) übersprungen; der Job mit `composer setup` prüft es.
+     */
+    public function test_skript_entspricht_eduksx_ui(): void
+    {
+        $bundle = base_path('node_modules/@eduksx/ui/dist/index.js');
+        if (! is_file($bundle)) {
+            $this->markTestSkipped('@eduksx/ui nicht installiert.');
+        }
+        $this->assertSame(1, preg_match('/var \w+ = "(\(function\(\)\{try\{var s=localStorage\.getItem\(\'eduksx:farbschema\'\).*?)";\n/', (string) file_get_contents($bundle), $m));
+
+        $html = (string) $this->withoutVite()->get('/')->assertOk()->getContent();
+        $this->assertSame(stripcslashes($m[1]), $this->inlineScript($html));
     }
 
     public function test_keine_kopfzeile_set_cookie_fuer_das_farbschema(): void

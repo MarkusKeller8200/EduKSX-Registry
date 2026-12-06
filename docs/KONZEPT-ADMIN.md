@@ -112,8 +112,12 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 
 ### Ansichten (AD19–AD21)
 
-- Hooks wie im Glossary: `resources/js/hooks/use-view-width.tsx` und `use-appearance.tsx` (gemeinsamer Zustand über
-  `useSyncExternalStore`, jeder Zugriff auf `localStorage` und `matchMedia` in `try/catch`, ohne Cookie).
+- Zustand aus `@eduksx/ui` (#38, Entscheid Projektverantwortliche:r 2026-12-06): `useColorScheme`, `useContrast` und
+  `useViewWidth`; das Layout hält die Breite und gibt sie an den Umschalter weiter (ein Zustand je Seite). Das
+  Inline-Skript in `app.blade.php` ist wörtlich `colorSchemeInitScript()` (Test prüft Gleichheit). Die Registry ergänzt
+  in `resources/js/hooks/use-view-width.tsx` nur die darstellungsoptimierten Seiten (AD19, `viewWidthClass`) und die
+  einmalige Übernahme von `registry:ansicht`; `app.tsx` folgt bei «Wie System» auch auf Seiten ohne Umschalter dem
+  Betriebssystem. Nur `localStorage`, kein Cookie.
 - Umschalter `view-width-tabs.tsx` und `appearance-tabs.tsx` nutzen die Bausteine `ViewWidthToggle`,
   `FullscreenButton` und `ColorSchemeToggle` aus `@eduksx/ui`; dieselben Umschalter in Verwaltung, Administration und
   im Zugang der KLP; Farben nur über die Tokens von `@eduksx/ui` (Klasse `dark`).

@@ -1,11 +1,20 @@
 import { createInertiaApp } from '@inertiajs/react';
-import { initializeAppearance } from '@/hooks/use-appearance';
+import {
+    COLOR_SCHEMES,
+    COLOR_SCHEME_STORAGE_KEY,
+    resolveDark,
+} from '@eduksx/ui';
+import type { ColorScheme } from '@eduksx/ui';
+import { migrateLegacyViewWidth } from '@/hooks/use-view-width';
 
 const appName = import.meta.env.VITE_APP_NAME || 'EduKSX-Registry';
 // Testmodus (KONZEPT-ADMIN AD23, nur dev): «[Test]» vor jedem Seitentitel
 const testPrefix = document.querySelector('meta[name="registry-test-mode"]')
     ? '[Test] '
     : '';
+
+// Alten Schlüssel der Ansicht übernehmen, bevor ein Layout useViewWidth liest (#38, #54)
+migrateLegacyViewWidth();
 
 const pages = import.meta.glob('./pages/**/*.tsx');
 
@@ -23,5 +32,34 @@ void createInertiaApp({
     strictMode: true,
 });
 
-// Hell/dunkel nach der Wahl im Browser (#38); das Inline-Skript in app.blade.php hat die Klasse schon gesetzt
-initializeAppearance();
+/**
+ * «Wie System» auch auf Seiten ohne Umschalter (Anmeldung, Start) dem Betriebssystem folgen lassen (#38). Das
+ * Inline-Skript aus `colorSchemeInitScript` (app.blade.php) hat die Klasse beim Laden schon gesetzt; Seiten mit
+ * Umschalter tun dasselbe über `useColorScheme` aus `@eduksx/ui`.
+ */
+const followSystemColorScheme = (): void => {
+    try {
+        const query = window.matchMedia('(prefers-color-scheme: dark)');
+        query.addEventListener('change', () => {
+            let scheme: ColorScheme = 'system';
+            try {
+                const stored = window.localStorage.getItem(
+                    COLOR_SCHEME_STORAGE_KEY,
+                );
+                if (COLOR_SCHEMES.includes(stored as ColorScheme)) {
+                    scheme = stored as ColorScheme;
+                }
+            } catch {
+                // gesperrter Speicher: «Wie System»
+            }
+            const dark = resolveDark(scheme);
+            document.documentElement.classList.toggle('dark', dark);
+            document.documentElement.style.colorScheme = dark
+                ? 'dark'
+                : 'light';
+        });
+    } catch {
+        // ältere Browser ohne matchMedia bzw. addEventListener: Stand vom Laden gilt
+    }
+};
+followSystemColorScheme();

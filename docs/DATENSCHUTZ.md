@@ -150,7 +150,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–119
+## 8. Register der Datenschutz-Auflagen 82–126
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -196,6 +196,13 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 117 | Testpersonen: zufälliges Passwort und TOTP-Geheimnis (verschlüsselt), nie ausgegeben; Namen «Test …»; eine Organisation je Instanz | `TestMode::personas` | erfüllt (Branch) |
 | 118 | Register und Entscheid AD23 | dieses Register; KONZEPT-ADMIN AD23 | erfüllt (Branch) |
 | 119 | Produktion: Checkliste ohne `REGISTRY_TEST_MODE`, ohne Testpersonen, ohne Schlüssel `registry.test_instance` in `settings`; dev erhält nie Produktionsdaten (auch Sicherungen) | #45 | OFFEN – vor Echtbetrieb |
+| 120 | Schullaufbahn: «Herkunft/Ziel (Schule)» ohne Sonderschul-, Heim- oder Klinikangaben (Auswahl aus Schulverzeichnis bzw. connect); falls nötig als besonders schützenswert (verschlüsselt, `read_sensitive`) | `CareerController`, `career-event-fields.tsx` (heute Feldhinweis), `RegistryDataClasses` (#32) | OFFEN – vor Echtbetrieb |
+| 121 | Schullaufbahn: Einstufung von Repetition und Wechsel entscheiden (für alle Rollen lesbar oder nur mit `read_sensitive`); KONZEPT-REGISTRY R2/R8 angleichen | KONZEPT-REGISTRY R2, R8; #32 (heute: nur Abteilung und Bemerkung besonders geschützt) | OFFEN – ZU PRÜFEN Projektverantwortliche:r |
+| 122 | Rechtsgrundlage der Schullaufbahn (`learners`, `career_events`) bestätigen; heute § 32 VSG, § 39 VSV vom Übertritt übernommen | `app/Data/Purposes.php` | OFFEN – ZU PRÜFEN |
+| 123 | Löschvorschlag Schullaufbahn (Rekursfrist abgelaufen + Schuljahr begonnen + 30 Tage, R9) inkl. `data_changes` und Sicherungen; Löschen einer Person ermöglichen; Archivpflicht | #22, R9 | OFFEN – vor Echtbetrieb |
+| 124 | Schullaufbahn in Auskunft bzw. Export einer Person (inkl. Abteilung und Bemerkung, protokolliert) | Export einer Person (#23) | OFFEN – vor Echtbetrieb |
+| 125 | Suchbegriffe (Namen) nicht in Access- und Proxy-Logs: Query-String nicht protokollieren oder Suche ohne URL-Parameter | `/verwaltung/schullaufbahn?q=`; Hosting-Checkliste #45 | OFFEN – vor Echtbetrieb |
+| 126 | DSFA um Schullaufbahn (langfristige Sammlung, Profilbildung) und die Zwischenlösung «Personalien in registry bis connect» ergänzen; Ablösung und Löschung nach der Synchronisation festlegen | DSFA/Vorabkontrolle (#8), #45 | OFFEN – vor Echtbetrieb |
 
 ## Entscheide
 

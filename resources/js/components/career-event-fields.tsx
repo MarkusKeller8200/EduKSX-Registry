@@ -144,7 +144,7 @@ export function CareerEventFields({
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                     label="Herkunft (Schule)"
-                    hint="z. B. bisherige Schule beim Eintritt"
+                    hint="Name der Regelschule bzw. «andere Schule»; keine Sonderschul-, Heim- oder Klinikangaben"
                     error={errors.origin_school}
                 >
                     <Input
@@ -157,7 +157,7 @@ export function CareerEventFields({
                 </Field>
                 <Field
                     label="Ziel (Schule)"
-                    hint="z. B. neue Schule beim Austritt"
+                    hint="Name der Regelschule bzw. «andere Schule»; keine Sonderschul-, Heim- oder Klinikangaben"
                     error={errors.destination_school}
                 >
                     <Input

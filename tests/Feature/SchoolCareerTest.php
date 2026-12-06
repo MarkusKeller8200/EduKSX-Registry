@@ -131,6 +131,7 @@ final class SchoolCareerTest extends TestCase
         $this->post($base, ['event_type' => 'change', 'occurred_on' => '2027-10-01', 'school_level' => 'primary', 'grade' => 6, 'division' => 'A'])->assertSessionHasErrors('division');
         $this->post($base, ['event_type' => 'change', 'occurred_on' => '2027-10-01', 'school_level' => 'kindergarten', 'grade' => 3])->assertSessionHasErrors('grade');
         $this->post($base, ['event_type' => 'change', 'occurred_on' => '2027-10-01', 'school_level' => 'secondary', 'grade' => 1, 'division' => 'D'])->assertSessionHasErrors('division');
+        $this->post($base, ['event_type' => 'change', 'occurred_on' => '2010-10-01', 'school_level' => 'secondary', 'grade' => 1])->assertSessionHasErrors('occurred_on');
         $this->assertSame(1, $learner->events()->count());
 
         // Austritt: Stufe wird nicht gespeichert
@@ -195,6 +196,11 @@ final class SchoolCareerTest extends TestCase
         $this->assertSame('A', $event->division);
         $this->assertSame('Erfunden geheim', $event->note);
         $this->delete($base.'/ereignisse/'.$event->id, ['lock_version' => $event->lock_version])->assertForbidden();
+        // Abteilung, die der editor nicht sieht, wird nicht stillschweigend gelöscht
+        $this->put($base.'/ereignisse/'.$event->id, [
+            'event_type' => 'entry', 'occurred_on' => '2027-08-17', 'school_level' => 'primary', 'grade' => 6, 'lock_version' => $event->lock_version,
+        ])->assertSessionHasErrors('school_level');
+        $this->assertSame('A', $event->refresh()->division);
 
         // Schulleitung: liest Abteilung und Bemerkung, erfasst aber nicht
         $this->signIn('school_head');
@@ -214,13 +220,13 @@ final class SchoolCareerTest extends TestCase
         $base = '/verwaltung/schullaufbahn/'.$learner->id.'/ereignisse/';
 
         $this->from('/verwaltung/schullaufbahn/'.$learner->id)
-            ->delete($base.$entry->id, ['lock_version' => $entry->lock_version])->assertSessionHasErrors('lock_version');
+            ->delete($base.$entry->id, ['lock_version' => $entry->lock_version])->assertSessionHasErrors('event');
         $this->assertSame(1, $learner->events()->count());
 
         $this->post('/verwaltung/schullaufbahn/'.$learner->id.'/ereignisse', ['event_type' => 'exit', 'occurred_on' => '2028-01-10'])->assertSessionHasNoErrors();
         $exit = $learner->events()->where('event_type', 'exit')->firstOrFail();
         // Eintritt löschen, solange der Austritt besteht: Reihenfolge verletzt
-        $this->delete($base.$entry->id, ['lock_version' => $entry->lock_version])->assertSessionHasErrors('lock_version');
+        $this->delete($base.$entry->id, ['lock_version' => $entry->lock_version])->assertSessionHasErrors('event');
 
         $this->delete($base.$exit->id, ['lock_version' => $exit->lock_version])->assertSessionHasNoErrors();
         $this->assertSame(1, $learner->events()->count());

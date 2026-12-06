@@ -54,7 +54,7 @@ class CareerController extends Controller
             $last = CareerEvent::query()->select('event_type')
                 ->whereColumn('career_events.learner_id', 'learners.id')
                 ->orderByDesc('occurred_on')->orderByDesc('created_at')->orderByDesc('id')->limit(1);
-            $query->where($last, $status === 'exited' ? '=' : '<>', CareerEventType::Exit->value);
+            $query->whereRaw('('.$last->toSql().') '.($status === 'exited' ? '=' : '<>').' ?', [...$last->getBindings(), CareerEventType::Exit->value]);
         }
 
         $page = $query->orderBy('family_name')->orderBy('given_name')->orderBy('id')
@@ -79,6 +79,9 @@ class CareerController extends Controller
     {
         $person = $this->validatedPerson($request);
         $event = $this->validatedEvent($request, null, CareerEventType::Entry);
+        if ((string) $event['occurred_on'] < (string) $person['born_on']) {
+            throw ValidationException::withMessages(['occurred_on' => 'Das Datum liegt vor dem Geburtsdatum.']);
+        }
 
         $learner = DB::transaction(function () use ($person, $event, $request): Learner {
             $learner = Learner::query()->create($person);
@@ -128,8 +131,12 @@ class CareerController extends Controller
     public function storeEvent(Request $request, Learner $learner): RedirectResponse
     {
         $data = $this->validatedEvent($request);
-        $this->assertTimeline($learner, null, $data);
-        $learner->events()->create($data + ['recorded_by_id' => $request->user()?->getAuthIdentifier()]);
+        $this->assertAfterBirth($learner, $data);
+        DB::transaction(function () use ($learner, $data, $request): void {
+            $this->lock($learner);
+            $this->assertTimeline($learner, null, $data);
+            $learner->events()->create($data + ['recorded_by_id' => $request->user()?->getAuthIdentifier()]);
+        });
 
         return redirect()->route('verwaltung.schullaufbahn.show', $learner)->with('status', 'Ereignis erfasst.');
     }
@@ -138,10 +145,14 @@ class CareerController extends Controller
     {
         $this->assertBelongs($learner, $event);
         $data = $this->validatedEvent($request, $event);
-        $this->assertTimeline($learner, $event, $data);
+        $this->assertAfterBirth($learner, $data);
         try {
-            $event->assertLockVersion($request->input('lock_version'));
-            $event->fill($data)->save();
+            DB::transaction(function () use ($learner, $event, $data, $request): void {
+                $this->lock($learner);
+                $event->refresh()->assertLockVersion($request->input('lock_version'));
+                $this->assertTimeline($learner, $event, $data);
+                $event->fill($data)->save();
+            });
         } catch (StaleModel) {
             throw ValidationException::withMessages(['lock_version' => 'Das Ereignis wurde inzwischen geändert. Bitte die Seite neu laden.']);
         }
@@ -152,10 +163,13 @@ class CareerController extends Controller
     public function destroyEvent(Request $request, Learner $learner, CareerEvent $event): RedirectResponse
     {
         $this->assertBelongs($learner, $event);
-        $this->assertTimeline($learner, $event, null);
         try {
-            $event->assertLockVersion($request->input('lock_version'));
-            $event->delete();
+            DB::transaction(function () use ($learner, $event, $request): void {
+                $this->lock($learner);
+                $event->refresh()->assertLockVersion($request->input('lock_version'));
+                $this->assertTimeline($learner, $event, null);
+                $event->delete();
+            });
         } catch (StaleModel) {
             throw ValidationException::withMessages(['lock_version' => 'Das Ereignis wurde inzwischen geändert. Bitte die Seite neu laden.']);
         }
@@ -222,12 +236,10 @@ class CareerController extends Controller
 
         $division = $sensitive ? ($data['division'] ?? null) : $existing?->division;
         if ($division !== null && $level !== SchoolLevel::Secondary) {
-            if ($sensitive) {
-                $errors['division'] = 'Eine Abteilung gibt es nur in der Sekundarstufe.';
-            } else {
-                // Stufe geändert ohne Recht auf die Abteilung: Abteilung fällt weg
-                $division = null;
-            }
+            $errors[$sensitive ? 'division' : 'school_level'] = $sensitive
+                ? 'Eine Abteilung gibt es nur in der Sekundarstufe.'
+                // ohne Recht auf die Abteilung nicht stillschweigend löschen (Datenrichtigkeit)
+                : 'Zu diesem Ereignis ist eine Abteilung erfasst. Stufe oder Austritt kann nur die Schulleitung bzw. Administration ändern.';
         }
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
@@ -280,7 +292,21 @@ class CareerController extends Controller
             ? 'Das einzige Ereignis lässt sich nicht löschen: Die Laufbahn beginnt mit dem Eintritt.'
             : CareerTimeline::problem($events);
         if ($problem !== null) {
-            throw ValidationException::withMessages([$candidate !== null ? 'event_type' : 'lock_version' => $problem]);
+            throw ValidationException::withMessages([$candidate !== null ? 'event_type' : 'event' => $problem]);
+        }
+    }
+
+    /** Gleichzeitige Änderungen derselben Laufbahn nacheinander prüfen (Reihenfolge, Zeilensperre auf der Person). */
+    private function lock(Learner $learner): void
+    {
+        Learner::query()->whereKey($learner->id)->lockForUpdate()->first();
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function assertAfterBirth(Learner $learner, array $data): void
+    {
+        if ((string) $data['occurred_on'] < $learner->born_on->toDateString()) {
+            throw ValidationException::withMessages(['occurred_on' => 'Das Datum liegt vor dem Geburtsdatum.']);
         }
     }
 

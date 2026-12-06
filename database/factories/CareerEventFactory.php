@@ -25,14 +25,4 @@ class CareerEventFactory extends Factory
         ];
     }
 
-    public function exit(string $on = '2028-07-10'): static
-    {
-        return $this->state([
-            'event_type' => 'exit',
-            'occurred_on' => $on,
-            'school_year_start' => SchoolYear::of(Carbon::parse($on)),
-            'school_level' => null,
-            'grade' => null,
-        ]);
-    }
 }

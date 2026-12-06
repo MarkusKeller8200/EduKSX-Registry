@@ -59,6 +59,7 @@ return new class extends Migration
             $t->unique(['organization_id', 'id'], 'career_events_org_id_unique');
             $t->index(['organization_id', 'learner_id', 'occurred_on'], 'career_events_learner_index');
             $t->index(['organization_id', 'school_year_start', 'event_type'], 'career_events_year_index');
+            $t->index('recorded_by_id', 'career_events_recorded_by_index');
             $t->foreign(['organization_id', 'learner_id'], 'career_events_learner_fk')
                 ->references(['organization_id', 'id'])->on('learners')->cascadeOnDelete();
             // nicht zusammengesetzt, sonst leert «set null» auch organization_id

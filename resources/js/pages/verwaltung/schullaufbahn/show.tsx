@@ -156,7 +156,16 @@ export default function CareerShow({
                     <div className="flex flex-wrap gap-2">
                         <Button
                             variant="outline"
-                            onClick={() => setPersonOpen(true)}
+                            onClick={() => {
+                                person.setData({
+                                    family_name: learner.family_name,
+                                    given_name: learner.given_name,
+                                    born_on: learner.born_on,
+                                    lock_version: learner.lock_version,
+                                });
+                                person.clearErrors();
+                                setPersonOpen(true);
+                            }}
                         >
                             Personalien bearbeiten
                         </Button>

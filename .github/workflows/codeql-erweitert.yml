@@ -7,6 +7,9 @@ name: CodeQL erweitert
 # C#, C/C++, Go, Ruby, Rust, Swift, Workflows), kompilierte Sprachen mit passendem Build-Modus, Swift auf macOS.
 # Aktiv nur, wenn Code Scanning verfügbar ist (öffentlich bzw. privat mit Advanced Security) und kein anderer
 # CodeQL-Workflow im Repository liegt. apply.py schaltet dafür das Standard-Setup aus – beides zusammen geht nicht.
+# Reine Doku-Änderungen ([codeql] nur_doku_ueberspringen, doku_muster) überspringen die Analyse im Job «plan» – bewusst
+# ohne paths-ignore, damit der Workflow immer einen Status meldet (Pflichtprüfungen blockieren sonst den Merge).
+# Der wöchentliche Lauf und «Run workflow» analysieren immer alles.
 on:
   push:
     branches: [main]

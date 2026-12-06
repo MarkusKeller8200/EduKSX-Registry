@@ -8,6 +8,8 @@
                                                                 requirements*.txt, pyproject.toml, *.csproj, Cargo.toml
                                                                 in die Liste aufnehmen (nur neue Einträge)
     python3 .github/blueprint/third_party.py --apply neu.json   geprüfte Stände aus dem Issue übernehmen
+    python3 .github/blueprint/third_party.py --lizenzen [--probelauf]
+                                                                Lizenzübersicht docs/LIZENZEN.md aus der Liste erzeugen
 
 Konfiguration: [fremdkomponenten] in .github/blueprint.toml (aktiv, datei, label). Die Liste (Standard
 docs/third-party.json) führt alle fremden Bibliotheken, Werkzeuge, Dienste und Vorlagen mit Lizenz – Grundlage für
@@ -62,6 +64,38 @@ def settings() -> dict:
 
 def data_path() -> Path:
     return ROOT / settings().get("datei", "docs/third-party.json")
+
+
+def overview_path() -> Path:
+    return ROOT / settings().get("lizenzuebersicht", "docs/LIZENZEN.md")
+
+
+VERMARKTEN = {"ja": "✅ ja", "nein": "❌ nein", "prüfen": "❔ prüfen", "": "❔ offen"}
+
+
+def lizenzen_md(data: dict, rel: str = "docs/third-party.json") -> str:
+    """Lizenzübersicht (#66) aus der Liste: je Gruppe Komponente, Verwendung, Lizenz und ob das Projekt mit ihr
+    vermarktet werden darf («vermarkten»: ja, nein, prüfen). Erzeugt mit «third_party.py --lizenzen»."""
+    groups = data.get("groups") or GROUPS
+    lines = ["# Lizenzen", "", f"Erzeugt aus `{rel}` mit `python3 .github/blueprint/third_party.py --lizenzen` – nicht von "
+             "Hand bearbeiten. Die Spalte «Vermarkten» sagt, ob ein vermarktetes bzw. kostenpflichtiges Angebot die "
+             "Komponente so einsetzen darf (ja, nein, prüfen).", ""]
+    items = data.get("items", [])
+    for key, title in groups.items():
+        rows = [it for it in items if it.get("group") == key]
+        if not rows:
+            continue
+        lines += [f"## {title}", "", "| Komponente | Verwendung | Lizenz | Vermarkten |", "|---|---|---|---|"]
+        for it in rows:
+            name = f"[{it['name']}]({it['url']})" if it.get("url") else it.get("name", it.get("id", ""))
+            lines.append(f"| {name} | {it.get('use') or '–'} | {it.get('license') or '–'} | "
+                         f"{VERMARKTEN.get(str(it.get('vermarkten', '')).strip().lower(), it.get('vermarkten'))} |")
+        lines.append("")
+    offen = [it.get("name", it.get("id")) for it in items if it.get("group") != "app"
+             and str(it.get("vermarkten", "")).strip().lower() not in ("ja", "nein")]
+    if offen:
+        lines += [f"**Noch zu klären (Vermarkten):** {', '.join(offen)}", ""]
+    return "\n".join(lines)
 
 
 def _get(url: str, gh: bool = False, raw: bool = False):
@@ -190,6 +224,8 @@ def compare(items: list, fetch=current) -> list:
                 what.append(f"Version {old.get('version') or '–'} → {new.get('version') or '–'}")
             if (old.get("license") or "") != (new.get("license") or ""):
                 what.append(f"Lizenzangabe «{old.get('license') or '–'}» → «{new.get('license') or '–'}»")
+        if what and any(w.startswith("Lizenzangabe") for w in what) and str(it.get("vermarkten", "")).lower() == "ja":
+            what.append("⚠ Vermarkten neu prüfen (bisher «ja»)")
         if what:
             out.append({"id": it["id"], "name": it["name"], "old": old, "new": new, "what": what,
                         "license": it.get("license", ""), "url": it.get("url", "")})
@@ -329,7 +365,7 @@ def capture(path: Path, dry: bool) -> int:
     new = [d for d in manifest_deps(ROOT) if d["id"] not in have and d["id"] not in known]
     for d in new:
         print(f"{'(Probelauf) ' if dry else ''}neu: {d['name']} ({d['check']['type']}, {GROUPS[d['group']]})")
-        data["items"].append({"id": d["id"], "group": d["group"], "name": d["name"], "use": "", "license": "", "url": "",
+        data["items"].append({"id": d["id"], "group": d["group"], "name": d["name"], "use": "", "license": "", "vermarkten": "", "url": "",
                               "check": d["check"]})
     if new and not dry:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -375,6 +411,19 @@ def main(argv: list[str]) -> int:
         return 0
     if "--erfassen" in argv:
         return capture(path, dry)
+    if "--lizenzen" in argv:
+        if not path.exists():
+            print(f"✗ {rel} fehlt – zuerst «third_party.py --erfassen»", file=sys.stderr)
+            return 1
+        text = lizenzen_md(json.loads(path.read_text(encoding="utf-8")), rel)
+        target = overview_path()
+        if dry:
+            print(text)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+            print(f"{os.path.relpath(target, ROOT)} geschrieben.")
+        return 0
     if os.environ.get("GITHUB_ACTIONS") and not conf.get("aktiv", False):
         print("::notice title=Fremdkomponenten::[fremdkomponenten] aktiv = false – nichts zu tun")
         return 0
@@ -391,13 +440,18 @@ def main(argv: list[str]) -> int:
                                                                        if i.get("repo_info")}, today)}
     new_warns = [(it, w) for it, w in warns if (it["id"], w) not in known]
     text = report(changes, today, rel, infos, warns)
+    ov = overview_path()
+    veraltet = ov.exists() and ov.read_text(encoding="utf-8") != lizenzen_md(data, rel)
+    if veraltet or not ov.exists():
+        text += (f"\n\n- [ ] Lizenzübersicht `{os.path.relpath(ov, ROOT)}` " + ("veraltet" if veraltet else "fehlt")
+                 + " – `python3 .github/blueprint/third_party.py --lizenzen` ausführen und committen")
     print(text)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write(text.replace(MARK, "") + "\n")
     if not dry and REPO and TOKEN:
-        publish(text, bool(changes or new_warns), conf.get("label", "abhaengigkeiten"))
+        publish(text, bool(changes or new_warns or veraltet), conf.get("label", "abhaengigkeiten"))
     return 0
 
 

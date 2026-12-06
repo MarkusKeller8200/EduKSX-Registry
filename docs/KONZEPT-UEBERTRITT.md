@@ -162,9 +162,15 @@ Schullaufbahn (#32), nicht zum Übertritt.
 
 ## Umsetzungsnotizen Etappe 1, Teil A
 
-- U11 (API): Die Verwaltungsoperationen von Teil A stehen **noch nicht** in `openapi/registry-v1.json`. Der
-  Konformitätstest gleicht nur Routen unter `/api/v…` ab; Web-Routen als Operationen zu beschreiben würde ihn bzw. den
-  Spectral-Linter brechen. OFFEN: Form der Beschreibung interner Operationen (Ausnahmeregister bis Ident).
+- U11 (API, #25): Die 20 Verwaltungsoperationen (Einschulungen, Import, Stand) stehen in `openapi/registry-v1.json`
+  unter `/api/v1/…` (englisch, kebab-case), mit Recht (`x-eduksx-ability`), Zusatzrechten für Teile der Antwort
+  (`x-registry-additional-abilities`, K2–K4, Ergebnis) und Leseprotokoll (`x-registry-read-log`). **Ausnahmeregister:**
+  Operationen mit `x-registry-implementation.status: planned` haben noch keine API-Route (erst mit Ident) und nennen
+  die entsprechende Web-Route (`web_route`). `ConformanceTest` übergibt sie als Ausnahmen an
+  `assertOpenApiConforms`; `OpenApiContractTest` prüft, dass jede Web-Route besteht, angemeldet ist und dasselbe
+  Recht sowie den zweiten Faktor verlangt und keine API-Route hat. Auflagen vor der Freischaltung: DATENSCHUTZ
+  Auflage 124. Wer eine Verwaltungs-Route oder ihr Recht ändert, führt den Vertrag mit. Die Form ist ein Vorschlag
+  (Beta); ändert sich der API-Standard (Core), wird sie angepasst.
 - Organisation: eine konfigurierte `organization_id` (`EDUKSX_ORGANIZATION_ID`), bis Ident bzw. Connect sie liefern.
 - Import: Feldliste zentral in `App\Transition\Import\ImportFields` (Allowlist, Auflage 51).
 - Delta Sek-Formular umgesetzt (Teil A2): Migrationen direkt angepasst (Ausnahme A5, kein produktives Release).

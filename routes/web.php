@@ -13,6 +13,7 @@ use App\Http\Controllers\Uebertritt\AccessController;
 use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
+use App\Http\Controllers\Verwaltung\CareerController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
@@ -106,6 +107,18 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::post('/kinder/{student}/unterschrift-bestaetigen', [TransitionClassController::class, 'confirmPaper'])->middleware('can:transition_rounds.write')->name('kinder.confirm');
         Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.pdf');
         Route::get('/kinder/{student}/rueckseite.pdf', [TransitionClassController::class, 'specialNeedsPdf'])->middleware('can:transition_students.read_special_needs')->name('kinder.special-needs-pdf');
+
+        // Schullaufbahn (#32): Lernende und Ereignisse; Abteilung und Bemerkung nur mit career_events.read_sensitive
+        Route::get('/schullaufbahn', [CareerController::class, 'index'])->middleware('can:career_events.read')->name('schullaufbahn.index');
+        Route::get('/schullaufbahn/{learner}', [CareerController::class, 'show'])->middleware('can:career_events.read')->whereUuid('learner')->name('schullaufbahn.show');
+        Route::middleware('can:career_events.write')->group(function (): void {
+            Route::post('/schullaufbahn', [CareerController::class, 'store'])->name('schullaufbahn.store');
+            Route::put('/schullaufbahn/{learner}', [CareerController::class, 'update'])->whereUuid('learner')->name('schullaufbahn.update');
+            Route::post('/schullaufbahn/{learner}/ereignisse', [CareerController::class, 'storeEvent'])->whereUuid('learner')->name('schullaufbahn.events.store');
+            Route::put('/schullaufbahn/{learner}/ereignisse/{event}', [CareerController::class, 'updateEvent'])->whereUuid(['learner', 'event'])->name('schullaufbahn.events.update');
+        });
+        Route::delete('/schullaufbahn/{learner}/ereignisse/{event}', [CareerController::class, 'destroyEvent'])
+            ->middleware('can:career_events.admin')->whereUuid(['learner', 'event'])->name('schullaufbahn.events.destroy');
     });
 
     /*

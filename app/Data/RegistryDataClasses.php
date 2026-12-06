@@ -237,6 +237,29 @@ final class RegistryDataClasses
                 'signed_form_received_on' => self::I,
                 'lock_version' => self::I,
             ],
+            // Schullaufbahn (#32): Personalien nur zum Erkennen bis zur Synchronisation mit connect
+            'learners' => $standard + [
+                'family_name' => self::P,
+                'given_name' => self::P,
+                'born_on' => self::P,
+                'platform_id' => self::I,
+                'lock_version' => self::I,
+            ],
+            'career_events' => $standard + [
+                'learner_id' => self::I,
+                'event_type' => self::P,
+                'occurred_on' => self::P,
+                'school_year_start' => self::P,
+                'school_level' => self::P,
+                'grade' => self::P,
+                // Abteilung und Bemerkung besonders schützenswert (verschlüsselt, nur «changed» in der Historie)
+                'division' => self::S,
+                'origin_school' => self::P,
+                'destination_school' => self::P,
+                'note' => self::S,
+                'recorded_by_id' => self::I,
+                'lock_version' => self::I,
+            ],
             'email_dispatches' => $standard + [
                 'transition_round_id' => self::I,
                 'access_link_id' => self::I,

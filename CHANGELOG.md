@@ -6,6 +6,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Schullaufbahn (#32): Verwaltung › Schullaufbahn mit Liste der Lernenden (Suche, Stand aktiv/ausgetreten) und
+  Laufbahn je Person. Ereignisse Eintritt, Übertritt, Promotion, Repetition, Wechsel und Austritt mit Datum, Schuljahr,
+  Stufe und Jahrgang, Herkunft und Ziel; Reihenfolge geprüft (Laufbahn beginnt mit Eintritt, nach Austritt nur
+  Wiedereintritt). Tabellen `learners` (Name, Vorname, Geburtsdatum bis zur Synchronisation mit connect) und
+  `career_events`; Abteilung und Bemerkung verschlüsselt, nur mit neuem Recht `career_events.read_sensitive`
+  (Administration, Schulleitung) und Leseprotokoll. Neue Rechte `career_events.read` (alle Rollen),
+  `career_events.write` (ab editor), `career_events.admin` (löschen, admin).
+
 ### Geändert
 
 - Ansichten (#38): Farbschema, Kontrast und Breite nutzen Zustand und Start-Skript direkt aus `@eduksx/ui`

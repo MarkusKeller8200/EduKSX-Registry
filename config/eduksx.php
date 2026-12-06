@@ -67,6 +67,11 @@ return [
             'transition_students.read_ahv' => ['scope_action' => 'read', 'label' => 'AHV-Nummer lesen (K3)', 'sensitive' => true],
             'transition_students.read_special_needs' => ['scope_action' => 'read', 'label' => 'Sonderpädagogische Massnahmen lesen (K4)', 'sensitive' => true],
             'placement_decisions.board_write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Überweisung und Entscheid der Schulpflege erfassen'],
+            // Schullaufbahn (#32, Konzept registry R8: Rollenmodell des Übertritts)
+            'career_events.read' => ['scope_action' => 'read', 'label' => 'Schullaufbahn lesen (ohne Abteilung und Bemerkungen)'],
+            'career_events.read_sensitive' => ['scope_action' => 'read', 'label' => 'Abteilung und Bemerkungen der Schullaufbahn lesen und erfassen', 'sensitive' => true],
+            'career_events.write' => ['scope_action' => 'write', 'label' => 'Schullaufbahn erfassen und korrigieren'],
+            'career_events.admin' => ['scope_action' => 'admin', 'label' => 'Ereignisse der Schullaufbahn löschen'],
             // Administration (#39)
             'administration.access' => ['scope_action' => 'admin', 'label' => 'Administration öffnen (Übersicht)'],
             'users.manage' => ['scope_action' => 'admin', 'label' => 'Benutzer und Rollen verwalten'],
@@ -81,19 +86,21 @@ return [
             'statistics.read_sensitive' => ['scope_action' => 'admin', 'label' => 'Statistik mit Verteilung der Abteilungen lesen', 'sensitive' => true],
         ],
         'roles' => [
-            'reader' => ['transition_rounds.read', 'placement_decisions.read'],
-            'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal'],
+            'reader' => ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'],
+            'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'career_events.write'],
             // U15: admin (Verwaltung, Fachstelle ICT) ohne K3 und K4
             'admin' => [
                 'editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
                 'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
                 'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive',
+                'career_events.read_sensitive', 'career_events.admin',
             ],
             // ZU PRÜFEN: AHV-Nummer (K3) nur für die Schulleitung Sek; Administration nur Übersicht und Statistik (AD5)
             'school_head' => [
                 'reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive', 'transition_students.read_ahv',
                 'transition_students.read_special_needs', 'placement_decisions.board_write',
                 'administration.access', 'roles.confirm', 'statistics.read', 'statistics.read_sensitive',
+                'career_events.read_sensitive',
             ],
             'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs'],
         ],
@@ -151,6 +158,8 @@ return [
             'postal_code', 'locality', 'phone', 'mobile_phone', 'last_name', 'first_name', 'remarks',
             'disadvantage_compensation', 'disadvantage_compensation_note', 'special_attention', 'special_attention_note',
             'measure_type', 'detail', 'provider_name', 'recommendation',
+            // Schullaufbahn (#32)
+            'note', 'origin_school', 'destination_school',
         ],
         'package' => [
             'public_key' => env('EDUKSX_SUPPORT_PUBLIC_KEY'),

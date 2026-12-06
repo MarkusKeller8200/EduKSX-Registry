@@ -6,6 +6,10 @@
 | Recht | Bezeichnung | Scope | Schutzklasse | `reader` | `editor` | `admin` | `school_head` | `special_needs` | Super-Admin |
 | --- | --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |
 | `administration.access` | Administration öffnen (Übersicht) | `registry:administration.admin` | privileged |  |  | ✓ | ✓ |  | ✓ |
+| `career_events.admin` | Ereignisse der Schullaufbahn löschen | `registry:career_events.admin` | privileged |  |  | ✓ |  |  | ✓ |
+| `career_events.read` | Schullaufbahn lesen (ohne Abteilung und Bemerkungen) | `registry:career_events.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `career_events.read_sensitive` | Abteilung und Bemerkungen der Schullaufbahn lesen und erfassen | `registry:career_events.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  | ✓ |
+| `career_events.write` | Schullaufbahn erfassen und korrigieren | `registry:career_events.write` | normal |  | ✓ | ✓ |  |  | ✓ |
 | `imports.write` | Schülerlisten importieren | `registry:imports.write` | normal |  | ✓ | ✓ |  |  | ✓ |
 | `invitations.write` | Zugänge der Klassenlehrpersonen versenden und widerrufen | `registry:invitations.write` | normal |  | ✓ | ✓ |  |  | ✓ |
 | `organizations.write` | Primarschulgemeinden pflegen | `registry:organizations.write` | privileged |  |  | ✓ |  |  | ✓ |

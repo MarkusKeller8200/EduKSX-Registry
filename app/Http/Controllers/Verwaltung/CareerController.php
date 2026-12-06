@@ -1,0 +1,350 @@
+<?php
+
+namespace App\Http\Controllers\Verwaltung;
+
+use App\Career\CareerEventType;
+use App\Career\CareerReadLog;
+use App\Career\CareerTimeline;
+use App\Career\SchoolLevel;
+use App\Http\Controllers\Controller;
+use App\Models\CareerEvent;
+use App\Models\Learner;
+use App\Support\SchoolYear;
+use App\Transition\Division;
+use EduKSX\Core\Eloquent\StaleModel;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Schullaufbahn (#32): Lernende mit ihren Ereignissen (Eintritt, Übertritt, Promotion, Repetition, Wechsel, Austritt)
+ * erfassen und anzeigen. Lesen mit career_events.read, erfassen und korrigieren mit career_events.write, löschen mit
+ * career_events.admin. Abteilung und Bemerkung nur mit career_events.read_sensitive (lesen und schreiben), mit
+ * Leseprotokoll; ohne dieses Recht bleiben sie beim Speichern unverändert.
+ */
+class CareerController extends Controller
+{
+    private const PER_PAGE = 50;
+
+    public function index(Request $request): Response
+    {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in(['active', 'exited', 'all'])],
+        ]);
+        $search = trim((string) ($filters['q'] ?? ''));
+        $status = $filters['status'] ?? 'active';
+
+        $query = Learner::query()->with('timeline');
+        if ($search !== '') {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($search)).'%';
+            $query->where(fn (Builder $q) => $q
+                ->whereRaw("lower(family_name) like ? escape '\\'", [$like])
+                ->orWhereRaw("lower(given_name) like ? escape '\\'", [$like]));
+        }
+        if ($status !== 'all') {
+            // Stand = letztes Ereignis (Datum, dann Erfassung); «ausgetreten», wenn es ein Austritt ist
+            $last = CareerEvent::query()->select('event_type')
+                ->whereColumn('career_events.learner_id', 'learners.id')
+                ->orderByDesc('occurred_on')->orderByDesc('created_at')->orderByDesc('id')->limit(1);
+            $query->where($last, $status === 'exited' ? '=' : '<>', CareerEventType::Exit->value);
+        }
+
+        $page = $query->orderBy('family_name')->orderBy('given_name')->orderBy('id')
+            ->paginate(self::PER_PAGE)->withQueryString();
+
+        return Inertia::render('verwaltung/schullaufbahn/index', [
+            'learners' => collect($page->items())->map(fn (Learner $learner): array => $this->learnerRow($learner))->values()->all(),
+            'pagination' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'total' => $page->total(),
+                'prev_url' => $page->previousPageUrl(),
+                'next_url' => $page->nextPageUrl(),
+            ],
+            'filters' => ['q' => $search, 'status' => $status],
+            'options' => $this->options(),
+            'today' => now('Europe/Zurich')->toDateString(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $person = $this->validatedPerson($request);
+        $event = $this->validatedEvent($request, null, CareerEventType::Entry);
+
+        $learner = DB::transaction(function () use ($person, $event, $request): Learner {
+            $learner = Learner::query()->create($person);
+            $learner->events()->create($event + ['recorded_by_id' => $request->user()?->getAuthIdentifier()]);
+
+            return $learner;
+        });
+
+        return redirect()->route('verwaltung.schullaufbahn.show', $learner)->with('status', 'Person mit Eintritt erfasst.');
+    }
+
+    public function show(Request $request, Learner $learner): Response
+    {
+        $sensitive = Gate::allows('career_events.read_sensitive');
+        $events = $learner->timeline()->get();
+        if ($sensitive && $events->isNotEmpty()) {
+            CareerReadLog::sensitive('detail', [$learner->id]);
+        }
+
+        return Inertia::render('verwaltung/schullaufbahn/show', [
+            'learner' => $this->learnerRow($learner->setRelation('timeline', $events)) + [
+                'family_name' => $learner->family_name,
+                'given_name' => $learner->given_name,
+                'linked' => $learner->platform_id !== null,
+                'lock_version' => $learner->lock_version,
+            ],
+            'events' => $events->map(fn (CareerEvent $event): array => $this->eventProps($event, $sensitive))->values()->all(),
+            'sensitive' => $sensitive,
+            'options' => $this->options(),
+            'today' => now('Europe/Zurich')->toDateString(),
+        ]);
+    }
+
+    public function update(Request $request, Learner $learner): RedirectResponse
+    {
+        $person = $this->validatedPerson($request);
+        try {
+            $learner->assertLockVersion($request->input('lock_version'));
+            $learner->fill($person)->save();
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['lock_version' => 'Die Angaben wurden inzwischen geändert. Bitte die Seite neu laden.']);
+        }
+
+        return redirect()->route('verwaltung.schullaufbahn.show', $learner)->with('status', 'Personalien gespeichert.');
+    }
+
+    public function storeEvent(Request $request, Learner $learner): RedirectResponse
+    {
+        $data = $this->validatedEvent($request);
+        $this->assertTimeline($learner, null, $data);
+        $learner->events()->create($data + ['recorded_by_id' => $request->user()?->getAuthIdentifier()]);
+
+        return redirect()->route('verwaltung.schullaufbahn.show', $learner)->with('status', 'Ereignis erfasst.');
+    }
+
+    public function updateEvent(Request $request, Learner $learner, CareerEvent $event): RedirectResponse
+    {
+        $this->assertBelongs($learner, $event);
+        $data = $this->validatedEvent($request, $event);
+        $this->assertTimeline($learner, $event, $data);
+        try {
+            $event->assertLockVersion($request->input('lock_version'));
+            $event->fill($data)->save();
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['lock_version' => 'Das Ereignis wurde inzwischen geändert. Bitte die Seite neu laden.']);
+        }
+
+        return redirect()->route('verwaltung.schullaufbahn.show', $learner)->with('status', 'Ereignis gespeichert.');
+    }
+
+    public function destroyEvent(Request $request, Learner $learner, CareerEvent $event): RedirectResponse
+    {
+        $this->assertBelongs($learner, $event);
+        $this->assertTimeline($learner, $event, null);
+        try {
+            $event->assertLockVersion($request->input('lock_version'));
+            $event->delete();
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['lock_version' => 'Das Ereignis wurde inzwischen geändert. Bitte die Seite neu laden.']);
+        }
+
+        return redirect()->route('verwaltung.schullaufbahn.show', $learner)->with('status', 'Ereignis gelöscht.');
+    }
+
+    /** @return array<string, mixed> */
+    private function validatedPerson(Request $request): array
+    {
+        $data = $request->validate([
+            'family_name' => ['required', 'string', 'max:100'],
+            'given_name' => ['required', 'string', 'max:100'],
+            'born_on' => ['required', 'date_format:Y-m-d', 'after:1990-01-01', 'before_or_equal:today'],
+        ], [
+            'born_on.before_or_equal' => 'Das Geburtsdatum liegt in der Zukunft.',
+        ]);
+
+        return [
+            'family_name' => trim((string) $data['family_name']),
+            'given_name' => trim((string) $data['given_name']),
+            'born_on' => $data['born_on'],
+        ];
+    }
+
+    /**
+     * Felder eines Ereignisses. Abteilung und Bemerkung nur mit career_events.read_sensitive; sonst unverändert.
+     *
+     * @return array<string, mixed>
+     */
+    private function validatedEvent(Request $request, ?CareerEvent $existing = null, ?CareerEventType $fixedType = null): array
+    {
+        $sensitive = Gate::allows('career_events.read_sensitive');
+        $data = $request->validate([
+            'event_type' => $fixedType !== null ? ['nullable'] : ['required', Rule::enum(CareerEventType::class)],
+            'occurred_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-08-01', 'before:2100-01-01'],
+            'school_level' => ['nullable', Rule::enum(SchoolLevel::class)],
+            'grade' => ['nullable', 'integer', 'between:1,6'],
+            'origin_school' => ['nullable', 'string', 'max:120'],
+            'destination_school' => ['nullable', 'string', 'max:120'],
+        ] + ($sensitive ? [
+            'division' => ['nullable', Rule::enum(Division::class)],
+            'note' => ['nullable', 'string', 'max:500'],
+        ] : []));
+
+        $type = $fixedType ?? CareerEventType::from((string) $data['event_type']);
+        $level = isset($data['school_level']) ? SchoolLevel::from((string) $data['school_level']) : null;
+        $grade = isset($data['grade']) ? (int) $data['grade'] : null;
+
+        $errors = [];
+        if ($type->needsLevel()) {
+            if ($level === null) {
+                $errors['school_level'] = 'Bitte die Stufe angeben.';
+            }
+            if ($grade === null) {
+                $errors['grade'] = 'Bitte den Jahrgang angeben.';
+            } elseif ($level !== null && $grade > $level->maxGrade()) {
+                $errors['grade'] = "{$level->label()}: Jahrgang 1 bis {$level->maxGrade()}.";
+            }
+        } else {
+            $level = null;
+            $grade = null;
+        }
+
+        $division = $sensitive ? ($data['division'] ?? null) : $existing?->division;
+        if ($division !== null && $level !== SchoolLevel::Secondary) {
+            if ($sensitive) {
+                $errors['division'] = 'Eine Abteilung gibt es nur in der Sekundarstufe.';
+            } else {
+                // Stufe geändert ohne Recht auf die Abteilung: Abteilung fällt weg
+                $division = null;
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        $note = $sensitive ? trim((string) ($data['note'] ?? '')) : null;
+        $occurred = Carbon::parse((string) $data['occurred_on'], 'Europe/Zurich');
+
+        return [
+            'event_type' => $type->value,
+            'occurred_on' => $occurred->toDateString(),
+            'school_year_start' => SchoolYear::of($occurred),
+            'school_level' => $level?->value,
+            'grade' => $grade,
+            'division' => $division,
+            'origin_school' => $this->text($data['origin_school'] ?? null),
+            'destination_school' => $this->text($data['destination_school'] ?? null),
+            'note' => $sensitive ? ($note !== '' ? $note : null) : $existing?->note,
+        ];
+    }
+
+    /**
+     * Reihenfolge der Ereignisse nach der Änderung prüfen (App\Career\CareerTimeline).
+     *
+     * @param  array<string, mixed>|null  $candidate  neue Werte; null = Ereignis wird gelöscht
+     */
+    private function assertTimeline(Learner $learner, ?CareerEvent $changed, ?array $candidate): void
+    {
+        $events = [];
+        foreach ($learner->events()->get() as $event) {
+            if ($changed !== null && $event->id === $changed->id) {
+                continue;
+            }
+            $events[] = [
+                'type' => $event->event_type,
+                'occurred_on' => $event->occurred_on->toDateString(),
+                'order' => ($event->created_at?->format('Y-m-d H:i:s.u') ?? '').$event->id,
+            ];
+        }
+        if ($candidate !== null) {
+            $events[] = [
+                'type' => CareerEventType::from((string) $candidate['event_type']),
+                'occurred_on' => (string) $candidate['occurred_on'],
+                // ein geändertes Ereignis behält seinen Platz am selben Tag, ein neues kommt zuletzt
+                'order' => $changed !== null ? ($changed->created_at?->format('Y-m-d H:i:s.u') ?? '').$changed->id : '~',
+            ];
+        }
+
+        $problem = $events === []
+            ? 'Das einzige Ereignis lässt sich nicht löschen: Die Laufbahn beginnt mit dem Eintritt.'
+            : CareerTimeline::problem($events);
+        if ($problem !== null) {
+            throw ValidationException::withMessages([$candidate !== null ? 'event_type' : 'lock_version' => $problem]);
+        }
+    }
+
+    private function assertBelongs(Learner $learner, CareerEvent $event): void
+    {
+        abort_unless($event->learner_id === $learner->id, 404);
+    }
+
+    private function text(mixed $value): ?string
+    {
+        $text = trim((string) $value);
+
+        return $text !== '' ? $text : null;
+    }
+
+    /** @return array<string, mixed> */
+    private function learnerRow(Learner $learner): array
+    {
+        /** @var \Illuminate\Support\Collection<int, CareerEvent> $events */
+        $events = $learner->timeline;
+        $last = $events->last();
+        $placement = $events->reverse()->first(fn (CareerEvent $event): bool => $event->school_level !== null);
+
+        return [
+            'id' => $learner->id,
+            'name' => $learner->family_name.', '.$learner->given_name,
+            'born_on' => $learner->born_on->toDateString(),
+            'active' => Learner::isActive($last),
+            'placement' => Learner::isActive($last) ? $placement?->placementLabel() : null,
+            'last_event' => $last !== null ? [
+                'type_label' => $last->event_type->label(),
+                'occurred_on' => $last->occurred_on->toDateString(),
+            ] : null,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function eventProps(CareerEvent $event, bool $sensitive): array
+    {
+        return [
+            'id' => $event->id,
+            'event_type' => $event->event_type->value,
+            'type_label' => $event->event_type->label(),
+            'occurred_on' => $event->occurred_on->toDateString(),
+            'school_year' => SchoolYear::format($event->school_year_start),
+            'school_level' => $event->school_level?->value,
+            'grade' => $event->grade,
+            'placement' => $event->placementLabel(),
+            'origin_school' => $event->origin_school,
+            'destination_school' => $event->destination_school,
+            'lock_version' => $event->lock_version,
+        ] + ($sensitive ? [
+            'division' => $event->division,
+            'note' => $event->note,
+        ] : []);
+    }
+
+    /** @return array<string, mixed> */
+    private function options(): array
+    {
+        return [
+            'types' => CareerEventType::options(),
+            'levels' => SchoolLevel::options(),
+            'divisions' => array_map(fn (Division $division): string => $division->value, Division::cases()),
+        ];
+    }
+}

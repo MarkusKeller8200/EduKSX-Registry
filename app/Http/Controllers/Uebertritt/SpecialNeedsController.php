@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\MeasureType;
@@ -16,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -56,6 +58,7 @@ class SpecialNeedsController extends Controller
                 'records_access_acknowledged_on' => $form->records_access_acknowledged_on ?? '',
             ],
             'completed' => $form->special_needs_completed_at !== null,
+            'lock_version' => $form->lock_version,
             'types' => array_map(fn (MeasureType $t): array => ['value' => $t->value, 'label' => $t->label()], MeasureType::cases()),
             'recommendations' => array_map(fn (Recommendation $r): array => ['value' => $r->value, 'label' => $r->label()], Recommendation::cases()),
             'recordsAccess' => array_map(fn (RecordsAccessStatus $r): array => ['value' => $r->value, 'label' => $r->label()], RecordsAccessStatus::cases()),
@@ -68,6 +71,7 @@ class SpecialNeedsController extends Controller
             return $redirect;
         }
         $data = $request->validate([
+            'lock_version' => ['required', 'integer', 'min:0'],
             'measures' => ['nullable', 'array', 'max:20'],
             'measures.*.measure_type' => ['required', Rule::enum(MeasureType::class)],
             'measures.*.detail' => ['nullable', 'string', 'max:200'],
@@ -84,7 +88,11 @@ class SpecialNeedsController extends Controller
             'records_access_acknowledged_on' => ['nullable', 'date_format:Y-m-d'],
             'complete' => ['boolean'],
         ]);
-        $this->forms->saveSpecialNeeds($student, $data, (bool) ($data['complete'] ?? false));
+        try {
+            $this->forms->saveSpecialNeeds($student, $data, (bool) ($data['complete'] ?? false), (int) $data['lock_version']);
+        } catch (FormConflict $conflict) {
+            throw ValidationException::withMessages(['lock_version' => $conflict->getMessage()]);
+        }
 
         return back()->with('status', ($data['complete'] ?? false) ? 'Rückseite ausgefüllt.' : 'Entwurf der Rückseite gespeichert.');
     }

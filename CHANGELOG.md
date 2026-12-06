@@ -6,8 +6,23 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Schullaufbahn (#32): Verwaltung › Schullaufbahn mit Liste der Lernenden (Suche, Stand aktiv/ausgetreten) und
+  Laufbahn je Person. Ereignisse Eintritt, Übertritt, Promotion, Repetition, Wechsel und Austritt mit Datum, Schuljahr,
+  Stufe und Jahrgang, Herkunft und Ziel; Reihenfolge geprüft (Laufbahn beginnt mit Eintritt, nach Austritt nur
+  Wiedereintritt). Tabellen `learners` (Name, Vorname, Geburtsdatum bis zur Synchronisation mit connect) und
+  `career_events`; Abteilung und Bemerkung verschlüsselt, nur mit neuem Recht `career_events.read_sensitive`
+  (Administration, Schulleitung) und Leseprotokoll. Neue Rechte `career_events.read` (alle Rollen),
+  `career_events.write` (ab editor), `career_events.admin` (löschen, admin).
+
 ### Geändert
 
+- Übertritt (#26): Speichern und Abschliessen des Formulars (Vorder- und Rückseite) prüfen den Stand
+  (`transition_forms.lock_version`), mit dem die Seite geladen wurde. Hat inzwischen ein anderes Fenster gespeichert,
+  wird nichts überschrieben; die Seite meldet den Konflikt und bietet «Seite neu laden» an. Die Pflichtangaben werden
+  beim Abschliessen unter Zeilensperre am aktuellen Stand geprüft. Die Rundenübersicht zählt Klassen und Kinder je
+  Gemeinde mit einer festen Zahl Abfragen statt zwei Abfragen je Gemeinde.
 - Die Schulleitung Sek liest die AHV-Nummer (K3) nicht mehr; Entscheid U17: alle Formularfelder bleiben (#27).
 - Ansichten (#38): Farbschema, Kontrast und Breite nutzen Zustand und Start-Skript direkt aus `@eduksx/ui`
   (`useColorScheme`, `useViewWidth`, `colorSchemeInitScript`) statt eigener Kopien; Verhalten und Schlüssel bleiben

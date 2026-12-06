@@ -50,6 +50,7 @@ export default function Start({
     const [view, setView] = useViewWidth();
     const canWork = auth?.can['transition_rounds.read'] === true;
     const canAdmin = auth?.can['administration.access'] === true;
+    const canCareer = auth?.can['career_events.read'] === true;
 
     return (
         <>
@@ -85,8 +86,8 @@ export default function Start({
                 <p>
                     Die Registry begleitet den Übertritt von der Primarschule in
                     die Sekundarschule Bülach: Schülerlisten der Kreisgemeinden,
-                    Übertrittsformulare und Zuteilung. Klasseneinteilung und
-                    Schullaufbahn folgen.
+                    Übertrittsformulare und Zuteilung, dazu die Schullaufbahn
+                    der Lernenden. Die Klasseneinteilung folgt.
                 </p>
 
                 {auth ? (
@@ -100,7 +101,7 @@ export default function Start({
                         >
                             Ihre Arbeitsbereiche
                         </h2>
-                        {canWork || canAdmin ? (
+                        {canWork || canAdmin || canCareer ? (
                             <TileGrid label="Arbeitsbereiche">
                                 {canWork ? (
                                     <Tile
@@ -109,6 +110,15 @@ export default function Start({
                                     >
                                         Einschulungen, Import der Schülerlisten,
                                         Klassen und Stand je Kind.
+                                    </Tile>
+                                ) : null}
+                                {canCareer ? (
+                                    <Tile
+                                        title="Schullaufbahn"
+                                        href="/verwaltung/schullaufbahn"
+                                    >
+                                        Lernende mit Eintritt, Promotion,
+                                        Wechsel und Austritt.
                                     </Tile>
                                 ) : null}
                                 {canAdmin ? (

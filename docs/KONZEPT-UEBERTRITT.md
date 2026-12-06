@@ -190,7 +190,7 @@ Schullaufbahn (#32), nicht zum Übertritt.
 - Nacharbeiten Review/Datenschutz (2026-12-04): Unzulässige Spalten (Geschlecht, Religion/Konfession, Gesundheit,
   Diagnose, Therapie u. ä., Liste `ImportFields::FORBIDDEN_COLUMN_PARTS`) werden schon beim Lesen verworfen und nur
   mit Namen gemeldet (`import_runs.dropped_columns`). Notiz Etappe 2: `lock_version` in den Formular-Updates der KLP,
-  N+1-Abfragen in der Rundenübersicht.
+  N+1-Abfragen in der Rundenübersicht – umgesetzt in #26 (ein gemeinsamer Stand für Vorder- und Rückseite).
 
 ## Verlauf
 

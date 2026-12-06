@@ -60,18 +60,18 @@ hell/dunkel. Auftrag 2026-12-05.
 | AD9 | Super-Admin | kein Super-Admin mit K3/K4 in Test und Produktion. registry kennt heute keinen Super-Admin (kein `Gate::before`); die Spalte «Super-Admin» in [ROLLEN-RECHTE.md](ROLLEN-RECHTE.md) erzeugt eduksx/core immer mit ✓ und gilt für registry nicht. Die Datei wird erzeugt und kann keine Fussnote tragen → Vorschlag Core-Issue: Spalte bzw. Fussnote «Super-Admin» je Modul abschaltbar (nur notiert) | BESCHLOSSEN 2026-12-05 (Auflage 86); erfüllt |
 | AD10 | Übersicht | nur Zahlen: aktuelle Einschulung mit Status und Fristen, Klassen und Kinder je Gemeinde, offene Importe, gesperrte Zugänge und fehlgeschlagene Mails der aktuellen Einschulung (Anzahl), Systemzustand nur mit `system.read`; keine Kindernamen, keine K2–K4 | BESCHLOSSEN 2026-12-05 (Auflage 89) |
 | AD11 | Mail-Protokoll | nur dienstlicher Empfänger, Zeit, Art, Status; kein Inhalt, kein Betreff mit Personenbezug | BESCHLOSSEN 2026-12-05 (Auflage 89) |
-| AD12 | Einstellungen › Entwickler | ohne Rohprotokolle; in Produktion nicht für `admin`. Eigenes Recht (Vorschlag `developer.read`), nicht `system.read`; vorerst keiner Rolle zugeteilt, der Menüpunkt erscheint erst mit der Seite | BESCHLOSSEN 2026-12-05 (Auflage 89); Rollenzuteilung OFFEN |
+| AD12 | Einstellungen › Entwickler | ohne Rohprotokolle; in Produktion nicht für `admin`. Eigenes Recht (Vorschlag `developer.read`), nicht `system.read`; vorerst keiner Rolle zugeteilt, der Menüpunkt erscheint erst mit der Seite | BESCHLOSSEN 2026-12-05 (Auflage 89); Rollenzuteilung: vorerst `reader` (Antwort 2026-12-06, 22:39 «erstmal read»; Lesart bei Freigabe #63 bestätigen) |
 | AD13 | Einstellungen › System › Sicherungen | nur Liste (Datum, Grösse, Status); kein Download, kein Restore | BESCHLOSSEN 2026-12-05 (Auflage 90) |
 | AD14 | Organisationen | die fünf Kreisgemeinden (Bachenbülach, Bülach, Hochfelden, Höri, Winkel) = bestehende `sending_municipalities`, keine neue Tabelle; zusätzliche Spalten Funktionsadresse, Vereinbarung (ja/nein, Datum, Ablageort), `archived_at`, `sort_order`; Befehl `registry:gemeinden-anlegen`. Lesen und Schreiben mit `organizations.write` (nur `admin`; die Schulleitung braucht die Liste nicht) | umgesetzt #44 (EMPFOHLEN) |
 | AD15 | Bezeichnung und Kontaktdaten Organisationen | Menüpunkt, Reiter und Seitentitel **«Primarschulgemeinden»**, Pfad `/admin/primarschulgemeinden` (alter Pfad `/admin/organisationen` leitet weiter); nur Funktionsadressen; Ablageort nur Pfad oder Geschäftsnummer | BESCHLOSSEN 2026-12-05 (21:10); umgesetzt #44 |
-| AD16 | Servicekonten | Modell wie Glossary (SHA-256, Präfix `registry_sa_`, höchstens 365 Tage, Protokoll), besser als Baustein in eduksx/core; erst nötig, wenn EduKSX-Connectors Dokumente abholt. Deepsign-Webhook mit eigenem Geheimnis (HMAC), nicht über ein Servicekonto Testpersonen des Testmodus (AD23) erhalten keine Tokens (Auflage 110). | EMPFOHLEN; Richtung (eingehend/ausgehend) OFFEN |
+| AD16 | Servicekonten | Modell wie Glossary (SHA-256, Präfix `registry_sa_`, höchstens 365 Tage, Protokoll), besser als Baustein in eduksx/core; erst nötig, wenn EduKSX-Connectors Dokumente abholt. Deepsign-Webhook mit eigenem Geheimnis (HMAC), nicht über ein Servicekonto Testpersonen des Testmodus (AD23) erhalten keine Tokens (Auflage 110). | EMPFOHLEN; läuft mit Deepsign (#16) und Escola (#17) zusammen, kein eigenes Issue (BESCHLOSSEN 2026-12-06, 22:39); Richtung im Plan zu #16/#17 |
 | AD17 | Statistik | nur Aggregate; Abteilung A/B/C nur mit `statistics.read_sensitive`; kein K2–K4; Kleinzahlregel (KONZEPT-UEBERTRITT U33) | BESCHLOSSEN 2026-12-05 (Auflage 88); Schwelle OFFEN |
 | AD18 | Statistik-Export (CSV) | kein Export; Statistik nur in der Oberfläche mit Kleinzahlregel «< 5» (KONZEPT-UEBERTRITT U33) | BESCHLOSSEN 2026-12-05 (21:10) |
 | AD19 | Ansicht Breite | vier Stufen wie im Glossary und für alle Module verbindlich (EduKSX-UI DS15, KONZEPT-TOKENS 4.3): Mobil (`mobile`, 384 px), Darstellungsoptimiert (`optimized`, 1152 px, Vorgabe), Breit (`wide`, 1536 px), Voll (`full`), dazu der Vollbild-Knopf auf dem Desktop. Darstellungsoptimierte Seiten (Anmeldung, Zugang der KLP, Formular je Kind, Detail eines Kindes, Import, Detail- und Bestätigungsseiten der Administration) bleiben bei «Breit» und «Voll» auf 1152 px; Listen und Tabellen nutzen die gewählte Breite | BESCHLOSSEN 2026-12-05, angepasst 2026-12-06 (DS15, #54) |
 | AD20 | Hell/dunkel | hell, dunkel, wie System (Vorgabe); Verwaltung, Administration und Zugang der KLP – dort mit denselben Umschaltern für Ansicht und Farbschema wie überall (DS15 Regel 6, #54); PDFs bleiben hell | BESCHLOSSEN 2026-12-05, angepasst 2026-12-06 (DS15/DS16, #54) |
 | AD21 | Speicherung der Ansicht | nur `localStorage` mit festen Werten unter den gemeinsamen Schlüsseln aller Module `eduksx:ansicht` (`mobile`/`optimized`/`wide`/`full`) und `eduksx:farbschema` (`light`/`dark`/`system`) (EduKSX-UI #72; der frühere Schlüssel `registry:ansicht` wird einmalig übernommen und gelöscht), kein Cookie, nicht im Konto; Inline-Skript gegen Aufblitzen liest weder `location` noch `location.hash` (Token `#t=` im Zugang der KLP) | BESCHLOSSEN 2026-12-05 (Auflage 96), angepasst 2026-12-06 (#72, #54) |
-| AD22 | Abgrenzung Übersicht ↔ Startseite (#15) | – | ZU PRÜFEN |
-| AD23 | Testmodus (nur dev) | Eine festgelegte Person (`REGISTRY_TEST_MODE_TESTERS`) meldet sich echt an (Passwort und TOTP) und wechselt über ein Banner zwischen erfundenen Testpersonen je Rolle (zwei Admin, Schulleitung, Sonderpädagogik, Sekretariat, Lesen) bzw. öffnet die Sicht der Klassenlehrperson ohne Mail und Code. **Nur auf dem dev-System:** `REGISTRY_TEST_MODE=true` und Umgebung local/staging/testing und dev-Host; in Produktion startet die Anwendung mit gesetztem Schalter nicht. Testpersonen mit Merkmal `is_test_persona` und Domain `testpersonen.registry.example` wirken nur auf Testpersonen; Mails nur an die reservierte Domain mit «[Test]». Bewusste Ausnahme von AD6–AD8 und U15 nur auf dev mit erfundenen Daten (Datenschutz-Auflagen 107–119) | BESCHLOSSEN 2026-12-06 (Chat: Testpersonen wechseln, KLP-Sicht direkt, nur festgelegte Konten, «nur auf dem DEV-System») |
+| AD22 | Abgrenzung Übersicht ↔ Startseite (#15) | Vorschlag in #15: Startseite = öffentlicher Wegweiser ohne Zahlen und Namen (Anmelden, Hinweis KLP; angemeldet Kacheln Verwaltung/Administration), Verwaltung = Fachprozess, `/admin` = Zahlen (AD10) | EMPFOHLEN (Vorschlag 2026-12-06, Entscheid offen) |
+| AD23 | Testmodus (nur dev) | Eine festgelegte Person (`REGISTRY_TEST_MODE_TESTERS`) meldet sich echt an (Passwort und TOTP) und wechselt über ein Banner zwischen erfundenen Testpersonen je Rolle (zwei Admin, Schulleitung, Sonderpädagogik, Sekretariat, Lesen) bzw. öffnet die Sicht der Klassenlehrperson ohne Mail und Code. **Nur auf dem dev-System:** `REGISTRY_TEST_MODE=true` und Umgebung local/staging/testing und dev-Host und Datenbank als «Testinstanz» markiert (`php artisan registry:testinstanz`, Auflage 116, Entscheid 2026-12-06); in Produktion startet die Anwendung mit gesetztem Schalter nicht. Testpersonen mit Merkmal `is_test_persona` und Domain `testpersonen.registry.example` wirken nur auf Testpersonen; Mails nur an die reservierte Domain mit «[Test]». Bewusste Ausnahme von AD6–AD8 und U15 nur auf dev mit erfundenen Daten (Datenschutz-Auflagen 107–119) | BESCHLOSSEN 2026-12-06 (Chat: Testpersonen wechseln, KLP-Sicht direkt, nur festgelegte Konten, «nur auf dem DEV-System») |
 
 ## 4. Umsetzung
 
@@ -106,14 +106,18 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 | 3 | Administration: Gerüst, Navigation, Übersicht (AD1–AD5, AD10) | #39 |
 | 4 | Benutzer (Konten, Rollen mit Vier-Augen, 2FA zurücksetzen, Sperren) | #43 |
 | 5 | Organisationen (fünf Kreisgemeinden) | #44 |
-| 6 | Einstellungen (Vorgaben Schuljahr und Fristen, Absender, System, Entwickler) | Issue folgt |
-| 7 | Statistik | Issue folgt |
-| 8 | Servicekonten | Issue folgt (mit Auftrag Deepsign/Escola) |
+| 6 | Einstellungen (Vorgaben Schuljahr und Fristen, Absender, System, Entwickler) | #63 |
+| 7 | Statistik (Kennzahlen wie vorgeschlagen, Kleinzahlregel #55) | #64 |
+| 8 | Servicekonten | mit #16/#17 |
 
 ### Ansichten (AD19–AD21)
 
-- Hooks wie im Glossary: `resources/js/hooks/use-view-width.tsx` und `use-appearance.tsx` (gemeinsamer Zustand über
-  `useSyncExternalStore`, jeder Zugriff auf `localStorage` und `matchMedia` in `try/catch`, ohne Cookie).
+- Zustand aus `@eduksx/ui` (#38, Entscheid Projektverantwortliche:r 2026-12-06): `useColorScheme`, `useContrast` und
+  `useViewWidth`; das Layout hält die Breite und gibt sie an den Umschalter weiter (ein Zustand je Seite). Das
+  Inline-Skript in `app.blade.php` ist wörtlich `colorSchemeInitScript()` (Test prüft Gleichheit). Die Registry ergänzt
+  in `resources/js/hooks/use-view-width.tsx` nur die darstellungsoptimierten Seiten (AD19, `viewWidthClass`) und die
+  einmalige Übernahme von `registry:ansicht`; `app.tsx` folgt bei «Wie System» auch auf Seiten ohne Umschalter dem
+  Betriebssystem. Nur `localStorage`, kein Cookie.
 - Umschalter `view-width-tabs.tsx` und `appearance-tabs.tsx` nutzen die Bausteine `ViewWidthToggle`,
   `FullscreenButton` und `ColorSchemeToggle` aus `@eduksx/ui`; dieselben Umschalter in Verwaltung, Administration und
   im Zugang der KLP; Farben nur über die Tokens von `@eduksx/ui` (Klasse `dark`).
@@ -135,11 +139,13 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 
 | Issue | Inhalt | Status |
 |---|---|---|
-| #37 | Konzept Administration, Ansichten, Prozess VSA, Formular-Technik | `_2 in Arbeit` |
-| #38 | Ansichten: Breite und hell/dunkel | `_2 in Arbeit` |
-| #39 | Administration: Gerüst mit Übersicht | `_2 in Arbeit` |
+| #37 | Konzept Administration, Ansichten, Prozess VSA, Formular-Technik | `_3 Beta-Test` |
+| #38 | Ansichten: Breite und hell/dunkel | `_3 Beta-Test` |
+| #39 | Administration: Gerüst mit Übersicht | `_3 Beta-Test` |
 | #43 | Benutzer mit Vier-Augen-Vergabe sensibler Rollen | `_2 in Arbeit` |
 | #44 | Organisationen (Kreisgemeinden) | `_2 in Arbeit` |
+| #63 | Einstellungen | `triage` |
+| #64 | Statistik | `triage` |
 
 ## 6. Verlauf
 
@@ -153,3 +159,4 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - 2026-12-05 (21:10): Entscheide S4 (AD6: Bestätigung durch Schulleitung oder Administration, Recht `roles.confirm`)
   und AD18 (kein Statistik-Export); Nacharbeit #43: Vier-Augen auch für `admin`, AD8 für jede Kontoänderung.
 - 2026-12-05 (21:10): Entscheid AD15 «Primarschulgemeinden» umgesetzt (#44).
+- 2026-12-06 (22:39): Folge-Issues #63–#67 aus #37; Entscheide AD12 (vorerst `reader`), AD16 (mit #16/#17), Statistik-Kennzahlen; Vorschlag AD22 in #15.

@@ -45,7 +45,7 @@
 - PDF: `barryvdh/laravel-dompdf`, Dienst `App\Transition\Form\FormPdf` (Bytes, feste Unterschriftsfelder); Umstellung
   auf Overlay FPDI + TCPDF beschlossen (U26).
 - Administration: `/admin` (Recht `administration.access`), Layout `resources/js/layouts/administration-layout.tsx`,
-  Menü `resources/js/lib/admin-nav.ts`; Ansicht in `resources/js/hooks/use-view-width.tsx` und `use-appearance.tsx`.
+  Menü `resources/js/lib/admin-nav.ts`; Ansicht über `@eduksx/ui` (`useViewWidth`, `useColorScheme`), Ergänzungen in `resources/js/hooks/use-view-width.tsx`.
 - Mail über Warteschlange (`App\Jobs\SendTransitionMail`, verschlüsselt), Versandprotokoll `email_dispatches`.
 - API nur `/api/v1/…`, Vertrag `openapi/registry-v1.json`; Steckbrief `/.well-known/eduksx-module.json`.
 - Docker: `Dockerfile`, `docker/entrypoint.sh` (Sicherung vor Migration), `docker/compose.yaml`.

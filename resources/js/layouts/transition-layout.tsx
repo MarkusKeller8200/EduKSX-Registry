@@ -1,10 +1,10 @@
 import { router, usePage } from '@inertiajs/react';
-import { Alert, AppHeader, Button, cn } from '@eduksx/ui';
+import { Alert, AppHeader, Button, cn, useViewWidth } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import TestModeBar from '@/components/test-mode-bar';
 import ViewWidthTabs from '@/components/view-width-tabs';
-import { pageWidthClass, useViewWidth } from '@/hooks/use-view-width';
+import { pageWidthClass } from '@/hooks/use-view-width';
 import type { SharedProps } from '@/types/shared';
 
 /**
@@ -22,12 +22,16 @@ export default function TransitionLayout({
 }) {
     const page = usePage<SharedProps>();
     const { flash } = page.props;
-    const { view } = useViewWidth();
+    const [view, setView] = useViewWidth();
 
     return (
         <>
             <AppHeader product="Übertritt" homeUrl="/uebertritt">
-                <ViewWidthTabs className="hidden sm:inline-flex" />
+                <ViewWidthTabs
+                    value={view}
+                    onChange={setView}
+                    className="hidden sm:inline-flex"
+                />
                 <AppearanceTabs />
                 {signedIn ? (
                     <Button

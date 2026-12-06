@@ -38,7 +38,7 @@ final class TestModeGuard
                 ? response()->json(['message' => 'Testmodus beendet. Bitte neu anmelden.'], 401)
                 : redirect('/anmelden')->with('status', 'Der Testmodus ist beendet. Bitte melden Sie sich neu an.');
         }
-        if ($persona && $tester !== null && ! $request->isMethodSafe()) {
+        if ($persona && ! $request->isMethodSafe()) {
             SecurityLog::record('testmode.action', $user->organization_id, [
                 'tester_id' => $tester->id,
                 'persona_id' => $user->id,

@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\TemplateController;
+use App\Http\Controllers\TestModeController;
 use App\Http\Controllers\Uebertritt\AccessController;
 use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
@@ -51,6 +52,14 @@ if (config('eduksx.auth.local')) {
         Route::post('/anmelden/passwort/{user}', [PasswordSetupController::class, 'store'])->whereUuid('user')->name('password.setup.store');
     });
 }
+
+// Testmodus (KONZEPT-ADMIN AD23): nur dev; ausserhalb 404 (EnsureTestMode). Nur POST mit CSRF, begrenzt.
+Route::middleware(['test-mode', 'auth', 'two-factor', 'throttle:30,1'])->prefix('testmodus')->name('testmodus.')->group(function (): void {
+    Route::post('/person/{user}', [TestModeController::class, 'switch'])->whereUuid('user')->name('person');
+    Route::post('/zurueck', [TestModeController::class, 'back'])->name('zurueck');
+    Route::post('/klp/{class}', [TestModeController::class, 'transition'])->whereUuid('class')->name('klp');
+    Route::post('/zuruecksetzen', [TestModeController::class, 'reset'])->name('zuruecksetzen');
+});
 
 Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::post('/abmelden', [LoginController::class, 'destroy'])->name('logout');

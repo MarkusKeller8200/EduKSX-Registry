@@ -1,0 +1,195 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Access\AccountAdministration;
+use App\Auth\TwoFactor;
+use App\Models\User;
+use App\Testing\TestMode;
+use EduKSX\Core\Auth\Totp;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Tests\Concerns\TransitionFixtures;
+use Tests\TestCase;
+
+/**
+ * Testmodus (KONZEPT-ADMIN AD23, nur dev; Auflagen 107–117): eine Tester:in wechselt nach echter Anmeldung zwischen
+ * erfundenen Testpersonen und öffnet die Sicht der Klassenlehrperson. Erfundene Daten.
+ */
+final class TestModeTest extends TestCase
+{
+    use RefreshDatabase, TransitionFixtures;
+
+    private const TESTER = 'tester@schule.example';
+
+    private function enable(): void
+    {
+        config(['registry.test_mode.enabled' => true, 'registry.test_mode.testers' => [self::TESTER], 'app.url' => 'http://localhost']);
+    }
+
+    private function tester(): User
+    {
+        $user = User::factory()->role('editor')->withTwoFactor()->create(['email' => self::TESTER]);
+        $this->actingAs($user)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+
+        return $user;
+    }
+
+    private function persona(string $key): User
+    {
+        TestMode::personas();
+
+        return User::query()->where('email', 'test.'.$key.'@'.TestMode::PERSONA_DOMAIN)->firstOrFail();
+    }
+
+    public function test_aus_ohne_schalter_und_ausserhalb_von_dev(): void
+    {
+        $this->tester();
+        $this->post('/testmodus/zuruecksetzen')->assertNotFound();
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn ($page) => $page->where('testMode', null));
+
+        $this->enable();
+        config(['app.url' => 'https://registry.sekbuelach.example']);
+        $this->assertFalse(TestMode::enabled(), 'fremder Host');
+
+        $this->enable();
+        $this->app['env'] = 'production';
+        $this->assertFalse(TestMode::enabled(), 'Produktion');
+    }
+
+    public function test_in_produktion_startet_die_anwendung_nicht(): void
+    {
+        $this->enable();
+        $this->app['env'] = 'production';
+
+        $this->expectException(RuntimeException::class);
+        TestMode::assertNotInProduction();
+    }
+
+    public function test_nur_festgelegte_konten(): void
+    {
+        $this->enable();
+        $this->signIn('admin');
+        $persona = $this->persona('schulleitung');
+
+        $this->post('/testmodus/person/'.$persona->id)->assertNotFound();
+    }
+
+    public function test_wechsel_zur_testperson_und_zurueck(): void
+    {
+        $this->enable();
+        $tester = $this->tester();
+        $persona = $this->persona('schulleitung');
+
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn ($page) => $page
+            ->where('testMode.tester', $tester->name)
+            ->has('testMode.personas', count(TestMode::PERSONAS)));
+
+        $this->post('/testmodus/person/'.$persona->id)->assertRedirect('/verwaltung/einschulungen');
+        $this->assertAuthenticatedAs($persona);
+        $this->assertSame($tester->id, session(TestMode::SESSION_TESTER));
+        $this->assertTrue(DB::table('security_events')->where('action', 'testmode.switch')->exists());
+
+        // Schulleitung sieht, was sie sehen darf
+        $this->get('/admin')->assertOk();
+
+        $this->post('/testmodus/zurueck')->assertRedirect('/verwaltung/einschulungen');
+        $this->assertAuthenticatedAs($tester);
+        $this->assertNull(session(TestMode::SESSION_TESTER));
+    }
+
+    public function test_wechsel_nur_zu_testpersonen(): void
+    {
+        $this->enable();
+        $this->tester();
+        $real = User::factory()->role('admin')->withTwoFactor()->create();
+
+        $this->post('/testmodus/person/'.$real->id)->assertNotFound();
+        $this->assertTrue(DB::table('security_events')->where('action', 'testmode.denied')->exists());
+    }
+
+    public function test_ausschalten_wirkt_sofort(): void
+    {
+        $this->enable();
+        $this->tester();
+        $persona = $this->persona('admin');
+        $this->post('/testmodus/person/'.$persona->id);
+
+        config(['registry.test_mode.enabled' => false]);
+
+        $this->get('/verwaltung/einschulungen')->assertRedirect('/anmelden');
+        $this->assertGuest();
+    }
+
+    public function test_testperson_ohne_testerin_wird_abgemeldet(): void
+    {
+        $this->enable();
+        $persona = $this->persona('admin');
+        $this->actingAs($persona)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+
+        $this->get('/verwaltung/einschulungen')->assertRedirect('/anmelden');
+        $this->assertGuest();
+    }
+
+    public function test_testpersonen_wirken_nicht_auf_echte_konten(): void
+    {
+        $this->enable();
+        $admin = $this->persona('admin');
+        $real = User::factory()->role('reader')->withTwoFactor()->create();
+        $other = $this->persona('lesen');
+        $accounts = app(AccountAdministration::class);
+
+        try {
+            $accounts->disable($admin, $real);
+            $this->fail('Testperson darf ein echtes Konto nicht sperren.');
+        } catch (ValidationException) {
+        }
+        $accounts->disable($admin, $other);
+        $this->assertNotNull($other->refresh()->disabled_at);
+
+        try {
+            $accounts->update($admin, $other, $other->name, 'jemand@schule.example');
+            $this->fail('E-Mail einer Testperson ist fest.');
+        } catch (ValidationException) {
+        }
+    }
+
+    public function test_reservierte_domain_nur_fuer_testpersonen(): void
+    {
+        $this->enable();
+        $admin = User::factory()->role('admin')->withTwoFactor()->create();
+
+        $this->expectException(ValidationException::class);
+        app(AccountAdministration::class)->create($admin, 'Falsch', 'jemand@'.TestMode::PERSONA_DOMAIN, 'reader');
+    }
+
+    public function test_bestaetigung_einer_testperson_mit_dem_code_der_testerin(): void
+    {
+        $this->enable();
+        $tester = $this->tester();
+        $persona = $this->persona('admin');
+        $this->post('/testmodus/person/'.$persona->id);
+
+        $this->post('/admin/bestaetigen', ['code' => Totp::code((string) $tester->refresh()->two_factor_secret)])
+            ->assertSessionHasNoErrors();
+        $this->assertNotNull(session(TwoFactor::SESSION_STEP_UP));
+    }
+
+    public function test_sicht_der_klassenlehrperson_ohne_mail_und_code(): void
+    {
+        $this->enable();
+        $tester = $this->tester();
+        $this->createClassWithStudents();
+
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn ($page) => $page->has('testMode.classes', 1));
+        $this->post('/testmodus/klp/'.$this->class->id)->assertRedirect('/uebertritt/klasse');
+        $this->assertTrue(session(TestMode::SESSION_TRANSITION));
+        $this->get('/uebertritt/klasse')->assertOk();
+        $this->assertTrue(DB::table('security_events')->where('action', 'testmode.transition_access')->exists());
+        // Rückseite erst nach Bestätigung (Code gilt als nicht frisch)
+        $this->assertSame(0, session('transition.access')['code_at']);
+        $this->post('/uebertritt/code', ['code' => Totp::code((string) $tester->refresh()->two_factor_secret)])->assertSessionHasNoErrors();
+    }
+}

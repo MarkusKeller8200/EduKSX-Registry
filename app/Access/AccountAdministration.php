@@ -6,6 +6,7 @@ use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
 use App\Mail\RoleRequestMail;
 use App\Models\User;
+use App\Testing\TestMode;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,7 @@ final class AccountAdministration
         }
         $email = Str::lower(trim($email));
         $this->denyForeignDomain($email);
+        $this->denyTestMode($actor, null, 'create', $email);
         $user = new User;
         $user->forceFill([
             'name' => $name,
@@ -56,6 +58,7 @@ final class AccountAdministration
     /** Einladung erneut senden: nur solange sich die Person noch nie angemeldet hat, nicht bei geschützten Konten. */
     public function resendInvitation(User $actor, User $target): void
     {
+        $this->denyTestMode($actor, $target, 'invitation');
         $this->denySelf($actor, $target);
         $this->denyProtected($target, 'Bei diesem Konto kann die Administration kein Passwort zurücksetzen.');
         if ($target->last_login_on !== null) {
@@ -71,6 +74,7 @@ final class AccountAdministration
     {
         $email = Str::lower(trim($email));
         $previous = $target->email;
+        $this->denyTestMode($actor, $target, $email !== $previous ? 'email' : 'change', $email);
         if ($email !== $previous) {
             if ($actor->is($target)) {
                 $this->deny('email', 'Die eigene E-Mail-Adresse ändert eine andere Person der Administration.');
@@ -93,6 +97,7 @@ final class AccountAdministration
      */
     public function changeRole(User $actor, User $target, string $role): void
     {
+        $this->denyTestMode($actor, $target, 'change');
         $this->denySelf($actor, $target, 'role', 'Die eigene Rolle ändert eine andere Person der Administration.');
         if (in_array($role, User::ESCALATING_ROLES, true)) {
             $this->deny('role', 'Diese Rolle wird über einen Antrag mit zweiter Bestätigung vergeben.');
@@ -123,6 +128,7 @@ final class AccountAdministration
 
     public function disable(User $actor, User $target): void
     {
+        $this->denyTestMode($actor, $target, 'change');
         $this->denySelf($actor, $target, 'account', 'Das eigene Konto lässt sich nicht sperren.');
         if (! $target->isActive()) {
             return;
@@ -139,6 +145,7 @@ final class AccountAdministration
 
     public function enable(User $actor, User $target): void
     {
+        $this->denyTestMode($actor, $target, 'change');
         $this->denySelf($actor, $target);
         if ($target->isActive()) {
             return;
@@ -151,6 +158,7 @@ final class AccountAdministration
     /** Zweiten Faktor zurücksetzen: nicht bei geschützten Konten, nicht beim eigenen Konto. */
     public function resetTwoFactor(User $actor, User $target): void
     {
+        $this->denyTestMode($actor, $target, 'two_factor');
         $this->denySelf($actor, $target);
         $this->denyProtected($target, 'Bei diesem Konto setzt die Administration den zweiten Faktor nicht zurück.');
         $target->forceFill([
@@ -260,6 +268,18 @@ final class AccountAdministration
     {
         if ($target->isProtectedAccount()) {
             $this->deny($field, $message.' Dafür gibt es den Befehl registry:konto-anlegen mit Auftragsreferenz.');
+        }
+    }
+
+    /** Testmodus (Auflagen 108, 109): Testpersonen nur auf Testpersonen, reservierte Domain nur für Testpersonen. */
+    private function denyTestMode(User $actor, ?User $target, string $action, ?string $email = null): void
+    {
+        $message = TestMode::denial($actor, $target, $action);
+        if ($message !== null) {
+            $this->deny('account', $message);
+        }
+        if ($email !== null && TestMode::inPersonaDomain($email) && ($target === null || ! TestMode::isPersona($target) || $email !== $target->email)) {
+            $this->deny('email', 'Diese Domain ist für Testpersonen reserviert.');
         }
     }
 

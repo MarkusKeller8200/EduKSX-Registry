@@ -1,0 +1,176 @@
+<?php
+
+namespace App\Testing;
+
+use App\Models\User;
+use EduKSX\Core\Auth\Totp;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Testmodus (KONZEPT-ADMIN AD23, nur dev): Eine festgelegte Person meldet sich einmal echt an (Passwort und TOTP) und wechselt dann
+ * zwischen erfundenen Testpersonen je Rolle bzw. öffnet die Sicht der Primar-Klassenlehrperson. Aktiv nur, wenn
+ * REGISTRY_TEST_MODE=true UND die Umgebung local, staging (dev auf Hostinger) oder testing ist – in Produktion und
+ * jeder anderen Umgebung hart aus, auch wenn die Variable gesetzt ist. Testpersonen haben E-Mails in der reservierten
+ * Domain PERSONA_DOMAIN, ein unbekanntes Passwort und ein unbekanntes TOTP-Geheimnis; anmelden lassen sie sich nur
+ * über den Wechsel.
+ */
+final class TestMode
+{
+    /** Erlaubte Umgebungen; «staging» ist das dev-System (DEPLOY.md). */
+    public const ENVIRONMENTS = ['local', 'staging', 'testing'];
+
+    /** Reservierte Domain der Testpersonen (.example, RFC 2606). */
+    public const PERSONA_DOMAIN = 'testpersonen.registry.example';
+
+    /** Hosts des dev-Systems (Auflage 115); ausserhalb davon ist der Testmodus aus. */
+    public const HOSTS = ['registry-dev.markussx.ch', 'localhost', '127.0.0.1'];
+
+    /** Sitzung: Sicht der Klassenlehrperson wurde über den Testmodus geöffnet (Auflage 113). */
+    public const SESSION_TRANSITION = 'testmode.transition';
+
+    /** Sitzung: ID der echten, angemeldeten Tester:in während des Wechsels. */
+    public const SESSION_TESTER = 'testmode.tester_id';
+
+    /**
+     * Erfundene Testpersonen: Schlüssel (Teil der E-Mail), Name, Rolle. Zwei Admin-Personen, damit der Vier-Augen-Ablauf
+     * (Antrag und Bestätigung durch eine zweite Person) testbar ist.
+     *
+     * @var list<array{key: string, name: string, role: string}>
+     */
+    public const PERSONAS = [
+        ['key' => 'admin', 'name' => 'Test Administration', 'role' => 'admin'],
+        ['key' => 'admin2', 'name' => 'Test Administration 2', 'role' => 'admin'],
+        ['key' => 'schulleitung', 'name' => 'Test Schulleitung', 'role' => 'school_head'],
+        ['key' => 'shp', 'name' => 'Test Sonderpädagogik', 'role' => 'special_needs'],
+        ['key' => 'sekretariat', 'name' => 'Test Sekretariat', 'role' => 'editor'],
+        ['key' => 'lesen', 'name' => 'Test Lesen', 'role' => 'reader'],
+    ];
+
+    /** Nur über config() (auch mit Config-Cache), nur dev-Umgebungen und dev-Hosts (Auflage 115). */
+    public static function enabled(): bool
+    {
+        return config('registry.test_mode.enabled') === true
+            && app()->environment(self::ENVIRONMENTS)
+            && in_array(parse_url((string) config('app.url'), PHP_URL_HOST), self::HOSTS, true);
+    }
+
+    /**
+     * Beim Start (Auflage 115): eingeschaltet in Produktion bzw. ausserhalb von dev ist ein Konfigurationsfehler –
+     * die Anwendung startet dann nicht.
+     */
+    public static function assertNotInProduction(): void
+    {
+        if (config('registry.test_mode.enabled') === true && ! self::enabled() && ! app()->environment(self::ENVIRONMENTS)) {
+            throw new \RuntimeException('REGISTRY_TEST_MODE ist ausserhalb von dev gesetzt. Den Testmodus gibt es nur auf dem dev-System.');
+        }
+    }
+
+    /** Testperson: Merkmal is_test_persona UND reservierte Domain (Auflage 108). */
+    public static function isPersona(User $user): bool
+    {
+        return $user->is_test_persona === true && self::inPersonaDomain($user->email);
+    }
+
+    public static function inPersonaDomain(string $email): bool
+    {
+        return Str::endsWith(Str::lower(trim($email)), '@'.self::PERSONA_DOMAIN);
+    }
+
+    /**
+     * Sperren für Konten und Rollenanträge (Auflagen 108, 109): Testpersonen wirken nur auf Testpersonen; Testpersonen
+     * behalten ihre reservierte Adresse und lassen sich nicht einladen oder im zweiten Faktor zurücksetzen. Gibt die
+     * Meldung zurück oder null.
+     */
+    public static function denial(User $actor, ?User $target, string $action = 'change'): ?string
+    {
+        if (self::isPersona($actor) && ($target === null || ! self::isPersona($target))) {
+            return 'Testmodus: Testpersonen ändern nur Testpersonen.';
+        }
+        if ($target !== null && self::isPersona($target) && in_array($action, ['email', 'invitation', 'two_factor'], true)) {
+            return 'Testmodus: Bei Testpersonen sind E-Mail, Einladung und zweiter Faktor fest.';
+        }
+
+        return null;
+    }
+
+    /** Festgelegtes Testerkonto (REGISTRY_TEST_MODE_TESTERS), nie eine Testperson. */
+    public static function isTester(User $user): bool
+    {
+        /** @var list<string> $testers */
+        $testers = config('registry.test_mode.testers', []);
+
+        return self::enabled() && ! self::isPersona($user) && $user->isActive()
+            && in_array(Str::lower($user->email), $testers, true);
+    }
+
+    /** Echte Tester:in dieser Sitzung: die angemeldete Person selbst oder die, die gerade eine Testperson nutzt. */
+    public static function tester(Request $request): ?User
+    {
+        if (! self::enabled() || ! $request->hasSession()) {
+            return null;
+        }
+        $user = $request->user();
+        $id = $request->session()->get(self::SESSION_TESTER);
+        $tester = is_string($id) ? User::query()->find($id) : $user;
+
+        return $tester instanceof User && self::isTester($tester) ? $tester : null;
+    }
+
+    /**
+     * Testpersonen anlegen, soweit sie fehlen (beim ersten Öffnen): unbekanntes Passwort und TOTP-Geheimnis, zweiter
+     * Faktor als eingerichtet. Bestehende bleiben unverändert, damit Tests (z. B. ein Rollenwechsel) erhalten bleiben.
+     *
+     * @return list<User>
+     */
+    public static function personas(): array
+    {
+        return self::sync(false);
+    }
+
+    /** Testpersonen auf den Ausgangszustand setzen: Rolle gemäss PERSONAS, entsperrt, ohne Sperrfristen. */
+    public static function resetPersonas(): void
+    {
+        self::sync(true);
+    }
+
+    /** @return list<User> */
+    private static function sync(bool $reset): array
+    {
+        return DB::transaction(function () use ($reset): array {
+            $users = [];
+            foreach (self::PERSONAS as $persona) {
+                $email = 'test.'.$persona['key'].'@'.self::PERSONA_DOMAIN;
+                $user = User::query()->where('email', $email)->first();
+                $restore = $reset;
+                if ($user === null) {
+                    $user = new User(['email' => $email]);
+                    $user->forceFill([
+                        'is_test_persona' => true,
+                        'password' => Str::random(64),
+                        'two_factor_secret' => Totp::secret(),
+                        'two_factor_confirmed_at' => Carbon::now(),
+                    ]);
+                    $restore = true;
+                }
+                if ($restore) {
+                    $user->forceFill([
+                        'name' => $persona['name'],
+                        'role' => $persona['role'],
+                        'disabled_at' => null,
+                        'role_changed_at' => null,
+                        'protected_until' => null,
+                    ]);
+                }
+                if ($user->isDirty()) {
+                    $user->save();
+                }
+                $users[] = $user;
+            }
+
+            return $users;
+        });
+    }
+}

@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { Alert, AppHeader, Button } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
+import TestModeBar from '@/components/test-mode-bar';
 import type { SharedProps } from '@/types/shared';
 
 /**
@@ -20,6 +21,7 @@ export default function TransitionLayout({
 
     return (
         <>
+            <TestModeBar />
             <AppHeader product="Übertritt" homeUrl="/uebertritt">
                 <AppearanceTabs />
                 {signedIn ? (

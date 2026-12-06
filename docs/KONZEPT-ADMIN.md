@@ -71,6 +71,7 @@ hell/dunkel. Auftrag 2026-12-05.
 | AD20 | Hell/dunkel | hell, dunkel, wie System (Vorgabe); Verwaltung und Administration; im Zugang der KLP nur hell/dunkel ohne Breite; PDFs bleiben hell | BESCHLOSSEN 2026-12-05 |
 | AD21 | Speicherung der Ansicht | nur `localStorage` mit festen Werten (`mobile`/`narrow`/`full`, `light`/`dark`/`system`), kein Cookie, nicht im Konto; Inline-Skript gegen Aufblitzen liest weder `location` noch `location.hash` (Token `#t=` im Zugang der KLP) | BESCHLOSSEN 2026-12-05 (Auflage 96) |
 | AD22 | Abgrenzung Übersicht ↔ Startseite (#15) | – | ZU PRÜFEN |
+| AD23 | Testmodus (nur dev) | Eine festgelegte Person (`REGISTRY_TEST_MODE_TESTERS`) meldet sich echt an (Passwort und TOTP) und wechselt über ein Banner zwischen erfundenen Testpersonen je Rolle (zwei Admin, Schulleitung, Sonderpädagogik, Sekretariat, Lesen) bzw. öffnet die Sicht der Klassenlehrperson ohne Mail und Code. **Nur auf dem dev-System:** `REGISTRY_TEST_MODE=true` und Umgebung local/staging/testing und dev-Host; in Produktion startet die Anwendung mit gesetztem Schalter nicht. Testpersonen mit Merkmal `is_test_persona` und Domain `testpersonen.registry.example` wirken nur auf Testpersonen; Mails nur an die reservierte Domain mit «[Test]». Bewusste Ausnahme von AD6–AD8 und U15 nur auf dev mit erfundenen Daten (Datenschutz-Auflagen 107–119) | BESCHLOSSEN 2026-12-06 (Chat: Testpersonen wechseln, KLP-Sicht direkt, nur festgelegte Konten, «nur auf dem DEV-System») |
 
 ## 4. Umsetzung
 

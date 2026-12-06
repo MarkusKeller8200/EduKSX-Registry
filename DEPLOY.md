@@ -76,8 +76,24 @@ auch `REGISTRY_SPECIAL_NEEDS_KEY` (Rückseite) erzeugt der Container einmalig im
   Protokoll des Workers: `cd /docker/registry && docker compose logs --tail=100 worker`.
 - Testlisten mit erfundenen Kindern: [docs/testdaten/](docs/testdaten/) (je Gemeinde eine Datei, Trennzeichen `;`).
 - Ablauf: Konto anlegen (Rolle `admin`, für Rückseite und AHV zusätzlich ein Konto `school_head`) → anmelden, TOTP
-  einrichten → Runde anlegen → Liste je Gemeinde importieren → Einladungen versenden → Link aus dem Worker-Protokoll im
+  einrichten → Einschulung anlegen → Liste je Gemeinde importieren → Einladungen versenden → Link aus dem Worker-Protokoll im
   privaten Fenster öffnen, Code ebenfalls aus dem Protokoll → Formular ausfüllen und abschliessen → als Verwaltung Stand
   und PDF prüfen.
+
+### Testmodus (nur dev, KONZEPT-ADMIN AD23)
+
+Mit einem Login alle Rollen ausprobieren: Auf dem Server in `/docker/registry/.env` die eigene Adresse eintragen
+(nie im Repository) und neu ausrollen bzw. `docker compose up -d`:
+
+```bash
+REGISTRY_TEST_MODE_TESTERS=vorname.nachname@sekbuelach.ch
+```
+
+`REGISTRY_TEST_MODE=true` setzt `docker/compose.traefik.yaml` für dev. Nach der Anmeldung (Passwort und TOTP) erscheint
+oben das Banner «Testmodus»: Testperson wählen (Administration, Administration 2, Schulleitung, Sonderpädagogik,
+Sekretariat, Lesen), «Sicht KLP» für eine Klasse einer offenen Einschulung, «Zurück zu mir», «Testpersonen
+zurücksetzen». Bestätigungen (Step-up, Code der Rückseite) mit dem Code aus der eigenen Authenticator-App. Mails gehen
+im Testmodus nur an `postfach@testpersonen.registry.example` (im Worker-Protokoll). In Produktion startet die
+Anwendung nicht, wenn `REGISTRY_TEST_MODE` gesetzt ist.
 
 Zustand und Protokoll ohne Shell: `ssh deploy@76.13.156.138 status` bzw. `logs` mit dem Registry-Schlüssel.

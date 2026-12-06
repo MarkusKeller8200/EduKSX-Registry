@@ -14,6 +14,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- **Testmodus (nur dev):** Nach der eigenen Anmeldung wechselt eine festgelegte Person über ein Banner zwischen
+  erfundenen Testpersonen je Rolle und öffnet die Sicht der Klassenlehrperson ohne Mail und Code. In Produktion
+  ausgeschlossen; Mails gehen im Testmodus nur an eine reservierte Testadresse.
 - Übersicht der Abhängigkeiten mit Lizenzen und Einschätzung zum Vermarkten (`docs/LIZENZEN.md`); Liste der
   Fremdkomponenten vollständig mit Zweck, Lizenz und Quelle, ergänzt um eigene Repos, Dienste und Vorlagen.
 - Abkürzungen aus dem EduKSX-Glossary werden auf allen Seiten hervorgehoben (U37): Script zur Einbindung von

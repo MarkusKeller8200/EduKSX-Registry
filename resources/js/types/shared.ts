@@ -6,6 +6,14 @@ export type SharedProps = {
         can: Record<string, boolean>;
     } | null;
     flash: { status: string | null };
+    /** Testmodus (KONZEPT-ADMIN AD23, nur dev); null ausser für festgelegte Tester:innen. */
+    testMode?: {
+        tester: string;
+        persona: { id: string; name: string; role: string } | null;
+        personas: { id: string; name: string; role: string; active: boolean }[];
+        classes: { id: string; label: string }[];
+        transition: boolean;
+    } | null;
 };
 
 /** Datum TT.MM.JJJJ aus JJJJ-MM-TT (de-CH, ohne Zeitzonenverschiebung). */

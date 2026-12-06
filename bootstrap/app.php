@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Middleware\EnsureRecentTwoFactor;
+use App\Http\Middleware\EnsureTestMode;
 use App\Http\Middleware\EnsureTwoFactorConfirmed;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\TestModeGuard;
 use EduKSX\Core\Http\Middleware\SessionTimeout;
 use EduKSX\Core\Http\Problem;
 use Illuminate\Foundation\Application;
@@ -27,6 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             // Sitzungsdauer nach AN5: Verwaltung 30 Minuten Leerlauf, absolut 12 Stunden (eduksx.auth.admin_paths)
             SessionTimeout::class,
+            // Testmodus (KONZEPT-ADMIN AD23, nur dev): Ausschalten wirkt sofort, Aktionen mit Tester-ID (Auflagen 107, 111)
+            TestModeGuard::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
@@ -36,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'two-factor' => EnsureTwoFactorConfirmed::class,
             // frische Bestätigung (≤ 10 Minuten) vor heiklen Aktionen der Administration (Auflage 85)
             'two-factor.fresh' => EnsureRecentTwoFactor::class,
+            'test-mode' => EnsureTestMode::class,
         ]);
         $middleware->redirectGuestsTo('/anmelden');
         $middleware->redirectUsersTo('/verwaltung/runden');

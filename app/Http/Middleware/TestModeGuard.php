@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\User;
+use App\Testing\TestMode;
+use Closure;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Testmodus (KONZEPT-ADMIN AD23, nur dev), bei jeder Anfrage:
+ * - Ausschalten wirkt sofort (Auflage 107): Sitzung mit Testperson ohne gültigen Testmodus bzw. Tester:in wird beendet;
+ *   eine Testperson ohne Tester:in in der Sitzung ebenso.
+ * - Rückverfolgbarkeit (Auflage 111): jede ändernde Anfrage einer Testperson steht im Sicherheitsprotokoll mit
+ *   Tester-ID, Testperson-ID und Route (ohne Inhalte).
+ */
+final class TestModeGuard
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (! $request->hasSession()) {
+            return $next($request);
+        }
+        $user = $request->user();
+        $hasTester = $request->session()->has(TestMode::SESSION_TESTER);
+        $persona = $user instanceof User && TestMode::isPersona($user);
+        $tester = $hasTester ? TestMode::tester($request) : null;
+        if (($hasTester && ($tester === null || ! $persona)) || ($persona && ! $hasTester)) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return $request->expectsJson() && ! $request->header('X-Inertia')
+                ? response()->json(['message' => 'Testmodus beendet. Bitte neu anmelden.'], 401)
+                : redirect('/anmelden')->with('status', 'Der Testmodus ist beendet. Bitte melden Sie sich neu an.');
+        }
+        if ($persona && $tester !== null && ! $request->isMethodSafe()) {
+            SecurityLog::record('testmode.action', $user->organization_id, [
+                'tester_id' => $tester->id,
+                'persona_id' => $user->id,
+                'route' => $request->route()?->getName() ?? $request->path(),
+            ], null, new Actor('user', $tester->id));
+        }
+
+        return $next($request);
+    }
+}

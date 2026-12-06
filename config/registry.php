@@ -107,4 +107,18 @@ return [
             'integrity' => 'sha384-+BFraXYpissGXjzERt00dEHzNCvbIooq/fAAEK7I9ayr1AAlz/VlDM2qRN3XG+lJ',
         ];
     })(),
+
+    /*
+    | Testmodus (KONZEPT-ADMIN AD23, nur dev): eine festgelegte Person wechselt nach echter Anmeldung zwischen erfundenen Testpersonen
+    | je Rolle und öffnet die Sicht der Klassenlehrperson. Aktiv nur mit REGISTRY_TEST_MODE=true UND Umgebung local,
+    | staging (dev) oder testing (App\Testing\TestMode::ENVIRONMENTS); in Produktion hart aus. Tester:innen als
+    | E-Mail-Liste in REGISTRY_TEST_MODE_TESTERS (Komma), nie im Repository.
+    */
+    'test_mode' => [
+        'enabled' => (bool) env('REGISTRY_TEST_MODE', false),
+        'testers' => array_values(array_filter(array_map(
+            fn (string $email): string => strtolower(trim($email)),
+            explode(',', (string) env('REGISTRY_TEST_MODE_TESTERS', '')),
+        ), fn (string $email): bool => $email !== '')),
+    ],
 ];

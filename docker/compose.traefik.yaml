@@ -7,6 +7,8 @@ services:
         environment:
             # dev nutzt das dev-Glossary (Einbindung 1.2.0 dort vor dem Release, U37); nur Herkünfte aus config/registry.php
             GLOSSARY_EMBED_ORIGIN: ${GLOSSARY_EMBED_ORIGIN:-https://glossary-dev.markussx.ch}
+            # Testmodus nur auf dev (KONZEPT-ADMIN AD23); Tester:innen in .env: REGISTRY_TEST_MODE_TESTERS=adresse@…
+            REGISTRY_TEST_MODE: ${REGISTRY_TEST_MODE:-true}
         labels:
             - traefik.enable=true
             - traefik.http.routers.registry.rule=Host(`${REGISTRY_HOST}`)

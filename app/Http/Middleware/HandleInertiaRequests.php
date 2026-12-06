@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\TransitionClass;
 use App\Models\User;
+use App\Testing\TestMode;
+use App\Transition\RoundStatus;
 use EduKSX\Core\Access\Abilities;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -32,6 +35,8 @@ class HandleInertiaRequests extends Middleware
                 'user' => ['name' => $user->name, 'role' => $user->role],
                 'can' => $this->abilities($user),
             ] : null,
+            // Testmodus (KONZEPT-ADMIN AD23, nur dev): nur für festgelegte Tester:innen, sonst null
+            'testMode' => $this->testMode($request),
             'flash' => [
                 'status' => $request->hasSession() ? $request->session()->get('status') : null,
             ],
@@ -47,5 +52,39 @@ class HandleInertiaRequests extends Middleware
         }
 
         return $can;
+    }
+
+    /**
+     * Angaben für das Banner «Testmodus»: Tester:in, aktive Testperson, Testpersonen und Klassen offener Einschulungen
+     * (für die Sicht der Klassenlehrperson). Nur Namen der Testpersonen, Klassen und Schulhäuser, keine Kinderdaten.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function testMode(Request $request): ?array
+    {
+        $tester = TestMode::tester($request);
+        if ($tester === null) {
+            return null;
+        }
+        $user = $request->user();
+        $persona = $user instanceof User && TestMode::isPersona($user) ? $user : null;
+
+        return [
+            'tester' => $tester->name,
+            'persona' => $persona !== null ? ['id' => $persona->id, 'name' => $persona->name, 'role' => User::ROLE_LABELS[$persona->role] ?? $persona->role] : null,
+            'personas' => array_map(fn (User $p): array => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'role' => User::ROLE_LABELS[$p->role] ?? $p->role,
+                'active' => $p->isActive(),
+            ], TestMode::personas()),
+            'classes' => TransitionClass::query()
+                ->with(['school', 'round'])
+                ->whereHas('round', fn ($q) => $q->where('status', RoundStatus::Open->value))
+                ->orderBy('name')->limit(100)->get()
+                ->map(fn (TransitionClass $c): array => ['id' => $c->id, 'label' => $c->name.' – '.$c->school->name.' ('.$c->round->name.')'])
+                ->values()->all(),
+            'transition' => $request->session()->get(TestMode::SESSION_TRANSITION) === true,
+        ];
     }
 }

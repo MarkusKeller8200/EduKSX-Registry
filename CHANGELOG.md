@@ -34,7 +34,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
-- OpenAPI-Vertrag der Verwaltungsoperationen (#25, U11): 19 Operationen für Einschulungen, Import und Stand in
+- OpenAPI-Vertrag der Verwaltungsoperationen (#25, U11): 20 Operationen für Einschulungen, Import und Stand in
   `openapi/registry-v1.json` (Version 0.2.0) mit Recht je Operation, Zusatzrechten für K2–K4 und Leseprotokoll.
   Sie sind als API noch nicht freigeschaltet (Ausnahmeregister bis Ident, `x-registry-implementation.status:
   planned`) und nennen die entsprechende Web-Route; der neue `OpenApiContractTest` hält Vertrag, Web-Routen und

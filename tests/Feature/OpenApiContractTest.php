@@ -36,7 +36,7 @@ final class OpenApiContractTest extends TestCase
         $planned = [];
         foreach (self::operations($spec) as [$method, $path, $operation]) {
             if (($operation['x-registry-implementation']['status'] ?? null) === 'planned') {
-                $planned[] = strtoupper($method).' '.self::normalize($prefix.$path);
+                $planned[] = strtoupper($method).' '.self::normalize($prefix.'/'.ltrim($path, '/'));
             }
         }
 
@@ -68,10 +68,23 @@ final class OpenApiContractTest extends TestCase
 
     public function test_planned_operations_are_listed(): void
     {
-        // Verwaltungsoperationen Teil A (Einschulungen, Import, Stand) sind beschrieben
-        $this->assertGreaterThanOrEqual(19, count(self::plannedOperations()));
+        // Verwaltungsoperationen Teil A: 4 Einschulungen, 7 Import, 9 Stand
+        $this->assertCount(20, self::plannedOperations());
     }
 
+    public function test_planned_operations_have_no_api_route(): void
+    {
+        // Wird eine Operation als API umgesetzt, gehört sie aus dem Ausnahmeregister (status nicht mehr «planned»)
+        $apiRoutes = [];
+        foreach (RouteFacade::getRoutes()->getRoutes() as $route) {
+            foreach ($route->methods() as $method) {
+                $apiRoutes[] = $method.' '.self::normalize('/'.ltrim($route->uri(), '/'));
+            }
+        }
+        $this->assertSame([], array_values(array_intersect(self::plannedOperations(), $apiRoutes)));
+    }
+
+    /** Rechte aller Operationen stehen in config/eduksx.php; eine öffentliche Operation braucht hier eine Ausnahme. */
     public function test_planned_operations_match_web_routes_and_abilities(): void
     {
         $abilities = array_keys((array) config('eduksx.access.abilities'));
@@ -100,6 +113,7 @@ final class OpenApiContractTest extends TestCase
             $middleware = $route->gatherMiddleware();
             $this->assertContains('can:'.$ability, $middleware, "{$id}: Web-Route {$webRoute} prüft ein anderes Recht als x-eduksx-ability.");
             $this->assertContains('auth', $middleware, "{$id}: Web-Route {$webRoute} ohne Anmeldung.");
+            $this->assertContains('two-factor', $middleware, "{$id}: Web-Route {$webRoute} ohne zweiten Faktor.");
         }
     }
 }

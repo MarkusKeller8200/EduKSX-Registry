@@ -3,7 +3,7 @@
     "info": {
         "title": "EduKSX-Registry API",
         "version": "0.2.0",
-        "description": "API des Moduls registry (Klasseneinteilung, Schullaufbahn, Statistik). Vertrag zuerst – neue Endpunkte erst hier, dann in routes/api.php.\n\n**Verwaltungsoperationen des Übertritts (U11, #25):** Die Operationen beschreiben, was die Verwaltung Sek heute über die Web-Oberfläche (`/verwaltung/…`, Sitzung mit zweitem Faktor) tut. Sie sind als API noch **nicht** freigeschaltet: API-Routen entstehen erst mit der Anmeldung über EduKSX-Ident (Ausnahmeregister). Solche Operationen tragen `x-registry-implementation.status: planned` und nennen die entsprechende Web-Route in `x-registry-implementation.web_route`.\n\n**Rechte:** `x-eduksx-ability` nennt das Recht für die Operation (gleich wie die Web-Route, Matrix in docs/ROLLEN-RECHTE.md). `x-registry-additional-abilities` nennt Rechte, die Teile der Antwort oder einzelne Schritte zusätzlich verlangen; ohne sie fehlen die Felder. `x-registry-read-log` nennt das Leseprotokoll.",
+        "description": "API des Moduls registry (Klasseneinteilung, Schullaufbahn, Statistik). Vertrag zuerst – neue Endpunkte erst hier, dann in routes/api.php.\n\n**Verwaltungsoperationen des Übertritts (U11, #25):** Die Operationen beschreiben, was die Verwaltung Sek heute über die Web-Oberfläche (`/verwaltung/…`, Sitzung mit zweitem Faktor) tut. Sie sind als API noch **nicht** freigeschaltet: API-Routen entstehen erst mit der Anmeldung über EduKSX-Ident (Ausnahmeregister). Solche Operationen tragen `x-registry-implementation.status: planned` und nennen die entsprechende Web-Route in `x-registry-implementation.web_route`.\n\n**Rechte:** `x-eduksx-ability` nennt das Recht für die Operation (gleich wie die Web-Route, Matrix in docs/ROLLEN-RECHTE.md). `x-registry-additional-abilities` nennt Rechte, die Teile der Antwort oder einzelne Schritte zusätzlich verlangen; ohne sie fehlen die Felder. `x-registry-read-log` nennt das Leseprotokoll.\n\n**Vor der Freischaltung (Datenschutz-Auflage 120):** Die API verlangt eine Anmeldung mit gleichwertigem zweitem Faktor über Ident (acr/amr geprüft), dieselben Rechte wie die Web-Routen, das beschriebene Leseprotokoll und `Cache-Control: no-store, private` für Kind und PDFs; Zugangslinks und AHV-Nummern stehen nie in Pfad, Query oder Log.",
         "license": {
             "name": "AGPL-3.0-or-later",
             "identifier": "AGPL-3.0-or-later"
@@ -937,6 +937,15 @@
                                     "$ref": "#/components/schemas/TransitionStudentDetail"
                                 }
                             }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "description": "Immer `no-store, private` (Auflage 95).",
+                                "schema": {
+                                    "type": "string",
+                                    "example": "no-store, private"
+                                }
+                            }
                         }
                     },
                     "401": {
@@ -1030,6 +1039,15 @@
                 "responses": {
                     "200": {
                         "description": "PDF",
+                        "headers": {
+                            "Cache-Control": {
+                                "description": "Immer `no-store, private` (Auflage 95).",
+                                "schema": {
+                                    "type": "string",
+                                    "example": "no-store, private"
+                                }
+                            }
+                        },
                         "content": {
                             "application/pdf": {
                                 "schema": {
@@ -1078,6 +1096,15 @@
                 "responses": {
                     "200": {
                         "description": "PDF",
+                        "headers": {
+                            "Cache-Control": {
+                                "description": "Immer `no-store, private` (Auflage 95).",
+                                "schema": {
+                                    "type": "string",
+                                    "example": "no-store, private"
+                                }
+                            }
+                        },
                         "content": {
                             "application/pdf": {
                                 "schema": {
@@ -1337,7 +1364,7 @@
                     }
                 ]
             },
-            "TransitionRound": {
+            "TransitionRoundBase": {
                 "type": "object",
                 "required": [
                     "id",
@@ -1346,8 +1373,7 @@
                     "school_year",
                     "submission_due_on",
                     "links_valid_until_on",
-                    "status",
-                    "lock_version"
+                    "status"
                 ],
                 "properties": {
                     "id": {
@@ -1411,18 +1437,33 @@
                         ],
                         "description": "`draft` vorbereitet, `open` offen, `closed` abgeschlossen.",
                         "example": "open"
-                    },
-                    "lock_version": {
-                        "type": "integer",
-                        "description": "Version für die optimistische Sperre.",
-                        "example": 3
                     }
                 }
+            },
+            "TransitionRound": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/TransitionRoundBase"
+                    },
+                    {
+                        "type": "object",
+                        "required": [
+                            "lock_version"
+                        ],
+                        "properties": {
+                            "lock_version": {
+                                "type": "integer",
+                                "description": "Version für die optimistische Sperre.",
+                                "example": 3
+                            }
+                        }
+                    }
+                ]
             },
             "TransitionRoundSummary": {
                 "allOf": [
                     {
-                        "$ref": "#/components/schemas/TransitionRound"
+                        "$ref": "#/components/schemas/TransitionRoundBase"
                     },
                     {
                         "type": "object",
@@ -1563,6 +1604,18 @@
                 "required": [
                     "file"
                 ],
+                "anyOf": [
+                    {
+                        "required": [
+                            "sending_municipality_id"
+                        ]
+                    },
+                    {
+                        "required": [
+                            "new_municipality_name"
+                        ]
+                    }
+                ],
                 "properties": {
                     "sending_municipality_id": {
                         "type": "string",
@@ -1587,7 +1640,6 @@
                     "id",
                     "round",
                     "municipality",
-                    "status",
                     "row_count"
                 ],
                 "properties": {
@@ -1861,6 +1913,7 @@
                     },
                     "differences": {
                         "type": "array",
+                        "description": "Meldungen aus Codes, nie Werte.",
                         "items": {
                             "type": "string"
                         },
@@ -1868,6 +1921,7 @@
                     },
                     "warnings": {
                         "type": "array",
+                        "description": "Meldungen aus Codes, nie Werte.",
                         "items": {
                             "type": "string"
                         },

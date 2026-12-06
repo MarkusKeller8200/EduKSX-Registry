@@ -150,7 +150,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–119
+## 8. Register der Datenschutz-Auflagen 82–120
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -196,6 +196,7 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 117 | Testpersonen: zufälliges Passwort und TOTP-Geheimnis (verschlüsselt), nie ausgegeben; Namen «Test …»; eine Organisation je Instanz | `TestMode::personas` | erfüllt (Branch) |
 | 118 | Register und Entscheid AD23 | dieses Register; KONZEPT-ADMIN AD23 | erfüllt (Branch) |
 | 119 | Produktion: Checkliste ohne `REGISTRY_TEST_MODE`, ohne Testpersonen, ohne Schlüssel `registry.test_instance` in `settings`; dev erhält nie Produktionsdaten (auch Sicherungen) | #45 | OFFEN – vor Echtbetrieb |
+| 120 | API-Verwaltungsoperationen (U11, #25) vor der Freischaltung: gleichwertiger zweiter Faktor über Ident (acr/amr geprüft), dieselben Rechte und Zusatzrechte K2–K4 wie die Web-Routen, Leseprotokoll wie im Vertrag (`x-registry-read-log`), `Cache-Control: no-store, private` für Kind-Detail und PDFs, Zugangslinks nie in Antworten, AHV-Nummer nie in Pfad, Query oder Log; Tests je Punkt | `openapi/registry-v1.json`, KONZEPT-UEBERTRITT U11 | OFFEN – bis API-Freischaltung |
 
 ## Entscheide
 

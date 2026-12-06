@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import TestModeBar from '@/components/test-mode-bar';
 import ViewWidthTabs from '@/components/view-width-tabs';
-import { useViewWidth, widthClass } from '@/hooks/use-view-width';
+import { pageWidthClass, useViewWidth } from '@/hooks/use-view-width';
 import { visibleAdminNav } from '@/lib/admin-nav';
 import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
@@ -46,7 +46,7 @@ export default function AdministrationLayout({
                 ) : null}
                 <Button
                     variant="outline"
-                    size="sm"
+                    size="default"
                     onClick={() => router.post('/abmelden')}
                 >
                     Abmelden
@@ -57,7 +57,7 @@ export default function AdministrationLayout({
                 aria-label="Administration"
                 className={cn(
                     'mx-auto w-full border-b border-border px-6',
-                    widthClass(view),
+                    pageWidthClass(view, page.component),
                 )}
             >
                 <ul className="flex flex-wrap items-center gap-1 py-2 text-sm">
@@ -92,7 +92,7 @@ export default function AdministrationLayout({
                 id="inhalt"
                 className={cn(
                     'mx-auto flex w-full flex-col gap-6 p-6',
-                    widthClass(view),
+                    pageWidthClass(view, page.component),
                 )}
             >
                 {flash.status ? (

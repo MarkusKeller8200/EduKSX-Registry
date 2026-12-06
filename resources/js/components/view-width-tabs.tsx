@@ -1,23 +1,10 @@
-import { ViewWidthToggle } from '@eduksx/ui';
-import type { ViewWidth as UiViewWidth } from '@eduksx/ui';
-import type { ViewWidth } from '@/hooks/use-view-width';
+import { FullscreenButton, ViewWidthToggle } from '@eduksx/ui';
 import { useViewWidth } from '@/hooks/use-view-width';
 
-/** Stufen der Registry auf die Stufen des Bausteins `ViewWidthToggle` (gleiche Symbole und Bezeichnungen). */
-const TO_UI: Record<ViewWidth, UiViewWidth> = {
-    mobile: 'mobile',
-    narrow: 'optimized',
-    full: 'full',
-};
-const FROM_UI: Partial<Record<UiViewWidth, ViewWidth>> = {
-    mobile: 'mobile',
-    optimized: 'narrow',
-    full: 'full',
-};
-
 /**
- * Umschalter der Breite (#38) wie im Glossary: mobil, Desktop-optimiert, maximal. Darstellung aus `@eduksx/ui`
- * (Symbole mit Tooltip, `aria-pressed`), Zustand aus `useViewWidth`.
+ * Umschalter der Ansicht (#38, #54) wie im Glossary: Mobil, Darstellungsoptimiert, Breit, Voll, dazu der Vollbild-Knopf
+ * (EduKSX-UI DS9/DS15: auf dem Desktop Pflicht). Darstellung aus `@eduksx/ui` (Symbole mit Tooltip, `aria-pressed`),
+ * Zustand aus `useViewWidth`. Auf dem Handy ausgeblendet (die Seite ist dort ohnehin schmal).
  */
 export default function ViewWidthTabs({
     className = '',
@@ -27,11 +14,9 @@ export default function ViewWidthTabs({
     const { view, setView } = useViewWidth();
 
     return (
-        <ViewWidthToggle
-            value={TO_UI[view]}
-            options={['mobile', 'optimized', 'full']}
-            onChange={(next) => setView(FROM_UI[next] ?? 'narrow')}
-            className={className}
-        />
+        <div className={`items-center gap-2 ${className}`}>
+            <ViewWidthToggle value={view} onChange={setView} />
+            <FullscreenButton />
+        </div>
     );
 }

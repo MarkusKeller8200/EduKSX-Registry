@@ -1,14 +1,17 @@
 import { router, usePage } from '@inertiajs/react';
-import { Alert, AppHeader, Button } from '@eduksx/ui';
+import { Alert, AppHeader, Button, cn } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import TestModeBar from '@/components/test-mode-bar';
+import ViewWidthTabs from '@/components/view-width-tabs';
+import { pageWidthClass, useViewWidth } from '@/hooks/use-view-width';
 import type { SharedProps } from '@/types/shared';
 
 /**
  * Schlankes Layout für die Primar-Klassenlehrperson (UI-Plan §2): ohne Modulwechsel und Personenmenü, nur «Abmelden»
- * nach der Anmeldung; tabletgerecht. Nur hell/dunkel umschaltbar, auch vor der Code-Eingabe (#38); die Wahl liegt
- * nur im Browser und enthält keine Personendaten.
+ * nach der Anmeldung; tabletgerecht. Ansicht und Farbschema wie überall umschaltbar, auch vor der Code-Eingabe
+ * (EduKSX-UI DS15 Regel 6: Externe haben dieselben Umschalter, #54); die Wahl liegt nur im Browser und enthält keine
+ * Personendaten. Alle Seiten des Zugangs sind Formulare, bleiben also bei «Breit» und «Voll» darstellungsoptimiert.
  */
 export default function TransitionLayout({
     children,
@@ -17,16 +20,19 @@ export default function TransitionLayout({
     children: ReactNode;
     signedIn?: boolean;
 }) {
-    const { flash } = usePage<SharedProps>().props;
+    const page = usePage<SharedProps>();
+    const { flash } = page.props;
+    const { view } = useViewWidth();
 
     return (
         <>
             <AppHeader product="Übertritt" homeUrl="/uebertritt">
+                <ViewWidthTabs className="hidden sm:inline-flex" />
                 <AppearanceTabs />
                 {signedIn ? (
                     <Button
                         variant="outline"
-                        size="sm"
+                        size="default"
                         onClick={() => router.post('/uebertritt/abmelden')}
                     >
                         Abmelden
@@ -36,7 +42,10 @@ export default function TransitionLayout({
             <TestModeBar />
             <main
                 id="inhalt"
-                className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-6"
+                className={cn(
+                    'mx-auto flex w-full flex-col gap-6 p-4 sm:p-6',
+                    pageWidthClass(view, page.component),
+                )}
             >
                 {flash.status ? (
                     <Alert variant="info" announce>

@@ -10,7 +10,7 @@
         {{-- Zugang der Klassenlehrperson und Link zum Passwort: kein Referrer (Auflage 4); die Kopfzeile setzt eduksx/core global --}}
         <meta name="referrer" content="{{ request()->is('uebertritt', 'uebertritt/*', 'anmelden/passwort/*') ? 'no-referrer' : 'strict-origin-when-cross-origin' }}">
 
-        {{-- Hell/dunkel vor dem ersten Zeichnen (#38, KONZEPT-ADMIN AD21): liest nur den festen Wert aus localStorage,
+        {{-- Hell/dunkel und Kontrast vor dem ersten Zeichnen (#38, KONZEPT-ADMIN AD21, EduKSX-UI DS19): liest nur den festen Wert aus localStorage,
              kein Cookie und bewusst weder location noch das URL-Fragment (Token #t= im Zugang, Auflage 96).
              Nonce, sobald eine Script-CSP gilt (eduksx/core setzt heute keine script-src). --}}
         <script @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif>
@@ -28,6 +28,12 @@
                     document.documentElement.classList.add('dark');
                     document.documentElement.style.colorScheme = 'dark';
                 }
+                // Kontrastmodus (EduKSX-UI DS19): gleicher Schlüssel wie ContrastToggle aus @eduksx/ui
+                try {
+                    if (window.localStorage.getItem('eduksx:kontrast') === 'an') {
+                        document.documentElement.setAttribute('data-kontrast', 'an');
+                    }
+                } catch (e) {}
             })();
         </script>
 

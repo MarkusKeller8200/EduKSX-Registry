@@ -41,7 +41,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 ) : null}
                 <Button
                     variant="outline"
-                    size="sm"
+                    size="default"
                     onClick={() => router.post('/abmelden')}
                 >
                     Abmelden

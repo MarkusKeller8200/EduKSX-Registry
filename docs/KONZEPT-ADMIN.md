@@ -67,9 +67,9 @@ hell/dunkel. Auftrag 2026-12-05.
 | AD16 | Servicekonten | Modell wie Glossary (SHA-256, Präfix `registry_sa_`, höchstens 365 Tage, Protokoll), besser als Baustein in eduksx/core; erst nötig, wenn EduKSX-Connectors Dokumente abholt. Deepsign-Webhook mit eigenem Geheimnis (HMAC), nicht über ein Servicekonto Testpersonen des Testmodus (AD23) erhalten keine Tokens (Auflage 110). | EMPFOHLEN; Richtung (eingehend/ausgehend) OFFEN |
 | AD17 | Statistik | nur Aggregate; Abteilung A/B/C nur mit `statistics.read_sensitive`; kein K2–K4; Kleinzahlregel (KONZEPT-UEBERTRITT U33) | BESCHLOSSEN 2026-12-05 (Auflage 88); Schwelle OFFEN |
 | AD18 | Statistik-Export (CSV) | kein Export; Statistik nur in der Oberfläche mit Kleinzahlregel «< 5» (KONZEPT-UEBERTRITT U33) | BESCHLOSSEN 2026-12-05 (21:10) |
-| AD19 | Ansicht Breite | drei Stufen: mobil (`mobile`), Desktop-optimiert (`narrow`, Vorgabe), maximal (`full`) – Glossary hat vier. Formulare und Detailseiten (Anmeldung, Formular je Kind, Detail eines Kindes, Formulare der Administration) bleiben bei «maximal» darstellungsoptimiert (`narrow`), wie `@eduksx/ui` es vorsieht; Listen und Tabellen nutzen die gewählte Breite | BESCHLOSSEN 2026-12-05 (Auftrag; Review R12) |
-| AD20 | Hell/dunkel | hell, dunkel, wie System (Vorgabe); Verwaltung und Administration; im Zugang der KLP nur hell/dunkel ohne Breite; PDFs bleiben hell | BESCHLOSSEN 2026-12-05 |
-| AD21 | Speicherung der Ansicht | nur `localStorage` mit festen Werten (`mobile`/`narrow`/`full`, `light`/`dark`/`system`), kein Cookie, nicht im Konto; Inline-Skript gegen Aufblitzen liest weder `location` noch `location.hash` (Token `#t=` im Zugang der KLP) | BESCHLOSSEN 2026-12-05 (Auflage 96) |
+| AD19 | Ansicht Breite | vier Stufen wie im Glossary und für alle Module verbindlich (EduKSX-UI DS15, KONZEPT-TOKENS 4.3): Mobil (`mobile`, 384 px), Darstellungsoptimiert (`optimized`, 1152 px, Vorgabe), Breit (`wide`, 1536 px), Voll (`full`), dazu der Vollbild-Knopf auf dem Desktop. Darstellungsoptimierte Seiten (Anmeldung, Zugang der KLP, Formular je Kind, Detail eines Kindes, Import, Detail- und Bestätigungsseiten der Administration) bleiben bei «Breit» und «Voll» auf 1152 px; Listen und Tabellen nutzen die gewählte Breite | BESCHLOSSEN 2026-12-05, angepasst 2026-12-06 (DS15, #54) |
+| AD20 | Hell/dunkel | hell, dunkel, wie System (Vorgabe); Verwaltung, Administration und Zugang der KLP – dort mit denselben Umschaltern für Ansicht und Farbschema wie überall (DS15 Regel 6, #54); PDFs bleiben hell | BESCHLOSSEN 2026-12-05, angepasst 2026-12-06 (DS15/DS16, #54) |
+| AD21 | Speicherung der Ansicht | nur `localStorage` mit festen Werten unter den gemeinsamen Schlüsseln aller Module `eduksx:ansicht` (`mobile`/`optimized`/`wide`/`full`) und `eduksx:farbschema` (`light`/`dark`/`system`) (EduKSX-UI #72; der frühere Schlüssel `registry:ansicht` wird einmalig übernommen und gelöscht), kein Cookie, nicht im Konto; Inline-Skript gegen Aufblitzen liest weder `location` noch `location.hash` (Token `#t=` im Zugang der KLP) | BESCHLOSSEN 2026-12-05 (Auflage 96), angepasst 2026-12-06 (#72, #54) |
 | AD22 | Abgrenzung Übersicht ↔ Startseite (#15) | – | ZU PRÜFEN |
 | AD23 | Testmodus (nur dev) | Eine festgelegte Person (`REGISTRY_TEST_MODE_TESTERS`) meldet sich echt an (Passwort und TOTP) und wechselt über ein Banner zwischen erfundenen Testpersonen je Rolle (zwei Admin, Schulleitung, Sonderpädagogik, Sekretariat, Lesen) bzw. öffnet die Sicht der Klassenlehrperson ohne Mail und Code. **Nur auf dem dev-System:** `REGISTRY_TEST_MODE=true` und Umgebung local/staging/testing und dev-Host; in Produktion startet die Anwendung mit gesetztem Schalter nicht. Testpersonen mit Merkmal `is_test_persona` und Domain `testpersonen.registry.example` wirken nur auf Testpersonen; Mails nur an die reservierte Domain mit «[Test]». Bewusste Ausnahme von AD6–AD8 und U15 nur auf dev mit erfundenen Daten (Datenschutz-Auflagen 107–119) | BESCHLOSSEN 2026-12-06 (Chat: Testpersonen wechseln, KLP-Sicht direkt, nur festgelegte Konten, «nur auf dem DEV-System») |
 
@@ -114,8 +114,9 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 
 - Hooks wie im Glossary: `resources/js/hooks/use-view-width.tsx` und `use-appearance.tsx` (gemeinsamer Zustand über
   `useSyncExternalStore`, jeder Zugriff auf `localStorage` und `matchMedia` in `try/catch`, ohne Cookie).
-- Umschalter `view-width-tabs.tsx` und `appearance-tabs.tsx` nutzen die Bausteine `ViewWidthToggle` und
-  `ColorSchemeToggle` aus `@eduksx/ui`; Farben nur über die Tokens von `@eduksx/ui` (Klasse `dark`).
+- Umschalter `view-width-tabs.tsx` und `appearance-tabs.tsx` nutzen die Bausteine `ViewWidthToggle`,
+  `FullscreenButton` und `ColorSchemeToggle` aus `@eduksx/ui`; dieselben Umschalter in Verwaltung, Administration und
+  im Zugang der KLP; Farben nur über die Tokens von `@eduksx/ui` (Klasse `dark`).
 - Inline-Skript in `resources/views/app.blade.php` vor `@vite` setzt die Klasse `dark` vor dem ersten Zeichnen; mit
   CSP-Nonce (`Vite::cspNonce()`), sobald eine Script-CSP gilt.
 
@@ -127,7 +128,7 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 
 ### Abweichungen vom Glossary
 
-- vier Breiten → drei (AD19); Cookie `appearance` → kein Cookie (AD21); Admin sieht alles → ohne K3/K4 (AD4);
+- Cookie `appearance` → kein Cookie (AD21; inzwischen auch im Glossary, EduKSX-UI DS16); Admin sieht alles → ohne K3/K4 (AD4);
   Sicherungen wiederherstellen → nur Liste (AD13).
 
 ## 5. Issues

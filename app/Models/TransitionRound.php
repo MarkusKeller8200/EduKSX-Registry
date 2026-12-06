@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Support\SchoolYear;
 use App\Transition\RoundStatus;
 use Database\Factories\TransitionRoundFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -58,16 +59,16 @@ class TransitionRound extends Model
         ];
     }
 
-    /** Bezeichnung, wenn keine eingegeben wird, z. B. «Einschulung SJ 27/28» für Beginn 2027. */
+    /** Bezeichnung, wenn keine eingegeben wird, z. B. «Einschulung SJ 27/28» für Beginn 2027 (Guideline §6.1, DS18). */
     public static function defaultName(int $schoolYearStart): string
     {
-        return sprintf('Einschulung SJ %02d/%02d', $schoolYearStart % 100, ($schoolYearStart + 1) % 100);
+        return 'Einschulung '.SchoolYear::format($schoolYearStart);
     }
 
-    /** Schuljahr in der Schreibweise der Schule, z. B. «2027/28». */
-    public function schoolYearLabel(): string
+    /** Schuljahr nach Guideline §6.1 (DS18): kurz «SJ 27/28» (Tabellen, Namen), lang «Schuljahr 2027/28» (Titel, Text). */
+    public function schoolYearLabel(string $style = 'kurz'): string
     {
-        return $this->school_year_start.'/'.str_pad((string) (($this->school_year_start + 1) % 100), 2, '0', STR_PAD_LEFT);
+        return SchoolYear::format($this->school_year_start, $style);
     }
 
     /** @return HasMany<TransitionClass, $this> */

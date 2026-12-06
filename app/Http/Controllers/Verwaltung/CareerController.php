@@ -55,6 +55,8 @@ class CareerController extends Controller
             $last = CareerEvent::query()->select('event_type')
                 ->whereColumn('career_events.learner_id', 'learners.id')
                 ->orderByDesc('occurred_on')->orderByDesc('created_at')->orderByDesc('id')->limit(1);
+            // Unterabfrage aus dem Query-Builder (mit Bindungen und Organisations-Scope), kein Benutzertext im SQL
+            // @phpstan-ignore argument.type
             $query->whereRaw('('.$last->toSql().') '.($status === 'exited' ? '=' : '<>').' ?', [...$last->getBindings(), CareerEventType::Exit->value]);
         }
 

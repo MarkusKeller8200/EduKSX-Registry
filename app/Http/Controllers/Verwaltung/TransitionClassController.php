@@ -155,11 +155,12 @@ class TransitionClassController extends Controller
         RoundLock::assertWritable($round, 'deadline_extended_until');
         $data = $request->validate([
             'deadline_extended_until' => [
-                'nullable', 'date_format:Y-m-d', 'after_or_equal:today',
+                'nullable', 'date_format:Y-m-d', 'after_or_equal:today', 'after:'.$round->submission_due_on->toDateString(),
                 'before_or_equal:'.$round->links_valid_until_on->toDateString(),
             ],
         ], [
             'deadline_extended_until.after_or_equal' => 'Die neue Frist liegt frühestens heute.',
+            'deadline_extended_until.after' => 'Die neue Frist liegt nach der Frist ZE1 der Einschulung ('.$round->submission_due_on->format('d.m.Y').').',
             'deadline_extended_until.before_or_equal' => 'Die Links gelten nur bis '.$round->links_valid_until_on->format('d.m.Y').'. Bitte zuerst die Einschulung anpassen.',
         ]);
         $until = $data['deadline_extended_until'] ?? null;
@@ -223,6 +224,7 @@ class TransitionClassController extends Controller
 
     public function revoke(AccessLink $link, InvitationService $invitations): RedirectResponse
     {
+        RoundLock::assertWritable($link->transitionClass->round, 'link');
         $invitations->revoke($link);
 
         return back()->with('status', 'Link widerrufen. Bereits erfasste Angaben bleiben erhalten.');
@@ -230,6 +232,7 @@ class TransitionClassController extends Controller
 
     public function unlock(AccessLink $link, InvitationService $invitations): RedirectResponse
     {
+        RoundLock::assertWritable($link->transitionClass->round, 'link');
         $invitations->unlock($link);
 
         return back()->with('status', 'Zugang entsperrt.');
@@ -242,6 +245,9 @@ class TransitionClassController extends Controller
         $sensitive = Gate::forUser($user)->allows('placement_decisions.read_sensitive');
         $status = TransitionFormService::status($student, $sensitive);
         $decisions = null;
+        $deadline = $sensitive && $student->form?->submitted_at !== null
+            ? Deadline::forStudent($student)
+            : Deadline::forClass($student->transitionClass);
         // Zuteilung und Elternerklärung erst nach dem Abschluss durch die Klassenlehrperson
         if ($sensitive && $student->form?->submitted_at !== null) {
             ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
@@ -265,8 +271,10 @@ class TransitionClassController extends Controller
             'submitted' => $student->form?->submitted_at !== null,
             'reopened_at' => $student->form?->reopened_at?->toIso8601String(),
             'round_closed' => $student->transitionClass->round->isClosed(),
-            'due_on' => Deadline::forStudent($student)->toDateString(),
-            'deadline_passed' => Deadline::studentLocked($student),
+            // Frist je Kind verrät die Elternerklärung (ZE2 bei Uneinigkeit): nur mit read_sensitive nach Abschluss,
+            // sonst die Frist der Klasse (Auflagen 14, 26)
+            'due_on' => $deadline->toDateString(),
+            'deadline_passed' => Deadline::passed($deadline),
             'round_id' => $student->transition_round_id,
             'class_id' => $student->transition_class_id,
         ]);

@@ -9,9 +9,10 @@ use App\Models\TransitionRound;
 use App\Support\Organization;
 use App\Transition\Access\InvitationService;
 use App\Transition\Reminders;
+use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
-use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Eloquent\StaleModel;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -105,6 +106,10 @@ class TransitionRoundController extends Controller
             throw ValidationException::withMessages(['status' => 'Bitte «Einschulung abschliessen» verwenden.']);
         }
         $reopening = $round->isClosed() && $status !== RoundStatus::Closed;
+        // abgeschlossen und nicht wiedergeöffnet: nur lesen (H2)
+        if ($round->isClosed() && ! $reopening) {
+            RoundLock::assertWritable($round, 'status');
+        }
         // Wiederöffnen einer abgeschlossenen Einschulung nur mit transition_rounds.admin (H2)
         if ($reopening) {
             Gate::authorize('transition_rounds.admin');

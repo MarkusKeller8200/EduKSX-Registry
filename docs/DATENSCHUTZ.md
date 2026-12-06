@@ -150,7 +150,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–119
+## 8. Register der Datenschutz-Auflagen 82–129
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -196,6 +196,16 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 117 | Testpersonen: zufälliges Passwort und TOTP-Geheimnis (verschlüsselt), nie ausgegeben; Namen «Test …»; eine Organisation je Instanz | `TestMode::personas` | erfüllt (Branch) |
 | 118 | Register und Entscheid AD23 | dieses Register; KONZEPT-ADMIN AD23 | erfüllt (Branch) |
 | 119 | Produktion: Checkliste ohne `REGISTRY_TEST_MODE`, ohne Testpersonen, ohne Schlüssel `registry.test_instance` in `settings`; dev erhält nie Produktionsdaten (auch Sicherungen) | #45 | OFFEN – vor Echtbetrieb |
+| 120 | Adressänderung KLP (Quelle: Prüfung #18–#21 vom 2026-12-06, «mit Auflagen»): Recht `transition_rounds.admin` oder Vier-Augen, Mitteilung ohne Link an die bisherige Adresse und die Verwaltung, Domain-Allowlist der Primarschulgemeinden, Akteur im Ereignis | #18, `InvitationService::changeEmail`; heute `invitations.write` wie im Issue verlangt | OFFEN – vor Echtbetrieb (Beta nur erfundene Daten) |
+| 121 | Neue Links nach Adressänderung nur für Klassen mit bisherigem Link | #18, PR #78; Test `test_adresse_aendern_ohne_bisherige_einladung_sendet_keinen_link` | erfüllt (PR #78) |
+| 122 | Wiederöffnen: Begründung als feste Kategorie, Freitext höchstens kurz und freiwillig; Leserecht und Leseprotokoll oder kein Freitext; Löschfrist spätestens mit K4 | #19, `transition_forms.reopen_reason` (heute Pflicht-Freitext, App-Schlüssel, nirgends angezeigt) | OFFEN – vor Echtbetrieb |
+| 123 | Akteur in `form.reopened`, `teacher.email_changed`, `class.deadline_changed`, `round.closed`, `round.reopened` nachweisen | #19, #21; `SecurityLog` aus eduksx/core (Akteur über `DataChanges::actor()`, im Core bestätigen) | OFFEN |
+| 124 | Rückseite inkl. PDF nach Fristablauf für die KLP sperren | #21, `SpecialNeedsController::guard`; Test `test_nach_fristende_kein_bearbeiten_bis_zur_verlaengerung` | erfüllt (PR #78) |
+| 125 | F9 Lesen nach Frist (K2/K3) bzw. «Links gültig bis» nahe an die Frist legen | #21, KONZEPT-UEBERTRITT «Umsetzungsnotizen Etappe 2» | ZU PRÜFEN – #45 |
+| 126 | Löschjob erfasst Erinnerungen (`email_dispatches`, Art «reminder») | #20, #22 | OFFEN |
+| 127 | Löschfristen bei Wiederöffnen und erneutem Abschluss der Einschulung nicht verschieben (`closed_at`) | #21, #22 | OFFEN |
+| 128 | Mailversand: Anbieter, Datenstandort, Vertrag nach § 25 IDV (auch Erinnerungen an Adressen anderer Schulgemeinden) | #45 | OFFEN – vor Echtbetrieb |
+| 129 | Historie mit alten KLP-Adressen: Löschfrist wie `transition_teachers` | eduksx/core `RecordsDataChanges` | OFFEN |
 
 ## Entscheide
 

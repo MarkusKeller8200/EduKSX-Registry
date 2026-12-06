@@ -84,7 +84,29 @@ final class TransitionWorkflowTest extends TestCase
         $event = DB::table('security_events')->where('action', 'teacher.email_changed')->first();
         $this->assertNotNull($event);
         $this->assertStringNotContainsString('example.org', (string) json_encode($event));
-        $this->assertTrue(DB::table('data_changes')->where('subject_type', 'transition_teachers')->where('subject_id', $this->teacher->id)->exists());
+        $this->assertTrue(DB::table('data_changes')->where('subject_type', 'transition_teachers')->where('subject_id', $this->teacher->id)
+            ->where('action', 'updated')->exists());
+    }
+
+    public function test_adresse_aendern_ohne_bisherige_einladung_sendet_keinen_link(): void
+    {
+        $this->signIn('editor');
+        $this->put('/verwaltung/lehrpersonen/'.$this->teacher->id.'/email', ['email' => 'neu.klp@example.org'])->assertSessionHasNoErrors();
+
+        Mail::assertNotSent(InvitationMail::class);
+        $this->assertSame(0, AccessLink::query()->count());
+    }
+
+    public function test_verwaltung_sieht_ohne_recht_nur_die_frist_der_klasse(): void
+    {
+        $this->signInTeacher();
+        $this->put('/uebertritt/kinder/'.$this->student->id, $this->payload('disagreed'))->assertSessionHasNoErrors();
+        $this->round->forceFill(['second_submission_due_on' => now()->addMonths(3)->toDateString()])->save();
+
+        // Entwurf mit Uneinigkeit: die Frist ZE2 würde die Elternerklärung verraten
+        $this->signIn('reader');
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('due_on', $this->round->submission_due_on->toDateString()));
     }
 
     public function test_adresse_aendern_nur_mit_recht_und_eindeutig(): void
@@ -233,6 +255,7 @@ final class TransitionWorkflowTest extends TestCase
             ->where('student.locked_message', fn (string $m): bool => str_contains($m, 'abgelaufen') && str_contains($m, 'Schulverwaltung')));
         $this->put($url, $this->payload())->assertSessionHasErrors('form');
         $this->get($url.'/rueckseite')->assertRedirect($url);
+        $this->get($url.'/rueckseite.pdf')->assertRedirect($url);
         $this->get('/uebertritt/klasse')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('class.locked', true));
 
         $this->signIn('reader');
@@ -240,6 +263,8 @@ final class TransitionWorkflowTest extends TestCase
 
         $this->signIn('editor');
         $this->post('/verwaltung/klassen/'.$this->class->id.'/frist', ['deadline_extended_until' => now()->subDays(2)->toDateString()])
+            ->assertSessionHasErrors('deadline_extended_until');
+        $this->post('/verwaltung/klassen/'.$this->class->id.'/frist', ['deadline_extended_until' => $this->round->links_valid_until_on->copy()->addDay()->toDateString()])
             ->assertSessionHasErrors('deadline_extended_until');
         $this->post('/verwaltung/klassen/'.$this->class->id.'/frist', ['deadline_extended_until' => now()->addWeek()->toDateString()])
             ->assertSessionHasNoErrors();
@@ -297,7 +322,8 @@ final class TransitionWorkflowTest extends TestCase
             'submission_due_on' => $round->submission_due_on->toDateString(),
             'links_valid_until_on' => $round->links_valid_until_on->toDateString(),
             'status' => 'closed', 'lock_version' => $round->lock_version,
-        ])->assertRedirect();
+        ])->assertSessionHasErrors('status');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen')->assertSessionHasErrors('form');
         $this->assertNotSame('Geändert', $round->refresh()->name);
         $this->assertSame('klp.6a@example.org', $this->teacher->refresh()->email);
     }

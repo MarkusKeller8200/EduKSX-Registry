@@ -188,8 +188,9 @@ Freigabe der Issues #18–#21 durch Markus am 2026-12-06 (Beta-Regel). Vorläufi
 anders vermerkt):
 
 - **C3 Adresse ändern (#18):** Recht `invitations.write` (editor und höher, wie im Issue). Alle Links der Lehrperson
-  (alle Klassen) werden widerrufen; bei offener Einschulung geht je Klasse automatisch ein neuer Link an die neue
-  Adresse, sonst erst mit «Link senden». Die alte Adresse erhält keine Mitteilung. Adresse je Einschulung eindeutig.
+  (alle Klassen) werden widerrufen; bei offener Einschulung geht für jede Klasse mit bisherigem Link automatisch ein
+  neuer Link an die neue Adresse, sonst erst mit «Link senden».  Datenschutz-Auflage 120 (Recht bzw. Vier-Augen,
+  Mitteilung an die bisherige Adresse) ist OFFEN – Beta nur mit erfundenen Daten. Die alte Adresse erhält keine Mitteilung. Adresse je Einschulung eindeutig.
 - **D4 Wiederöffnen (#19):** je Kind, nicht je Klasse; Recht `transition_rounds.write` (wie «Unterschrift bestätigen»),
   Begründung Pflicht (10–500 Zeichen, verschlüsselt, Hinweis «keine Gesundheitsangaben»). Wiederöffnen setzt auch die
   bestätigte Unterschrift der Rückseite zurück (Auflage 37: das Papier passt danach nicht sicher zum Stand). Die
@@ -203,8 +204,11 @@ anders vermerkt):
   Vorgabe für neue Einschulungen kommt mit den Einstellungen (#63) in die Administration.
 - **H1 Fristsperre (#21):** Frist je Kind = Frist ZE1; für Kinder mit «nicht einverstanden» im ZE1 die Frist ZE2,
   falls gesetzt; eine spätere Verlängerung der Klasse (`deadline_extended_until`) geht vor. Ende des Tages in der
-  Zeitzone der App. Nach Fristende: Formular und PDF lesbar (F9 vorläufig «Lesen erlaubt»), Rückseite nicht mehr
-  einsehbar (nur PDF). Verlängern mit `transition_rounds.write`, höchstens bis «Links gültig bis».
+  Zeitzone der App (heute UTC, d. h. Sperre um 01:00/02:00 Schweizer Zeit). Nach Fristende: Formular und PDF lesbar
+  (F9 vorläufig «Lesen erlaubt», Auflage 125), Rückseite samt PDF gesperrt (Auflage 124). Verlängern mit
+  `transition_rounds.write`, nach der Frist ZE1 und höchstens bis «Links gültig bis». Die Verwaltung sieht die Frist
+  je Kind (ZE2 verrät die Uneinigkeit) nur mit `read_sensitive` nach dem Abschluss, sonst die Frist der Klasse.
+  «Erfassung der Klasse abschliessen» bleibt nach Fristende möglich (alle Formulare sind dann abgeschlossen).
 - **H2 Abschluss (#21):** eigene Aktion mit Bestätigung (Anzahl Kinder ohne abgeschlossenes Formular), Recht
   `transition_rounds.admin`; alle Links werden widerrufen (Codes damit wertlos). Danach lehnt die Verwaltung jede
   Änderung ab (Bearbeiten, Import, Adresse, Frist, Wiederöffnen, Unterschrift bestätigen, Erinnerung). Wiederöffnen nur

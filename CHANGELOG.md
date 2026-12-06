@@ -8,6 +8,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Einschulung (#21): «Abgeschlossen» lässt sich nicht mehr über «Bearbeiten» wählen, sondern nur über die neue Aktion
+  «Einschulung abschliessen» (widerruft alle Links). Eine abgeschlossene Einschulung lässt sich nur noch wieder öffnen.
 - Ansichten (#38): Farbschema, Kontrast und Breite nutzen Zustand und Start-Skript direkt aus `@eduksx/ui`
   (`useColorScheme`, `useViewWidth`, `colorSchemeInitScript`) statt eigener Kopien; Verhalten und Schlüssel bleiben
   gleich, kein Cookie.
@@ -37,7 +39,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Übertritt Etappe 2 (#18–#21):
   - **E-Mail-Adresse der Klassenlehrperson ändern** (C3, #18): unter «Klassen und Zugänge», Recht `invitations.write`.
     Alle bisherigen Links der Person werden ungültig; bei offener Einschulung geht je Klasse ein neuer Link an die neue
-    Adresse. Sicherheitsprotokoll `teacher.email_changed` nur mit IDs.
+    Adresse, sofern sie dort schon eingeladen war. Sicherheitsprotokoll `teacher.email_changed` nur mit IDs.
   - **Abgeschlossenes Formular wieder öffnen** (D4, #19): im Kind-Detail mit Begründung (10–500 Zeichen, verschlüsselt
     in `transition_forms.reopen_reason`), Recht `transition_rounds.write`. Abschluss und bestätigte Unterschrift der
     Rückseite fallen weg, die Klasse gilt wieder als «in Arbeit»; erneuter Abschluss setzt einen neuen Zeitstempel.
@@ -48,7 +50,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
     von Hand je Klasse oder für alle offenen Klassen, höchstens einmal am Tag je Lehrperson. Mail ohne Kindernamen,
     ohne Anzahl und ohne Link; Versandprotokoll Art «reminder».
   - **Fristsperre** (H1, #21): Nach Ablauf der Frist (ZE1, für Kinder ohne Einigung ZE2, sonst die verlängerte Frist
-    der Klasse) kann die Klassenlehrperson nur noch lesen und PDF erzeugen; die Meldung nennt den Kontakt der
+    der Klasse) kann die Klassenlehrperson nur noch lesen und das Formular-PDF erzeugen (Rückseite gesperrt); die Meldung nennt den Kontakt der
     Verwaltung. Die Verwaltung verlängert die Frist je Klasse (`deadline_extended_until`, höchstens bis «Links gültig
     bis», Recht `transition_rounds.write`, Protokoll `class.deadline_changed`).
   - **Einschulung abschliessen** (H2, #21): eigene Aktion mit Bestätigung und Anzahl offener Formulare (Recht

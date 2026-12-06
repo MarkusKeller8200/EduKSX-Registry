@@ -82,11 +82,15 @@ final class InvitationService
 
     /**
      * E-Mail-Adresse einer Klassenlehrperson ändern (C3, #18): alle bisherigen Links der Person werden widerrufen; ist die
-     * Einschulung offen, geht je Klasse ein neuer Link an die neue Adresse. Gibt die Anzahl neuer Links zurück.
+     * Einschulung offen, geht für jede Klasse mit bisherigem Link ein neuer Link an die neue Adresse (Klassen ohne
+     * Einladung bleiben bei «Link senden», Auflage 121). Gibt die Anzahl neuer Links zurück.
      * Sicherheitsprotokoll nur mit IDs (keine Adressen); die Historie hält die Änderung als «changed» fest.
      */
     public function changeEmail(TransitionTeacher $teacher, string $email): int
     {
+        /** @var list<string> $classIds Klassen, für die bisher ein Link bestand */
+        $classIds = AccessLink::query()->where('transition_teacher_id', $teacher->id)
+            ->distinct()->pluck('transition_class_id')->map(fn ($id): string => (string) $id)->values()->all();
         $revoked = DB::transaction(function () use ($teacher, $email): int {
             $teacher->email = trim($email);
             $teacher->save();
@@ -100,6 +104,7 @@ final class InvitationService
         }
         $classes = TransitionClass::query()
             ->whereIn('id', TransitionClassTeacher::query()->where('transition_teacher_id', $teacher->id)->select('transition_class_id'))
+            ->whereIn('id', $classIds)
             ->with(['round', 'school'])->get();
         foreach ($classes as $class) {
             $this->issue($class, $teacher);

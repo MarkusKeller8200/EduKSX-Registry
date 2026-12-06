@@ -31,7 +31,7 @@ class SpecialNeedsController extends Controller
 
     public function show(Request $request, TransitionStudent $student): Response|RedirectResponse
     {
-        if (($redirect = $this->guard($request, $student, true)) !== null) {
+        if (($redirect = $this->guard($request, $student)) !== null) {
             return $redirect;
         }
         $form = $this->forms->form($student);
@@ -65,7 +65,7 @@ class SpecialNeedsController extends Controller
 
     public function update(Request $request, TransitionStudent $student): RedirectResponse
     {
-        if (($redirect = $this->guard($request, $student, true)) !== null) {
+        if (($redirect = $this->guard($request, $student)) !== null) {
             return $redirect;
         }
         $data = $request->validate([
@@ -101,10 +101,10 @@ class SpecialNeedsController extends Controller
     }
 
     /**
-     * Eigene Klasse, Formular nicht abgeschlossen, frischer Code – sonst Step-up bzw. Hinweis. Zum Ansehen und Ändern
-     * (`$editing`) zusätzlich vor Fristende (H1); das PDF bleibt nach der Frist erhältlich.
+     * Eigene Klasse, Formular nicht abgeschlossen, Frist nicht abgelaufen (H1, auch das PDF: Auflage 124), frischer
+     * Code – sonst Step-up bzw. Hinweis.
      */
-    private function guard(Request $request, TransitionStudent $student, bool $editing = false): ?RedirectResponse
+    private function guard(Request $request, TransitionStudent $student): ?RedirectResponse
     {
         StudentController::authorizeStudent($request, $student);
         if ($student->form?->submitted_at !== null) {
@@ -112,7 +112,7 @@ class SpecialNeedsController extends Controller
                 ->with('status', 'Das Formular ist abgeschlossen. Die Rückseite ist nicht mehr einsehbar.');
         }
         $deadline = Deadline::forStudent($student);
-        if ($editing && Deadline::passed($deadline)) {
+        if (Deadline::passed($deadline)) {
             return redirect('/uebertritt/kinder/'.$student->id)->with('status', Deadline::lockedMessage($deadline));
         }
         if (TransitionSession::specialNeedsSessionExpired($request)) {

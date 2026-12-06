@@ -16,7 +16,7 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: "17 4 * * 1"   # montags: findet neu bekannte Muster auch ohne Änderung
+    - cron: "17 4 * * 1" # montags: findet neu bekannte Muster auch ohne Änderung
   workflow_dispatch:
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      security-events: read      # ist das Standard-Setup eingeschaltet?
+      security-events: read # ist das Standard-Setup eingeschaltet?
     outputs:
       aktiv: ${{ steps.p.outputs.aktiv }}
       matrix: ${{ steps.p.outputs.matrix }}

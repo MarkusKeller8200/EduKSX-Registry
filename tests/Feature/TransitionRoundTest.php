@@ -150,6 +150,7 @@ final class TransitionRoundTest extends TestCase
         };
 
         $build(2, 1);
+        $count(); // Aufwärmen (einmalige Abfragen von Middleware und Caches)
         $few = $count();
         $build(6, 3);
         $many = $count();

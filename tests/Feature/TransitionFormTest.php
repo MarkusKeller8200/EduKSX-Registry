@@ -140,6 +140,7 @@ final class TransitionFormTest extends TestCase
 
         // Rückseite und Abschliessen teilen den Stand
         $before = $this->version();
+        $this->get($url.'/rueckseite')->assertInertia(fn (AssertableInertia $page) => $page->where('lock_version', $before));
         $this->put($url.'/rueckseite', ['lock_version' => $before - 1, 'complete' => true])->assertSessionHasErrors('lock_version');
         $this->assertNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->value('special_needs_completed_at'));
         $this->completeSpecialNeeds();

@@ -11,7 +11,6 @@ use App\Transition\ParentConsent;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use InvalidArgumentException;
 
 /**
  * Formular je Kind (Stories D1–D4, E1–E2, Formular Sek Bülach): Personalien prüfen, Erziehungsberechtigte, ZE1 mit
@@ -251,7 +250,8 @@ final class TransitionFormService
             throw new FormConflict;
         }
         if ($form->submitted_at !== null) {
-            throw new InvalidArgumentException('Das Formular ist abgeschlossen.');
+            // z. B. gleichzeitig in einem anderen Fenster abgeschlossen: Meldung statt Fehler 500
+            throw ValidationException::withMessages(['form' => 'Das Formular ist abgeschlossen. Änderungen sind nur über die Verwaltung möglich.']);
         }
         TransitionForm::query()->whereKey($form->id)->increment('lock_version');
 

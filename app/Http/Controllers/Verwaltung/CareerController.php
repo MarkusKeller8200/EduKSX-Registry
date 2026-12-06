@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -325,7 +326,7 @@ class CareerController extends Controller
     /** @return array<string, mixed> */
     private function learnerRow(Learner $learner): array
     {
-        /** @var \Illuminate\Support\Collection<int, CareerEvent> $events */
+        /** @var Collection<int, CareerEvent> $events */
         $events = $learner->timeline;
         $last = $events->last();
         $placement = $events->reverse()->first(fn (CareerEvent $event): bool => $event->school_level !== null);

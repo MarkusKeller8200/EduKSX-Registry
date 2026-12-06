@@ -8,11 +8,16 @@ use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Support\Organization;
 use App\Support\SchoolYear;
+use App\Transition\Access\InvitationService;
 use App\Transition\MunicipalityCounts;
+use App\Transition\Reminders;
+use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Eloquent\StaleModel;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +26,8 @@ use Inertia\Response;
 
 /**
  * Einschulungen der Verwaltung Sek (Story B1, Bildschirme V1 und V2): anlegen, bearbeiten, Übersicht je Gemeinde.
+ * Abschliessen (H2, #21) nur über die eigene Aktion: alle Links werden ungültig, danach nur noch lesen; Wiederöffnen
+ * nur mit transition_rounds.admin und protokolliert. Erinnerungen an alle offenen Klassen (G2, #20).
  */
 class TransitionRoundController extends Controller
 {
@@ -41,6 +48,7 @@ class TransitionRoundController extends Controller
             'rounds' => $rounds,
             // Kommendes Schuljahr nach Stichtag (#56): im Frühling 2027 ist das 2027/28, nicht 2028/29
             'nextSchoolYear' => SchoolYear::current() + 1,
+            'defaultReminderDays' => config('registry.reminders.default_days_before'),
         ]);
     }
 
@@ -75,7 +83,12 @@ class TransitionRoundController extends Controller
         ])->values()->all();
 
         return Inertia::render('verwaltung/runden/show', [
-            'round' => $this->roundProps($round) + ['lock_version' => $round->lock_version],
+            'round' => $this->roundProps($round) + [
+                'lock_version' => $round->lock_version,
+                // für die Bestätigung beim Abschliessen (H2): Kinder ohne abgeschlossenes Formular, nur die Zahl
+                'open_students_count' => $this->openStudentsCount($round),
+                'closed_at' => $round->closed_at?->toIso8601String(),
+            ],
             'municipalities' => $municipalities,
             'imports' => $imports,
         ]);
@@ -87,21 +100,88 @@ class TransitionRoundController extends Controller
         $status = RoundStatus::from((string) $request->validate([
             'status' => ['required', Rule::enum(RoundStatus::class)],
         ])['status']);
-        // Abschliessen und Wiederöffnen einer abgeschlossenen Einschulung nur mit transition_rounds.admin
-        if (($status === RoundStatus::Closed || $round->status === RoundStatus::Closed) && $status !== $round->status) {
+        // Abschliessen nur über die eigene Aktion (H2): dort werden die Links ungültig
+        if ($status === RoundStatus::Closed && ! $round->isClosed()) {
+            Gate::authorize('transition_rounds.admin');
+            throw ValidationException::withMessages(['status' => 'Bitte «Einschulung abschliessen» verwenden.']);
+        }
+        $reopening = $round->isClosed() && $status !== RoundStatus::Closed;
+        // abgeschlossen und nicht wiedergeöffnet: nur lesen (H2)
+        if ($round->isClosed() && ! $reopening) {
+            RoundLock::assertWritable($round, 'status');
+        }
+        // Wiederöffnen einer abgeschlossenen Einschulung nur mit transition_rounds.admin (H2)
+        if ($reopening) {
             Gate::authorize('transition_rounds.admin');
         }
 
         try {
             $round->assertLockVersion($request->input('lock_version'));
-            $round->fill($data + ['status' => $status->value]);
-            $round->closed_at = $status === RoundStatus::Closed ? ($round->closed_at ?? now()) : null;
+            // abgeschlossen: nur lesen, ausser Wiederöffnen (dann nur der Status)
+            if (! $round->isClosed()) {
+                $round->fill($data);
+            }
+            $round->status = $status;
+            $round->closed_at = $status === RoundStatus::Closed ? $round->closed_at : null;
             $round->save();
         } catch (StaleModel) {
             throw ValidationException::withMessages(['lock_version' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
         }
+        if ($reopening) {
+            SecurityLog::record('round.reopened', Organization::id(), ['round_id' => $round->id]);
+        }
 
-        return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung gespeichert.');
+        return redirect()->route('verwaltung.runden.show', $round)->with('status', $reopening
+            ? 'Einschulung wieder geöffnet. Frühere Links bleiben ungültig; bitte Zugänge neu senden.'
+            : 'Einschulung gespeichert.');
+    }
+
+    /**
+     * Einschulung abschliessen (H2, #21): nach Bestätigung mit der Anzahl offener Kinder; alle Links und Codes werden
+     * ungültig, danach ist alles nur noch lesbar. Ab `closed_at` laufen die Löschfristen (#22).
+     */
+    public function close(Request $request, TransitionRound $round, InvitationService $invitations): RedirectResponse
+    {
+        if ($round->isClosed()) {
+            throw ValidationException::withMessages(['close' => 'Die Einschulung ist bereits abgeschlossen.']);
+        }
+        $request->validate([
+            'confirm' => ['accepted'],
+            'lock_version' => ['required', 'integer'],
+        ], ['confirm.accepted' => 'Bitte bestätigen Sie den Abschluss.']);
+
+        try {
+            $revoked = DB::transaction(function () use ($request, $round, $invitations): int {
+                $round->assertLockVersion($request->input('lock_version'));
+                $round->forceFill(['status' => RoundStatus::Closed->value, 'closed_at' => now()])->save();
+
+                return $invitations->revokeRound($round);
+            });
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['close' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
+        }
+        SecurityLog::record('round.closed', Organization::id(), ['round_id' => $round->id, 'revoked_links' => $revoked]);
+
+        return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung abgeschlossen. Alle Links der Klassenlehrpersonen sind ungültig.');
+    }
+
+    /** Erinnerung an alle Klassen mit offenen Formularen (G2, #20); höchstens einmal am Tag je Lehrperson. */
+    public function remind(TransitionRound $round, Reminders $reminders): RedirectResponse
+    {
+        if ($round->status !== RoundStatus::Open) {
+            throw ValidationException::withMessages(['reminder' => 'Erinnerungen gehen nur bei offener Einschulung.']);
+        }
+        $sent = $reminders->sendNow($round);
+
+        return back()->with('status', $sent > 0
+            ? 'Erinnerung an '.$sent.' Lehrperson(en) versendet.'
+            : 'Keine Erinnerung versendet: keine offenen Formulare, kein gültiger Link, Frist abgelaufen oder heute schon erinnert.');
+    }
+
+    /** Kinder ohne abgeschlossenes Formular (nur Zahl, kein Inhalt). */
+    private function openStudentsCount(TransitionRound $round): int
+    {
+        return $round->students()->whereDoesntHave('form', fn ($q) => $q->whereNotNull('submitted_at'))->count();
     }
 
     /** @return array<string, mixed> */
@@ -119,6 +199,7 @@ class TransitionRoundController extends Controller
             'second_submission_due_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:submission_due_on'],
             'links_valid_until_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:submission_due_on'],
             'placement_requests_due_on' => ['nullable', 'date_format:Y-m-d'],
+            'reminder_days_before' => ['nullable', 'integer', 'between:1,30'],
         ], [
             'school_year_start.unique' => 'Für dieses Schuljahr gibt es schon eine Einschulung.',
             'second_submission_due_on.after_or_equal' => 'Die Frist ZE2 liegt nach der Frist ZE1.',
@@ -134,6 +215,7 @@ class TransitionRoundController extends Controller
             'second_submission_due_on' => $data['second_submission_due_on'] ?? null,
             'links_valid_until_on' => $data['links_valid_until_on'],
             'placement_requests_due_on' => $data['placement_requests_due_on'] ?? null,
+            'reminder_days_before' => isset($data['reminder_days_before']) ? (int) $data['reminder_days_before'] : null,
         ];
     }
 
@@ -149,6 +231,7 @@ class TransitionRoundController extends Controller
             'second_submission_due_on' => $round->second_submission_due_on?->toDateString(),
             'links_valid_until_on' => $round->links_valid_until_on->toDateString(),
             'placement_requests_due_on' => $round->placement_requests_due_on?->toDateString(),
+            'reminder_days_before' => $round->reminder_days_before,
             'status' => $round->status->value,
             'status_label' => $round->status->label(),
         ];

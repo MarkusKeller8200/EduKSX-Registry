@@ -185,12 +185,45 @@ Schullaufbahn (#32), nicht zum Übertritt.
   Zugang setzt deshalb zusätzlich `<meta name="referrer" content="no-referrer">` (Core-Issue: Kopfzeile je Route).
   Der Stand je Kind wird beim Lesen aus den verschlüsselten Angaben berechnet (keine Klartext-Statusspalte).
   Die Rückseite muss vor dem Abschluss als «ausgefüllt» markiert sein (auch ohne Massnahmen).
-  OFFEN: E-Mail-Adresse der KLP in der Verwaltung ändern (C3), Wiederöffnen durch die Verwaltung (D4),
-  Erinnerungen (G2), Fristsperre (H1) – Etappe 2.
+  E-Mail-Adresse der KLP ändern (C3), Wiederöffnen durch die Verwaltung (D4), Erinnerungen (G2), Fristsperre (H1)
+  und Abschluss (H2): umgesetzt in Etappe 2, siehe unten.
 - Nacharbeiten Review/Datenschutz (2026-12-04): Unzulässige Spalten (Geschlecht, Religion/Konfession, Gesundheit,
   Diagnose, Therapie u. ä., Liste `ImportFields::FORBIDDEN_COLUMN_PARTS`) werden schon beim Lesen verworfen und nur
   mit Namen gemeldet (`import_runs.dropped_columns`). Notiz Etappe 2: `lock_version` in den Formular-Updates der KLP,
   N+1-Abfragen in der Rundenübersicht – umgesetzt in #26 (ein gemeinsamer Stand für Vorder- und Rückseite).
+
+## Umsetzungsnotizen Etappe 2 (#18–#21)
+
+Freigabe der Issues #18–#21 durch Markus am 2026-12-06 (Beta-Regel). Vorläufige Regeln (ZU PRÜFEN in #45, sofern nicht
+anders vermerkt):
+
+- **C3 Adresse ändern (#18):** Recht `invitations.write` (editor und höher, wie im Issue). Alle Links der Lehrperson
+  (alle Klassen) werden widerrufen; bei offener Einschulung geht für jede Klasse mit bisherigem Link automatisch ein
+  neuer Link an die neue Adresse, sonst erst mit «Link senden». Datenschutz-Auflage 137 (Recht bzw. Vier-Augen,
+  Mitteilung an die bisherige Adresse) ist OFFEN – Beta nur mit erfundenen Daten. Die alte Adresse erhält keine Mitteilung. Adresse je Einschulung eindeutig.
+- **D4 Wiederöffnen (#19):** je Kind, nicht je Klasse; Recht `transition_rounds.write` (wie «Unterschrift bestätigen»),
+  Begründung Pflicht (10–500 Zeichen, verschlüsselt, Hinweis «keine Gesundheitsangaben»). Wiederöffnen setzt auch die
+  bestätigte Unterschrift der Rückseite zurück (Auflage 37: das Papier passt danach nicht sicher zum Stand). Die
+  Klassenlehrperson sieht die Rückseite wieder (mit frischem Code, Auflage 40), bis sie erneut abschliesst. Gespeichert
+  wird nur das letzte Wiederöffnen (`reopened_at`, `reopen_reason`); jedes Wiederöffnen steht in `security_events` und
+  in der Historie.
+- **G2 Erinnerungen (#20):** anders als Story G2 auch **automatisch** (Issue #20: «Zeitpunkt je Runde einstellbar»;
+  Frage F8 damit entschieden). Massgebend ist die früheste noch offene Frist der Kinder ohne Abschluss (ZE1, ZE2 oder
+  Verlängerung); automatisch einmal je Frist und Lehrperson ab `reminder_days_before` Tagen davor, von Hand höchstens
+  einmal am Tag. Die Mail enthält keinen Link (gespeichert ist nur der Hash) und verweist auf die Einladung. Die
+  Vorgabe für neue Einschulungen kommt mit den Einstellungen (#63) in die Administration.
+- **H1 Fristsperre (#21):** Frist je Kind = Frist ZE1; für Kinder mit «nicht einverstanden» im ZE1 die Frist ZE2,
+  falls gesetzt; eine spätere Verlängerung der Klasse (`deadline_extended_until`) geht vor. Ende des Tages in der
+  Zeitzone der App (heute UTC, d. h. Sperre um 01:00/02:00 Schweizer Zeit). Nach Fristende: Formular und PDF lesbar
+  (F9 vorläufig «Lesen erlaubt», Auflage 142), Rückseite samt PDF gesperrt (Auflage 141). Verlängern mit
+  `transition_rounds.write`, nach der Frist ZE1 und höchstens bis «Links gültig bis». Die Verwaltung sieht die Frist
+  je Kind (ZE2 verrät die Uneinigkeit) nur mit `read_sensitive` nach dem Abschluss, sonst die Frist der Klasse.
+  «Erfassung der Klasse abschliessen» bleibt nach Fristende möglich (alle Formulare sind dann abgeschlossen).
+- **H2 Abschluss (#21):** eigene Aktion mit Bestätigung (Anzahl Kinder ohne abgeschlossenes Formular), Recht
+  `transition_rounds.admin`; alle Links werden widerrufen (Codes damit wertlos). Danach lehnt die Verwaltung jede
+  Änderung ab (Bearbeiten, Import, Adresse, Frist, Wiederöffnen, Unterschrift bestätigen, Erinnerung). Wiederöffnen nur
+  mit `transition_rounds.admin` (F11 vorläufig) und protokolliert; Links bleiben ungültig. `closed_at` ist der Beginn
+  der Löschfristen (#22).
 
 ## Verlauf
 
@@ -204,6 +237,7 @@ Schullaufbahn (#32), nicht zum Übertritt.
   auch `admin` nur Vier-Augen), U33 («< 5», kein Export), U34 (Datum je Kind, Abweichung von Auflage 94 → #45).
 - 2026-12-05 (22:04): U36 – «Runde» heisst «Einschulung» (z. B. «Einschulung SJ 27/28»).
 - 2026-12-05: U37 – Abkürzungen aus dem EduKSX-Glossary hervorheben (Script von glossary.eduksx.ch, überall).
+- 2026-12-06: Etappe 2 #18–#21 umgesetzt (C3, D4, G2 automatisch, H1, H2); Umsetzungsnotizen oben.
 
 ## Datenschutz-Erweiterung
 

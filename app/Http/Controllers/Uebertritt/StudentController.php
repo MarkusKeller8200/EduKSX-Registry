@@ -8,6 +8,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\SocialSecurityNumber;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Deadline;
 use App\Transition\Division;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
@@ -38,6 +39,7 @@ class StudentController extends Controller
         $first = $student->placementDecisions->firstWhere('stage', 1);
         $second = $student->placementDecisions->firstWhere('stage', 2);
         $form = $student->form;
+        $deadline = Deadline::forStudent($student);
         if ($student->social_security_number !== null) {
             ReadLog::socialSecurityNumbers('detail', [$student->id], $student->transition_round_id);
         }
@@ -50,6 +52,10 @@ class StudentController extends Controller
                 'school' => $student->transitionClass->school->name,
                 'submitted' => $form?->submitted_at !== null,
                 'special_needs_completed' => $form?->special_needs_completed_at !== null,
+                // Fristsperre (H1): nach Ablauf nur noch lesen und PDF
+                'due_on' => $deadline->toDateString(),
+                'locked' => Deadline::passed($deadline),
+                'locked_message' => Deadline::passed($deadline) ? Deadline::lockedMessage($deadline) : null,
             ],
             'lock_version' => TransitionFormService::version($student),
             'personal' => [
@@ -89,7 +95,7 @@ class StudentController extends Controller
     public function update(Request $request, TransitionStudent $student): RedirectResponse
     {
         $this->authorizeStudent($request, $student);
-        $this->assertOpen($student);
+        self::assertOpen($student);
         $data = $request->validate($this->rules());
         $personal = (array) ($data['personal'] ?? []);
         if (is_string($personal['social_security_number'] ?? null) && $personal['social_security_number'] !== '') {
@@ -108,7 +114,7 @@ class StudentController extends Controller
     public function submit(Request $request, TransitionStudent $student): RedirectResponse
     {
         $this->authorizeStudent($request, $student);
-        $this->assertOpen($student);
+        self::assertOpen($student);
         $version = (int) $request->validate(['lock_version' => ['required', 'integer', 'min:0']])['lock_version'];
         try {
             // prüft die Pflichtangaben am gesperrten, aktuellen Stand
@@ -139,10 +145,15 @@ class StudentController extends Controller
         }
     }
 
-    private function assertOpen(TransitionStudent $student): void
+    /** Nicht abgeschlossen und Frist nicht abgelaufen (D4, H1); sonst Meldung ohne Speichern. */
+    public static function assertOpen(TransitionStudent $student): void
     {
         if ($student->form?->submitted_at !== null) {
             throw ValidationException::withMessages(['form' => 'Das Formular ist abgeschlossen. Änderungen sind nur über die Verwaltung möglich.']);
+        }
+        $deadline = Deadline::forStudent($student);
+        if (Deadline::passed($deadline)) {
+            throw ValidationException::withMessages(['form' => Deadline::lockedMessage($deadline)]);
         }
     }
 

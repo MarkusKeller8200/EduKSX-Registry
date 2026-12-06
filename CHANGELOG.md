@@ -18,6 +18,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Einschulung (#21): «Abgeschlossen» lässt sich nicht mehr über «Bearbeiten» wählen, sondern nur über die neue Aktion
+  «Einschulung abschliessen» (widerruft alle Links). Eine abgeschlossene Einschulung lässt sich nur noch wieder öffnen.
 - Übertritt (#26): Speichern und Abschliessen des Formulars (Vorder- und Rückseite) prüfen den Stand
   (`transition_forms.lock_version`), mit dem die Seite geladen wurde. Hat inzwischen ein anderes Fenster gespeichert,
   wird nichts überschrieben; die Seite meldet den Konflikt und bietet «Seite neu laden» an. Die Pflichtangaben werden
@@ -59,6 +61,26 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Übertritt Etappe 2 (#18–#21):
+  - **E-Mail-Adresse der Klassenlehrperson ändern** (C3, #18): unter «Klassen und Zugänge», Recht `invitations.write`.
+    Alle bisherigen Links der Person werden ungültig; bei offener Einschulung geht je Klasse ein neuer Link an die neue
+    Adresse, sofern sie dort schon eingeladen war. Sicherheitsprotokoll `teacher.email_changed` nur mit IDs.
+  - **Abgeschlossenes Formular wieder öffnen** (D4, #19): im Kind-Detail mit Begründung (10–500 Zeichen, verschlüsselt
+    in `transition_forms.reopen_reason`), Recht `transition_rounds.write`. Abschluss und bestätigte Unterschrift der
+    Rückseite fallen weg, die Klasse gilt wieder als «in Arbeit»; erneuter Abschluss setzt einen neuen Zeitstempel.
+    Sicherheitsprotokoll `form.reopened`.
+  - **Erinnerungen** (G2, #20): je Einschulung «Erinnerung (Tage vor der Frist)» (`reminder_days_before`, 1–30, leer =
+    keine; Vorschlag für neue Einschulungen `registry.reminders.default_days_before` = 5). Täglicher Befehl
+    `registry:erinnerungen` (07:10 UTC) erinnert Lehrpersonen mit offenen Formularen und gültigem Link einmal je Frist;
+    von Hand je Klasse oder für alle offenen Klassen, höchstens einmal am Tag je Lehrperson. Mail ohne Kindernamen,
+    ohne Anzahl und ohne Link; Versandprotokoll Art «reminder».
+  - **Fristsperre** (H1, #21): Nach Ablauf der Frist (ZE1, für Kinder ohne Einigung ZE2, sonst die verlängerte Frist
+    der Klasse) kann die Klassenlehrperson nur noch lesen und das Formular-PDF erzeugen (Rückseite gesperrt); die Meldung nennt den Kontakt der
+    Verwaltung. Die Verwaltung verlängert die Frist je Klasse (`deadline_extended_until`, höchstens bis «Links gültig
+    bis», Recht `transition_rounds.write`, Protokoll `class.deadline_changed`).
+  - **Einschulung abschliessen** (H2, #21): eigene Aktion mit Bestätigung und Anzahl offener Formulare (Recht
+    `transition_rounds.admin`); alle Links werden ungültig, danach ist alles nur noch lesbar. Wiederöffnen nur mit
+    `transition_rounds.admin`, protokolliert (`round.reopened`), frühere Links bleiben ungültig.
 - **Import direkt aus Excel (.xlsx, #24):** Neben CSV liest die Verwaltung die Listen der Gemeinden als
   Excel-Arbeitsmappe ein – erstes sichtbares Tabellenblatt, erste Zeile = Spaltennamen, Datumszellen als Datum,
   Zeilennummern wie in Excel. Gleiche Allowlist, Spaltenzuordnung, Vorschau und Fehlerliste ohne Namen wie beim

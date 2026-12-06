@@ -62,6 +62,15 @@ return [
     ],
 
     /*
+    | Erinnerungen an Klassenlehrpersonen (#20, Story G2): Vorschlag für neue Einschulungen, so viele Tage vor der Frist
+    | (je Einschulung änderbar, leer = keine automatische Erinnerung). Wird zur Vorgabe in Administration ›
+    | Einstellungen (#63), sobald es die Seite gibt.
+    */
+    'reminders' => [
+        'default_days_before' => 5,
+    ],
+
+    /*
     | Benutzerverwaltung der Administration (#43, KONZEPT-ADMIN AD6–AD9, Auflagen 84, 85). Befristete Ausnahme W6 bis
     | Ident: lokale Konten mit Einladungslink statt Passwort im Klartext.
     | - school_head_email: Funktionsadresse der Schulleitung Sek für Mitteilungen zu sensiblen Rollen; leer = nur die

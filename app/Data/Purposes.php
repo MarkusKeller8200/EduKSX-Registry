@@ -132,7 +132,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'email_dispatches' => [
-                'purpose' => 'Nachweis des Versands von Zugang und Code (ohne Inhalt)',
+                'purpose' => 'Nachweis des Versands von Zugang, Code und Erinnerung (ohne Inhalt)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
                 'retention' => 'mit der Einschulung plus 30 Tage',
                 'proposal' => true,

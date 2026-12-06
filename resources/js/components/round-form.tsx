@@ -8,6 +8,7 @@ export type RoundFormData = {
     second_submission_due_on: string;
     links_valid_until_on: string;
     placement_requests_due_on: string;
+    reminder_days_before: string;
 };
 
 export function RoundFields({
@@ -98,6 +99,22 @@ export function RoundFields({
                     value={data.placement_requests_due_on}
                     onChange={(e) =>
                         setData('placement_requests_due_on', e.target.value)
+                    }
+                />
+            </Field>
+            <Field
+                label="Erinnerung (Tage vor der Frist)"
+                hint="Klassenlehrpersonen mit offenen Formularen erhalten so viele Tage vor ihrer Frist eine E-Mail, einmal je Frist. Leer: keine automatische Erinnerung."
+                error={errors.reminder_days_before}
+            >
+                <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={30}
+                    value={data.reminder_days_before}
+                    onChange={(e) =>
+                        setData('reminder_days_before', e.target.value)
                     }
                 />
             </Field>

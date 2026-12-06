@@ -13,6 +13,7 @@ import {
 import { useState } from 'react';
 import { ChoiceGroup } from '@/components/choice-group';
 import TransitionLayout from '@/layouts/transition-layout';
+import { formatDate } from '@/types/shared';
 
 type Personal = {
     family_name: string;
@@ -73,6 +74,9 @@ type Props = FormData & {
         school: string;
         submitted: boolean;
         special_needs_completed: boolean;
+        due_on: string;
+        locked: boolean;
+        locked_message: string | null;
     };
     /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
     lock_version: number;
@@ -98,7 +102,8 @@ const RELATIONSHIPS = [
  */
 export default function TransitionStudentForm(props: Props) {
     const { student, missing } = props;
-    const readOnly = student.submitted;
+    // nach dem Abschluss oder nach Ablauf der Frist (H1) nur noch lesen
+    const readOnly = student.submitted || student.locked;
     const [confirming, setConfirming] = useState(false);
     const form = useForm<FormData>({
         personal: props.personal,
@@ -232,11 +237,17 @@ export default function TransitionStudentForm(props: Props) {
                     </Button>
                 </Alert>
             ) : null}
-            {readOnly ? (
+            {student.submitted ? (
                 <Alert variant="info">
                     Das Formular ist abgeschlossen und nur noch lesbar.
                 </Alert>
-            ) : null}
+            ) : student.locked ? (
+                <Alert variant="warning" title="Frist abgelaufen">
+                    {student.locked_message}
+                </Alert>
+            ) : (
+                <p>Frist: {formatDate(student.due_on)}</p>
+            )}
             {Object.keys(missing).length > 0 && !readOnly ? (
                 <Alert variant="warning" title="Noch offen für den Abschluss">
                     <ul className="list-disc pl-5">
@@ -581,8 +592,9 @@ export default function TransitionStudentForm(props: Props) {
                 </h2>
                 {readOnly ? (
                     <p>
-                        Nach dem Abschluss ist die Rückseite für Sie nicht mehr
-                        einsehbar.
+                        {student.submitted
+                            ? 'Nach dem Abschluss ist die Rückseite für Sie nicht mehr einsehbar.'
+                            : 'Nach Ablauf der Frist ist die Rückseite für Sie nicht mehr einsehbar.'}
                     </p>
                 ) : (
                     <p>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Deadline;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
@@ -107,13 +108,20 @@ class SpecialNeedsController extends Controller
         return $pdf->specialNeeds($student);
     }
 
-    /** Eigene Klasse, Formular nicht abgeschlossen, frischer Code – sonst Step-up bzw. Hinweis. */
+    /**
+     * Eigene Klasse, Formular nicht abgeschlossen, Frist nicht abgelaufen (H1, auch das PDF: Auflage 141), frischer
+     * Code – sonst Step-up bzw. Hinweis.
+     */
     private function guard(Request $request, TransitionStudent $student): ?RedirectResponse
     {
         StudentController::authorizeStudent($request, $student);
         if ($student->form?->submitted_at !== null) {
             return redirect('/uebertritt/kinder/'.$student->id)
                 ->with('status', 'Das Formular ist abgeschlossen. Die Rückseite ist nicht mehr einsehbar.');
+        }
+        $deadline = Deadline::forStudent($student);
+        if (Deadline::passed($deadline)) {
+            return redirect('/uebertritt/kinder/'.$student->id)->with('status', Deadline::lockedMessage($deadline));
         }
         if (TransitionSession::specialNeedsSessionExpired($request)) {
             TransitionSession::end($request);

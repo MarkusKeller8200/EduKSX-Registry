@@ -89,6 +89,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::post('/einschulungen', [TransitionRoundController::class, 'store'])->middleware('can:transition_rounds.write')->name('runden.store');
         Route::get('/einschulungen/{round}', [TransitionRoundController::class, 'show'])->middleware('can:transition_rounds.read')->name('runden.show');
         Route::put('/einschulungen/{round}', [TransitionRoundController::class, 'update'])->middleware('can:transition_rounds.write')->name('runden.update');
+        // Abschluss der Einschulung (H2, #21): alle Links ungültig, danach nur lesen
+        Route::post('/einschulungen/{round}/abschliessen', [TransitionRoundController::class, 'close'])->middleware('can:transition_rounds.admin')->name('runden.close');
 
         Route::middleware('can:imports.write')->group(function (): void {
             Route::get('/einschulungen/{round}/import', [ImportController::class, 'create'])->name('import.create');
@@ -108,7 +110,14 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/klassen/{class}/einladungen', [TransitionClassController::class, 'invite'])->name('einladungen.store');
             Route::post('/zugaenge/{link}/widerrufen', [TransitionClassController::class, 'revoke'])->name('zugaenge.revoke');
             Route::post('/zugaenge/{link}/entsperren', [TransitionClassController::class, 'unlock'])->name('zugaenge.unlock');
+            // E-Mail-Adresse der Klassenlehrperson ändern (C3, #18), Erinnerungen (G2, #20)
+            Route::put('/lehrpersonen/{teacher}/email', [TransitionClassController::class, 'changeEmail'])->name('lehrpersonen.email');
+            Route::post('/klassen/{class}/erinnerung', [TransitionClassController::class, 'remind'])->middleware('throttle:20,1')->name('klassen.remind');
+            Route::post('/einschulungen/{round}/erinnerungen', [TransitionRoundController::class, 'remind'])->middleware('throttle:10,1')->name('runden.remind');
         });
+        // Frist der Klasse verlängern (H1, #21), Formular wieder öffnen (D4, #19)
+        Route::post('/klassen/{class}/frist', [TransitionClassController::class, 'extendDeadline'])->middleware('can:transition_rounds.write')->name('klassen.deadline');
+        Route::post('/kinder/{student}/wieder-oeffnen', [TransitionClassController::class, 'reopen'])->middleware('can:transition_rounds.write')->name('kinder.reopen');
         Route::get('/kinder/{student}', [TransitionClassController::class, 'student'])->middleware('can:placement_decisions.read')->name('kinder.show');
         Route::post('/kinder/{student}/unterschrift-bestaetigen', [TransitionClassController::class, 'confirmPaper'])->middleware('can:transition_rounds.write')->name('kinder.confirm');
         Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.pdf');

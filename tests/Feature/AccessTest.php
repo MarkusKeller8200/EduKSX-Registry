@@ -67,7 +67,10 @@ final class AccessTest extends TestCase
         $round = TransitionRound::factory()->create(['school_year_start' => 2027]);
         $this->signIn('admin');
 
+        // Abschliessen nur über die eigene Aktion (H2, #21), nicht über «Bearbeiten»
         $this->put('/verwaltung/einschulungen/'.$round->id, $this->roundData() + ['status' => 'closed', 'lock_version' => $round->lock_version])
+            ->assertSessionHasErrors('status');
+        $this->post('/verwaltung/einschulungen/'.$round->id.'/abschliessen', ['confirm' => true, 'lock_version' => $round->lock_version])
             ->assertRedirect('/verwaltung/einschulungen/'.$round->id);
         $round->refresh();
         $this->assertSame('closed', $round->status->value);

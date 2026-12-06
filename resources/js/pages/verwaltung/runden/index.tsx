@@ -32,9 +32,11 @@ type Round = {
 export default function RoundsIndex({
     rounds,
     nextSchoolYear,
+    defaultReminderDays,
 }: {
     rounds: Round[];
     nextSchoolYear: number;
+    defaultReminderDays: number | null;
 }) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['transition_rounds.write'] === true;
@@ -46,6 +48,8 @@ export default function RoundsIndex({
         second_submission_due_on: `${nextSchoolYear}-05-15`,
         links_valid_until_on: `${nextSchoolYear}-06-15`,
         placement_requests_due_on: `${nextSchoolYear}-03-15`,
+        reminder_days_before:
+            defaultReminderDays === null ? '' : String(defaultReminderDays),
     });
 
     const submit = () => {

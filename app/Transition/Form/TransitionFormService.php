@@ -14,6 +14,7 @@ use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /**
  * Formular je Kind (Stories D1–D4, E1–E2, Formular Sek Bülach): Personalien prüfen, Erziehungsberechtigte, ZE1 mit

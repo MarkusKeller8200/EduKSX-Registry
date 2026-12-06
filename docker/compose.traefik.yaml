@@ -7,9 +7,21 @@ services:
         environment:
             # dev nutzt das dev-Glossary (Einbindung 1.2.0 dort vor dem Release, U37); nur Herkünfte aus config/registry.php
             GLOSSARY_EMBED_ORIGIN: ${GLOSSARY_EMBED_ORIGIN:-https://glossary-dev.markussx.ch}
+            # Testmodus nur auf dev (KONZEPT-ADMIN AD23): in .env REGISTRY_TEST_MODE=true und REGISTRY_TEST_MODE_TESTERS=adresse@…
+            REGISTRY_TEST_MODE: ${REGISTRY_TEST_MODE:-false}
         labels:
             - traefik.enable=true
             - traefik.http.routers.registry.rule=Host(`${REGISTRY_HOST}`)
             - traefik.http.routers.registry.entrypoints=websecure
             - traefik.http.routers.registry.tls.certresolver=letsencrypt
             - traefik.http.services.registry.loadbalancer.server.port=80
+
+    # Worker und Scheduler versenden Mails aus der Warteschlange: gleicher Testmodus, damit Mails nur an die reservierte
+    # Domain gehen (Auflage 114)
+    worker:
+        environment:
+            REGISTRY_TEST_MODE: ${REGISTRY_TEST_MODE:-false}
+
+    scheduler:
+        environment:
+            REGISTRY_TEST_MODE: ${REGISTRY_TEST_MODE:-false}

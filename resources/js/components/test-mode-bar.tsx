@@ -1,0 +1,139 @@
+import { router, usePage } from '@inertiajs/react';
+import { Button, NativeSelect } from '@eduksx/ui';
+import { useId, useState } from 'react';
+import type { SharedProps } from '@/types/shared';
+
+/**
+ * Banner «Testmodus» (KONZEPT-ADMIN AD23, nur dev): zeigt, als wer gearbeitet wird, wechselt die Testperson, öffnet
+ * die Sicht der Klassenlehrperson und führt zurück zum eigenen Konto. Erscheint nur für festgelegte Tester:innen.
+ */
+export default function TestModeBar() {
+    const { testMode } = usePage<SharedProps>().props;
+    const personId = useId();
+    const classId = useId();
+    const [person, setPerson] = useState('');
+    const [klasse, setKlasse] = useState('');
+
+    if (!testMode) {
+        return null;
+    }
+    const current = testMode.persona
+        ? `${testMode.persona.name} (${testMode.persona.role})`
+        : `${testMode.tester} (eigenes Konto)`;
+
+    return (
+        <section
+            aria-label="Testmodus"
+            data-glossary-ignore
+            className="border-b-2 border-amber-500 bg-amber-100 px-4 py-2 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-50"
+        >
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2">
+                <p className="font-semibold">
+                    Testmodus – nur erfundene Daten.{' '}
+                    <span className="font-normal">
+                        Angemeldet als {current}
+                        {testMode.transition
+                            ? ', Sicht der Klassenlehrperson offen'
+                            : ''}
+                        .
+                    </span>
+                </p>
+                {testMode.personas.length > 0 ? (
+                    <form
+                        className="flex items-center gap-2"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            if (person) {
+                                router.post(`/testmodus/person/${person}`);
+                            }
+                        }}
+                    >
+                        <label htmlFor={personId}>Testperson</label>
+                        <NativeSelect
+                            id={personId}
+                            value={person}
+                            onChange={(e) => setPerson(e.target.value)}
+                        >
+                            <option value="">wählen …</option>
+                            {testMode.personas.map((p) => (
+                                <option
+                                    key={p.id}
+                                    value={p.id}
+                                    disabled={!p.active}
+                                >
+                                    {p.name} – {p.role}
+                                    {p.active ? '' : ' (gesperrt)'}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                        <Button
+                            type="submit"
+                            size="sm"
+                            variant="outline"
+                            disabled={!person}
+                        >
+                            Wechseln
+                        </Button>
+                    </form>
+                ) : null}
+                {testMode.classes.length > 0 ? (
+                    <form
+                        className="flex items-center gap-2"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            if (klasse) {
+                                router.post(`/testmodus/klp/${klasse}`);
+                            }
+                        }}
+                    >
+                        <label htmlFor={classId}>Sicht KLP</label>
+                        <NativeSelect
+                            id={classId}
+                            value={klasse}
+                            onChange={(e) => setKlasse(e.target.value)}
+                        >
+                            <option value="">Klasse wählen …</option>
+                            {testMode.classes.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                    {c.label}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                        <Button
+                            type="submit"
+                            size="sm"
+                            variant="outline"
+                            disabled={!klasse}
+                        >
+                            Öffnen
+                        </Button>
+                    </form>
+                ) : null}
+                {testMode.persona || testMode.transition ? (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => router.post('/testmodus/zurueck')}
+                    >
+                        Zurück zu mir
+                    </Button>
+                ) : null}
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => router.post('/testmodus/zuruecksetzen')}
+                >
+                    {testMode.personas.length === 0
+                        ? 'Testpersonen anlegen'
+                        : 'Testpersonen zurücksetzen'}
+                </Button>
+                {testMode.transition ? (
+                    <p className="basis-full text-xs">
+                        Code für die Rückseite: der aktuelle Code aus Ihrer
+                        Authenticator-App (statt Code per Mail).
+                    </p>
+                ) : null}
+            </div>
+        </section>
+    );
+}

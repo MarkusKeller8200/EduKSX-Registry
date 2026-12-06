@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $created_by_id
  * @property Carbon|null $role_changed_at
  * @property Carbon|null $protected_until
+ * @property bool $is_test_persona
  * @property Carbon|null $created_at
  */
 class User extends Authenticatable
@@ -75,6 +76,7 @@ class User extends Authenticatable
             'disabled_at' => 'datetime',
             'role_changed_at' => 'datetime',
             'protected_until' => 'datetime',
+            'is_test_persona' => 'boolean',
         ];
     }
 

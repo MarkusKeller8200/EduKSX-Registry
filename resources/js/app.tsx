@@ -2,6 +2,10 @@ import { createInertiaApp } from '@inertiajs/react';
 import { initializeAppearance } from '@/hooks/use-appearance';
 
 const appName = import.meta.env.VITE_APP_NAME || 'EduKSX-Registry';
+// Testmodus (KONZEPT-ADMIN AD23, nur dev): «[Test]» vor jedem Seitentitel
+const testPrefix = document.querySelector('meta[name="registry-test-mode"]')
+    ? '[Test] '
+    : '';
 
 const pages = import.meta.glob('./pages/**/*.tsx');
 
@@ -15,7 +19,7 @@ void createInertiaApp({
 
         return (module.default ?? module) as never;
     },
-    title: (title) => (title ? `${title} – ${appName}` : appName),
+    title: (title) => testPrefix + (title ? `${title} – ${appName}` : appName),
     strictMode: true,
 });
 

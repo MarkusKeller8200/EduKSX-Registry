@@ -5,6 +5,7 @@ namespace App\Access;
 use App\Mail\RoleRequestMail;
 use App\Models\RoleRequest;
 use App\Models\User;
+use App\Testing\TestMode;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -38,6 +39,7 @@ final class RoleRequests
         if ($actor->is($target)) {
             $this->deny('role', 'Für das eigene Konto kann kein Antrag gestellt werden.');
         }
+        $this->denyTestMode($actor, $target);
         if ($target->role === $role) {
             $this->deny('role', 'Das Konto hat diese Rolle bereits.');
         }
@@ -79,6 +81,7 @@ final class RoleRequests
 
     public function approve(User $actor, RoleRequest $request): void
     {
+        $this->denyTestMode($actor, User::query()->find($request->target_user_id));
         $this->assertDecider($actor, $request, allowRequester: false);
         try {
             $request = DB::transaction(function () use ($actor, $request): RoleRequest {
@@ -119,6 +122,7 @@ final class RoleRequests
     /** Ablehnen (andere berechtigte Person) bzw. zurückziehen (antragstellende Person). */
     public function reject(User $actor, RoleRequest $request): void
     {
+        $this->denyTestMode($actor, User::query()->find($request->target_user_id));
         $this->assertDecider($actor, $request, allowRequester: true);
         try {
             $request = DB::transaction(function () use ($actor, $request): RoleRequest {
@@ -252,6 +256,15 @@ final class RoleRequests
         $recipients = array_values(array_unique(array_filter([$target->email, self::schoolHeadAddress()])));
         foreach ($recipients as $address) {
             Mail::to($address)->queue(new RoleRequestMail($kind, $target->name, $label, $request->mandate_reference));
+        }
+    }
+
+    /** Testmodus (Auflage 109): Testpersonen beantragen und entscheiden nur für Testpersonen. */
+    private function denyTestMode(User $actor, ?User $target): void
+    {
+        $message = TestMode::denial($actor, $target);
+        if ($message !== null) {
+            $this->deny('role', $message);
         }
     }
 

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Uebertritt;
 
+use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Models\AccessLink;
+use App\Testing\TestMode;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\OneTimeCodes;
 use App\Transition\Access\TransitionSession;
@@ -101,7 +103,12 @@ class AccessController extends Controller
         if ($link === null) {
             return redirect('/uebertritt')->with('status', self::INVALID);
         }
-        $result = $codes->verify($link, (string) $data['code']);
+        // nur für den Zugang, den der Testmodus geöffnet hat
+        $tester = $request->session()->get(TestMode::SESSION_TRANSITION) === $link->id ? TestMode::tester($request) : null;
+        $result = $tester !== null
+            // Testmodus (KONZEPT-ADMIN AD23, Auflage 113): Bestätigung mit dem TOTP der Tester:in statt Code per Mail
+            ? (app(TwoFactor::class)->check($tester, (string) $data['code']) ? OneTimeCodes::OK : OneTimeCodes::WRONG)
+            : $codes->verify($link, (string) $data['code']);
         if ($result === OneTimeCodes::LOCKED) {
             TransitionSession::end($request);
 

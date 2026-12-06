@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { Alert, AppHeader, Button, cn } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
+import TestModeBar from '@/components/test-mode-bar';
 import ViewWidthTabs from '@/components/view-width-tabs';
 import { useViewWidth, widthClass } from '@/hooks/use-view-width';
 import { visibleAdminNav } from '@/lib/admin-nav';
@@ -51,6 +52,7 @@ export default function AdministrationLayout({
                     Abmelden
                 </Button>
             </AppHeader>
+            <TestModeBar />
             <nav
                 aria-label="Administration"
                 className={cn(

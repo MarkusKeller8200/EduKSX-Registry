@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { Alert, AppHeader, Button, cn } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
+import TestModeBar from '@/components/test-mode-bar';
 import ViewWidthTabs from '@/components/view-width-tabs';
 import { pageWidthClass, useViewWidth } from '@/hooks/use-view-width';
 import { FOCUS_RING } from '@/lib/focus';
@@ -46,6 +47,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                     Abmelden
                 </Button>
             </AppHeader>
+            <TestModeBar />
             <main
                 id="inhalt"
                 className={cn(

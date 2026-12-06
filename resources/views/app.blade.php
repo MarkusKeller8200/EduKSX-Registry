@@ -34,6 +34,10 @@
         {{-- Abkürzungen aus dem EduKSX-Glossary (U37, Auflagen 99–106): eine Zeile, feste Version mit SRI, ohne Cookies;
              sucht nur im Browser und markiert ohne Umbau des Texts (Einbindung 1.2.0). «async»: hängt das Glossary,
              startet die Registry trotzdem (Auflage 99). Das Melden an das Glossary bleibt aus (Auflage 101). --}}
+        @if (\App\Testing\TestMode::enabled())
+            <meta name="registry-test-mode" content="1">
+        @endif
+
         @if (config('registry.glossary.enabled'))
             <script id="eduksx-glossary" src="{{ config('registry.glossary.src') }}" integrity="{{ config('registry.glossary.integrity') }}" crossorigin="anonymous" referrerpolicy="no-referrer" async data-scope="main" @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif></script>
         @endif

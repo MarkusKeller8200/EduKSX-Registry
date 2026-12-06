@@ -150,7 +150,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–106
+## 8. Register der Datenschutz-Auflagen 82–119
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -183,6 +183,19 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 104 | Datenschutzerklärung der Registry nennt die Verbindung zu glossary.eduksx.ch, auch auf der Seite der Klassenlehrpersonen | #45 | OFFEN – vor Echtbetrieb |
 | 105 | In Produktion Einbindung erst nach 103 und 104 einschalten; Variante «Kern im eigenen Bundle, Index über Registry» bzw. Ausnahme für `/uebertritt` erneut vorlegen | `config/registry.php` (Vorgabe in Produktion aus); #45 | teilweise (Vorgabe), Entscheid OFFEN |
 | 106 | Bei Einführung einer CSP `script-src` und `connect-src` nur für `https://glossary.eduksx.ch` freigeben | #45 | OFFEN (noch keine CSP) |
+| 107 | Testmodus: Ausschalten wirkt sofort; Sitzung mit Testperson ohne gültigen Testmodus bzw. Tester:in wird beendet, ebenso die KLP-Sicht aus dem Testmodus | Middleware `TestModeGuard`; Tests `test_ausschalten_wirkt_sofort`, `test_testperson_ohne_testerin_wird_abgemeldet` | erfüllt (Branch `funktion/testmodus`) |
+| 108 | Testperson nur mit Merkmal `is_test_persona` und reservierter Domain; Domain und Merkmal nicht über die Oberfläche; E-Mail, Einladung, 2FA-Reset bei Testpersonen gesperrt | Migration mit CHECK, `TestMode::isPersona`, `AccountAdministration::denyTestMode` | erfüllt (Branch) |
+| 109 | Testpersonen wirken nur auf Testpersonen (Konten, Rollenanträge, Bestätigungen) | `TestMode::denial` in `AccountAdministration` und `RoleRequests`; Test | erfüllt (Branch) |
+| 110 | Keine API-Tokens für Testpersonen | heute gibt es keine Tokens (Servicekonten noch nicht gebaut); Vorbedingung in KONZEPT-ADMIN AD16 vermerkt | offen bis Servicekonten |
+| 111 | Rückverfolgbarkeit: jede ändernde Anfrage einer Testperson mit Tester-ID; Ereignisse `testmode.switch`, `.return`, `.denied`, `.transition_access`, `.reset`, `.action` | `TestModeGuard` (auch in der KLP-Sicht der Tester:in), `TestModeController`, `testmode.personas_created` (nur IDs und Routenname) | erfüllt (Branch); Datenänderungen selbst tragen die Testperson bzw. den Zugang als Akteur |
+| 112 | Wechsel: neue Sitzungs-ID und CSRF-Token, KLP-Sitzung und Rücksprung gelöscht, Bestätigung (Step-up) nicht übernommen; nur POST, begrenzt | `TestModeController::switchSession`, Route `throttle:30,1` | erfüllt (Branch) |
+| 113 | KLP-Sicht: Testzugang ohne Versand, Token nirgends gezeigt, 4 Stunden gültig; Rückseite erst nach TOTP der Tester:in; «Zurück zu mir» beendet die KLP-Sitzung | `TestModeController::transition`, `AccessController::verify` | erfüllt (Branch); «nur Klassen aus Testdaten» über 116 |
+| 114 | Mails im Testmodus nur an die reservierte Domain, Betreff «[Test]» (auch Hinweise an die Schulleitung) | `AppServiceProvider` (`Mail::alwaysTo`, `MessageSending`); Schalter auch für `worker` und `scheduler` (`docker/compose.traefik.yaml`), die die Mails aus der Warteschlange senden | erfüllt (Branch) |
+| 115 | Produktion hart sperren: nur über `config()`, nur dev-Umgebungen und dev-Hosts; mit Schalter in Produktion startet die Anwendung nicht | `TestMode::enabled`, `TestMode::assertNotInProduction`; Tests | erfüllt (Branch) |
+| 116 | Testmodus nur auf einer Instanz mit erfundenen Daten (Markierung «Testinstanz», keine Daten ohne Testkennzeichen) | an das dev-System gebunden (Umgebung und Host, 115); dev erhält nie Produktionsdaten (119). Eigene Markierung bzw. Testkennzeichen der Daten: Entscheid Projektverantwortliche:r | OFFEN – Entscheid |
+| 117 | Testpersonen: zufälliges Passwort und TOTP-Geheimnis (verschlüsselt), nie ausgegeben; Namen «Test …»; eine Organisation je Instanz | `TestMode::personas` | erfüllt (Branch) |
+| 118 | Register und Entscheid AD23 | dieses Register; KONZEPT-ADMIN AD23 | erfüllt (Branch) |
+| 119 | Produktion: Checkliste ohne `REGISTRY_TEST_MODE`, ohne Testpersonen; dev erhält nie Produktionsdaten (auch Sicherungen) | #45 | OFFEN – vor Echtbetrieb |
 
 ## Entscheide
 

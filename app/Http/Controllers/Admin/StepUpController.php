@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Testing\TestMode;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Http\RedirectResponse;
@@ -35,7 +36,9 @@ class StepUpController extends Controller
 
             throw ValidationException::withMessages(['code' => 'Zu viele Versuche. Bitte in '.RateLimiter::availableIn($key).' Sekunden nochmals.']);
         }
-        if (! $twoFactor->check($user, (string) $data['code'])) {
+        // Testmodus (KONZEPT-ADMIN AD23, nur dev): eine Testperson bestätigt mit dem Code der echten Tester:in
+        $tester = TestMode::isPersona($user) ? TestMode::tester($request) : null;
+        if (! $twoFactor->check($tester ?? $user, (string) $data['code'])) {
             RateLimiter::hit($key, 300);
             LocalLogin::log('login.failed', $user->organization_id, new Actor('user', $user->id), ['step' => 'step_up']);
 

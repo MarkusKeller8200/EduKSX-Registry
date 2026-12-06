@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { Alert, AppHeader, Button } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
+import TestModeBar from '@/components/test-mode-bar';
 import type { SharedProps } from '@/types/shared';
 
 /**
@@ -32,6 +33,7 @@ export default function TransitionLayout({
                     </Button>
                 ) : null}
             </AppHeader>
+            <TestModeBar />
             <main
                 id="inhalt"
                 className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-6"

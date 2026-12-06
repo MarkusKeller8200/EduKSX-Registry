@@ -39,6 +39,7 @@ final class RegistryDataClasses
                 'created_by_id' => self::I,
                 'role_changed_at' => self::I,
                 'protected_until' => self::I,
+                'is_test_persona' => self::I,
             ],
             'role_requests' => $standard + [
                 'target_user_id' => self::I,

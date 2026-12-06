@@ -197,7 +197,7 @@ anders vermerkt):
 
 - **C3 Adresse ändern (#18):** Recht `invitations.write` (editor und höher, wie im Issue). Alle Links der Lehrperson
   (alle Klassen) werden widerrufen; bei offener Einschulung geht für jede Klasse mit bisherigem Link automatisch ein
-  neuer Link an die neue Adresse, sonst erst mit «Link senden». Datenschutz-Auflage 125 (Recht bzw. Vier-Augen,
+  neuer Link an die neue Adresse, sonst erst mit «Link senden». Datenschutz-Auflage 132 (Recht bzw. Vier-Augen,
   Mitteilung an die bisherige Adresse) ist OFFEN – Beta nur mit erfundenen Daten. Die alte Adresse erhält keine Mitteilung. Adresse je Einschulung eindeutig.
 - **D4 Wiederöffnen (#19):** je Kind, nicht je Klasse; Recht `transition_rounds.write` (wie «Unterschrift bestätigen»),
   Begründung Pflicht (10–500 Zeichen, verschlüsselt, Hinweis «keine Gesundheitsangaben»). Wiederöffnen setzt auch die
@@ -213,7 +213,7 @@ anders vermerkt):
 - **H1 Fristsperre (#21):** Frist je Kind = Frist ZE1; für Kinder mit «nicht einverstanden» im ZE1 die Frist ZE2,
   falls gesetzt; eine spätere Verlängerung der Klasse (`deadline_extended_until`) geht vor. Ende des Tages in der
   Zeitzone der App (heute UTC, d. h. Sperre um 01:00/02:00 Schweizer Zeit). Nach Fristende: Formular und PDF lesbar
-  (F9 vorläufig «Lesen erlaubt», Auflage 130), Rückseite samt PDF gesperrt (Auflage 129). Verlängern mit
+  (F9 vorläufig «Lesen erlaubt», Auflage 137), Rückseite samt PDF gesperrt (Auflage 136). Verlängern mit
   `transition_rounds.write`, nach der Frist ZE1 und höchstens bis «Links gültig bis». Die Verwaltung sieht die Frist
   je Kind (ZE2 verrät die Uneinigkeit) nur mit `read_sensitive` nach dem Abschluss, sonst die Frist der Klasse.
   «Erfassung der Klasse abschliessen» bleibt nach Fristende möglich (alle Formulare sind dann abgeschlossen).

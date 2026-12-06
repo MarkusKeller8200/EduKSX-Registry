@@ -119,6 +119,18 @@ final class Purposes
                 'retention' => 'nach Archivpflicht (ZU PRÜFEN, R9)',
                 'proposal' => true,
             ],
+            'learners' => [
+                'purpose' => 'Schullaufbahn der Lernenden (#32); Personalien nur zum Erkennen, bis connect sie liefert',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Schullaufbahn: Löschvorschlag nach dem Austritt, sobald die Rekursfrist abgelaufen ist und das folgende Schuljahr seit 30 Tagen läuft (R9; Archivpflicht ZU PRÜFEN, Umsetzung #22)',
+                'proposal' => true,
+            ],
+            'career_events' => [
+                'purpose' => 'Ereignisse der Schullaufbahn: Eintritt, Übertritt, Promotion, Repetition, Wechsel, Austritt (#32)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der lernenden Person (R9; Archivpflicht ZU PRÜFEN, Umsetzung #22)',
+                'proposal' => true,
+            ],
             'email_dispatches' => [
                 'purpose' => 'Nachweis des Versands von Zugang, Code und Erinnerung (ohne Inhalt)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',

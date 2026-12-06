@@ -17,6 +17,7 @@
 | Einladungen und Zugang KLP (Link im Fragment, Einmalcode, Sperre, BOLA) | main | – | Konzept §3, Stories C1–C3 |
 | Formular je Kind (ZE1, Elterngespräch, ZE2), Rückseite mit Step-up, PDF-Dienst | main | – | Stories D1–D4, E1–E2, F1–F2 |
 | Verwaltung: Klassen, Zugänge, Stand, Kind nach Kategorie, Bestätigung Rückseite | main | – | Story G1 |
+| Etappe 2: E-Mail KLP ändern, Formular wieder öffnen, Erinnerungen (`registry:erinnerungen`), Fristsperre mit Verlängerung je Klasse, Abschluss der Einschulung | main (#78, Beta) | – | Stories C3, D4, G2, H1, H2; #18–#21 |
 | Ansichten: Breite (3 Stufen) und hell/dunkel, nur `localStorage` | main (#41) | – | KONZEPT-ADMIN AD19–AD21, #38 |
 | Administration `/admin`: Menü, Übersicht (nur Zahlen), neue Rechte | main (#42) | – | KONZEPT-ADMIN, #39 |
 | Administration › Benutzer: Einladung, Rolle, Sperren, 2FA-Reset, Vier-Augen für `admin` und sensible Rollen (Bestätigung Schulleitung oder Administration, `roles.confirm`), Domain-Allowlist, frische TOTP-Bestätigung, Löschjob Anträge | Branch `admin/benutzer` | – | KONZEPT-ADMIN AD6–AD9, #43 |
@@ -33,8 +34,9 @@
 - Vor dem Echtbetrieb: abschliessende Prüfung aller Einwände (Beta-Regel, #45).
 - Formulare exakt (U26, U27): Overlay FPDI + TCPDF für ZE1/ZE2 und Formular Sek Bülach (Scan als Hintergrund);
   Prozess nach VSA (U28–U31, Schulpflege Stufe 3).
-- Etappe 2 Übertritt: digitale Signatur (Deepsign, U18–U25) und Ablage Escola über EduKSX-Connectors; Abschluss Einschulung,
-  Fristsperre, Wiederöffnen, Erinnerungen, E-Mail KLP ändern, Löschfristen mit Job, Export einer Person.
+- Etappe 2 Übertritt: digitale Signatur (Deepsign, U18–U25) und Ablage Escola über EduKSX-Connectors; Löschfristen mit Job,
+  Export einer Person. Datenschutz-Auflagen 137–146 aus #18–#21 (u. a. Adressänderung nur Admin/Vier-Augen,
+  Begründung beim Wiederöffnen als Kategorie) vor Echtbetrieb.
 - Vor Echtbetrieb: DSFA und Vorabkontrolle, Vereinbarungen mit den Primarschulgemeinden, Entra-OIDC mit MFA,
   Mailkonto, Hosting CH, Pentest (Konzept §6, §7 Etappe 3).
 - Meilenstein «0.1.0 – Grundgerüst»: Klasseneinteilung (Schullaufbahn #32 umgesetzt; offen: Übernahme aus der Einschulung, Ereignisse `registry.*`, sonderpäd. Massnahmen, Löschvorschlag #22).

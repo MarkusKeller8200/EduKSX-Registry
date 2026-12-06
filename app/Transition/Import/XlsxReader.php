@@ -1,0 +1,194 @@
+<?php
+
+namespace App\Transition\Import;
+
+use DateInterval;
+use DateTimeInterface;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Reader\XLSX\Options;
+use OpenSpout\Reader\XLSX\Reader;
+use OpenSpout\Reader\XLSX\Sheet;
+use Throwable;
+use ZipArchive;
+
+/**
+ * Liest eine Excel-Schülerliste (.xlsx, #24) mit openspout: nur das erste sichtbare Tabellenblatt, erste Zeile = Spaltennamen,
+ * Datumszellen als Datum. Die Datei wird nur aus dem PHP-Temp gelesen und nie gespeichert (Datenschutz-Auflage 22):
+ * Die geteilten Texte der Arbeitsmappe bleiben im Speicher (keine Zwischendatei), passwortgeschützte Dateien werden
+ * nicht entschlüsselt, sondern abgelehnt. Inhalte erscheinen nie in Meldungen (Auflage 23).
+ */
+final class XlsxReader
+{
+    /** Obergrenze für den entpackten Inhalt (Schutz vor ZIP-Bomben); eine Liste mit 2000 Zeilen braucht weit weniger. */
+    private const MAX_UNCOMPRESSED_BYTES = 20 * 1024 * 1024;
+
+    /** Höchstes Verhältnis entpackt zu gepackt je Eintrag (XML packt gut, Bomben aber um Grössenordnungen besser). */
+    private const MAX_RATIO = 1000;
+
+    /** Obergrenze für Spalten je Zeile (Blätter mit Formatierung bis Spalte XFD). */
+    private const MAX_COLUMNS = 200;
+
+    /** Obergrenze für Einträge im ZIP-Archiv einer Arbeitsmappe. */
+    private const MAX_ZIP_ENTRIES = 1000;
+
+    /** Obergrenze für gelesene Zeilen inkl. leerer (z. B. bis ganz unten formatierte Blätter). */
+    private const MAX_LINES = 100000;
+
+    public const TOO_LARGE = 'Die Excel-Datei ist zu gross. Bitte nur die Schülerliste in eine neue Arbeitsmappe kopieren und diese hochladen.';
+
+    private const UNREADABLE = 'Die Datei konnte nicht gelesen werden. Erlaubt sind Excel-Dateien (.xlsx) und CSV-Dateien bis 2 MB.';
+
+    public function __construct(
+        private readonly int $maxRows,
+        private readonly InMemorySharedStrings $sharedStrings = new InMemorySharedStrings,
+    ) {}
+
+    /** Erkennt eine Excel-Datei am Inhalt (ZIP-Archiv), nicht am Dateinamen. */
+    public static function looksLikeXlsx(string $content): bool
+    {
+        return str_starts_with($content, "PK\x03\x04");
+    }
+
+    /** Altes Excel-Format (.xls) oder passwortgeschützte .xlsx: beides ist ein OLE-Container. */
+    public static function looksLikeOle(string $content): bool
+    {
+        return str_starts_with($content, "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1");
+    }
+
+    public function read(string $path): ParsedFile
+    {
+        $this->assertSafeArchive($path);
+
+        try {
+            $reader = new Reader(new Options(SHOULD_FORMAT_DATES: false, SHOULD_PRESERVE_EMPTY_ROWS: true), $this->sharedStrings);
+            $reader->open($path);
+        } catch (ImportFileException $e) {
+            throw $e;
+        } catch (Throwable) {
+            throw new ImportFileException(self::UNREADABLE);
+        }
+
+        try {
+            foreach ($reader->getSheetIterator() as $sheet) {
+                // nur das erste sichtbare Tabellenblatt (Reihenfolge der Arbeitsmappe); ausgeblendete Blätter nie
+                if (! $sheet->isVisible()) {
+                    continue;
+                }
+
+                return TableBuilder::build($this->lines($sheet), $this->maxRows, 'binary', '', 'Die erste Zeile des ersten Tabellenblatts muss die Spaltennamen enthalten.');
+            }
+        } catch (ImportFileException $e) {
+            throw $e;
+        } catch (Throwable) {
+            throw new ImportFileException(self::UNREADABLE);
+        } finally {
+            $reader->close();
+        }
+
+        throw new ImportFileException('Die Excel-Datei enthält kein Tabellenblatt.');
+    }
+
+    /** ZIP-Archiv vor dem Lesen prüfen: Anzahl Einträge und entpackte Grösse begrenzen. */
+    private function assertSafeArchive(string $path): void
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($path, ZipArchive::RDONLY) !== true) {
+            throw new ImportFileException(self::UNREADABLE);
+        }
+        try {
+            if ($zip->numFiles < 1 || $zip->numFiles > self::MAX_ZIP_ENTRIES) {
+                throw new ImportFileException(self::UNREADABLE);
+            }
+            $total = 0;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $stat = $zip->statIndex($i);
+                if ($stat === false) {
+                    throw new ImportFileException(self::UNREADABLE);
+                }
+                $size = (int) $stat['size'];
+                $total += $size;
+                if ($total > self::MAX_UNCOMPRESSED_BYTES || ($size > 1024 * 1024 && $size > max(1, (int) $stat['comp_size']) * self::MAX_RATIO)) {
+                    throw new ImportFileException(self::TOO_LARGE);
+                }
+            }
+        } finally {
+            $zip->close();
+        }
+    }
+
+    /**
+     * Zeilen des Blatts als Text; Zeilennummer wie in Excel (leere Zeilen werden mitgezählt).
+     *
+     * @return \Generator<int, list<string>>
+     */
+    private function lines(Sheet $sheet): \Generator
+    {
+        $line = 0;
+        foreach ($sheet->getRowIterator() as $row) {
+            $line++;
+            if ($line > self::MAX_LINES) {
+                throw new ImportFileException('Das Tabellenblatt hat zu viele (auch leere) Zeilen. Bitte nur die Schülerliste in eine neue Arbeitsmappe kopieren.');
+            }
+            yield $line => $this->cells($row);
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function cells(Row $row): array
+    {
+        $cells = [];
+        $count = min($row->getNumCells(), self::MAX_COLUMNS);
+        for ($i = 0; $i < $count; $i++) {
+            $cell = $row->cells[$i] ?? null;
+            $cells[] = $cell instanceof Cell ? self::text($cell) : '';
+        }
+
+        return $cells;
+    }
+
+    /** Zellwert als Text: Datum als JJJJ-MM-TT, ganze Zahlen ohne Nachkommastellen, Formeln mit ihrem Ergebnis. */
+    public static function text(Cell $cell): string
+    {
+        if ($cell instanceof Cell\FormulaCell) {
+            return self::value($cell->getComputedValue());
+        }
+        if ($cell instanceof Cell\TextRunCell) {
+            return $cell->getStringValue();
+        }
+        if ($cell instanceof Cell\ErrorCell || $cell instanceof Cell\ImageCell) {
+            return '';
+        }
+        $value = $cell->getValue();
+
+        return is_array($value) ? '' : self::value($value);
+    }
+
+    private static function value(bool|DateInterval|DateTimeInterface|float|int|string|null $value): string
+    {
+        return match (true) {
+            $value === null => '',
+            is_string($value) => $value,
+            is_bool($value) => $value ? '1' : '0',
+            is_int($value) => (string) $value,
+            is_float($value) => self::number($value),
+            $value instanceof DateTimeInterface => $value->format('H:i:s') === '00:00:00' ? $value->format('Y-m-d') : $value->format('Y-m-d H:i'),
+            default => $value->format('%H:%I'),
+        };
+    }
+
+    /** Zahl ohne «.0» und ohne Exponent (z. B. Telefonnummern oder Postleitzahlen als Zahl gespeichert). */
+    private static function number(float $value): string
+    {
+        if (! is_finite($value)) {
+            return '';
+        }
+        if (floor($value) === $value && abs($value) < 1e15) {
+            return sprintf('%.0f', $value);
+        }
+
+        return rtrim(rtrim(sprintf('%.10F', $value), '0'), '.');
+    }
+}

@@ -109,7 +109,7 @@ class SpecialNeedsController extends Controller
     }
 
     /**
-     * Eigene Klasse, Formular nicht abgeschlossen, Frist nicht abgelaufen (H1, auch das PDF: Auflage 136), frischer
+     * Eigene Klasse, Formular nicht abgeschlossen, Frist nicht abgelaufen (H1, auch das PDF: Auflage 141), frischer
      * Code – sonst Step-up bzw. Hinweis.
      */
     private function guard(Request $request, TransitionStudent $student): ?RedirectResponse

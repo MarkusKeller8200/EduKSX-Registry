@@ -81,6 +81,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   - **Einschulung abschliessen** (H2, #21): eigene Aktion mit Bestätigung und Anzahl offener Formulare (Recht
     `transition_rounds.admin`); alle Links werden ungültig, danach ist alles nur noch lesbar. Wiederöffnen nur mit
     `transition_rounds.admin`, protokolliert (`round.reopened`), frühere Links bleiben ungültig.
+- **Import direkt aus Excel (.xlsx, #24):** Neben CSV liest die Verwaltung die Listen der Gemeinden als
+  Excel-Arbeitsmappe ein – erstes sichtbares Tabellenblatt, erste Zeile = Spaltennamen, Datumszellen als Datum,
+  Zeilennummern wie in Excel. Gleiche Allowlist, Spaltenzuordnung, Vorschau und Fehlerliste ohne Namen wie beim
+  CSV-Import; das Format wird am Inhalt erkannt. Altes .xls und passwortgeschützte Dateien werden mit Hinweis
+  abgelehnt. Neue Bibliothek openspout/openspout (MIT); die Datei bleibt im PHP-Temp, geteilte Texte nur im Speicher
+  (Auflage 22); entpackte Grösse, Packungsverhältnis, Text im Speicher und Spalten sind begrenzt (Schutz vor
+  ZIP-Bomben). Telefonnummern, die in Excel als Zahl gespeichert sind, verlieren führende Nullen.
 - OpenAPI-Vertrag der Verwaltungsoperationen (#25, U11): 20 Operationen für Einschulungen, Import und Stand in
   `openapi/registry-v1.json` (Version 0.2.0) mit Recht je Operation, Zusatzrechten für K2–K4 und Leseprotokoll.
   Sie sind als API noch nicht freigeschaltet (Ausnahmeregister bis Ident, `x-registry-implementation.status:

@@ -55,7 +55,9 @@ einen eigenen Schlüssel `REGISTRY_SPECIAL_NEEDS_KEY` (base64, 32 Byte, nicht gl
 
 ## Lizenz
 
-AGPL-3.0-or-later, siehe [LICENSE](LICENSE).
+AGPL-3.0-or-later, siehe [LICENSE](LICENSE). Genutzte EduKSX-Repos, Frameworks, Bibliotheken, Dienste und Vorlagen mit
+Lizenz und einer Einschätzung, was beim Vermarkten zu beachten ist: [docs/LIZENZEN.md](docs/LIZENZEN.md)
+(vollständige Liste: [docs/third-party.json](docs/third-party.json)).
 
 ## Mitmachen
 

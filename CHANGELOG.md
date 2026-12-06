@@ -11,6 +11,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Ansichten (#38): Farbschema, Kontrast und Breite nutzen Zustand und Start-Skript direkt aus `@eduksx/ui`
   (`useColorScheme`, `useViewWidth`, `colorSchemeInitScript`) statt eigener Kopien; Verhalten und Schlüssel bleiben
   gleich, kein Cookie.
+- Workflow «ci» ohne `paths-ignore` (#59): Er läuft bei jedem Push und Pull Request, damit die Pflichtprüfungen
+  «ci» und «postgres» nie ausbleiben. Bei reinen Doku-Änderungen in Pull Requests und auf `main` überspringt der neue
+  Job «aenderungen» die Prüfungen (gelten als bestanden); Pushes auf andere Branches und der Aufruf aus «image» prüfen
+  immer alles.
+- Fremdkomponenten geprüft (#2): Stände vom 6.12.2026 in `docs/third-party.json` übernommen. React und React
+  Compiler liegen neu unter `react/react`, TypeScript 7 wieder unter `microsoft/TypeScript` (`typescript-go` ist
+  archiviert). `@eduksx/ui` und `eduksx/core` werden über ihre GitHub-Releases geprüft, weil sie nicht auf npm bzw.
+  Packagist liegen. Lizenzen von EduKSX-Architektur (GPL-3.0) und my-github-blueprint (MIT) nachgetragen, auch in
+  `docs/LIZENZEN.md`.
 - Ansicht nach EduKSX-UI DS15 (#54): vier Stufen Mobil / Darstellungsoptimiert / **Breit (neu)** / Voll und
   Vollbild-Knopf; gespeichert unter dem gemeinsamen Schlüssel `eduksx:ansicht` (bisherige Wahl aus `registry:ansicht`
   wird übernommen). Der Zugang der Klassenlehrperson hat dieselben Umschalter wie Verwaltung und Administration.
@@ -24,6 +33,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Standardnamen «Übertritt JJJJ/JJ» werden per Migration umbenannt, eigene Bezeichnungen bleiben.
 
 ### Hinzugefügt
+
+- Projektseite auf GitHub Pages (#59): `[pages] aktiv = true`, Startseite in `site/` mit Links und Knöpfen zum
+  Unterstützen, veröffentlicht über den Workflow «pages». Die Seite ist öffentlich und enthält nur allgemeine Angaben.
 
 - **Testmodus (nur dev):** Nach der eigenen Anmeldung wechselt eine festgelegte Person über ein Banner zwischen
   erfundenen Testpersonen je Rolle und öffnet die Sicht der Klassenlehrperson ohne Mail und Code. In Produktion

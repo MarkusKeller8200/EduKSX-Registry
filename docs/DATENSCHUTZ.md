@@ -114,7 +114,10 @@ werden im Sicherheitsprotokoll festgehalten und der betroffenen Person per E-Mai
 | Mailversand | Einladungen, Codes, Hinweise (U4) | Konto der Sek, Microsoft Graph bzw. Mail-Relay, Datenstandort, US CLOUD Act |
 | EduKSX-Glossary (glossary.eduksx.ch) | Abkürzungen hervorheben (U37) | Betreiberin, Hosting, Aufbewahrung der Webserver-Protokolle, Vertrag § 25 IDV (Auflagen 103–105); Text unten |
 
-**EduKSX-Glossary (U37) – Status: OFFEN.** Das Script (feste Version mit SRI, `async`) wird ohne Referrer geladen.
+**EduKSX-Glossary (U37) – Status: OFFEN.** Das Script (feste Version mit SRI, `async`; ab 1.2.0 markiert es ohne
+Umbau des Texts und zeigt einen Knopf «Begriffe auf dieser Seite») wird ohne Referrer geladen. Herkunft nur
+`glossary.eduksx.ch` oder auf dev `glossary-dev.markussx.ch` (gleiche Betreiberin, `GLOSSARY_EMBED_ORIGIN`, Liste in
+`config/registry.php`).
 Der Index (`/api/v1/index?client=embed`, höchstens täglich, ohne Cookies) wird mit der Referrer-Policy der Seite
 abgerufen; der Browser sendet dabei den `Origin`-Header (Domain der Registry). Das Glossary zählt Abrufe pro Domain und
 Tag ohne IP-Adresse; der Webserver sieht IP-Adresse, Zeit und Browser (Aufbewahrung ZU PRÜFEN). Der Index liegt im
@@ -174,7 +177,7 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 98 | `role_requests`: Löschung 1 Jahr nach Entscheid per Job, Fremdschlüssel Antragsteller/Bestätiger bei Kontolöschung leer, Frist in `App\Data\Purposes`; Mitteilungen zu Konten (Einladung, Änderung, Sperren/Entsperren, Rollen) nur über die Warteschlange, ohne Daten von Kindern | Branch `admin/benutzer` (#43): `registry:rollenantraege-aufraeumen` (täglich), `role_requests` ON DELETE SET NULL; Hinweis: ein Konto, das einen Antrag bestätigt hat, lässt sich erst nach dessen Löschung löschen (CHECK) | teilweise (Branch #43); OFFEN: Frist mit DSB bestätigen (Vorschlag), Mailversand Kontomitteilungen im Versandprotokoll |
 | 99 | Glossary-Script darf den Start der Registry nicht blockieren (Verfügbarkeit, § 7 IDG) | `app.blade.php`: `async` statt `defer`, keine automatische Suche; Test `GlossaryEmbedTest` | erfüllt (Branch `funktion/glossary`) |
 | 100 | Doku zur Glossary-Einbindung richtig: Referrer nur beim Script aus, Index mit Origin-Header, Zählung je Domain, `gls-index-v1` | § 4 (Text oben), `config/registry.php`, Kommentar `app.blade.php` | erfüllt (Branch) |
-| 101 | Neue Glossary-Version nur nach Prüfung des Quellcode-Diffs (`location`, `fetch`, `report`); Melden nie einschalten, Meldefunktion nie aufrufen | `config/registry.php`; Test `test_nie_melden_an_das_glossary` | erfüllt (Branch), organisatorisch bei jedem Versionswechsel |
+| 101 | Neue Glossary-Version nur nach Prüfung des Quellcode-Diffs (`location`, `fetch`, `report`); Melden nie einschalten, Meldefunktion nie aufrufen | `config/registry.php`; Test `test_nie_melden_an_das_glossary`; 1.1.1 → 1.2.0 geprüft (6.12.2026): neue Teile `marker.ts`, `list.ts`, `skip.ts` ohne `fetch`, `location`, Speicher oder Meldung; Knopf und Liste im Shadow DOM, Inhalte nur über `textContent` | erfüllt, organisatorisch bei jedem Versionswechsel |
 | 102 | Auflagen 99–106 im Register, Status bei U37 | dieses Register; KONZEPT-UEBERTRITT U37 | erfüllt (Branch) |
 | 103 | Glossary: Betreiberin, Hosting, Standort, Unterauftragnehmer, Aufbewahrung der Webserver-Protokolle klären; Vertrag bzw. Vereinbarung oder Begründung, warum kein Bearbeiten im Auftrag (auch für Klassenlehrpersonen anderer Schulgemeinden) | #45 | OFFEN – vor Echtbetrieb |
 | 104 | Datenschutzerklärung der Registry nennt die Verbindung zu glossary.eduksx.ch, auch auf der Seite der Klassenlehrpersonen | #45 | OFFEN – vor Echtbetrieb |

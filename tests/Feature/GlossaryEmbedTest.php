@@ -27,7 +27,7 @@ final class GlossaryEmbedTest extends TestCase
             // Auflage 99: «async», nie «defer» – sonst blockiert ein hängendes Glossary den Start der Registry
             $this->assertMatchesRegularExpression('/\sasync[\s>]/', $tag[0], $path);
             $this->assertDoesNotMatchRegularExpression('/\sdefer[\s>=]/', $tag[0], $path);
-            $this->assertStringContainsString('data-scope="none"', $tag[0], $path);
+            $this->assertStringContainsString('data-scope="main"', $tag[0], $path);
             // keine Meldungen an das Glossary aus der Registry
             $this->assertStringNotContainsString('data-report', $tag[0], $path);
         }
@@ -55,6 +55,24 @@ final class GlossaryEmbedTest extends TestCase
             $content = (string) file_get_contents($file);
             $this->assertStringNotContainsString('EduksxGlossary.report', $content, $file);
             $this->assertStringNotContainsString('data-report', $content, $file);
+        }
+    }
+
+    public function test_herkunft_nur_aus_der_liste(): void
+    {
+        $this->assertSame('https://glossary.eduksx.ch', config('registry.glossary.origin'));
+
+        foreach (['https://glossary-dev.markussx.ch' => 'https://glossary-dev.markussx.ch', 'https://boese.example' => 'https://glossary.eduksx.ch'] as $value => $expected) {
+            putenv('GLOSSARY_EMBED_ORIGIN='.$value);
+            $_ENV['GLOSSARY_EMBED_ORIGIN'] = $_SERVER['GLOSSARY_EMBED_ORIGIN'] = $value;
+            try {
+                $config = require base_path('config/registry.php');
+                $this->assertSame($expected, $config['glossary']['origin'], $value);
+                $this->assertSame($expected.'/embed/v'.$config['glossary']['version'].'/glossary.js', $config['glossary']['src']);
+            } finally {
+                putenv('GLOSSARY_EMBED_ORIGIN');
+                unset($_ENV['GLOSSARY_EMBED_ORIGIN'], $_SERVER['GLOSSARY_EMBED_ORIGIN']);
+            }
         }
     }
 

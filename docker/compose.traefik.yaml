@@ -4,6 +4,9 @@
 services:
     app:
         ports: !reset []
+        environment:
+            # dev nutzt das dev-Glossary (Einbindung 1.2.0 dort vor dem Release, U37); nur Herkünfte aus config/registry.php
+            GLOSSARY_EMBED_ORIGIN: ${GLOSSARY_EMBED_ORIGIN:-https://glossary-dev.markussx.ch}
         labels:
             - traefik.enable=true
             - traefik.http.routers.registry.rule=Host(`${REGISTRY_HOST}`)

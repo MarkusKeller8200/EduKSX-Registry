@@ -15,7 +15,8 @@ class SendingSchoolFactory extends Factory
     {
         return [
             'sending_municipality_id' => SendingMunicipality::factory(),
-            'name' => 'Schulhaus '.fake()->lastName().' '.fake()->numberBetween(10, 99),
+            // ohne Personennamen: Tests prüfen, dass Kindernamen nicht in Mails stehen (Zufallstreffer wie «Schulhaus Bärtschi»)
+            'name' => 'Schulhaus '.fake()->randomElement(['Lindenhof', 'Ahorn', 'Bachwiese', 'Sonnenberg', 'Rietacker']).' '.fake()->numberBetween(10, 99),
         ];
     }
 }

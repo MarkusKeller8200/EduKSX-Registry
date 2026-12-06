@@ -37,6 +37,8 @@ type Props = {
     measures: Measure[];
     values: Values;
     completed: boolean;
+    /** Stand beim Laden, gemeinsam mit der Vorderseite (#26). */
+    lock_version: number;
     types: Option[];
     recommendations: Option[];
     recordsAccess: Option[];
@@ -71,7 +73,11 @@ export default function TransitionSpecialNeeds(props: Props) {
         );
 
     const save = (complete: boolean) => {
-        form.transform((data) => ({ ...data, complete }));
+        form.transform((data) => ({
+            ...data,
+            complete,
+            lock_version: props.lock_version,
+        }));
         form.put(`/uebertritt/kinder/${props.student.id}/rueckseite`, {
             preserveScroll: true,
         });
@@ -96,6 +102,22 @@ export default function TransitionSpecialNeeds(props: Props) {
                 sieht diese Angaben erst nach dem Abschluss und der Unterschrift
                 der Eltern. Keine Diagnosen und keine Berichte eintragen.
             </Alert>
+            {errors.lock_version ? (
+                <Alert
+                    variant="destructive"
+                    title="Inzwischen anderswo gespeichert"
+                >
+                    <p>{errors.lock_version}</p>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="mt-2"
+                        onClick={() => window.location.reload()}
+                    >
+                        Seite neu laden
+                    </Button>
+                </Alert>
+            ) : null}
             {props.completed ? (
                 <Alert variant="success">Die Rückseite ist ausgefüllt.</Alert>
             ) : null}

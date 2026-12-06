@@ -26,7 +26,7 @@ use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
 /**
- * Übertragung ins Escola-Dossier (#17, Entscheid E4, Datenschutz-Auflagen 123, 129–134, 139). Testliste des Issues:
+ * Übertragung ins Escola-Dossier (#17, Entscheid E4, Datenschutz-Auflagen 150, 156–161, 166). Testliste des Issues:
  * Zuordnung anzeigen und bestätigen, nur mit Recht und zweitem Faktor, Probelauf, nur Testobjekte (Allowlist),
  * Protokoll. Nur der Fake-Treiber bzw. Http::fake mit preventStrayRequests, nur erfundene Daten.
  */

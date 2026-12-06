@@ -17,26 +17,26 @@ use InvalidArgumentException;
 
 /**
  * Übertragung signierter Dokumente ins Escola-Dossier (#17, KONZEPT-UEBERTRITT U20/U24, Plan #16/#17 mit Nachtrag,
- * Auflagen 123, 131–134):
+ * Auflagen 150, 158–161):
  *
  * - Zuordnung Kind → Escola-ID nur nach Bestätigung durch eine Person (nie per AHV-Nummer); Treffer werden nur
- *   angezeigt, nicht gespeichert; die Bestätigung steht mit Akteur im Sicherheitsprotokoll (Auflage 131).
+ *   angezeigt, nicht gespeichert; die Bestätigung steht mit Akteur im Sicherheitsprotokoll (Auflage 158).
  * - Ziel je Dokument: Formular in den Ordner registry.escola.folder_transition, Rückseite (K4) nur in den Ordner
  *   registry.escola.folder_special_needs (Schulleitung/SHP). Vor jedem Upload werden Ordner und Sichtbarkeit geprüft:
  *   fehlt der Ordner oder ist er (bzw. ein Ordner auf dem Weg) für Eltern oder Schüler:innen sichtbar bzw. ist die
- *   Sichtbarkeit unbekannt, bricht der Ablauf ab (Auflage 132).
- * - Zuerst Probelauf (nichts wird in Escola geschrieben), danach Übertragen; neutraler Dateiname (Auflage 133).
+ *   Sichtbarkeit unbekannt, bricht der Ablauf ab (Auflage 159).
+ * - Zuerst Probelauf (nichts wird in Escola geschrieben), danach Übertragen; neutraler Dateiname (Auflage 160).
  * - Protokoll escola_transfers nur mit festen Codes; signed_documents.transferred_at über
- *   SignatureWorkflow::markTransferred (Löschfrist, Auflage 127); Rückgängig per DELETE in Escola.
+ *   SignatureWorkflow::markTransferred (Löschfrist, Auflage 154); Rückgängig per DELETE in Escola.
  * - Die Rückseite wird nur serverseitig entschlüsselt und weitergegeben; die übertragende Person (admin, E4) sieht
- *   weder Inhalt noch Download (U15, Abweichung zu Auflage 134 offen in #45).
+ *   weder Inhalt noch Download (U15, Abweichung zu Auflage 161 offen in #45).
  */
 final class EscolaTransfers
 {
     /** Sitzung: gelungene Probeläufe je Kind (nur IDs und Zeitpunkt). */
     public const SESSION_DRY_RUNS = 'escola.dry_runs';
 
-    /** Neutraler Dateiname in Escola (ohne Namen des Kindes, Auflage 133). */
+    /** Neutraler Dateiname in Escola (ohne Namen des Kindes, Auflage 160). */
     public const FILE_NAMES = [
         SignatureRequest::KIND_FORM => 'Uebertritt-Formular-signiert.pdf',
         SignatureRequest::KIND_SPECIAL_NEEDS => 'Uebertritt-Rueckseite-signiert.pdf',
@@ -121,7 +121,7 @@ final class EscolaTransfers
         }
         $found = [];
         foreach (array_slice($this->client->searchStudents($token, $name ?? $student->family_name), 0, 5) as $hit) {
-            // Geburtsdatum nur für die Anzeige nachlesen (Auflage 131: minimal, nicht gespeichert)
+            // Geburtsdatum nur für die Anzeige nachlesen (Auflage 158: minimal, nicht gespeichert)
             try {
                 $detail = $this->client->student($token, $hit->id);
                 $found[] = new EscolaStudent($hit->id, $hit->familyName, $hit->givenName, $detail->bornOn, $hit->className);
@@ -136,7 +136,7 @@ final class EscolaTransfers
     }
 
     /**
-     * Zuordnung bestätigen (Auflage 131). Liest die Escola-ID erneut (Allowlist, vorhanden) und protokolliert mit Akteur.
+     * Zuordnung bestätigen (Auflage 158). Liest die Escola-ID erneut (Allowlist, vorhanden) und protokolliert mit Akteur.
      *
      * @throws EscolaException
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
@@ -163,7 +163,7 @@ final class EscolaTransfers
 
     /**
      * Probelauf ($dryRun) bzw. Übertragung aller noch nicht übertragenen Dokumente. Bricht beim ersten Fehler ab
-     * (Auflage 132); jeder Versuch steht in escola_transfers.
+     * (Auflage 159); jeder Versuch steht in escola_transfers.
      *
      * @return array{ok: bool, error: string|null, items: list<array{kind: string, label: string, folder: string|null, file_name: string, size: int, status: string, error: string|null}>}
      *
@@ -250,7 +250,7 @@ final class EscolaTransfers
     }
 
     /**
-     * Zielordner nach Name (Pfad mit «/») suchen und prüfen (Auflage 132).
+     * Zielordner nach Name (Pfad mit «/») suchen und prüfen (Auflage 159).
      *
      * @throws EscolaException
      */

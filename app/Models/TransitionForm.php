@@ -36,6 +36,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $records_access_acknowledged_on Datum JJJJ-MM-TT (verschlüsselt)
  * @property Carbon|null $paper_signature_confirmed_at
  * @property Carbon|null $submitted_at
+ * @property Carbon|null $reopened_at zuletzt durch die Verwaltung wieder geöffnet (#19)
+ * @property string|null $reopen_reason Begründung (verschlüsselt)
  * @property int $lock_version
  */
 class TransitionForm extends Model
@@ -82,6 +84,8 @@ class TransitionForm extends Model
             'records_access_acknowledged_on' => SpecialNeedsEncrypted::class,
             'paper_signature_confirmed_at' => 'datetime',
             'submitted_at' => 'datetime',
+            'reopened_at' => 'datetime',
+            'reopen_reason' => 'encrypted',
             'lock_version' => 'integer',
         ];
     }

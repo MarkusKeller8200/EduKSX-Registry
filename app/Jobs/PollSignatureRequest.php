@@ -10,7 +10,7 @@ use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Stand eines Signaturauftrags nachlesen (Webhook-Anstoss oder Abgleich alle 15 Minuten).
- * Nur IDs im Auftrag (Auflage 138): keine Adressen, Inhalte oder Tokens in der Warteschlange.
+ * Nur IDs im Auftrag (Auflage 165): keine Adressen, Inhalte oder Tokens in der Warteschlange.
  */
 final class PollSignatureRequest implements ShouldQueue
 {

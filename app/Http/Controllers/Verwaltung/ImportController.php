@@ -59,30 +59,30 @@ class ImportController extends Controller
                 Rule::exists('sending_municipalities', 'id')->where('organization_id', Organization::id())->whereNull('archived_at'),
             ],
             'new_municipality_name' => ['nullable', 'required_without:sending_municipality_id', 'string', 'max:120'],
-            'file' => ['required', 'file', 'max:'.(int) config('registry.import.max_kilobytes', 2048), 'extensions:csv,txt'],
+            'file' => ['required', 'file', 'max:'.(int) config('registry.import.max_kilobytes', 2048), 'extensions:csv,txt,xlsx'],
         ], [
             'sending_municipality_id.required_without' => 'Bitte eine Gemeinde wählen oder eine neue erfassen.',
             'new_municipality_name.required_without' => 'Bitte eine Gemeinde wählen oder eine neue erfassen.',
             'file.required' => 'Bitte eine Datei wählen.',
             'file.max' => 'Die Datei ist grösser als 2 MB.',
-            'file.extensions' => 'Die Datei konnte nicht gelesen werden. Erlaubt sind CSV-Dateien bis 2 MB.',
+            'file.extensions' => 'Die Datei konnte nicht gelesen werden. Erlaubt sind Excel-Dateien (.xlsx) und CSV-Dateien bis 2 MB.',
         ]);
 
         /** @var UploadedFile $file */
         $file = $request->file('file');
         // nur aus dem PHP-Temp lesen, nie speichern (Auflage 22)
-        $content = (string) file_get_contents((string) $file->getRealPath());
+        $path = (string) $file->getRealPath();
 
         $userId = $request->user()?->getAuthIdentifier();
 
         try {
             // neue Gemeinde nur, wenn die Datei lesbar ist (eine Transaktion)
-            $run = DB::transaction(function () use ($data, $round, $content, $userId, $starter): ImportRun {
+            $run = DB::transaction(function () use ($data, $round, $path, $userId, $starter): ImportRun {
                 $municipality = isset($data['sending_municipality_id'])
                     ? SendingMunicipality::query()->findOrFail((string) $data['sending_municipality_id'])
                     : $this->municipalityByName(trim((string) $data['new_municipality_name']));
 
-                return $starter->start($round, $municipality, $content, is_string($userId) ? $userId : null);
+                return $starter->start($round, $municipality, $path, is_string($userId) ? $userId : null);
             });
         } catch (ImportFileException $e) {
             throw ValidationException::withMessages(['file' => $e->getMessage()]);

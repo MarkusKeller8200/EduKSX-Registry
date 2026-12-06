@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 
 /**
- * Escola-Anmeldung der Verwaltung (Auflage 129): Das Token der Connectors-Sitzung liegt nur serverseitig, nie in einer
+ * Escola-Anmeldung der Verwaltung (Auflage 156): Das Token der Connectors-Sitzung liegt nur serverseitig, nie in einer
  * eigenen Tabelle, einem Cookie, im Browser oder im Protokoll.
  *
  * - Laravel-Sitzung (serverseitig, SESSION_ENCRYPT): Kennung, Token mit dem App-Schlüssel verschlüsselt, Stand

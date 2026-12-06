@@ -301,21 +301,22 @@ final class TransitionDataModelTest extends TestCase
         $form = TransitionForm::factory()->withSpecialNeeds()->create(['transition_student_id' => $student->id]);
 
         $views = [];
-        foreach (['reader', 'editor', 'school_head', 'special_needs', 'admin'] as $role) {
+        foreach (['reader', 'editor', 'school_head', 'special_needs', 'admin', 'secretariat'] as $role) {
             $views[$role] = StudentView::forUser(User::factory()->role($role)->create(), $student);
         }
 
-        // K1 für alle, K2 ab editor bzw. Fachrollen, K3 nur Schulleitung (U15: admin nicht)
+        // K1 für alle, K2 ab editor bzw. Fachrollen, K3 nur Sekretariat (#27; U15: admin nicht)
         $this->assertArrayNotHasKey('personal', $views['reader']);
         $this->assertSame('Musterweg 7', $views['editor']['personal']['street_address']);
         $this->assertSame('Erfunden', $views['school_head']['personal']['guardians'][0]['last_name']);
-        foreach (['reader', 'editor', 'admin', 'special_needs'] as $role) {
+        foreach (['reader', 'editor', 'admin', 'school_head', 'special_needs'] as $role) {
             $this->assertArrayNotHasKey('social_security_number', $views[$role], $role);
         }
-        $this->assertSame($student->social_security_number, $views['school_head']['social_security_number']);
+        $this->assertSame($student->social_security_number, $views['secretariat']['social_security_number']);
+        $this->assertSame('Musterweg 7', $views['secretariat']['personal']['street_address']);
 
-        // K4 nicht für reader/editor/admin; für SL/SHP erst nach Abschluss und bestätigter Elternunterschrift
-        foreach (['reader', 'editor', 'admin'] as $role) {
+        // K4 nicht für reader/editor/admin/Sekretariat; für SL/SHP erst nach Abschluss und bestätigter Elternunterschrift
+        foreach (['reader', 'editor', 'admin', 'secretariat'] as $role) {
             $this->assertArrayNotHasKey('special_needs', $views[$role], $role);
         }
         $this->assertNull($views['special_needs']['special_needs']);

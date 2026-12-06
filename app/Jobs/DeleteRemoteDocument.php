@@ -10,7 +10,7 @@ use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Dokument beim Signaturdienst löschen; Wartezeit bei Fehlern regelt der Ablauf (next_poll_at).
- * Nur IDs im Auftrag (Auflage 138): keine Adressen, Inhalte oder Tokens in der Warteschlange.
+ * Nur IDs im Auftrag (Auflage 165): keine Adressen, Inhalte oder Tokens in der Warteschlange.
  */
 final class DeleteRemoteDocument implements ShouldQueue
 {

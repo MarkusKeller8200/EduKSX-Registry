@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
  *
  * Unterschriftsfelder stehen an festen Positionen (Millimeter ab der linken oberen Ecke der A4-Seite), damit sie an
  * einen Signaturdienst übergeben werden können: FORM_SIGNATURES und SPECIAL_NEEDS_SIGNATURES.
- * Nicht final: ein Test prüft mit einer Unterklasse, dass der Signaturversand ohne AHV-Nummer erzeugt (Auflage 121).
+ * Nicht final: ein Test prüft mit einer Unterklasse, dass der Signaturversand ohne AHV-Nummer erzeugt (Auflage 148).
  */
 class FormPdf
 {

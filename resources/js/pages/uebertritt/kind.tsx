@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
@@ -17,6 +17,7 @@ import {
     SigneeList,
 } from '@/components/signature-status';
 import TransitionLayout from '@/layouts/transition-layout';
+import { formatDate } from '@/types/shared';
 
 type Personal = {
     family_name: string;
@@ -79,7 +80,12 @@ type Props = FormData & {
         school: string;
         submitted: boolean;
         special_needs_completed: boolean;
+        due_on: string;
+        locked: boolean;
+        locked_message: string | null;
     };
+    /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
+    lock_version: number;
     missing: Record<string, string>;
     signature: {
         available: boolean;
@@ -120,7 +126,8 @@ const RELATIONSHIPS = [
  */
 export default function TransitionStudentForm(props: Props) {
     const { student, missing } = props;
-    const readOnly = student.submitted;
+    // nach dem Abschluss oder nach Ablauf der Frist (H1) nur noch lesen
+    const readOnly = student.submitted || student.locked;
     const [confirming, setConfirming] = useState(false);
     const [sending, setSending] = useState(false);
     const sendable = props.signature.documents.filter(
@@ -134,6 +141,9 @@ export default function TransitionStudentForm(props: Props) {
         remarks: props.remarks,
     });
     const errors = form.errors as Record<string, string | undefined>;
+    // Fehler vom Abschliessen (router.post) stehen in den Seiten-Props, nicht im Formular
+    const pageErrors = usePage<{ errors: Record<string, string | undefined> }>()
+        .props.errors;
     const ze2Visible = form.data.ze1.parent_consent === 'disagreed';
 
     const set = (
@@ -155,19 +165,26 @@ export default function TransitionStudentForm(props: Props) {
             [position]: { ...form.data.guardians[position], [key]: value },
         });
 
-    const save = () =>
+    const save = () => {
+        form.transform((data) => ({
+            ...data,
+            lock_version: props.lock_version,
+        }));
         form.put(`/uebertritt/kinder/${student.id}`, { preserveScroll: true });
+    };
     const submit = () =>
         new Promise<void>((resolve, reject) => {
             router.post(
                 `/uebertritt/kinder/${student.id}/abschliessen`,
-                {},
+                { lock_version: props.lock_version },
                 {
+                    preserveScroll: true,
                     onSuccess: () => resolve(),
                     onError: () => reject(new Error('nicht abschliessbar')),
                 },
             );
         });
+    const conflict = errors.lock_version ?? pageErrors.lock_version;
 
     const sendForSignature = () =>
         new Promise<void>((resolve, reject) => {
@@ -245,11 +262,33 @@ export default function TransitionStudentForm(props: Props) {
             <p>
                 Klasse {student.class}, {student.school}
             </p>
-            {readOnly ? (
+            {conflict ? (
+                <Alert
+                    variant="destructive"
+                    title="Inzwischen anderswo gespeichert"
+                >
+                    <p>{conflict}</p>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="mt-2"
+                        onClick={() => window.location.reload()}
+                    >
+                        Seite neu laden
+                    </Button>
+                </Alert>
+            ) : null}
+            {student.submitted ? (
                 <Alert variant="info">
                     Das Formular ist abgeschlossen und nur noch lesbar.
                 </Alert>
-            ) : null}
+            ) : student.locked ? (
+                <Alert variant="warning" title="Frist abgelaufen">
+                    {student.locked_message}
+                </Alert>
+            ) : (
+                <p>Frist: {formatDate(student.due_on)}</p>
+            )}
             {Object.keys(missing).length > 0 && !readOnly ? (
                 <Alert variant="warning" title="Noch offen für den Abschluss">
                     <ul className="list-disc pl-5">
@@ -634,8 +673,9 @@ export default function TransitionStudentForm(props: Props) {
                 </h2>
                 {readOnly ? (
                     <p>
-                        Nach dem Abschluss ist die Rückseite für Sie nicht mehr
-                        einsehbar.
+                        {student.submitted
+                            ? 'Nach dem Abschluss ist die Rückseite für Sie nicht mehr einsehbar.'
+                            : 'Nach Ablauf der Frist ist die Rückseite für Sie nicht mehr einsehbar.'}
                     </p>
                 ) : (
                     <p>

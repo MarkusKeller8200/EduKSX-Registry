@@ -21,6 +21,7 @@ use App\Signature\SignatureService;
 use App\Signature\SignatureWorkflow;
 use App\Signature\SigneeInput;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\TransitionFormService;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -36,8 +37,8 @@ use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
 /**
- * Digitale Unterschrift über Deepsign (#16, U18–U23, Plan #16 mit Nachtrag, Datenschutz-Auflagen 121–127, 135, 138,
- * 139). Nur der Fake-Treiber bzw. Http::fake, nur erfundene Daten mit .example-Adressen.
+ * Digitale Unterschrift über Deepsign (#16, U18–U23, Plan #16 mit Nachtrag, Datenschutz-Auflagen 148–154, 162, 165,
+ * 166). Nur der Fake-Treiber bzw. Http::fake, nur erfundene Daten mit .example-Adressen.
  */
 final class SignatureTest extends TestCase
 {
@@ -52,7 +53,7 @@ final class SignatureTest extends TestCase
         $this->createClassWithStudents();
         $this->fake = new FakeSignatureService;
         $this->app->instance(SignatureService::class, $this->fake);
-        // Webhook nur mit https (Auflage 124)
+        // Webhook nur mit https (Auflage 151)
         URL::forceRootUrl('https://registry.example');
         URL::forceScheme('https');
     }
@@ -80,6 +81,12 @@ final class SignatureTest extends TestCase
     }
 
     /** Leseprotokoll eines PDF-Downloads für dieses Kind (JSON in PHP lesen: PostgreSQL kennt LIKE auf json nicht). */
+    /** Stand des Formulars für das Speichern als Klassenlehrperson (#26) */
+    private function formVersion(): int
+    {
+        return TransitionFormService::version(TransitionStudent::query()->with('form')->findOrFail($this->student->id));
+    }
+
     private function pdfReadLogged(string $action): bool
     {
         foreach (DB::table('security_events')->where('action', $action)->pluck('details') as $details) {
@@ -111,7 +118,7 @@ final class SignatureTest extends TestCase
         $this->assertSame(0, SignatureRequest::query()->count());
 
         $this->submitted();
-        // BOLA (Auflage 135): fremdes Kind weder Empfängerliste noch Versand
+        // BOLA (Auflage 162): fremdes Kind weder Empfängerliste noch Versand
         $this->get('/uebertritt/kinder/'.$this->foreignStudent->id)->assertNotFound();
         $this->post('/uebertritt/kinder/'.$this->foreignStudent->id.'/unterschrift')->assertNotFound();
 
@@ -162,7 +169,7 @@ final class SignatureTest extends TestCase
         $this->submitted();
         $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
 
-        // Auflage 121: Formular ohne AHV-Nummer, Titel neutral, Referenz ist Zufall und nicht die ID des Kindes
+        // Auflage 148: Formular ohne AHV-Nummer, Titel neutral, Referenz ist Zufall und nicht die ID des Kindes
         $this->assertSame([false], $spy->ssn);
         foreach ($this->fake->created as $document) {
             $this->assertStringStartsWith('%PDF-', $document->pdf);
@@ -170,7 +177,7 @@ final class SignatureTest extends TestCase
             $this->assertStringNotContainsString('Zoë', $document->title);
             $this->assertStringNotContainsString($this->student->id, $document->title.$document->reference);
             $this->assertMatchesRegularExpression('/^[A-F0-9]{8}$/', $document->reference);
-            // Auflage 122: jede Person erhält eine eigene Plus-Adresse der Test-Empfängerin, keine echte Adresse
+            // Auflage 149: jede Person erhält eine eigene Plus-Adresse der Test-Empfängerin, keine echte Adresse
             $this->assertSame(
                 ['signatur-test+1@schule.example', 'signatur-test+2@schule.example', 'signatur-test+3@schule.example'],
                 array_map(fn (SigneeInput $s): string => $s->email, $document->signees),
@@ -235,11 +242,13 @@ final class SignatureTest extends TestCase
             'personal' => ['family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12', 'reviewed' => true],
             'ze1' => ['parent_consent' => 'disagreed', 'is_registered_gymnasium' => false, 'is_registered_private_school' => false],
             'ze2' => ['secondary_teacher_email' => 'keine-adresse', 'school_head_email' => 'schulleitung@primar.example'],
+            'lock_version' => $this->formVersion(),
         ])->assertSessionHasErrors('ze2.secondary_teacher_email');
         $this->put('/uebertritt/kinder/'.$this->student->id, [
             'personal' => ['family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12', 'reviewed' => true],
             'ze1' => ['parent_consent' => 'disagreed', 'is_registered_gymnasium' => false, 'is_registered_private_school' => false],
             'ze2' => ['secondary_teacher_email' => 'sek.lehrperson@sek.example', 'school_head_email' => 'schulleitung@primar.example'],
+            'lock_version' => $this->formVersion(),
         ])->assertSessionHasNoErrors();
         $second = PlacementDecision::query()->where('stage', 2)->firstOrFail();
         $this->assertSame('sek.lehrperson@sek.example', $second->secondary_teacher_email);
@@ -280,7 +289,7 @@ final class SignatureTest extends TestCase
             $this->assertSame(hash('sha256', $expected), $request->signed_sha256);
             $document = SignedDocument::query()->where('signature_request_id', $request->id)->firstOrFail();
             $this->assertSame($expected, $document->pdf());
-            // verschlüsselt, nie im Klartext und nie in Ausgaben (Auflage 125)
+            // verschlüsselt, nie im Klartext und nie in Ausgaben (Auflage 152)
             $raw = (string) DB::table('signed_documents')->where('id', $document->id)->value('content');
             $this->assertStringNotContainsString('%PDF', $raw);
             $this->assertArrayNotHasKey('content', $document->toArray());
@@ -358,7 +367,7 @@ final class SignatureTest extends TestCase
         $status = $service->status('doc-1');
         $this->assertSame('in_progress', $status->status);
         $this->assertSame(['sig-1' => 'signed', 'sig-2' => 'invited'], $status->signees);
-        // Fehler nur als fester Code, ohne Fremdtext oder Adresse (Auflagen 133, 138)
+        // Fehler nur als fester Code, ohne Fremdtext oder Adresse (Auflagen 160, 165)
         try {
             $service->status('doc-2');
             $this->fail('Fehler nicht erkannt');
@@ -428,7 +437,7 @@ final class SignatureTest extends TestCase
         $this->artisan('registry:signaturen-abgleichen')->assertSuccessful();
         $base = '/verwaltung/kinder/'.$this->student->id.'/unterschrift';
 
-        // admin: Formular ja, Rückseite nie (U15, Auflage 125)
+        // admin: Formular ja, Rückseite nie (U15, Auflage 152)
         $this->signIn('admin');
         $response = $this->get($base.'/signiert-formular.pdf')->assertOk();
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
@@ -523,7 +532,7 @@ final class SignatureTest extends TestCase
 
         $this->post($url, ['confirm' => true])->assertSessionHasNoErrors();
         $this->assertNotNull(TransitionForm::query()->firstOrFail()->paper_signature_confirmed_at);
-        // Auflage 126: Akteur im Sicherheitsprotokoll
+        // Auflage 153: Akteur im Sicherheitsprotokoll
         $event = DB::table('security_events')->where('action', 'signatures.paper_confirmed')->first();
         $this->assertNotNull($event);
         $this->assertSame($user->id, $event->actor_id);
@@ -549,7 +558,7 @@ final class SignatureTest extends TestCase
         $form = SignedDocument::query()->where('signature_request_id', $this->request('form')->id)->firstOrFail();
         $special = SignedDocument::query()->where('signature_request_id', $this->request('special_needs')->id)->firstOrFail();
 
-        // Auflage 127: Formular 6 Monate nach Ende der Einschulung, Rückseite spätestens 31.10. des ersten Sek-Jahres
+        // Auflage 154: Formular 6 Monate nach Ende der Einschulung, Rückseite spätestens 31.10. des ersten Sek-Jahres
         $this->assertSame(sprintf('%d-02-01', $year + 1), $form->delete_after->toDateString());
         $this->assertSame(sprintf('%d-10-31', $year), $special->delete_after->toDateString());
         // nach der Übertragung nach Escola (#17): 30 Tage, wenn früher

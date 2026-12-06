@@ -78,7 +78,7 @@ class LoginController extends Controller
     public function destroy(Request $request, EscolaSession $escola): RedirectResponse
     {
         $user = $request->user();
-        // Laufende Escola-Sitzung zuerst bei Escola abmelden (#17, Auflage 129)
+        // Laufende Escola-Sitzung zuerst bei Escola abmelden (#17, Auflage 156)
         $escola->end($request, 'registry_logout');
         Auth::guard('web')->logout();
         $request->session()->invalidate();

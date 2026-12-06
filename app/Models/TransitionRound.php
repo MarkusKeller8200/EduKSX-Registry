@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $placement_requests_due_on
  * @property RoundStatus $status
  * @property Carbon|null $closed_at
+ * @property int|null $reminder_days_before Erinnerung so viele Tage vor der Frist (#20), leer = keine automatische
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -39,7 +40,7 @@ class TransitionRound extends Model
     use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges, SoftDeletes;
 
     /** @var list<string> */
-    protected $fillable = ['name', 'school_year_start', 'submission_due_on', 'second_submission_due_on', 'links_valid_until_on', 'placement_requests_due_on', 'status'];
+    protected $fillable = ['name', 'school_year_start', 'submission_due_on', 'second_submission_due_on', 'links_valid_until_on', 'placement_requests_due_on', 'reminder_days_before', 'status'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'draft', 'lock_version' => 0];
@@ -55,6 +56,7 @@ class TransitionRound extends Model
             'placement_requests_due_on' => 'date',
             'status' => RoundStatus::class,
             'closed_at' => 'datetime',
+            'reminder_days_before' => 'integer',
             'lock_version' => 'integer',
         ];
     }
@@ -69,6 +71,12 @@ class TransitionRound extends Model
     public function schoolYearLabel(string $style = 'kurz'): string
     {
         return SchoolYear::format($this->school_year_start, $style);
+    }
+
+    /** Abgeschlossen (H2): alles nur noch lesbar, Zugänge widerrufen. */
+    public function isClosed(): bool
+    {
+        return $this->status === RoundStatus::Closed;
     }
 
     /** @return HasMany<TransitionClass, $this> */

@@ -119,13 +119,25 @@ final class Purposes
                 'retention' => 'nach Archivpflicht (ZU PRÜFEN, R9)',
                 'proposal' => true,
             ],
+            'learners' => [
+                'purpose' => 'Schullaufbahn der Lernenden (#32); Personalien nur zum Erkennen, bis connect sie liefert',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Schullaufbahn: Löschvorschlag nach dem Austritt, sobald die Rekursfrist abgelaufen ist und das folgende Schuljahr seit 30 Tagen läuft (R9; Archivpflicht ZU PRÜFEN, Umsetzung #22)',
+                'proposal' => true,
+            ],
+            'career_events' => [
+                'purpose' => 'Ereignisse der Schullaufbahn: Eintritt, Übertritt, Promotion, Repetition, Wechsel, Austritt (#32)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der lernenden Person (R9; Archivpflicht ZU PRÜFEN, Umsetzung #22)',
+                'proposal' => true,
+            ],
             'email_dispatches' => [
-                'purpose' => 'Nachweis des Versands von Zugang und Code (ohne Inhalt)',
+                'purpose' => 'Nachweis des Versands von Zugang, Code und Erinnerung (ohne Inhalt)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
                 'retention' => 'mit der Einschulung plus 30 Tage',
                 'proposal' => true,
             ],
-            // Digitale Unterschrift über Deepsign (#16, U18–U23, Auflagen 120–139)
+            // Digitale Unterschrift über Deepsign (#16, U18–U23, Auflagen 147–166)
             'signature_requests' => [
                 'purpose' => 'Auftrag und Nachweis der digitalen Unterschrift (Prüfsummen, Zeitpunkte, ohne Personendaten)',
                 'legal_basis' => self::LEGAL_BASIS,
@@ -141,7 +153,7 @@ final class Purposes
             'signed_documents' => [
                 'purpose' => 'Signiertes Formular und signierte Rückseite bis zur Ablage im Escola-Dossier (verschlüsselt)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => '30 Tage nach Übertragung nach Escola, spätestens 6 Monate nach Ende der Einschulung; Rückseite spätestens 31. Oktober des ersten Sek-Jahres (vorläufig, Auflage 127)',
+                'retention' => '30 Tage nach Übertragung nach Escola, spätestens 6 Monate nach Ende der Einschulung; Rückseite spätestens 31. Oktober des ersten Sek-Jahres (vorläufig, Auflage 154)',
                 'proposal' => true,
             ],
             'escola_transfers' => [

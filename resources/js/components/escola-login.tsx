@@ -28,7 +28,7 @@ function time(value: string | null): string {
 }
 
 /**
- * Escola-Anmeldung der Verwaltung (#17, Auflage 129): Benutzername und Passwort gehen nur an Escola (nichts wird
+ * Escola-Anmeldung der Verwaltung (#17, Auflage 156): Benutzername und Passwort gehen nur an Escola (nichts wird
  * gespeichert), danach der Code des zweiten Faktors. Die Anmeldung gilt höchstens 15 Minuten und endet nach der
  * Übertragung; das Token bleibt auf dem Server.
  */

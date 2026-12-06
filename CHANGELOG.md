@@ -6,14 +6,32 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Schullaufbahn (#32): Verwaltung › Schullaufbahn mit Liste der Lernenden (Suche, Stand aktiv/ausgetreten) und
+  Laufbahn je Person. Ereignisse Eintritt, Übertritt, Promotion, Repetition, Wechsel und Austritt mit Datum, Schuljahr,
+  Stufe und Jahrgang, Herkunft und Ziel; Reihenfolge geprüft (Laufbahn beginnt mit Eintritt, nach Austritt nur
+  Wiedereintritt). Tabellen `learners` (Name, Vorname, Geburtsdatum bis zur Synchronisation mit connect) und
+  `career_events`; Abteilung und Bemerkung verschlüsselt, nur mit neuem Recht `career_events.read_sensitive`
+  (Administration, Schulleitung) und Leseprotokoll. Neue Rechte `career_events.read` (alle Rollen),
+  `career_events.write` (ab editor), `career_events.admin` (löschen, admin).
+
 ### Geändert
 
-- Papier-Rückfall der Rückseite (#16, Auflage 126): «Rückseite auf Papier unterschrieben» verlangt eine Bestätigung,
+- Papier-Rückfall der Rückseite (#16, Auflage 153): «Rückseite auf Papier unterschrieben» verlangt eine Bestätigung,
   braucht das Recht `signature_requests.write` (statt `transition_rounds.write`), steht mit Akteur im
   Sicherheitsprotokoll und zieht eine laufende digitale Unterschrift der Rückseite zurück. Die Sek sieht die Rückseite
   nach digitaler Ablage oder bestätigtem Papier.
 - Nach dem Abschliessen des Formulars bleibt die Klassenlehrperson auf der Seite des Kindes, um es zur Unterschrift
   zu senden (#16).
+- Einschulung (#21): «Abgeschlossen» lässt sich nicht mehr über «Bearbeiten» wählen, sondern nur über die neue Aktion
+  «Einschulung abschliessen» (widerruft alle Links). Eine abgeschlossene Einschulung lässt sich nur noch wieder öffnen.
+- Übertritt (#26): Speichern und Abschliessen des Formulars (Vorder- und Rückseite) prüfen den Stand
+  (`transition_forms.lock_version`), mit dem die Seite geladen wurde. Hat inzwischen ein anderes Fenster gespeichert,
+  wird nichts überschrieben; die Seite meldet den Konflikt und bietet «Seite neu laden» an. Die Pflichtangaben werden
+  beim Abschliessen unter Zeilensperre am aktuellen Stand geprüft. Die Rundenübersicht zählt Klassen und Kinder je
+  Gemeinde mit einer festen Zahl Abfragen statt zwei Abfragen je Gemeinde.
+- Die Schulleitung Sek liest die AHV-Nummer (K3) nicht mehr; Entscheid U17: alle Formularfelder bleiben (#27).
 - Ansichten (#38): Farbschema, Kontrast und Breite nutzen Zustand und Start-Skript direkt aus `@eduksx/ui`
   (`useColorScheme`, `useViewWidth`, `colorSchemeInitScript`) statt eigener Kopien; Verhalten und Schlüssel bleiben
   gleich, kein Cookie.
@@ -31,8 +49,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   wird übernommen). Der Zugang der Klassenlehrperson hat dieselben Umschalter wie Verwaltung und Administration.
   Detail- und Bestätigungsseiten der Administration bleiben bei «Breit»/«Voll» darstellungsoptimiert.
 - Schuljahr einheitlich nach EduKSX-UI DS18 (#56): «SJ 27/28» in Tabellen und Namen, «Schuljahr 2027/28» im
-  Fliesstext, mit geschütztem Leerzeichen (`App\Support\SchoolYear`). Die Einstellung des Stichtags folgt mit dem PR
-  «Einstellungen».
+  Fliesstext, mit geschütztem Leerzeichen (`App\Support\SchoolYear`). Stichtag neu als Einstellung
+  `REGISTRY_SCHOOL_YEAR_CUTOFF` («MM-TT», Vorgabe 1. August); das vorgeschlagene Schuljahr einer neuen Einschulung
+  folgt dem Stichtag (im Frühling 2027 also SJ 27/28, nicht SJ 28/29). Die Wahl der Quelle in der Oberfläche
+  (eigene Einstellung oder zentrales Modul) folgt mit der Seite «Einstellungen» (#63).
+- Startseite als Wegweiser (#15, AD22): ohne den Hinweis «Grundgerüst»; nicht angemeldet mit Knopf
+  «Anmelden (Verwaltung)» und Hinweis für Klassenlehrpersonen, angemeldet mit Kacheln «Verwaltung» und – nur mit
+  Recht – «Administration»; Umschalter für Ansicht und Farbschema, Fusszeile mit Version, Datenschutz, Glossary und
+  Kontakt. Keine Zahlen, Termine oder Namen.
+- Kleinzahlregel (#55, DS17, AD17): Kinderzahlen in der Übersicht `/admin` und bei den Primarschulgemeinden kommen
+  nach der Regel unterdrückt vom Server (1–4 → «< 5», rückrechenbares Total → «–») und erscheinen mit `StatCount`
+  und `StatCountLegend` aus `@eduksx/ui`; Schwelle 5.
 
 - Begriff «Runde» heisst neu «Einschulung» (U36): alle Texte, Standardname «Einschulung SJ 27/28», Adresse
   `/verwaltung/einschulungen`; frühere Adressen `/verwaltung/runden/…` leiten dauerhaft weiter. Bestehende
@@ -70,7 +97,44 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   (Formular mit `placement_decisions.read_sensitive`, Rückseite mit `transition_students.read_special_needs`,
   Leseprotokoll, `no-store`), Spalte «Unterschrift» in der Klassenliste. Neues Recht `signature_requests.write`
   (editor, admin). Signierte PDFs löscht `registry:signierte-dokumente-aufraeumen` nach der Frist (vorläufig,
-  Auflage 127). Neue Tabellen `signature_requests`, `signature_signees`, `signed_documents`.
+  Auflage 154). Neue Tabellen `signature_requests`, `signature_signees`, `signed_documents`.
+- Übertritt Etappe 2 (#18–#21):
+  - **E-Mail-Adresse der Klassenlehrperson ändern** (C3, #18): unter «Klassen und Zugänge», Recht `invitations.write`.
+    Alle bisherigen Links der Person werden ungültig; bei offener Einschulung geht je Klasse ein neuer Link an die neue
+    Adresse, sofern sie dort schon eingeladen war. Sicherheitsprotokoll `teacher.email_changed` nur mit IDs.
+  - **Abgeschlossenes Formular wieder öffnen** (D4, #19): im Kind-Detail mit Begründung (10–500 Zeichen, verschlüsselt
+    in `transition_forms.reopen_reason`), Recht `transition_rounds.write`. Abschluss und bestätigte Unterschrift der
+    Rückseite fallen weg, die Klasse gilt wieder als «in Arbeit»; erneuter Abschluss setzt einen neuen Zeitstempel.
+    Sicherheitsprotokoll `form.reopened`.
+  - **Erinnerungen** (G2, #20): je Einschulung «Erinnerung (Tage vor der Frist)» (`reminder_days_before`, 1–30, leer =
+    keine; Vorschlag für neue Einschulungen `registry.reminders.default_days_before` = 5). Täglicher Befehl
+    `registry:erinnerungen` (07:10 UTC) erinnert Lehrpersonen mit offenen Formularen und gültigem Link einmal je Frist;
+    von Hand je Klasse oder für alle offenen Klassen, höchstens einmal am Tag je Lehrperson. Mail ohne Kindernamen,
+    ohne Anzahl und ohne Link; Versandprotokoll Art «reminder».
+  - **Fristsperre** (H1, #21): Nach Ablauf der Frist (ZE1, für Kinder ohne Einigung ZE2, sonst die verlängerte Frist
+    der Klasse) kann die Klassenlehrperson nur noch lesen und das Formular-PDF erzeugen (Rückseite gesperrt); die Meldung nennt den Kontakt der
+    Verwaltung. Die Verwaltung verlängert die Frist je Klasse (`deadline_extended_until`, höchstens bis «Links gültig
+    bis», Recht `transition_rounds.write`, Protokoll `class.deadline_changed`).
+  - **Einschulung abschliessen** (H2, #21): eigene Aktion mit Bestätigung und Anzahl offener Formulare (Recht
+    `transition_rounds.admin`); alle Links werden ungültig, danach ist alles nur noch lesbar. Wiederöffnen nur mit
+    `transition_rounds.admin`, protokolliert (`round.reopened`), frühere Links bleiben ungültig.
+- **Import direkt aus Excel (.xlsx, #24):** Neben CSV liest die Verwaltung die Listen der Gemeinden als
+  Excel-Arbeitsmappe ein – erstes sichtbares Tabellenblatt, erste Zeile = Spaltennamen, Datumszellen als Datum,
+  Zeilennummern wie in Excel. Gleiche Allowlist, Spaltenzuordnung, Vorschau und Fehlerliste ohne Namen wie beim
+  CSV-Import; das Format wird am Inhalt erkannt. Altes .xls und passwortgeschützte Dateien werden mit Hinweis
+  abgelehnt. Neue Bibliothek openspout/openspout (MIT); die Datei bleibt im PHP-Temp, geteilte Texte nur im Speicher
+  (Auflage 22); entpackte Grösse, Packungsverhältnis, Text im Speicher und Spalten sind begrenzt (Schutz vor
+  ZIP-Bomben). Telefonnummern, die in Excel als Zahl gespeichert sind, verlieren führende Nullen.
+- OpenAPI-Vertrag der Verwaltungsoperationen (#25, U11): 20 Operationen für Einschulungen, Import und Stand in
+  `openapi/registry-v1.json` (Version 0.2.0) mit Recht je Operation, Zusatzrechten für K2–K4 und Leseprotokoll.
+  Sie sind als API noch nicht freigeschaltet (Ausnahmeregister bis Ident, `x-registry-implementation.status:
+  planned`) und nennen die entsprechende Web-Route; der neue `OpenApiContractTest` hält Vertrag, Web-Routen und
+  Rechte gleich. `servers` neu `/api`, Pfade beginnen mit `/v1`.
+- Neue Rolle «Sekretariat / Fachabteilung Lernende» (`secretariat`, #27): Rechte wie «Bearbeiten» und als einzige
+  Rolle die AHV-Nummer (K3); keine Rückseite (K4), keine Zuteilung. Vergabe wie bei Schulleitung und
+  Sonderpädagogik nur über den Vier-Augen-Antrag bzw. `registry:konto-anlegen --auftrag`. Eine Migration erweitert
+  die Rollen-CHECKs. Die Testperson «Test Sekretariat» erhält die neue Rolle (auf dev einmal Testpersonen
+  zurücksetzen).
 
 - Projektseite auf GitHub Pages (#59): `[pages] aktiv = true`, Startseite in `site/` mit Links und Knöpfen zum
   Unterstützen, veröffentlicht über den Workflow «pages». Die Seite ist öffentlich und enthält nur allgemeine Angaben.

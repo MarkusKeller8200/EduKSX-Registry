@@ -25,7 +25,8 @@ final class ConformanceTest extends TestCase
 
     public function test_openapi(): void
     {
-        $this->assertOpenApiConforms(base_path('openapi/registry-v1.json'));
+        // Ausnahmeregister (U11, #25): beschriebene Verwaltungsoperationen ohne API-Route bis Ident
+        $this->assertOpenApiConforms(base_path('openapi/registry-v1.json'), OpenApiContractTest::plannedOperations());
     }
 
     public function test_platform(): void

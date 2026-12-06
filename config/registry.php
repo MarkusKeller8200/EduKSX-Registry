@@ -36,11 +36,38 @@ return [
     ],
 
     /*
+    | Schuljahr (#56, DS18, Guideline §6.1): Stichtag «MM-TT», ab dem ein Datum zum neuen Schuljahr gehört (Vorgabe
+    | 1. August). Gespeichert wird nur das Startjahr (school_year_start). Die Wahl der Quelle (eigene Einstellung oder
+    | zentrales Modul mit Schuljahresdaten) folgt mit der Seite «Einstellungen» (#63).
+    */
+    'school_year' => [
+        'cutoff' => (string) env('REGISTRY_SCHOOL_YEAR_CUTOFF', '08-01'),
+    ],
+
+    /*
+    | Statistik (#55, DS17, KONZEPT-ADMIN AD17): Kleinzahlregel – Fallzahlen unter der Schwelle erscheinen als «< 5»,
+    | rückrechenbare Totale als «–» (App\Statistics\SmallCounts). Vorgabe 5 nach DS17. Gekoppelt an
+    | STAT_THRESHOLD_DEFAULT in @eduksx/ui (Anzeige «< 5» in StatCount): nur zusammen ändern.
+    */
+    'statistics' => [
+        'threshold' => 5,
+    ],
+
+    /*
     | Absender und Kontakt in den E-Mails an die Klassenlehrpersonen.
     */
     'contact' => [
         'school' => 'Sekundarschule Bülach',
         'office' => (string) env('REGISTRY_CONTACT', 'Schulverwaltung Sekundarschule Bülach, Bahnhofstrasse 3, 8180 Bülach'),
+    ],
+
+    /*
+    | Erinnerungen an Klassenlehrpersonen (#20, Story G2): Vorschlag für neue Einschulungen, so viele Tage vor der Frist
+    | (je Einschulung änderbar, leer = keine automatische Erinnerung). Wird zur Vorgabe in Administration ›
+    | Einstellungen (#63), sobald es die Seite gibt.
+    */
+    'reminders' => [
+        'default_days_before' => 5,
     ],
 
     /*
@@ -51,7 +78,7 @@ return [
     | - allowed_domains: erlaubte Domains für dienstliche E-Mail-Adressen (REGISTRY_ALLOWED_EMAIL_DOMAINS, kommagetrennt,
     |   z. B. «sekbuelach.ch»); leer = alle Domains. In Produktion leer → Warnung in der Benutzerliste.
     | - approver_role_days: wer seit weniger Tagen Administration hat, bestätigt keine Rollenanträge.
-    | - downgrade_protection_hours: nach dem Entzug einer geschützten Rolle (admin, school_head, special_needs) bleibt
+    | - downgrade_protection_hours: nach dem Entzug einer geschützten Rolle (admin, school_head, special_needs, secretariat) bleibt
     |   das Konto so lange geschützt (keine E-Mail-Änderung, kein 2FA-Reset durch die Administration).
     | - role_request_retention_days: entschiedene Anträge werden nach dieser Frist gelöscht (wie Sicherheitsprotokoll).
     */
@@ -109,7 +136,7 @@ return [
     })(),
 
     /*
-    | Digitale Unterschrift über Deepsign (#16, U18–U23, Datenschutz-Auflagen 120–139). registry spricht über die
+    | Digitale Unterschrift über Deepsign (#16, U18–U23, Datenschutz-Auflagen 147–166). registry spricht über die
     | Schnittstelle App\Signature\SignatureService mit der Deepsign-API in EduKSX-Connectors (`apis/deepsign`).
     | - driver: connectors (HTTP an die Connectors-API) oder fake (Tests, CI, Entwicklung ohne Deepsign). Vorgabe fake.
     | - connector_url, connector_api_key: Adresse und X-API-Key der Connectors-API (Schlüssel nur in .env).
@@ -117,9 +144,9 @@ return [
     |   Connectors-API); leer = Webhooks werden ignoriert, es bleibt der Abgleich alle poll_minutes.
     | - dry_run: Probelauf (?probelauf=true) – Connectors prüft nur, nichts geht an Deepsign. Vorgabe: an ausser in
     |   Produktion.
-    | - test_recipient: ausserhalb Produktion Pflicht (Auflage 122): ersetzt jede Adresse durch eine Plus-Adresse
+    | - test_recipient: ausserhalb Produktion Pflicht (Auflage 149): ersetzt jede Adresse durch eine Plus-Adresse
     |   (test+1@…, test+2@…); fehlt sie, wird nichts versendet.
-    | - retention: Löschfristen signierter PDFs (Auflage 127, vorläufig, DATENSCHUTZ § 7).
+    | - retention: Löschfristen signierter PDFs (Auflage 154, vorläufig, DATENSCHUTZ § 7).
     */
     'signature' => [
         'driver' => (string) env('REGISTRY_SIGNATURE_DRIVER', 'fake'),
@@ -140,17 +167,17 @@ return [
     ],
 
     /*
-    | Übertragung ins Escola-Dossier (#17, U20/U24, Datenschutz-Auflagen 123, 129–134). registry spricht über die
+    | Übertragung ins Escola-Dossier (#17, U20/U24, Datenschutz-Auflagen 150, 156–161). registry spricht über die
     | Schnittstelle App\Escola\EscolaClient mit der Escola-API in EduKSX-Connectors (`apis/escola`, dort
     | ESCOLA_DOKUMENTE=1 und ESCOLA_SCHREIBEN=1 nötig).
     | - driver: connectors (HTTP an die Connectors-API) oder fake (Tests, CI, Entwicklung ohne Escola). Vorgabe fake.
     | - connector_url, connector_api_key: Adresse und X-API-Key der Connectors-API (Schlüssel nur in .env).
     | - folder_transition, folder_special_needs: Zielordner im Dossier nach Name (Unterordner mit «/»); die Rückseite
-    |   (K4) nur in den Ordner der Schulleitung/SHP, nie in den des Formulars (Auflage 132). Leer = keine Übertragung.
-    | - write_allowlist: erlaubte Escola-IDs, kommagetrennt (Auflage 123), geprüft vor jedem Aufruf mit Schüler-ID.
+    |   (K4) nur in den Ordner der Schulleitung/SHP, nie in den des Formulars (Auflage 159). Leer = keine Übertragung.
+    | - write_allowlist: erlaubte Escola-IDs, kommagetrennt (Auflage 150), geprüft vor jedem Aufruf mit Schüler-ID.
     |   Ausserhalb der Produktion Pflicht und auf die Testobjekte begrenzt (test_objects); leer = nichts erlaubt. In
     |   Produktion: gesetzt = nur diese IDs, leer = alle.
-    | - session_minutes: höchstens 15 Minuten Escola-Anmeldung (Auflage 129), danach Abmelden bei Escola.
+    | - session_minutes: höchstens 15 Minuten Escola-Anmeldung (Auflage 156), danach Abmelden bei Escola.
     */
     'escola' => [
         'driver' => (string) env('REGISTRY_ESCOLA_DRIVER', 'fake'),

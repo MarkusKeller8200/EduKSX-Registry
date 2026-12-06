@@ -39,6 +39,7 @@ final class TransitionFormTest extends TestCase
     private function payload(array $ze1 = [], array $ze2 = [], array $extra = []): array
     {
         return array_replace_recursive([
+            'lock_version' => $this->version(),
             'personal' => [
                 'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12',
                 'social_security_number' => '', 'nationality_code' => 'CH', 'first_language_code' => 'de',
@@ -61,9 +62,21 @@ final class TransitionFormTest extends TestCase
         ], $extra);
     }
 
+    /** Aktueller Stand des Formulars, wie ihn eine frisch geladene Seite kennt (#26). */
+    private function version(): int
+    {
+        return TransitionFormService::version(TransitionStudent::query()->with('form')->findOrFail($this->student->id));
+    }
+
+    /** @return array{lock_version: int} */
+    private function current(): array
+    {
+        return ['lock_version' => $this->version()];
+    }
+
     private function completeSpecialNeeds(): void
     {
-        $this->put('/uebertritt/kinder/'.$this->student->id.'/rueckseite', [
+        $this->put('/uebertritt/kinder/'.$this->student->id.'/rueckseite', $this->current() + [
             'measures' => [['measure_type' => 'speech_therapy', 'detail' => '', 'started_in' => '2024', 'provider_name' => 'Erfunden', 'recommendation' => 'continue']],
             'disadvantage_compensation' => true,
             'disadvantage_compensation_note' => 'Erfundener Nachteilsausgleich',
@@ -96,9 +109,9 @@ final class TransitionFormTest extends TestCase
         $this->assertTrue(DB::table('data_changes')->where('subject_type', 'placement_decisions')->where('actor_type', 'access_link')->exists());
 
         // ohne Rückseite nicht abschliessbar
-        $this->post($url.'/abschliessen')->assertSessionHasErrors('special_needs');
+        $this->post($url.'/abschliessen', $this->current())->assertSessionHasErrors('special_needs');
         $this->completeSpecialNeeds();
-        $this->post($url.'/abschliessen')->assertRedirect($url);
+        $this->post($url.'/abschliessen', $this->current())->assertRedirect($url);
 
         $student->refresh()->load(['form', 'placementDecisions']);
         $this->assertSame('agreed_ze1', TransitionFormService::status($student));
@@ -107,6 +120,47 @@ final class TransitionFormTest extends TestCase
         $this->put($url, $this->payload(['division' => 'A']))->assertSessionHasErrors('form');
         $this->get($url.'/rueckseite')->assertRedirect($url);
         $this->get($url.'/rueckseite.pdf')->assertRedirect($url);
+    }
+
+    public function test_zweites_fenster_meldet_konflikt(): void
+    {
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$this->student->id;
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('lock_version', 0));
+
+        // beide Fenster laden Stand 0; das erste speichert
+        $stale = $this->payload();
+        $this->put($url, $this->payload(['division' => 'B']))->assertSessionHasNoErrors();
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('lock_version', $this->version()));
+
+        // das zweite Fenster überschreibt nichts – auch nicht mit unveränderten Personalien
+        $this->put($url, array_replace_recursive($stale, ['ze1' => ['division' => 'C']]))->assertSessionHasErrors('lock_version');
+        $this->assertSame('B', PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 1)->value('division'));
+        $this->put($url, $stale)->assertSessionHasErrors('lock_version');
+
+        // Rückseite und Abschliessen teilen den Stand
+        $before = $this->version();
+        $this->get($url.'/rueckseite')->assertInertia(fn (AssertableInertia $page) => $page->where('lock_version', $before));
+        $this->put($url.'/rueckseite', ['lock_version' => $before - 1, 'complete' => true])->assertSessionHasErrors('lock_version');
+        $this->assertNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->value('special_needs_completed_at'));
+        $this->completeSpecialNeeds();
+        $this->put($url, $this->payload())->assertSessionHasNoErrors();
+        $this->post($url.'/abschliessen', ['lock_version' => $before])->assertSessionHasErrors('lock_version');
+        $this->assertNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->value('submitted_at'));
+        $this->post($url.'/abschliessen')->assertSessionHasErrors('lock_version');
+
+        $this->post($url.'/abschliessen', $this->current())->assertRedirect($url);
+    }
+
+    public function test_ohne_formular_gilt_stand_null(): void
+    {
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$this->student->id;
+
+        $this->put($url, ['lock_version' => 1] + $this->payload())->assertSessionHasErrors('lock_version');
+        $this->assertFalse(TransitionForm::query()->where('transition_student_id', $this->student->id)->exists());
+        $this->put($url, $this->payload())->assertSessionHasNoErrors();
+        $this->assertGreaterThan(0, $this->version());
     }
 
     public function test_ze2_nur_bei_uneinigkeit(): void
@@ -124,7 +178,7 @@ final class TransitionFormTest extends TestCase
         $this->assertSame('Erfundene Sek-LP', $second->secondary_teacher_name);
 
         $this->completeSpecialNeeds();
-        $this->post($url.'/abschliessen')->assertRedirect();
+        $this->post($url.'/abschliessen', $this->current())->assertRedirect();
         $student = TransitionStudent::query()->with(['form', 'placementDecisions'])->findOrFail($this->student->id);
         $this->assertSame('school_board', TransitionFormService::status($student));
     }
@@ -140,7 +194,7 @@ final class TransitionFormTest extends TestCase
         $this->put($url, $this->payload([], [], ['personal' => ['social_security_number' => '756.12']]))->assertSessionHasErrors('personal.social_security_number');
 
         $this->put($url, $this->payload(['division' => '', 'parent_consent' => ''], [], ['personal' => ['reviewed' => false]]))->assertSessionHasNoErrors();
-        $this->post($url.'/abschliessen')->assertSessionHasErrors(['personal.reviewed', 'ze1.division', 'ze1.parent_consent', 'special_needs']);
+        $this->post($url.'/abschliessen', $this->current())->assertSessionHasErrors(['personal.reviewed', 'ze1.division', 'ze1.parent_consent', 'special_needs']);
     }
 
     public function test_rueckseite_braucht_frischen_code(): void
@@ -220,7 +274,7 @@ final class TransitionFormTest extends TestCase
         $url = '/uebertritt/kinder/'.$this->student->id;
         $this->put($url, $this->payload())->assertSessionHasNoErrors();
         $this->completeSpecialNeeds();
-        $this->post($url.'/abschliessen')->assertRedirect();
+        $this->post($url.'/abschliessen', $this->current())->assertRedirect();
         $this->post('/uebertritt/abmelden');
 
         $this->signIn('special_needs');
@@ -232,7 +286,7 @@ final class TransitionFormTest extends TestCase
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->missing('student.special_needs')->missing('student.social_security_number'));
         $this->get('/verwaltung/kinder/'.$this->student->id.'/rueckseite.pdf')->assertForbidden();
-        // Papier-Rückfall nur mit ausdrücklicher Bestätigung (#16, Auflage 126)
+        // Papier-Rückfall nur mit ausdrücklicher Bestätigung (#16, Auflage 153)
         $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen')->assertSessionHasErrors('confirm');
         $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen', ['confirm' => true])->assertRedirect();
 
@@ -273,7 +327,7 @@ final class TransitionFormTest extends TestCase
         $this->post('/uebertritt/abmelden');
         $this->signInTeacher();
         $this->completeSpecialNeeds();
-        $this->post($url.'/abschliessen')->assertRedirect();
+        $this->post($url.'/abschliessen', $this->current())->assertRedirect();
 
         $this->signIn('admin');
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()

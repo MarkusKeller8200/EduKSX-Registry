@@ -1,5 +1,13 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Alert, AlertDialog, Button, buttonClasses } from '@eduksx/ui';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import {
+    Alert,
+    AlertDialog,
+    Button,
+    buttonClasses,
+    Dialog,
+    Field,
+    Textarea,
+} from '@eduksx/ui';
 import { useState } from 'react';
 import {
     type SignatureSignee,
@@ -66,6 +74,10 @@ type Props = {
     special_needs_completed: boolean;
     paper_confirmed: boolean;
     submitted: boolean;
+    reopened_at: string | null;
+    round_closed: boolean;
+    due_on: string;
+    deadline_passed: boolean;
     class_id: string;
     signatures: Record<'form' | 'special_needs', Signature>;
     signature_downloads: { form: boolean; special_needs: boolean };
@@ -108,7 +120,8 @@ export default function AdminStudentShow(props: Props) {
         props.submitted &&
         props.special_needs_completed &&
         !props.paper_confirmed &&
-        !props.signatures.special_needs.stored;
+        !props.signatures.special_needs.stored &&
+        !props.round_closed;
     const [confirmingPaper, setConfirmingPaper] = useState(false);
     const [pending, setPending] = useState<{
         kind: Signature['kind'];
@@ -122,6 +135,13 @@ export default function AdminStudentShow(props: Props) {
                 onError: () => reject(new Error('fehlgeschlagen')),
             });
         });
+    // Wiederöffnen (D4, #19): nur abgeschlossene Formulare, nicht nach Abschluss der Einschulung
+    const canReopen =
+        auth?.can['transition_rounds.write'] === true &&
+        props.submitted &&
+        !props.round_closed;
+    const [reopening, setReopening] = useState(false);
+    const reopen = useForm({ reason: '' });
 
     return (
         <AdminLayout>
@@ -142,6 +162,17 @@ export default function AdminStudentShow(props: Props) {
                 <dd>{formatDate(student.born_on)}</dd>
                 <dt className="font-medium">Stand</dt>
                 <dd>{props.status_label}</dd>
+                <dt className="font-medium">Frist</dt>
+                <dd>
+                    {formatDate(props.due_on)}
+                    {props.deadline_passed ? ' (abgelaufen)' : ''}
+                </dd>
+                {props.reopened_at ? (
+                    <>
+                        <dt className="font-medium">Wieder geöffnet</dt>
+                        <dd>{formatDate(props.reopened_at)}</dd>
+                    </>
+                ) : null}
                 {student.social_security_number ? (
                     <>
                         <dt className="font-medium">AHV-Nummer</dt>
@@ -370,6 +401,14 @@ export default function AdminStudentShow(props: Props) {
                         PDF Formular
                     </a>
                 ) : null}
+                {canReopen ? (
+                    <Button
+                        variant="outline"
+                        onClick={() => setReopening(true)}
+                    >
+                        Formular wieder öffnen …
+                    </Button>
+                ) : null}
             </div>
             <AlertDialog
                 open={confirmingPaper}
@@ -419,6 +458,61 @@ export default function AdminStudentShow(props: Props) {
                           )
                 }
             />
+            <Dialog
+                open={reopening}
+                onOpenChange={setReopening}
+                title="Formular wieder öffnen?"
+                description="Die Klassenlehrperson kann das Formular danach über ihren Link wieder bearbeiten und muss es erneut abschliessen. Eine bestätigte Unterschrift der Rückseite fällt weg."
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setReopening(false)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            loading={reopen.processing}
+                            onClick={() =>
+                                reopen.post(
+                                    `/verwaltung/kinder/${student.id}/wieder-oeffnen`,
+                                    {
+                                        onSuccess: () => {
+                                            setReopening(false);
+                                            reopen.reset();
+                                        },
+                                    },
+                                )
+                            }
+                        >
+                            Wieder öffnen
+                        </Button>
+                    </>
+                }
+            >
+                <Field
+                    label="Begründung"
+                    hint="Wird verschlüsselt gespeichert. Bitte keine Gesundheits- oder sonderpädagogischen Angaben."
+                    error={reopen.errors.reason}
+                    required
+                >
+                    <Textarea
+                        maxLength={500}
+                        rows={3}
+                        value={reopen.data.reason}
+                        onChange={(e) =>
+                            reopen.setData('reason', e.target.value)
+                        }
+                    />
+                </Field>
+                {props.deadline_passed ? (
+                    <Alert variant="warning">
+                        Die Frist ist abgelaufen. Damit die Klassenlehrperson
+                        ändern kann, verlängern Sie bitte auch die Frist der
+                        Klasse.
+                    </Alert>
+                ) : null}
+            </Dialog>
         </AdminLayout>
     );
 }

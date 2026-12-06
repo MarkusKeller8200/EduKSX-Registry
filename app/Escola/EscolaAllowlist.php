@@ -3,7 +3,7 @@
 namespace App\Escola;
 
 /**
- * Allowlist der Escola-IDs (Auflage 123): Jeder Treiber prüft sie vor JEDEM Aufruf, der eine Schüler-ID trägt (Lesen,
+ * Allowlist der Escola-IDs (Auflage 150): Jeder Treiber prüft sie vor JEDEM Aufruf, der eine Schüler-ID trägt (Lesen,
  * Ordner, Probelauf, Upload, Löschen), und filtert Suchtreffer. Ausserhalb der Produktion ist sie Pflicht und auf die
  * Testobjekte begrenzt (registry.escola.test_objects: 649, 650, 120, 3); leer = nichts erlaubt. In Produktion gilt eine
  * gesetzte Liste ebenso; leer = alle IDs.

@@ -42,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
             default => throw new InvalidArgumentException('REGISTRY_SIGNATURE_DRIVER: connectors oder fake.'),
         });
 
-        // Escola (#17): Treiber aus registry.escola.driver, Allowlist im Treiber (Auflage 123); Tests und CI nur «fake»
+        // Escola (#17): Treiber aus registry.escola.driver, Allowlist im Treiber (Auflage 150); Tests und CI nur «fake»
         $this->app->singleton(EscolaClient::class, fn (): EscolaClient => match ((string) config('registry.escola.driver')) {
             'connectors' => new ConnectorsEscolaClient(
                 (string) config('registry.escola.connector_url'),

@@ -5,7 +5,7 @@ namespace App\Signature;
 use RuntimeException;
 
 /**
- * Fehler des Signaturdienstes nur als fester Code (Auflagen 133, 138): nie Fremdtexte, Rohantworten, Adressen oder
+ * Fehler des Signaturdienstes nur als fester Code (Auflagen 160, 165): nie Fremdtexte, Rohantworten, Adressen oder
  * Dokumentinhalte in der Meldung.
  */
 final class SignatureException extends RuntimeException

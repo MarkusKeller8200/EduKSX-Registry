@@ -21,6 +21,8 @@ type Student = {
     born_on: string;
     status: string;
     status_label: string;
+    due_on: string;
+    locked: boolean;
 };
 
 /** L3 Klassenliste: Kinder der eigenen Klasse mit Stand, Frist, Fortschritt (Stories D1, D4). */
@@ -28,7 +30,16 @@ export default function TransitionClass({
     class: klass,
     students,
 }: {
-    class: { name: string; school: string; due_on: string; submitted: boolean };
+    class: {
+        name: string;
+        school: string;
+        due_on: string;
+        second_due_on: string | null;
+        extended: boolean;
+        locked: boolean;
+        contact: string;
+        submitted: boolean;
+    };
     students: Student[];
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
@@ -43,9 +54,20 @@ export default function TransitionClass({
                 Klasse {klass.name}, {klass.school}
             </h1>
             <p>
-                Frist: {formatDate(klass.due_on)} · {done} von {students.length}{' '}
-                abgeschlossen
+                Frist: {formatDate(klass.due_on)}
+                {klass.extended ? ' (verlängert)' : ''}
+                {klass.second_due_on && !klass.extended
+                    ? `, bei Uneinigkeit (ZE2) ${formatDate(klass.second_due_on)}`
+                    : ''}{' '}
+                · {done} von {students.length} abgeschlossen
             </p>
+            {students.some((s) => s.locked) ? (
+                <Alert variant="warning" title="Frist abgelaufen">
+                    Offene Formulare sind nur noch lesbar. Für Änderungen oder
+                    eine Fristverlängerung wenden Sie sich bitte an:{' '}
+                    {klass.contact}.
+                </Alert>
+            ) : null}
             {errors.class ? (
                 <Alert variant="destructive" announce>
                     {errors.class}
@@ -76,7 +98,10 @@ export default function TransitionClass({
                                 <TableCell>{s.family_name}</TableCell>
                                 <TableCell>{s.given_name}</TableCell>
                                 <TableCell>{formatDate(s.born_on)}</TableCell>
-                                <TableCell>{s.status_label}</TableCell>
+                                <TableCell>
+                                    {s.status_label}
+                                    {s.locked ? ' – Frist abgelaufen' : ''}
+                                </TableCell>
                                 <TableCell>
                                     <Link
                                         href={`/uebertritt/kinder/${s.id}`}

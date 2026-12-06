@@ -14,10 +14,10 @@ use Illuminate\Support\Facades\Crypt;
 use InvalidArgumentException;
 
 /**
- * Signiertes PDF (#16, Auflage 125): verschlüsselt in der Datenbank – Formular mit dem App-Schlüssel (`key_ref` app),
+ * Signiertes PDF (#16, Auflage 152): verschlüsselt in der Datenbank – Formular mit dem App-Schlüssel (`key_ref` app),
  * Rückseite mit dem K4-Schlüssel (`key_ref` special_needs, App\Casts\SpecialNeedsEncrypted). Inhalt nie in Listen
  * laden ($hidden, Scope withoutContent); Lesen nur über pdf() mit Recht und Leseprotokoll im Aufrufer. Gelöscht nach
- * delete_after (Auflage 127, Befehl registry:signierte-dokumente-aufraeumen).
+ * delete_after (Auflage 154, Befehl registry:signierte-dokumente-aufraeumen).
  *
  * @property string $id
  * @property string $organization_id

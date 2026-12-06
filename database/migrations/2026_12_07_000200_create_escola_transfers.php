@@ -6,12 +6,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /*
-| Übertragung ins Escola-Dossier (#17, KONZEPT-UEBERTRITT U20/U24, Plan #16/#17 mit Nachtrag, Auflagen 123, 129–134):
+| Übertragung ins Escola-Dossier (#17, KONZEPT-UEBERTRITT U20/U24, Plan #16/#17 mit Nachtrag, Auflagen 150, 156–161):
 | - transition_students: bestätigte Zuordnung zur Escola-ID (eindeutig je Organisation), Zeitpunkt und bestätigende
 |   Person (einfacher Fremdschlüssel, SET NULL). Additiv über StrictSchema::addColumns; die Regel «ID ⇔ bestätigt» als
 |   Spalten-CHECK (SQLite kennt bei ADD COLUMN nur Spalten-CHECKs, der Ausdruck darf die zuvor angelegte Spalte nennen).
 | - escola_transfers: Protokoll je Dokument und Versuch, ohne Namen, Inhalte, Fremdtexte (nur feste Fehlercodes,
-|   Auflage 133). Verweise auf Kind, signiertes Dokument und Personen als einfacher Fremdschlüssel mit SET NULL
+|   Auflage 160). Verweise auf Kind, signiertes Dokument und Personen als einfacher Fremdschlüssel mit SET NULL
 |   (zusammengesetzt würde auch organization_id leeren); das Protokoll überlebt das Löschen des PDF.
 */
 return new class extends Migration
@@ -62,7 +62,7 @@ return new class extends Migration
             $t->foreign('undone_by_id', 'escola_transfers_undone_by_fk')
                 ->references('id')->on('users')->nullOnDelete();
         });
-        // feste Fehlercodes wie App\Escola\EscolaException::CODES (Stand dieser Migration, Auflage 133)
+        // feste Fehlercodes wie App\Escola\EscolaException::CODES (Stand dieser Migration, Auflage 160)
         $codes = implode(', ', array_map(fn (string $c): string => "'{$c}'", [
             'not_configured',
             'not_allowed',

@@ -5,7 +5,7 @@ namespace App\Escola;
 use RuntimeException;
 
 /**
- * Fehler der Escola-Anbindung nur als fester Code (Auflagen 133, 138): nie Fremdtexte, Rohantworten, Tokens, Namen
+ * Fehler der Escola-Anbindung nur als fester Code (Auflagen 160, 165): nie Fremdtexte, Rohantworten, Tokens, Namen
  * oder Dokumentinhalte in der Meldung. Die Codes stehen auch in escola_transfers.error_code (CHECK).
  */
 final class EscolaException extends RuntimeException

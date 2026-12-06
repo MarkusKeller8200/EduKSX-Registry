@@ -10,7 +10,9 @@ use App\Models\TransitionStudent;
 use App\Signature\SignatureWorkflow;
 use App\Support\SocialSecurityNumber;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Deadline;
 use App\Transition\Division;
+use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
@@ -42,6 +44,7 @@ class StudentController extends Controller
         $first = $student->placementDecisions->firstWhere('stage', 1);
         $second = $student->placementDecisions->firstWhere('stage', 2);
         $form = $student->form;
+        $deadline = Deadline::forStudent($student);
         if ($student->social_security_number !== null) {
             ReadLog::socialSecurityNumbers('detail', [$student->id], $student->transition_round_id);
         }
@@ -54,7 +57,12 @@ class StudentController extends Controller
                 'school' => $student->transitionClass->school->name,
                 'submitted' => $form?->submitted_at !== null,
                 'special_needs_completed' => $form?->special_needs_completed_at !== null,
+                // Fristsperre (H1): nach Ablauf nur noch lesen und PDF
+                'due_on' => $deadline->toDateString(),
+                'locked' => Deadline::passed($deadline),
+                'locked_message' => Deadline::passed($deadline) ? Deadline::lockedMessage($deadline) : null,
             ],
+            'lock_version' => TransitionFormService::version($student),
             'personal' => [
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
@@ -95,14 +103,18 @@ class StudentController extends Controller
     public function update(Request $request, TransitionStudent $student): RedirectResponse
     {
         $this->authorizeStudent($request, $student);
-        $this->assertOpen($student);
+        self::assertOpen($student);
         $data = $request->validate($this->rules());
         $personal = (array) ($data['personal'] ?? []);
         if (is_string($personal['social_security_number'] ?? null) && $personal['social_security_number'] !== '') {
             $personal['social_security_number'] = SocialSecurityNumber::format((string) SocialSecurityNumber::digits($personal['social_security_number']));
         }
         $data['personal'] = $personal;
-        $this->forms->save($student, $data);
+        try {
+            $this->forms->save($student, $data, (int) $data['lock_version']);
+        } catch (FormConflict $conflict) {
+            throw ValidationException::withMessages(['lock_version' => $conflict->getMessage()]);
+        }
 
         return back()->with('status', 'Entwurf gespeichert um '.now()->format('H:i:s').'.');
     }
@@ -110,13 +122,14 @@ class StudentController extends Controller
     public function submit(Request $request, TransitionStudent $student): RedirectResponse
     {
         $this->authorizeStudent($request, $student);
-        $this->assertOpen($student);
-        $student->load(['form', 'placementDecisions']);
-        $missing = $this->forms->missing($student);
-        if ($missing !== []) {
-            throw ValidationException::withMessages($missing);
+        self::assertOpen($student);
+        $version = (int) $request->validate(['lock_version' => ['required', 'integer', 'min:0']])['lock_version'];
+        try {
+            // prüft die Pflichtangaben am gesperrten, aktuellen Stand
+            $this->forms->submit($student, $version);
+        } catch (FormConflict $conflict) {
+            throw ValidationException::withMessages(['lock_version' => $conflict->getMessage()]);
         }
-        $this->forms->submit($student);
 
         // weiter zur Unterschrift (#16): Empfänger:innen prüfen und versenden
         return redirect('/uebertritt/kinder/'.$student->id)->with('status', 'Formular abgeschlossen. Prüfen Sie die Empfänger:innen und senden Sie es zur Unterschrift.');
@@ -135,7 +148,7 @@ class StudentController extends Controller
 
     /**
      * Digitale Unterschrift (#16): Empfänger:innen je Dokument (erst nach dem Abschluss, nur dieses Kind der eigenen
-     * Klasse, Auflage 135) und Stand. Ausserhalb Produktion gehen alle Einladungen an die Test-Empfänger:in.
+     * Klasse, Auflage 162) und Stand. Ausserhalb Produktion gehen alle Einladungen an die Test-Empfänger:in.
      *
      * @return array<string, mixed>
      */
@@ -175,10 +188,15 @@ class StudentController extends Controller
         }
     }
 
-    private function assertOpen(TransitionStudent $student): void
+    /** Nicht abgeschlossen und Frist nicht abgelaufen (D4, H1); sonst Meldung ohne Speichern. */
+    public static function assertOpen(TransitionStudent $student): void
     {
         if ($student->form?->submitted_at !== null) {
             throw ValidationException::withMessages(['form' => 'Das Formular ist abgeschlossen. Änderungen sind nur über die Verwaltung möglich.']);
+        }
+        $deadline = Deadline::forStudent($student);
+        if (Deadline::passed($deadline)) {
+            throw ValidationException::withMessages(['form' => Deadline::lockedMessage($deadline)]);
         }
     }
 
@@ -198,6 +216,7 @@ class StudentController extends Controller
         ];
 
         return [
+            'lock_version' => ['required', 'integer', 'min:0'],
             'personal' => ['required', 'array'],
             'personal.family_name' => ['required', 'string', 'max:100'],
             'personal.given_name' => ['required', 'string', 'max:100'],

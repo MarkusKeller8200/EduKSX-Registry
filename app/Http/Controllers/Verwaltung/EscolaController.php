@@ -24,7 +24,7 @@ use InvalidArgumentException;
 /**
  * Verwaltung Sek › Escola (#17, Entscheid E4): signierte Dokumente ins Escola-Dossier übertragen. Nur mit
  * escola_transfers.write (vorerst nur admin) und frischem zweitem Faktor (Routen). Ablauf: bei Escola mit zweitem
- * Faktor anmelden (EscolaSession, Auflage 129), Kind zuordnen und bestätigen (Auflage 131), Probelauf, Übertragen,
+ * Faktor anmelden (EscolaSession, Auflage 156), Kind zuordnen und bestätigen (Auflage 158), Probelauf, Übertragen,
  * bei Bedarf rückgängig machen (EscolaTransfers). Nach der Übertragung, bei Fehlern und nach 15 Minuten wird bei Escola
  * abgemeldet.
  *
@@ -237,7 +237,7 @@ class EscolaController extends Controller
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['transfer' => $e->getMessage()]);
         } finally {
-            // Nach der Übertragung (auch bei Fehlern) bei Escola abmelden (Auflage 129)
+            // Nach der Übertragung (auch bei Fehlern) bei Escola abmelden (Auflage 156)
             $request->session()->forget(EscolaTransfers::SESSION_DRY_RUNS.'.'.$student->id);
             $this->session->end($request, 'transferred');
         }

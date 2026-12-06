@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Webhook von Deepsign (#16, U23, Auflage 124): POST /webhooks/deepsign/{token}, ohne Sitzung und CSRF.
+ * Webhook von Deepsign (#16, U23, Auflage 151): POST /webhooks/deepsign/{token}, ohne Sitzung und CSRF.
  * - Körper höchstens 64 KB, vor jeder Prüfung (413).
  * - Token im Pfad: gespeichert ist nur der SHA-256-Hash; HMAC-SHA256 über den Rohtext mit DEEPSIGN_WEBHOOK_SECRET
  *   (Kopf X-DeepSign-Signature-256, Hex, Präfix «sha256=» toleriert, Connectors Z5), zeitkonstant verglichen.

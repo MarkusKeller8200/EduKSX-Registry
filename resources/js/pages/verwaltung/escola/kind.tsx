@@ -89,7 +89,7 @@ function kilobytes(size: number): string {
 }
 
 /**
- * Escola (#17) für ein Kind: Zuordnung zur Person in Escola (Treffer minimal, Bestätigung protokolliert, Auflage 131),
+ * Escola (#17) für ein Kind: Zuordnung zur Person in Escola (Treffer minimal, Bestätigung protokolliert, Auflage 158),
  * Probelauf mit Ordner, Dateiname, Grösse und Zielperson, Übertragen und Rückgängig. Kein Inhalt und kein Download der
  * Rückseite (U15).
  */

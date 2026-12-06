@@ -43,9 +43,10 @@ return [
     | Rolle. Kategorien nach Datenschutz-Auflagen 33 ff.: K2 erweiterte Personalien und Eltern (read_personal),
     | K3 AHV-Nummer (read_ahv), K4 Rückseite «Sonderpädagogische Massnahmen» (read_special_needs, U14/U15).
     | Besonders schützenswerte Rechte nie in reader oder editor (RO3). Fachrollen: school_head (Schulleitung Sek),
-    | special_needs (SHP/Koordination Sonderpädagogik). Matrix: docs/ROLLEN-RECHTE.md (php artisan eduksx:rollen-rechte).
+    | special_needs (SHP/Koordination Sonderpädagogik), secretariat (Sekretariat / Fachabteilung Lernende, #27).
+    | Matrix: docs/ROLLEN-RECHTE.md (php artisan eduksx:rollen-rechte).
     | Rollen und Rechte sind ein Vorschlag bis zum Entscheid R8 (Konzept registry). Nach U15 hat admin weder K3 noch K4;
-    | K4 nur school_head und special_needs, K3 nur school_head (ZU PRÜFEN).
+    | K4 nur school_head und special_needs. K3 (AHV-Nummer) vorerst nur secretariat (Entscheid K3, 2026-12-06, #27).
     |
     | Administration /admin (#39, KONZEPT-ADMIN AD3–AD5): eigenes Recht je Seite. Rechte, die nur in der Administration
     | gelten, haben scope_action «admin» (Schutzklasse privileged), auch wenn sie nur lesen (system.read,
@@ -70,8 +71,13 @@ return [
             // Digitale Unterschrift (#16): zurückziehen, erneut senden, Papier-Rückfall bestätigen
             'signature_requests.write' => ['scope_action' => 'write', 'label' => 'Digitale Unterschrift zurückziehen, erneut senden oder auf Papier bestätigen'],
             // Escola (#17, Entscheid E4 vom 2026-12-06): vorerst nur admin; überträgt auch die Rückseite (K4), ohne sie
-            // zu sehen (U15 bleibt, Abweichung zu Auflage 134 offen in #45)
+            // zu sehen (U15 bleibt, Abweichung zu Auflage 161 offen in #45)
             'escola_transfers.write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Signierte Dokumente ins Escola-Dossier übertragen'],
+            // Schullaufbahn (#32, Konzept registry R8: Rollenmodell des Übertritts)
+            'career_events.read' => ['scope_action' => 'read', 'label' => 'Schullaufbahn lesen (ohne Abteilung und Bemerkungen)'],
+            'career_events.read_sensitive' => ['scope_action' => 'read', 'label' => 'Abteilung und Bemerkungen der Schullaufbahn lesen', 'sensitive' => true],
+            'career_events.write' => ['scope_action' => 'write', 'label' => 'Schullaufbahn erfassen und korrigieren'],
+            'career_events.admin' => ['scope_action' => 'admin', 'label' => 'Ereignisse der Schullaufbahn löschen'],
             // Administration (#39)
             'administration.access' => ['scope_action' => 'admin', 'label' => 'Administration öffnen (Übersicht)'],
             'users.manage' => ['scope_action' => 'admin', 'label' => 'Benutzer und Rollen verwalten'],
@@ -86,21 +92,26 @@ return [
             'statistics.read_sensitive' => ['scope_action' => 'admin', 'label' => 'Statistik mit Verteilung der Abteilungen lesen', 'sensitive' => true],
         ],
         'roles' => [
-            'reader' => ['transition_rounds.read', 'placement_decisions.read'],
-            'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'signature_requests.write'],
+            'reader' => ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'],
+            'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'signature_requests.write', 'career_events.write'],
             // U15: admin (Verwaltung, Fachstelle ICT) ohne K3 und K4
             'admin' => [
                 'editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
                 'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
                 'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
+                'career_events.read_sensitive', 'career_events.admin',
             ],
-            // ZU PRÜFEN: AHV-Nummer (K3) nur für die Schulleitung Sek; Administration nur Übersicht und Statistik (AD5)
+            // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)
             'school_head' => [
-                'reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive', 'transition_students.read_ahv',
+                'reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive',
                 'transition_students.read_special_needs', 'placement_decisions.board_write',
                 'administration.access', 'roles.confirm', 'statistics.read', 'statistics.read_sensitive',
+                'career_events.read_sensitive',
             ],
             'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs'],
+            // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
+            // nie die Rückseite K4 (U15)
+            'secretariat' => ['editor', 'transition_students.read_ahv'],
         ],
     ],
 
@@ -156,6 +167,8 @@ return [
             'postal_code', 'locality', 'phone', 'mobile_phone', 'last_name', 'first_name', 'remarks',
             'disadvantage_compensation', 'disadvantage_compensation_note', 'special_attention', 'special_attention_note',
             'measure_type', 'detail', 'provider_name', 'recommendation',
+            // Schullaufbahn (#32)
+            'note', 'origin_school', 'destination_school',
         ],
         'package' => [
             'public_key' => env('EDUKSX_SUPPORT_PUBLIC_KEY'),

@@ -8,6 +8,7 @@ use App\Models\EmailDispatch;
 use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
+use App\Statistics\SmallCounts;
 use App\Transition\CurrentRound;
 use App\Transition\ImportStatus;
 use App\Transition\MunicipalityCounts;
@@ -22,7 +23,7 @@ use Inertia\Response;
  * Übersicht der Administration (#39, Story A2, KONZEPT-ADMIN AD10): nur lesend und **nur Zahlen** – aktuelle Einschulung mit
  * Status und Fristen, Klassen und Kinder je Gemeinde sowie offene Importe, gesperrte Zugänge und fehlgeschlagene Mails
  * **der aktuellen Einschulung**; Systemzustand nur mit Recht `system.read` (Schulleitung sieht ihn nicht). Keine Namen von Kindern oder Lehrpersonen, keine Angaben der Kategorien K2–K4 und keine daraus
- * abgeleiteten Zählungen (Auflage 89, U15). Kein Leseprotokoll nötig, weil keine Personendaten gezeigt werden.
+ * abgeleiteten Zählungen (Auflage 89, U15). Kinderzahlen nach der Kleinzahlregel (#55, «< 5», Total «–»). Kein Leseprotokoll nötig, weil keine Personendaten gezeigt werden.
  */
 class OverviewController extends Controller
 {
@@ -32,7 +33,7 @@ class OverviewController extends Controller
 
         return Inertia::render('admin/uebersicht', [
             'round' => $round !== null ? $this->roundProps($round) : null,
-            'municipalities' => $round !== null ? $this->countsByMunicipality($round) : [],
+            ...$this->countsByMunicipality($round),
             'counts' => $round !== null ? $this->counts($round) : null,
             'system' => Gate::allows('system.read') ? $this->system() : null,
         ]);
@@ -79,22 +80,40 @@ class OverviewController extends Controller
     }
 
     /**
-     * Anzahl Klassen und Kinder je Gemeinde (K1, nur Zahlen). Alle Gemeinden erscheinen, auch ohne Klassen.
+     * Anzahl Klassen und Kinder je Gemeinde (K1, nur Zahlen) mit Totalen. Alle Gemeinden erscheinen, auch ohne Klassen.
+     * Kinder sind Personen: Kleinzahlregel (#55) mit sekundär unterdrücktem Total; Klassen sind keine Personen.
      *
-     * @return array<int, array{name: string, classes_count: int, students_count: int}>
+     * @return array{municipalities: list<array{name: string, classes_count: int, students_count: int|array{suppressed: string}}>, totals: array{classes: int, students: int|array{suppressed: string}}|null}
      */
-    private function countsByMunicipality(TransitionRound $round): array
+    private function countsByMunicipality(?TransitionRound $round): array
     {
+        if ($round === null) {
+            return ['municipalities' => [], 'totals' => null];
+        }
         ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round);
 
-        return SendingMunicipality::query()->orderBy('sort_order')->orderBy('name')->get()
-            ->map(fn (SendingMunicipality $municipality): array => [
+        $municipalities = SendingMunicipality::query()->orderBy('sort_order')->orderBy('name')->get();
+        $classCounts = [];
+        $studentCounts = [];
+        foreach ($municipalities as $index => $municipality) {
+            $classCounts[$index] = $classes[$municipality->id] ?? 0;
+            $studentCounts[$index] = $students[$municipality->id] ?? 0;
+        }
+        $studentColumn = SmallCounts::column($studentCounts);
+
+        $rows = [];
+        foreach ($municipalities as $index => $municipality) {
+            $rows[] = [
                 'name' => $municipality->name,
-                'classes_count' => $classes[$municipality->id] ?? 0,
-                'students_count' => $students[$municipality->id] ?? 0,
-            ])
-            ->values()
-            ->all();
+                'classes_count' => $classCounts[$index],
+                'students_count' => $studentColumn['cells'][$index],
+            ];
+        }
+
+        return [
+            'municipalities' => $rows,
+            'totals' => $rows === [] ? null : ['classes' => array_sum($classCounts), 'students' => $studentColumn['total']],
+        ];
     }
 
     /**

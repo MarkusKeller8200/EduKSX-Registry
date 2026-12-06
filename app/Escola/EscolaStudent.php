@@ -3,7 +3,7 @@
 namespace App\Escola;
 
 /**
- * Treffer bei der Zuordnung Kind → Escola (Auflage 131): nur ID, Name, Geburtsdatum und Klasse bzw. Stand; wird nur
+ * Treffer bei der Zuordnung Kind → Escola (Auflage 158): nur ID, Name, Geburtsdatum und Klasse bzw. Stand; wird nur
  * angezeigt, nie gespeichert oder protokolliert.
  */
 final readonly class EscolaStudent

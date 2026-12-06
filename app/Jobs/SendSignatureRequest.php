@@ -11,7 +11,7 @@ use Throwable;
 
 /**
  * Signaturauftrag versenden (PDF neu erzeugen, Adressen frisch lesen). Ausdrücklich nach dem Commit (afterCommit).
- * Nur IDs im Auftrag (Auflage 138): keine Adressen, Inhalte oder Tokens in der Warteschlange.
+ * Nur IDs im Auftrag (Auflage 165): keine Adressen, Inhalte oder Tokens in der Warteschlange.
  */
 final class SendSignatureRequest implements ShouldQueue
 {

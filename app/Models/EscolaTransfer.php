@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Protokoll der Übertragung ins Escola-Dossier (#17, Auflage 133): je Dokument und Versuch (Probelauf oder echt) ein
+ * Protokoll der Übertragung ins Escola-Dossier (#17, Auflage 160): je Dokument und Versuch (Probelauf oder echt) ein
  * Eintrag mit Stand und festem Fehlercode, ohne Namen, Inhalte oder Fremdtexte. Abläufe in App\Escola\EscolaTransfers.
  *
  * @property string $id

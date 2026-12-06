@@ -7,10 +7,10 @@ namespace App\Escola;
  * connectors), in Tests und CI der Treiber fake. Bindung über config('registry.escola.driver') im AppServiceProvider.
  *
  * Regeln für alle Treiber:
- * - Allowlist (EscolaAllowlist, Auflage 123) vor jedem Aufruf mit Schüler-ID; Suchtreffer werden gefiltert.
- * - Das Token der Escola-Sitzung kommt nur als Argument herein (Ablage: App\Escola\EscolaSession, Auflage 129).
+ * - Allowlist (EscolaAllowlist, Auflage 150) vor jedem Aufruf mit Schüler-ID; Suchtreffer werden gefiltert.
+ * - Das Token der Escola-Sitzung kommt nur als Argument herein (Ablage: App\Escola\EscolaSession, Auflage 156).
  * - Keine Tokens, Passwörter, Codes, Namen, PDF-Inhalte oder Rohantworten in Protokollen oder Ausnahmen; Fehler nur
- *   als feste Codes (EscolaException, Auflagen 133, 138).
+ *   als feste Codes (EscolaException, Auflagen 160, 165).
  */
 interface EscolaClient
 {

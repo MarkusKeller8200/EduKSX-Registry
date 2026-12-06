@@ -43,7 +43,7 @@ php artisan registry:konto-anlegen sl@schule.example --rolle=school_head --auftr
 ```
 
 Weitere Konten legt die Administration unter `/admin/benutzer` an (Einladung mit Link zum Setzen des Passworts). Die
-Rollen `admin`, `school_head` und `special_needs` vergibt sie nur nach dem Vier-Augen-Prinzip; die Funktionsadresse der
+Rollen `admin`, `school_head`, `special_needs` und `secretariat` vergibt sie nur nach dem Vier-Augen-Prinzip; die Funktionsadresse der
 Schulleitung für die Mitteilungen steht in `REGISTRY_SCHOOL_HEAD_EMAIL`, die erlaubten Domains der dienstlichen
 Adressen in `REGISTRY_ALLOWED_EMAIL_DOMAINS` (kommagetrennt; in Produktion setzen). Entschiedene Rollenanträge löscht
 `registry:rollenantraege-aufraeumen` (täglich geplant) ein Jahr nach dem Entscheid.

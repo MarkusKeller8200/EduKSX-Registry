@@ -20,7 +20,7 @@ use InvalidArgumentException;
 /**
  * Verwaltung Sek, digitale Unterschrift (#16, Entscheid E2): zurückziehen und erneut senden (signature_requests.write),
  * signierte PDFs herunterladen – Formular mit placement_decisions.read_sensitive, Rückseite mit
- * transition_students.read_special_needs (admin nie, U15, Auflage 125) – mit Leseprotokoll, no-store und neutralem
+ * transition_students.read_special_needs (admin nie, U15, Auflage 152) – mit Leseprotokoll, no-store und neutralem
  * Dateinamen.
  */
 class SignatureController extends Controller

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
- * Treiber «fake» für Tests, CI und Entwicklung ohne Escola (Auflage 139): nichts verlässt die Anwendung. Erfundene
+ * Treiber «fake» für Tests, CI und Entwicklung ohne Escola (Auflage 166): nichts verlässt die Anwendung. Erfundene
  * Schüler:innen (Testobjekte 649 und 650, dazu 651 und 9001 ausserhalb der Allowlist) mit je einem Dossier: Wurzel
  * «Schüler:innen-Dokumente», Unterordner «Übertritt» und «Schulleitung und SHP» (nicht sichtbar) und
  * «Elterninformation» (für Eltern sichtbar). Anmeldung: jedes Passwort ausser «falsch», danach Code 123456. Stand

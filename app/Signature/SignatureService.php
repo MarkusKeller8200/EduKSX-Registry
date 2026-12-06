@@ -7,7 +7,7 @@ namespace App\Signature;
  * (`apis/deepsign`, Treiber connectors), in Tests und CI der Treiber fake; später das Modul «sign». Bindung über
  * config('registry.signature.driver') im AppServiceProvider.
  *
- * Regeln für alle Treiber (Auflagen 121, 133, 138): keine E-Mail-Adressen, PDF-Inhalte, Tokens, Schlüssel oder
+ * Regeln für alle Treiber (Auflagen 148, 160, 165): keine E-Mail-Adressen, PDF-Inhalte, Tokens, Schlüssel oder
  * Rohantworten in Protokollen oder Ausnahmen; Fehler nur als feste Codes (SignatureException).
  */
 interface SignatureService

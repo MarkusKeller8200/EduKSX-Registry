@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Http;
  * Positionen: FormPdf rechnet in Millimetern ab der linken oberen Ecke; Deepsign erwartet nach Annahme PDF-Punkte
  * (1/72 Zoll) mit demselben Nullpunkt – Umrechnung mm × 72 / 25,4. ZU PRÜFEN am Testkonto (Connectors Z3).
  *
- * Keine Rohantworten, Adressen oder Inhalte in Ausnahmen oder Protokollen (Auflage 138): Fehler werden auf feste
+ * Keine Rohantworten, Adressen oder Inhalte in Ausnahmen oder Protokollen (Auflage 165): Fehler werden auf feste
  * Codes abgebildet (SignatureException), die HTTP-Ausnahmen von Laravel (mit Antworttext) werden nicht verwendet.
  */
 final class ConnectorsSignatureService implements SignatureService

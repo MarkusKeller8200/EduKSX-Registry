@@ -23,14 +23,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Ablauf der digitalen Unterschrift (#16, U18–U23, Plan #16/#17, Datenschutz-Auflagen 120–139):
+ * Ablauf der digitalen Unterschrift (#16, U18–U23, Plan #16/#17, Datenschutz-Auflagen 147–166):
  *
  * 1. Die Klassenlehrperson schliesst das Formular ab, sieht die Empfänger:innen (nur eigene Klasse) und löst den
  *    Versand aus (initiate). Je Kind zwei Dokumente: Formular (ZE1, bei Nichteinigung mit ZE2) und Rückseite (K4, nur
  *    Klassenlehrperson und Eltern, U22). Jede erziehungsberechtigte Person mit E-Mail unterschreibt selbst; alle
  *    parallel (gleiche Reihenfolge).
- * 2. Der Job SendSignatureRequest (nur IDs) erzeugt das PDF jedes Mal neu (ohne AHV-Nummer, Auflage 121), liest die
- *    Adressen frisch, ersetzt sie ausserhalb Produktion durch die Test-Empfänger:in (Auflage 122) und übergibt alles
+ * 2. Der Job SendSignatureRequest (nur IDs) erzeugt das PDF jedes Mal neu (ohne AHV-Nummer, Auflage 148), liest die
+ *    Adressen frisch, ersetzt sie ausserhalb Produktion durch die Test-Empfänger:in (Auflage 149) und übergibt alles
  *    dem SignatureService. Nichts davon wird gespeichert.
  * 3. Abgleich per Webhook (nur Anstoss) und Befehl registry:signaturen-abgleichen (alle 15 Minuten): poll → bei
  *    «unterschrieben» fetch (Prüfsumme, verschlüsselt ablegen) → deleteRemote mit wachsender Wartezeit.
@@ -75,7 +75,7 @@ final class SignatureWorkflow
 
     /**
      * Empfänger:innen und Hindernisse je Dokument (für die Klassenlehrperson vor dem Versand). Nur Namen und Adressen
-     * des eigenen Kindes; der Aufrufer prüft die Klasse (BOLA, Auflage 135).
+     * des eigenen Kindes; der Aufrufer prüft die Klasse (BOLA, Auflage 162).
      *
      * @return array<string, array{kind: string, label: string, includes_second_stage: bool, recipients: list<array{role: string, role_label: string, name: string, email: string}>, problems: list<string>}>
      */
@@ -206,7 +206,7 @@ final class SignatureWorkflow
             $inputs[] = new SigneeInput($email, $signee->signing_order, $positions[$index]);
         }
 
-        // PDF jedes Mal neu, ohne AHV-Nummer (Auflage 121); nur im Arbeitsspeicher
+        // PDF jedes Mal neu, ohne AHV-Nummer (Auflage 148); nur im Arbeitsspeicher
         $bytes = $request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS
             ? $this->pdf->specialNeedsBytes($student)
             : $this->pdf->formBytes($student, false, true);
@@ -310,7 +310,7 @@ final class SignatureWorkflow
         }
     }
 
-    /** Job FetchSignedDocument: signiertes PDF holen, Prüfsumme prüfen, verschlüsselt ablegen (Auflage 125). */
+    /** Job FetchSignedDocument: signiertes PDF holen, Prüfsumme prüfen, verschlüsselt ablegen (Auflage 152). */
     public function fetch(SignatureRequest $request): void
     {
         if ($request->status !== 'completed' || $request->provider_document_id === null) {
@@ -430,7 +430,7 @@ final class SignatureWorkflow
 
     /**
      * U31 «nicht eintretend»: alle Aufträge des Kindes beenden, signierte PDFs sofort löschen und die Dokumente beim
-     * Dienst löschen lassen (Auflage 127). Aufruf im Prozess-PR (#67).
+     * Dienst löschen lassen (Auflage 154). Aufruf im Prozess-PR (#67).
      */
     public function recall(TransitionStudent $student): void
     {
@@ -456,7 +456,7 @@ final class SignatureWorkflow
     }
 
     /**
-     * Löschfrist (Auflage 127, vorläufig nach DATENSCHUTZ § 7): früheste von 30 Tagen nach der Übertragung nach Escola,
+     * Löschfrist (Auflage 154, vorläufig nach DATENSCHUTZ § 7): früheste von 30 Tagen nach der Übertragung nach Escola,
      * 6 Monaten nach dem Ende der Einschulung (Beginn des Sek-Schuljahrs, 1. August) und – für die Rückseite – dem
      * 31. Oktober des ersten Sek-Jahres.
      */
@@ -559,7 +559,7 @@ final class SignatureWorkflow
         return max(1, (int) config('registry.signature.poll_minutes', 15));
     }
 
-    /** Plus-Adresse je unterzeichnende Person (Auflage 122; Connectors lehnt gleiche Adressen ab). */
+    /** Plus-Adresse je unterzeichnende Person (Auflage 149; Connectors lehnt gleiche Adressen ab). */
     public static function testAddress(string $recipient, int $number): string
     {
         $at = (int) strrpos($recipient, '@');

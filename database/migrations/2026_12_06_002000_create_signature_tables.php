@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 
 /*
 | Digitale Unterschrift über Deepsign (#16, KONZEPT-UEBERTRITT U18–U23, Plan #16/#17 mit Nachtrag 2026-12-06,
-| Datenschutz-Auflagen 120–139):
+| Datenschutz-Auflagen 147–166):
 | - signature_requests: ein Auftrag je Kind und Dokument (form = Formular mit ZE1 und ggf. ZE2, special_needs =
 |   Rückseite K4). Höchstens ein aktiver Auftrag je Kind und Dokument (teilweiser Index). Webhook-Token nur als
 |   SHA-256-Hash. Initiierende Stelle ohne polymorphe Spalte: Zugangslink der Klassenlehrperson oder Benutzerkonto,
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Schema;
 | - signature_signees: unterzeichnende Personen ohne E-Mail und Mobilnummer; die Adresse wird bei jedem Versand neu
 |   aus den Stammdaten gelesen (Lehrperson, Erziehungsberechtigte, ZE2-Adressen in placement_decisions).
 | - signed_documents: signiertes PDF verschlüsselt (Formular APP_KEY, Rückseite K4-Schlüssel; key_ref), Prüfsumme,
-|   Löschfrist (delete_after, Auflage 127) und Zeitpunkt der Übertragung nach Escola (#17).
+|   Löschfrist (delete_after, Auflage 154) und Zeitpunkt der Übertragung nach Escola (#17).
 | Nachweis (signed_sha256, completed_at) bleibt in signature_requests, auch wenn das PDF gelöscht ist.
 */
 return new class extends Migration

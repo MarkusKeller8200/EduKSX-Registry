@@ -9,8 +9,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
 /**
- * Signiertes PDF abholen, Prüfsumme (X-Sha256) prüfen und verschlüsselt ablegen (Auflage 125).
- * Nur IDs im Auftrag (Auflage 138): keine Adressen, Inhalte oder Tokens in der Warteschlange.
+ * Signiertes PDF abholen, Prüfsumme (X-Sha256) prüfen und verschlüsselt ablegen (Auflage 152).
+ * Nur IDs im Auftrag (Auflage 165): keine Adressen, Inhalte oder Tokens in der Warteschlange.
  */
 final class FetchSignedDocument implements ShouldQueue
 {

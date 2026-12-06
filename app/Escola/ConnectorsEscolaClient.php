@@ -17,8 +17,8 @@ use Throwable;
  * Dokumente GET /schueler/{id}/dokumente[?ordner_id=], POST /schueler/{id}/dokumente/{ordner}?dateiname=…&probelauf=…
  * (Rohdaten), DELETE /schueler/{id}/dokumente/{datei}?probelauf=false. Schlüssel im Kopf X-API-Key.
  *
- * Allowlist vor jedem Aufruf mit Schüler-ID (Auflage 123). Keine Rohantworten, Tokens oder Namen in Ausnahmen
- * (Auflage 138): Fehler werden auf feste Codes abgebildet, die HTTP-Ausnahmen von Laravel werden nicht verwendet.
+ * Allowlist vor jedem Aufruf mit Schüler-ID (Auflage 150). Keine Rohantworten, Tokens oder Namen in Ausnahmen
+ * (Auflage 165): Fehler werden auf feste Codes abgebildet, die HTTP-Ausnahmen von Laravel werden nicht verwendet.
  */
 final class ConnectorsEscolaClient implements EscolaClient
 {
@@ -150,7 +150,7 @@ final class ConnectorsEscolaClient implements EscolaClient
         }
         $fields = (array) $response->json('felder', []);
 
-        // Nur Name, Vorname, Geburtsdatum (Auflage 131); alle übrigen Felder werden verworfen
+        // Nur Name, Vorname, Geburtsdatum (Auflage 158); alle übrigen Felder werden verworfen
         return new EscolaStudent($id, self::text($fields['name'] ?? ''), self::text($fields['vorname'] ?? ''), self::date($fields['geburtstag'] ?? null));
     }
 

@@ -26,7 +26,7 @@ final class AdminOrganizationsTest extends TestCase
     public function test_gast_und_ohne_recht_kein_zugriff(): void
     {
         $this->get('/admin/primarschulgemeinden')->assertRedirect('/anmelden');
-        foreach (['reader', 'editor', 'school_head', 'special_needs'] as $role) {
+        foreach (['reader', 'editor', 'school_head', 'special_needs', 'secretariat'] as $role) {
             $this->signIn($role);
             $this->get('/admin/primarschulgemeinden')->assertForbidden();
         }
@@ -66,7 +66,8 @@ final class AdminOrganizationsTest extends TestCase
 
                 return $byName['Testgemeinde A']['schools_count'] === 1
                     && $byName['Testgemeinde A']['classes_count'] === 1
-                    && $byName['Testgemeinde A']['students_count'] === 3
+                    // Kleinzahlregel (#55): 3 Kinder → «< 5»
+                    && $byName['Testgemeinde A']['students_count'] === ['suppressed' => 'small']
                     && $byName['Testgemeinde A']['last_import_on'] !== null
                     && $byName['Testgemeinde B']['students_count'] === 0
                     && $byName['Testgemeinde B']['last_import_on'] === null;

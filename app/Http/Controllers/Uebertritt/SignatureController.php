@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Versand zur digitalen Unterschrift durch die Klassenlehrperson (#16, Entscheid E2): erst nach dem Abschluss des
- * Formulars, nur Kinder der eigenen Klasse (BOLA, Auflage 135). Formular und Rückseite getrennt; Dokumente mit
+ * Formulars, nur Kinder der eigenen Klasse (BOLA, Auflage 162). Formular und Rückseite getrennt; Dokumente mit
  * Hindernis (z. B. fehlende Adresse) werden nicht versendet und gemeldet.
  */
 class SignatureController extends Controller

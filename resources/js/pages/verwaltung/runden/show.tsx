@@ -1,5 +1,7 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
+    Alert,
+    AlertDialog,
     Button,
     buttonClasses,
     Dialog,
@@ -28,9 +30,12 @@ type Round = {
     second_submission_due_on: string | null;
     links_valid_until_on: string;
     placement_requests_due_on: string | null;
+    reminder_days_before: number | null;
     status: string;
     status_label: string;
     lock_version: number;
+    open_students_count: number;
+    closed_at: string | null;
 };
 
 type Municipality = {
@@ -58,7 +63,10 @@ const IMPORT_STATUS: Record<string, string> = {
     discarded: 'Verworfen',
 };
 
-/** V2 Einschulung: Angaben, Stand je Gemeinde, Importe (Stories B1, A1). */
+/**
+ * V2 Einschulung: Angaben, Stand je Gemeinde, Importe (Stories B1, A1); Erinnerungen (G2) und Abschluss mit
+ * Bestätigung (H2). Abgeschlossen: nur lesen, Wiederöffnen nur mit «Einschulungen abschliessen».
+ */
 export default function RoundShow({
     round,
     municipalities,
@@ -72,7 +80,12 @@ export default function RoundShow({
     const canWrite = auth?.can['transition_rounds.write'] === true;
     const canAdmin = auth?.can['transition_rounds.admin'] === true;
     const canImport = auth?.can['imports.write'] === true;
+    const canRemind = auth?.can['invitations.write'] === true;
+    const closed = round.status === 'closed';
     const [editing, setEditing] = useState(false);
+    const [closing, setClosing] = useState(false);
+    const [reminding, setReminding] = useState(false);
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const form = useForm<
         RoundFormData & { status: string; lock_version: number }
     >({
@@ -82,6 +95,10 @@ export default function RoundShow({
         second_submission_due_on: round.second_submission_due_on ?? '',
         links_valid_until_on: round.links_valid_until_on,
         placement_requests_due_on: round.placement_requests_due_on ?? '',
+        reminder_days_before:
+            round.reminder_days_before === null
+                ? ''
+                : String(round.reminder_days_before),
         status: round.status,
         lock_version: round.lock_version,
     });
@@ -122,16 +139,45 @@ export default function RoundShow({
                     >
                         Klassen und Zugänge
                     </Link>
-                    {canWrite ? (
+                    {canRemind && round.status === 'open' ? (
+                        <Button
+                            variant="outline"
+                            onClick={() => setReminding(true)}
+                        >
+                            Offene Klassen erinnern
+                        </Button>
+                    ) : null}
+                    {canWrite && (!closed || canAdmin) ? (
                         <Button
                             variant="outline"
                             onClick={() => setEditing(true)}
                         >
-                            Bearbeiten
+                            {closed ? 'Wieder öffnen …' : 'Bearbeiten'}
+                        </Button>
+                    ) : null}
+                    {canAdmin && !closed ? (
+                        <Button
+                            variant="destructive"
+                            onClick={() => setClosing(true)}
+                        >
+                            Einschulung abschliessen
                         </Button>
                     ) : null}
                 </div>
             </div>
+            {closed ? (
+                <Alert variant="info">
+                    Die Einschulung ist abgeschlossen
+                    {round.closed_at ? ` (${formatDate(round.closed_at)})` : ''}
+                    . Alle Angaben sind nur noch lesbar, die Links der
+                    Klassenlehrpersonen gelten nicht mehr.
+                </Alert>
+            ) : null}
+            {errors.close || errors.reminder ? (
+                <Alert variant="destructive" announce>
+                    {errors.close ?? errors.reminder}
+                </Alert>
+            ) : null}
             <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
                 <dt className="font-medium">Schuljahr</dt>
                 <dd>{round.school_year}</dd>
@@ -145,6 +191,14 @@ export default function RoundShow({
                 <dd>{formatDate(round.links_valid_until_on)}</dd>
                 <dt className="font-medium">Frist Einteilungsgesuche</dt>
                 <dd>{formatDate(round.placement_requests_due_on)}</dd>
+                <dt className="font-medium">Erinnerung</dt>
+                <dd>
+                    {round.reminder_days_before === null
+                        ? 'keine automatische'
+                        : `${round.reminder_days_before} Tage vor der Frist`}
+                </dd>
+                <dt className="font-medium">Formulare offen</dt>
+                <dd>{round.open_students_count}</dd>
             </dl>
 
             <Table scrollLabel="Stand je Gemeinde">
@@ -247,14 +301,22 @@ export default function RoundShow({
                 }
             >
                 <div className="flex flex-col gap-4">
-                    <RoundFields
-                        data={form.data}
-                        errors={form.errors}
-                        setData={(key, value) => form.setData(key, value)}
-                    />
+                    {closed ? (
+                        <p>
+                            Abgeschlossen: Nur der Status lässt sich ändern.
+                            Frühere Links bleiben ungültig; nach dem
+                            Wiederöffnen bitte die Zugänge neu senden.
+                        </p>
+                    ) : (
+                        <RoundFields
+                            data={form.data}
+                            errors={form.errors}
+                            setData={(key, value) => form.setData(key, value)}
+                        />
+                    )}
                     <Field
                         label="Status"
-                        hint="Abschliessen nur mit Recht «Einschulungen abschliessen»"
+                        hint="Abschliessen über «Einschulung abschliessen»"
                         error={form.errors.status ?? form.errors.lock_version}
                         required
                     >
@@ -266,13 +328,45 @@ export default function RoundShow({
                         >
                             <option value="draft">Vorbereitet</option>
                             <option value="open">Offen</option>
-                            <option value="closed" disabled={!canAdmin}>
-                                Abgeschlossen
-                            </option>
+                            {closed ? (
+                                <option value="closed">Abgeschlossen</option>
+                            ) : null}
                         </NativeSelect>
                     </Field>
                 </div>
             </Dialog>
+            <AlertDialog
+                open={closing}
+                onOpenChange={setClosing}
+                title="Einschulung abschliessen?"
+                description={`${
+                    round.open_students_count === 0
+                        ? 'Alle Formulare sind abgeschlossen.'
+                        : `${round.open_students_count} Kind(er) haben noch kein abgeschlossenes Formular.`
+                } Nach dem Abschluss gelten alle Links der Klassenlehrpersonen nicht mehr, und alle Angaben sind nur noch lesbar. Ab jetzt laufen die Löschfristen.`}
+                confirmLabel="Abschliessen"
+                tone="destructive"
+                onConfirm={() => {
+                    router.post(
+                        `/verwaltung/einschulungen/${round.id}/abschliessen`,
+                        { confirm: true, lock_version: round.lock_version },
+                    );
+                    setClosing(false);
+                }}
+            />
+            <AlertDialog
+                open={reminding}
+                onOpenChange={setReminding}
+                title="Offene Klassen erinnern?"
+                description="Alle Klassenlehrpersonen mit offenen Formularen und gültigem Link erhalten eine E-Mail ohne Kindernamen. Wer heute schon erinnert wurde, erhält keine weitere."
+                confirmLabel="Erinnern"
+                onConfirm={() => {
+                    router.post(
+                        `/verwaltung/einschulungen/${round.id}/erinnerungen`,
+                    );
+                    setReminding(false);
+                }}
+            />
         </AdminLayout>
     );
 }

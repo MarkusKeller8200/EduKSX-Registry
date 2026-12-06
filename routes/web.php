@@ -14,6 +14,7 @@ use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
+use App\Http\Controllers\Verwaltung\CareerController;
 use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\SignatureController;
@@ -25,8 +26,14 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
+// Startseite = Wegweiser (#15, KONZEPT-ADMIN AD22): öffentlich, ohne Zahlen, Termine und Namen; Kacheln je nach Recht
+// kommen aus den gemeinsamen Angaben (auth.can).
 Route::get('/', fn () => Inertia::render('start', [
     'version' => trim((string) File::get(base_path('VERSION'))),
+    'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
+    'contact' => (string) config('registry.contact.office'),
+    // Link aufs Glossary nur, wenn es eingebunden ist (abschaltbar je Umgebung, Auflage 105)
+    'glossaryUrl' => config('registry.glossary.enabled') ? (string) config('registry.glossary.origin') : null,
 ]))->name('start');
 
 // API-Beschreibung für den Steckbrief (manifest.urls.openapi); öffentlich, ohne Personendaten
@@ -85,6 +92,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::post('/einschulungen', [TransitionRoundController::class, 'store'])->middleware('can:transition_rounds.write')->name('runden.store');
         Route::get('/einschulungen/{round}', [TransitionRoundController::class, 'show'])->middleware('can:transition_rounds.read')->name('runden.show');
         Route::put('/einschulungen/{round}', [TransitionRoundController::class, 'update'])->middleware('can:transition_rounds.write')->name('runden.update');
+        // Abschluss der Einschulung (H2, #21): alle Links ungültig, danach nur lesen
+        Route::post('/einschulungen/{round}/abschliessen', [TransitionRoundController::class, 'close'])->middleware('can:transition_rounds.admin')->name('runden.close');
 
         Route::middleware('can:imports.write')->group(function (): void {
             Route::get('/einschulungen/{round}/import', [ImportController::class, 'create'])->name('import.create');
@@ -104,9 +113,16 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/klassen/{class}/einladungen', [TransitionClassController::class, 'invite'])->name('einladungen.store');
             Route::post('/zugaenge/{link}/widerrufen', [TransitionClassController::class, 'revoke'])->name('zugaenge.revoke');
             Route::post('/zugaenge/{link}/entsperren', [TransitionClassController::class, 'unlock'])->name('zugaenge.unlock');
+            // E-Mail-Adresse der Klassenlehrperson ändern (C3, #18), Erinnerungen (G2, #20)
+            Route::put('/lehrpersonen/{teacher}/email', [TransitionClassController::class, 'changeEmail'])->name('lehrpersonen.email');
+            Route::post('/klassen/{class}/erinnerung', [TransitionClassController::class, 'remind'])->middleware('throttle:20,1')->name('klassen.remind');
+            Route::post('/einschulungen/{round}/erinnerungen', [TransitionRoundController::class, 'remind'])->middleware('throttle:10,1')->name('runden.remind');
         });
+        // Frist der Klasse verlängern (H1, #21), Formular wieder öffnen (D4, #19)
+        Route::post('/klassen/{class}/frist', [TransitionClassController::class, 'extendDeadline'])->middleware('can:transition_rounds.write')->name('klassen.deadline');
+        Route::post('/kinder/{student}/wieder-oeffnen', [TransitionClassController::class, 'reopen'])->middleware('can:transition_rounds.write')->name('kinder.reopen');
         Route::get('/kinder/{student}', [TransitionClassController::class, 'student'])->middleware('can:placement_decisions.read')->name('kinder.show');
-        // Papier-Rückfall für die Rückseite mit Bestätigung und Sicherheitsprotokoll (#16, Auflage 126)
+        // Papier-Rückfall für die Rückseite mit Bestätigung und Sicherheitsprotokoll (#16, Auflage 153)
         Route::post('/kinder/{student}/unterschrift-bestaetigen', [TransitionClassController::class, 'confirmPaper'])->middleware('can:signature_requests.write')->name('kinder.confirm');
         // Digitale Unterschrift (#16): zurückziehen, erneut senden; signierte PDFs mit Recht und Leseprotokoll
         Route::middleware('can:signature_requests.write')->group(function (): void {
@@ -120,7 +136,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
 
         /*
         | Escola (#17, Entscheid E4): signierte Dokumente ins Escola-Dossier übertragen – nur mit Recht und frischem
-        | zweitem Faktor; Escola-Anmeldung höchstens 15 Minuten (Auflage 129). Suche und Probelauf als POST (keine Namen
+        | zweitem Faktor; Escola-Anmeldung höchstens 15 Minuten (Auflage 156). Suche und Probelauf als POST (keine Namen
         | in Adresszeile und Zugriffsprotokoll); GET auf diese Adressen führt zur Seite des Kindes zurück.
         */
         Route::prefix('escola')->name('escola.')->middleware(['can:escola_transfers.write', 'two-factor.fresh', 'throttle:escola'])->group(function (): void {
@@ -139,6 +155,17 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/kinder/{student}/uebertragen', [EscolaController::class, 'transfer'])->name('transfer');
             Route::post('/transfers/{transfer}/rueckgaengig', [EscolaController::class, 'undo'])->name('undo');
         });
+        // Schullaufbahn (#32): Lernende und Ereignisse; Abteilung und Bemerkung nur mit career_events.read_sensitive
+        Route::get('/schullaufbahn', [CareerController::class, 'index'])->middleware('can:career_events.read')->name('schullaufbahn.index');
+        Route::get('/schullaufbahn/{learner}', [CareerController::class, 'show'])->middleware('can:career_events.read')->whereUuid('learner')->name('schullaufbahn.show');
+        Route::middleware('can:career_events.write')->group(function (): void {
+            Route::post('/schullaufbahn', [CareerController::class, 'store'])->name('schullaufbahn.store');
+            Route::put('/schullaufbahn/{learner}', [CareerController::class, 'update'])->whereUuid('learner')->name('schullaufbahn.update');
+            Route::post('/schullaufbahn/{learner}/ereignisse', [CareerController::class, 'storeEvent'])->whereUuid('learner')->name('schullaufbahn.events.store');
+            Route::put('/schullaufbahn/{learner}/ereignisse/{event}', [CareerController::class, 'updateEvent'])->whereUuid(['learner', 'event'])->name('schullaufbahn.events.update');
+        });
+        Route::delete('/schullaufbahn/{learner}/ereignisse/{event}', [CareerController::class, 'destroyEvent'])
+            ->middleware('can:career_events.admin')->whereUuid(['learner', 'event'])->name('schullaufbahn.events.destroy');
     });
 
     /*

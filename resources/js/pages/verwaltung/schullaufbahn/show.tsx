@@ -1,0 +1,396 @@
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import {
+    Alert,
+    AlertDialog,
+    Button,
+    Dialog,
+    Field,
+    Input,
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@eduksx/ui';
+import { useState } from 'react';
+import {
+    CareerEventFields,
+    type CareerEventFormData,
+    type CareerOptions,
+    emptyCareerEvent,
+} from '@/components/career-event-fields';
+import AdminLayout from '@/layouts/admin-layout';
+import { formatDate, type SharedProps } from '@/types/shared';
+
+type CareerEvent = {
+    id: string;
+    event_type: string;
+    type_label: string;
+    occurred_on: string;
+    school_year: string;
+    school_level: string | null;
+    grade: number | null;
+    placement: string | null;
+    origin_school: string | null;
+    destination_school: string | null;
+    lock_version: number;
+    division?: string | null;
+    note?: string | null;
+};
+
+type Props = {
+    learner: {
+        id: string;
+        name: string;
+        family_name: string;
+        given_name: string;
+        born_on: string;
+        active: boolean;
+        placement: string | null;
+        linked: boolean;
+        lock_version: number;
+    };
+    events: CareerEvent[];
+    sensitive: boolean;
+    options: CareerOptions;
+    today: string;
+};
+
+type EventForm = CareerEventFormData & { lock_version: number | '' };
+
+const toForm = (event: CareerEvent): EventForm => ({
+    event_type: event.event_type,
+    occurred_on: event.occurred_on,
+    school_level: event.school_level ?? 'secondary',
+    grade: event.grade !== null ? String(event.grade) : '1',
+    division: event.division ?? '',
+    origin_school: event.origin_school ?? '',
+    destination_school: event.destination_school ?? '',
+    note: event.note ?? '',
+    lock_version: event.lock_version,
+});
+
+/** Schullaufbahn einer Person (#32): Ereignisse in zeitlicher Folge, erfassen, korrigieren, löschen. */
+export default function CareerShow({
+    learner,
+    events,
+    sensitive,
+    options,
+    today,
+}: Props) {
+    const { auth } = usePage<SharedProps>().props;
+    const canWrite = auth?.can['career_events.write'] === true;
+    const canDelete = auth?.can['career_events.admin'] === true;
+    const base = `/verwaltung/schullaufbahn/${learner.id}`;
+
+    // null = geschlossen, '' = neues Ereignis, sonst ID des bearbeiteten Ereignisses
+    const [editing, setEditing] = useState<string | null>(null);
+    const [deleting, setDeleting] = useState<CareerEvent | null>(null);
+    const [personOpen, setPersonOpen] = useState(false);
+    const form = useForm<EventForm>({
+        ...emptyCareerEvent(today),
+        lock_version: '',
+    });
+    const person = useForm({
+        family_name: learner.family_name,
+        given_name: learner.given_name,
+        born_on: learner.born_on,
+        lock_version: learner.lock_version,
+    });
+
+    const openNew = () => {
+        form.clearErrors();
+        form.setData({
+            ...emptyCareerEvent(today),
+            event_type: learner.active ? 'promotion' : 'entry',
+            lock_version: '',
+        });
+        setEditing('');
+    };
+    const openEdit = (event: CareerEvent) => {
+        form.clearErrors();
+        form.setData(toForm(event));
+        setEditing(event.id);
+    };
+    const saveEvent = () => {
+        const options = { onSuccess: () => setEditing(null) };
+        if (editing === '') {
+            form.post(`${base}/ereignisse`, options);
+        } else if (editing) {
+            form.put(`${base}/ereignisse/${editing}`, options);
+        }
+    };
+
+    const deleteError = usePage<
+        SharedProps & { errors: Record<string, string> }
+    >().props.errors?.lock_version;
+
+    return (
+        <AdminLayout>
+            <Head title={`Schullaufbahn ${learner.name}`} />
+            <p>
+                <Link
+                    href="/verwaltung/schullaufbahn"
+                    className="text-sm underline underline-offset-4"
+                >
+                    Zurück zur Schullaufbahn
+                </Link>
+            </p>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-semibold tracking-tight">
+                        {learner.name}
+                    </h1>
+                    <p className="text-muted-foreground">
+                        geboren {formatDate(learner.born_on)} ·{' '}
+                        {learner.active
+                            ? `aktiv${learner.placement ? `, ${learner.placement}` : ''}`
+                            : 'ausgetreten'}
+                        {learner.linked ? ' · mit connect verknüpft' : ''}
+                    </p>
+                </div>
+                {canWrite ? (
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            variant="outline"
+                            onClick={() => {
+                                person.setData({
+                                    family_name: learner.family_name,
+                                    given_name: learner.given_name,
+                                    born_on: learner.born_on,
+                                    lock_version: learner.lock_version,
+                                });
+                                person.clearErrors();
+                                setPersonOpen(true);
+                            }}
+                        >
+                            Personalien bearbeiten
+                        </Button>
+                        <Button onClick={openNew}>Ereignis erfassen</Button>
+                    </div>
+                ) : null}
+            </div>
+            {deleteError && editing === null ? (
+                <Alert variant="destructive" announce>
+                    {deleteError}
+                </Alert>
+            ) : null}
+            <Table scrollLabel="Ereignisse der Schullaufbahn">
+                <TableCaption>Ereignisse in zeitlicher Folge</TableCaption>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Datum</TableHead>
+                        <TableHead>Schuljahr</TableHead>
+                        <TableHead>Ereignis</TableHead>
+                        <TableHead>Stufe danach</TableHead>
+                        {sensitive ? <TableHead>Abteilung</TableHead> : null}
+                        <TableHead>Herkunft</TableHead>
+                        <TableHead>Ziel</TableHead>
+                        {sensitive ? <TableHead>Bemerkung</TableHead> : null}
+                        {canWrite || canDelete ? (
+                            <TableHead>
+                                <span className="sr-only">Aktionen</span>
+                            </TableHead>
+                        ) : null}
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {events.length === 0 ? (
+                        <TableEmpty colSpan={9}>Keine Ereignisse.</TableEmpty>
+                    ) : (
+                        events.map((event) => (
+                            <TableRow key={event.id}>
+                                <TableCell>
+                                    {formatDate(event.occurred_on)}
+                                </TableCell>
+                                <TableCell>{event.school_year}</TableCell>
+                                <TableCell>{event.type_label}</TableCell>
+                                <TableCell>{event.placement ?? '–'}</TableCell>
+                                {sensitive ? (
+                                    <TableCell>
+                                        {event.division ?? '–'}
+                                    </TableCell>
+                                ) : null}
+                                <TableCell>
+                                    {event.origin_school ?? '–'}
+                                </TableCell>
+                                <TableCell>
+                                    {event.destination_school ?? '–'}
+                                </TableCell>
+                                {sensitive ? (
+                                    <TableCell className="whitespace-pre-line">
+                                        {event.note ?? '–'}
+                                    </TableCell>
+                                ) : null}
+                                {canWrite || canDelete ? (
+                                    <TableCell>
+                                        <div className="flex flex-wrap gap-2">
+                                            {canWrite ? (
+                                                <Button
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        openEdit(event)
+                                                    }
+                                                    aria-label={`${event.type_label} vom ${formatDate(event.occurred_on)} bearbeiten`}
+                                                >
+                                                    Bearbeiten
+                                                </Button>
+                                            ) : null}
+                                            {canDelete ? (
+                                                <Button
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        setDeleting(event)
+                                                    }
+                                                    aria-label={`${event.type_label} vom ${formatDate(event.occurred_on)} löschen`}
+                                                >
+                                                    Löschen
+                                                </Button>
+                                            ) : null}
+                                        </div>
+                                    </TableCell>
+                                ) : null}
+                            </TableRow>
+                        ))
+                    )}
+                </TableBody>
+            </Table>
+            {!sensitive ? (
+                <p className="text-sm text-muted-foreground">
+                    Abteilung und Bemerkungen sehen nur Schulleitung und
+                    Administration.
+                </p>
+            ) : null}
+            <Dialog
+                open={editing !== null}
+                onOpenChange={(value) => (value ? null : setEditing(null))}
+                title={
+                    editing === '' ? 'Ereignis erfassen' : 'Ereignis bearbeiten'
+                }
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setEditing(null)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button onClick={saveEvent} loading={form.processing}>
+                            Speichern
+                        </Button>
+                    </>
+                }
+            >
+                {(form.errors as Record<string, string>).lock_version ? (
+                    <Alert variant="destructive" announce>
+                        {(form.errors as Record<string, string>).lock_version}
+                    </Alert>
+                ) : null}
+                <CareerEventFields
+                    data={form.data}
+                    errors={form.errors}
+                    setData={(key, value) => form.setData(key, value)}
+                    options={options}
+                    sensitive={sensitive}
+                />
+            </Dialog>
+            <Dialog
+                open={personOpen}
+                onOpenChange={setPersonOpen}
+                title="Personalien bearbeiten"
+                description="Bis connect die Personen liefert, hält registry nur Name, Vorname und Geburtsdatum."
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setPersonOpen(false)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            onClick={() =>
+                                person.put(base, {
+                                    onSuccess: () => setPersonOpen(false),
+                                })
+                            }
+                            loading={person.processing}
+                        >
+                            Speichern
+                        </Button>
+                    </>
+                }
+            >
+                <div className="flex flex-col gap-4">
+                    {(person.errors as Record<string, string>).lock_version ? (
+                        <Alert variant="destructive" announce>
+                            {
+                                (person.errors as Record<string, string>)
+                                    .lock_version
+                            }
+                        </Alert>
+                    ) : null}
+                    <Field
+                        label="Name"
+                        error={person.errors.family_name}
+                        required
+                    >
+                        <Input
+                            maxLength={100}
+                            value={person.data.family_name}
+                            onChange={(e) =>
+                                person.setData('family_name', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Vorname"
+                        error={person.errors.given_name}
+                        required
+                    >
+                        <Input
+                            maxLength={100}
+                            value={person.data.given_name}
+                            onChange={(e) =>
+                                person.setData('given_name', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Geburtsdatum"
+                        error={person.errors.born_on}
+                        required
+                    >
+                        <Input
+                            type="date"
+                            value={person.data.born_on}
+                            onChange={(e) =>
+                                person.setData('born_on', e.target.value)
+                            }
+                        />
+                    </Field>
+                </div>
+            </Dialog>
+            <AlertDialog
+                open={deleting !== null}
+                onOpenChange={(value) => (value ? null : setDeleting(null))}
+                title="Ereignis löschen?"
+                description="Nur für falsch erfasste Ereignisse. Die Löschung wird in der Historie festgehalten."
+                confirmLabel="Löschen"
+                tone="destructive"
+                onConfirm={() => {
+                    const event = deleting;
+                    setDeleting(null);
+                    if (event) {
+                        router.delete(`${base}/ereignisse/${event.id}`, {
+                            data: { lock_version: event.lock_version },
+                            preserveScroll: true,
+                        });
+                    }
+                }}
+            />
+        </AdminLayout>
+    );
+}

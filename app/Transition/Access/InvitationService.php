@@ -7,11 +7,14 @@ use App\Mail\InvitationMail;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\TransitionClass;
+use App\Models\TransitionClassTeacher;
+use App\Models\TransitionRound;
 use App\Models\TransitionTeacher;
 use App\Support\Organization;
 use App\Transition\ClassStatus;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -75,6 +78,57 @@ final class InvitationService
     {
         $link->forceFill(['revoked_at' => now()])->save();
         SecurityLog::record('invitation.revoked', Organization::id(), ['access_link_id' => $link->id]);
+    }
+
+    /**
+     * E-Mail-Adresse einer Klassenlehrperson ändern (C3, #18): alle bisherigen Links der Person werden widerrufen; ist die
+     * Einschulung offen, geht für jede Klasse mit bisherigem Link ein neuer Link an die neue Adresse (Klassen ohne
+     * Einladung bleiben bei «Link senden», Auflage 138). Gibt die Anzahl neuer Links zurück.
+     * Sicherheitsprotokoll nur mit IDs (keine Adressen); die Historie hält die Änderung als «changed» fest.
+     */
+    public function changeEmail(TransitionTeacher $teacher, string $email): int
+    {
+        /** @var list<string> $classIds Klassen, für die bisher ein Link bestand */
+        $classIds = AccessLink::query()->where('transition_teacher_id', $teacher->id)
+            ->distinct()->pluck('transition_class_id')->map(fn ($id): string => (string) $id)->values()->all();
+        $revoked = DB::transaction(function () use ($teacher, $email): int {
+            $teacher->email = trim($email);
+            $teacher->save();
+
+            return $this->revokeWhere(AccessLink::query()->where('transition_teacher_id', $teacher->id));
+        });
+        SecurityLog::record('teacher.email_changed', Organization::id(), ['teacher_id' => $teacher->id, 'revoked_links' => $revoked]);
+
+        if ($teacher->round->status !== RoundStatus::Open) {
+            return 0;
+        }
+        $classes = TransitionClass::query()
+            ->whereIn('id', TransitionClassTeacher::query()->where('transition_teacher_id', $teacher->id)->select('transition_class_id'))
+            ->whereIn('id', $classIds)
+            ->with(['round', 'school'])->get();
+        foreach ($classes as $class) {
+            $this->issue($class, $teacher);
+        }
+
+        return $classes->count();
+    }
+
+    /** Alle noch gültigen Links einer Einschulung widerrufen (Abschluss H2, #21); gibt die Anzahl zurück. */
+    public function revokeRound(TransitionRound $round): int
+    {
+        return $this->revokeWhere(AccessLink::query()->whereIn(
+            'transition_class_id',
+            TransitionClass::query()->where('transition_round_id', $round->id)->select('id'),
+        ));
+    }
+
+    /** @param  Builder<AccessLink>  $query */
+    private function revokeWhere(Builder $query): int
+    {
+        $links = $query->whereNull('revoked_at')->get();
+        $links->each(fn (AccessLink $link) => $link->forceFill(['revoked_at' => now()])->save());
+
+        return $links->count();
     }
 
     public function unlock(AccessLink $link): void

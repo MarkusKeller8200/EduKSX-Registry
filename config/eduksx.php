@@ -67,6 +67,8 @@ return [
             'transition_students.read_ahv' => ['scope_action' => 'read', 'label' => 'AHV-Nummer lesen (K3)', 'sensitive' => true],
             'transition_students.read_special_needs' => ['scope_action' => 'read', 'label' => 'Sonderpädagogische Massnahmen lesen (K4)', 'sensitive' => true],
             'placement_decisions.board_write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Überweisung und Entscheid der Schulpflege erfassen'],
+            // Digitale Unterschrift (#16): zurückziehen, erneut senden, Papier-Rückfall bestätigen
+            'signature_requests.write' => ['scope_action' => 'write', 'label' => 'Digitale Unterschrift zurückziehen, erneut senden oder auf Papier bestätigen'],
             // Administration (#39)
             'administration.access' => ['scope_action' => 'admin', 'label' => 'Administration öffnen (Übersicht)'],
             'users.manage' => ['scope_action' => 'admin', 'label' => 'Benutzer und Rollen verwalten'],
@@ -82,7 +84,7 @@ return [
         ],
         'roles' => [
             'reader' => ['transition_rounds.read', 'placement_decisions.read'],
-            'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal'],
+            'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'signature_requests.write'],
             // U15: admin (Verwaltung, Fachstelle ICT) ohne K3 und K4
             'admin' => [
                 'editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',

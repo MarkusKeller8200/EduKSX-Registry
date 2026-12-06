@@ -1,0 +1,649 @@
+<?php
+
+namespace App\Signature;
+
+use App\Jobs\DeleteRemoteDocument;
+use App\Jobs\FetchSignedDocument;
+use App\Jobs\SendSignatureRequest;
+use App\Models\AccessLink;
+use App\Models\PlacementDecision;
+use App\Models\SignatureRequest;
+use App\Models\SignatureSignee;
+use App\Models\SignedDocument;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Models\TransitionTeacher;
+use App\Models\User;
+use App\Support\Organization;
+use App\Transition\Form\FormPdf;
+use App\Transition\ParentConsent;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Ablauf der digitalen Unterschrift (#16, U18–U23, Plan #16/#17, Datenschutz-Auflagen 120–139):
+ *
+ * 1. Die Klassenlehrperson schliesst das Formular ab, sieht die Empfänger:innen (nur eigene Klasse) und löst den
+ *    Versand aus (initiate). Je Kind zwei Dokumente: Formular (ZE1, bei Nichteinigung mit ZE2) und Rückseite (K4, nur
+ *    Klassenlehrperson und Eltern, U22). Jede erziehungsberechtigte Person mit E-Mail unterschreibt selbst; alle
+ *    parallel (gleiche Reihenfolge).
+ * 2. Der Job SendSignatureRequest (nur IDs) erzeugt das PDF jedes Mal neu (ohne AHV-Nummer, Auflage 121), liest die
+ *    Adressen frisch, ersetzt sie ausserhalb Produktion durch die Test-Empfänger:in (Auflage 122) und übergibt alles
+ *    dem SignatureService. Nichts davon wird gespeichert.
+ * 3. Abgleich per Webhook (nur Anstoss) und Befehl registry:signaturen-abgleichen (alle 15 Minuten): poll → bei
+ *    «unterschrieben» fetch (Prüfsumme, verschlüsselt ablegen) → deleteRemote mit wachsender Wartezeit.
+ * 4. Verwaltung: withdraw, resend, Papier-Rückfall; recall (U31) löscht alles sofort.
+ */
+final class SignatureWorkflow
+{
+    public const STATUS_LABELS = [
+        'prepared' => 'Wird gesendet',
+        'sent' => 'Zur Unterschrift versendet',
+        'partially_signed' => 'Teilweise unterschrieben',
+        'completed' => 'Unterschrieben, wird abgeholt',
+        'stored' => 'Unterschrieben und abgelegt',
+        'withdrawn' => 'Zurückgezogen',
+        'failed' => 'Versand fehlgeschlagen',
+        'declined' => 'Unterschrift abgelehnt',
+        'expired' => 'Abgelaufen',
+        'superseded' => 'Ersetzt',
+    ];
+
+    public const FAILURE_LABELS = [
+        'dry_run' => 'Probelauf: Die Anbindung hat den Auftrag geprüft, aber nichts an Deepsign gesendet.',
+        'no_test_recipient' => 'Keine Test-Empfänger:in eingerichtet: ausserhalb der Produktion wird nichts versendet.',
+        'recipient_missing' => 'Eine E-Mail-Adresse fehlt.',
+        'unreachable' => 'Die Deepsign-Anbindung ist nicht erreichbar.',
+        'not_configured' => 'Die Deepsign-Anbindung ist nicht eingerichtet.',
+        'declined' => 'Eine Person hat die Unterschrift abgelehnt.',
+        'withdrawn_remote' => 'Deepsign hat den Auftrag zurückgezogen (Frist abgelaufen).',
+        'not_found' => 'Der Auftrag ist bei Deepsign nicht mehr vorhanden.',
+        'internal_error' => 'Interner Fehler beim Erzeugen des Dokuments.',
+    ];
+
+    public const KIND_LABELS = [
+        SignatureRequest::KIND_FORM => 'Formular',
+        SignatureRequest::KIND_SPECIAL_NEEDS => 'Rückseite',
+    ];
+
+    public function __construct(
+        private readonly SignatureService $service,
+        private readonly FormPdf $pdf,
+    ) {}
+
+    /**
+     * Empfänger:innen und Hindernisse je Dokument (für die Klassenlehrperson vor dem Versand). Nur Namen und Adressen
+     * des eigenen Kindes; der Aufrufer prüft die Klasse (BOLA, Auflage 135).
+     *
+     * @return array<string, array{kind: string, label: string, includes_second_stage: bool, recipients: list<array{role: string, role_label: string, name: string, email: string}>, problems: list<string>}>
+     */
+    public function plan(TransitionStudent $student, ?TransitionTeacher $teacher): array
+    {
+        $student->loadMissing(['form', 'guardians', 'placementDecisions']);
+        $plan = [];
+        foreach (SignatureRequest::KINDS as $kind) {
+            $second = $kind === SignatureRequest::KIND_FORM ? $this->secondStage($student) : null;
+            $recipients = [];
+            $problems = [];
+            if ($student->form?->submitted_at === null) {
+                $problems[] = 'Das Formular ist noch nicht abgeschlossen.';
+            }
+            if ($teacher === null) {
+                $problems[] = 'Keine Klassenlehrperson zugeordnet.';
+            } else {
+                $recipients[] = ['role' => 'teacher', 'role_label' => SignatureSignee::roleLabel('teacher'), 'name' => trim($teacher->given_name.' '.$teacher->family_name), 'email' => $teacher->email];
+            }
+            $guardians = $student->guardians->filter(fn (TransitionGuardian $g): bool => trim((string) $g->email) !== '');
+            if ($guardians->isEmpty()) {
+                $problems[] = 'Für die Eltern ist keine E-Mail-Adresse erfasst.';
+            }
+            foreach ($guardians as $guardian) {
+                $recipients[] = ['role' => 'guardian', 'role_label' => $guardian->relationship_type->label(), 'name' => trim($guardian->first_name.' '.$guardian->last_name), 'email' => (string) $guardian->email];
+            }
+            if ($second !== null) {
+                foreach (['secondary_teacher' => ['secondary_teacher_email', 'secondary_teacher_name'], 'school_head' => ['school_head_email', 'school_head_name']] as $role => [$emailColumn, $nameColumn]) {
+                    $email = trim((string) $second->getAttribute($emailColumn));
+                    if ($email === '') {
+                        $problems[] = 'Für den Zuteilungsentscheid 2 fehlt die E-Mail-Adresse: '.SignatureSignee::roleLabel($role).'.';
+
+                        continue;
+                    }
+                    $recipients[] = ['role' => $role, 'role_label' => SignatureSignee::roleLabel($role), 'name' => (string) $second->getAttribute($nameColumn), 'email' => $email];
+                }
+            }
+            $emails = array_map(fn (array $r): string => strtolower($r['email']), $recipients);
+            if (count($emails) !== count(array_unique($emails))) {
+                $problems[] = 'Die gleiche E-Mail-Adresse ist mehrfach erfasst; jede Person braucht eine eigene Adresse.';
+            }
+            $plan[$kind] = [
+                'kind' => $kind,
+                'label' => self::KIND_LABELS[$kind],
+                'includes_second_stage' => $second !== null,
+                'recipients' => $recipients,
+                'problems' => $problems,
+            ];
+        }
+
+        return $plan;
+    }
+
+    /**
+     * Versand auslösen: legt je Dokument ohne Hindernis und ohne aktiven Auftrag einen Auftrag an; der Versand läuft
+     * nach dem Commit im Job (nur IDs). Gibt die angelegten Aufträge und die Hindernisse zurück.
+     *
+     * @param  list<string>  $kinds
+     * @return array{created: list<SignatureRequest>, problems: array<string, list<string>>}
+     */
+    public function initiate(TransitionStudent $student, array $kinds, AccessLink|User $initiator, ?TransitionTeacher $teacher): array
+    {
+        $plan = $this->plan($student, $teacher);
+        $created = [];
+        $problems = [];
+        DB::transaction(function () use ($student, $kinds, $initiator, $teacher, $plan, &$created, &$problems): void {
+            foreach ($kinds as $kind) {
+                $entry = $plan[$kind];
+                if ($entry['problems'] !== []) {
+                    $problems[$kind] = $entry['problems'];
+
+                    continue;
+                }
+                $active = SignatureRequest::query()->where('transition_student_id', $student->id)
+                    ->where('document_kind', $kind)->whereIn('status', SignatureRequest::ACTIVE)->lockForUpdate()->exists();
+                if ($active) {
+                    $problems[$kind] = ['Für dieses Dokument läuft bereits eine Unterschrift.'];
+
+                    continue;
+                }
+                $request = SignatureRequest::query()->create([
+                    'transition_student_id' => $student->id,
+                    'document_kind' => $kind,
+                    'includes_second_stage' => $entry['includes_second_stage'],
+                    'provider' => $this->service->provider(),
+                    'initiated_by_type' => $initiator instanceof AccessLink ? 'access_link' : 'user',
+                    'initiated_by_access_link_id' => $initiator instanceof AccessLink ? $initiator->id : null,
+                    'initiated_by_user_id' => $initiator instanceof User ? $initiator->id : null,
+                ]);
+                $this->createSignees($request, $student, $teacher);
+                SendSignatureRequest::dispatch($request->id, $request->organization_id)->afterCommit();
+                $created[] = $request;
+            }
+        });
+
+        return ['created' => $created, 'problems' => $problems];
+    }
+
+    /** Job SendSignatureRequest: PDF neu erzeugen, Adressen frisch lesen, an den Dienst übergeben. */
+    public function send(SignatureRequest $request): void
+    {
+        if ($request->status !== 'prepared') {
+            return;   // inzwischen zurückgezogen oder schon versendet
+        }
+        $production = app()->environment('production');
+        $testRecipient = (string) config('registry.signature.test_recipient', '');
+        if (! $production && ! self::validTestRecipient($testRecipient)) {
+            $this->fail($request, 'no_test_recipient');
+
+            return;
+        }
+        $student = $request->student()->with(['form', 'guardians', 'placementDecisions'])->firstOrFail();
+        $signees = $request->signees()->with(['teacher', 'guardian'])->get();
+        $second = $request->includes_second_stage ? $this->secondStage($student) : null;
+        $fields = $signees->map(fn (SignatureSignee $s): string => $s->signature_field)->values()->all();
+        $positions = SignatureFields::positions($request->document_kind, $fields, $request->includes_second_stage);
+        $inputs = [];
+        foreach ($signees->values() as $index => $signee) {
+            $email = $this->emailFor($signee, $second);
+            if ($email === null) {
+                $this->fail($request, 'recipient_missing');
+
+                return;
+            }
+            if (! $production) {
+                $email = self::testAddress($testRecipient, $index + 1);
+            }
+            $inputs[] = new SigneeInput($email, $signee->signing_order, $positions[$index]);
+        }
+
+        // PDF jedes Mal neu, ohne AHV-Nummer (Auflage 121); nur im Arbeitsspeicher
+        $bytes = $request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS
+            ? $this->pdf->specialNeedsBytes($student)
+            : $this->pdf->formBytes($student, false, true);
+        $token = bin2hex(random_bytes(32));
+        $reference = strtoupper(bin2hex(random_bytes(4)));
+        $title = $request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS
+            ? 'Übertritt Sek Bülach, Beilage – Ref. '.$reference
+            : 'Übertrittsformular Sek Bülach – Ref. '.$reference;
+        $webhookUrl = url('/webhooks/deepsign/'.$token);
+        $webhook = str_starts_with($webhookUrl, 'https://') && (string) config('registry.signature.webhook_secret') !== '' ? $webhookUrl : null;
+
+        try {
+            $created = $this->service->create(new SignatureDocument($title, $reference, $bytes, $inputs, $webhook));
+        } catch (SignatureException $e) {
+            $this->fail($request, $e->errorCode);
+
+            return;
+        }
+        DB::transaction(function () use ($request, $created, $signees, $bytes, $token, $webhook): void {
+            foreach ($signees->values() as $index => $signee) {
+                $signee->forceFill(['provider_signee_ref' => $created->signeeRefs[$index] ?? null])->save();
+            }
+            $request->forceFill([
+                'status' => 'sent',
+                'provider_document_id' => $created->documentId,
+                'webhook_token_hash' => $webhook !== null ? hash('sha256', $token) : null,
+                'sent_sha256' => hash('sha256', $bytes),
+                'sent_at' => now(),
+                'next_poll_at' => now()->addMinutes(self::pollMinutes()),
+                'attempts' => 0,
+                'failure_code' => null,
+            ])->save();
+        });
+    }
+
+    /** Job PollSignatureRequest: Stand nachlesen und den nächsten Schritt anstossen. */
+    public function poll(SignatureRequest $request): void
+    {
+        if ($request->provider_document_id === null) {
+            $request->forceFill(['next_poll_at' => null])->save();
+
+            return;
+        }
+        if ($request->status === 'completed') {
+            FetchSignedDocument::dispatch($request->id, $request->organization_id);
+
+            return;
+        }
+        if (! in_array($request->status, ['sent', 'partially_signed'], true)) {
+            if ($request->remote_deleted_at === null) {
+                DeleteRemoteDocument::dispatch($request->id, $request->organization_id);
+            } else {
+                $request->forceFill(['next_poll_at' => null])->save();
+            }
+
+            return;
+        }
+
+        try {
+            $remote = $this->service->status($request->provider_document_id);
+        } catch (SignatureException $e) {
+            if ($e->errorCode === 'not_found') {
+                $request->forceFill(['status' => 'expired', 'failure_code' => 'not_found', 'remote_deleted_at' => now(), 'next_poll_at' => null, 'last_polled_at' => now()])->save();
+
+                return;
+            }
+            $this->backoff($request, $e->errorCode);
+
+            return;
+        }
+
+        DB::transaction(function () use ($request, $remote): void {
+            foreach ($request->signees()->get() as $signee) {
+                $state = $signee->provider_signee_ref !== null ? ($remote->signees[$signee->provider_signee_ref] ?? null) : null;
+                if ($remote->status === 'signed') {
+                    $state = 'signed';
+                }
+                if ($state === 'signed' && $signee->signed_at === null) {
+                    $signee->forceFill(['signed_at' => now()])->save();
+                } elseif ($state === 'rejected' && $signee->declined_at === null && $signee->signed_at === null) {
+                    $signee->forceFill(['declined_at' => now()])->save();
+                }
+            }
+            $values = ['last_polled_at' => now(), 'attempts' => 0];
+            $values += match ($remote->status) {
+                'signed' => ['status' => 'completed', 'completed_at' => now(), 'next_poll_at' => now()],
+                'rejected' => ['status' => 'declined', 'failure_code' => 'declined', 'next_poll_at' => now()],
+                'withdrawn' => ['status' => 'expired', 'failure_code' => 'withdrawn_remote', 'next_poll_at' => now()],
+                default => [
+                    'status' => $request->signees()->whereNotNull('signed_at')->exists() ? 'partially_signed' : 'sent',
+                    'next_poll_at' => now()->addMinutes(self::pollMinutes()),
+                ],
+            };
+            $request->forceFill($values)->save();
+        });
+
+        if ($request->status === 'completed') {
+            FetchSignedDocument::dispatch($request->id, $request->organization_id);
+        } elseif (in_array($request->status, ['declined', 'expired'], true)) {
+            DeleteRemoteDocument::dispatch($request->id, $request->organization_id);
+        }
+    }
+
+    /** Job FetchSignedDocument: signiertes PDF holen, Prüfsumme prüfen, verschlüsselt ablegen (Auflage 125). */
+    public function fetch(SignatureRequest $request): void
+    {
+        if ($request->status !== 'completed' || $request->provider_document_id === null) {
+            return;
+        }
+        try {
+            $bytes = $this->service->download($request->provider_document_id);
+        } catch (SignatureException $e) {
+            $this->backoff($request, $e->errorCode);
+
+            return;
+        }
+        if (strlen($bytes) > SignedDocument::MAX_BYTES) {
+            $this->backoff($request, 'invalid_response');
+
+            return;
+        }
+        DB::transaction(function () use ($request, $bytes): void {
+            $document = new SignedDocument([
+                'signature_request_id' => $request->id,
+                'signed_at' => $request->completed_at ?? now(),
+                'delete_after' => $this->deleteAfter($request),
+            ]);
+            $document->setPdf($bytes, SignedDocument::keyRefFor($request->document_kind));
+            $document->save();
+            $request->forceFill([
+                'status' => 'stored',
+                'stored_at' => now(),
+                'signed_sha256' => $document->sha256,
+                'attempts' => 0,
+                'next_poll_at' => now(),
+            ])->save();
+        });
+        unset($bytes);
+        DeleteRemoteDocument::dispatch($request->id, $request->organization_id);
+    }
+
+    /** Job DeleteRemoteDocument: Dokument beim Dienst löschen (laufende zuerst zurückziehen), mit Wartezeit bei Fehlern. */
+    public function deleteRemote(SignatureRequest $request): void
+    {
+        if ($request->provider_document_id === null || $request->remote_deleted_at !== null) {
+            $request->forceFill(['next_poll_at' => null])->save();
+
+            return;
+        }
+        if (in_array($request->status, ['sent', 'partially_signed', 'completed'], true)) {
+            return;   // noch nicht abgeschlossen bzw. noch nicht abgeholt
+        }
+        try {
+            $this->service->delete($request->provider_document_id);
+        } catch (SignatureException $e) {
+            if ($e->errorCode !== 'not_found') {
+                $this->backoff($request, $e->errorCode);
+
+                return;
+            }
+        }
+        $request->forceFill(['remote_deleted_at' => now(), 'next_poll_at' => null, 'attempts' => 0])->save();
+    }
+
+    /**
+     * Verwaltung: laufende Unterschrift zurückziehen (endgültig). Wirft SignatureException, wenn der Dienst nicht
+     * erreichbar ist; ein bereits beendeter oder unbekannter Auftrag beim Dienst gilt als zurückgezogen.
+     */
+    public function withdraw(SignatureRequest $request, ?User $user, string $reason = 'withdrawn'): void
+    {
+        if (! in_array($request->status, SignatureRequest::WITHDRAWABLE, true)) {
+            throw new \InvalidArgumentException('Dieser Auftrag lässt sich nicht mehr zurückziehen.');
+        }
+        if ($request->provider_document_id !== null) {
+            try {
+                $this->service->withdraw($request->provider_document_id);
+            } catch (SignatureException $e) {
+                if (! in_array($e->errorCode, ['not_found', 'conflict', 'dry_run'], true)) {
+                    throw $e;
+                }
+            }
+        }
+        $request->forceFill([
+            'status' => 'withdrawn',
+            'withdrawn_at' => now(),
+            'next_poll_at' => $request->provider_document_id !== null ? now() : null,
+            'failure_code' => null,
+        ])->save();
+        SecurityLog::record('signatures.withdrawn', Organization::id(), [
+            'request_id' => $request->id,
+            'student_id' => $request->transition_student_id,
+            'kind' => $request->document_kind,
+            'reason' => $reason,
+        ]);
+        if ($request->provider_document_id !== null) {
+            DeleteRemoteDocument::dispatch($request->id, $request->organization_id);
+        }
+    }
+
+    /**
+     * Verwaltung: erneut senden. Zieht einen laufenden Auftrag zurück und legt einen neuen an; die Klassenlehrperson
+     * bleibt dieselbe wie beim letzten Auftrag (sonst die erste der Klasse).
+     *
+     * @return array{created: list<SignatureRequest>, problems: array<string, list<string>>}
+     */
+    public function resend(TransitionStudent $student, string $kind, User $user): array
+    {
+        $latest = SignatureRequest::query()->where('transition_student_id', $student->id)->where('document_kind', $kind)
+            ->whereIn('status', SignatureRequest::ACTIVE)->first()
+            ?? SignatureRequest::query()->where('transition_student_id', $student->id)->where('document_kind', $kind)
+                ->orderByDesc('created_at')->orderByDesc('id')->first();
+        if ($latest !== null && in_array($latest->status, ['completed', 'stored'], true)) {
+            return ['created' => [], 'problems' => [$kind => ['Das Dokument ist bereits unterschrieben.']]];
+        }
+        if ($latest !== null && in_array($latest->status, SignatureRequest::WITHDRAWABLE, true)) {
+            $this->withdraw($latest, $user, 'resend');
+        }
+
+        return $this->initiate($student, [$kind], $user, $this->teacherFor($student, $latest));
+    }
+
+    /**
+     * U31 «nicht eintretend»: alle Aufträge des Kindes beenden, signierte PDFs sofort löschen und die Dokumente beim
+     * Dienst löschen lassen (Auflage 127). Aufruf im Prozess-PR (#67).
+     */
+    public function recall(TransitionStudent $student): void
+    {
+        $requests = SignatureRequest::query()->where('transition_student_id', $student->id)->get();
+        foreach ($requests as $request) {
+            if (in_array($request->status, SignatureRequest::WITHDRAWABLE, true) && $request->provider_document_id !== null) {
+                try {
+                    $this->service->withdraw($request->provider_document_id);
+                } catch (SignatureException) {
+                    // Löschen folgt über DeleteRemoteDocument mit Wartezeit
+                }
+            }
+            SignedDocument::query()->where('signature_request_id', $request->id)->delete();
+            if ($request->isActive()) {
+                $request->forceFill(['status' => 'withdrawn', 'withdrawn_at' => now(), 'failure_code' => null]);
+            }
+            $request->forceFill(['next_poll_at' => $request->provider_document_id !== null && $request->remote_deleted_at === null ? now() : null])->save();
+            if ($request->provider_document_id !== null && $request->remote_deleted_at === null) {
+                DeleteRemoteDocument::dispatch($request->id, $request->organization_id);
+            }
+        }
+        SecurityLog::record('signatures.recalled', Organization::id(), ['student_id' => $student->id, 'count' => $requests->count()]);
+    }
+
+    /**
+     * Löschfrist (Auflage 127, vorläufig nach DATENSCHUTZ § 7): früheste von 30 Tagen nach der Übertragung nach Escola,
+     * 6 Monaten nach dem Ende der Einschulung (Beginn des Sek-Schuljahrs, 1. August) und – für die Rückseite – dem
+     * 31. Oktober des ersten Sek-Jahres.
+     */
+    public function deleteAfter(SignatureRequest $request, ?Carbon $transferredAt = null): Carbon
+    {
+        $student = $request->student;
+        $round = TransitionRound::query()->withTrashed()->findOrFail($student->transition_round_id);
+        $end = Carbon::parse(sprintf('%04d-08-01', $round->school_year_start))->startOfDay();
+        $candidates = [$end->copy()->addMonths((int) config('registry.signature.retention.months_after_round', 6))];
+        if ($request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS) {
+            $candidates[] = Carbon::parse(sprintf('%04d-10-31', $round->school_year_start))->endOfDay();
+        }
+        if ($transferredAt !== null) {
+            $candidates[] = $transferredAt->copy()->addDays((int) config('registry.signature.retention.days_after_transfer', 30));
+        }
+
+        return collect($candidates)->sortBy(fn (Carbon $c): int => $c->getTimestamp())->firstOrFail();
+    }
+
+    /** Für #17: Übertragung nach Escola vermerken und die Löschfrist neu berechnen. */
+    public function markTransferred(SignedDocument $document): void
+    {
+        $now = now();
+        $document->forceFill(['transferred_at' => $now, 'delete_after' => $this->deleteAfter($document->request, $now)])->save();
+    }
+
+    /** Rückseite für die Sek sichtbar: digital unterschrieben und abgelegt oder Papier bestätigt (Plan #16). */
+    public static function specialNeedsSigned(TransitionStudent $student): bool
+    {
+        if ($student->form?->paper_signature_confirmed_at !== null) {
+            return true;
+        }
+
+        return SignatureRequest::query()->where('transition_student_id', $student->id)
+            ->where('document_kind', SignatureRequest::KIND_SPECIAL_NEEDS)->where('status', 'stored')->exists();
+    }
+
+    /**
+     * Stand je Dokument (letzter Auftrag) für Oberflächen; ohne Adressen und Inhalte.
+     *
+     * @return array<string, array{kind: string, label: string, status: string|null, status_label: string, failure: string|null, sent_at: string|null, completed_at: string|null, stored: bool, active: bool, withdrawable: bool, signees: list<array{role: string, role_label: string, signed: bool, declined: bool}>}>
+     */
+    public static function summary(TransitionStudent $student): array
+    {
+        $requests = $student->relationLoaded('signatureRequests')
+            ? $student->signatureRequests
+            : $student->signatureRequests()->with('signees')->get();
+        $out = [];
+        foreach (SignatureRequest::KINDS as $kind) {
+            /** @var SignatureRequest|null $request */
+            // aktiver Auftrag zuerst, sonst der neueste (UUIDv7: id ordnet bei gleicher Sekunde)
+            $request = $requests->where('document_kind', $kind)
+                ->sortByDesc(fn (SignatureRequest $r): string => ($r->isActive() ? '1' : '0').'|'.$r->created_at?->format('YmdHisu').'|'.$r->id)
+                ->first();
+            $out[$kind] = [
+                'kind' => $kind,
+                'label' => self::KIND_LABELS[$kind],
+                'status' => $request?->status,
+                'status_label' => $request !== null ? self::STATUS_LABELS[$request->status] : 'Noch nicht versendet',
+                'failure' => $request?->failure_code !== null ? (self::FAILURE_LABELS[$request->failure_code] ?? 'Fehler bei der Anbindung (Code '.$request->failure_code.').') : null,
+                'sent_at' => $request?->sent_at?->toIso8601String(),
+                'completed_at' => $request?->completed_at?->toIso8601String(),
+                'stored' => $request?->status === 'stored',
+                'active' => $request?->isActive() ?? false,
+                'withdrawable' => $request !== null && in_array($request->status, SignatureRequest::WITHDRAWABLE, true),
+                'signees' => $request === null ? [] : $request->signees->map(fn (SignatureSignee $s): array => [
+                    'role' => $s->role,
+                    'role_label' => SignatureSignee::roleLabel($s->role),
+                    'signed' => $s->signed_at !== null,
+                    'declined' => $s->declined_at !== null,
+                ])->values()->all(),
+            ];
+        }
+
+        return $out;
+    }
+
+    /** Klassenlehrperson für einen neuen Auftrag: die des letzten Auftrags, sonst die erste der Klasse. */
+    public function teacherFor(TransitionStudent $student, ?SignatureRequest $latest = null): ?TransitionTeacher
+    {
+        $teacherId = $latest?->signees()->where('role', 'teacher')->value('transition_teacher_id');
+        if (is_string($teacherId)) {
+            $teacher = TransitionTeacher::query()->find($teacherId);
+            if ($teacher !== null) {
+                return $teacher;
+            }
+        }
+
+        return $student->transitionClass->teachers()->orderBy('family_name')->first();
+    }
+
+    public static function pollMinutes(): int
+    {
+        return max(1, (int) config('registry.signature.poll_minutes', 15));
+    }
+
+    /** Plus-Adresse je unterzeichnende Person (Auflage 122; Connectors lehnt gleiche Adressen ab). */
+    public static function testAddress(string $recipient, int $number): string
+    {
+        $at = (int) strrpos($recipient, '@');
+
+        return substr($recipient, 0, $at).'+'.$number.substr($recipient, $at);
+    }
+
+    public static function validTestRecipient(string $recipient): bool
+    {
+        return filter_var($recipient, FILTER_VALIDATE_EMAIL) !== false && ! str_contains(explode('@', $recipient)[0], '+');
+    }
+
+    /** ZE2 nur bei «nicht einverstanden» im ZE1. */
+    private function secondStage(TransitionStudent $student): ?PlacementDecision
+    {
+        $first = $student->placementDecisions->firstWhere('stage', 1);
+        if ($first?->parent_consent !== ParentConsent::Disagreed->value) {
+            return null;
+        }
+
+        return $student->placementDecisions->firstWhere('stage', 2);
+    }
+
+    private function createSignees(SignatureRequest $request, TransitionStudent $student, ?TransitionTeacher $teacher): void
+    {
+        $kind = $request->document_kind;
+        $second = $request->includes_second_stage;
+        $rows = [];
+        if ($teacher !== null) {
+            $rows[] = ['role' => 'teacher', 'transition_teacher_id' => $teacher->id];
+        }
+        foreach ($student->guardians as $guardian) {
+            if (trim((string) $guardian->email) !== '') {
+                $rows[] = ['role' => 'guardian', 'transition_guardian_id' => $guardian->id];
+            }
+        }
+        if ($second) {
+            $rows[] = ['role' => 'secondary_teacher'];
+            $rows[] = ['role' => 'school_head'];
+        }
+        foreach ($rows as $row) {
+            $field = SignatureFields::field($kind, $row['role'], $second);
+            if ($field === null) {
+                continue;
+            }
+            SignatureSignee::query()->create($row + [
+                'signature_request_id' => $request->id,
+                // alle parallel (Plan #16)
+                'signing_order' => 1,
+                'signature_field' => $field,
+            ]);
+        }
+    }
+
+    private function emailFor(SignatureSignee $signee, ?PlacementDecision $second): ?string
+    {
+        $email = match ($signee->role) {
+            'teacher' => $signee->teacher?->email,
+            'guardian' => $signee->guardian?->email,
+            'secondary_teacher' => $second?->secondary_teacher_email,
+            'school_head' => $second?->school_head_email,
+            default => null,
+        };
+        $email = trim((string) $email);
+
+        return $email !== '' ? $email : null;
+    }
+
+    private function fail(SignatureRequest $request, string $code): void
+    {
+        $request->forceFill([
+            'status' => 'failed',
+            'failure_code' => substr($code, 0, 40),
+            'attempts' => $request->attempts + 1,
+            'next_poll_at' => null,
+        ])->save();
+    }
+
+    /** Wartezeit verdoppelt sich je Fehlversuch (höchstens 24 Stunden); nach max_attempts Abbruch mit Protokoll. */
+    private function backoff(SignatureRequest $request, string $code): void
+    {
+        $attempts = $request->attempts + 1;
+        $max = (int) config('registry.signature.max_attempts', 10);
+        if ($attempts >= $max) {
+            $request->forceFill(['attempts' => $attempts, 'next_poll_at' => null, 'last_polled_at' => now()])->save();
+            SecurityLog::record('signatures.sync_failed', Organization::id(), ['request_id' => $request->id, 'error' => $code]);
+
+            return;
+        }
+        $minutes = min(24 * 60, self::pollMinutes() * (2 ** ($attempts - 1)));
+        $request->forceFill(['attempts' => $attempts, 'next_poll_at' => now()->addMinutes($minutes), 'last_polled_at' => now()])->save();
+    }
+}

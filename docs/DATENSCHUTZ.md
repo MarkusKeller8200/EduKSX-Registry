@@ -72,8 +72,8 @@ Platzhalter in eckigen Klammern sind OFFEN.
 
 **Zu § 1 Datenfluss (Vorschlag):** Die Schulgemeinden liefern die Listen der 6. Klassen; die Primar-Klassenlehrperson
 erfasst mit den Eltern das Übertrittsformular; die Unterschriften laufen über Deepsign (DeepCloud AG). Deepsign erhält
-dafür das PDF ohne AHV-Nummer, Name und E-Mail der Unterzeichnenden sowie die **Mobilnummer der Eltern** für den
-zweiten Faktor (SMS). Das unterschriebene Formular wird verschlüsselt in registry abgelegt und über EduKSX-Connectors
+dafür das PDF ohne AHV-Nummer und die E-Mail-Adressen der Unterzeichnenden, **keine Mobilnummer**: den zweiten
+Faktor klärt Deepsign mit der unterzeichnenden Person (Connectors Z4; Auflage 120). Das unterschriebene Formular wird verschlüsselt in registry abgelegt und über EduKSX-Connectors
 ins Escola-Schülerdossier übertragen; bei Uneinigkeit erfasst die Sek die Überweisung an die Schulpflege und deren
 Entscheid (Daten, Abteilung, Beschlussnummer – keine Begründung, keine Anhörung, keine Akten; U29). Einladungen und
 Einmalcodes gehen per E-Mail (U4).
@@ -132,8 +132,9 @@ ausserhalb des Web-Verzeichnisses; Rotationsfrist [Dauer] (Auflage 90).
 
 **Zu § 6 Information (Vorschlag, Elterninformation):** «Die Sekundarschule Bülach bearbeitet für den Übertritt Ihres
 Kindes die Angaben aus dem Übertrittsformular. Sie unterschreiben das Formular digital über Deepsign; dazu erhalten Sie
-eine E-Mail und einen Code auf Ihr Mobiltelefon. Deepsign erhält dafür das Formular ohne AHV-Nummer, Ihren Namen, Ihre
-E-Mail-Adresse und Ihre Mobilnummer. Das unterschriebene Formular wird im Schülerdossier der Sekundarschule abgelegt.
+eine E-Mail von Deepsign, den zweiten Faktor (z. B. einen Code auf Ihr Mobiltelefon) richten Sie bei Deepsign ein.
+Die Schule gibt Deepsign dafür das Formular ohne AHV-Nummer und Ihre E-Mail-Adresse weiter, nicht Ihre Mobilnummer.
+Das unterschriebene Formular wird im Schülerdossier der Sekundarschule abgelegt.
 
 Die Angaben zu sonderpädagogischen Massnahmen (Rückseite) erfassen die Klassenlehrperson der Primarschule und Sie;
 Deepsign bearbeitet sie für die Unterschrift. Danach sehen sie nur die Schulleitung der Sekundarschule, die
@@ -150,11 +151,13 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–119
+## 8. Register der Datenschutz-Auflagen 82–139
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
-(Deepsign/Escola) in der Planprüfung Signatur vom 2026-12-04 (noch nicht im Repository nachgeführt, OFFEN).
+(Deepsign/Escola) in der Planprüfung Signatur vom 2026-12-04 (noch nicht im Repository nachgeführt, OFFEN). Auflagen
+120–139: Planprüfung #16/#17 (Deepsign, Escola) vom 2026-12-06, Urteil «mit Auflagen»; blockierend 120–127, 129,
+131–135, 138, 139. Wortlaut der nicht blockierenden Auflagen 128, 130, 136, 137 noch nachtragen (OFFEN).
 
 | Nr. | Kurztext | Fundstelle / Umsetzung | Status |
 |---|---|---|---|
@@ -196,6 +199,26 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 117 | Testpersonen: zufälliges Passwort und TOTP-Geheimnis (verschlüsselt), nie ausgegeben; Namen «Test …»; eine Organisation je Instanz | `TestMode::personas` | erfüllt (Branch) |
 | 118 | Register und Entscheid AD23 | dieses Register; KONZEPT-ADMIN AD23 | erfüllt (Branch) |
 | 119 | Produktion: Checkliste ohne `REGISTRY_TEST_MODE`, ohne Testpersonen, ohne Schlüssel `registry.test_instance` in `settings`; dev erhält nie Produktionsdaten (auch Sicherungen) | #45 | OFFEN – vor Echtbetrieb |
+| 120 | Register § 8 und Texte § 7 korrigieren: keine Mobilnummer an Deepsign | § 7 (Datenfluss, Elterninformation) und dieses Register; `SigneeInput` kennt nur die E-Mail | erfüllt (Branch #16) |
+| 121 | PDF an Deepsign nie mit AHV-Nummer; neutraler Titel und Dateiname; Referenz Zufalls-ID, nicht die ID des Kindes | `SignatureWorkflow::send` (`formBytes(…, false)`, Titel «Übertrittsformular Sek Bülach – Ref. …», Datei `dokument.pdf`); Test `test_test_empfaengerin_neutraler_titel_und_pdf_ohne_ahv` | erfüllt (Branch #16) |
+| 122 | Test-Empfänger:in ausserhalb Produktion Pflicht, je Person eigene Plus-Adresse; Tests/CI nur Treiber fake | `REGISTRY_SIGNATURE_TEST_RECIPIENT`, `SignatureWorkflow::testAddress`; ohne Adresse Stand «failed/no_test_recipient»; `phpunit.xml` Treiber fake; Tests | erfüllt (Branch #16) |
+| 123 | Escola-Allowlist vor jedem Aufruf | #17 | offen (#17) |
+| 124 | Webhook: Token nur Hash, zeitkonstant, HMAC über Rohtext, Body-Limit vor HMAC, Inhalt nie gespeichert/geloggt, unbekannt/Replay 204 ohne Folgen | `DeepsignWebhookController`, `routes/webhooks.php` (ohne Sitzung/CSRF, `throttle:60,1`); Test `test_webhook_nur_mit_gueltigem_token_und_hmac`. Hinweis: Webhook-Zeitstempel nicht geprüft (ZU PRÜFEN, Plan) | erfüllt (Branch #16) |
+| 125 | signierte PDFs verschlüsselt (Formular APP_KEY, Rückseite K4); X-Sha256 vor dem Speichern; Download mit Recht, Leseprotokoll, no-store, neutraler Dateiname; admin nie K4 | `SignedDocument`, `ConnectorsSignatureService::download`, `Verwaltung\SignatureController`; Tests | erfüllt (Branch #16) |
+| 126 | Papier-Rückfall mit Bestätigung und Akteur im Sicherheitsprotokoll | `TransitionClassController::confirmPaper` (`confirm`, `signatures.paper_confirmed`); Test | erfüllt (Branch #16) |
+| 127 | delete_after = früheste Frist; recall() löscht sofort inkl. Deepsign; Löschjob getestet | `SignatureWorkflow::deleteAfter` (Ende Einschulung vorläufig = 1. August des Sek-Schuljahrs), `recall`, `registry:signierte-dokumente-aufraeumen`; Tests. Fristen vorläufig (§ 7) | erfüllt (Branch #16), Fristen ZU PRÜFEN |
+| 128 | (nicht blockierend, Planprüfung 2026-12-06) | #45 | offen |
+| 129 | Escola-Token nur in der Sitzung, ≤ 15 Min., Abmelden | #17 | offen (#17) |
+| 130 | (nicht blockierend, Planprüfung 2026-12-06) | #45 | offen |
+| 131 | Escola-Zuordnung minimal, nie per AHV, Bestätigung protokolliert | #17 | offen (#17) |
+| 132 | Escola-Ordner vor Upload prüfen; Rückseite nur SL/SHP-Ordner | #17 | offen (#17) |
+| 133 | nur feste Fehlercodes, keine Fremdtexte; neutraler Dateiname in Escola | Signatur: `SignatureException` mit festen Codes (Test); Escola #17; Frist (nicht blockierend) #45 | teilweise (Branch #16) |
+| 134 | Rückseite nach Escola nur mit two-factor.fresh; admin überträgt ohne Einsicht (Abweichung E4) | #17 | offen (#17), Abweichung E4 in #45 |
+| 135 | KLP-Empfängerliste nur eigene Klasse (BOLA-Test); zweiter Faktor KLP (nicht blockierend) | `Uebertritt\SignatureController`, `StudentController::signatureProps`; Test `test_versand_erst_nach_abschluss_und_nur_eigene_klasse`; zweiter Faktor #45 | erfüllt (Branch #16), zweiter Faktor offen |
+| 136 | (nicht blockierend, Planprüfung 2026-12-06) | #45 | offen |
+| 137 | (nicht blockierend, Planprüfung 2026-12-06) | #45 | offen |
+| 138 | keine Adressen, documentUrl, PDF-Inhalte, Tokens, Keys, Rohantworten in Logs, Ausnahmen, Job-Payloads; Jobs nur IDs; PDF jedes Mal neu; kein Klartext in Temp-Dateien | Jobs `SendSignatureRequest`, `PollSignatureRequest`, `FetchSignedDocument`, `DeleteRemoteDocument` nur mit IDs; PDF nur im Arbeitsspeicher; Tests `test_jobs_nur_mit_ids`, `test_connectors_treiber_vertrag` | erfüllt (Branch #16) |
+| 139 | Tests nur erfundene Daten, .example, Http::fake | `tests/Feature/SignatureTest.php` (Fake-Treiber, `Http::fake` mit `preventStrayRequests`) | erfüllt (Branch #16) |
 
 ## Entscheide
 

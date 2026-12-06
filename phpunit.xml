@@ -21,6 +21,10 @@
         <env name="EDUKSX_AUTH_LOCAL" value="true"/>
         <!-- fester Testschlüssel für die Rückseite (K4), nur Tests -->
         <env name="REGISTRY_SPECIAL_NEEDS_KEY" value="base64:aWaYsBSeZbuLGkmG9WGuxWiPrZNJtojLIof6utdazCs="/>
+        <!-- Unterschrift (#16): nur Fake-Treiber, erfundene Test-Empfängerin (Auflagen 122, 139) -->
+        <env name="REGISTRY_SIGNATURE_DRIVER" value="fake"/>
+        <env name="REGISTRY_SIGNATURE_TEST_RECIPIENT" value="signatur-test@schule.example"/>
+        <env name="DEEPSIGN_WEBHOOK_SECRET" value="nur-fuer-tests-webhook-geheimnis"/>
         <env name="EDUKSX_ORGANIZATION_ID" value="01937a00-0000-7000-8000-000000000001"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

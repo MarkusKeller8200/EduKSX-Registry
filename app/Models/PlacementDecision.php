@@ -33,6 +33,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $decided_on
  * @property string|null $school_head_name
  * @property string|null $secondary_teacher_name
+ * @property string|null $school_head_email ZE2 über Deepsign (E3), verschlüsselt
+ * @property string|null $secondary_teacher_email ZE2 über Deepsign (E3), verschlüsselt
  * @property Carbon|null $submitted_at
  * @property Carbon|null $signed_form_received_on
  * @property int $lock_version
@@ -46,7 +48,7 @@ class PlacementDecision extends Model
     protected $fillable = [
         'transition_student_id', 'stage', 'status', 'division', 'decided_place', 'conversation_held_on', 'conversation_place',
         'conversation_remark', 'parent_consent', 'parents_declared_on', 'parents_declared_place', 'decided_on',
-        'school_head_name', 'secondary_teacher_name',
+        'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email',
     ];
 
     /** @var array<string, mixed> */
@@ -63,6 +65,8 @@ class PlacementDecision extends Model
             'parent_consent' => 'encrypted',
             'parents_declared_on' => 'date',
             'decided_on' => 'date',
+            'school_head_email' => 'encrypted',
+            'secondary_teacher_email' => 'encrypted',
             'submitted_at' => 'datetime',
             'signed_form_received_on' => 'date',
             'lock_version' => 'integer',

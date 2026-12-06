@@ -109,6 +109,37 @@ return [
     })(),
 
     /*
+    | Digitale Unterschrift über Deepsign (#16, U18–U23, Datenschutz-Auflagen 120–139). registry spricht über die
+    | Schnittstelle App\Signature\SignatureService mit der Deepsign-API in EduKSX-Connectors (`apis/deepsign`).
+    | - driver: connectors (HTTP an die Connectors-API) oder fake (Tests, CI, Entwicklung ohne Deepsign). Vorgabe fake.
+    | - connector_url, connector_api_key: Adresse und X-API-Key der Connectors-API (Schlüssel nur in .env).
+    | - webhook_secret: HMAC-Geheimnis für POST /webhooks/deepsign/{token} (gleich wie DEEPSIGN_WEBHOOK_SECRET der
+    |   Connectors-API); leer = Webhooks werden ignoriert, es bleibt der Abgleich alle poll_minutes.
+    | - dry_run: Probelauf (?probelauf=true) – Connectors prüft nur, nichts geht an Deepsign. Vorgabe: an ausser in
+    |   Produktion.
+    | - test_recipient: ausserhalb Produktion Pflicht (Auflage 122): ersetzt jede Adresse durch eine Plus-Adresse
+    |   (test+1@…, test+2@…); fehlt sie, wird nichts versendet.
+    | - retention: Löschfristen signierter PDFs (Auflage 127, vorläufig, DATENSCHUTZ § 7).
+    */
+    'signature' => [
+        'driver' => (string) env('REGISTRY_SIGNATURE_DRIVER', 'fake'),
+        'connector_url' => rtrim((string) env('DEEPSIGN_CONNECTOR_URL', ''), '/'),
+        'connector_api_key' => (string) env('DEEPSIGN_CONNECTOR_API_KEY', ''),
+        'webhook_secret' => (string) env('DEEPSIGN_WEBHOOK_SECRET', ''),
+        'dry_run' => (bool) env('DEEPSIGN_PROBELAUF', env('APP_ENV') !== 'production'),
+        'test_recipient' => strtolower(trim((string) env('REGISTRY_SIGNATURE_TEST_RECIPIENT', ''))),
+        'poll_minutes' => max(1, (int) env('REGISTRY_SIGNATURE_POLL_MINUTES', 15)),
+        'timeout_seconds' => 60,
+        'webhook_max_bytes' => 65536,
+        // Abholen und Löschen bei Deepsign: Wartezeit verdoppelt sich je Fehlversuch, höchstens so viele Versuche
+        'max_attempts' => 10,
+        'retention' => [
+            'days_after_transfer' => 30,
+            'months_after_round' => 6,
+        ],
+    ],
+
+    /*
     | Testmodus (KONZEPT-ADMIN AD23, nur dev): eine festgelegte Person wechselt nach echter Anmeldung zwischen erfundenen Testpersonen
     | je Rolle und öffnet die Sicht der Klassenlehrperson. Aktiv nur mit REGISTRY_TEST_MODE=true UND Umgebung local,
     | staging (dev) oder testing (App\Testing\TestMode::ENVIRONMENTS); in Produktion hart aus. Tester:innen als

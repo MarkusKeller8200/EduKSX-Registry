@@ -46,6 +46,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, PlacementDecision> $placementDecisions
  * @property-read Collection<int, TransitionGuardian> $guardians
  * @property-read Collection<int, TransitionMeasure> $measures
+ * @property-read Collection<int, SignatureRequest> $signatureRequests
  */
 class TransitionStudent extends Model
 {
@@ -104,6 +105,12 @@ class TransitionStudent extends Model
     public function measures(): HasMany
     {
         return $this->hasMany(TransitionMeasure::class);
+    }
+
+    /** @return HasMany<SignatureRequest, $this> */
+    public function signatureRequests(): HasMany
+    {
+        return $this->hasMany(SignatureRequest::class)->orderByDesc('created_at');
     }
 
     /** @return HasMany<PlacementDecision, $this> */

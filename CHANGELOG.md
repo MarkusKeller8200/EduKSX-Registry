@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Papier-Rückfall der Rückseite (#16, Auflage 126): «Rückseite auf Papier unterschrieben» verlangt eine Bestätigung,
+  braucht das Recht `signature_requests.write` (statt `transition_rounds.write`), steht mit Akteur im
+  Sicherheitsprotokoll und zieht eine laufende digitale Unterschrift der Rückseite zurück. Die Sek sieht die Rückseite
+  nach digitaler Ablage oder bestätigtem Papier.
+- Nach dem Abschliessen des Formulars bleibt die Klassenlehrperson auf der Seite des Kindes, um es zur Unterschrift
+  zu senden (#16).
 - Ansichten (#38): Farbschema, Kontrast und Breite nutzen Zustand und Start-Skript direkt aus `@eduksx/ui`
   (`useColorScheme`, `useViewWidth`, `colorSchemeInitScript`) statt eigener Kopien; Verhalten und Schlüssel bleiben
   gleich, kein Cookie.
@@ -33,6 +39,21 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Standardnamen «Übertritt JJJJ/JJ» werden per Migration umbenannt, eigene Bezeichnungen bleiben.
 
 ### Hinzugefügt
+
+- Digitale Unterschrift über Deepsign (#16, U18–U23, Entscheide E1–E3 vom 6.12.2026): Nach dem Abschluss sieht die
+  Klassenlehrperson die Empfänger:innen (nur ihre Klasse) und sendet Formular (ZE1, bei Nichteinigung mit ZE2) und
+  Rückseite getrennt zur Unterschrift; die Rückseite unterschreiben nur sie und die Eltern. Für den ZE2 erfasst sie die
+  E-Mail-Adressen der Sek-Lehrperson und der Schulleitung Primar (verschlüsselt); fehlt eine, geht das Formular nicht
+  hinaus. Anbindung über die austauschbare Schnittstelle `App\Signature\SignatureService` (Treiber `connectors` für
+  `apis/deepsign` in EduKSX-Connectors, `fake` für Tests und CI). Ausserhalb der Produktion gehen alle Einladungen an
+  Plus-Adressen der Test-Empfänger:in, fehlt sie, wird nichts versendet. Webhook `POST /webhooks/deepsign/{token}`
+  (Token nur als Hash, HMAC, stösst nur das Nachlesen an) und Abgleich `registry:signaturen-abgleichen` alle
+  15 Minuten: signiertes PDF mit Prüfsumme abholen, verschlüsselt ablegen (Rückseite mit dem K4-Schlüssel), danach bei
+  Deepsign löschen. Verwaltung: Karte «Unterschrift» je Kind mit Stand, zurückziehen, erneut senden, signierte PDFs
+  (Formular mit `placement_decisions.read_sensitive`, Rückseite mit `transition_students.read_special_needs`,
+  Leseprotokoll, `no-store`), Spalte «Unterschrift» in der Klassenliste. Neues Recht `signature_requests.write`
+  (editor, admin). Signierte PDFs löscht `registry:signierte-dokumente-aufraeumen` nach der Frist (vorläufig,
+  Auflage 127). Neue Tabellen `signature_requests`, `signature_signees`, `signed_documents`.
 
 - Projektseite auf GitHub Pages (#59): `[pages] aktiv = true`, Startseite in `site/` mit Links und Knöpfen zum
   Unterstützen, veröffentlicht über den Workflow «pages». Die Seite ist öffentlich und enthält nur allgemeine Angaben.

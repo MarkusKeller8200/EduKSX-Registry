@@ -182,6 +182,19 @@ Schullaufbahn (#32), nicht zum Übertritt.
   mit Namen gemeldet (`import_runs.dropped_columns`). Notiz Etappe 2: `lock_version` in den Formular-Updates der KLP,
   N+1-Abfragen in der Rundenübersicht.
 
+- Digitale Unterschrift (#16, 2026-12-06, Plan #16/#17 mit Nachtrag, Entscheide E1–E3): Schnittstelle
+  `App\Signature\SignatureService` (Treiber `connectors` → `apis/deepsign` in EduKSX-Connectors, `fake`), Ablauf in
+  `App\Signature\SignatureWorkflow`. Je Kind zwei Aufträge (`form` mit ZE1 und ggf. ZE2, `special_needs` nur KLP und
+  Eltern), alle Unterzeichnenden parallel; jede erziehungsberechtigte Person mit E-Mail unterschreibt selbst; KLP ist
+  die Lehrperson des auslösenden Links (bei «erneut senden» die des letzten Auftrags). ZE2 (E3): Sek-Lehrperson und
+  Schulleitung Primar ebenfalls digital, Adressen in `placement_decisions` (verschlüsselt). Annahmen: je Person das
+  erste passende Feld aus `FormPdf`; teilen sich mehrere Personen ein Feld (zwei Eltern), wird es in der Breite
+  geteilt; Umrechnung mm → PDF-Punkte (1/72 Zoll), Nullpunkt oben links – **ZU PRÜFEN (Connectors Z3)**. «Ende der
+  Einschulung» für die Löschfrist vorläufig 1. August des Sek-Schuljahrs. Im Probelauf (`DEEPSIGN_PROBELAUF`) endet ein
+  Auftrag mit «failed/dry_run». Die Connectors-API liest den Stand höchstens alle 15 Minuten frisch (Z8); weil der
+  Webhook direkt an registry geht, kann das Nachlesen nach einem Webhook bis zu 15 Minuten alten Stand sehen (OFFEN,
+  Connectors). `recall()` (U31) besteht, Aufruf im Prozess-PR (#67).
+
 ## Verlauf
 
 - 2026-12-04: Entwurf aus Auftrag, VSA-Formularen und Teamplanung.
@@ -194,6 +207,7 @@ Schullaufbahn (#32), nicht zum Übertritt.
   auch `admin` nur Vier-Augen), U33 («< 5», kein Export), U34 (Datum je Kind, Abweichung von Auflage 94 → #45).
 - 2026-12-05 (22:04): U36 – «Runde» heisst «Einschulung» (z. B. «Einschulung SJ 27/28»).
 - 2026-12-05: U37 – Abkürzungen aus dem EduKSX-Glossary hervorheben (Script von glossary.eduksx.ch, überall).
+- 2026-12-06: Entscheide E1–E4 (Plan #16/#17); #16 digitale Unterschrift umgesetzt (Branch).
 
 ## Datenschutz-Erweiterung
 

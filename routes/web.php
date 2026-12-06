@@ -11,9 +11,11 @@ use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TestModeController;
 use App\Http\Controllers\Uebertritt\AccessController;
 use App\Http\Controllers\Uebertritt\ClassController;
+use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
 use App\Http\Controllers\Verwaltung\ImportController;
+use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
 use App\Http\Middleware\EnsureTransitionAccess;
@@ -103,7 +105,15 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/zugaenge/{link}/entsperren', [TransitionClassController::class, 'unlock'])->name('zugaenge.unlock');
         });
         Route::get('/kinder/{student}', [TransitionClassController::class, 'student'])->middleware('can:placement_decisions.read')->name('kinder.show');
-        Route::post('/kinder/{student}/unterschrift-bestaetigen', [TransitionClassController::class, 'confirmPaper'])->middleware('can:transition_rounds.write')->name('kinder.confirm');
+        // Papier-Rückfall für die Rückseite mit Bestätigung und Sicherheitsprotokoll (#16, Auflage 126)
+        Route::post('/kinder/{student}/unterschrift-bestaetigen', [TransitionClassController::class, 'confirmPaper'])->middleware('can:signature_requests.write')->name('kinder.confirm');
+        // Digitale Unterschrift (#16): zurückziehen, erneut senden; signierte PDFs mit Recht und Leseprotokoll
+        Route::middleware('can:signature_requests.write')->group(function (): void {
+            Route::post('/kinder/{student}/unterschrift/{kind}/zurueckziehen', [SignatureController::class, 'withdraw'])->whereIn('kind', array_keys(SignatureController::KINDS))->name('kinder.signature.withdraw');
+            Route::post('/kinder/{student}/unterschrift/{kind}/erneut-senden', [SignatureController::class, 'resend'])->whereIn('kind', array_keys(SignatureController::KINDS))->name('kinder.signature.resend');
+        });
+        Route::get('/kinder/{student}/unterschrift/signiert-formular.pdf', [SignatureController::class, 'form'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.signature.form');
+        Route::get('/kinder/{student}/unterschrift/signiert-rueckseite.pdf', [SignatureController::class, 'specialNeeds'])->middleware('can:transition_students.read_special_needs')->name('kinder.signature.special-needs');
         Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.pdf');
         Route::get('/kinder/{student}/rueckseite.pdf', [TransitionClassController::class, 'specialNeedsPdf'])->middleware('can:transition_students.read_special_needs')->name('kinder.special-needs-pdf');
     });
@@ -177,6 +187,8 @@ Route::middleware(TransitionHeaders::class)->prefix('uebertritt')->group(functio
         Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
         Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');
         Route::get('/kinder/{student}/formular.pdf', [StudentController::class, 'pdf'])->name('uebertritt.student.pdf');
+        // Versand zur digitalen Unterschrift nach dem Abschluss (#16, Entscheid E2)
+        Route::post('/kinder/{student}/unterschrift', [TransitionSignatureController::class, 'store'])->middleware('throttle:10,1')->name('uebertritt.student.signature');
         Route::get('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'show'])->name('uebertritt.special-needs');
         Route::put('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'update'])->name('uebertritt.special-needs.update');
         Route::get('/kinder/{student}/rueckseite.pdf', [SpecialNeedsController::class, 'pdf'])->name('uebertritt.special-needs.pdf');

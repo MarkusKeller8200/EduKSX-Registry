@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App\Data\RegistryDataClasses;
 use App\Models\User;
+use App\Signature\ConnectorsSignatureService;
+use App\Signature\FakeSignatureService;
+use App\Signature\SignatureService;
 use App\Testing\TestMode;
 use EduKSX\Core\Access\Abilities;
 use EduKSX\Core\Data\DataClasses;
@@ -11,6 +14,7 @@ use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,7 +23,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Signaturdienst (#16, Entscheid E1): Treiber aus registry.signature.driver; Tests und CI nur «fake»
+        $this->app->singleton(SignatureService::class, fn (): SignatureService => match ((string) config('registry.signature.driver')) {
+            'connectors' => new ConnectorsSignatureService(
+                (string) config('registry.signature.connector_url'),
+                (string) config('registry.signature.connector_api_key'),
+                (bool) config('registry.signature.dry_run'),
+                (int) config('registry.signature.timeout_seconds', 60),
+            ),
+            'fake' => new FakeSignatureService,
+            default => throw new InvalidArgumentException('REGISTRY_SIGNATURE_DRIVER: connectors oder fake.'),
+        });
     }
 
     /**

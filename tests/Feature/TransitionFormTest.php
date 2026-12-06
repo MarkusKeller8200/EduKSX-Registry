@@ -98,7 +98,7 @@ final class TransitionFormTest extends TestCase
         // ohne Rückseite nicht abschliessbar
         $this->post($url.'/abschliessen')->assertSessionHasErrors('special_needs');
         $this->completeSpecialNeeds();
-        $this->post($url.'/abschliessen')->assertRedirect('/uebertritt/klasse');
+        $this->post($url.'/abschliessen')->assertRedirect($url);
 
         $student->refresh()->load(['form', 'placementDecisions']);
         $this->assertSame('agreed_ze1', TransitionFormService::status($student));
@@ -232,7 +232,9 @@ final class TransitionFormTest extends TestCase
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->missing('student.special_needs')->missing('student.social_security_number'));
         $this->get('/verwaltung/kinder/'.$this->student->id.'/rueckseite.pdf')->assertForbidden();
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen')->assertRedirect();
+        // Papier-Rückfall nur mit ausdrücklicher Bestätigung (#16, Auflage 126)
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen')->assertSessionHasErrors('confirm');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen', ['confirm' => true])->assertRedirect();
 
         $this->signIn('special_needs');
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()

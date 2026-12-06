@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Http\Controllers\Verwaltung;
+
+use App\Http\Controllers\Controller;
+use App\Models\SignatureRequest;
+use App\Models\SignedDocument;
+use App\Models\TransitionStudent;
+use App\Models\User;
+use App\Signature\SignatureException;
+use App\Signature\SignatureWorkflow;
+use App\Transition\Form\FormPdf;
+use App\Transition\ReadLog;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+
+/**
+ * Verwaltung Sek, digitale Unterschrift (#16, Entscheid E2): zurückziehen und erneut senden (signature_requests.write),
+ * signierte PDFs herunterladen – Formular mit placement_decisions.read_sensitive, Rückseite mit
+ * transition_students.read_special_needs (admin nie, U15, Auflage 125) – mit Leseprotokoll, no-store und neutralem
+ * Dateinamen.
+ */
+class SignatureController extends Controller
+{
+    /** Pfadteil → Dokumentart */
+    public const KINDS = ['formular' => SignatureRequest::KIND_FORM, 'rueckseite' => SignatureRequest::KIND_SPECIAL_NEEDS];
+
+    public function withdraw(Request $request, TransitionStudent $student, string $kind, SignatureWorkflow $workflow): RedirectResponse
+    {
+        $documentKind = self::kind($kind);
+        $signatureRequest = SignatureRequest::query()->where('transition_student_id', $student->id)
+            ->where('document_kind', $documentKind)->whereIn('status', SignatureRequest::WITHDRAWABLE)->first();
+        if ($signatureRequest === null) {
+            throw ValidationException::withMessages(['signature' => 'Für dieses Dokument läuft keine Unterschrift.']);
+        }
+        try {
+            $workflow->withdraw($signatureRequest, $this->user($request));
+        } catch (SignatureException|InvalidArgumentException) {
+            throw ValidationException::withMessages(['signature' => 'Zurückziehen ist im Moment nicht möglich. Bitte später erneut versuchen.']);
+        }
+
+        return back()->with('status', SignatureWorkflow::KIND_LABELS[$documentKind].': Unterschrift zurückgezogen.');
+    }
+
+    public function resend(Request $request, TransitionStudent $student, string $kind, SignatureWorkflow $workflow): RedirectResponse
+    {
+        $documentKind = self::kind($kind);
+        if ($student->form?->submitted_at === null) {
+            throw ValidationException::withMessages(['signature' => 'Das Formular ist noch nicht abgeschlossen.']);
+        }
+        try {
+            $result = $workflow->resend($student, $documentKind, $this->user($request));
+        } catch (SignatureException) {
+            throw ValidationException::withMessages(['signature' => 'Der laufende Auftrag liess sich nicht zurückziehen. Bitte später erneut versuchen.']);
+        }
+        if ($result['created'] === []) {
+            throw ValidationException::withMessages(['signature' => SignatureWorkflow::KIND_LABELS[$documentKind].': '.implode(' ', $result['problems'][$documentKind] ?? [])]);
+        }
+
+        return back()->with('status', SignatureWorkflow::KIND_LABELS[$documentKind].': erneut zur Unterschrift gesendet.');
+    }
+
+    public function form(TransitionStudent $student): Response
+    {
+        $document = $this->storedDocument($student, SignatureRequest::KIND_FORM);
+        ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
+
+        return FormPdf::download($document->pdf(), 'uebertritt-formular-signiert.pdf');
+    }
+
+    public function specialNeeds(TransitionStudent $student): Response
+    {
+        $document = $this->storedDocument($student, SignatureRequest::KIND_SPECIAL_NEEDS);
+        ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);
+
+        return FormPdf::download($document->pdf(), 'uebertritt-rueckseite-signiert.pdf');
+    }
+
+    private function storedDocument(TransitionStudent $student, string $kind): SignedDocument
+    {
+        $signatureRequest = SignatureRequest::query()->where('transition_student_id', $student->id)
+            ->where('document_kind', $kind)->where('status', 'stored')->first();
+        $document = $signatureRequest !== null ? SignedDocument::query()->where('signature_request_id', $signatureRequest->id)->first() : null;
+        if ($document === null) {
+            abort(404);
+        }
+
+        return $document;
+    }
+
+    private static function kind(string $kind): string
+    {
+        return self::KINDS[$kind] ?? abort(404);
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        return $user;
+    }
+}

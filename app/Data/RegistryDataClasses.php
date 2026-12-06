@@ -126,6 +126,10 @@ final class RegistryDataClasses
                 'external_ref' => self::P,
                 'platform_id' => self::I,
                 'lock_version' => self::I,
+                // Escola (#17): bestätigte Zuordnung zur Schüler-ID in Escola (Auflage 131)
+                'escola_student_id' => self::P,
+                'escola_link_confirmed_at' => self::I,
+                'escola_link_confirmed_by_id' => self::I,
             ],
             'transition_guardians' => $standard + [
                 'transition_student_id' => self::I,
@@ -286,6 +290,21 @@ final class RegistryDataClasses
                 'signed_at' => self::I,
                 'delete_after' => self::I,
                 'transferred_at' => self::I,
+            ],
+            // Protokoll der Übertragung ins Escola-Dossier (#17, Auflage 133): ohne Namen, Inhalte, Fremdtexte
+            'escola_transfers' => $standard + [
+                'transition_student_id' => self::I,
+                'signed_document_id' => self::I,
+                'document_kind' => self::I,
+                'escola_student_id' => self::P,
+                'escola_file_id' => self::P,
+                'dry_run' => self::I,
+                'status' => self::I,
+                'error_code' => self::I,
+                'performed_by_id' => self::I,
+                'performed_at' => self::I,
+                'undone_at' => self::I,
+                'undone_by_id' => self::I,
             ],
             'email_dispatches' => $standard + [
                 'transition_round_id' => self::I,

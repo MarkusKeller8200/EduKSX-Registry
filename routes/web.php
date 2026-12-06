@@ -14,6 +14,7 @@ use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
+use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
@@ -116,6 +117,28 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/kinder/{student}/unterschrift/signiert-rueckseite.pdf', [SignatureController::class, 'specialNeeds'])->middleware('can:transition_students.read_special_needs')->name('kinder.signature.special-needs');
         Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.pdf');
         Route::get('/kinder/{student}/rueckseite.pdf', [TransitionClassController::class, 'specialNeedsPdf'])->middleware('can:transition_students.read_special_needs')->name('kinder.special-needs-pdf');
+
+        /*
+        | Escola (#17, Entscheid E4): signierte Dokumente ins Escola-Dossier übertragen – nur mit Recht und frischem
+        | zweitem Faktor; Escola-Anmeldung höchstens 15 Minuten (Auflage 129). Suche und Probelauf als POST (keine Namen
+        | in Adresszeile und Zugriffsprotokoll); GET auf diese Adressen führt zur Seite des Kindes zurück.
+        */
+        Route::prefix('escola')->name('escola.')->middleware(['can:escola_transfers.write', 'two-factor.fresh', 'throttle:escola'])->group(function (): void {
+            Route::get('/', [EscolaController::class, 'index'])->name('index');
+            Route::post('/anmelden', [EscolaController::class, 'login'])->middleware('throttle:escola-login')->name('login');
+            Route::post('/methode', [EscolaController::class, 'method'])->middleware('throttle:escola-login')->name('method');
+            Route::post('/code', [EscolaController::class, 'code'])->middleware('throttle:escola-login')->name('code');
+            Route::post('/code/erneut', [EscolaController::class, 'resend'])->middleware('throttle:escola-login')->name('resend');
+            Route::post('/abmelden', [EscolaController::class, 'logout'])->name('logout');
+            Route::get('/kinder/{student}', [EscolaController::class, 'student'])->name('student');
+            Route::post('/kinder/{student}/suche', [EscolaController::class, 'search'])->name('search');
+            Route::get('/kinder/{student}/suche', fn (string $student) => redirect('/verwaltung/escola/kinder/'.$student))->whereUuid('student');
+            Route::post('/kinder/{student}/zuordnung', [EscolaController::class, 'confirm'])->name('confirm');
+            Route::post('/kinder/{student}/probelauf', [EscolaController::class, 'dryRun'])->name('dry-run');
+            Route::get('/kinder/{student}/probelauf', fn (string $student) => redirect('/verwaltung/escola/kinder/'.$student))->whereUuid('student');
+            Route::post('/kinder/{student}/uebertragen', [EscolaController::class, 'transfer'])->name('transfer');
+            Route::post('/transfers/{transfer}/rueckgaengig', [EscolaController::class, 'undo'])->name('undo');
+        });
     });
 
     /*

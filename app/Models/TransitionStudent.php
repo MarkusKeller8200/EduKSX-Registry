@@ -39,6 +39,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $external_ref
  * @property string|null $platform_id
  * @property int $lock_version
+ * @property int|null $escola_student_id
+ * @property Carbon|null $escola_link_confirmed_at
+ * @property string|null $escola_link_confirmed_by_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TransitionClass $transitionClass
@@ -80,6 +83,8 @@ class TransitionStudent extends Model
             'phone' => 'encrypted',
             'personal_data_reviewed_at' => 'datetime',
             'lock_version' => 'integer',
+            'escola_student_id' => 'integer',
+            'escola_link_confirmed_at' => 'datetime',
         ];
     }
 

@@ -6,6 +6,7 @@
 | Recht | Bezeichnung | Scope | Schutzklasse | `reader` | `editor` | `admin` | `school_head` | `special_needs` | Super-Admin |
 | --- | --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |
 | `administration.access` | Administration öffnen (Übersicht) | `registry:administration.admin` | privileged |  |  | ✓ | ✓ |  | ✓ |
+| `escola_transfers.write` | Signierte Dokumente ins Escola-Dossier übertragen | `registry:escola_transfers.write` | privileged |  |  | ✓ |  |  | ✓ |
 | `imports.write` | Schülerlisten importieren | `registry:imports.write` | normal |  | ✓ | ✓ |  |  | ✓ |
 | `invitations.write` | Zugänge der Klassenlehrpersonen versenden und widerrufen | `registry:invitations.write` | normal |  | ✓ | ✓ |  |  | ✓ |
 | `organizations.write` | Primarschulgemeinden pflegen | `registry:organizations.write` | privileged |  |  | ✓ |  |  | ✓ |

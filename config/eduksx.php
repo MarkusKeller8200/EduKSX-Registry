@@ -69,6 +69,9 @@ return [
             'placement_decisions.board_write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Überweisung und Entscheid der Schulpflege erfassen'],
             // Digitale Unterschrift (#16): zurückziehen, erneut senden, Papier-Rückfall bestätigen
             'signature_requests.write' => ['scope_action' => 'write', 'label' => 'Digitale Unterschrift zurückziehen, erneut senden oder auf Papier bestätigen'],
+            // Escola (#17, Entscheid E4 vom 2026-12-06): vorerst nur admin; überträgt auch die Rückseite (K4), ohne sie
+            // zu sehen (U15 bleibt, Abweichung zu Auflage 134 offen in #45)
+            'escola_transfers.write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Signierte Dokumente ins Escola-Dossier übertragen'],
             // Administration (#39)
             'administration.access' => ['scope_action' => 'admin', 'label' => 'Administration öffnen (Übersicht)'],
             'users.manage' => ['scope_action' => 'admin', 'label' => 'Benutzer und Rollen verwalten'],
@@ -89,7 +92,7 @@ return [
             'admin' => [
                 'editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
                 'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
-                'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive',
+                'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
             ],
             // ZU PRÜFEN: AHV-Nummer (K3) nur für die Schulleitung Sek; Administration nur Übersicht und Statistik (AD5)
             'school_head' => [

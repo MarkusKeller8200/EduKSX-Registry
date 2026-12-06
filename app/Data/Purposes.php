@@ -144,6 +144,12 @@ final class Purposes
                 'retention' => '30 Tage nach Übertragung nach Escola, spätestens 6 Monate nach Ende der Einschulung; Rückseite spätestens 31. Oktober des ersten Sek-Jahres (vorläufig, Auflage 127)',
                 'proposal' => true,
             ],
+            'escola_transfers' => [
+                'purpose' => 'Nachweis der Übertragung signierter Dokumente ins Escola-Dossier und Rückgängigmachen (Escola-IDs, Stand, feste Fehlercodes, ohne Namen und Inhalte)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => '1 Jahr nach der Übertragung (Löschjob registry:escola-protokoll-aufraeumen, täglich); Verweis auf das Kind wird mit dem Kind geleert (vorläufig)',
+                'proposal' => true,
+            ],
         ];
     }
 }

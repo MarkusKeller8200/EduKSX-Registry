@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Auth\TwoFactor;
+use App\Escola\EscolaSession;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Organization;
@@ -74,9 +75,11 @@ class LoginController extends Controller
         return $hash ??= Hash::make(bin2hex(random_bytes(16)));
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, EscolaSession $escola): RedirectResponse
     {
         $user = $request->user();
+        // Laufende Escola-Sitzung zuerst bei Escola abmelden (#17, Auflage 129)
+        $escola->end($request, 'registry_logout');
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

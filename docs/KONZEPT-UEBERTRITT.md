@@ -195,6 +195,15 @@ Schullaufbahn (#32), nicht zum Übertritt.
   Webhook direkt an registry geht, kann das Nachlesen nach einem Webhook bis zu 15 Minuten alten Stand sehen (OFFEN,
   Connectors). `recall()` (U31) besteht, Aufruf im Prozess-PR (#67).
 
+- Escola-Dossier (#17, 2026-12-06, Plan #16/#17 mit Nachtrag, Entscheid E4): Schnittstelle `App\Escola\EscolaClient`
+  (Treiber `connectors` → `apis/escola` in EduKSX-Connectors, `fake`), Ablauf in `App\Escola\EscolaTransfers`, Seiten
+  unter `/verwaltung/escola` (Recht `escola_transfers.write`, nur `admin`, frischer zweiter Faktor). Annahmen:
+  Kandidaten aus `GET /schueler?ohne_klasse=true` (ohne Klasse bzw. zukünftig) nach Nachname, Geburtsdatum aus
+  `GET /schueler/{id}` (`felder.geburtstag`); Zielordner nach Name unterhalb des Wurzelordners (Pfad mit «/»);
+  Sichtbarkeit aus `sichtbar_eltern`/`sichtbar_schueler` von Ordner und Eintrag im übergeordneten Ordner, fehlt sie
+  ganz → Abbruch – **ZU PRÜFEN am Testkonto (Ordnernamen, Felder)**. Nach jeder Übertragung und jedem Rückgängig
+  meldet registry bei Escola ab; ein weiteres Kind verlangt eine neue Escola-Anmeldung.
+
 ## Verlauf
 
 - 2026-12-04: Entwurf aus Auftrag, VSA-Formularen und Teamplanung.
@@ -208,6 +217,7 @@ Schullaufbahn (#32), nicht zum Übertritt.
 - 2026-12-05 (22:04): U36 – «Runde» heisst «Einschulung» (z. B. «Einschulung SJ 27/28»).
 - 2026-12-05: U37 – Abkürzungen aus dem EduKSX-Glossary hervorheben (Script von glossary.eduksx.ch, überall).
 - 2026-12-06: Entscheide E1–E4 (Plan #16/#17); #16 digitale Unterschrift umgesetzt (Branch).
+- 2026-12-06: #17 Übertragung ins Escola-Dossier umgesetzt (Branch); E4: vorerst nur `admin`, Abweichung zu Auflage 134 in #45.
 
 ## Datenschutz-Erweiterung
 

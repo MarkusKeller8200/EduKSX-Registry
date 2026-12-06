@@ -11,3 +11,7 @@ Schedule::command('registry:rollenantraege-aufraeumen')->dailyAt('03:17')->name(
 // Digitale Unterschrift (#16, U23): Abgleich als Absicherung zum Webhook; signierte PDFs nach Frist löschen (Auflage 127)
 Schedule::command('registry:signaturen-abgleichen')->everyFifteenMinutes()->name('registry-signatures-sync')->withoutOverlapping();
 Schedule::command('registry:signierte-dokumente-aufraeumen')->dailyAt('03:41')->name('registry-signed-documents-prune')->withoutOverlapping();
+
+// Escola (#17): abgelaufene Anmeldungen bei Escola abmelden (Auflage 129); Protokoll nach Frist löschen (vorläufig)
+Schedule::command('registry:escola-abmelden')->everyMinute()->name('registry-escola-logout')->withoutOverlapping();
+Schedule::command('registry:escola-protokoll-aufraeumen')->dailyAt('03:53')->name('registry-escola-transfers-prune')->withoutOverlapping();

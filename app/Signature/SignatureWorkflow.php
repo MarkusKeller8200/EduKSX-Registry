@@ -476,11 +476,17 @@ final class SignatureWorkflow
         return collect($candidates)->sortBy(fn (Carbon $c): int => $c->getTimestamp())->firstOrFail();
     }
 
-    /** Für #17: Übertragung nach Escola vermerken und die Löschfrist neu berechnen. */
+    /** Übertragung nach Escola vermerken und die Löschfrist neu berechnen (#17). */
     public function markTransferred(SignedDocument $document): void
     {
         $now = now();
         $document->forceFill(['transferred_at' => $now, 'delete_after' => $this->deleteAfter($document->request, $now)])->save();
+    }
+
+    /** Übertragung rückgängig gemacht (#17): Vermerk entfernen, Löschfrist ohne Übertragung neu berechnen. */
+    public function markNotTransferred(SignedDocument $document): void
+    {
+        $document->forceFill(['transferred_at' => null, 'delete_after' => $this->deleteAfter($document->request)])->save();
     }
 
     /** Rückseite für die Sek sichtbar: digital unterschrieben und abgelegt oder Papier bestätigt (Plan #16). */

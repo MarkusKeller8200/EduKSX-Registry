@@ -25,6 +25,11 @@
         <env name="REGISTRY_SIGNATURE_DRIVER" value="fake"/>
         <env name="REGISTRY_SIGNATURE_TEST_RECIPIENT" value="signatur-test@schule.example"/>
         <env name="DEEPSIGN_WEBHOOK_SECRET" value="nur-fuer-tests-webhook-geheimnis"/>
+        <!-- Escola (#17): nur Fake-Treiber, Allowlist auf Testobjekte (Auflagen 123, 139) -->
+        <env name="REGISTRY_ESCOLA_DRIVER" value="fake"/>
+        <env name="REGISTRY_ESCOLA_WRITE_ALLOWLIST" value="649,650,120,3"/>
+        <env name="ESCOLA_FOLDER_TRANSITION" value="Übertritt"/>
+        <env name="ESCOLA_FOLDER_SPECIAL_NEEDS" value="Schulleitung und SHP"/>
         <env name="EDUKSX_ORGANIZATION_ID" value="01937a00-0000-7000-8000-000000000001"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

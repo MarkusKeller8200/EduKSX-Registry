@@ -3,6 +3,10 @@
 namespace App\Providers;
 
 use App\Data\RegistryDataClasses;
+use App\Escola\ConnectorsEscolaClient;
+use App\Escola\EscolaAllowlist;
+use App\Escola\EscolaClient;
+use App\Escola\FakeEscolaClient;
 use App\Models\User;
 use App\Signature\ConnectorsSignatureService;
 use App\Signature\FakeSignatureService;
@@ -10,9 +14,12 @@ use App\Signature\SignatureService;
 use App\Testing\TestMode;
 use EduKSX\Core\Access\Abilities;
 use EduKSX\Core\Data\DataClasses;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 
@@ -34,6 +41,18 @@ class AppServiceProvider extends ServiceProvider
             'fake' => new FakeSignatureService,
             default => throw new InvalidArgumentException('REGISTRY_SIGNATURE_DRIVER: connectors oder fake.'),
         });
+
+        // Escola (#17): Treiber aus registry.escola.driver, Allowlist im Treiber (Auflage 123); Tests und CI nur «fake»
+        $this->app->singleton(EscolaClient::class, fn (): EscolaClient => match ((string) config('registry.escola.driver')) {
+            'connectors' => new ConnectorsEscolaClient(
+                (string) config('registry.escola.connector_url'),
+                (string) config('registry.escola.connector_api_key'),
+                EscolaAllowlist::fromConfig(),
+                (int) config('registry.escola.timeout_seconds', 60),
+            ),
+            'fake' => new FakeEscolaClient(EscolaAllowlist::fromConfig()),
+            default => throw new InvalidArgumentException('REGISTRY_ESCOLA_DRIVER: connectors oder fake.'),
+        });
     }
 
     /**
@@ -43,6 +62,10 @@ class AppServiceProvider extends ServiceProvider
     {
         // Datenklasse je Spalte (DB-Standard B2): Historie, Export und Löschung
         DataClasses::define(RegistryDataClasses::map());
+
+        // Escola (#17): eigene Grenzen je Konto – Anmeldung und Code bzw. übrige Schritte (nicht mit anderen Routen geteilt)
+        RateLimiter::for('escola-login', fn (Request $request): Limit => Limit::perMinute(10)->by('escola-login:'.self::limiterKey($request)));
+        RateLimiter::for('escola', fn (Request $request): Limit => Limit::perMinute(60)->by('escola:'.self::limiterKey($request)));
 
         // Rechte aus config/eduksx.php (access); Rollen der lokalen Konten aus der Spalte users.role
         Abilities::registerGates(fn (mixed $user): array => $user instanceof User ? $user->roleNames() : []);
@@ -60,5 +83,13 @@ class AppServiceProvider extends ServiceProvider
                 }
             });
         }
+    }
+
+    /** Schlüssel der Escola-Grenzen: Konto, sonst IP-Adresse. */
+    private static function limiterKey(Request $request): string
+    {
+        $user = $request->user();
+
+        return $user instanceof User ? $user->id : (string) $request->ip();
     }
 }

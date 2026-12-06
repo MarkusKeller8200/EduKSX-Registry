@@ -40,6 +40,23 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Übertragung ins Escola-Dossier (#17, U20/U24, Entscheid E4 vom 6.12.2026): Unter «Escola» (`/verwaltung/escola`)
+  überträgt die Administration signierte Dokumente (Formular und Rückseite) ins Dossier der Schülerin bzw. des
+  Schülers in Escola. Nur mit dem neuen Recht `escola_transfers.write` (vorerst nur `admin`) und frischem zweitem
+  Faktor; die Rückseite wird übertragen, ohne dass `admin` Inhalt oder Download sieht (U15). Ablauf: Anmeldung bei
+  Escola mit zweitem Faktor (Token nur verschlüsselt in der serverseitigen Sitzung, höchstens 15 Minuten, Abmelden
+  bei Escola nach der Übertragung, beim Abmelden, bei Fehlern und nach Ablauf, Absicherung `registry:escola-abmelden`
+  jede Minute), Zuordnung Kind → Escola-ID mit minimalen Treffern (ID, Name, Geburtsdatum, Klasse; nie per
+  AHV-Nummer) und protokollierter Bestätigung, Probelauf mit Ordner, neutralem Dateinamen, Grösse und Zielperson,
+  Ordnerprüfung vor jedem Upload (fehlt oder für Eltern/Schüler:innen sichtbar → Abbruch; Rückseite nur in den Ordner
+  der Schulleitung/SHP), Übertragen, Rückgängig (Datei in Escola löschen). Anbindung über die austauschbare
+  Schnittstelle `App\Escola\EscolaClient` (Treiber `connectors` für `apis/escola` in EduKSX-Connectors, `fake` für
+  Tests und CI) mit Allowlist vor jedem Aufruf mit Schüler-ID (ausserhalb Produktion Pflicht, nur Testobjekte 649,
+  650, 120, 3). Neue Tabelle `escola_transfers` (Protokoll nur mit IDs und festen Fehlercodes, Löschjob
+  `registry:escola-protokoll-aufraeumen` nach 1 Jahr, vorläufig), neue Spalten `escola_student_id`,
+  `escola_link_confirmed_at`, `escola_link_confirmed_by_id` in `transition_students`. Link «Escola» in der Kopfzeile
+  nur mit Recht.
+
 - Digitale Unterschrift über Deepsign (#16, U18–U23, Entscheide E1–E3 vom 6.12.2026): Nach dem Abschluss sieht die
   Klassenlehrperson die Empfänger:innen (nur ihre Klasse) und sendet Formular (ZE1, bei Nichteinigung mit ZE2) und
   Rückseite getrennt zur Unterschrift; die Rückseite unterschreiben nur sie und die Eltern. Für den ZE2 erfasst sie die

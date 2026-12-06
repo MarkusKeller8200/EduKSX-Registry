@@ -46,7 +46,8 @@ return [
 
     /*
     | Statistik (#55, DS17, KONZEPT-ADMIN AD17): Kleinzahlregel – Fallzahlen unter der Schwelle erscheinen als «< 5»,
-    | rückrechenbare Totale als «–» (App\Statistics\SmallCounts). Vorgabe 5 nach DS17.
+    | rückrechenbare Totale als «–» (App\Statistics\SmallCounts). Vorgabe 5 nach DS17. Gekoppelt an
+    | STAT_THRESHOLD_DEFAULT in @eduksx/ui (Anzeige «< 5» in StatCount): nur zusammen ändern.
     */
     'statistics' => [
         'threshold' => 5,

@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Support\SchoolYear;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 /** Testfälle aus EduKSX-UI Guideline §6.1 (DS18, #56), gleich wie `formatSchoolYear()`/`schoolYearOf()` in `@eduksx/ui`. */
 final class SchoolYearTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_schreibweise_kurz_und_lang(): void
     {
         $this->assertSame("SJ\u{00A0}27/28", SchoolYear::format(2027));
@@ -51,5 +55,19 @@ final class SchoolYearTest extends TestCase
         $this->assertSame(2026, SchoolYear::current());
         $this->travelTo(new \DateTimeImmutable('2027-09-01 10:00', new \DateTimeZone('Europe/Zurich')));
         $this->assertSame(2027, SchoolYear::current());
+    }
+
+    public function test_verwaltung_schlaegt_das_kommende_schuljahr_nach_stichtag_vor(): void
+    {
+        // Im Frühling 2027 wird die Einschulung für SJ 27/28 vorbereitet, nicht für SJ 28/29
+        $this->travelTo(new \DateTimeImmutable('2027-03-15 10:00', new \DateTimeZone('Europe/Zurich')));
+        $this->signIn('admin');
+        $this->get('/verwaltung/einschulungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('verwaltung/runden/index')
+            ->where('nextSchoolYear', 2027));
+
+        $this->travelTo(new \DateTimeImmutable('2027-10-01 10:00', new \DateTimeZone('Europe/Zurich')));
+        $this->get('/verwaltung/einschulungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('nextSchoolYear', 2028));
     }
 }

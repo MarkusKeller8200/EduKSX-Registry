@@ -26,6 +26,7 @@ type Props = {
     glossaryUrl: string;
 };
 
+/** Bis zur Datenschutzerklärung für Betroffene (#45, Auflage 122) die Projektdokumentation */
 const DATENSCHUTZ_URL =
     'https://github.com/MarkusKeller8200/EduKSX-Registry/blob/main/docs/DATENSCHUTZ.md';
 
@@ -179,7 +180,7 @@ export default function Start({
                     <li>Version {version}</li>
                     <li>
                         <a href={DATENSCHUTZ_URL} className={LINK_CLASSES}>
-                            Datenschutz
+                            Datenschutz (Projektdokumentation)
                         </a>
                     </li>
                     <li>

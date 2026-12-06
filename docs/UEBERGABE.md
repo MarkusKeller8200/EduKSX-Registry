@@ -59,7 +59,7 @@ abschliessenden Prüfung vor dem Echtbetrieb erneut aufgenommen (Issue #45).
 - Entscheide 2026-12-05 (21:10): S4/AD6/U32, AD15, U33 + AD18 («< 5», kein Export), U34 (Datum je Kind –
   Abweichung von Auflage 94, erneut prüfen in #45; Umsetzung im PR Prozess VSA), U26/U27 (Scan als Hintergrund).
 - OFFEN: jährliche Rezertifizierung (Auflage 84), Mail beim Befehl-Weg, Servicekonten-Richtung (AD16), U35,
-  Startseite #15 (AD22), Lizenz TCPDF (U26); Register 98 (Frist mit DSB bestätigen).
+  Lizenz TCPDF (U26); Register 98 (Frist mit DSB bestätigen).
 - Weiter offen aus Etappe 1: Deepsign/Escola (#16, #17), C3, D4, G2, H1/H2 (#18–#21), Löschfristen #22, Export #23,
   Entra #28; Echtbetrieb nicht freigegeben (DSFA, Vereinbarungen, Hosting CH; abschliessende Prüfung #45).
 - Vorschlag Core-Issue (nur notiert): Spalte «Super-Admin» in der Rollen-Matrix je Modul abschaltbar (AD9).
@@ -74,6 +74,14 @@ abschliessenden Prüfung vor dem Echtbetrieb erneut aufgenommen (Issue #45).
 
 Neueste oben. Je Sitzung: Datum und Zeit, Thema, umgesetzte Issues, Entscheide (mit Datum), Offenes. Ältere Sitzungen
 gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
+
+### Sitzung 2026-12-06 (abends) – Startseite, Kleinzahlregel, Stichtag (PR #74)
+
+- #15: Startseite als Wegweiser (AD22 BESCHLOSSEN, Vorschlag aus dem Issue freigegeben).
+- #55: Kleinzahlregel `App\Statistics\SmallCounts` (1–4 → «< 5», rückrechenbares Total → «–»), Anzeige mit
+  `StatCount`/`StatCountLegend`; Schwelle 5 (AD17). Statistikseite selbst bleibt #64 (Auflagen 120, 121).
+- #56: Stichtag `REGISTRY_SCHOOL_YEAR_CUTOFF` (Vorgabe 08-01); Wahl der Quelle in der Oberfläche folgt mit #63.
+- Neue Auflagen 120–123 in DATENSCHUTZ.md § 8.
 
 ### Sitzung 2026-12-05 (spätabends) – Nacharbeit #43/#44 und Entscheide 21:10
 

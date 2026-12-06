@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\SendingMunicipality;
+use App\Models\SendingSchool;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
@@ -27,7 +29,9 @@ final class StartTest extends TestCase
     {
         // Einschulung mit Kind vorhanden: nichts davon darf auf der öffentlichen Startseite erscheinen (#15, AD22)
         $round = TransitionRound::factory()->open()->create(['name' => 'Einschulung Geheimtest']);
-        $class = TransitionClass::factory()->create(['transition_round_id' => $round->id, 'name' => 'Klasse Geheimtest']);
+        $municipality = SendingMunicipality::factory()->create(['name' => 'Gemeinde Geheimtest']);
+        $school = SendingSchool::factory()->create(['sending_municipality_id' => $municipality->id, 'name' => 'Schulhaus Geheimtest']);
+        $class = TransitionClass::factory()->create(['transition_round_id' => $round->id, 'sending_school_id' => $school->id, 'name' => 'Klasse Geheimtest']);
         TransitionStudent::factory()->create(['transition_class_id' => $class->id, 'family_name' => 'Erfundenname']);
 
         $response = $this->get('/')->assertOk();
@@ -40,8 +44,14 @@ final class StartTest extends TestCase
             ->missing('round')
             ->missing('municipalities')
             ->missing('totals'));
-        foreach (['Geheimtest', 'Erfundenname', $class->school->name, $class->school->municipality->name] as $secret) {
+        $props = [];
+        $response->assertInertia(function (AssertableInertia $page) use (&$props): void {
+            $props = (array) $page->toArray()['props'];
+        });
+        $json = (string) json_encode($props, JSON_UNESCAPED_UNICODE);
+        foreach (['Geheimtest', 'Erfundenname'] as $secret) {
             $this->assertStringNotContainsString($secret, (string) $response->getContent(), $secret);
+            $this->assertStringNotContainsString($secret, $json, $secret);
         }
     }
 

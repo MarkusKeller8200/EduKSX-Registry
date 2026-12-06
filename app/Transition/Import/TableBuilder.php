@@ -10,9 +10,9 @@ final class TableBuilder
 {
     /**
      * @param  iterable<int, list<string>>  $lines  Zeilennummer in der Datei (erste Zeile = 1) → Zellen
-     * @param  string  $headerHint  Zusatz zur Meldung, wenn die Spaltennamen fehlen (z. B. «(Trennzeichen ; oder ,)»)
+     * @param  string  $headerMessage  Meldung, wenn die Spaltennamen fehlen
      */
-    public static function build(iterable $lines, int $maxRows, string $encoding, string $delimiter, string $headerHint = ''): ParsedFile
+    public static function build(iterable $lines, int $maxRows, string $encoding, string $delimiter, string $headerMessage): ParsedFile
     {
         $headers = null;
         $rows = [];
@@ -29,11 +29,12 @@ final class TableBuilder
             if (count($rows) >= $maxRows) {
                 throw new ImportFileException("Die Datei hat mehr als {$maxRows} Zeilen. Bitte aufteilen.");
             }
-            $rows[$line] = $cells;
+            // Zellen ohne Spaltennamen werden nie gebraucht
+            $rows[$line] = array_slice($cells, 0, count($headers));
         }
 
         if ($headers === null || count($headers) < 2) {
-            throw new ImportFileException(trim('Die erste Zeile muss die Spaltennamen enthalten '.$headerHint).'.');
+            throw new ImportFileException($headerMessage);
         }
         if ($rows === []) {
             throw new ImportFileException('Die Datei enthält keine Zeilen unter den Spaltennamen.');

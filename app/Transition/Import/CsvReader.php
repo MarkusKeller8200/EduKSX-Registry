@@ -32,7 +32,7 @@ final class CsvReader
         $content = str_replace(["\r\n", "\r"], "\n", $content);
         $delimiter = $this->delimiter($content);
 
-        return TableBuilder::build($this->lines($content, $delimiter), $this->maxRows, $encoding, $delimiter, '(Trennzeichen ; oder ,)');
+        return TableBuilder::build($this->lines($content, $delimiter), $this->maxRows, $encoding, $delimiter, 'Die erste Zeile muss die Spaltennamen enthalten (Trennzeichen ; oder ,).');
     }
 
     /**

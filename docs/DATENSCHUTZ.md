@@ -150,7 +150,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–119
+## 8. Register der Datenschutz-Auflagen 82–124
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -196,6 +196,11 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 117 | Testpersonen: zufälliges Passwort und TOTP-Geheimnis (verschlüsselt), nie ausgegeben; Namen «Test …»; eine Organisation je Instanz | `TestMode::personas` | erfüllt (Branch) |
 | 118 | Register und Entscheid AD23 | dieses Register; KONZEPT-ADMIN AD23 | erfüllt (Branch) |
 | 119 | Produktion: Checkliste ohne `REGISTRY_TEST_MODE`, ohne Testpersonen; dev erhält nie Produktionsdaten (auch Sicherungen) | #45 | OFFEN – vor Echtbetrieb |
+| 120 | Excel-Import (#24): Datei nur aus dem PHP-Temp; geteilte Texte nur im Speicher; passwortgeschützte Dateien und .xls abgelehnt, nie entschlüsselt (keine Datei `openspout_xlsx_*`); Regressionstest ohne Temp-Dateien | `XlsxReader`, `InMemorySharedStrings`, `ImportStarter`; `ImportXlsxTest::test_datei_wird_nicht_gespeichert` | erfüllt (PR #77) |
+| 121 | Excel-Import: Meldungen und Fehlerliste ohne Zellinhalte (Auflage 23); Allowlist vor dem Zwischenstand (Auflage 51); ausgeblendete Blätter nicht lesen | `TableBuilder`, `ImportStarter`, `ImportXlsxTest` | erfüllt (PR #77); ausgeblendete Zeilen und Spalten werden gelesen (Vorschau, Allowlist) |
+| 122 | ZIP-Bomben: nicht nur auf die angegebene Grösse stützen | `XlsxReader::assertSafeArchive` (20 MB, Verhältnis ≤ 1000, 1000 Einträge), `InMemorySharedStrings` (8 MB Text), höchstens 200 Spalten und 100 000 Zeilen | erfüllt (PR #77) |
+| 123 | Betrieb: `upload_tmp_dir` auf tmpfs bzw. verschlüsseltem Volume, nicht in Sicherungen, nicht mit anderen Diensten geteilt | Hosting (#45) | OFFEN – vor Echtbetrieb |
+| 124 | Updates von openspout nur nach Prüfung des Reader-Diffs auf Temp-Dateien (`tempnam`, `fopen`, `FileBasedStrategy`); Titelzeilen als Spaltennamen landen unverschlüsselt in `import_runs.source_columns`/`dropped_columns` – Frist an den Lauf koppeln | `composer.lock` (v5.15.4); `import_runs` | OFFEN |
 
 ## Entscheide
 

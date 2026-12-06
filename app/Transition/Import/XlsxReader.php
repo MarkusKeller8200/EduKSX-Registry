@@ -6,22 +6,28 @@ use DateInterval;
 use DateTimeInterface;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Row;
-use OpenSpout\Reader\SheetInterface;
 use OpenSpout\Reader\XLSX\Options;
 use OpenSpout\Reader\XLSX\Reader;
+use OpenSpout\Reader\XLSX\Sheet;
 use Throwable;
 use ZipArchive;
 
 /**
- * Liest eine Excel-Schülerliste (.xlsx, #24) mit openspout: nur das erste Tabellenblatt, erste Zeile = Spaltennamen,
+ * Liest eine Excel-Schülerliste (.xlsx, #24) mit openspout: nur das erste sichtbare Tabellenblatt, erste Zeile = Spaltennamen,
  * Datumszellen als Datum. Die Datei wird nur aus dem PHP-Temp gelesen und nie gespeichert (Datenschutz-Auflage 22):
  * Die geteilten Texte der Arbeitsmappe bleiben im Speicher (keine Zwischendatei), passwortgeschützte Dateien werden
  * nicht entschlüsselt, sondern abgelehnt. Inhalte erscheinen nie in Meldungen (Auflage 23).
  */
 final class XlsxReader
 {
-    /** Obergrenze für den entpackten Inhalt (Schutz vor ZIP-Bomben). */
-    private const MAX_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
+    /** Obergrenze für den entpackten Inhalt (Schutz vor ZIP-Bomben); eine Liste mit 2000 Zeilen braucht weit weniger. */
+    private const MAX_UNCOMPRESSED_BYTES = 20 * 1024 * 1024;
+
+    /** Höchstes Verhältnis entpackt zu gepackt je Eintrag (XML packt gut, Bomben aber um Grössenordnungen besser). */
+    private const MAX_RATIO = 1000;
+
+    /** Obergrenze für Spalten je Zeile (Blätter mit Formatierung bis Spalte XFD). */
+    private const MAX_COLUMNS = 200;
 
     /** Obergrenze für Einträge im ZIP-Archiv einer Arbeitsmappe. */
     private const MAX_ZIP_ENTRIES = 1000;
@@ -29,9 +35,14 @@ final class XlsxReader
     /** Obergrenze für gelesene Zeilen inkl. leerer (z. B. bis ganz unten formatierte Blätter). */
     private const MAX_LINES = 100000;
 
+    public const TOO_LARGE = 'Die Excel-Datei ist zu gross. Bitte nur die Schülerliste in eine neue Arbeitsmappe kopieren und diese hochladen.';
+
     private const UNREADABLE = 'Die Datei konnte nicht gelesen werden. Erlaubt sind Excel-Dateien (.xlsx) und CSV-Dateien bis 2 MB.';
 
-    public function __construct(private readonly int $maxRows) {}
+    public function __construct(
+        private readonly int $maxRows,
+        private readonly InMemorySharedStrings $sharedStrings = new InMemorySharedStrings,
+    ) {}
 
     /** Erkennt eine Excel-Datei am Inhalt (ZIP-Archiv), nicht am Dateinamen. */
     public static function looksLikeXlsx(string $content): bool
@@ -49,17 +60,23 @@ final class XlsxReader
     {
         $this->assertSafeArchive($path);
 
-        $reader = new Reader(new Options(SHOULD_FORMAT_DATES: false, SHOULD_PRESERVE_EMPTY_ROWS: true), new InMemorySharedStrings);
         try {
+            $reader = new Reader(new Options(SHOULD_FORMAT_DATES: false, SHOULD_PRESERVE_EMPTY_ROWS: true), $this->sharedStrings);
             $reader->open($path);
+        } catch (ImportFileException $e) {
+            throw $e;
         } catch (Throwable) {
             throw new ImportFileException(self::UNREADABLE);
         }
 
         try {
             foreach ($reader->getSheetIterator() as $sheet) {
-                // nur das erste Tabellenblatt (Reihenfolge der Arbeitsmappe)
-                return TableBuilder::build($this->lines($sheet), $this->maxRows, 'binary', '', 'des ersten Tabellenblatts');
+                // nur das erste sichtbare Tabellenblatt (Reihenfolge der Arbeitsmappe); ausgeblendete Blätter nie
+                if (! $sheet->isVisible()) {
+                    continue;
+                }
+
+                return TableBuilder::build($this->lines($sheet), $this->maxRows, 'binary', '', 'Die erste Zeile des ersten Tabellenblatts muss die Spaltennamen enthalten.');
             }
         } catch (ImportFileException $e) {
             throw $e;
@@ -89,9 +106,10 @@ final class XlsxReader
                 if ($stat === false) {
                     throw new ImportFileException(self::UNREADABLE);
                 }
-                $total += (int) $stat['size'];
-                if ($total > self::MAX_UNCOMPRESSED_BYTES) {
-                    throw new ImportFileException('Die Excel-Datei ist zu gross. Bitte nur die Schülerliste in einer neuen Arbeitsmappe speichern.');
+                $size = (int) $stat['size'];
+                $total += $size;
+                if ($total > self::MAX_UNCOMPRESSED_BYTES || ($size > 1024 * 1024 && $size > max(1, (int) $stat['comp_size']) * self::MAX_RATIO)) {
+                    throw new ImportFileException(self::TOO_LARGE);
                 }
             }
         } finally {
@@ -104,15 +122,14 @@ final class XlsxReader
      *
      * @return \Generator<int, list<string>>
      */
-    private function lines(SheetInterface $sheet): \Generator
+    private function lines(Sheet $sheet): \Generator
     {
         $line = 0;
         foreach ($sheet->getRowIterator() as $row) {
             $line++;
             if ($line > self::MAX_LINES) {
-                throw new ImportFileException("Die Datei hat mehr als {$this->maxRows} Zeilen. Bitte aufteilen.");
+                throw new ImportFileException('Das Tabellenblatt hat zu viele (auch leere) Zeilen. Bitte nur die Schülerliste in eine neue Arbeitsmappe kopieren.');
             }
-            /** @var Row $row */
             yield $line => $this->cells($row);
         }
     }
@@ -123,7 +140,7 @@ final class XlsxReader
     private function cells(Row $row): array
     {
         $cells = [];
-        $count = $row->getNumCells();
+        $count = min($row->getNumCells(), self::MAX_COLUMNS);
         for ($i = 0; $i < $count; $i++) {
             $cell = $row->cells[$i] ?? null;
             $cells[] = $cell instanceof Cell ? self::text($cell) : '';

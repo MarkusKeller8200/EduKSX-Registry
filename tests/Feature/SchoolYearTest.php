@@ -1,0 +1,30 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Support\SchoolYear;
+use PHPUnit\Framework\TestCase;
+
+/** Testfälle aus EduKSX-UI Guideline §6.1 (DS18, #56), gleich wie `formatSchoolYear()`/`schoolYearOf()` in `@eduksx/ui`. */
+final class SchoolYearTest extends TestCase
+{
+    public function test_schreibweise_kurz_und_lang(): void
+    {
+        $this->assertSame("SJ\u{00A0}27/28", SchoolYear::format(2027));
+        $this->assertSame("Schuljahr\u{00A0}2027/28", SchoolYear::format(2027, 'lang'));
+        $this->assertSame("SJ\u{00A0}99/00", SchoolYear::format(2099));
+        $this->assertSame("Schuljahr\u{00A0}2099/00", SchoolYear::format(2099, 'lang'));
+    }
+
+    public function test_startjahr_mit_stichtag(): void
+    {
+        $zh = new \DateTimeZone('Europe/Zurich');
+        $this->assertSame(2026, SchoolYear::of(new \DateTimeImmutable('2027-07-31 12:00', $zh)));
+        $this->assertSame(2027, SchoolYear::of(new \DateTimeImmutable('2027-08-01 00:00', $zh)));
+        $this->assertSame(2027, SchoolYear::of(new \DateTimeImmutable('2028-01-15 12:00', $zh)));
+        $this->assertSame(2026, SchoolYear::of(new \DateTimeImmutable('2027-08-10 12:00', $zh), 8, 16));
+        $this->assertSame(2027, SchoolYear::of(new \DateTimeImmutable('2027-08-16 12:00', $zh), 8, 16));
+        // Mitternacht in Zürich ist in UTC noch der Vortag
+        $this->assertSame(2027, SchoolYear::of(new \DateTimeImmutable('2027-07-31 22:30', new \DateTimeZone('UTC'))));
+    }
+}

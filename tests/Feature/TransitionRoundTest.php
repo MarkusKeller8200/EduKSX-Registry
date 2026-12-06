@@ -26,9 +26,10 @@ final class TransitionRoundTest extends TestCase
 
     public function test_standardname_einschulung(): void
     {
-        $this->assertSame('Einschulung SJ 27/28', TransitionRound::defaultName(2027));
-        $this->assertSame('Einschulung SJ 99/00', TransitionRound::defaultName(2099));
-        $this->assertSame('Einschulung SJ 09/10', TransitionRound::defaultName(2109));
+        // geschütztes Leerzeichen nach «SJ» (Guideline §6.1, DS18)
+        $this->assertSame("Einschulung SJ\u{00A0}27/28", TransitionRound::defaultName(2027));
+        $this->assertSame("Einschulung SJ\u{00A0}99/00", TransitionRound::defaultName(2099));
+        $this->assertSame("Einschulung SJ\u{00A0}09/10", TransitionRound::defaultName(2109));
     }
 
     public function test_runde_anlegen(): void
@@ -44,7 +45,7 @@ final class TransitionRoundTest extends TestCase
 
         $round = TransitionRound::query()->firstOrFail();
         $response->assertRedirect('/verwaltung/einschulungen/'.$round->id);
-        $this->assertSame('Einschulung SJ 27/28', $round->name);
+        $this->assertSame("Einschulung SJ\u{00A0}27/28", $round->name);
         $this->assertSame('draft', $round->status->value);
         $this->assertSame('2027-03-31', $round->submission_due_on->toDateString());
         $this->assertTrue(DB::table('data_changes')->where('subject_type', 'transition_rounds')->where('action', 'created')->exists());
@@ -52,12 +53,13 @@ final class TransitionRoundTest extends TestCase
         $this->get('/verwaltung/einschulungen')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('verwaltung/runden/index')
             ->has('rounds', 1)
-            ->where('rounds.0.name', 'Einschulung SJ 27/28')
+            ->where('rounds.0.name', "Einschulung SJ\u{00A0}27/28")
+            ->where('rounds.0.school_year', "SJ\u{00A0}27/28")
             ->where('rounds.0.status_label', 'Vorbereitet'));
 
         $this->get('/verwaltung/einschulungen/'.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->component('verwaltung/runden/show')
-            ->where('round.school_year', '2027/28'));
+            ->where('round.school_year', "SJ\u{00A0}27/28"));
     }
 
     public function test_nur_eine_runde_je_schuljahr(): void

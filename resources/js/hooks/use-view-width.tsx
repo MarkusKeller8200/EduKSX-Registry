@@ -49,6 +49,7 @@ const OPTIMIZED = [
     'verwaltung/import/create',
     'verwaltung/import/mapping',
     'verwaltung/kinder/show',
+    'verwaltung/schullaufbahn/show',
     'admin/benutzer/show',
     'admin/organisationen/show',
     'admin/bestaetigen',

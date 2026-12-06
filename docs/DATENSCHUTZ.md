@@ -154,7 +154,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–124
+## 8. Register der Datenschutz-Auflagen 82–131
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -205,6 +205,13 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 122 | Startseite `/`: öffentlich ohne Zahlen, Termine und Namen; Kontakt nur Funktionsadresse (`REGISTRY_CONTACT`); Link «Datenschutz (Projektdokumentation)» mit #45 durch die Datenschutzerklärung für Betroffene ersetzen (vgl. 104) | `routes/web.php`, `start.tsx`, `StartTest` (#15) | teilweise (ohne Zahlen/Namen erfüllt; Erklärung OFFEN) |
 | 123 | Öffentliche Versionsanzeige auf `/`: weiter nötig? (§ 7 IDG) | `start.tsx` Fusszeile | OFFEN (Hinweis) |
 | 124 | API-Verwaltungsoperationen (U11, #25) vor der Freischaltung: gleichwertiger zweiter Faktor über Ident (acr/amr geprüft), dieselben Rechte und Zusatzrechte K2–K4 wie die Web-Routen, Leseprotokoll wie im Vertrag (`x-registry-read-log`), `Cache-Control: no-store, private` für Kind-Detail und PDFs, Zugangslinks nie in Antworten, AHV-Nummer nie in Pfad, Query oder Log; Tests je Punkt | `openapi/registry-v1.json`, KONZEPT-UEBERTRITT U11 | OFFEN – bis API-Freischaltung |
+| 125 | Schullaufbahn: «Herkunft/Ziel (Schule)» ohne Sonderschul-, Heim- oder Klinikangaben (Auswahl aus Schulverzeichnis bzw. connect); falls nötig als besonders schützenswert (verschlüsselt, `read_sensitive`) | `CareerController`, `career-event-fields.tsx` (heute Feldhinweis), `RegistryDataClasses` (#32) | OFFEN – vor Echtbetrieb |
+| 126 | Schullaufbahn: Einstufung von Repetition und Wechsel entscheiden (für alle Rollen lesbar oder nur mit `read_sensitive`); KONZEPT-REGISTRY R2/R8 angleichen | KONZEPT-REGISTRY R2, R8; #32 (heute: nur Abteilung und Bemerkung besonders geschützt) | OFFEN – ZU PRÜFEN Projektverantwortliche:r |
+| 127 | Rechtsgrundlage der Schullaufbahn (`learners`, `career_events`) bestätigen; heute § 32 VSG, § 39 VSV vom Übertritt übernommen | `app/Data/Purposes.php` | OFFEN – ZU PRÜFEN |
+| 128 | Löschvorschlag Schullaufbahn (Rekursfrist abgelaufen + Schuljahr begonnen + 30 Tage, R9) inkl. `data_changes` und Sicherungen; Löschen einer Person ermöglichen; Archivpflicht | #22, R9 | OFFEN – vor Echtbetrieb |
+| 129 | Schullaufbahn in Auskunft bzw. Export einer Person (inkl. Abteilung und Bemerkung, protokolliert) | Export einer Person (#23) | OFFEN – vor Echtbetrieb |
+| 130 | Suchbegriffe (Namen) nicht in Access- und Proxy-Logs: Query-String nicht protokollieren oder Suche ohne URL-Parameter | `/verwaltung/schullaufbahn?q=`; Hosting-Checkliste #45 | OFFEN – vor Echtbetrieb |
+| 131 | DSFA um Schullaufbahn (langfristige Sammlung, Profilbildung) und die Zwischenlösung «Personalien in registry bis connect» ergänzen; Ablösung und Löschung nach der Synchronisation festlegen | DSFA/Vorabkontrolle (#8), #45 | OFFEN – vor Echtbetrieb |
 
 ## Entscheide
 

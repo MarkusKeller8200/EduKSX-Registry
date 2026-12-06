@@ -4,6 +4,8 @@ import {
     Dialog,
     Field,
     Input,
+    StatCount,
+    StatCountLegend,
     Table,
     TableBody,
     TableCaption,
@@ -13,6 +15,7 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import type { StatValue } from '@eduksx/ui';
 import { useState } from 'react';
 import UserAdminTabs from '@/components/user-admin-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
@@ -23,7 +26,8 @@ type Row = {
     name: string;
     schools_count: number;
     classes_count: number;
-    students_count: number;
+    /** Kleinzahlregel (#55): 1–4 kommen als «suppressed» vom Server */
+    students_count: StatValue;
     last_import_on: string | null;
     has_agreement: boolean;
     archived: boolean;
@@ -101,7 +105,7 @@ export default function OrganizationsIndex({
                                 <TableCell numeric>{m.schools_count}</TableCell>
                                 <TableCell numeric>{m.classes_count}</TableCell>
                                 <TableCell numeric>
-                                    {m.students_count}
+                                    <StatCount value={m.students_count} />
                                 </TableCell>
                                 <TableCell>
                                     {formatDate(m.last_import_on)}
@@ -114,6 +118,7 @@ export default function OrganizationsIndex({
                     )}
                 </TableBody>
             </Table>
+            <StatCountLegend />
 
             <Dialog
                 open={open}

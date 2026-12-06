@@ -18,6 +18,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Wiederöffnen eines Formulars (#19) beendet die digitalen Unterschriften des Kindes (#16): laufende werden bei
+  Deepsign zurückgezogen, unterschriebene gelten als «ersetzt» (`superseded`, Protokoll `signatures.superseded`); nach
+  dem erneuten Abschluss wird neu gesendet. Bereits ins Escola-Dossier übertragene Dokumente bleiben dort unverändert
+  (Hinweis an die Verwaltung). Nach Fristablauf (#21) sendet nur noch die Verwaltung zur Unterschrift; nach dem
+  Abschluss der Einschulung ist «erneut senden» gesperrt.
 - Papier-Rückfall der Rückseite (#16, Auflage 153): «Rückseite auf Papier unterschrieben» verlangt eine Bestätigung,
   braucht das Recht `signature_requests.write` (statt `transition_rounds.write`), steht mit Akteur im
   Sicherheitsprotokoll und zieht eine laufende digitale Unterschrift der Rückseite zurück. Die Sek sieht die Rückseite

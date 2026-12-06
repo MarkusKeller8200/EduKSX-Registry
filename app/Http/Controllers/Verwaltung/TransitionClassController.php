@@ -195,8 +195,12 @@ class TransitionClassController extends Controller
             : 'Keine Erinnerung versendet: keine offenen Formulare, kein gültiger Link, Frist abgelaufen oder heute schon erinnert.');
     }
 
-    /** Abgeschlossenes Formular wieder öffnen (D4, #19): mit Begründung, protokolliert. Recht transition_rounds.write. */
-    public function reopen(Request $request, TransitionStudent $student, TransitionFormService $forms): RedirectResponse
+    /**
+     * Abgeschlossenes Formular wieder öffnen (D4, #19): mit Begründung, protokolliert. Recht transition_rounds.write.
+     * Digitale Unterschriften des Kindes (#16) werden vorher zurückgezogen bzw. ersetzt, damit nach dem erneuten
+     * Abschluss neu gesendet werden kann; nach Escola übertragene Dokumente bleiben dort unverändert (Hinweis).
+     */
+    public function reopen(Request $request, TransitionStudent $student, TransitionFormService $forms, SignatureWorkflow $signatures): RedirectResponse
     {
         RoundLock::assertWritable($student->transitionClass->round, 'reason');
         $data = $request->validate([
@@ -205,12 +209,26 @@ class TransitionClassController extends Controller
             'reason.required' => 'Bitte eine Begründung angeben.',
             'reason.min' => 'Bitte die Begründung in einem Satz angeben (mindestens 10 Zeichen).',
         ]);
+        $superseded = ['superseded' => 0, 'transferred' => 0];
+        if ($student->form?->submitted_at !== null) {
+            try {
+                $superseded = $signatures->supersede($student, $this->user($request));
+            } catch (SignatureException) {
+                throw ValidationException::withMessages(['reason' => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Das Formular bleibt abgeschlossen. Bitte später erneut versuchen.']);
+            }
+        }
         try {
             $forms->reopen($student, trim((string) $data['reason']));
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['reason' => $e->getMessage()]);
         }
         $message = 'Formular wieder geöffnet. Die Klassenlehrperson kann es über ihren Link wieder bearbeiten.';
+        if ($superseded['superseded'] > 0) {
+            $message .= ' Die bisherigen digitalen Unterschriften gelten nicht mehr; nach dem erneuten Abschluss wird neu zur Unterschrift gesendet.';
+        }
+        if ($superseded['transferred'] > 0) {
+            $message .= ' Achtung: Ein unterschriebenes Dokument ist bereits im Escola-Dossier. Es bleibt dort unverändert; bitte nach der neuen Unterschrift ersetzen.';
+        }
         if (Deadline::studentLocked($student->refresh())) {
             $message .= ' Achtung: Die Frist ist abgelaufen. Bitte die Frist der Klasse verlängern.';
         }

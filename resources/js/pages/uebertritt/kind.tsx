@@ -772,7 +772,13 @@ export default function TransitionStudentForm(props: Props) {
                             )}
                         </div>
                     ))}
-                    {sendable.length > 0 ? (
+                    {sendable.length > 0 && student.locked ? (
+                        <p className="text-sm">
+                            Die Frist ist abgelaufen. Den Versand zur
+                            Unterschrift übernimmt die Verwaltung.
+                        </p>
+                    ) : null}
+                    {sendable.length > 0 && !student.locked ? (
                         <div>
                             <Button onClick={() => setSending(true)}>
                                 Zur Unterschrift senden

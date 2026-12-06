@@ -224,6 +224,14 @@ anders vermerkt):
   Änderung ab (Bearbeiten, Import, Adresse, Frist, Wiederöffnen, Unterschrift bestätigen, Erinnerung). Wiederöffnen nur
   mit `transition_rounds.admin` (F11 vorläufig) und protokolliert; Links bleiben ungültig. `closed_at` ist der Beginn
   der Löschfristen (#22).
+- **Verzahnung mit der digitalen Unterschrift (#16, beim Zusammenführen 2026-12-06):** Wiederöffnen (D4) zieht
+  laufende Aufträge des Kindes bei Deepsign zurück und setzt unterschriebene bzw. abgelegte auf «ersetzt»
+  (`superseded`, Protokoll `signatures.superseded`, Dokument bei Deepsign gelöscht); scheitert der Rückzug, bleibt das
+  Formular abgeschlossen. Nach dem erneuten Abschluss wird neu gesendet. Ein bereits ins Escola-Dossier übertragenes
+  Dokument bleibt dort unverändert; die Verwaltung erhält einen Hinweis und ersetzt es nach der neuen Unterschrift
+  (vorläufig, ZU PRÜFEN: ersetzte signierte PDFs folgen ihrer Löschfrist statt sofort gelöscht zu werden). Nach
+  Fristablauf (H1) sendet die Klassenlehrperson nicht mehr zur Unterschrift, die Verwaltung schon («erneut senden»);
+  nach dem Abschluss der Einschulung (H2) ist «erneut senden» gesperrt, «zurückziehen» bleibt möglich.
 
 - Digitale Unterschrift (#16, 2026-12-06, Plan #16/#17 mit Nachtrag, Entscheide E1–E3): Schnittstelle
   `App\Signature\SignatureService` (Treiber `connectors` → `apis/deepsign` in EduKSX-Connectors, `fake`), Ablauf in

@@ -11,6 +11,7 @@ use App\Signature\SignatureException;
 use App\Signature\SignatureWorkflow;
 use App\Transition\Form\FormPdf;
 use App\Transition\ReadLog;
+use App\Transition\RoundLock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -48,6 +49,8 @@ class SignatureController extends Controller
     public function resend(Request $request, TransitionStudent $student, string $kind, SignatureWorkflow $workflow): RedirectResponse
     {
         $documentKind = self::kind($kind);
+        // abgeschlossene Einschulung: nur noch lesen (H2, #21); Zurückziehen bleibt möglich
+        RoundLock::assertWritable($student->transitionClass->round, 'signature');
         if ($student->form?->submitted_at === null) {
             throw ValidationException::withMessages(['signature' => 'Das Formular ist noch nicht abgeschlossen.']);
         }

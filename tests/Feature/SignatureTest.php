@@ -22,6 +22,7 @@ use App\Signature\SignatureWorkflow;
 use App\Signature\SigneeInput;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\RoundStatus;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -514,6 +515,69 @@ final class SignatureTest extends TestCase
 
         // unbekannte Dokumentart
         $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift/anderes/zurueckziehen')->assertNotFound();
+    }
+
+    /** Verzahnung mit D4 (#19): Wiederöffnen beendet die Unterschriften; nach erneutem Abschluss wird neu gesendet. */
+    public function test_wiederoeffnen_zieht_laufende_zurueck_und_ersetzt_abgelegte(): void
+    {
+        $this->signInTeacher();
+        $this->submitted();
+        $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $form = $this->request('form');
+        $special = $this->request('special_needs');
+        // Formular unterschrieben und abgelegt (und nach Escola übertragen), Rückseite läuft noch
+        $this->fake->sign((string) $form->provider_document_id);
+        $this->travel(16)->minutes();
+        $this->artisan('registry:signaturen-abgleichen')->assertSuccessful();
+        $this->assertSame('stored', $form->refresh()->status);
+        SignedDocument::query()->where('signature_request_id', $form->id)->firstOrFail()->forceFill(['transferred_at' => now()])->save();
+
+        // Dienst nicht erreichbar: Formular bleibt abgeschlossen, nichts geändert
+        $this->signIn('editor');
+        $this->fake->failNext('withdraw', 'unreachable');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'Falsche Abteilung erfasst (erfunden).'])
+            ->assertSessionHasErrors('reason');
+        $this->assertNotNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->value('submitted_at'));
+        $this->assertSame('sent', $special->refresh()->status);
+
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'Falsche Abteilung erfasst (erfunden).'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', fn (string $status): bool => str_contains($status, 'Escola-Dossier'));
+        $this->assertSame('withdrawn', $special->refresh()->status);
+        $this->assertContains('withdraw:'.$special->provider_document_id, $this->fake->calls);
+        $this->assertSame('superseded', $form->refresh()->status);
+        $this->assertSame(0, SignatureRequest::query()->where('transition_student_id', $this->student->id)->whereIn('status', SignatureRequest::ACTIVE)->count());
+        $this->assertTrue(DB::table('security_events')->where('action', 'signatures.superseded')->exists());
+        // ersetztes PDF nicht mehr herunterladbar; die Rückseite gilt nicht mehr als unterschrieben
+        $this->assertFalse(SignatureWorkflow::specialNeedsSigned($this->student->refresh()));
+        $this->signIn('admin');
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/unterschrift/signiert-formular.pdf')->assertNotFound();
+
+        // nach dem erneuten Abschluss sendet die Klassenlehrperson neu
+        TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()->forceFill(['submitted_at' => now()])->save();
+        $this->signInTeacher();
+        $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $this->assertNotSame($form->id, $this->request('form')->id);
+        $this->assertSame('sent', $this->request('form')->status);
+        $this->assertSame('sent', $this->request('special_needs')->status);
+    }
+
+    /** Verzahnung mit H1/H2 (#21): nach Fristablauf sendet nur noch die Verwaltung; abgeschlossene Einschulung nur lesen. */
+    public function test_nach_fristablauf_kein_versand_durch_klassenlehrperson(): void
+    {
+        $this->signInTeacher();
+        $this->submitted();
+        $this->round->forceFill(['submission_due_on' => now()->subDay()->toDateString()])->save();
+        $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasErrors('signature');
+        $this->assertSame(0, SignatureRequest::query()->count());
+
+        $this->signIn('editor');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift/formular/erneut-senden')->assertSessionHasNoErrors();
+        $this->assertSame('sent', $this->request('form')->status);
+
+        $this->round->forceFill(['status' => RoundStatus::Closed, 'closed_at' => now()])->save();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift/rueckseite/erneut-senden')->assertSessionHasErrors('signature');
+        $this->assertSame(0, SignatureRequest::query()->where('document_kind', 'special_needs')->count());
     }
 
     public function test_papier_rueckfall_mit_bestaetigung_und_protokoll(): void

@@ -354,7 +354,9 @@ export default function AdminStudentShow(props: Props) {
                                             {sig.label}: zurückziehen
                                         </Button>
                                     ) : null}
-                                    {canManage && !sig.stored ? (
+                                    {canManage &&
+                                    !sig.stored &&
+                                    !props.round_closed ? (
                                         <Button
                                             variant="outline"
                                             onClick={() =>
@@ -462,7 +464,7 @@ export default function AdminStudentShow(props: Props) {
                 open={reopening}
                 onOpenChange={setReopening}
                 title="Formular wieder öffnen?"
-                description="Die Klassenlehrperson kann das Formular danach über ihren Link wieder bearbeiten und muss es erneut abschliessen. Eine bestätigte Unterschrift der Rückseite fällt weg."
+                description="Die Klassenlehrperson kann das Formular danach über ihren Link wieder bearbeiten und muss es erneut abschliessen. Eine bestätigte Unterschrift der Rückseite fällt weg. Laufende digitale Unterschriften werden zurückgezogen, bereits geleistete gelten nicht mehr; nach dem erneuten Abschluss wird neu gesendet. Ein bereits ins Escola-Dossier übertragenes Dokument bleibt dort unverändert."
                 footer={
                     <>
                         <Button

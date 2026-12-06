@@ -429,6 +429,44 @@ final class SignatureWorkflow
     }
 
     /**
+     * Wiederöffnen des Formulars (D4, #19): Die bisherigen Unterschriften gelten nicht mehr für den neuen Stand. Laufende
+     * Aufträge werden bei Deepsign zurückgezogen (wie «zurückziehen», wirft SignatureException, wenn der Dienst nicht
+     * erreichbar ist), unterschriebene bzw. abgelegte werden «ersetzt» (superseded) und beim Dienst gelöscht. Danach
+     * kann nach dem erneuten Abschluss neu gesendet werden. Ein bereits nach Escola übertragenes Dokument bleibt dort
+     * unverändert (keine stille Änderung im Dossier); das signierte PDF in registry folgt seiner Löschfrist.
+     *
+     * @return array{superseded: int, transferred: int} Anzahl beendeter Aufträge und davon bereits nach Escola übertragener Dokumente
+     */
+    public function supersede(TransitionStudent $student, ?User $user): array
+    {
+        $requests = SignatureRequest::query()->where('transition_student_id', $student->id)
+            ->whereIn('status', SignatureRequest::ACTIVE)->with('signedDocument')->get();
+        $transferred = 0;
+        // zuerst die laufenden: scheitert ein Rückzug, bleibt alles Übrige unverändert
+        [$running, $done] = $requests->partition(fn (SignatureRequest $r): bool => in_array($r->status, SignatureRequest::WITHDRAWABLE, true));
+        foreach ($running as $request) {
+            $this->withdraw($request, $user, 'reopened');
+        }
+        foreach ($done as $request) {
+            if ($request->signedDocument?->transferred_at !== null) {
+                $transferred++;
+            }
+            $remote = $request->provider_document_id !== null && $request->remote_deleted_at === null;
+            $request->forceFill(['status' => 'superseded', 'next_poll_at' => $remote ? now() : null, 'failure_code' => null])->save();
+            SecurityLog::record('signatures.superseded', Organization::id(), [
+                'request_id' => $request->id,
+                'student_id' => $request->transition_student_id,
+                'kind' => $request->document_kind,
+            ]);
+            if ($remote) {
+                DeleteRemoteDocument::dispatch($request->id, $request->organization_id);
+            }
+        }
+
+        return ['superseded' => $requests->count(), 'transferred' => $transferred];
+    }
+
+    /**
      * U31 «nicht eintretend»: alle Aufträge des Kindes beenden, signierte PDFs sofort löschen und die Dokumente beim
      * Dienst löschen lassen (Auflage 154). Aufruf im Prozess-PR (#67).
      */

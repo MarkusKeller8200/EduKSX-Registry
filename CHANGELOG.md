@@ -20,9 +20,18 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - Wiederöffnen eines Formulars (#19) beendet die digitalen Unterschriften des Kindes (#16): laufende werden bei
   Deepsign zurückgezogen, unterschriebene gelten als «ersetzt» (`superseded`, Protokoll `signatures.superseded`); nach
-  dem erneuten Abschluss wird neu gesendet. Bereits ins Escola-Dossier übertragene Dokumente bleiben dort unverändert
-  (Hinweis an die Verwaltung). Nach Fristablauf (#21) sendet nur noch die Verwaltung zur Unterschrift; nach dem
+  dem erneuten Abschluss wird neu gesendet. Das ersetzte signierte PDF wird in registry sofort gelöscht (Auflage 167);
+  Ersetzen und Wiederöffnen laufen in einer Transaktion. Bereits ins Escola-Dossier übertragene Dokumente bleiben dort
+  unverändert (Hinweis an die Verwaltung). Nach Fristablauf (#21) sendet nur noch die Verwaltung zur Unterschrift; nach dem
   Abschluss der Einschulung ist «erneut senden» gesperrt.
+- Digitale Unterschrift und Escola robuster gegen Gleichzeitigkeit (#16, #17, Review PR #91): Der Versand übernimmt
+  einen Auftrag atomar (neuer Stand `sending`); wird während des Aufrufs bei Deepsign zurückgezogen, zieht registry das
+  eben angelegte Dokument zurück und löscht es. Abgebrochene Versände gibt `registry:signaturen-abgleichen` nach einer
+  Stunde frei. Paralleles Abholen legt das signierte PDF nur einmal ab. Gleichzeitige Änderungen melden «Seite neu
+  laden und erneut versuchen» statt eines Serverfehlers. «Übertragen» nach Escola läuft je Kind nur einmal
+  gleichzeitig; scheitert der Vermerk nach dem Upload, wird die Datei in Escola gelöscht oder mit ID protokolliert
+  (Code `not_recorded`); eine gleichzeitige Zuordnung derselben Escola-ID ergibt eine Meldung. Rückgängigmachen einer
+  Übertragung verlängert die Löschfrist nicht.
 - Papier-Rückfall der Rückseite (#16, Auflage 153): «Rückseite auf Papier unterschrieben» verlangt eine Bestätigung,
   braucht das Recht `signature_requests.write` (statt `transition_rounds.write`), steht mit Akteur im
   Sicherheitsprotokoll und zieht eine laufende digitale Unterschrift der Rückseite zurück. Die Sek sieht die Rückseite

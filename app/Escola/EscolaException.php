@@ -14,7 +14,7 @@ final class EscolaException extends RuntimeException
         'not_configured', 'not_allowed', 'login_failed', 'login_not_possible', 'code_invalid', 'session_expired',
         'forbidden', 'not_found', 'invalid_request', 'rate_limited', 'provider_error', 'unreachable', 'invalid_response',
         'folder_not_configured', 'folder_missing', 'folder_visible', 'folder_visibility_unknown', 'file_exists',
-        'document_invalid',
+        'document_invalid', 'not_recorded',
     ];
 
     public function __construct(public readonly string $errorCode)

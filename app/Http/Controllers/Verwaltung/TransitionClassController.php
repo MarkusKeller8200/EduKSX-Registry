@@ -25,11 +25,13 @@ use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
 use App\Transition\StudentView;
 use Closure;
+use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -209,16 +211,24 @@ class TransitionClassController extends Controller
             'reason.required' => 'Bitte eine Begründung angeben.',
             'reason.min' => 'Bitte die Begründung in einem Satz angeben (mindestens 10 Zeichen).',
         ]);
-        $superseded = ['superseded' => 0, 'transferred' => 0];
-        if ($student->form?->submitted_at !== null) {
-            try {
-                $superseded = $signatures->supersede($student, $this->user($request));
-            } catch (SignatureException) {
-                throw ValidationException::withMessages(['reason' => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Das Formular bleibt abgeschlossen. Bitte später erneut versuchen.']);
-            }
+        // Voraussetzung von reopen vor dem Ersetzen der Unterschriften prüfen
+        if ($student->form?->submitted_at === null) {
+            throw ValidationException::withMessages(['reason' => 'Das Formular ist nicht abgeschlossen.']);
         }
+        $user = $this->user($request);
         try {
-            $forms->reopen($student, trim((string) $data['reason']));
+            // lokale Änderungen gemeinsam: scheitert das Wiederöffnen, bleiben auch die Unterschriften unverändert
+            // (ein bereits bei Deepsign zurückgezogener Auftrag wird beim nächsten Abgleich als beendet erkannt)
+            $superseded = DB::transaction(function () use ($student, $forms, $signatures, $user, $data): array {
+                $superseded = $signatures->supersede($student, $user);
+                $forms->reopen($student, trim((string) $data['reason']));
+
+                return $superseded;
+            });
+        } catch (SignatureException) {
+            throw ValidationException::withMessages(['reason' => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Das Formular bleibt abgeschlossen. Bitte später erneut versuchen.']);
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['reason' => 'Formular oder Unterschrift wurden gerade geändert. Das Formular bleibt abgeschlossen. Bitte die Seite neu laden und erneut versuchen.']);
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['reason' => $e->getMessage()]);
         }
@@ -334,8 +344,10 @@ class TransitionClassController extends Controller
         if ($running !== null) {
             try {
                 $workflow->withdraw($running, $this->user($request), 'paper');
-            } catch (SignatureException) {
+            } catch (SignatureException|InvalidArgumentException) {
                 throw ValidationException::withMessages(['form' => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Bitte später erneut versuchen.']);
+            } catch (StaleModel) {
+                throw ValidationException::withMessages(['form' => SignatureController::STALE]);
             }
         }
         $form->forceFill(['paper_signature_confirmed_at' => now()])->save();

@@ -65,7 +65,7 @@ return new class extends Migration
         StrictSchema::harden('signature_requests', [
             'signature_requests_kind_check' => '"document_kind" in (\'form\', \'special_needs\')',
             'signature_requests_second_stage_check' => 'not "includes_second_stage" or "document_kind" = \'form\'',
-            'signature_requests_status_check' => '"status" in (\'prepared\', \'sent\', \'partially_signed\', \'completed\', \'stored\', \'withdrawn\', \'failed\', \'declined\', \'expired\', \'superseded\')',
+            'signature_requests_status_check' => '"status" in (\'prepared\', \'sending\', \'sent\', \'partially_signed\', \'completed\', \'stored\', \'withdrawn\', \'failed\', \'declined\', \'expired\', \'superseded\')',
             'signature_requests_provider_check' => '"provider" in (\'connectors\', \'fake\', \'sign\')',
             'signature_requests_initiated_type_check' => '"initiated_by_type" in (\'access_link\', \'user\')',
             'signature_requests_initiated_one_check' => '"initiated_by_access_link_id" is null or "initiated_by_user_id" is null',
@@ -82,7 +82,7 @@ return new class extends Migration
         ]);
         // Höchstens ein aktiver Auftrag je Kind und Dokument; Abgleich nur über fällige Aufträge (gleiche Schreibweise
         // in SQLite und PostgreSQL, nach harden angelegt)
-        DB::statement('create unique index "signature_requests_active_unique" on "signature_requests" ("organization_id", "transition_student_id", "document_kind") where "status" in (\'prepared\', \'sent\', \'partially_signed\', \'completed\', \'stored\')');
+        DB::statement('create unique index "signature_requests_active_unique" on "signature_requests" ("organization_id", "transition_student_id", "document_kind") where "status" in (\'prepared\', \'sending\', \'sent\', \'partially_signed\', \'completed\', \'stored\')');
         DB::statement('create index "signature_requests_due_index" on "signature_requests" ("status", "next_poll_at") where "next_poll_at" is not null');
 
         Schema::create('signature_signees', function (Blueprint $t) {

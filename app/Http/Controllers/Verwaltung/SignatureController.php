@@ -12,6 +12,7 @@ use App\Signature\SignatureWorkflow;
 use App\Transition\Form\FormPdf;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
+use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,6 +30,9 @@ class SignatureController extends Controller
     /** Pfadteil → Dokumentart */
     public const KINDS = ['formular' => SignatureRequest::KIND_FORM, 'rueckseite' => SignatureRequest::KIND_SPECIAL_NEEDS];
 
+    /** Auftrag gleichzeitig geändert (Versand, Abgleich oder andere Person): nichts überschrieben. */
+    public const STALE = 'Der Stand der Unterschrift hat sich gerade geändert. Bitte die Seite neu laden und erneut versuchen.';
+
     public function withdraw(Request $request, TransitionStudent $student, string $kind, SignatureWorkflow $workflow): RedirectResponse
     {
         $documentKind = self::kind($kind);
@@ -41,6 +45,8 @@ class SignatureController extends Controller
             $workflow->withdraw($signatureRequest, $this->user($request));
         } catch (SignatureException|InvalidArgumentException) {
             throw ValidationException::withMessages(['signature' => 'Zurückziehen ist im Moment nicht möglich. Bitte später erneut versuchen.']);
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['signature' => self::STALE]);
         }
 
         return back()->with('status', SignatureWorkflow::KIND_LABELS[$documentKind].': Unterschrift zurückgezogen.');
@@ -58,6 +64,8 @@ class SignatureController extends Controller
             $result = $workflow->resend($student, $documentKind, $this->user($request));
         } catch (SignatureException) {
             throw ValidationException::withMessages(['signature' => 'Der laufende Auftrag liess sich nicht zurückziehen. Bitte später erneut versuchen.']);
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['signature' => self::STALE]);
         }
         if ($result['created'] === []) {
             throw ValidationException::withMessages(['signature' => SignatureWorkflow::KIND_LABELS[$documentKind].': '.implode(' ', $result['problems'][$documentKind] ?? [])]);

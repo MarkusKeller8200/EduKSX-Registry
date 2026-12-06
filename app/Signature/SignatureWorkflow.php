@@ -18,20 +18,24 @@ use App\Models\User;
 use App\Support\Organization;
 use App\Transition\Form\FormPdf;
 use App\Transition\ParentConsent;
+use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
+use Throwable;
 
 /**
- * Ablauf der digitalen Unterschrift (#16, U18–U23, Plan #16/#17, Datenschutz-Auflagen 147–166):
+ * Ablauf der digitalen Unterschrift (#16, U18–U23, Plan #16/#17, Datenschutz-Auflagen 147–167):
  *
  * 1. Die Klassenlehrperson schliesst das Formular ab, sieht die Empfänger:innen (nur eigene Klasse) und löst den
  *    Versand aus (initiate). Je Kind zwei Dokumente: Formular (ZE1, bei Nichteinigung mit ZE2) und Rückseite (K4, nur
  *    Klassenlehrperson und Eltern, U22). Jede erziehungsberechtigte Person mit E-Mail unterschreibt selbst; alle
  *    parallel (gleiche Reihenfolge).
- * 2. Der Job SendSignatureRequest (nur IDs) erzeugt das PDF jedes Mal neu (ohne AHV-Nummer, Auflage 148), liest die
- *    Adressen frisch, ersetzt sie ausserhalb Produktion durch die Test-Empfänger:in (Auflage 149) und übergibt alles
- *    dem SignatureService. Nichts davon wird gespeichert.
+ * 2. Der Job SendSignatureRequest (nur IDs) übernimmt den Auftrag atomar (prepared → sending), erzeugt das PDF jedes
+ *    Mal neu (ohne AHV-Nummer, Auflage 148), liest die Adressen frisch, ersetzt sie ausserhalb Produktion durch die
+ *    Test-Empfänger:in (Auflage 149) und übergibt alles dem SignatureService. Nichts davon wird gespeichert.
  * 3. Abgleich per Webhook (nur Anstoss) und Befehl registry:signaturen-abgleichen (alle 15 Minuten): poll → bei
  *    «unterschrieben» fetch (Prüfsumme, verschlüsselt ablegen) → deleteRemote mit wachsender Wartezeit.
  * 4. Verwaltung: withdraw, resend, Papier-Rückfall; recall (U31) löscht alles sofort.
@@ -40,6 +44,7 @@ final class SignatureWorkflow
 {
     public const STATUS_LABELS = [
         'prepared' => 'Wird gesendet',
+        'sending' => 'Wird gesendet',
         'sent' => 'Zur Unterschrift versendet',
         'partially_signed' => 'Teilweise unterschrieben',
         'completed' => 'Unterschrieben, wird abgeholt',
@@ -174,12 +179,22 @@ final class SignatureWorkflow
         return ['created' => $created, 'problems' => $problems];
     }
 
-    /** Job SendSignatureRequest: PDF neu erzeugen, Adressen frisch lesen, an den Dienst übergeben. */
+    /**
+     * Job SendSignatureRequest: PDF neu erzeugen, Adressen frisch lesen, an den Dienst übergeben.
+     *
+     * Wettlauf mit withdraw(): Der Job übernimmt den Auftrag zuerst atomar (prepared → sending, bedingtes Update mit
+     * neuer lock_version). Zieht die Verwaltung während des Aufrufs beim Dienst zurück, scheitert das Speichern danach
+     * am optimistischen Sperren; das eben angelegte Dokument wird dann beim Dienst zurückgezogen und gelöscht.
+     */
     public function send(SignatureRequest $request): void
     {
-        if ($request->status !== 'prepared') {
+        $claimed = SignatureRequest::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $request->organization_id)->whereKey($request->id)->where('status', 'prepared')
+            ->update(['status' => 'sending', 'lock_version' => DB::raw('lock_version + 1'), 'updated_at' => now()]);
+        if ($claimed === 0) {
             return;   // inzwischen zurückgezogen oder schon versendet
         }
+        $request->refresh();
         $production = app()->environment('production');
         $testRecipient = (string) config('registry.signature.test_recipient', '');
         if (! $production && ! self::validTestRecipient($testRecipient)) {
@@ -225,21 +240,56 @@ final class SignatureWorkflow
 
             return;
         }
-        DB::transaction(function () use ($request, $created, $signees, $bytes, $token, $webhook): void {
-            foreach ($signees->values() as $index => $signee) {
-                $signee->forceFill(['provider_signee_ref' => $created->signeeRefs[$index] ?? null])->save();
+        try {
+            DB::transaction(function () use ($request, $created, $signees, $bytes, $token, $webhook): void {
+                foreach ($signees->values() as $index => $signee) {
+                    $signee->forceFill(['provider_signee_ref' => $created->signeeRefs[$index] ?? null])->save();
+                }
+                // optimistisch gesperrt: inzwischen zurückgezogen → StaleModel
+                $request->forceFill([
+                    'status' => 'sent',
+                    'provider_document_id' => $created->documentId,
+                    'webhook_token_hash' => $webhook !== null ? hash('sha256', $token) : null,
+                    'sent_sha256' => hash('sha256', $bytes),
+                    'sent_at' => now(),
+                    'next_poll_at' => now()->addMinutes(self::pollMinutes()),
+                    'attempts' => 0,
+                    'failure_code' => null,
+                ])->save();
+            });
+        } catch (StaleModel) {
+            // während des Aufrufs zurückgezogen: das neue Dokument darf nicht weiterlaufen
+            $this->discardCreated($request, $created->documentId);
+        } catch (Throwable $e) {
+            $this->discardCreated($request, $created->documentId);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Ein angelegtes, aber nicht vermerktes Dokument beim Dienst zurückziehen und löschen. Gelingt das Löschen nicht,
+     * wird die Dokument-ID am (beendeten) Auftrag vermerkt, damit der Abgleich das Löschen mit Wartezeit wiederholt.
+     */
+    private function discardCreated(SignatureRequest $request, string $documentId): void
+    {
+        try {
+            $this->service->withdraw($documentId);
+        } catch (SignatureException) {
+            // bereits beendet oder nicht erreichbar: Löschen versuchen bzw. später wiederholen
+        }
+        try {
+            $this->service->delete($documentId);
+
+            return;
+        } catch (SignatureException $e) {
+            if ($e->errorCode === 'not_found') {
+                return;
             }
-            $request->forceFill([
-                'status' => 'sent',
-                'provider_document_id' => $created->documentId,
-                'webhook_token_hash' => $webhook !== null ? hash('sha256', $token) : null,
-                'sent_sha256' => hash('sha256', $bytes),
-                'sent_at' => now(),
-                'next_poll_at' => now()->addMinutes(self::pollMinutes()),
-                'attempts' => 0,
-                'failure_code' => null,
-            ])->save();
-        });
+        }
+        SignatureRequest::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $request->organization_id)->whereKey($request->id)->whereNull('provider_document_id')
+            ->update(['provider_document_id' => $documentId, 'next_poll_at' => now(), 'lock_version' => DB::raw('lock_version + 1'), 'updated_at' => now()]);
     }
 
     /** Job PollSignatureRequest: Stand nachlesen und den nächsten Schritt anstossen. */
@@ -328,23 +378,41 @@ final class SignatureWorkflow
 
             return;
         }
-        DB::transaction(function () use ($request, $bytes): void {
-            $document = new SignedDocument([
-                'signature_request_id' => $request->id,
-                'signed_at' => $request->completed_at ?? now(),
-                'delete_after' => $this->deleteAfter($request),
-            ]);
-            $document->setPdf($bytes, SignedDocument::keyRefFor($request->document_kind));
-            $document->save();
-            $request->forceFill([
-                'status' => 'stored',
-                'stored_at' => now(),
-                'signed_sha256' => $document->sha256,
-                'attempts' => 0,
-                'next_poll_at' => now(),
-            ])->save();
-        });
+        try {
+            // Paralleles Abholen (Webhook und Abgleich): Auftrag sperren, Stand und vorhandenes PDF erneut prüfen
+            $stored = DB::transaction(function () use ($request, $bytes): bool {
+                $locked = SignatureRequest::query()->withoutGlobalScope('organization')
+                    ->where('organization_id', $request->organization_id)->whereKey($request->id)->lockForUpdate()->first();
+                if ($locked === null || $locked->status !== 'completed'
+                    || SignedDocument::query()->where('signature_request_id', $request->id)->exists()) {
+                    return false;
+                }
+                $document = new SignedDocument([
+                    'signature_request_id' => $locked->id,
+                    'signed_at' => $locked->completed_at ?? now(),
+                    'delete_after' => $this->deleteAfter($locked),
+                ]);
+                $document->setPdf($bytes, SignedDocument::keyRefFor($locked->document_kind));
+                $document->save();
+                $locked->forceFill([
+                    'status' => 'stored',
+                    'stored_at' => now(),
+                    'signed_sha256' => $document->sha256,
+                    'attempts' => 0,
+                    'next_poll_at' => now(),
+                ])->save();
+                $request->setRawAttributes($locked->getAttributes(), true);
+
+                return true;
+            });
+        } catch (QueryException) {
+            // nie die Abfrage samt Parametern (Chiffretext) in Protokolle oder failed_jobs
+            throw new RuntimeException('signatures.fetch_store_failed');
+        }
         unset($bytes);
+        if (! $stored) {
+            return;
+        }
         DeleteRemoteDocument::dispatch($request->id, $request->organization_id);
     }
 
@@ -402,7 +470,7 @@ final class SignatureWorkflow
             'reason' => $reason,
         ]);
         if ($request->provider_document_id !== null) {
-            DeleteRemoteDocument::dispatch($request->id, $request->organization_id);
+            DeleteRemoteDocument::dispatch($request->id, $request->organization_id)->afterCommit();
         }
     }
 
@@ -432,8 +500,9 @@ final class SignatureWorkflow
      * Wiederöffnen des Formulars (D4, #19): Die bisherigen Unterschriften gelten nicht mehr für den neuen Stand. Laufende
      * Aufträge werden bei Deepsign zurückgezogen (wie «zurückziehen», wirft SignatureException, wenn der Dienst nicht
      * erreichbar ist), unterschriebene bzw. abgelegte werden «ersetzt» (superseded) und beim Dienst gelöscht. Danach
-     * kann nach dem erneuten Abschluss neu gesendet werden. Ein bereits nach Escola übertragenes Dokument bleibt dort
-     * unverändert (keine stille Änderung im Dossier); das signierte PDF in registry folgt seiner Löschfrist.
+     * kann nach dem erneuten Abschluss neu gesendet werden. Das ersetzte signierte PDF wird in registry sofort gelöscht
+     * (wie recall; der Nachweis signed_sha256/completed_at bleibt am Auftrag, das Protokoll escola_transfers überlebt).
+     * Ein bereits nach Escola übertragenes Dokument bleibt dort unverändert (keine stille Änderung im Dossier, Hinweis).
      *
      * @return array{superseded: int, transferred: int} Anzahl beendeter Aufträge und davon bereits nach Escola übertragener Dokumente
      */
@@ -453,13 +522,14 @@ final class SignatureWorkflow
             }
             $remote = $request->provider_document_id !== null && $request->remote_deleted_at === null;
             $request->forceFill(['status' => 'superseded', 'next_poll_at' => $remote ? now() : null, 'failure_code' => null])->save();
+            SignedDocument::query()->where('signature_request_id', $request->id)->delete();
             SecurityLog::record('signatures.superseded', Organization::id(), [
                 'request_id' => $request->id,
                 'student_id' => $request->transition_student_id,
                 'kind' => $request->document_kind,
             ]);
             if ($remote) {
-                DeleteRemoteDocument::dispatch($request->id, $request->organization_id);
+                DeleteRemoteDocument::dispatch($request->id, $request->organization_id)->afterCommit();
             }
         }
 
@@ -521,10 +591,15 @@ final class SignatureWorkflow
         $document->forceFill(['transferred_at' => $now, 'delete_after' => $this->deleteAfter($document->request, $now)])->save();
     }
 
-    /** Übertragung rückgängig gemacht (#17): Vermerk entfernen, Löschfrist ohne Übertragung neu berechnen. */
+    /**
+     * Übertragung rückgängig gemacht (#17): Vermerk entfernen. Die Löschfrist wird dabei nie verlängert: es bleibt die
+     * früheste von bisheriger Frist und Frist ohne Übertragung (Datenschutz-Auflage 167).
+     */
     public function markNotTransferred(SignedDocument $document): void
     {
-        $document->forceFill(['transferred_at' => null, 'delete_after' => $this->deleteAfter($document->request)])->save();
+        $recomputed = $this->deleteAfter($document->request);
+        $deleteAfter = $document->delete_after->lessThan($recomputed) ? $document->delete_after : $recomputed;
+        $document->forceFill(['transferred_at' => null, 'delete_after' => $deleteAfter])->save();
     }
 
     /** Rückseite für die Sek sichtbar: digital unterschrieben und abgelegt oder Papier bestätigt (Plan #16). */
@@ -541,7 +616,7 @@ final class SignatureWorkflow
     /**
      * Stand je Dokument (letzter Auftrag) für Oberflächen; ohne Adressen und Inhalte.
      *
-     * @return array<string, array{kind: string, label: string, status: string|null, status_label: string, failure: string|null, sent_at: string|null, completed_at: string|null, stored: bool, active: bool, withdrawable: bool, signees: list<array{role: string, role_label: string, signed: bool, declined: bool}>}>
+     * @return array{form: array{kind: string, label: string, status: string|null, status_label: string, failure: string|null, sent_at: string|null, completed_at: string|null, stored: bool, active: bool, withdrawable: bool, signees: list<array{role: string, role_label: string, signed: bool, declined: bool}>}, special_needs: array{kind: string, label: string, status: string|null, status_label: string, failure: string|null, sent_at: string|null, completed_at: string|null, stored: bool, active: bool, withdrawable: bool, signees: list<array{role: string, role_label: string, signed: bool, declined: bool}>}}
      */
     public static function summary(TransitionStudent $student): array
     {
@@ -566,12 +641,12 @@ final class SignatureWorkflow
                 'stored' => $request?->status === 'stored',
                 'active' => $request?->isActive() ?? false,
                 'withdrawable' => $request !== null && in_array($request->status, SignatureRequest::WITHDRAWABLE, true),
-                'signees' => $request === null ? [] : $request->signees->map(fn (SignatureSignee $s): array => [
+                'signees' => $request === null ? [] : array_values($request->signees->map(fn (SignatureSignee $s): array => [
                     'role' => $s->role,
                     'role_label' => SignatureSignee::roleLabel($s->role),
                     'signed' => $s->signed_at !== null,
                     'declined' => $s->declined_at !== null,
-                ])->values()->all(),
+                ])->all()),
             ];
         }
 

@@ -83,6 +83,7 @@ return new class extends Migration
             'folder_visibility_unknown',
             'file_exists',
             'document_invalid',
+            'not_recorded',
         ]));
         StrictSchema::harden('escola_transfers', [
             'escola_transfers_kind_check' => '"document_kind" in (\'form\', \'special_needs\')',

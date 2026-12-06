@@ -92,7 +92,7 @@ final class ConnectorsSignatureService implements SignatureService
             }
         }
 
-        return new CreatedDocument($id, $refs);
+        return new CreatedDocument($id, array_values($refs));
     }
 
     public function status(string $documentId): RemoteStatus

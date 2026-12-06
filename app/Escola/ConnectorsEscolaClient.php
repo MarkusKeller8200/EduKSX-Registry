@@ -111,6 +111,8 @@ final class ConnectorsEscolaClient implements EscolaClient
         if (mb_strlen($needle) < 2) {
             return [];
         }
+        // Die Connectors-Escola-API kennt keinen Namensfilter: ganze Liste laden, hier filtern, nichts speichern
+        // (Register Auflage 158; Namensfilter als Issue in EduKSX-Connectors, #45)
         $response = $this->call($token, fn (PendingRequest $http): Response => $http->get('/schueler', ['ohne_klasse' => 'true']));
         if ($response->status() !== 200) {
             throw EscolaException::fromStatus($response->status());

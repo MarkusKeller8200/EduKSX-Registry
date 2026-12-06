@@ -59,10 +59,13 @@ class SignatureRequest extends Model
     public const KINDS = [self::KIND_FORM, self::KIND_SPECIAL_NEEDS];
 
     /** Stände, in denen ein Auftrag das Dokument belegt (teilweiser Index signature_requests_active_unique). */
-    public const ACTIVE = ['prepared', 'sent', 'partially_signed', 'completed', 'stored'];
+    public const ACTIVE = ['prepared', 'sending', 'sent', 'partially_signed', 'completed', 'stored'];
 
-    /** Stände, die die Verwaltung zurückziehen kann (Unterschrift läuft noch). */
-    public const WITHDRAWABLE = ['prepared', 'sent', 'partially_signed'];
+    /**
+     * Stände, die die Verwaltung zurückziehen kann (Unterschrift läuft noch). `sending`: der Job hat den Versand
+     * übernommen und ruft den Dienst auf; ein Rückzug in dieser Zeit wird beim Speichern erkannt (SignatureWorkflow::send).
+     */
+    public const WITHDRAWABLE = ['prepared', 'sending', 'sent', 'partially_signed'];
 
     /** @var list<string> */
     protected $fillable = ['transition_student_id', 'document_kind', 'includes_second_stage', 'provider', 'initiated_by_type', 'initiated_by_access_link_id', 'initiated_by_user_id'];

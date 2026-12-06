@@ -16,6 +16,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -536,6 +537,78 @@ final class EscolaTransferTest extends TestCase
         } catch (EscolaException $e) {
             $this->assertSame('not_configured', $e->code());
         }
+    }
+
+    /** Review PR #91: Doppelklick bzw. zweite Person – je Kind höchstens eine Übertragung gleichzeitig. */
+    public function test_doppelklick_uebertragen_nur_einmal(): void
+    {
+        $this->storedDocuments();
+        $this->signIn('admin');
+        $this->linked();
+        $this->escolaLogin();
+        $this->post($this->page().'/probelauf')->assertOk();
+        $lock = Cache::lock('escola-transfer:'.$this->student->id, 300);
+        $this->assertTrue($lock->get());
+
+        $this->post($this->page().'/uebertragen', ['confirm' => true])->assertSessionHasErrors('transfer');
+        $this->assertSame(0, collect($this->fake->uploads)->where('dry_run', false)->count());
+        $this->assertSame(0, EscolaTransfer::query()->where('dry_run', false)->count());
+
+        $lock->release();
+        $this->post($this->page().'/uebertragen', ['confirm' => true])->assertSessionHasNoErrors();
+        $this->assertSame(2, EscolaTransfer::query()->where('dry_run', false)->count());
+    }
+
+    /** Review PR #91: Upload gelungen, Vermerk in registry gescheitert → Datei in Escola löschen bzw. mit ID protokollieren. */
+    public function test_upload_ohne_vermerk_wird_in_escola_geloescht_oder_protokolliert(): void
+    {
+        $this->storedDocuments();
+        $this->signIn('admin');
+        $this->linked();
+        EscolaTransfer::creating(function (EscolaTransfer $transfer): void {
+            if (! $transfer->dry_run && $transfer->status === 'succeeded') {
+                throw new \RuntimeException('erfundener Datenbankfehler');
+            }
+        });
+
+        // Löschen in Escola gelingt: keine Datei bleibt zurück
+        $this->escolaLogin();
+        $this->post($this->page().'/probelauf')->assertOk();
+        $this->post($this->page().'/uebertragen', ['confirm' => true])->assertServerError();
+        $real = collect($this->fake->uploads)->where('dry_run', false);
+        $this->assertCount(1, $real);
+        $this->assertSame([], $this->fake->storedFiles(650, 64));
+        $this->assertSame(1, collect($this->fake->calls)->filter(fn (string $c): bool => str_starts_with($c, 'delete:650:'))->count());
+        $this->assertNull(SignedDocument::query()->withoutContent()->whereHas('request', fn ($q) => $q->where('document_kind', 'form'))->value('transferred_at'));
+
+        // Löschen in Escola scheitert: Eintrag «failed» mit escola_file_id
+        $this->escolaLogin();
+        $this->post($this->page().'/probelauf')->assertOk();
+        $this->fake->failNext('delete', 'unreachable');
+        $this->post($this->page().'/uebertragen', ['confirm' => true])->assertServerError();
+        $this->assertSame(['Uebertritt-Formular-signiert.pdf'], $this->fake->storedFiles(650, 64));
+        $failed = EscolaTransfer::query()->where('dry_run', false)->where('status', 'failed')->firstOrFail();
+        $this->assertSame('not_recorded', $failed->error_code);
+        $this->assertNotNull($failed->escola_file_id);
+        $this->assertCount(1, $this->securityEvents('escola.transfer_not_recorded'));
+    }
+
+    /** Review PR #91: gleichzeitige Zuordnung derselben Escola-ID → Meldung statt Datenbankfehler. */
+    public function test_gleichzeitige_zuordnung_derselben_escola_id(): void
+    {
+        $this->signIn('admin');
+        $this->escolaLogin();
+        $other = TransitionStudent::query()->where('family_name', 'Testerin')->firstOrFail();
+        // die andere Zuordnung wird zwischen Prüfung und Speichern gespeichert
+        TransitionStudent::updating(function (TransitionStudent $student) use ($other): void {
+            if ($student->id === $this->student->id) {
+                DB::table('transition_students')->where('id', $other->id)->update(['escola_student_id' => 650, 'escola_link_confirmed_at' => now()]);
+            }
+        });
+
+        $this->post($this->page().'/zuordnung', ['escola_id' => 650, 'confirm' => true])
+            ->assertSessionHasErrors(['link' => 'Diese Escola-ID ist bereits einem anderen Kind zugeordnet.']);
+        $this->assertNull(DB::table('transition_students')->where('id', $this->student->id)->value('escola_student_id'));
     }
 
     public function test_protokoll_loeschjob(): void

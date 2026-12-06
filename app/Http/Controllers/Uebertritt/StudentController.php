@@ -161,7 +161,7 @@ class StudentController extends Controller
         return [
             'available' => $submitted,
             'test_mode' => ! app()->environment('production'),
-            'documents' => array_values(array_map(fn (string $kind): array => [
+            'documents' => array_map(fn (string $kind): array => [
                 'kind' => $kind,
                 'label' => SignatureWorkflow::KIND_LABELS[$kind],
                 'recipients' => array_map(fn (array $r): array => [
@@ -176,7 +176,7 @@ class StudentController extends Controller
                 'failure' => $status[$kind]['failure'],
                 'active' => $status[$kind]['active'],
                 'signees' => $status[$kind]['signees'],
-            ], SignatureRequest::KINDS)),
+            ], SignatureRequest::KINDS),
         ];
     }
 

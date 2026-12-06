@@ -142,11 +142,11 @@ final class FakeEscolaClient implements EscolaClient
         }
         $folders = $this->folders();
         if ($folderId === null || $folderId === self::ROOT_FOLDER) {
-            return new EscolaFolder(self::ROOT_FOLDER, 'Schüler:innen-Dokumente', ['Schüler:innen-Dokumente'], false, false, array_values(array_map(
+            return new EscolaFolder(self::ROOT_FOLDER, 'Schüler:innen-Dokumente', ['Schüler:innen-Dokumente'], false, false, array_map(
                 fn (int $fid, array $f): array => ['id' => $fid, 'name' => $f[0], 'visible_to_guardians' => $f[1], 'visible_to_students' => $f[2]],
                 array_keys($folders),
                 $folders,
-            )), $this->fileNames($id, self::ROOT_FOLDER));
+            ), $this->fileNames($id, self::ROOT_FOLDER));
         }
         if (! isset($folders[$folderId])) {
             throw new EscolaException('not_found');

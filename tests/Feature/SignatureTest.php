@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Jobs\SendSignatureRequest;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
@@ -12,7 +13,9 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Signature\ConnectorsSignatureService;
+use App\Signature\CreatedDocument;
 use App\Signature\FakeSignatureService;
+use App\Signature\RemoteStatus;
 use App\Signature\SignatureDocument;
 use App\Signature\SignatureException;
 use App\Signature\SignatureFields;
@@ -23,6 +26,7 @@ use App\Signature\SigneeInput;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\RoundStatus;
+use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -103,7 +107,7 @@ final class SignatureTest extends TestCase
     private function request(string $kind): SignatureRequest
     {
         return SignatureRequest::query()->where('transition_student_id', $this->student->id)->where('document_kind', $kind)
-            ->orderByRaw("case when status in ('prepared', 'sent', 'partially_signed', 'completed', 'stored') then 1 else 0 end desc")
+            ->orderByRaw("case when status in ('prepared', 'sending', 'sent', 'partially_signed', 'completed', 'stored') then 1 else 0 end desc")
             ->orderByDesc('created_at')->orderByDesc('id')->firstOrFail();
     }
 
@@ -546,6 +550,9 @@ final class SignatureTest extends TestCase
         $this->assertSame('withdrawn', $special->refresh()->status);
         $this->assertContains('withdraw:'.$special->provider_document_id, $this->fake->calls);
         $this->assertSame('superseded', $form->refresh()->status);
+        // ersetztes signiertes PDF sofort gelöscht (Auflage 167), Nachweis bleibt am Auftrag
+        $this->assertFalse(SignedDocument::query()->where('signature_request_id', $form->id)->exists());
+        $this->assertNotNull($form->signed_sha256);
         $this->assertSame(0, SignatureRequest::query()->where('transition_student_id', $this->student->id)->whereIn('status', SignatureRequest::ACTIVE)->count());
         $this->assertTrue(DB::table('security_events')->where('action', 'signatures.superseded')->exists());
         // ersetztes PDF nicht mehr herunterladbar; die Rückseite gilt nicht mehr als unterschrieben
@@ -728,6 +735,170 @@ final class SignatureTest extends TestCase
         $this->assertSame(42.5, $a->width);
         $this->assertSame(151.5, $b->x);
         $this->assertSame(2, $b->page);
+    }
+
+    /** Review PR #91: Zurückziehen während des Aufrufs bei Deepsign – das neue Dokument wird zurückgezogen und gelöscht. */
+    public function test_zurueckziehen_waehrend_versand_raeumt_neues_dokument_auf(): void
+    {
+        $this->signInTeacher();
+        Queue::fake();
+        $this->submitted();
+        $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $form = $this->request('form');
+        $stale = SignatureRequest::query()->findOrFail($form->id);
+        $editor = $this->signIn('editor');
+        $hook = function () use ($form, $editor): void {
+            // die Verwaltung zieht zurück, während der Job beim Dienst anlegt
+            $current = SignatureRequest::query()->findOrFail($form->id);
+            $this->assertSame('sending', $current->status);
+            app(SignatureWorkflow::class)->withdraw($current, $editor);
+        };
+        $this->app->instance(SignatureService::class, $this->interceptingService($hook));
+
+        (new SendSignatureRequest($form->id, $form->organization_id))->handle(app(SignatureWorkflow::class));
+
+        $form->refresh();
+        $this->assertSame('withdrawn', $form->status);
+        $this->assertNull($form->provider_document_id);
+        $created = collect($this->fake->calls)->first(fn (string $c): bool => str_starts_with($c, 'create:'));
+        $this->assertIsString($created);
+        $documentId = substr($created, strlen('create:'));
+        $this->assertContains('withdraw:'.$documentId, $this->fake->calls);
+        $this->assertContains('delete:'.$documentId, $this->fake->calls);
+        $this->assertFalse($this->fake->exists($documentId));
+        $this->assertSame(0, SignatureSignee::query()->where('signature_request_id', $form->id)->whereNotNull('provider_signee_ref')->count());
+
+        // ein vor der Übernahme gelesener Stand überschreibt nichts (Controller meldet «erneut versuchen»)
+        $this->expectException(StaleModel::class);
+        app(SignatureWorkflow::class)->withdraw($stale, $editor);
+    }
+
+    public function test_zurueckziehen_mit_veraltetem_stand_meldet_erneut_versuchen(): void
+    {
+        $this->signInTeacher();
+        Queue::fake();
+        $this->submitted();
+        $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $form = $this->request('form');
+        $this->signIn('editor');
+        // Versand übernimmt den Auftrag gerade, während die Verwaltung zurückzieht
+        SignatureRequest::saving(function (SignatureRequest $request) use ($form): void {
+            if ($request->id === $form->id && $request->status === 'withdrawn') {
+                DB::table('signature_requests')->where('id', $form->id)->increment('lock_version');
+            }
+        });
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift/formular/zurueckziehen')
+            ->assertSessionHasErrors(['signature' => SignatureController::STALE]);
+        $this->assertSame('prepared', $form->refresh()->status);
+    }
+
+    public function test_abgebrochener_versand_wird_freigegeben(): void
+    {
+        $this->signInTeacher();
+        Queue::fake();
+        $this->submitted();
+        $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $form = $this->request('form');
+        $special = $this->request('special_needs');
+        DB::table('signature_requests')->whereIn('id', [$form->id, $special->id])->update(['status' => 'sending']);
+
+        // Job mit unerwartetem Fehler: failed() gibt frei
+        (new SendSignatureRequest($form->id, $form->organization_id))->failed(null);
+        $this->assertSame('failed', $form->refresh()->status);
+        $this->assertSame('internal_error', $form->failure_code);
+
+        // Prozess ohne failed() beendet: der Abgleich gibt nach einer Stunde frei
+        $this->artisan('registry:signaturen-abgleichen')->assertSuccessful();
+        $this->assertSame('sending', $special->refresh()->status);
+        $this->travel(61)->minutes();
+        $this->artisan('registry:signaturen-abgleichen')->assertSuccessful();
+        $this->assertSame('failed', $special->refresh()->status);
+        $this->assertSame('internal_error', $special->failure_code);
+    }
+
+    public function test_paralleles_abholen_legt_nur_einmal_ab(): void
+    {
+        $this->signInTeacher();
+        $this->submitted();
+        $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $form = $this->request('form');
+        $this->fake->sign((string) $form->provider_document_id);
+        $workflow = app(SignatureWorkflow::class);
+        Queue::fake();
+        $workflow->poll($form->refresh());
+        $this->assertSame('completed', $form->status);
+        // Webhook und Abgleich halten beide den Stand «completed»
+        $first = SignatureRequest::query()->findOrFail($form->id);
+        $second = SignatureRequest::query()->findOrFail($form->id);
+
+        $workflow->fetch($first);
+        $workflow->fetch($second);
+
+        $this->assertSame(1, SignedDocument::query()->where('signature_request_id', $form->id)->count());
+        $this->assertSame('stored', $form->refresh()->status);
+    }
+
+    public function test_rueckgaengig_verlaengert_frist_nicht(): void
+    {
+        $this->signInTeacher();
+        $this->submitted();
+        $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $this->fake->sign((string) $this->request('form')->provider_document_id);
+        $this->travel(16)->minutes();
+        $this->artisan('registry:signaturen-abgleichen')->assertSuccessful();
+        $document = SignedDocument::query()->where('signature_request_id', $this->request('form')->id)->firstOrFail();
+        $workflow = app(SignatureWorkflow::class);
+        $workflow->markTransferred($document);
+        $shortened = $document->refresh()->delete_after->toDateString();
+        $this->assertSame(now()->addDays(30)->toDateString(), $shortened);
+
+        $workflow->markNotTransferred($document);
+
+        $document->refresh();
+        $this->assertNull($document->transferred_at);
+        $this->assertSame($shortened, $document->delete_after->toDateString(), 'früheste Frist bleibt');
+    }
+
+    /** Dienst, der nach dem Anlegen beim Fake einen Eingriff ausführt (Wettlauf nachstellen). */
+    private function interceptingService(\Closure $afterCreate): SignatureService
+    {
+        return new class($this->fake, $afterCreate) implements SignatureService
+        {
+            public function __construct(private readonly FakeSignatureService $inner, private readonly \Closure $afterCreate) {}
+
+            public function provider(): string
+            {
+                return $this->inner->provider();
+            }
+
+            public function create(SignatureDocument $document): CreatedDocument
+            {
+                $created = $this->inner->create($document);
+                ($this->afterCreate)();
+
+                return $created;
+            }
+
+            public function status(string $documentId): RemoteStatus
+            {
+                return $this->inner->status($documentId);
+            }
+
+            public function download(string $documentId): string
+            {
+                return $this->inner->download($documentId);
+            }
+
+            public function withdraw(string $documentId): void
+            {
+                $this->inner->withdraw($documentId);
+            }
+
+            public function delete(string $documentId): void
+            {
+                $this->inner->delete($documentId);
+            }
+        };
     }
 
     public function test_recht_signature_requests_write_nur_editor_und_admin(): void

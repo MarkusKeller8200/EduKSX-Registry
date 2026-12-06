@@ -11,9 +11,11 @@ use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * Übertragung signierter Dokumente ins Escola-Dossier (#17, KONZEPT-UEBERTRITT U20/U24, Plan #16/#17 mit Nachtrag,
@@ -68,6 +70,7 @@ final class EscolaTransfers
         'folder_visibility_unknown' => 'Die Sichtbarkeit des Zielordners ist unbekannt – abgebrochen.',
         'file_exists' => 'Im Zielordner liegt bereits eine Datei mit diesem Namen.',
         'document_invalid' => 'Das signierte Dokument lässt sich nicht lesen.',
+        'not_recorded' => 'Die Datei liegt in Escola, die Übertragung liess sich in registry aber nicht vermerken. Bitte die Datei in Escola prüfen.',
     ];
 
     public function __construct(
@@ -150,11 +153,17 @@ final class EscolaTransfers
             throw new InvalidArgumentException('Diese Escola-ID ist bereits einem anderen Kind zugeordnet.');
         }
         $this->client->student($token, $escolaId);
-        $student->forceFill([
-            'escola_student_id' => $escolaId,
-            'escola_link_confirmed_at' => now(),
-            'escola_link_confirmed_by_id' => $user->id,
-        ])->save();
+        try {
+            // eigene Transaktion (Savepoint): ein Konflikt bricht in PostgreSQL keine umgebende Transaktion ab
+            DB::transaction(fn (): bool => $student->forceFill([
+                'escola_student_id' => $escolaId,
+                'escola_link_confirmed_at' => now(),
+                'escola_link_confirmed_by_id' => $user->id,
+            ])->save());
+        } catch (UniqueConstraintViolationException) {
+            // gleichzeitig einem anderen Kind zugeordnet (eindeutiger Index transition_students_escola_unique)
+            throw new InvalidArgumentException('Diese Escola-ID ist bereits einem anderen Kind zugeordnet.');
+        }
         SecurityLog::record('escola.link_confirmed', Organization::id(), [
             'student_id' => $student->id,
             'escola_student_id' => $escolaId,
@@ -189,12 +198,18 @@ final class EscolaTransfers
                     throw new EscolaException('file_exists');
                 }
                 $upload = $this->client->upload($token, $escolaId, $folder->id, $fileName, $this->pdf($document), $dryRun);
-                DB::transaction(function () use ($student, $document, $kind, $escolaId, $upload, $dryRun, $user): void {
-                    $this->record($student, $document, $kind, $escolaId, $dryRun, $user, 'succeeded', null, $upload->fileId);
-                    if (! $dryRun) {
-                        $this->workflow->markTransferred($document);
-                    }
-                });
+                try {
+                    DB::transaction(function () use ($student, $document, $kind, $escolaId, $upload, $dryRun, $user): void {
+                        $this->record($student, $document, $kind, $escolaId, $dryRun, $user, 'succeeded', null, $upload->fileId);
+                        if (! $dryRun) {
+                            $this->workflow->markTransferred($document);
+                        }
+                    });
+                } catch (Throwable $e) {
+                    $this->compensate($token, $student, $document, $kind, $escolaId, $dryRun, $user, $upload->fileId);
+
+                    throw $e;
+                }
                 $items[] = $this->item($kind, $folder, $fileName, $upload->size, 'succeeded', null);
             } catch (EscolaException $e) {
                 $this->record($student, $document, $kind, $escolaId, $dryRun, $user, 'failed', $e->code(), null);
@@ -240,6 +255,35 @@ final class EscolaTransfers
         SecurityLog::record('escola.transfer_undone', Organization::id(), [
             'transfer_id' => $transfer->id,
             'student_id' => $transfer->transition_student_id,
+        ]);
+    }
+
+    /**
+     * Upload gelungen, Vermerk in registry gescheitert: Datei in Escola wieder löschen. Gelingt das nicht, bleibt ein
+     * Eintrag «failed» (not_recorded) mit escola_file_id, damit die Datei im Dossier auffindbar ist.
+     */
+    private function compensate(string $token, TransitionStudent $student, SignedDocument $document, string $kind, int $escolaId, bool $dryRun, User $user, ?int $fileId): void
+    {
+        if ($dryRun || $fileId === null) {
+            return;
+        }
+        try {
+            $this->client->delete($token, $escolaId, $fileId);
+
+            return;
+        } catch (EscolaException) {
+            // Datei bleibt in Escola: unten mit ID protokollieren
+        }
+        try {
+            $this->record($student, $document, $kind, $escolaId, false, $user, 'failed', 'not_recorded', $fileId);
+        } catch (Throwable) {
+            // Datenbank nicht verfügbar: nur das Sicherheitsprotokoll bleibt (unten, ohne Inhalte)
+        }
+        SecurityLog::record('escola.transfer_not_recorded', Organization::id(), [
+            'student_id' => $student->id,
+            'escola_student_id' => $escolaId,
+            'escola_file_id' => $fileId,
+            'kind' => $kind,
         ]);
     }
 

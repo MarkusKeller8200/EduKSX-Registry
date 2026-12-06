@@ -229,7 +229,8 @@ anders vermerkt):
   (`superseded`, Protokoll `signatures.superseded`, Dokument bei Deepsign gelöscht); scheitert der Rückzug, bleibt das
   Formular abgeschlossen. Nach dem erneuten Abschluss wird neu gesendet. Ein bereits ins Escola-Dossier übertragenes
   Dokument bleibt dort unverändert; die Verwaltung erhält einen Hinweis und ersetzt es nach der neuen Unterschrift
-  (vorläufig, ZU PRÜFEN: ersetzte signierte PDFs folgen ihrer Löschfrist statt sofort gelöscht zu werden). Nach
+  (Datenschutz-Auflage 167: ersetzte signierte PDFs werden in registry sofort gelöscht; nachweisbares Ersetzen im
+  Dossier OFFEN – #45). Nach
   Fristablauf (H1) sendet die Klassenlehrperson nicht mehr zur Unterschrift, die Verwaltung schon («erneut senden»);
   nach dem Abschluss der Einschulung (H2) ist «erneut senden» gesperrt, «zurückziehen» bleibt möglich.
 

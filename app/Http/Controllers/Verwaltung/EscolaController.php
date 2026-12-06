@@ -16,6 +16,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -232,11 +233,17 @@ class EscolaController extends Controller
         if (! $fresh) {
             throw ValidationException::withMessages(['transfer' => 'Bitte zuerst den Probelauf ausführen.']);
         }
+        // Doppelklick bzw. zweite Person: je Kind höchstens eine Übertragung gleichzeitig
+        $lock = Cache::lock('escola-transfer:'.$student->id, 300);
+        if (! $lock->get()) {
+            throw ValidationException::withMessages(['transfer' => 'Die Übertragung für dieses Kind läuft bereits. Bitte das Ergebnis abwarten und die Seite neu laden.']);
+        }
         try {
             $result = $this->transfers->run($token, $student, $this->user($request), false);
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['transfer' => $e->getMessage()]);
         } finally {
+            $lock->release();
             // Nach der Übertragung (auch bei Fehlern) bei Escola abmelden (Auflage 156)
             $request->session()->forget(EscolaTransfers::SESSION_DRY_RUNS.'.'.$student->id);
             $this->session->end($request, 'transferred');
@@ -302,12 +309,12 @@ class EscolaController extends Controller
                 'confirmed_by' => $confirmedBy?->name,
             ] : null,
             'locked' => $this->transfers->hasActiveTransfers($student),
-            'documents' => array_values(array_map(fn (string $kind): array => [
+            'documents' => array_map(fn (string $kind): array => [
                 'kind' => $kind,
                 'label' => EscolaTransfers::KIND_LABELS[$kind],
                 'available' => isset($documents[$kind]),
                 'transferred_at' => isset($documents[$kind]) ? $documents[$kind]->transferred_at?->toIso8601String() : null,
-            ], SignatureRequest::KINDS)),
+            ], SignatureRequest::KINDS),
             'transfers' => $transfers->map(fn (EscolaTransfer $t): array => [
                 'id' => $t->id,
                 'label' => EscolaTransfers::KIND_LABELS[$t->document_kind] ?? $t->document_kind,

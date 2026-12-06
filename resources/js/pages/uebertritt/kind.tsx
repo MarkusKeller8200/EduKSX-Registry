@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
@@ -78,6 +78,8 @@ type Props = FormData & {
         locked: boolean;
         locked_message: string | null;
     };
+    /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
+    lock_version: number;
     missing: Record<string, string>;
 };
 
@@ -111,6 +113,9 @@ export default function TransitionStudentForm(props: Props) {
         remarks: props.remarks,
     });
     const errors = form.errors as Record<string, string | undefined>;
+    // Fehler vom Abschliessen (router.post) stehen in den Seiten-Props, nicht im Formular
+    const pageErrors = usePage<{ errors: Record<string, string | undefined> }>()
+        .props.errors;
     const ze2Visible = form.data.ze1.parent_consent === 'disagreed';
 
     const set = (
@@ -132,19 +137,26 @@ export default function TransitionStudentForm(props: Props) {
             [position]: { ...form.data.guardians[position], [key]: value },
         });
 
-    const save = () =>
+    const save = () => {
+        form.transform((data) => ({
+            ...data,
+            lock_version: props.lock_version,
+        }));
         form.put(`/uebertritt/kinder/${student.id}`, { preserveScroll: true });
+    };
     const submit = () =>
         new Promise<void>((resolve, reject) => {
             router.post(
                 `/uebertritt/kinder/${student.id}/abschliessen`,
-                {},
+                { lock_version: props.lock_version },
                 {
+                    preserveScroll: true,
                     onSuccess: () => resolve(),
                     onError: () => reject(new Error('nicht abschliessbar')),
                 },
             );
         });
+    const conflict = errors.lock_version ?? pageErrors.lock_version;
 
     const text = (
         section: 'personal' | 'remarks',
@@ -209,6 +221,22 @@ export default function TransitionStudentForm(props: Props) {
             <p>
                 Klasse {student.class}, {student.school}
             </p>
+            {conflict ? (
+                <Alert
+                    variant="destructive"
+                    title="Inzwischen anderswo gespeichert"
+                >
+                    <p>{conflict}</p>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="mt-2"
+                        onClick={() => window.location.reload()}
+                    >
+                        Seite neu laden
+                    </Button>
+                </Alert>
+            ) : null}
             {student.submitted ? (
                 <Alert variant="info">
                     Das Formular ist abgeschlossen und nur noch lesbar.

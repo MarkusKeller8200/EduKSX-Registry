@@ -9,6 +9,7 @@ use App\Models\EmailDispatch;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
+use App\Transition\Form\TransitionFormService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -35,6 +36,7 @@ final class TransitionWorkflowTest extends TestCase
     private function payload(string $consent = 'agreed'): array
     {
         return [
+            'lock_version' => $this->version(),
             'personal' => [
                 'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12',
                 'social_security_number' => '', 'nationality_code' => 'CH', 'first_language_code' => 'de',
@@ -51,14 +53,20 @@ final class TransitionWorkflowTest extends TestCase
         ];
     }
 
+    /** Aktueller Stand des Formulars, wie ihn eine frisch geladene Seite kennt (#26). */
+    private function version(): int
+    {
+        return TransitionFormService::version(TransitionStudent::query()->with('form')->findOrFail($this->student->id));
+    }
+
     /** Formular des ersten Kindes als Klassenlehrperson vollständig erfassen und abschliessen. */
     private function submitForm(): string
     {
         $url = '/uebertritt/kinder/'.$this->student->id;
         $this->put($url, $this->payload())->assertSessionHasNoErrors();
-        $this->put($url.'/rueckseite', ['measures' => [], 'disadvantage_compensation' => false, 'special_attention' => false, 'complete' => true])
+        $this->put($url.'/rueckseite', ['measures' => [], 'disadvantage_compensation' => false, 'special_attention' => false, 'complete' => true, 'lock_version' => $this->version()])
             ->assertSessionHasNoErrors();
-        $this->post($url.'/abschliessen')->assertRedirect('/uebertritt/klasse');
+        $this->post($url.'/abschliessen', ['lock_version' => $this->version()])->assertRedirect('/uebertritt/klasse');
 
         return $url;
     }
@@ -152,7 +160,7 @@ final class TransitionWorkflowTest extends TestCase
         // Klassenlehrperson kann wieder bearbeiten; erneuter Abschluss setzt neuen Zeitstempel
         $this->travel(5)->minutes();
         $this->put($url, $this->payload())->assertSessionHasNoErrors();
-        $this->post($url.'/abschliessen')->assertRedirect('/uebertritt/klasse');
+        $this->post($url.'/abschliessen', ['lock_version' => $this->version()])->assertRedirect('/uebertritt/klasse');
         $this->assertTrue($form->refresh()->submitted_at?->greaterThan($firstSubmit));
     }
 

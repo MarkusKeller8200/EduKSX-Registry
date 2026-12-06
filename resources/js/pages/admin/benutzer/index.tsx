@@ -144,7 +144,7 @@ export default function UsersIndex({
                 open={open}
                 onOpenChange={setOpen}
                 title="Konto anlegen"
-                description="Die Person erhält eine Einladung mit einem Link zum Setzen des Passworts. Die Rollen Schulleitung Sek und Sonderpädagogik werden danach über einen Antrag vergeben."
+                description="Die Person erhält eine Einladung mit einem Link zum Setzen des Passworts. Die Rollen Schulleitung Sek, Sonderpädagogik und Sekretariat / Fachabteilung Lernende werden danach über einen Antrag vergeben."
                 footer={
                     <>
                         <Button

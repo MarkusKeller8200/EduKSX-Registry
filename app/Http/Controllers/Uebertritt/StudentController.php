@@ -10,6 +10,7 @@ use App\Support\SocialSecurityNumber;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Deadline;
 use App\Transition\Division;
+use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
@@ -56,6 +57,7 @@ class StudentController extends Controller
                 'locked' => Deadline::passed($deadline),
                 'locked_message' => Deadline::passed($deadline) ? Deadline::lockedMessage($deadline) : null,
             ],
+            'lock_version' => TransitionFormService::version($student),
             'personal' => [
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
@@ -100,7 +102,11 @@ class StudentController extends Controller
             $personal['social_security_number'] = SocialSecurityNumber::format((string) SocialSecurityNumber::digits($personal['social_security_number']));
         }
         $data['personal'] = $personal;
-        $this->forms->save($student, $data);
+        try {
+            $this->forms->save($student, $data, (int) $data['lock_version']);
+        } catch (FormConflict $conflict) {
+            throw ValidationException::withMessages(['lock_version' => $conflict->getMessage()]);
+        }
 
         return back()->with('status', 'Entwurf gespeichert um '.now()->format('H:i:s').'.');
     }
@@ -109,12 +115,13 @@ class StudentController extends Controller
     {
         $this->authorizeStudent($request, $student);
         self::assertOpen($student);
-        $student->load(['form', 'placementDecisions']);
-        $missing = $this->forms->missing($student);
-        if ($missing !== []) {
-            throw ValidationException::withMessages($missing);
+        $version = (int) $request->validate(['lock_version' => ['required', 'integer', 'min:0']])['lock_version'];
+        try {
+            // prüft die Pflichtangaben am gesperrten, aktuellen Stand
+            $this->forms->submit($student, $version);
+        } catch (FormConflict $conflict) {
+            throw ValidationException::withMessages(['lock_version' => $conflict->getMessage()]);
         }
-        $this->forms->submit($student);
 
         return redirect('/uebertritt/klasse')->with('status', 'Formular abgeschlossen. Sie können jetzt das PDF drucken.');
     }
@@ -166,6 +173,7 @@ class StudentController extends Controller
         ];
 
         return [
+            'lock_version' => ['required', 'integer', 'min:0'],
             'personal' => ['required', 'array'],
             'personal.family_name' => ['required', 'string', 'max:100'],
             'personal.given_name' => ['required', 'string', 'max:100'],

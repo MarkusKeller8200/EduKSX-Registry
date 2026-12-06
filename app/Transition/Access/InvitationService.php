@@ -83,7 +83,7 @@ final class InvitationService
     /**
      * E-Mail-Adresse einer Klassenlehrperson ändern (C3, #18): alle bisherigen Links der Person werden widerrufen; ist die
      * Einschulung offen, geht für jede Klasse mit bisherigem Link ein neuer Link an die neue Adresse (Klassen ohne
-     * Einladung bleiben bei «Link senden», Auflage 121). Gibt die Anzahl neuer Links zurück.
+     * Einladung bleiben bei «Link senden», Auflage 126). Gibt die Anzahl neuer Links zurück.
      * Sicherheitsprotokoll nur mit IDs (keine Adressen); die Historie hält die Änderung als «changed» fest.
      */
     public function changeEmail(TransitionTeacher $teacher, string $email): int

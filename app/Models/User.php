@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Lokales Konto der Verwaltung Sek (Entscheid U6): Login mit Passwort und TOTP-Pflicht, angelegt per Befehl
- * registry:konto-anlegen. Eine Rolle je Konto (reader, editor, admin, school_head, special_needs); geprüft wird immer das Recht (Gate).
+ * registry:konto-anlegen. Eine Rolle je Konto (reader, editor, admin, school_head, special_needs, secretariat); geprüft wird immer das Recht (Gate).
  *
  * @property string $id
  * @property string $organization_id
@@ -37,16 +37,16 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use BelongsToOrganization, HasFactory, HasUuids, RecordsDataChanges;
 
-    public const ROLES = ['reader', 'editor', 'admin', 'school_head', 'special_needs'];
+    public const ROLES = ['reader', 'editor', 'admin', 'school_head', 'special_needs', 'secretariat'];
 
     /** Rollen mit Zugriff auf K3/K4: Vergabe nur Vier-Augen oder per Befehl mit Auftragsreferenz (U32, Auflage 84). */
-    public const SENSITIVE_ROLES = ['school_head', 'special_needs'];
+    public const SENSITIVE_ROLES = ['school_head', 'special_needs', 'secretariat'];
 
     /**
      * Rollen mit erweiterten Rechten (sensible Rollen und Administration): in der Oberfläche nur über den
      * Vier-Augen-Antrag, nie direkt beim Anlegen oder Rollenwechsel (#43, Auflagen 84, 85).
      */
-    public const ESCALATING_ROLES = ['admin', 'school_head', 'special_needs'];
+    public const ESCALATING_ROLES = ['admin', 'school_head', 'special_needs', 'secretariat'];
 
     /** Bezeichnungen für die Oberfläche. */
     public const ROLE_LABELS = [
@@ -55,6 +55,7 @@ class User extends Authenticatable
         'admin' => 'Administration',
         'school_head' => 'Schulleitung Sek',
         'special_needs' => 'Sonderpädagogik',
+        'secretariat' => 'Sekretariat / Fachabteilung Lernende',
     ];
 
     /** @var list<string> */

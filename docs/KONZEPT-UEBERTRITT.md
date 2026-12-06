@@ -39,7 +39,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U14 | Rückseite | Sonderpädagogische Massnahmen (Therapien, IF, ILZ, DaZ, Nachteilsausgleich, ISS, besonderes Augenmerk) schon in Version 1 online. **Befristete Ausnahme vom Nichtziel «keine Gesundheitsdaten»** (KONZEPT-REGISTRY), bis ein Modul `health` besteht; eigenes Recht `read_special_needs`, eigener Schlüssel, Leseprotokoll, Löschung spätestens 31.10. des ersten Sek-Jahres | BESCHLOSSEN 2026-12-04 |
 | U15 | Zugriff Rückseite | Schulleitung Sek und SHP/Koordination Sonderpädagogik (alle Kinder); KLP Sek nur eigene Klasse und erst nach der Klasseneinteilung. Nicht: Sekretariat, Fachstelle ICT, technische Admins | BESCHLOSSEN 2026-12-04 |
 | U16 | Gymnasium/Privatschule | «angemeldet für Gymnasium / Privatschule» beim ZE1 (ohne Schulname) | BESCHLOSSEN 2026-12-04 |
-| U17 | Datensparsamkeit | Empfehlungen des privacy-reviewer (AHV-Nummer und Nationalität weglassen, «Psychotherapie» nicht benennen, keine Namen von Therapeut:innen, Elternkontakte reduzieren) – vorerst **nicht** übernommen, alle Formularfelder vorgesehen | OFFEN (vor Echtbetrieb entscheiden) |
+| U17 | Datensparsamkeit | Empfehlungen des privacy-reviewer (AHV-Nummer und Nationalität weglassen, «Psychotherapie» nicht benennen, keine Namen von Therapeut:innen, Elternkontakte reduzieren) werden **nicht** übernommen: Das Sekretariat bzw. die Fachabteilung Lernende braucht alle Formularfelder, auch die AHV-Nummer. Die AHV-Nummer (K3, `transition_students.read_ahv`) liest vorerst **nur** die neue Rolle `secretariat` («Sekretariat / Fachabteilung Lernende»: Rechte von `editor` plus K3, ohne K4 nach U15, Vergabe wie Schulleitung nur auf schriftlichen Auftrag und im Vier-Augen-Prinzip); die Schulleitung Sek liest sie nicht mehr (#27) | BESCHLOSSEN 2026-12-06 (#27) |
 | U18 | Signatur | digitale Unterschrift über **Deepsign**, Stufe **AES** (fortgeschritten, mit Zwei-Faktor); ersetzt U3 | BESCHLOSSEN 2026-12-04 |
 | U19 | Konto Deepsign | Konto der Sek Bülach bei DeepCloud/Deepsign mit API-Zugang (Client-ID, Service-User) | BESCHLOSSEN 2026-12-04 |
 | U20 | Escola | Ablage im Escola-Schülerdossier über **EduKSX-Connectors** `apis/escola` (`POST /schueler/{id}/dokumente/{ordner_id}`, Schreiben nur mit Schalter, Standard Probelauf) | BESCHLOSSEN 2026-12-04 |
@@ -48,18 +48,19 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U23 | Status Signatur | Webhook direkt an registry (befristete Ausnahme zu U21) plus Abfrage alle 15 Minuten als Absicherung | BESCHLOSSEN 2026-12-04 |
 | U24 | Escola-Ablage | Vorder- **und** Rückseite ins Escola-Dossier; Rückseite nur in einen Ordner für SL Sek/SHP, Vorderseite in Ordner «Übertritt», beide nicht für Eltern/SuS sichtbar. Weicht bewusst von Auflage 72 ab → in der DSFA begründen, Löschfrist K4 in Escola klären | BESCHLOSSEN 2026-12-04 |
 | U25 | Escola-Anmeldung | eine berechtigte Person meldet sich (2FA) an und löst den Upload aus; Sitzung endet danach; kein Dauer-Cookie | BESCHLOSSEN 2026-12-04 |
-| U26 | Formular-Technik | **Overlay auf Vorlagen-PDF** mit FPDI (MIT) + TCPDF (LGPL-3.0): Vorlage als Hintergrund, Einträge an festen Koordinaten (`resources/forms/*.php`, Feld → mm, inkl. Unterschriftsfelder für Deepsign). Ersetzt dompdf (§ 5); dompdf wird nach der Umstellung entfernt. Verworfen: Nachbau mit dompdf (nicht exakt), docx + LibreOffice zur Laufzeit. Für das Formular Sek Bülach dient der vorhandene **Scan als Hintergrund** (Entscheid 2026-12-05, 21:10) | BESCHLOSSEN 2026-12-05 (Lizenzprüfung TCPDF ZU PRÜFEN) |
+| U26 | Formular-Technik | **Overlay auf Vorlagen-PDF** mit FPDI (MIT) + TCPDF (LGPL-3.0): Vorlage als Hintergrund, Einträge an festen Koordinaten (`resources/forms/*.php`, Feld → mm, inkl. Unterschriftsfelder für Deepsign). Ersetzt dompdf (§ 5); dompdf wird nach der Umstellung entfernt. Verworfen: Nachbau mit dompdf (nicht exakt), docx + LibreOffice zur Laufzeit. Für das Formular Sek Bülach dient der vorhandene **Scan als Hintergrund** (Entscheid 2026-12-05, 21:10) | BESCHLOSSEN 2026-12-05; TCPDF vorerst so verwenden (2026-12-06, 22:39), Lizenz erneut in #45; Umsetzung #65 |
 | U27 | Massgebende PDFs | alle drei massgebend: Formular Sek Bülach, VSA ZE1, VSA ZE2. Anforderungsstufen I/II/III auf ZE1/ZE2 leer. Formular Sek Bülach: **Scan als Hintergrund**, nicht auf die Originaldatei warten (Entscheid 2026-12-05, 21:10). Rückseite bleibt eigenes Dokument; Datum der Einteilungsgesuche aus der Runde | BESCHLOSSEN 2026-12-05 |
-| U28 | Terminplan je Runde | Termine der Handreichung je Runde (§ 9): Infoveranstaltung, Gespräch voraussichtliche Zuteilung, Empfehlung, ZE1, Einteilungsgesuche, ZE2 (= alle Entscheide), Promotionssitzung Schulpflege, wirksam ab | EMPFOHLEN |
+| U28 | Terminplan je Runde | Termine der Handreichung je Runde (§ 9): Infoveranstaltung, Gespräch voraussichtliche Zuteilung, Empfehlung, ZE1, Einteilungsgesuche, ZE2 (= alle Entscheide), Promotionssitzung Schulpflege, wirksam ab | BESCHLOSSEN 2026-12-06 (22:39); Umsetzung #66 |
 | U29 | Schulpflege | Überweisung und Entscheid der Schulpflege der Sekundarstufe abbilden: `placement_decisions.stage = 3` mit `referred_on`, `decided_on`, `notified_on`, `division` (verschlüsselt), `decision_reference`; **ohne** `hearing_on`, ohne Begründung und Akten. Erfassung durch `admin` und `school_head` über das eigene Recht `placement_decisions.board_write` (später einschränkbar, Auflage 91) | BESCHLOSSEN 2026-12-05 |
-| U30 | Stände | berechnet, keine Klartext-Statusspalte: Schulpflegeentscheid verlangt → an Schulpflege überwiesen → von Schulpflege entschieden → eröffnet; der Entscheid der Schulpflege gilt als massgebende Zuteilung | EMPFOHLEN |
-| U31 | Nicht eintretend | Stand «nicht eintretend» (Kind tritt nicht in die Sek Bülach ein, z. B. Wegzug, Gymnasium, Privatschule) löst die Löschung von K2–K4 aus (Auflage «Löschen K2–K4 sofort bei Nicht-Eintritt») | EMPFOHLEN (Löschfolge verbindlich) |
-| U32 | Vergabe sensibler Rollen | `admin`, `school_head` und `special_needs` in der Oberfläche nur Vier-Augen: Antrag mit Auftragsreferenz, zweite berechtigte Person bestätigt (Schulleitung oder Administration, Recht `roles.confirm`), nie sich selbst; `security_events`; Mail an Person und Schulleitung. Sonst nur per Befehl | BESCHLOSSEN 2026-12-05 (Entscheid S4, 21:10; KONZEPT-ADMIN AD6) |
+| U30 | Stände | berechnet, keine Klartext-Statusspalte: Schulpflegeentscheid verlangt → an Schulpflege überwiesen → von Schulpflege entschieden → eröffnet; der Entscheid der Schulpflege (bzw. des Rekurses, U38) gilt als massgebende Zuteilung | BESCHLOSSEN 2026-12-06 (22:39); Umsetzung #66 |
+| U31 | Nicht eintretend | Stand «nicht eintretend» (Kind tritt nicht in die Sek Bülach ein, z. B. Wegzug, Gymnasium, Privatschule) löst die Löschung von K2–K4 aus (Auflage «Löschen K2–K4 sofort bei Nicht-Eintritt»); setzen dürfen `admin` und `school_head`; versandte bzw. signierte Dokumente nach Möglichkeit zurückrufen (Deepsign abbrechen/löschen, Escola entfernen), sonst Hinweis | BESCHLOSSEN 2026-12-06 (22:39); Umsetzung #67 |
+| U32 | Vergabe sensibler Rollen | `admin`, `school_head`, `special_needs` und `secretariat` (#27) in der Oberfläche nur Vier-Augen: Antrag mit Auftragsreferenz, zweite berechtigte Person bestätigt (Schulleitung oder Administration, Recht `roles.confirm`), nie sich selbst; `security_events`; Mail an Person und Schulleitung. Sonst nur per Befehl | BESCHLOSSEN 2026-12-05 (Entscheid S4, 21:10; KONZEPT-ADMIN AD6) |
 | U33 | Kleinzahlregel Statistik | Zellen mit Fallzahlen 1–4 erscheinen als «< 5», sekundäre Unterdrückung, auch über Differenzen nicht rückrechenbar; **kein Export** (KONZEPT-ADMIN AD18; Auflage 88) | BESCHLOSSEN 2026-12-05 (Schwelle «< 5» und kein Export: 21:10) |
 | U34 | Gespräch voraussichtliche Zuteilung (bis Mitte Februar) | **Datum je Kind wird erfasst** (Entscheid gegen die Empfehlung der Datenschutz-Auflage 94); Umsetzung im PR Prozess VSA | BESCHLOSSEN 2026-12-05 (21:10) – **Abweichung von Auflage 94, erneut prüfen in #45** |
-| U35 | Einigung auf dem Korrespondenzweg | Auswahl beim Elterngespräch ZE1 statt Gesprächsdatum | OFFEN |
+| U35 | Einigung auf dem Korrespondenzweg | Auswahl beim Elterngespräch ZE1 statt Gesprächsdatum (passt, weil unterschrieben wird) | BESCHLOSSEN 2026-12-06 (22:39); Umsetzung #66 |
 | U36 | Begriff | «Runde» bzw. «Übertrittsrunde» heisst **«Einschulung»**, Anzeige z. B. «Einschulung SJ 27/28»; Adresse `/verwaltung/einschulungen` (alte `/verwaltung/runden/…` leitet weiter). Interne Namen im Code (`TransitionRound`, `transition_rounds.*`) bleiben | BESCHLOSSEN 2026-12-05 (22:04) |
 | U37 | Glossary | Abkürzungen auf **allen Seiten** mit dem Script zur Einbindung von glossary.eduksx.ch hervorheben (Erklärbox, Link ins Glossary): feste Version mit SRI-Hash, `async`, Bereich `main`; ab Glossary-Einbindung 1.2.0 (EduKSX-Glossary #620) eine Zeile ohne eigenen JavaScript-Code: markiert ohne Umbau des Texts (kein Konflikt mit React), Tastatur über den Knopf «Begriffe auf dieser Seite»; dev nutzt bis zum Glossary-Release glossary-dev.markussx.ch; abschaltbar mit `GLOSSARY_EMBED_ENABLED=false` (in Produktion ohne Einstellung aus). Gewählt statt Kern im eigenen Bundle mit Index über Registry; Folge: Browser verbinden sich mit dem Glossary-Server (DATENSCHUTZ §4) | BESCHLOSSEN 2026-12-05 (22:20) – Datenschutz mit Auflagen 99–106 (DATENSCHUTZ § 8), Rest in #45 |
+| U38 | Rekurs | Rekurs gegen den Entscheid der Schulpflege wird **abgebildet** (bisher nicht vorgesehen): eingereicht am, entschieden am, Ergebnis (bestätigt / geändert mit Abteilung), Geschäftsnummer; ohne Begründung und Akten; Felder im Plan zu #66 (database-designer, privacy-reviewer) | BESCHLOSSEN 2026-12-06 (22:39) |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -142,7 +143,7 @@ Schullaufbahn (#32), nicht zum Übertritt.
 | Schritt (Handreichung) | Termin je Runde (U28, Spalte) | Abbildung | Stufe |
 |---|---|---|---|
 | Infoveranstaltung Eltern (6. Klasse, 1. Quartal) | `info_event_on` | nur Termin, keine Teilnahme | EMPFOHLEN |
-| Gespräch voraussichtliche Zuteilung (bis Mitte Februar) | `preliminary_talk_due_on` | nur Termin (U34) | OFFEN |
+| Gespräch voraussichtliche Zuteilung (bis Mitte Februar) | `preliminary_talk_due_on` | Termin je Einschulung, Datum je Kind (U34) | BESCHLOSSEN 2026-12-05/06 |
 | Gesamtbeurteilung und Empfehlung (bis Mitte März) | `assessment_due_on` | Hinweistext im Formular | EMPFOHLEN |
 | Elterngespräch, ZE1 bei Einigkeit (bis Ende März) | Frist ZE1 (bestehend) | ZE1, Korrespondenzweg U35 | BESCHLOSSEN (Etappe 1) |
 | Einteilungsgesuche (bis Mitte März, Formular Sek Bülach) | `placement_requests_due_on` (bestehend) | Datum aus der Runde aufs PDF (U27) | BESCHLOSSEN 2026-12-05 |
@@ -155,20 +156,27 @@ Schullaufbahn (#32), nicht zum Übertritt.
 - Die Spalten kommen additiv zu `transition_rounds` (Datenbank-Plan im Issue zum Prozess). Reihenfolge wird geprüft
   (z. B. ZE2 nicht vor ZE1), Abweichungen nur mit Hinweis.
 - Löschfristen (#22) schliessen die Angaben der Stufe 3 ein; «nicht eintretend» (U31) löscht K2–K4 sofort.
-- Rekurs gegen den Entscheid der Schulpflege wird nicht abgebildet; eine Korrektur erfolgt mit Protokoll (OFFEN).
+- Rekurs gegen den Entscheid der Schulpflege wird abgebildet (U38, BESCHLOSSEN 2026-12-06).
 
 ## Umsetzungsnotizen Etappe 1, Teil A
 
-- U11 (API): Die Verwaltungsoperationen von Teil A stehen **noch nicht** in `openapi/registry-v1.json`. Der
-  Konformitätstest gleicht nur Routen unter `/api/v…` ab; Web-Routen als Operationen zu beschreiben würde ihn bzw. den
-  Spectral-Linter brechen. OFFEN: Form der Beschreibung interner Operationen (Ausnahmeregister bis Ident).
+- U11 (API, #25): Die 20 Verwaltungsoperationen (Einschulungen, Import, Stand) stehen in `openapi/registry-v1.json`
+  unter `/api/v1/…` (englisch, kebab-case), mit Recht (`x-eduksx-ability`), Zusatzrechten für Teile der Antwort
+  (`x-registry-additional-abilities`, K2–K4, Ergebnis) und Leseprotokoll (`x-registry-read-log`). **Ausnahmeregister:**
+  Operationen mit `x-registry-implementation.status: planned` haben noch keine API-Route (erst mit Ident) und nennen
+  die entsprechende Web-Route (`web_route`). `ConformanceTest` übergibt sie als Ausnahmen an
+  `assertOpenApiConforms`; `OpenApiContractTest` prüft, dass jede Web-Route besteht, angemeldet ist und dasselbe
+  Recht sowie den zweiten Faktor verlangt und keine API-Route hat. Auflagen vor der Freischaltung: DATENSCHUTZ
+  Auflage 124. Wer eine Verwaltungs-Route oder ihr Recht ändert, führt den Vertrag mit. Die Form ist ein Vorschlag
+  (Beta); ändert sich der API-Standard (Core), wird sie angepasst.
 - Organisation: eine konfigurierte `organization_id` (`EDUKSX_ORGANIZATION_ID`), bis Ident bzw. Connect sie liefern.
 - Import: Feldliste zentral in `App\Transition\Import\ImportFields` (Allowlist, Auflage 51).
 - Delta Sek-Formular umgesetzt (Teil A2): Migrationen direkt angepasst (Ausnahme A5, kein produktives Release).
   Kategorien K1–K4 im Baustein `App\Transition\StudentView`; K4 mit eigenem Schlüssel
   (`App\Casts\SpecialNeedsEncrypted`, `REGISTRY_SPECIAL_NEEDS_KEY`). Falsche AHV-Prüfziffer im Import nur als
   Hinweis, weil Testdaten absichtlich falsche Prüfziffern haben (Auflage 39). Nach Review (U15): `admin` ohne K3/K4;
-  K4 (`read_special_needs`) nur `school_head` und `special_needs`, K3 (`read_ahv`) nur `school_head` (ZU PRÜFEN). Lösch-Job für K4 (31.10.) folgt mit Etappe 2.
+  K4 (`read_special_needs`) nur `school_head` und `special_needs`; K3 (`read_ahv`) nur `secretariat` (Entscheid
+  2026-12-06, U17, #27; bis dahin `school_head`). Lösch-Job für K4 (31.10.) folgt mit Etappe 2.
 - Teil B: Zugang KLP (`App\Transition\Access\*`), Formular (`App\Transition\Form\TransitionFormService`), PDF-Dienst
   (`App\Transition\Form\FormPdf`, Unterschriftsfelder als Konstanten für die spätere digitale Signatur U18 ff.).
   Abweichungen: Die Kopfzeile `Referrer-Policy` setzt eduksx/core global auf `strict-origin-when-cross-origin`; der
@@ -180,7 +188,7 @@ Schullaufbahn (#32), nicht zum Übertritt.
 - Nacharbeiten Review/Datenschutz (2026-12-04): Unzulässige Spalten (Geschlecht, Religion/Konfession, Gesundheit,
   Diagnose, Therapie u. ä., Liste `ImportFields::FORBIDDEN_COLUMN_PARTS`) werden schon beim Lesen verworfen und nur
   mit Namen gemeldet (`import_runs.dropped_columns`). Notiz Etappe 2: `lock_version` in den Formular-Updates der KLP,
-  N+1-Abfragen in der Rundenübersicht.
+  N+1-Abfragen in der Rundenübersicht – umgesetzt in #26 (ein gemeinsamer Stand für Vorder- und Rückseite).
 
 ## Umsetzungsnotizen Etappe 2 (#18–#21)
 
@@ -189,7 +197,7 @@ anders vermerkt):
 
 - **C3 Adresse ändern (#18):** Recht `invitations.write` (editor und höher, wie im Issue). Alle Links der Lehrperson
   (alle Klassen) werden widerrufen; bei offener Einschulung geht für jede Klasse mit bisherigem Link automatisch ein
-  neuer Link an die neue Adresse, sonst erst mit «Link senden». Datenschutz-Auflage 120 (Recht bzw. Vier-Augen,
+  neuer Link an die neue Adresse, sonst erst mit «Link senden». Datenschutz-Auflage 125 (Recht bzw. Vier-Augen,
   Mitteilung an die bisherige Adresse) ist OFFEN – Beta nur mit erfundenen Daten. Die alte Adresse erhält keine Mitteilung. Adresse je Einschulung eindeutig.
 - **D4 Wiederöffnen (#19):** je Kind, nicht je Klasse; Recht `transition_rounds.write` (wie «Unterschrift bestätigen»),
   Begründung Pflicht (10–500 Zeichen, verschlüsselt, Hinweis «keine Gesundheitsangaben»). Wiederöffnen setzt auch die
@@ -205,7 +213,7 @@ anders vermerkt):
 - **H1 Fristsperre (#21):** Frist je Kind = Frist ZE1; für Kinder mit «nicht einverstanden» im ZE1 die Frist ZE2,
   falls gesetzt; eine spätere Verlängerung der Klasse (`deadline_extended_until`) geht vor. Ende des Tages in der
   Zeitzone der App (heute UTC, d. h. Sperre um 01:00/02:00 Schweizer Zeit). Nach Fristende: Formular und PDF lesbar
-  (F9 vorläufig «Lesen erlaubt», Auflage 125), Rückseite samt PDF gesperrt (Auflage 124). Verlängern mit
+  (F9 vorläufig «Lesen erlaubt», Auflage 130), Rückseite samt PDF gesperrt (Auflage 129). Verlängern mit
   `transition_rounds.write`, nach der Frist ZE1 und höchstens bis «Links gültig bis». Die Verwaltung sieht die Frist
   je Kind (ZE2 verrät die Uneinigkeit) nur mit `read_sensitive` nach dem Abschluss, sonst die Frist der Klasse.
   «Erfassung der Klasse abschliessen» bleibt nach Fristende möglich (alle Formulare sind dann abgeschlossen).
@@ -236,9 +244,9 @@ Urteil: Entwicklung mit erfundenen Daten mit Auflagen; Rückseite erst nach form
 
 Auflagen 33–51 (Auszug): Kategorien K1 Grunddaten, K2 erweiterte Personalien (`read_personal`), K3 AHV (`read_ahv`), K4 Rückseite (`read_special_needs`), Standard kein Recht · Rückseite vollständig verschlüsselt mit eigenem Schlüssel, keine Klartext-Flags · Zugriffskreis Sek: SL, SHP, SSA bei Bedarf, KLP Sek erst nach Einteilung; nicht Sekretariat/ICT/Admins · Sek sieht Rückseite erst nach Abschluss + Bestätigung Elternunterschrift · KLP-Sitzung für Rückseite 15 min/2 h, Step-up-Code nach 15 min, nach Abschluss nicht mehr lesbar; Echtbetrieb braucht 2. Faktor unabhängig vom Postfach (TOTP/Passkey/OIDC Primar) sonst Rückseite auf Papier · AHV nie als Schlüssel/Suche/Dublette/Log; Art. 153c ff. AHVG ZU PRÜFEN · Test-AHV mit ungültiger Prüfziffer · Freitexte ≤ 500 Zeichen mit Hinweis · Leseprotokoll jede Ansicht · Rückseite eigenes PDF, nicht in Exporten/Mails · Löschen K2–K4 sofort bei Nicht-Eintritt; K4 spätestens 31.10. Eintrittsjahr · Kenntnisnahme Abklärungsakten = Information, keine Einwilligung; nur Status «auf Papier unterschrieben ja/nein/verweigert»; keine Akten-Uploads · Vereinbarung Primar ergänzen · Import mit Allowlist der Spalten.
 
-Datensparsamkeit (Empfehlung): AHV weglassen; Nationalität weglassen; Erstsprache nur bei DaZ; Elternkontakte auf Zustelladresse + Telefon reduzieren; Jahrgang statt Geburtsdatum falls möglich; Psychotherapie nicht benannt («weitere Therapie»); keine Namen Therapeut:innen/Lehrpersonen; ISS nur «ja, Übergabe über SL»; Privatschule ohne Namen; Rückseite nur wenn Massnahmen bestehen.
+Datensparsamkeit (Empfehlung, nicht übernommen – U17, Entscheid 2026-12-06): AHV weglassen; Nationalität weglassen; Erstsprache nur bei DaZ; Elternkontakte auf Zustelladresse + Telefon reduzieren; Jahrgang statt Geburtsdatum falls möglich; Psychotherapie nicht benannt («weitere Therapie»); keine Namen Therapeut:innen/Lehrpersonen; ISS nur «ja, Übergabe über SL»; Privatschule ohne Namen; Rückseite nur wenn Massnahmen bestehen.
 
-Offen: Rechtsgrundlage je Kategorie (VSG §§ 32 ff., VSV § 39, VSM), AHV-Verwendung, Zugriffskreis (SL Sek), 2. Faktor KLP, Abstimmung Formular mit SPD, Fristen/Archiv, schriftlicher Auftrag der Schulbehörde für Entwicklung/Betrieb mit echten besonderen Personendaten.
+Offen: Rechtsgrundlage je Kategorie (VSG §§ 32 ff., VSV § 39, VSM), AHV-Verwendung (Rechtsgrundlage Art. 153c ff. AHVG für das Sekretariat, ZU PRÜFEN; Zugriffskreis beschlossen #27), 2. Faktor KLP, Abstimmung Formular mit SPD, Fristen/Archiv, schriftlicher Auftrag der Schulbehörde für Entwicklung/Betrieb mit echten besonderen Personendaten.
 
 ## Datenmodell-Delta
 

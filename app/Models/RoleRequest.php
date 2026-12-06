@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Antrag auf eine Rolle mit erweiterten Rechten (admin, school_head, special_needs; User::ESCALATING_ROLES) nach dem
+ * Antrag auf eine Rolle mit erweiterten Rechten (admin, school_head, special_needs, secretariat; User::ESCALATING_ROLES) nach dem
  * Vier-Augen-Prinzip (#43, KONZEPT-ADMIN AD6, U32, Auflagen 84, 85): Antrag mit Auftragsreferenz, Bestätigung durch
  * eine andere berechtigte Person, Verfall nach 7 Tagen, Löschung 1 Jahr nach Entscheid.
  *

@@ -50,7 +50,7 @@ final class TestMode
         ['key' => 'admin2', 'name' => 'Test Administration 2', 'role' => 'admin'],
         ['key' => 'schulleitung', 'name' => 'Test Schulleitung', 'role' => 'school_head'],
         ['key' => 'shp', 'name' => 'Test Sonderpädagogik', 'role' => 'special_needs'],
-        ['key' => 'sekretariat', 'name' => 'Test Sekretariat', 'role' => 'editor'],
+        ['key' => 'sekretariat', 'name' => 'Test Sekretariat', 'role' => 'secretariat'],
         ['key' => 'lesen', 'name' => 'Test Lesen', 'role' => 'reader'],
     ];
 

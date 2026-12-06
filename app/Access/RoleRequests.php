@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Vier-Augen-Vergabe von Rollen mit erweiterten Rechten (admin, school_head, special_needs; #43, KONZEPT-ADMIN AD6,
+ * Vier-Augen-Vergabe von Rollen mit erweiterten Rechten (admin, school_head, special_needs, secretariat; #43, KONZEPT-ADMIN AD6,
  * U32, Auflagen 84, 85):
  * 1. Antrag mit Auftragsreferenz durch eine Person mit `users.manage` (nicht für sich selbst); höchstens ein offener
  *    Antrag je Zielperson (auch per Datenbank-Index);
@@ -34,7 +34,7 @@ final class RoleRequests
     public function request(User $actor, User $target, string $role, string $reference): RoleRequest
     {
         if (! in_array($role, User::ESCALATING_ROLES, true)) {
-            $this->deny('role', 'Ein Antrag ist nur für die Rollen Administration, Schulleitung Sek und Sonderpädagogik nötig.');
+            $this->deny('role', 'Ein Antrag ist nur für die Rollen Administration, Schulleitung Sek, Sonderpädagogik und Sekretariat / Fachabteilung Lernende nötig.');
         }
         if ($actor->is($target)) {
             $this->deny('role', 'Für das eigene Konto kann kein Antrag gestellt werden.');

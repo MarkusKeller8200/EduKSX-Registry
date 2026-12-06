@@ -11,12 +11,22 @@ use Illuminate\Support\Facades\DB;
 /**
  * Schritt «Datei»: Inhalt aus dem PHP-Temp lesen und als verschlüsselten Zwischenstand ablegen. Die Datei selbst wird
  * nie gespeichert; vom Lauf bleiben nur SHA-256, Format, Kodierung und Spaltennamen (Datenschutz-Auflage 22).
+ * Das Format (CSV oder Excel .xlsx, #24) wird am Inhalt erkannt, nicht an der Dateiendung.
  */
 final class ImportStarter
 {
-    public function start(TransitionRound $round, SendingMunicipality $municipality, string $content, ?string $userId): ImportRun
+    /** @param  string  $path  Pfad der hochgeladenen Datei im PHP-Temp */
+    public function start(TransitionRound $round, SendingMunicipality $municipality, string $path, ?string $userId): ImportRun
     {
-        $parsed = (new CsvReader((int) config('registry.import.max_rows', 2000)))->read($content);
+        $content = (string) file_get_contents($path);
+        $maxRows = (int) config('registry.import.max_rows', 2000);
+        if (XlsxReader::looksLikeOle($content)) {
+            throw new ImportFileException('Die Datei ist im alten Excel-Format (.xls) oder mit einem Passwort geschützt. Bitte in Excel als «Excel-Arbeitsmappe (.xlsx)» ohne Passwort speichern.');
+        }
+        $format = XlsxReader::looksLikeXlsx($content) ? 'xlsx' : 'csv';
+        $parsed = $format === 'xlsx'
+            ? (new XlsxReader($maxRows))->read($path)
+            : (new CsvReader($maxRows))->read($content);
         // unzulässige Spalten sofort verwerfen, bevor ein Zwischenstand entsteht
         $keep = [];
         $dropped = [];
@@ -33,13 +43,13 @@ final class ImportStarter
             $rows[$line] = array_map(fn (int $i): string => $cells[$i] ?? '', $keep);
         }
 
-        return DB::transaction(function () use ($round, $municipality, $content, $parsed, $headers, $rows, $dropped, $userId): ImportRun {
+        return DB::transaction(function () use ($round, $municipality, $content, $format, $parsed, $headers, $rows, $dropped, $userId): ImportRun {
             $run = ImportRun::query()->create([
                 'transition_round_id' => $round->id,
                 'sending_municipality_id' => $municipality->id,
                 'started_by_id' => $userId,
                 'file_sha256' => hash('sha256', $content),
-                'file_format' => 'csv',
+                'file_format' => $format,
                 'file_encoding' => $parsed->encoding,
                 'status' => ImportStatus::Mapping,
                 'source_columns' => $headers,

@@ -154,7 +154,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–131
+## 8. Register der Datenschutz-Auflagen 82–136
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -212,6 +212,11 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 129 | Schullaufbahn in Auskunft bzw. Export einer Person (inkl. Abteilung und Bemerkung, protokolliert) | Export einer Person (#23) | OFFEN – vor Echtbetrieb |
 | 130 | Suchbegriffe (Namen) nicht in Access- und Proxy-Logs: Query-String nicht protokollieren oder Suche ohne URL-Parameter | `/verwaltung/schullaufbahn?q=`; Hosting-Checkliste #45 | OFFEN – vor Echtbetrieb |
 | 131 | DSFA um Schullaufbahn (langfristige Sammlung, Profilbildung) und die Zwischenlösung «Personalien in registry bis connect» ergänzen; Ablösung und Löschung nach der Synchronisation festlegen | DSFA/Vorabkontrolle (#8), #45 | OFFEN – vor Echtbetrieb |
+| 132 | Excel-Import (#24): Datei nur aus dem PHP-Temp; geteilte Texte nur im Speicher; passwortgeschützte Dateien und .xls abgelehnt, nie entschlüsselt (keine Datei `openspout_xlsx_*`); Regressionstest ohne Temp-Dateien | `XlsxReader`, `InMemorySharedStrings`, `ImportStarter`; `ImportXlsxTest::test_datei_wird_nicht_gespeichert` | erfüllt (PR #77) |
+| 133 | Excel-Import: Meldungen und Fehlerliste ohne Zellinhalte (Auflage 23); Allowlist vor dem Zwischenstand (Auflage 51); ausgeblendete Blätter nicht lesen | `TableBuilder`, `ImportStarter`, `ImportXlsxTest` | erfüllt (PR #77); ausgeblendete Zeilen und Spalten werden gelesen (Vorschau, Allowlist) |
+| 134 | ZIP-Bomben: nicht nur auf die angegebene Grösse stützen | `XlsxReader::assertSafeArchive` (20 MB, Verhältnis ≤ 1000, 1000 Einträge), `InMemorySharedStrings` (8 MB Text), höchstens 200 Spalten und 100 000 Zeilen | erfüllt (PR #77) |
+| 135 | Betrieb: `upload_tmp_dir` auf tmpfs bzw. verschlüsseltem Volume, nicht in Sicherungen, nicht mit anderen Diensten geteilt | Hosting (#45) | OFFEN – vor Echtbetrieb |
+| 136 | Updates von openspout nur nach Prüfung des Reader-Diffs auf Temp-Dateien (`tempnam`, `fopen`, `FileBasedStrategy`); Titelzeilen als Spaltennamen landen unverschlüsselt in `import_runs.source_columns`/`dropped_columns` – Frist an den Lauf koppeln | `composer.lock` (v5.15.4); `import_runs` | OFFEN |
 
 ## Entscheide
 

@@ -13,7 +13,7 @@
 | Rechte und Rollen (reader, editor, admin, school_head, special_needs, secretariat; K2–K4) | main | – | `docs/ROLLEN-RECHTE.md`, U15 |
 | Datenmodell Übertritt inkl. Formular Sek Bülach, Rückseite mit eigenem Schlüssel | main | – | U12–U14, Auflagen 32 ff. |
 | Einschulungen (B1) | main | – | Stories B1 |
-| CSV-Import mit Allowlist, Personalien, Eltern, Dubletten, Fehlerliste ohne Namen | main | – | Stories A1–A3 |
+| CSV- und Excel-Import (.xlsx, #24) mit Allowlist, Personalien, Eltern, Dubletten, Fehlerliste ohne Namen | main (xlsx: Beta) | – | Stories A1–A3 |
 | Einladungen und Zugang KLP (Link im Fragment, Einmalcode, Sperre, BOLA) | main | – | Konzept §3, Stories C1–C3 |
 | Formular je Kind (ZE1, Elterngespräch, ZE2), Rückseite mit Step-up, PDF-Dienst | main | – | Stories D1–D4, E1–E2, F1–F2 |
 | Verwaltung: Klassen, Zugänge, Stand, Kind nach Kategorie, Bestätigung Rückseite | main | – | Story G1 |
@@ -34,7 +34,7 @@
 - Formulare exakt (U26, U27): Overlay FPDI + TCPDF für ZE1/ZE2 und Formular Sek Bülach (Scan als Hintergrund);
   Prozess nach VSA (U28–U31, Schulpflege Stufe 3).
 - Etappe 2 Übertritt: digitale Signatur (Deepsign, U18–U25) und Ablage Escola über EduKSX-Connectors; Abschluss Einschulung,
-  Fristsperre, Wiederöffnen, Erinnerungen, E-Mail KLP ändern, Löschfristen mit Job, Export einer Person, Import Excel.
+  Fristsperre, Wiederöffnen, Erinnerungen, E-Mail KLP ändern, Löschfristen mit Job, Export einer Person.
 - Vor Echtbetrieb: DSFA und Vorabkontrolle, Vereinbarungen mit den Primarschulgemeinden, Entra-OIDC mit MFA,
   Mailkonto, Hosting CH, Pentest (Konzept §6, §7 Etappe 3).
 - Meilenstein «0.1.0 – Grundgerüst»: Klasseneinteilung (Schullaufbahn #32 umgesetzt; offen: Übernahme aus der Einschulung, Ereignisse `registry.*`, sonderpäd. Massnahmen, Löschvorschlag #22).

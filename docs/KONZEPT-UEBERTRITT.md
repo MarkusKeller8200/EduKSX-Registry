@@ -86,7 +86,9 @@ Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgel
 
 ## 5. Technik
 
-- Import: **openspout/openspout** (MIT); `.xls` nur falls nötig mit phpoffice/phpspreadsheet (MIT). Datei nur im
+- Import: **openspout/openspout** (MIT), umgesetzt in #24 (`XlsxReader`: erstes Tabellenblatt, geteilte Texte nur im
+  Speicher, passwortgeschützte Dateien abgelehnt statt entschlüsselt, entpackt höchstens 64 MB); `.xls` nur falls
+  nötig mit phpoffice/phpspreadsheet (MIT), heute abgelehnt mit Hinweis «als .xlsx speichern». Datei nur im
   PHP-Temp, nie gespeichert; max. 2 MB / 2000 Zeilen.
 - PDF: ~~**barryvdh/laravel-dompdf** (MIT) mit dompdf (LGPL-2.1)~~ – ersetzt durch **U26**: Overlay auf die
   Vorlagen-PDF mit **setasign/fpdi** (MIT) und **tecnickcom/tcpdf** (LGPL-3.0, ZU PRÜFEN); ZE1/ZE2 einmalig per

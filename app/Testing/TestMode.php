@@ -91,7 +91,7 @@ final class TestMode
      * Datenbank als Testinstanz markieren bzw. die Markierung entfernen (nur über `registry:testinstanz`). Markieren
      * nur, wenn der Schalter auf dem dev-System gesetzt ist (configured); entfernen geht immer.
      */
-    public static function markInstance(bool $marked): void
+    public static function markInstance(bool $marked, bool $forced = false): void
     {
         if ($marked && ! self::configured()) {
             throw new \RuntimeException('Als Testinstanz markieren lässt sich nur das dev-System mit REGISTRY_TEST_MODE=true.');
@@ -102,7 +102,7 @@ final class TestMode
         } else {
             $settings->where('key', self::INSTANCE_KEY)->delete();
         }
-        SecurityLog::record($marked ? 'testmode.instance_marked' : 'testmode.instance_unmarked', Organization::id(), []);
+        SecurityLog::record($marked ? 'testmode.instance_marked' : 'testmode.instance_unmarked', Organization::id(), ['forced' => $forced]);
     }
 
     private static function settingsTable(): string

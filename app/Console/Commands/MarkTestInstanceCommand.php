@@ -38,7 +38,7 @@ class MarkTestInstanceCommand extends Command
             return self::FAILURE;
         }
 
-        TestMode::markInstance(true);
+        TestMode::markInstance(true, (bool) $this->option('force'));
         $this->info('Datenbank als Testinstanz markiert. Der Testmodus ist eingeschaltet.');
 
         return self::SUCCESS;

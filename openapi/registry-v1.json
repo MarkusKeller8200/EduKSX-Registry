@@ -967,13 +967,13 @@
                     "Stand"
                 ],
                 "summary": "Unterschrift der Eltern bestätigen",
-                "description": "Bestätigt, dass die von den Eltern unterschriebene Rückseite auf Papier vorliegt; erst danach ist die Rückseite für die Sek lesbar (Auflage 37). Nur für abgeschlossene Formulare mit ausgefüllter Rückseite (422).",
+                "description": "Bestätigt, dass die von den Eltern unterschriebene Rückseite auf Papier vorliegt; erst danach ist die Rückseite für die Sek lesbar (Auflage 37). Verlangt die ausdrückliche Bestätigung `confirm`, steht mit Akteur im Sicherheitsprotokoll und zieht eine laufende digitale Unterschrift der Rückseite zurück (#16, Auflage 153). Nur für abgeschlossene Formulare mit ausgefüllter Rückseite (422).",
                 "security": [
                     {
                         "oidc": []
                     }
                 ],
-                "x-eduksx-ability": "transition_rounds.write",
+                "x-eduksx-ability": "signature_requests.write",
                 "x-registry-implementation": {
                     "status": "planned",
                     "web_route": "POST /verwaltung/kinder/{student}/unterschrift-bestaetigen"
@@ -983,6 +983,26 @@
                         "$ref": "#/components/parameters/StudentId"
                     }
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "confirm"
+                                ],
+                                "properties": {
+                                    "confirm": {
+                                        "type": "boolean",
+                                        "const": true,
+                                        "description": "Die unterschriebene Rückseite liegt auf Papier vor."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "204": {
                         "description": "Unterschrift bestätigt"

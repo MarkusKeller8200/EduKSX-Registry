@@ -6,11 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\PlacementDecision;
+use App\Models\SignatureRequest;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
+use App\Signature\SignatureException;
+use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use App\Transition\Access\InvitationService;
 use App\Transition\Deadline;
@@ -22,11 +25,13 @@ use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
 use App\Transition\StudentView;
 use Closure;
+use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -94,7 +99,7 @@ class TransitionClassController extends Controller
 
     public function show(Request $request, TransitionClass $class): Response
     {
-        $students = $class->students()->with(['form', 'placementDecisions'])->orderBy('family_name')->orderBy('given_name')->get();
+        $students = $class->students()->with(['form', 'placementDecisions', 'signatureRequests.signees'])->orderBy('family_name')->orderBy('given_name')->get();
         // Ergebnis (Elternerklärung, ZE2) nur mit read_sensitive, sonst nur offen / in Arbeit / abgeschlossen
         $withResult = Gate::forUser($this->user($request))->allows('placement_decisions.read_sensitive');
         if ($withResult) {
@@ -112,6 +117,12 @@ class TransitionClassController extends Controller
                     'status' => $status,
                     'status_label' => TransitionFormService::statusLabel($status),
                     'paper_confirmed' => $student->form?->paper_signature_confirmed_at !== null,
+                    // Stand der digitalen Unterschrift je Dokument (#16), ohne Inhalte
+                    'signatures' => array_values(array_map(fn (array $s): array => [
+                        'label' => $s['label'],
+                        'status' => $s['status'],
+                        'status_label' => $s['status_label'],
+                    ], SignatureWorkflow::summary($student))),
                 ];
             })->values()->all(),
         ]);
@@ -186,8 +197,12 @@ class TransitionClassController extends Controller
             : 'Keine Erinnerung versendet: keine offenen Formulare, kein gültiger Link, Frist abgelaufen oder heute schon erinnert.');
     }
 
-    /** Abgeschlossenes Formular wieder öffnen (D4, #19): mit Begründung, protokolliert. Recht transition_rounds.write. */
-    public function reopen(Request $request, TransitionStudent $student, TransitionFormService $forms): RedirectResponse
+    /**
+     * Abgeschlossenes Formular wieder öffnen (D4, #19): mit Begründung, protokolliert. Recht transition_rounds.write.
+     * Digitale Unterschriften des Kindes (#16) werden vorher zurückgezogen bzw. ersetzt, damit nach dem erneuten
+     * Abschluss neu gesendet werden kann; nach Escola übertragene Dokumente bleiben dort unverändert (Hinweis).
+     */
+    public function reopen(Request $request, TransitionStudent $student, TransitionFormService $forms, SignatureWorkflow $signatures): RedirectResponse
     {
         RoundLock::assertWritable($student->transitionClass->round, 'reason');
         $data = $request->validate([
@@ -196,12 +211,34 @@ class TransitionClassController extends Controller
             'reason.required' => 'Bitte eine Begründung angeben.',
             'reason.min' => 'Bitte die Begründung in einem Satz angeben (mindestens 10 Zeichen).',
         ]);
+        // Voraussetzung von reopen vor dem Ersetzen der Unterschriften prüfen
+        if ($student->form?->submitted_at === null) {
+            throw ValidationException::withMessages(['reason' => 'Das Formular ist nicht abgeschlossen.']);
+        }
+        $user = $this->user($request);
         try {
-            $forms->reopen($student, trim((string) $data['reason']));
+            // lokale Änderungen gemeinsam: scheitert das Wiederöffnen, bleiben auch die Unterschriften unverändert
+            // (ein bereits bei Deepsign zurückgezogener Auftrag wird beim nächsten Abgleich als beendet erkannt)
+            $superseded = DB::transaction(function () use ($student, $forms, $signatures, $user, $data): array {
+                $superseded = $signatures->supersede($student, $user);
+                $forms->reopen($student, trim((string) $data['reason']));
+
+                return $superseded;
+            });
+        } catch (SignatureException) {
+            throw ValidationException::withMessages(['reason' => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Das Formular bleibt abgeschlossen. Bitte später erneut versuchen.']);
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['reason' => 'Formular oder Unterschrift wurden gerade geändert. Das Formular bleibt abgeschlossen. Bitte die Seite neu laden und erneut versuchen.']);
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['reason' => $e->getMessage()]);
         }
         $message = 'Formular wieder geöffnet. Die Klassenlehrperson kann es über ihren Link wieder bearbeiten.';
+        if ($superseded['superseded'] > 0) {
+            $message .= ' Die bisherigen digitalen Unterschriften gelten nicht mehr; nach dem erneuten Abschluss wird neu zur Unterschrift gesendet.';
+        }
+        if ($superseded['transferred'] > 0) {
+            $message .= ' Achtung: Ein unterschriebenes Dokument ist bereits im Escola-Dossier. Es bleibt dort unverändert; bitte nach der neuen Unterschrift ersetzen.';
+        }
         if (Deadline::studentLocked($student->refresh())) {
             $message .= ' Achtung: Die Frist ist abgelaufen. Bitte die Frist der Klasse verlängern.';
         }
@@ -241,7 +278,7 @@ class TransitionClassController extends Controller
     public function student(Request $request, TransitionStudent $student): Response
     {
         $user = $this->user($request);
-        $student->load(['transitionClass', 'form', 'placementDecisions']);
+        $student->load(['transitionClass', 'form', 'placementDecisions', 'signatureRequests.signees']);
         $sensitive = Gate::forUser($user)->allows('placement_decisions.read_sensitive');
         $status = TransitionFormService::status($student, $sensitive);
         $decisions = null;
@@ -269,6 +306,12 @@ class TransitionClassController extends Controller
             'special_needs_completed' => $student->form?->special_needs_completed_at !== null,
             'paper_confirmed' => $student->form?->paper_signature_confirmed_at !== null,
             'submitted' => $student->form?->submitted_at !== null,
+            // Digitale Unterschrift (#16): Stand je Dokument ohne Adressen; Download nach Recht
+            'signatures' => SignatureWorkflow::summary($student),
+            'signature_downloads' => [
+                'form' => Gate::forUser($user)->allows('placement_decisions.read_sensitive'),
+                'special_needs' => Gate::forUser($user)->allows('transition_students.read_special_needs'),
+            ],
             'reopened_at' => $student->form?->reopened_at?->toIso8601String(),
             'round_closed' => $student->transitionClass->round->isClosed(),
             // Frist je Kind verrät die Elternerklärung (ZE2 bei Uneinigkeit): nur mit read_sensitive nach Abschluss,
@@ -280,17 +323,41 @@ class TransitionClassController extends Controller
         ]);
     }
 
-    /** Unterschriebene Rückseite liegt auf Papier vor; erst danach sieht die Sek die Rückseite (Auflage 37). */
-    public function confirmPaper(TransitionStudent $student): RedirectResponse
+    /**
+     * Papier-Rückfall (#16, Auflage 153): die unterschriebene Rückseite liegt auf Papier vor; erst danach (oder nach der
+     * digitalen Unterschrift) sieht die Sek die Rückseite (Auflage 37). Verlangt eine ausdrückliche Bestätigung, schreibt
+     * das Sicherheitsprotokoll mit Akteur und zieht eine laufende digitale Unterschrift der Rückseite zurück.
+     */
+    public function confirmPaper(Request $request, TransitionStudent $student, SignatureWorkflow $workflow): RedirectResponse
     {
         RoundLock::assertWritable($student->transitionClass->round, 'form');
+        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die unterschriebene Rückseite auf Papier vorliegt.']);
         $form = $student->form;
         if ($form === null || $form->submitted_at === null || $form->special_needs_completed_at === null) {
             throw ValidationException::withMessages(['form' => 'Das Formular ist noch nicht abgeschlossen.']);
         }
+        if ($form->paper_signature_confirmed_at !== null) {
+            return back()->with('status', 'Die Unterschrift auf Papier ist bereits bestätigt.');
+        }
+        $running = SignatureRequest::query()->where('transition_student_id', $student->id)
+            ->where('document_kind', SignatureRequest::KIND_SPECIAL_NEEDS)->whereIn('status', SignatureRequest::WITHDRAWABLE)->first();
+        if ($running !== null) {
+            try {
+                $workflow->withdraw($running, $this->user($request), 'paper');
+            } catch (SignatureException|InvalidArgumentException) {
+                throw ValidationException::withMessages(['form' => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Bitte später erneut versuchen.']);
+            } catch (StaleModel) {
+                throw ValidationException::withMessages(['form' => SignatureController::STALE]);
+            }
+        }
         $form->forceFill(['paper_signature_confirmed_at' => now()])->save();
+        SecurityLog::record('signatures.paper_confirmed', Organization::id(), [
+            'student_id' => $student->id,
+            'round_id' => $student->transition_round_id,
+            'kind' => SignatureRequest::KIND_SPECIAL_NEEDS,
+        ]);
 
-        return back()->with('status', 'Unterschrift der Eltern bestätigt.');
+        return back()->with('status', 'Unterschrift der Eltern auf Papier bestätigt.');
     }
 
     public function formPdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse
@@ -322,7 +389,8 @@ class TransitionClassController extends Controller
     public function specialNeedsPdf(TransitionStudent $student, FormPdf $pdf): HttpResponse
     {
         $form = $student->form;
-        if ($form === null || $form->special_needs_completed_at === null || $form->submitted_at === null || $form->paper_signature_confirmed_at === null) {
+        // sichtbar nach digitaler Unterschrift (abgelegt) oder bestätigtem Papier (#16)
+        if ($form === null || $form->special_needs_completed_at === null || $form->submitted_at === null || ! SignatureWorkflow::specialNeedsSigned($student)) {
             abort(404);
         }
         ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);

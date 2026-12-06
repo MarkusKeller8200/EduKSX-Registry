@@ -18,6 +18,26 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Wiederöffnen eines Formulars (#19) beendet die digitalen Unterschriften des Kindes (#16): laufende werden bei
+  Deepsign zurückgezogen, unterschriebene gelten als «ersetzt» (`superseded`, Protokoll `signatures.superseded`); nach
+  dem erneuten Abschluss wird neu gesendet. Das ersetzte signierte PDF wird in registry sofort gelöscht (Auflage 167);
+  Ersetzen und Wiederöffnen laufen in einer Transaktion. Bereits ins Escola-Dossier übertragene Dokumente bleiben dort
+  unverändert (Hinweis an die Verwaltung). Nach Fristablauf (#21) sendet nur noch die Verwaltung zur Unterschrift; nach dem
+  Abschluss der Einschulung ist «erneut senden» gesperrt.
+- Digitale Unterschrift und Escola robuster gegen Gleichzeitigkeit (#16, #17, Review PR #91): Der Versand übernimmt
+  einen Auftrag atomar (neuer Stand `sending`); wird während des Aufrufs bei Deepsign zurückgezogen, zieht registry das
+  eben angelegte Dokument zurück und löscht es. Abgebrochene Versände gibt `registry:signaturen-abgleichen` nach einer
+  Stunde frei. Paralleles Abholen legt das signierte PDF nur einmal ab. Gleichzeitige Änderungen melden «Seite neu
+  laden und erneut versuchen» statt eines Serverfehlers. «Übertragen» nach Escola läuft je Kind nur einmal
+  gleichzeitig; scheitert der Vermerk nach dem Upload, wird die Datei in Escola gelöscht oder mit ID protokolliert
+  (Code `not_recorded`); eine gleichzeitige Zuordnung derselben Escola-ID ergibt eine Meldung. Rückgängigmachen einer
+  Übertragung verlängert die Löschfrist nicht.
+- Papier-Rückfall der Rückseite (#16, Auflage 153): «Rückseite auf Papier unterschrieben» verlangt eine Bestätigung,
+  braucht das Recht `signature_requests.write` (statt `transition_rounds.write`), steht mit Akteur im
+  Sicherheitsprotokoll und zieht eine laufende digitale Unterschrift der Rückseite zurück. Die Sek sieht die Rückseite
+  nach digitaler Ablage oder bestätigtem Papier.
+- Nach dem Abschliessen des Formulars bleibt die Klassenlehrperson auf der Seite des Kindes, um es zur Unterschrift
+  zu senden (#16).
 - Einschulung (#21): «Abgeschlossen» lässt sich nicht mehr über «Bearbeiten» wählen, sondern nur über die neue Aktion
   «Einschulung abschliessen» (widerruft alle Links). Eine abgeschlossene Einschulung lässt sich nur noch wieder öffnen.
 - Übertritt (#26): Speichern und Abschliessen des Formulars (Vorder- und Rückseite) prüfen den Stand
@@ -61,6 +81,37 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Übertragung ins Escola-Dossier (#17, U20/U24, Entscheid E4 vom 6.12.2026): Unter «Escola» (`/verwaltung/escola`)
+  überträgt die Administration signierte Dokumente (Formular und Rückseite) ins Dossier der Schülerin bzw. des
+  Schülers in Escola. Nur mit dem neuen Recht `escola_transfers.write` (vorerst nur `admin`) und frischem zweitem
+  Faktor; die Rückseite wird übertragen, ohne dass `admin` Inhalt oder Download sieht (U15). Ablauf: Anmeldung bei
+  Escola mit zweitem Faktor (Token nur verschlüsselt in der serverseitigen Sitzung, höchstens 15 Minuten, Abmelden
+  bei Escola nach der Übertragung, beim Abmelden, bei Fehlern und nach Ablauf, Absicherung `registry:escola-abmelden`
+  jede Minute), Zuordnung Kind → Escola-ID mit minimalen Treffern (ID, Name, Geburtsdatum, Klasse; nie per
+  AHV-Nummer) und protokollierter Bestätigung, Probelauf mit Ordner, neutralem Dateinamen, Grösse und Zielperson,
+  Ordnerprüfung vor jedem Upload (fehlt oder für Eltern/Schüler:innen sichtbar → Abbruch; Rückseite nur in den Ordner
+  der Schulleitung/SHP), Übertragen, Rückgängig (Datei in Escola löschen). Anbindung über die austauschbare
+  Schnittstelle `App\Escola\EscolaClient` (Treiber `connectors` für `apis/escola` in EduKSX-Connectors, `fake` für
+  Tests und CI) mit Allowlist vor jedem Aufruf mit Schüler-ID (ausserhalb Produktion Pflicht, nur Testobjekte 649,
+  650, 120, 3). Neue Tabelle `escola_transfers` (Protokoll nur mit IDs und festen Fehlercodes, Löschjob
+  `registry:escola-protokoll-aufraeumen` nach 1 Jahr, vorläufig), neue Spalten `escola_student_id`,
+  `escola_link_confirmed_at`, `escola_link_confirmed_by_id` in `transition_students`. Link «Escola» in der Kopfzeile
+  nur mit Recht.
+
+- Digitale Unterschrift über Deepsign (#16, U18–U23, Entscheide E1–E3 vom 6.12.2026): Nach dem Abschluss sieht die
+  Klassenlehrperson die Empfänger:innen (nur ihre Klasse) und sendet Formular (ZE1, bei Nichteinigung mit ZE2) und
+  Rückseite getrennt zur Unterschrift; die Rückseite unterschreiben nur sie und die Eltern. Für den ZE2 erfasst sie die
+  E-Mail-Adressen der Sek-Lehrperson und der Schulleitung Primar (verschlüsselt); fehlt eine, geht das Formular nicht
+  hinaus. Anbindung über die austauschbare Schnittstelle `App\Signature\SignatureService` (Treiber `connectors` für
+  `apis/deepsign` in EduKSX-Connectors, `fake` für Tests und CI). Ausserhalb der Produktion gehen alle Einladungen an
+  Plus-Adressen der Test-Empfänger:in, fehlt sie, wird nichts versendet. Webhook `POST /webhooks/deepsign/{token}`
+  (Token nur als Hash, HMAC, stösst nur das Nachlesen an) und Abgleich `registry:signaturen-abgleichen` alle
+  15 Minuten: signiertes PDF mit Prüfsumme abholen, verschlüsselt ablegen (Rückseite mit dem K4-Schlüssel), danach bei
+  Deepsign löschen. Verwaltung: Karte «Unterschrift» je Kind mit Stand, zurückziehen, erneut senden, signierte PDFs
+  (Formular mit `placement_decisions.read_sensitive`, Rückseite mit `transition_students.read_special_needs`,
+  Leseprotokoll, `no-store`), Spalte «Unterschrift» in der Klassenliste. Neues Recht `signature_requests.write`
+  (editor, admin). Signierte PDFs löscht `registry:signierte-dokumente-aufraeumen` nach der Frist (vorläufig,
+  Auflage 154). Neue Tabellen `signature_requests`, `signature_signees`, `signed_documents`.
 - Übertritt Etappe 2 (#18–#21):
   - **E-Mail-Adresse der Klassenlehrperson ändern** (C3, #18): unter «Klassen und Zugänge», Recht `invitations.write`.
     Alle bisherigen Links der Person werden ungültig; bei offener Einschulung geht je Klasse ein neuer Link an die neue

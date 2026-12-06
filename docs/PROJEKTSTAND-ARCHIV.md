@@ -3,6 +3,58 @@
 Ältere Einträge aus [PROJEKTSTAND.md](PROJEKTSTAND.md) und [UEBERGABE.md](UEBERGABE.md), neueste oben. Hierher
 verschieben, wenn die aktuellen Dateien zu lang werden; nichts löschen.
 
+## UEBERGABE – «Start nächster Chat» vom 2026-12-05, Abend (abgelöst am 2026-12-06, spätabends)
+
+**Zuerst lesen:** CLAUDE.md → AGENTS.md (inkl. «Projektregeln»: Beta) → dieser Abschnitt → PROJEKTSTAND.md →
+KONZEPT-ADMIN.md → KONZEPT-UEBERTRITT.md (U1–U35, § 9 Prozess VSA, W1–W6) → DATENSCHUTZ.md § 8 (Auflagen 82–98).
+
+**Stand Code und CI**
+- In `main` (Squash): Etappe 1 Übertritt (#6), Vorlagen (#36), Konzept Administration (#40), Ansichten (#41),
+  Administration mit Übersicht (#42). Kein Release.
+- Neue Branches (PRs eröffnet Projektverantwortliche:r), Reihenfolge **4 → 5**:
+  4. `admin/benutzer` (#43, auf `main`): Benutzer mit Einladung (signierter Link, 72 h, einmalig), Rolle, Sperren,
+     2FA-Reset, Vier-Augen-Antrag für sensible Rollen (Tabelle `role_requests`, Verfall 7 Tage), geschützte Konten
+     (Auflage 85), frische TOTP-Bestätigung (Middleware `two-factor.fresh`, `/admin/bestaetigen`),
+     `registry:konto-anlegen --auftrag`; Beta-Regel in AGENTS.md. Nacharbeit (Review/Datenschutz): auch `admin` nur
+     Vier-Augen, Bestätigung durch Schulleitung oder Administration (Recht `roles.confirm`, Seite
+     `/admin/rollenantraege`, Entscheid S4), Sperrfrist für neue Admins und vom Antragsteller angelegte Konten,
+     Domain-Allowlist, `two-factor.fresh` für jede Kontoänderung, Einladungslink an E-Mail gebunden, ein offener
+     Antrag je Person (Index), Bestätigen mit Neulesen in Transaktion, Schutz 24 h nach Herabstufung, letztes Admin-Konto
+     bleibt, Löschjob `registry:rollenantraege-aufraeumen`.
+  5. `admin/organisationen` (#44, auf 4): Kreisgemeinden mit Funktionsadresse, Vereinbarung (ja/nein, Datum, Ablageort),
+     Import-Profil, archivieren, Reihenfolge, löschen nur ohne Schulen/Importe; `registry:gemeinden-anlegen`;
+     archivierte Gemeinden nicht mehr beim Import wählbar (auch nicht per Name). Bezeichnung «Primarschulgemeinden»
+     (AD15), Pfad `/admin/primarschulgemeinden` mit Weiterleitung; CHECK ohne Vereinbarung kein Datum/Ablageort.
+- Lokal geprüft: `tsc --noEmit`, `vp check`, `php -l`, Pint (PHAR). PHP-Tests und PHPStan nur in der CI.
+- Umgebung neu: `REGISTRY_SCHOOL_HEAD_EMAIL` (Funktionsadresse der Schulleitung für Mitteilungen zu Rollen;
+  leer = nur die Person, Warnung in der Oberfläche; Pflicht vor Echtbetrieb) und `REGISTRY_ALLOWED_EMAIL_DOMAINS`
+  (kommagetrennt; leer = alle, in Produktion Warnung in der Benutzerliste).
+
+**Abweichungen bzw. vorläufige Regeln (gemeldet)**
+- Vier-Augen (S4 BESCHLOSSEN 21:10): bestätigen/ablehnen mit `roles.confirm` (admin, school_head), weder antragstellend
+  noch Zielperson; zurückziehen auch die antragstellende Person.
+- Konten aus `registry:konto-anlegen` setzen `role_changed_at`: per Befehl angelegte Admins bestätigen 7 Tage lang keine
+  Anträge.
+- CHECK «bestätigt ⇒ Bestätiger gesetzt»: ein Konto, das bestätigt hat, lässt sich erst löschen, wenn der Löschjob den
+  Antrag entfernt hat (1 Jahr); Antragsteller/Bestätiger als einfacher Fremdschlüssel (SET NULL) statt zusammengesetzt.
+- Domain-Allowlist-Warnung nur in der Benutzerliste, nicht in `/health` (Health kommt aus eduksx/core).
+- Sensible Rollen nicht beim Anlegen, sondern danach per Antrag. Einladung erneut senden nur, solange die Person sich
+  nie angemeldet hat, und nicht bei geschützten Konten (dort Befehl).
+- Primarschulgemeinden: Lesen und Schreiben mit `organizations.write` (nur `admin`); Recht und Seitendateien heissen
+  weiter `organizations`/`organisationen`.
+- Sitzungen beenden wirkt nur mit `SESSION_DRIVER=database` (Standard der App).
+
+**Offen** (Reihenfolge KONZEPT-ADMIN § 4)
+- Nächste PRs nach Freigabe: Einstellungen (System, Entwickler mit `developer.read`, Vorgaben), Statistik
+  (Kleinzahlregel), Vorlagen-Download, Formular-Engine FPDI+TCPDF, ZE1/ZE2, Prozess VSA, Servicekonten, dompdf entfernen.
+- Entscheide 2026-12-05 (21:10): S4/AD6/U32, AD15, U33 + AD18 («< 5», kein Export), U34 (Datum je Kind –
+  Abweichung von Auflage 94, erneut prüfen in #45; Umsetzung im PR Prozess VSA), U26/U27 (Scan als Hintergrund).
+- OFFEN: jährliche Rezertifizierung (Auflage 84), Mail beim Befehl-Weg, Servicekonten-Richtung (AD16), U35,
+  Lizenz TCPDF (U26); Register 98 (Frist mit DSB bestätigen).
+- Weiter offen aus Etappe 1: Deepsign/Escola (#16, #17), C3, D4, G2, H1/H2 (#18–#21), Löschfristen #22, Export #23,
+  Entra #28; Echtbetrieb nicht freigegeben (DSFA, Vereinbarungen, Hosting CH; abschliessende Prüfung #45).
+- Vorschlag Core-Issue (nur notiert): Spalte «Super-Admin» in der Rollen-Matrix je Modul abschaltbar (AD9).
+
 ## UEBERGABE – «Start nächster Chat» vom 2026-12-05 (abgelöst am 2026-12-05, Abend)
 
 **Zuerst lesen:** CLAUDE.md → AGENTS.md → dieser Abschnitt → PROJEKTSTAND.md → KONZEPT-ADMIN.md →

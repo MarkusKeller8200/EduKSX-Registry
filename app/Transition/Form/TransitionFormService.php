@@ -138,7 +138,7 @@ final class TransitionFormService
             /** @var array<string, mixed> $ze2 */
             $ze2 = (array) ($data['ze2'] ?? []);
             if ($first->parent_consent === ParentConsent::Disagreed->value) {
-                $this->decision($student, 2)->fill(array_intersect_key($ze2, array_flip([...$fields, 'school_head_name', 'secondary_teacher_name'])))->save();
+                $this->decision($student, 2)->fill(array_intersect_key($ze2, array_flip([...$fields, 'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email'])))->save();
             } else {
                 // ZE2 nur nach «nicht einverstanden» im ZE1
                 PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->get()->each->delete();

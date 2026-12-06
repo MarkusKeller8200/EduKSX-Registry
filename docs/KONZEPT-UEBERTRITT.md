@@ -167,7 +167,7 @@ Schullaufbahn (#32), nicht zum Übertritt.
   die entsprechende Web-Route (`web_route`). `ConformanceTest` übergibt sie als Ausnahmen an
   `assertOpenApiConforms`; `OpenApiContractTest` prüft, dass jede Web-Route besteht, angemeldet ist und dasselbe
   Recht sowie den zweiten Faktor verlangt und keine API-Route hat. Auflagen vor der Freischaltung: DATENSCHUTZ
-  Auflage 120. Wer eine Verwaltungs-Route oder ihr Recht ändert, führt den Vertrag mit. Die Form ist ein Vorschlag
+  Auflage 124. Wer eine Verwaltungs-Route oder ihr Recht ändert, führt den Vertrag mit. Die Form ist ein Vorschlag
   (Beta); ändert sich der API-Standard (Core), wird sie angepasst.
 - Organisation: eine konfigurierte `organization_id` (`EDUKSX_ORGANIZATION_ID`), bis Ident bzw. Connect sie liefern.
 - Import: Feldliste zentral in `App\Transition\Import\ImportFields` (Allowlist, Auflage 51).

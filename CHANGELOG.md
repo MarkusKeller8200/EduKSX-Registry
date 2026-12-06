@@ -14,6 +14,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Übersicht der Abhängigkeiten mit Lizenzen und Einschätzung zum Vermarkten (`docs/LIZENZEN.md`); Liste der
+  Fremdkomponenten vollständig mit Zweck, Lizenz und Quelle, ergänzt um eigene Repos, Dienste und Vorlagen.
 - Abkürzungen aus dem EduKSX-Glossary werden auf allen Seiten hervorgehoben (U37): Script zur Einbindung von
   glossary.eduksx.ch in fester Version mit SRI-Hash (`async`, blockiert den Start nicht), Erklärbox bei Maus und
   Tastatur, nach Seitenwechseln erneut; abschaltbar mit `GLOSSARY_EMBED_ENABLED=false`, in Produktion ohne

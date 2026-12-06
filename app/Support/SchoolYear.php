@@ -7,8 +7,9 @@ namespace App\Support;
  * «Schuljahr 2027/28» für Titel, Fliesstext und Dokumente, jeweils mit geschütztem Leerzeichen. Gespeichert wird nur das
  * Startjahr (`school_year_start`). Gleiche Testfälle wie `formatSchoolYear()`/`schoolYearOf()` in `@eduksx/ui`.
  *
- * Der Stichtag ist hier noch der Parameter mit Vorgabe 1. August; die Einstellung dazu kommt mit dem PR
- * «Einstellungen» (KONZEPT-ADMIN Schritt 6).
+ * Stichtag (#56): Einstellung `registry.school_year.cutoff` (REGISTRY_SCHOOL_YEAR_CUTOFF, «MM-TT», Vorgabe 1. August).
+ * Die Wahl der Quelle in der Oberfläche (eigene Einstellung oder zentrales Modul mit Schuljahresdaten) kommt mit der
+ * Seite «Einstellungen» (#63, KONZEPT-ADMIN Schritt 6).
  */
 final class SchoolYear
 {
@@ -21,14 +22,43 @@ final class SchoolYear
             : "SJ\u{00A0}".$two($start).'/'.$two($start + 1);
     }
 
-    /** Startjahr zu einem Datum (Kalenderdatum in Europe/Zurich); Stichtag Vorgabe 1. August. */
-    public static function of(\DateTimeInterface $date, int $month = 8, int $day = 1): int
+    /** Startjahr zu einem Datum (Kalenderdatum in Europe/Zurich); ohne Angabe gilt der eingestellte Stichtag. */
+    public static function of(\DateTimeInterface $date, ?int $month = null, ?int $day = null): int
     {
+        if ($month === null || $day === null) {
+            ['month' => $month, 'day' => $day] = self::cutoff();
+        }
         $local = \DateTimeImmutable::createFromInterface($date)->setTimezone(new \DateTimeZone('Europe/Zurich'));
         $y = (int) $local->format('Y');
         $after = (int) $local->format('n') > $month
             || ((int) $local->format('n') === $month && (int) $local->format('j') >= $day);
 
         return $after ? $y : $y - 1;
+    }
+
+    /** Startjahr des laufenden Schuljahrs (heute, Europe/Zurich). */
+    public static function current(): int
+    {
+        return self::of(now());
+    }
+
+    /**
+     * Eingestellter Stichtag; ungültige Angaben fallen auf den 1. August zurück, damit ein Tippfehler in der Umgebung
+     * die Berechnung nicht verschiebt.
+     *
+     * @return array{month: int, day: int}
+     */
+    public static function cutoff(): array
+    {
+        $value = trim((string) config('registry.school_year.cutoff', '08-01'));
+        if (preg_match('/^(\d{1,2})-(\d{1,2})$/', $value, $m) === 1) {
+            $month = (int) $m[1];
+            $day = (int) $m[2];
+            if (checkdate($month, $day, 2001)) {
+                return ['month' => $month, 'day' => $day];
+            }
+        }
+
+        return ['month' => 8, 'day' => 1];
     }
 }

@@ -49,6 +49,9 @@ final class CreateAccountCommandTest extends TestCase
 
         $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => 'sl@example.org', '--rolle' => 'school_head', '--auftrag' => 'SB-2026-17']));
         $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => 'shp@example.org', '--rolle' => 'special_needs', '--auftrag' => 'SB-2026-18']));
+        $this->assertSame(1, Artisan::call('registry:konto-anlegen', ['email' => 'sek@example.org', '--rolle' => 'secretariat']));
+        $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => 'sek@example.org', '--rolle' => 'secretariat', '--auftrag' => 'SB-2026-19']));
+        $this->assertSame('secretariat', User::query()->where('email', 'sek@example.org')->value('role'));
 
         $this->assertSame('school_head', User::query()->where('email', 'sl@example.org')->value('role'));
         $this->assertSame('special_needs', User::query()->where('email', 'shp@example.org')->value('role'));

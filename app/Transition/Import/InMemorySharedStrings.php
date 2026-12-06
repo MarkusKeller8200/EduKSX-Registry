@@ -9,7 +9,7 @@ use OpenSpout\Reader\XLSX\Manager\SharedStringsCaching\CachingStrategyInterface;
 /**
  * Geteilte Texte einer Excel-Datei immer im Speicher halten: openspout würde sie bei grossen Dateien sonst in
  * Zwischendateien im Temp-Ordner schreiben, und dort lägen Namen im Klartext (Datenschutz-Auflage 22). Damit der
- * Speicher nicht überläuft, bricht das Lesen ab einer festen Menge Text mit einer Meldung ab (Auflage 122).
+ * Speicher nicht überläuft, bricht das Lesen ab einer festen Menge Text mit einer Meldung ab (Auflage 126).
  */
 final class InMemorySharedStrings implements CachingStrategyFactoryInterface, CachingStrategyInterface
 {

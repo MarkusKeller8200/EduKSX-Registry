@@ -3,28 +3,28 @@
 > Erzeugt mit `php artisan eduksx:rollen-rechte` aus `config/eduksx.php` (`access`) – nicht von Hand ändern.
 > Regeln: EduKSX-Architektur KONZEPT-ROLLEN (RO1–RO3). Geprüft wird immer das Recht, nie der Rollenname.
 
-| Recht | Bezeichnung | Scope | Schutzklasse | `reader` | `editor` | `admin` | `school_head` | `special_needs` | Super-Admin |
-| --- | --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `administration.access` | Administration öffnen (Übersicht) | `registry:administration.admin` | privileged |  |  | ✓ | ✓ |  | ✓ |
-| `imports.write` | Schülerlisten importieren | `registry:imports.write` | normal |  | ✓ | ✓ |  |  | ✓ |
-| `invitations.write` | Zugänge der Klassenlehrpersonen versenden und widerrufen | `registry:invitations.write` | normal |  | ✓ | ✓ |  |  | ✓ |
-| `organizations.write` | Primarschulgemeinden pflegen | `registry:organizations.write` | privileged |  |  | ✓ |  |  | ✓ |
-| `placement_decisions.board_write` | Überweisung und Entscheid der Schulpflege erfassen | `registry:placement_decisions.write` | privileged |  |  | ✓ | ✓ |  | ✓ |
-| `placement_decisions.read` | Stand der Zuteilungsentscheide lesen | `registry:placement_decisions.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `placement_decisions.read_sensitive` | Zuteilung, Elternerklärung und Bemerkungen lesen | `registry:placement_decisions.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  | ✓ |
-| `roles.confirm` | Rollenanträge bestätigen oder ablehnen (Vier-Augen) | `registry:roles.admin` | privileged |  |  | ✓ | ✓ |  | ✓ |
-| `service_accounts.manage` | Servicekonten und Token verwalten | `registry:service_accounts.admin` | privileged |  |  | ✓ |  |  | ✓ |
-| `settings.write` | Einstellungen ändern | `registry:settings.write` | privileged |  |  | ✓ |  |  | ✓ |
-| `statistics.read` | Statistik lesen (Aggregate, Kleinzahlregel) | `registry:statistics.admin` | privileged |  |  | ✓ | ✓ |  | ✓ |
-| `statistics.read_sensitive` | Statistik mit Verteilung der Abteilungen lesen | `registry:statistics.admin` | privileged, besonders schützenswert |  |  | ✓ | ✓ |  | ✓ |
-| `system.read` | Systemzustand und Sicherungen ansehen | `registry:system.admin` | privileged |  |  | ✓ |  |  | ✓ |
-| `system.write` | System bedienen (Warteschlange, Wartung) | `registry:system.admin` | privileged |  |  | ✓ |  |  | ✓ |
-| `transition_rounds.admin` | Einschulungen abschliessen und löschen | `registry:transition_rounds.admin` | privileged |  |  | ✓ |  |  | ✓ |
-| `transition_rounds.read` | Einschulungen lesen | `registry:transition_rounds.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `transition_rounds.write` | Einschulungen anlegen und bearbeiten | `registry:transition_rounds.write` | normal |  | ✓ | ✓ |  |  | ✓ |
-| `transition_students.read_ahv` | AHV-Nummer lesen (K3) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  | ✓ |  | ✓ |
-| `transition_students.read_personal` | Erweiterte Personalien und Eltern lesen (K2) | `registry:transition_students.read` | normal |  | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `transition_students.read_special_needs` | Sonderpädagogische Massnahmen lesen (K4) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  | ✓ | ✓ | ✓ |
-| `users.manage` | Benutzer und Rollen verwalten | `registry:users.admin` | privileged |  |  | ✓ |  |  | ✓ |
+| Recht | Bezeichnung | Scope | Schutzklasse | `reader` | `editor` | `admin` | `school_head` | `special_needs` | `secretariat` | Super-Admin |
+| --- | --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `administration.access` | Administration öffnen (Übersicht) | `registry:administration.admin` | privileged |  |  | ✓ | ✓ |  |  | ✓ |
+| `imports.write` | Schülerlisten importieren | `registry:imports.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
+| `invitations.write` | Zugänge der Klassenlehrpersonen versenden und widerrufen | `registry:invitations.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
+| `organizations.write` | Primarschulgemeinden pflegen | `registry:organizations.write` | privileged |  |  | ✓ |  |  |  | ✓ |
+| `placement_decisions.board_write` | Überweisung und Entscheid der Schulpflege erfassen | `registry:placement_decisions.write` | privileged |  |  | ✓ | ✓ |  |  | ✓ |
+| `placement_decisions.read` | Stand der Zuteilungsentscheide lesen | `registry:placement_decisions.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `placement_decisions.read_sensitive` | Zuteilung, Elternerklärung und Bemerkungen lesen | `registry:placement_decisions.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  | ✓ |
+| `roles.confirm` | Rollenanträge bestätigen oder ablehnen (Vier-Augen) | `registry:roles.admin` | privileged |  |  | ✓ | ✓ |  |  | ✓ |
+| `service_accounts.manage` | Servicekonten und Token verwalten | `registry:service_accounts.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
+| `settings.write` | Einstellungen ändern | `registry:settings.write` | privileged |  |  | ✓ |  |  |  | ✓ |
+| `statistics.read` | Statistik lesen (Aggregate, Kleinzahlregel) | `registry:statistics.admin` | privileged |  |  | ✓ | ✓ |  |  | ✓ |
+| `statistics.read_sensitive` | Statistik mit Verteilung der Abteilungen lesen | `registry:statistics.admin` | privileged, besonders schützenswert |  |  | ✓ | ✓ |  |  | ✓ |
+| `system.read` | Systemzustand und Sicherungen ansehen | `registry:system.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
+| `system.write` | System bedienen (Warteschlange, Wartung) | `registry:system.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
+| `transition_rounds.admin` | Einschulungen abschliessen und löschen | `registry:transition_rounds.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
+| `transition_rounds.read` | Einschulungen lesen | `registry:transition_rounds.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `transition_rounds.write` | Einschulungen anlegen und bearbeiten | `registry:transition_rounds.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
+| `transition_students.read_ahv` | AHV-Nummer lesen (K3) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  |  |  | ✓ | ✓ |
+| `transition_students.read_personal` | Erweiterte Personalien und Eltern lesen (K2) | `registry:transition_students.read` | normal |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `transition_students.read_special_needs` | Sonderpädagogische Massnahmen lesen (K4) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  | ✓ |
+| `users.manage` | Benutzer und Rollen verwalten | `registry:users.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
 
 Schutzklassen: `normal`; `privileged` verlangt den zweiten Faktor; `system` nur Super-Admin.

@@ -8,6 +8,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Die Schulleitung Sek liest die AHV-Nummer (K3) nicht mehr; Entscheid U17: alle Formularfelder bleiben (#27).
 - Ansichten (#38): Farbschema, Kontrast und Breite nutzen Zustand und Start-Skript direkt aus `@eduksx/ui`
   (`useColorScheme`, `useViewWidth`, `colorSchemeInitScript`) statt eigener Kopien; Verhalten und Schlüssel bleiben
   gleich, kein Cookie.
@@ -25,8 +26,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   wird übernommen). Der Zugang der Klassenlehrperson hat dieselben Umschalter wie Verwaltung und Administration.
   Detail- und Bestätigungsseiten der Administration bleiben bei «Breit»/«Voll» darstellungsoptimiert.
 - Schuljahr einheitlich nach EduKSX-UI DS18 (#56): «SJ 27/28» in Tabellen und Namen, «Schuljahr 2027/28» im
-  Fliesstext, mit geschütztem Leerzeichen (`App\Support\SchoolYear`). Die Einstellung des Stichtags folgt mit dem PR
-  «Einstellungen».
+  Fliesstext, mit geschütztem Leerzeichen (`App\Support\SchoolYear`). Stichtag neu als Einstellung
+  `REGISTRY_SCHOOL_YEAR_CUTOFF` («MM-TT», Vorgabe 1. August); das vorgeschlagene Schuljahr einer neuen Einschulung
+  folgt dem Stichtag (im Frühling 2027 also SJ 27/28, nicht SJ 28/29). Die Wahl der Quelle in der Oberfläche
+  (eigene Einstellung oder zentrales Modul) folgt mit der Seite «Einstellungen» (#63).
+- Startseite als Wegweiser (#15, AD22): ohne den Hinweis «Grundgerüst»; nicht angemeldet mit Knopf
+  «Anmelden (Verwaltung)» und Hinweis für Klassenlehrpersonen, angemeldet mit Kacheln «Verwaltung» und – nur mit
+  Recht – «Administration»; Umschalter für Ansicht und Farbschema, Fusszeile mit Version, Datenschutz, Glossary und
+  Kontakt. Keine Zahlen, Termine oder Namen.
+- Kleinzahlregel (#55, DS17, AD17): Kinderzahlen in der Übersicht `/admin` und bei den Primarschulgemeinden kommen
+  nach der Regel unterdrückt vom Server (1–4 → «< 5», rückrechenbares Total → «–») und erscheinen mit `StatCount`
+  und `StatCountLegend` aus `@eduksx/ui`; Schwelle 5.
 
 - Begriff «Runde» heisst neu «Einschulung» (U36): alle Texte, Standardname «Einschulung SJ 27/28», Adresse
   `/verwaltung/einschulungen`; frühere Adressen `/verwaltung/runden/…` leiten dauerhaft weiter. Bestehende
@@ -41,6 +51,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   abgelehnt. Neue Bibliothek openspout/openspout (MIT); die Datei bleibt im PHP-Temp, geteilte Texte nur im Speicher
   (Auflage 22); entpackte Grösse, Packungsverhältnis, Text im Speicher und Spalten sind begrenzt (Schutz vor
   ZIP-Bomben). Telefonnummern, die in Excel als Zahl gespeichert sind, verlieren führende Nullen.
+- Neue Rolle «Sekretariat / Fachabteilung Lernende» (`secretariat`, #27): Rechte wie «Bearbeiten» und als einzige
+  Rolle die AHV-Nummer (K3); keine Rückseite (K4), keine Zuteilung. Vergabe wie bei Schulleitung und
+  Sonderpädagogik nur über den Vier-Augen-Antrag bzw. `registry:konto-anlegen --auftrag`. Eine Migration erweitert
+  die Rollen-CHECKs. Die Testperson «Test Sekretariat» erhält die neue Rolle (auf dev einmal Testpersonen
+  zurücksetzen).
+
 - Projektseite auf GitHub Pages (#59): `[pages] aktiv = true`, Startseite in `site/` mit Links und Knöpfen zum
   Unterstützen, veröffentlicht über den Workflow «pages». Die Seite ist öffentlich und enthält nur allgemeine Angaben.
 

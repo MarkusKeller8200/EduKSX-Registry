@@ -52,7 +52,8 @@ final class TransitionSession
 
     public static function end(Request $request): void
     {
-        $request->session()->forget([self::KEY, self::PENDING]);
+        // auch die Sicht aus dem Testmodus (KONZEPT-ADMIN AD23) endet
+        $request->session()->forget([self::KEY, self::PENDING, 'testmode.transition']);
         $request->session()->regenerate();
     }
 

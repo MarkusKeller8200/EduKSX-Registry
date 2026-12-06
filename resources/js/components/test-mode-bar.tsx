@@ -38,42 +38,44 @@ export default function TestModeBar() {
                         .
                     </span>
                 </p>
-                <form
-                    className="flex items-center gap-2"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        if (person) {
-                            router.post(`/testmodus/person/${person}`);
-                        }
-                    }}
-                >
-                    <label htmlFor={personId}>Testperson</label>
-                    <NativeSelect
-                        id={personId}
-                        value={person}
-                        onChange={(e) => setPerson(e.target.value)}
+                {testMode.personas.length > 0 ? (
+                    <form
+                        className="flex items-center gap-2"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            if (person) {
+                                router.post(`/testmodus/person/${person}`);
+                            }
+                        }}
                     >
-                        <option value="">wählen …</option>
-                        {testMode.personas.map((p) => (
-                            <option
-                                key={p.id}
-                                value={p.id}
-                                disabled={!p.active}
-                            >
-                                {p.name} – {p.role}
-                                {p.active ? '' : ' (gesperrt)'}
-                            </option>
-                        ))}
-                    </NativeSelect>
-                    <Button
-                        type="submit"
-                        size="sm"
-                        variant="outline"
-                        disabled={!person}
-                    >
-                        Wechseln
-                    </Button>
-                </form>
+                        <label htmlFor={personId}>Testperson</label>
+                        <NativeSelect
+                            id={personId}
+                            value={person}
+                            onChange={(e) => setPerson(e.target.value)}
+                        >
+                            <option value="">wählen …</option>
+                            {testMode.personas.map((p) => (
+                                <option
+                                    key={p.id}
+                                    value={p.id}
+                                    disabled={!p.active}
+                                >
+                                    {p.name} – {p.role}
+                                    {p.active ? '' : ' (gesperrt)'}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                        <Button
+                            type="submit"
+                            size="sm"
+                            variant="outline"
+                            disabled={!person}
+                        >
+                            Wechseln
+                        </Button>
+                    </form>
+                ) : null}
                 {testMode.classes.length > 0 ? (
                     <form
                         className="flex items-center gap-2"
@@ -121,7 +123,9 @@ export default function TestModeBar() {
                     variant="ghost"
                     onClick={() => router.post('/testmodus/zuruecksetzen')}
                 >
-                    Testpersonen zurücksetzen
+                    {testMode.personas.length === 0
+                        ? 'Testpersonen anlegen'
+                        : 'Testpersonen zurücksetzen'}
                 </Button>
                 {testMode.transition ? (
                     <p className="basis-full text-xs">

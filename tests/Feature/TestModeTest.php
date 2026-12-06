@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\AccountAdministration;
+use App\Access\RoleRequests;
 use App\Auth\TwoFactor;
 use App\Models\User;
 use App\Testing\TestMode;
@@ -212,5 +213,30 @@ final class TestModeTest extends TestCase
     public function test_reservierte_domain_auch_im_kontobefehl_gesperrt(): void
     {
         $this->artisan('registry:konto-anlegen', ['email' => 'x@'.TestMode::PERSONA_DOMAIN])->assertFailed();
+    }
+
+    public function test_wechsel_erneuert_die_sitzung_und_verlangt_neue_bestaetigung(): void
+    {
+        $this->enable();
+        $this->tester();
+        $persona = $this->persona('admin');
+        $this->get('/verwaltung/einschulungen');
+        $before = session()->getId();
+
+        $this->post('/testmodus/person/'.$persona->id);
+
+        $this->assertNotSame($before, session()->getId());
+        $this->assertLessThan(now()->subMinutes(10)->getTimestamp(), (int) session(TwoFactor::SESSION_CONFIRMED));
+        $this->assertNull(session(TwoFactor::SESSION_STEP_UP));
+    }
+
+    public function test_rollenantraege_von_testpersonen_nur_fuer_testpersonen(): void
+    {
+        $this->enable();
+        $admin = $this->persona('admin');
+        $real = User::factory()->role('reader')->withTwoFactor()->create();
+
+        $this->expectException(ValidationException::class);
+        app(RoleRequests::class)->request($admin, $real, 'school_head', 'GN-2026-1');
     }
 }

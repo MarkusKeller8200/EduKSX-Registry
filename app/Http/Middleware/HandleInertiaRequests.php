@@ -77,14 +77,14 @@ class HandleInertiaRequests extends Middleware
                 'name' => $p->name,
                 'role' => User::ROLE_LABELS[$p->role] ?? $p->role,
                 'active' => $p->isActive(),
-            ], TestMode::personas()),
+            ], TestMode::existingPersonas()),
             'classes' => TransitionClass::query()
                 ->with(['school', 'round'])
                 ->whereHas('round', fn ($q) => $q->where('status', RoundStatus::Open->value))
                 ->orderBy('name')->limit(100)->get()
                 ->map(fn (TransitionClass $c): array => ['id' => $c->id, 'label' => $c->name.' – '.$c->school->name.' ('.$c->round->name.')'])
                 ->values()->all(),
-            'transition' => $request->session()->get(TestMode::SESSION_TRANSITION) === true,
+            'transition' => is_string($request->session()->get(TestMode::SESSION_TRANSITION)),
         ];
     }
 }

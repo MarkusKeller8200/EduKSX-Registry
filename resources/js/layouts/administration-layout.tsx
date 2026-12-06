@@ -27,7 +27,6 @@ export default function AdministrationLayout({
 
     return (
         <>
-            <TestModeBar />
             <AppHeader product="Registry" homeUrl="/admin">
                 <Link
                     href="/verwaltung/einschulungen"
@@ -53,6 +52,7 @@ export default function AdministrationLayout({
                     Abmelden
                 </Button>
             </AppHeader>
+            <TestModeBar />
             <nav
                 aria-label="Administration"
                 className={cn(

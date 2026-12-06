@@ -86,10 +86,12 @@ Mit einem Login alle Rollen ausprobieren: Auf dem Server in `/docker/registry/.e
 (nie im Repository) und neu ausrollen bzw. `docker compose up -d`:
 
 ```bash
+REGISTRY_TEST_MODE=true
 REGISTRY_TEST_MODE_TESTERS=vorname.nachname@sekbuelach.ch
 ```
 
-`REGISTRY_TEST_MODE=true` setzt `docker/compose.traefik.yaml` für dev. Nach der Anmeldung (Passwort und TOTP) erscheint
+`docker/compose.traefik.yaml` reicht den Schalter an `app`, `worker` und `scheduler` weiter (Vorgabe aus). Beim ersten
+Mal «Testpersonen anlegen» im Banner wählen. Nach der Anmeldung (Passwort und TOTP) erscheint
 oben das Banner «Testmodus»: Testperson wählen (Administration, Administration 2, Schulleitung, Sonderpädagogik,
 Sekretariat, Lesen), «Sicht KLP» für eine Klasse einer offenen Einschulung, «Zurück zu mir», «Testpersonen
 zurücksetzen». Bestätigungen (Step-up, Code der Rückseite) mit dem Code aus der eigenen Authenticator-App. Mails gehen

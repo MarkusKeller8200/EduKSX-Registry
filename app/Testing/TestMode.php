@@ -65,7 +65,7 @@ final class TestMode
      */
     public static function assertNotInProduction(): void
     {
-        if (config('registry.test_mode.enabled') === true && ! self::enabled() && ! app()->environment(self::ENVIRONMENTS)) {
+        if (config('registry.test_mode.enabled') === true && ! app()->environment(self::ENVIRONMENTS)) {
             throw new \RuntimeException('REGISTRY_TEST_MODE ist ausserhalb von dev gesetzt. Den Testmodus gibt es nur auf dem dev-System.');
         }
     }
@@ -119,6 +119,17 @@ final class TestMode
         $tester = is_string($id) ? User::query()->find($id) : $user;
 
         return $tester instanceof User && self::isTester($tester) ? $tester : null;
+    }
+
+    /**
+     * Vorhandene Testpersonen (nur lesen; für das Banner).
+     *
+     * @return list<User>
+     */
+    public static function existingPersonas(): array
+    {
+        return array_values(User::query()->where('is_test_persona', true)->orderBy('email')->get()
+            ->filter(fn (User $u): bool => self::isPersona($u))->all());
     }
 
     /**

@@ -82,7 +82,7 @@ final class TestModeController extends Controller
             $data['code_at'] = 0;
             $request->session()->put(TransitionSession::KEY, $data);
         }
-        $request->session()->put(TestMode::SESSION_TRANSITION, true);
+        $request->session()->put(TestMode::SESSION_TRANSITION, $link->id);
         SecurityLog::record('testmode.transition_access', Organization::id(), ['tester_id' => $tester->id, 'access_link_id' => $link->id, 'class_id' => $class->id], null, new Actor('user', $tester->id));
 
         return redirect('/uebertritt/klasse')->with('status', 'Testmodus: Sicht der Klassenlehrperson der Klasse '.$class->name.'.');
@@ -122,6 +122,8 @@ final class TestModeController extends Controller
         Auth::guard('web')->login($user);
         $request->session()->regenerate(true);
         $request->session()->regenerateToken();
-        $request->session()->put(TwoFactor::SESSION_CONFIRMED, $confirmed);
+        // Anmeldung bleibt gültig, gilt aber nicht als frisch: heikle Aktionen verlangen eine neue Bestätigung (Auflage 112)
+        $stale = now()->subMinutes(max(1, (int) config('registry.accounts.step_up_minutes', 10)) + 1)->getTimestamp();
+        $request->session()->put(TwoFactor::SESSION_CONFIRMED, $confirmed !== null ? min((int) $confirmed, $stale) : $stale);
     }
 }

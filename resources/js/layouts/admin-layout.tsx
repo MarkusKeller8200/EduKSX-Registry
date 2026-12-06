@@ -20,7 +20,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
     return (
         <>
-            <TestModeBar />
             <AppHeader product="Registry" homeUrl="/verwaltung/einschulungen">
                 {auth?.can['administration.access'] === true ? (
                     <Link
@@ -48,6 +47,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                     Abmelden
                 </Button>
             </AppHeader>
+            <TestModeBar />
             <main
                 id="inhalt"
                 className={cn(

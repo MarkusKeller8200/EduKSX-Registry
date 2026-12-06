@@ -40,7 +40,7 @@ final class TestModeGuard
                 : redirect('/anmelden')->with('status', 'Der Testmodus ist beendet. Bitte melden Sie sich neu an.');
         }
         // Sicht der Klassenlehrperson aus dem Testmodus: endet, sobald der Testmodus bzw. die Tester:in nicht mehr gilt
-        $transition = $request->session()->get(TestMode::SESSION_TRANSITION) === true;
+        $transition = is_string($request->session()->get(TestMode::SESSION_TRANSITION));
         $tester ??= $transition ? TestMode::tester($request) : null;
         if ($transition && $tester === null) {
             $request->session()->forget(TestMode::SESSION_TRANSITION);

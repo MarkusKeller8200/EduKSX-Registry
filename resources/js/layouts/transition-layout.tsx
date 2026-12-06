@@ -21,7 +21,6 @@ export default function TransitionLayout({
 
     return (
         <>
-            <TestModeBar />
             <AppHeader product="Übertritt" homeUrl="/uebertritt">
                 <AppearanceTabs />
                 {signedIn ? (
@@ -34,6 +33,7 @@ export default function TransitionLayout({
                     </Button>
                 ) : null}
             </AppHeader>
+            <TestModeBar />
             <main
                 id="inhalt"
                 className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-6"

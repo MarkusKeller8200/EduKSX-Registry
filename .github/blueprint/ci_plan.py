@@ -2,7 +2,7 @@
 """Plan für die Workflows «pruefungen», «CodeQL erweitert» und «installer» aus .github/blueprint.toml (nur Standardbibliothek).
 
     python3 .github/blueprint/ci_plan.py pruefungen   Betriebssysteme, Sprachversionen, Befehle; nur Doku geändert?
-    python3 .github/blueprint/ci_plan.py codeql       aktiv? Sprachen (erkannt oder konfiguriert), Build-Modus, Runner
+    python3 .github/blueprint/ci_plan.py codeql       aktiv? Sprachen (erkannt oder konfiguriert), Build-Modus, Runner; nur Doku?
     python3 .github/blueprint/ci_plan.py installer    Installer bauen? Betriebssysteme, Bau-Befehl, hochzuladende Dateien
 
 In GitHub Actions werden die Werte nach $GITHUB_OUTPUT geschrieben, sonst nur angezeigt. Die Workflows selbst
@@ -100,13 +100,18 @@ def only_docs(files: list[str] | None, patterns: list[str]) -> bool:
     return all(any(fnmatch.fnmatch(f, p) or fnmatch.fnmatch(os.path.basename(f), p) for p in patterns) for f in files)
 
 
+def doc_patterns(cfg: dict, section: str) -> list[str]:
+    """Doku-Muster: eigene des Abschnitts, sonst die aus [ci], sonst die Vorgabe."""
+    return _list(cfg.get(section, {}).get("doku_muster")) or _list(cfg.get("ci", {}).get("doku_muster")) or DOC_PATTERNS
+
+
 def plan_pruefungen(cfg: dict, ev: dict) -> dict:
     c = cfg.get("ci", {})
     out = {"aktiv": "false", "matrix": json.dumps({"include": []}), "grund": "", "timeout": "30"}
     if not c.get("aktiv", False):
         out["grund"] = "[ci] aktiv = false"
         return out
-    if c.get("nur_doku_ueberspringen", True) and only_docs(changed_files(ev), _list(c.get("doku_muster")) or DOC_PATTERNS):
+    if c.get("nur_doku_ueberspringen", True) and only_docs(changed_files(ev), doc_patterns(cfg, "ci")):
         out["grund"] = "nur Dokumentation geändert"
         return out
     systems = c.get("betriebssysteme", "auto")
@@ -221,6 +226,12 @@ def plan_codeql(cfg: dict, ev: dict) -> dict:
         return out
     if (ev.get("repository") or {}).get("is_template"):
         out["grund"] = "Template-Repository (my-github-blueprint selbst) – nur in Projekten aktiv"
+        return out
+    # Reine Doku-Änderungen: kein Code, also nichts zu analysieren. Der Job «plan» bleibt grün, die Analyse-Jobs
+    # werden übersprungen (kein paths-ignore: ein ganz ausbleibender Workflow würde Pflichtprüfungen blockieren).
+    # Zeitplan und «Run workflow» prüfen immer alles (geänderte Dateien unbekannt).
+    if q.get("nur_doku_ueberspringen", True) and only_docs(changed_files(ev), doc_patterns(cfg, "codeql")):
+        out["grund"] = "nur Dokumentation geändert – kein Code zu analysieren"
         return out
     if default_setup_active():
         out["grund"] = ("Standard-Setup von CodeQL ist eingeschaltet – beides zusammen geht nicht. apply.py (vom Blueprint aus) schaltet es um "

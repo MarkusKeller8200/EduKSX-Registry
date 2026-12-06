@@ -2,14 +2,22 @@ name: ci
 
 # Prüfungen wie EduKSX-Glossary: PHP 8.5 und Node 26 (KONZEPT-STACK ST2), composer ci:check auf SQLite und die
 # Tests zusätzlich auf PostgreSQL 18 (Modulvorlage M4). Ersetzt den Workflow «pruefungen» des Blueprints, weil die
-# Runner kein PHP 8.5 mitbringen ([ci] aktiv = false in .github/blueprint.toml). Pushes mit reinen Doku-Änderungen
-# ohne Prüfung; Pull Requests immer, weil «ci» und «postgres» Pflichtprüfungen des Rulesets sind.
+# Runner kein PHP 8.5 mitbringen ([ci] aktiv = false in .github/blueprint.toml). Der Workflow läuft immer (kein
+# paths-ignore, docs/GITHUB-ABLAUF.md §6): «ci» und «postgres» sind Pflichtprüfungen des Rulesets, und ein ganz
+# ausbleibender Lauf würde den Merge blockieren. Bei reinen Doku-Änderungen ([ci] doku_muster, Vorgabe DOC_PATTERNS in
+# .github/blueprint/ci_plan.py) überspringt der Job «aenderungen» die Prüfungen in Pull Requests und auf main;
+# übersprungene Jobs gelten als bestanden. Pushes auf andere Branches (nur der letzte Push wäre bekannt), der Aufruf
+# aus «image» und «Run workflow» prüfen immer alles, ebenso wenn «aenderungen» die Dateien nicht bestimmen kann.
 on:
   push:
-    paths-ignore: ['**/*.md', 'docs/**', '.github/dependabot.yml']
   pull_request:
   workflow_dispatch:
-  workflow_call: # vom Workflow «image» vor dem Bauen
+  workflow_call: # vom Workflow «image» vor dem Bauen – prüft immer alles
+    inputs:
+      alles:
+        description: 'Immer alles prüfen, auch bei reinen Doku-Änderungen'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -19,7 +27,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Nur Dokumentation geändert? Gleiche Regeln wie der Workflow «pruefungen» des Blueprints (ci_plan.py).
+  aenderungen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      nur_doku: ${{ steps.p.outputs.nur_doku }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: p
+        name: Nur Dokumentation geändert?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALLES: ${{ (inputs.alles || (github.event_name == 'push' && github.ref != 'refs/heads/main')) && 'true' || 'false' }}
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, ".github/blueprint")
+          import ci_plan
+          cfg, ev = ci_plan.release.config(), ci_plan.event()
+          nur = (os.environ["ALLES"] != "true" and cfg.get("ci", {}).get("nur_doku_ueberspringen", True)
+                 and ci_plan.only_docs(ci_plan.changed_files(ev), ci_plan.doc_patterns(cfg, "ci")))
+          if nur:
+              print("::notice title=ci übersprungen::nur Dokumentation geändert")
+          ci_plan.write_outputs({"nur_doku": "true" if nur else "false"})
+          PY
+
   ci:
+    needs: aenderungen
+    # !cancelled(): scheitert «aenderungen», läuft die Prüfung trotzdem (kein stilles Überspringen)
+    if: ${{ !cancelled() && needs.aenderungen.outputs.nur_doku != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -71,6 +112,8 @@ jobs:
 
   # Gleiche Tests gegen PostgreSQL: Migrationen, CHECK-Regeln, Fremdschlüssel und Typen auch dort.
   postgres:
+    needs: aenderungen
+    if: ${{ !cancelled() && needs.aenderungen.outputs.nur_doku != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:

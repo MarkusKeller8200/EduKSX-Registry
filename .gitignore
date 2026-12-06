@@ -36,3 +36,4 @@ Thumbs.db
 *.sqlite
 *.sqlite-journal
 /storage/app/backups
+__pycache__/

@@ -10,7 +10,7 @@ type Props = {
     maxRows: number;
 };
 
-/** V3 Import – Datei: Gemeinde wählen oder neu erfassen, CSV-Datei wählen (Story A1). */
+/** V3 Import – Datei: Gemeinde wählen oder neu erfassen, Excel- oder CSV-Datei wählen (Story A1, #24). */
 export default function ImportCreate({
     round,
     municipalities,
@@ -55,8 +55,9 @@ export default function ImportCreate({
                 </Alert>
             ) : null}
             <Alert variant="info">
-                CSV-Datei (Trennzeichen ; oder ,), bis {maxKilobytes / 1024} MB
-                und {maxRows} Zeilen. Die Datei wird nur gelesen und nicht
+                Excel-Datei (.xlsx, erstes Tabellenblatt) oder CSV-Datei
+                (Trennzeichen ; oder ,), bis {maxKilobytes / 1024} MB und{' '}
+                {maxRows} Zeilen. Die Datei wird nur gelesen und nicht
                 gespeichert. Übernommen werden nur Name, Vorname, Jahrgang,
                 Klasse, Schulhaus und die Angaben zur Klassenlehrperson.
             </Alert>
@@ -107,7 +108,7 @@ export default function ImportCreate({
                 <Field label="Datei" error={form.errors.file} required>
                     <Input
                         type="file"
-                        accept=".csv,text/csv"
+                        accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                         onChange={(e) =>
                             form.setData('file', e.target.files?.[0] ?? null)
                         }

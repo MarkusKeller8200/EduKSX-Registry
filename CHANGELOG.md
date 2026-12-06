@@ -22,6 +22,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- **Import direkt aus Excel (.xlsx, #24):** Neben CSV lesen die Verwaltung die Listen der Gemeinden als
+  Excel-Arbeitsmappe ein – erstes Tabellenblatt, erste Zeile = Spaltennamen, Datumszellen als Datum, Zeilennummern wie
+  in Excel. Gleiche Allowlist, Spaltenzuordnung, Vorschau und Fehlerliste ohne Namen wie beim CSV-Import; das Format
+  wird am Inhalt erkannt. Altes .xls und passwortgeschützte Dateien werden mit Hinweis abgelehnt. Neue Bibliothek
+  openspout/openspout (MIT); die Datei bleibt im PHP-Temp, geteilte Texte nur im Speicher (Auflage 22), entpackte
+  Grösse begrenzt (Schutz vor ZIP-Bomben).
 - **Testmodus (nur dev):** Nach der eigenen Anmeldung wechselt eine festgelegte Person über ein Banner zwischen
   erfundenen Testpersonen je Rolle und öffnet die Sicht der Klassenlehrperson ohne Mail und Code. In Produktion
   ausgeschlossen; Mails gehen im Testmodus nur an eine reservierte Testadresse.

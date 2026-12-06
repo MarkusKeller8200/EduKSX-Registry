@@ -51,7 +51,7 @@ return [
     | - allowed_domains: erlaubte Domains für dienstliche E-Mail-Adressen (REGISTRY_ALLOWED_EMAIL_DOMAINS, kommagetrennt,
     |   z. B. «sekbuelach.ch»); leer = alle Domains. In Produktion leer → Warnung in der Benutzerliste.
     | - approver_role_days: wer seit weniger Tagen Administration hat, bestätigt keine Rollenanträge.
-    | - downgrade_protection_hours: nach dem Entzug einer geschützten Rolle (admin, school_head, special_needs) bleibt
+    | - downgrade_protection_hours: nach dem Entzug einer geschützten Rolle (admin, school_head, special_needs, secretariat) bleibt
     |   das Konto so lange geschützt (keine E-Mail-Änderung, kein 2FA-Reset durch die Administration).
     | - role_request_retention_days: entschiedene Anträge werden nach dieser Frist gelöscht (wie Sicherheitsprotokoll).
     */

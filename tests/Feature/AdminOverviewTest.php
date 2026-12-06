@@ -38,7 +38,7 @@ final class AdminOverviewTest extends TestCase
 
     public function test_ohne_recht_kein_zugriff(): void
     {
-        foreach (['reader', 'editor', 'special_needs'] as $role) {
+        foreach (['reader', 'editor', 'special_needs', 'secretariat'] as $role) {
             $this->signIn($role);
             $this->get('/admin')->assertForbidden();
         }

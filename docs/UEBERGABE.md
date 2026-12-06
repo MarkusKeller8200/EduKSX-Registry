@@ -124,8 +124,13 @@ gehören zusätzlich in AGENTS.md.
 - Entscheid 2026-12-05: Entscheide U18–U25 (Deepsign/Escola, 2026-12-04) in KONZEPT-UEBERTRITT.md nachgetragen; neu
   U26–U35.
 - Entscheid 2026-12-04: Übertritt Etappe 1 freigegeben; Entscheide U5–U21 siehe KONZEPT-UEBERTRITT.md.
+- Entscheid 2026-12-06 (#27): alle Formularfelder bleiben (U17); AHV-Nummer (K3) vorerst nur für die neue Rolle
+  `secretariat` (Sekretariat / Fachabteilung Lernende), nicht mehr für `school_head`. Bestehende `editor`-Konten des
+  Sekretariats erhalten die Rolle nur über einen Vier-Augen-Antrag; auf dev die Testpersonen einmal zurücksetzen,
+  damit «Test Sekretariat» die neue Rolle hat. Offen: Rechtsgrundlage AHV-Verwendung (Art. 153c ff. AHVG); das
+  Leseprotokoll der AHV-Nummer gehört in die Stichprobenkontrolle.
 - Entscheid 2026-12-04: Rolle `admin` ohne Rückseite (K4) und ohne AHV (K3) (U15); K4 für `school_head` und
-  `special_needs`, K3 für `school_head` (ZU PRÜFEN).
+  `special_needs`; K3 damals für `school_head` (ersetzt durch #27).
 - Entscheid 2026-12-03: Repository öffentlich, AGPL-3.0-or-later.
 - Entscheid 2026-12-03: höchste Datenklasse «besonders schützenswert» (Steckbrief `confidential`).
 - Entscheid 2026-12-03: Aufbau wie EduKSX-Glossary (Laravel, Inertia, React, `@eduksx/ui`, Docker).

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Testing\TestMode;
+use App\Transition\Access\TransitionSession;
 use Closure;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
@@ -38,10 +39,20 @@ final class TestModeGuard
                 ? response()->json(['message' => 'Testmodus beendet. Bitte neu anmelden.'], 401)
                 : redirect('/anmelden')->with('status', 'Der Testmodus ist beendet. Bitte melden Sie sich neu an.');
         }
-        if ($persona && ! $request->isMethodSafe()) {
-            SecurityLog::record('testmode.action', $user->organization_id, [
+        // Sicht der Klassenlehrperson aus dem Testmodus: endet, sobald der Testmodus bzw. die Tester:in nicht mehr gilt
+        $transition = $request->session()->get(TestMode::SESSION_TRANSITION) === true;
+        $tester ??= $transition ? TestMode::tester($request) : null;
+        if ($transition && $tester === null) {
+            $request->session()->forget(TestMode::SESSION_TRANSITION);
+            TransitionSession::end($request);
+
+            return redirect('/uebertritt')->with('status', 'Der Testmodus ist beendet.');
+        }
+        if (($persona || $transition) && $tester !== null && ! $request->isMethodSafe()) {
+            SecurityLog::record('testmode.action', $tester->organization_id, [
                 'tester_id' => $tester->id,
-                'persona_id' => $user->id,
+                'persona_id' => $user instanceof User && $persona ? $user->id : null,
+                'transition' => $transition,
                 'route' => $request->route()?->getName() ?? $request->path(),
             ], null, new Actor('user', $tester->id));
         }

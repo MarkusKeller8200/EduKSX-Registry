@@ -3,7 +3,9 @@
 namespace App\Testing;
 
 use App\Models\User;
+use App\Support\Organization;
 use EduKSX\Core\Auth\Totp;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -139,7 +141,7 @@ final class TestMode
     /** @return list<User> */
     private static function sync(bool $reset): array
     {
-        return DB::transaction(function () use ($reset): array {
+        $users = DB::transaction(function () use ($reset): array {
             $users = [];
             foreach (self::PERSONAS as $persona) {
                 $email = 'test.'.$persona['key'].'@'.self::PERSONA_DOMAIN;
@@ -172,5 +174,11 @@ final class TestMode
 
             return $users;
         });
+        $created = array_values(array_filter($users, fn (User $u): bool => $u->wasRecentlyCreated));
+        if ($created !== []) {
+            SecurityLog::record('testmode.personas_created', Organization::id(), ['persona_ids' => array_map(fn (User $u): string => $u->id, $created)]);
+        }
+
+        return $users;
     }
 }

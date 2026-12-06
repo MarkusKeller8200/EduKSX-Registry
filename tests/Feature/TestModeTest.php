@@ -195,4 +195,22 @@ final class TestModeTest extends TestCase
         $this->assertSame(0, session('transition.access')['code_at']);
         $this->post('/uebertritt/code', ['code' => Totp::code((string) $tester->refresh()->two_factor_secret)])->assertSessionHasNoErrors();
     }
+
+    public function test_klp_sicht_endet_beim_ausschalten(): void
+    {
+        $this->enable();
+        $this->tester();
+        $this->createClassWithStudents();
+        $this->post('/testmodus/klp/'.$this->class->id);
+
+        config(['registry.test_mode.enabled' => false]);
+
+        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        $this->assertNull(session('transition.access'));
+    }
+
+    public function test_reservierte_domain_auch_im_kontobefehl_gesperrt(): void
+    {
+        $this->artisan('registry:konto-anlegen', ['email' => 'x@'.TestMode::PERSONA_DOMAIN])->assertFailed();
+    }
 }

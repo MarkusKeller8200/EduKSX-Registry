@@ -15,3 +15,13 @@ services:
             - traefik.http.routers.registry.entrypoints=websecure
             - traefik.http.routers.registry.tls.certresolver=letsencrypt
             - traefik.http.services.registry.loadbalancer.server.port=80
+
+    # Worker und Scheduler versenden Mails aus der Warteschlange: gleicher Testmodus, damit Mails nur an die reservierte
+    # Domain gehen (Auflage 114)
+    worker:
+        environment:
+            REGISTRY_TEST_MODE: ${REGISTRY_TEST_MODE:-true}
+
+    scheduler:
+        environment:
+            REGISTRY_TEST_MODE: ${REGISTRY_TEST_MODE:-true}

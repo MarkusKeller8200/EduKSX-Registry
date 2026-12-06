@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Access\AccountAdministration;
 use App\Models\RoleRequest;
 use App\Models\User;
+use App\Testing\TestMode;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\PasswordRules;
 use Illuminate\Console\Command;
@@ -47,6 +48,11 @@ class CreateAccountCommand extends Command
             return self::FAILURE;
         }
 
+        if (TestMode::inPersonaDomain($email)) {
+            $this->error('Diese Domain ist für Testpersonen des Testmodus reserviert.');
+
+            return self::FAILURE;
+        }
         if (! AccountAdministration::isAllowedEmail($email)) {
             $this->error('Diese E-Mail-Domain ist nicht erlaubt. Erlaubt: '.implode(', ', AccountAdministration::allowedDomains()).'.');
 

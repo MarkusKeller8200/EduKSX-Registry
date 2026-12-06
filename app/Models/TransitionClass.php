@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string $sending_school_id
  * @property string $name
  * @property ClassStatus $status
+ * @property Carbon|null $deadline_extended_until verlängerte Frist der Klasse (H1, #21)
  * @property string|null $platform_id
  * @property int $lock_version
  * @property Carbon|null $created_at
@@ -50,6 +51,7 @@ class TransitionClass extends Model
     {
         return [
             'status' => ClassStatus::class,
+            'deadline_extended_until' => 'date',
             'lock_version' => 'integer',
         ];
     }

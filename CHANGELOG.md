@@ -34,6 +34,27 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Übertritt Etappe 2 (#18–#21):
+  - **E-Mail-Adresse der Klassenlehrperson ändern** (C3, #18): unter «Klassen und Zugänge», Recht `invitations.write`.
+    Alle bisherigen Links der Person werden ungültig; bei offener Einschulung geht je Klasse ein neuer Link an die neue
+    Adresse. Sicherheitsprotokoll `teacher.email_changed` nur mit IDs.
+  - **Abgeschlossenes Formular wieder öffnen** (D4, #19): im Kind-Detail mit Begründung (10–500 Zeichen, verschlüsselt
+    in `transition_forms.reopen_reason`), Recht `transition_rounds.write`. Abschluss und bestätigte Unterschrift der
+    Rückseite fallen weg, die Klasse gilt wieder als «in Arbeit»; erneuter Abschluss setzt einen neuen Zeitstempel.
+    Sicherheitsprotokoll `form.reopened`.
+  - **Erinnerungen** (G2, #20): je Einschulung «Erinnerung (Tage vor der Frist)» (`reminder_days_before`, 1–30, leer =
+    keine; Vorschlag für neue Einschulungen `registry.reminders.default_days_before` = 5). Täglicher Befehl
+    `registry:erinnerungen` (07:10 UTC) erinnert Lehrpersonen mit offenen Formularen und gültigem Link einmal je Frist;
+    von Hand je Klasse oder für alle offenen Klassen, höchstens einmal am Tag je Lehrperson. Mail ohne Kindernamen,
+    ohne Anzahl und ohne Link; Versandprotokoll Art «reminder».
+  - **Fristsperre** (H1, #21): Nach Ablauf der Frist (ZE1, für Kinder ohne Einigung ZE2, sonst die verlängerte Frist
+    der Klasse) kann die Klassenlehrperson nur noch lesen und PDF erzeugen; die Meldung nennt den Kontakt der
+    Verwaltung. Die Verwaltung verlängert die Frist je Klasse (`deadline_extended_until`, höchstens bis «Links gültig
+    bis», Recht `transition_rounds.write`, Protokoll `class.deadline_changed`).
+  - **Einschulung abschliessen** (H2, #21): eigene Aktion mit Bestätigung und Anzahl offener Formulare (Recht
+    `transition_rounds.admin`); alle Links werden ungültig, danach ist alles nur noch lesbar. Wiederöffnen nur mit
+    `transition_rounds.admin`, protokolliert (`round.reopened`), frühere Links bleiben ungültig.
+
 - Projektseite auf GitHub Pages (#59): `[pages] aktiv = true`, Startseite in `site/` mit Links und Knöpfen zum
   Unterstützen, veröffentlicht über den Workflow «pages». Die Seite ist öffentlich und enthält nur allgemeine Angaben.
 

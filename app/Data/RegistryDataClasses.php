@@ -62,6 +62,7 @@ final class RegistryDataClasses
                 'placement_requests_due_on' => self::I,
                 'status' => self::I,
                 'closed_at' => self::I,
+                'reminder_days_before' => self::I,
                 'lock_version' => self::I,
                 'deleted_at' => self::I,
             ],
@@ -100,6 +101,7 @@ final class RegistryDataClasses
                 'sending_school_id' => self::I,
                 'name' => self::I,
                 'status' => self::I,
+                'deadline_extended_until' => self::I,
                 'platform_id' => self::I,
                 'lock_version' => self::I,
             ],
@@ -158,6 +160,9 @@ final class RegistryDataClasses
                 'records_access_acknowledged_on' => self::S,
                 'paper_signature_confirmed_at' => self::I,
                 'submitted_at' => self::I,
+                // Wiederöffnen durch die Verwaltung (#19); Begründung kann Angaben zum Kind enthalten
+                'reopened_at' => self::I,
+                'reopen_reason' => self::S,
                 'lock_version' => self::I,
             ],
             'transition_measures' => $standard + [

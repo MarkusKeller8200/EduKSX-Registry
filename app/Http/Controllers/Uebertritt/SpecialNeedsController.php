@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Deadline;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\MeasureType;
@@ -30,7 +31,7 @@ class SpecialNeedsController extends Controller
 
     public function show(Request $request, TransitionStudent $student): Response|RedirectResponse
     {
-        if (($redirect = $this->guard($request, $student)) !== null) {
+        if (($redirect = $this->guard($request, $student, true)) !== null) {
             return $redirect;
         }
         $form = $this->forms->form($student);
@@ -64,7 +65,7 @@ class SpecialNeedsController extends Controller
 
     public function update(Request $request, TransitionStudent $student): RedirectResponse
     {
-        if (($redirect = $this->guard($request, $student)) !== null) {
+        if (($redirect = $this->guard($request, $student, true)) !== null) {
             return $redirect;
         }
         $data = $request->validate([
@@ -99,13 +100,20 @@ class SpecialNeedsController extends Controller
         return $pdf->specialNeeds($student);
     }
 
-    /** Eigene Klasse, Formular nicht abgeschlossen, frischer Code – sonst Step-up bzw. Hinweis. */
-    private function guard(Request $request, TransitionStudent $student): ?RedirectResponse
+    /**
+     * Eigene Klasse, Formular nicht abgeschlossen, frischer Code – sonst Step-up bzw. Hinweis. Zum Ansehen und Ändern
+     * (`$editing`) zusätzlich vor Fristende (H1); das PDF bleibt nach der Frist erhältlich.
+     */
+    private function guard(Request $request, TransitionStudent $student, bool $editing = false): ?RedirectResponse
     {
         StudentController::authorizeStudent($request, $student);
         if ($student->form?->submitted_at !== null) {
             return redirect('/uebertritt/kinder/'.$student->id)
                 ->with('status', 'Das Formular ist abgeschlossen. Die Rückseite ist nicht mehr einsehbar.');
+        }
+        $deadline = Deadline::forStudent($student);
+        if ($editing && Deadline::passed($deadline)) {
+            return redirect('/uebertritt/kinder/'.$student->id)->with('status', Deadline::lockedMessage($deadline));
         }
         if (TransitionSession::specialNeedsSessionExpired($request)) {
             TransitionSession::end($request);

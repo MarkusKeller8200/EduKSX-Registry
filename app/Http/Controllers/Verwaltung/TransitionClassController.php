@@ -4,20 +4,29 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
 use App\Models\AccessLink;
+use App\Models\EmailDispatch;
 use App\Models\PlacementDecision;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
+use App\Support\Organization;
 use App\Transition\Access\InvitationService;
+use App\Transition\Deadline;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ReadLog;
+use App\Transition\Reminders;
+use App\Transition\RoundLock;
+use App\Transition\RoundStatus;
 use App\Transition\StudentView;
+use Closure;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -26,7 +35,9 @@ use InvalidArgumentException;
 
 /**
  * Verwaltung Sek: Klassen einer Einschulung mit Einladungen und Stand (Stories C1, C3, G1), Kind im Detail nach Kategorie
- * (StudentView), Bestätigung der unterschriebenen Rückseite (Auflage 37). Rechte nach config/eduksx.php.
+ * (StudentView), Bestätigung der unterschriebenen Rückseite (Auflage 37). Etappe 2 (#18–#21): E-Mail-Adresse der
+ * Klassenlehrperson ändern (C3), Formular wieder öffnen (D4), Erinnerung (G2), Frist der Klasse verlängern (H1).
+ * Abgeschlossene Einschulung: nur lesen (H2). Rechte nach config/eduksx.php.
  */
 class TransitionClassController extends Controller
 {
@@ -37,16 +48,27 @@ class TransitionClassController extends Controller
         $links = AccessLink::query()->whereIn('transition_class_id', $classes->pluck('id'))->orderByDesc('created_at')->get()
             ->groupBy(fn (AccessLink $l): string => $l->transition_class_id.'|'.$l->transition_teacher_id);
 
+        $reminders = EmailDispatch::query()->where('transition_round_id', $round->id)->where('message_type', 'reminder')
+            ->whereNotNull('access_link_id')->orderByDesc('created_at')->get(['access_link_id', 'created_at'])
+            ->groupBy('access_link_id')->map(fn ($rows) => $rows->first()?->created_at);
+
         return Inertia::render('verwaltung/runden/klassen', [
-            'round' => ['id' => $round->id, 'name' => $round->name, 'status' => $round->status->value],
+            'round' => [
+                'id' => $round->id, 'name' => $round->name, 'status' => $round->status->value,
+                'submission_due_on' => $round->submission_due_on->toDateString(),
+                'links_valid_until_on' => $round->links_valid_until_on->toDateString(),
+            ],
             'classes' => $classes->map(fn (TransitionClass $class): array => [
                 'id' => $class->id,
                 'name' => $class->name,
+                // Frist der Klasse (H1): ZE1 oder Verlängerung
+                'due_on' => Deadline::forClass($class->setRelation('round', $round))->toDateString(),
+                'deadline_extended_until' => $class->deadline_extended_until?->toDateString(),
                 'school' => $class->school->name,
                 'municipality' => $class->school->municipality->name,
                 'students' => $class->students->count(),
                 'submitted' => $class->students->filter(fn (TransitionStudent $s): bool => $s->form?->submitted_at !== null)->count(),
-                'teachers' => $class->teachers->map(function (TransitionTeacher $teacher) use ($class, $links): array {
+                'teachers' => $class->teachers->map(function (TransitionTeacher $teacher) use ($class, $links, $reminders): array {
                     /** @var AccessLink|null $link */
                     $link = $links->get($class->id.'|'.$teacher->id)?->first();
 
@@ -61,6 +83,8 @@ class TransitionClassController extends Controller
                             'revoked' => $link->revoked_at !== null,
                             'locked' => $link->locked_at !== null,
                             'last_used_at' => $link->last_used_at?->toIso8601String(),
+                            'last_reminder_at' => $links->get($class->id.'|'.$teacher->id)
+                                ?->map(fn (AccessLink $l) => $reminders->get($l->id))->filter()->sortDesc()->first()?->toIso8601String(),
                         ],
                     ];
                 })->values()->all(),
@@ -91,6 +115,97 @@ class TransitionClassController extends Controller
                 ];
             })->values()->all(),
         ]);
+    }
+
+    /**
+     * E-Mail-Adresse der Klassenlehrperson ändern (C3, #18): alte Links ungültig, bei offener Einschulung neuer Link je
+     * Klasse an die neue Adresse. Recht invitations.write (editor und höher).
+     */
+    public function changeEmail(Request $request, TransitionTeacher $teacher, InvitationService $invitations): RedirectResponse
+    {
+        $round = $teacher->round;
+        RoundLock::assertWritable($round, 'email');
+        $request->merge(['email' => trim((string) $request->input('email'))]);
+        $data = $request->validate([
+            'email' => [
+                'required', 'string', 'email', 'max:254',
+                // eindeutig je Einschulung (gleiche Normalisierung wie im Modell)
+                function (string $attribute, mixed $value, Closure $fail) use ($teacher): void {
+                    $normalized = TransitionTeacher::normalizeEmail((string) $value);
+                    if ($normalized === $teacher->email_normalized) {
+                        $fail('Das ist bereits die Adresse dieser Lehrperson.');
+                    } elseif (TransitionTeacher::query()->where('transition_round_id', $teacher->transition_round_id)
+                        ->where('email_normalized', $normalized)->whereKeyNot($teacher->id)->exists()) {
+                        $fail('Diese Adresse gehört in dieser Einschulung schon zu einer anderen Lehrperson.');
+                    }
+                },
+            ],
+        ]);
+        $sent = $invitations->changeEmail($teacher, (string) $data['email']);
+
+        return back()->with('status', $sent > 0
+            ? 'Adresse geändert. Frühere Links gelten nicht mehr; ein neuer Link ging an '.$teacher->email.'.'
+            : 'Adresse geändert. Frühere Links gelten nicht mehr.');
+    }
+
+    /** Frist einer Klasse verlängern oder zurücksetzen (H1, #21). Recht transition_rounds.write. */
+    public function extendDeadline(Request $request, TransitionClass $class): RedirectResponse
+    {
+        $round = $class->round;
+        RoundLock::assertWritable($round, 'deadline_extended_until');
+        $data = $request->validate([
+            'deadline_extended_until' => [
+                'nullable', 'date_format:Y-m-d', 'after_or_equal:today',
+                'before_or_equal:'.$round->links_valid_until_on->toDateString(),
+            ],
+        ], [
+            'deadline_extended_until.after_or_equal' => 'Die neue Frist liegt frühestens heute.',
+            'deadline_extended_until.before_or_equal' => 'Die Links gelten nur bis '.$round->links_valid_until_on->format('d.m.Y').'. Bitte zuerst die Einschulung anpassen.',
+        ]);
+        $until = $data['deadline_extended_until'] ?? null;
+        $class->forceFill(['deadline_extended_until' => $until])->save();
+        SecurityLog::record('class.deadline_changed', Organization::id(), ['class_id' => $class->id, 'until' => $until]);
+
+        return back()->with('status', $until !== null
+            ? 'Frist der Klasse '.$class->name.' bis '.Carbon::parse($until)->format('d.m.Y').' verlängert.'
+            : 'Die Klasse '.$class->name.' hat wieder die Frist der Einschulung.');
+    }
+
+    /** Erinnerung sofort senden (G2, #20): nur bei offenen Formularen, höchstens einmal am Tag je Lehrperson. */
+    public function remind(TransitionClass $class, Reminders $reminders): RedirectResponse
+    {
+        $round = $class->round;
+        if ($round->status !== RoundStatus::Open) {
+            throw ValidationException::withMessages(['reminder' => 'Erinnerungen gehen nur bei offener Einschulung.']);
+        }
+        $sent = $reminders->sendNow($round, $class);
+
+        return back()->with('status', $sent > 0
+            ? 'Erinnerung an '.$sent.' Lehrperson(en) der Klasse '.$class->name.' versendet.'
+            : 'Keine Erinnerung versendet: keine offenen Formulare, kein gültiger Link, Frist abgelaufen oder heute schon erinnert.');
+    }
+
+    /** Abgeschlossenes Formular wieder öffnen (D4, #19): mit Begründung, protokolliert. Recht transition_rounds.write. */
+    public function reopen(Request $request, TransitionStudent $student, TransitionFormService $forms): RedirectResponse
+    {
+        RoundLock::assertWritable($student->transitionClass->round, 'reason');
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+        ], [
+            'reason.required' => 'Bitte eine Begründung angeben.',
+            'reason.min' => 'Bitte die Begründung in einem Satz angeben (mindestens 10 Zeichen).',
+        ]);
+        try {
+            $forms->reopen($student, trim((string) $data['reason']));
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['reason' => $e->getMessage()]);
+        }
+        $message = 'Formular wieder geöffnet. Die Klassenlehrperson kann es über ihren Link wieder bearbeiten.';
+        if (Deadline::studentLocked($student->refresh())) {
+            $message .= ' Achtung: Die Frist ist abgelaufen. Bitte die Frist der Klasse verlängern.';
+        }
+
+        return back()->with('status', $message);
     }
 
     public function invite(Request $request, TransitionClass $class, InvitationService $invitations): RedirectResponse
@@ -148,6 +263,10 @@ class TransitionClassController extends Controller
             'special_needs_completed' => $student->form?->special_needs_completed_at !== null,
             'paper_confirmed' => $student->form?->paper_signature_confirmed_at !== null,
             'submitted' => $student->form?->submitted_at !== null,
+            'reopened_at' => $student->form?->reopened_at?->toIso8601String(),
+            'round_closed' => $student->transitionClass->round->isClosed(),
+            'due_on' => Deadline::forStudent($student)->toDateString(),
+            'deadline_passed' => Deadline::studentLocked($student),
             'round_id' => $student->transition_round_id,
             'class_id' => $student->transition_class_id,
         ]);
@@ -156,6 +275,7 @@ class TransitionClassController extends Controller
     /** Unterschriebene Rückseite liegt auf Papier vor; erst danach sieht die Sek die Rückseite (Auflage 37). */
     public function confirmPaper(TransitionStudent $student): RedirectResponse
     {
+        RoundLock::assertWritable($student->transitionClass->round, 'form');
         $form = $student->form;
         if ($form === null || $form->submitted_at === null || $form->special_needs_completed_at === null) {
             throw ValidationException::withMessages(['form' => 'Das Formular ist noch nicht abgeschlossen.']);

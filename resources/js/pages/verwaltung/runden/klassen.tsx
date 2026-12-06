@@ -1,7 +1,10 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertDialog,
     Button,
+    Dialog,
+    Field,
+    Input,
     Table,
     TableBody,
     TableCaption,
@@ -26,6 +29,7 @@ type Teacher = {
         revoked: boolean;
         locked: boolean;
         last_used_at: string | null;
+        last_reminder_at: string | null;
     } | null;
 };
 
@@ -36,6 +40,8 @@ type Klass = {
     municipality: string;
     students: number;
     submitted: number;
+    due_on: string;
+    deadline_extended_until: string | null;
     teachers: Teacher[];
 };
 
@@ -51,21 +57,155 @@ function linkState(teacher: Teacher): string {
         return 'Gesperrt (zu viele falsche Codes)';
     }
 
-    return `Versendet am ${formatDate(link.sent_at)}, gültig bis ${formatDate(link.expires_at)}`;
+    const reminded = link.last_reminder_at
+        ? `, zuletzt erinnert am ${formatDate(link.last_reminder_at)}`
+        : '';
+
+    return `Versendet am ${formatDate(link.sent_at)}, gültig bis ${formatDate(link.expires_at)}${reminded}`;
 }
 
-/** V6 Klassen und Zugänge der Einschulung (Stories C1, C3, G1). */
+/** Adresse ändern (C3, #18): alter Link ungültig, neuer Link an die neue Adresse. */
+function EmailDialog({
+    teacher,
+    roundOpen,
+    onClose,
+}: {
+    teacher: Teacher | null;
+    roundOpen: boolean;
+    onClose: () => void;
+}) {
+    const form = useForm({ email: teacher?.email ?? '' });
+
+    return (
+        <Dialog
+            open={teacher !== null}
+            onOpenChange={(open) => (open ? null : onClose())}
+            title="E-Mail-Adresse ändern"
+            description={
+                roundOpen
+                    ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Ein neuer Link geht an die neue Adresse.'
+                    : 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr.'
+            }
+            footer={
+                <>
+                    <Button variant="outline" onClick={onClose}>
+                        Abbrechen
+                    </Button>
+                    <Button
+                        loading={form.processing}
+                        onClick={() =>
+                            form.put(
+                                `/verwaltung/lehrpersonen/${teacher?.id}/email`,
+                                { onSuccess: onClose, preserveScroll: true },
+                            )
+                        }
+                    >
+                        {roundOpen ? 'Ändern und Link senden' : 'Ändern'}
+                    </Button>
+                </>
+            }
+        >
+            <Field
+                label={`Neue Adresse für ${teacher?.name ?? ''}`}
+                error={form.errors.email}
+                required
+            >
+                <Input
+                    type="email"
+                    autoComplete="off"
+                    maxLength={254}
+                    value={form.data.email}
+                    onChange={(e) => form.setData('email', e.target.value)}
+                />
+            </Field>
+        </Dialog>
+    );
+}
+
+/** Frist der Klasse verlängern (H1, #21); leer = Frist der Einschulung. */
+function DeadlineDialog({
+    klass,
+    roundDueOn,
+    linksValidUntil,
+    onClose,
+}: {
+    klass: Klass | null;
+    roundDueOn: string;
+    linksValidUntil: string;
+    onClose: () => void;
+}) {
+    const form = useForm({
+        deadline_extended_until: klass?.deadline_extended_until ?? '',
+    });
+
+    return (
+        <Dialog
+            open={klass !== null}
+            onOpenChange={(open) => (open ? null : onClose())}
+            title={`Frist der Klasse ${klass?.name ?? ''}`}
+            description={`Frist ZE1 der Einschulung: ${formatDate(roundDueOn)}. Eine spätere Frist hebt die Sperre für diese Klasse auf. Leer lassen, um die Frist der Einschulung zu verwenden.`}
+            footer={
+                <>
+                    <Button variant="outline" onClick={onClose}>
+                        Abbrechen
+                    </Button>
+                    <Button
+                        loading={form.processing}
+                        onClick={() =>
+                            form.post(
+                                `/verwaltung/klassen/${klass?.id}/frist`,
+                                { onSuccess: onClose, preserveScroll: true },
+                            )
+                        }
+                    >
+                        Speichern
+                    </Button>
+                </>
+            }
+        >
+            <Field
+                label="Verlängert bis"
+                hint={`Höchstens bis ${formatDate(linksValidUntil)} (Gültigkeit der Links)`}
+                error={form.errors.deadline_extended_until}
+            >
+                <Input
+                    type="date"
+                    max={linksValidUntil}
+                    value={form.data.deadline_extended_until}
+                    onChange={(e) =>
+                        form.setData('deadline_extended_until', e.target.value)
+                    }
+                />
+            </Field>
+        </Dialog>
+    );
+}
+
+/**
+ * V6 Klassen und Zugänge der Einschulung (Stories C1, C3, G1); Adresse ändern (C3), Erinnerung (G2), Frist der Klasse
+ * (H1). Abgeschlossene Einschulung: nur lesen (H2).
+ */
 export default function RoundClasses({
     round,
     classes,
 }: {
-    round: { id: string; name: string; status: string };
+    round: {
+        id: string;
+        name: string;
+        status: string;
+        submission_due_on: string;
+        links_valid_until_on: string;
+    };
     classes: Klass[];
 }) {
     const { auth, errors } = usePage<
         SharedProps & { errors: Record<string, string> }
     >().props;
-    const canInvite = auth?.can['invitations.write'] === true;
+    const closed = round.status === 'closed';
+    const canInvite = auth?.can['invitations.write'] === true && !closed;
+    const canWrite = auth?.can['transition_rounds.write'] === true && !closed;
+    const [editingEmail, setEditingEmail] = useState<Teacher | null>(null);
+    const [editingDeadline, setEditingDeadline] = useState<Klass | null>(null);
     const [pending, setPending] = useState<{
         classId: string;
         teacher: Teacher;
@@ -86,14 +226,21 @@ export default function RoundClasses({
             <h1 className="text-2xl font-semibold tracking-tight">
                 Klassen und Zugänge
             </h1>
-            {round.status !== 'open' ? (
+            {closed ? (
+                <p>
+                    Die Einschulung ist abgeschlossen. Die Angaben sind nur noch
+                    lesbar.
+                </p>
+            ) : round.status !== 'open' ? (
                 <p>
                     Zugänge können erst versendet werden, wenn die Einschulung
                     offen ist.
                 </p>
             ) : null}
-            {errors.teacher_id ? (
-                <p className="text-destructive">{errors.teacher_id}</p>
+            {errors.teacher_id || errors.reminder ? (
+                <p className="text-destructive" role="alert">
+                    {errors.teacher_id ?? errors.reminder}
+                </p>
             ) : null}
             <Table scrollLabel="Klassen">
                 <TableCaption>Klassen der Einschulung</TableCaption>
@@ -103,12 +250,13 @@ export default function RoundClasses({
                         <TableHead>Schulhaus</TableHead>
                         <TableHead numeric>Kinder</TableHead>
                         <TableHead numeric>Abgeschlossen</TableHead>
+                        <TableHead>Frist</TableHead>
                         <TableHead>Klassenlehrperson und Zugang</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {classes.length === 0 ? (
-                        <TableEmpty colSpan={5}>
+                        <TableEmpty colSpan={6}>
                             Noch keine Klassen. Lesen Sie zuerst eine Liste ein.
                         </TableEmpty>
                     ) : (
@@ -127,6 +275,44 @@ export default function RoundClasses({
                                 </TableCell>
                                 <TableCell numeric>{klass.students}</TableCell>
                                 <TableCell numeric>{klass.submitted}</TableCell>
+                                <TableCell>
+                                    {formatDate(klass.due_on)}
+                                    {klass.deadline_extended_until
+                                        ? ' (verlängert)'
+                                        : ''}
+                                    <span className="mt-1 flex flex-wrap gap-2">
+                                        {canWrite ? (
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={() =>
+                                                    setEditingDeadline(klass)
+                                                }
+                                            >
+                                                Frist ändern
+                                            </Button>
+                                        ) : null}
+                                        {canInvite &&
+                                        round.status === 'open' &&
+                                        klass.submitted < klass.students ? (
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={() =>
+                                                    router.post(
+                                                        `/verwaltung/klassen/${klass.id}/erinnerung`,
+                                                        {},
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
+                                                }
+                                            >
+                                                Erinnern
+                                            </Button>
+                                        ) : null}
+                                    </span>
+                                </TableCell>
                                 <TableCell>
                                     <ul className="flex flex-col gap-2">
                                         {klass.teachers.map((teacher) => (
@@ -172,6 +358,17 @@ export default function RoundClasses({
                                                                 Widerrufen
                                                             </Button>
                                                         ) : null}
+                                                        <Button
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            onClick={() =>
+                                                                setEditingEmail(
+                                                                    teacher,
+                                                                )
+                                                            }
+                                                        >
+                                                            Adresse ändern
+                                                        </Button>
                                                         {teacher.link
                                                             ?.locked ? (
                                                             <Button
@@ -197,6 +394,19 @@ export default function RoundClasses({
                     )}
                 </TableBody>
             </Table>
+            <EmailDialog
+                key={editingEmail?.id ?? 'none'}
+                teacher={editingEmail}
+                roundOpen={round.status === 'open'}
+                onClose={() => setEditingEmail(null)}
+            />
+            <DeadlineDialog
+                key={editingDeadline?.id ?? 'none'}
+                klass={editingDeadline}
+                roundDueOn={round.submission_due_on}
+                linksValidUntil={round.links_valid_until_on}
+                onClose={() => setEditingDeadline(null)}
+            />
             <AlertDialog
                 open={pending !== null}
                 onOpenChange={(open) => (open ? null : setPending(null))}

@@ -7,7 +7,10 @@ use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
+use App\Support\Organization;
+use App\Transition\ClassStatus;
 use App\Transition\ParentConsent;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -182,6 +185,34 @@ final class TransitionFormService
             PlacementDecision::query()->where('transition_student_id', $student->id)->get()
                 ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'submitted', 'submitted_at' => now()])->save());
         });
+    }
+
+    /**
+     * Abgeschlossenes Formular durch die Verwaltung wieder öffnen (D4, #19): Abschluss und Bestätigung der unterschriebenen
+     * Rückseite fallen weg (das Papier passt danach nicht mehr sicher zum Stand), die Klasse gilt wieder als in Arbeit.
+     * Die Begründung wird verschlüsselt am Formular gespeichert, im Sicherheitsprotokoll stehen nur IDs.
+     */
+    public function reopen(TransitionStudent $student, string $reason): void
+    {
+        $form = $student->form;
+        if ($form === null || $form->submitted_at === null) {
+            throw new InvalidArgumentException('Das Formular ist nicht abgeschlossen.');
+        }
+        DB::transaction(function () use ($student, $form, $reason): void {
+            $form->forceFill([
+                'submitted_at' => null,
+                'paper_signature_confirmed_at' => null,
+                'reopened_at' => now(),
+                'reopen_reason' => $reason,
+            ])->save();
+            PlacementDecision::query()->where('transition_student_id', $student->id)->get()
+                ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'draft', 'submitted_at' => null])->save());
+            $class = $student->transitionClass;
+            if ($class->status === ClassStatus::Submitted) {
+                $class->forceFill(['status' => ClassStatus::InProgress])->save();
+            }
+        });
+        SecurityLog::record('form.reopened', Organization::id(), ['student_id' => $student->id, 'class_id' => $student->transition_class_id]);
     }
 
     /**

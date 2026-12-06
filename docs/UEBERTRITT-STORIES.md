@@ -394,8 +394,9 @@ Zum Testen abhaken:
 Akzeptanzkriterien:
 - Ich wähle Klassen aus der Übersicht (z. B. Filter «nicht abgeschlossen») und löse eine Erinnerung aus.
 - Die Erinnerung enthält keine Kindernamen und verweist auf den bestehenden Link.
-- Automatische Erinnerungen sind nicht Teil dieser Version.
-- Ob G2 in die erste Version gehört: OFFEN (Frage F8).
+- ~~Automatische Erinnerungen sind nicht Teil dieser Version.~~ Mit #20 (2026-12-06) zusätzlich automatisch, Zeitpunkt
+  je Einschulung (`reminder_days_before`); siehe KONZEPT-UEBERTRITT «Umsetzungsnotizen Etappe 2».
+- Ob G2 in die erste Version gehört: entschieden mit der Freigabe von #20 (Etappe 2).
 
 Zum Testen abhaken:
 - [ ] Erinnerung an eine Testklasse auslösen → E-Mail kommt an, ohne Kindernamen.

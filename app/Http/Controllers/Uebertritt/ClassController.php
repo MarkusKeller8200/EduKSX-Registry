@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
 use App\Transition\Access\TransitionSession;
 use App\Transition\ClassStatus;
+use App\Transition\Deadline;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ReadLog;
 use Illuminate\Http\RedirectResponse;
@@ -26,16 +27,23 @@ class ClassController extends Controller
         $students = $class->students()->with(['form', 'placementDecisions'])->orderBy('family_name')->orderBy('given_name')->get();
         // Stand inkl. Elternerklärung: Leseprotokoll (Auflage 14)
         ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $class->transition_round_id);
+        $deadline = Deadline::forClass($class);
 
         return Inertia::render('uebertritt/klasse', [
             'class' => [
                 'name' => $class->name,
                 'school' => $class->school->name,
-                'due_on' => $class->round->submission_due_on->toDateString(),
+                'due_on' => $deadline->toDateString(),
+                'second_due_on' => $class->round->second_submission_due_on?->toDateString(),
+                'extended' => $class->deadline_extended_until !== null && $class->deadline_extended_until->equalTo($deadline),
+                'locked' => Deadline::passed($deadline),
+                'contact' => (string) config('registry.contact.office'),
                 'submitted' => $class->status === ClassStatus::Submitted,
             ],
-            'students' => $students->map(function (TransitionStudent $student): array {
+            'students' => $students->map(function (TransitionStudent $student) use ($class): array {
+                $student->setRelation('transitionClass', $class);
                 $status = TransitionFormService::status($student);
+                $deadline = Deadline::forStudent($student);
 
                 return [
                     'id' => $student->id,
@@ -44,6 +52,8 @@ class ClassController extends Controller
                     'born_on' => $student->born_on->toDateString(),
                     'status' => $status,
                     'status_label' => TransitionFormService::statusLabel($status),
+                    'due_on' => $deadline->toDateString(),
+                    'locked' => in_array($status, ['open', 'draft'], true) && Deadline::passed($deadline),
                 ];
             })->values()->all(),
         ]);

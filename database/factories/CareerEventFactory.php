@@ -24,5 +24,4 @@ class CareerEventFactory extends Factory
             'grade' => 1,
         ];
     }
-
 }

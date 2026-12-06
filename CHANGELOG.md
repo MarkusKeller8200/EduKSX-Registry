@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Ansichten (#38): Farbschema, Kontrast und Breite nutzen Zustand und Start-Skript direkt aus `@eduksx/ui`
+  (`useColorScheme`, `useViewWidth`, `colorSchemeInitScript`) statt eigener Kopien; Verhalten und Schlüssel bleiben
+  gleich, kein Cookie.
 - Workflow «ci» ohne `paths-ignore` (#59): Er läuft bei jedem Push und Pull Request, damit die Pflichtprüfungen
   «ci» und «postgres» nie ausbleiben. Bei reinen Doku-Änderungen in Pull Requests und auf `main` überspringt der neue
   Job «aenderungen» die Prüfungen (gelten als bestanden); Pushes auf andere Branches und der Aufruf aus «image» prüfen
@@ -36,7 +39,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - **Testmodus (nur dev):** Nach der eigenen Anmeldung wechselt eine festgelegte Person über ein Banner zwischen
   erfundenen Testpersonen je Rolle und öffnet die Sicht der Klassenlehrperson ohne Mail und Code. In Produktion
-  ausgeschlossen; Mails gehen im Testmodus nur an eine reservierte Testadresse.
+  ausgeschlossen; Mails gehen im Testmodus nur an eine reservierte Testadresse. Der Testmodus läuft nur auf einer
+  Datenbank, die mit `php artisan registry:testinstanz` als «Testinstanz» markiert ist (Auflage 116).
 - Übersicht der Abhängigkeiten mit Lizenzen und Einschätzung zum Vermarkten (`docs/LIZENZEN.md`); Liste der
   Fremdkomponenten vollständig mit Zweck, Lizenz und Quelle, ergänzt um eigene Repos, Dienste und Vorlagen.
 - Abkürzungen aus dem EduKSX-Glossary werden auf allen Seiten hervorgehoben (U37): Script zur Einbindung von

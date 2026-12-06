@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Organization;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -14,8 +15,10 @@ use Illuminate\Support\Str;
 /**
  * Testmodus (KONZEPT-ADMIN AD23, nur dev): Eine festgelegte Person meldet sich einmal echt an (Passwort und TOTP) und wechselt dann
  * zwischen erfundenen Testpersonen je Rolle bzw. öffnet die Sicht der Primar-Klassenlehrperson. Aktiv nur, wenn
- * REGISTRY_TEST_MODE=true UND die Umgebung local, staging (dev auf Hostinger) oder testing ist – in Produktion und
- * jeder anderen Umgebung hart aus, auch wenn die Variable gesetzt ist. Testpersonen haben E-Mails in der reservierten
+ * REGISTRY_TEST_MODE=true UND die Umgebung local, staging (dev auf Hostinger) oder testing ist UND die Datenbank als
+ * «Testinstanz» markiert ist (Auflage 116, `php artisan registry:testinstanz`) – in Produktion und jeder anderen
+ * Umgebung hart aus, auch wenn die Variable gesetzt ist; ebenso auf einer Datenbank ohne Markierung (z. B. einer
+ * eingespielten Sicherung aus Produktion). Testpersonen haben E-Mails in der reservierten
  * Domain PERSONA_DOMAIN, ein unbekanntes Passwort und ein unbekanntes TOTP-Geheimnis; anmelden lassen sie sich nur
  * über den Wechsel.
  */
@@ -51,12 +54,60 @@ final class TestMode
         ['key' => 'lesen', 'name' => 'Test Lesen', 'role' => 'reader'],
     ];
 
-    /** Nur über config() (auch mit Config-Cache), nur dev-Umgebungen und dev-Hosts (Auflage 115). */
+    /** Schlüssel der Markierung «Testinstanz» in der Tabelle settings (Auflage 116); nie über die Oberfläche. */
+    public const INSTANCE_KEY = 'registry.test_instance';
+
+    /**
+     * Eingeschaltet: Schalter gesetzt (configured) UND Datenbank als Testinstanz markiert (Auflagen 115, 116). Ohne
+     * Markierung gibt es weder Banner noch Wechsel noch KLP-Sicht.
+     */
     public static function enabled(): bool
+    {
+        return self::configured() && self::instanceMarked();
+    }
+
+    /**
+     * Schalter gesetzt: nur über config() (auch mit Config-Cache), nur dev-Umgebungen und dev-Hosts (Auflage 115).
+     * Reicht für die Schutzmassnahmen (Mails nur an die reservierte Domain), nicht für den Testmodus selbst.
+     */
+    public static function configured(): bool
     {
         return config('registry.test_mode.enabled') === true
             && app()->environment(self::ENVIRONMENTS)
             && in_array(parse_url((string) config('app.url'), PHP_URL_HOST), self::HOSTS, true);
+    }
+
+    /** Datenbank als Testinstanz markiert (Auflage 116). Fehlt die Tabelle (vor der Migration), gilt: nicht markiert. */
+    public static function instanceMarked(): bool
+    {
+        try {
+            return DB::table(self::settingsTable())->where('key', self::INSTANCE_KEY)->value('value') === 'true';
+        } catch (QueryException) {
+            return false;
+        }
+    }
+
+    /**
+     * Datenbank als Testinstanz markieren bzw. die Markierung entfernen (nur über `registry:testinstanz`). Markieren
+     * nur, wenn der Schalter auf dem dev-System gesetzt ist (configured); entfernen geht immer.
+     */
+    public static function markInstance(bool $marked, bool $forced = false): void
+    {
+        if ($marked && ! self::configured()) {
+            throw new \RuntimeException('Als Testinstanz markieren lässt sich nur das dev-System mit REGISTRY_TEST_MODE=true.');
+        }
+        $settings = DB::table(self::settingsTable());
+        if ($marked) {
+            $settings->updateOrInsert(['key' => self::INSTANCE_KEY], ['value' => 'true', 'updated_by_id' => null, 'updated_at' => Carbon::now()]);
+        } else {
+            $settings->where('key', self::INSTANCE_KEY)->delete();
+        }
+        SecurityLog::record($marked ? 'testmode.instance_marked' : 'testmode.instance_unmarked', Organization::id(), ['forced' => $forced]);
+    }
+
+    private static function settingsTable(): string
+    {
+        return (string) config('eduksx.settings.table', 'settings');
     }
 
     /**

@@ -7,7 +7,8 @@ services:
         environment:
             # dev nutzt das dev-Glossary (Einbindung 1.2.0 dort vor dem Release, U37); nur Herkünfte aus config/registry.php
             GLOSSARY_EMBED_ORIGIN: ${GLOSSARY_EMBED_ORIGIN:-https://glossary-dev.markussx.ch}
-            # Testmodus nur auf dev (KONZEPT-ADMIN AD23): in .env REGISTRY_TEST_MODE=true und REGISTRY_TEST_MODE_TESTERS=adresse@…
+            # Testmodus nur auf dev (KONZEPT-ADMIN AD23): in .env REGISTRY_TEST_MODE=true und REGISTRY_TEST_MODE_TESTERS=adresse@…,
+            # danach einmal «php artisan registry:testinstanz» (Datenbank als Testinstanz markieren, Auflage 116)
             REGISTRY_TEST_MODE: ${REGISTRY_TEST_MODE:-false}
         labels:
             - traefik.enable=true

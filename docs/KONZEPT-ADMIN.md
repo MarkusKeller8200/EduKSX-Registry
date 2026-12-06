@@ -71,7 +71,7 @@ hell/dunkel. Auftrag 2026-12-05.
 | AD20 | Hell/dunkel | hell, dunkel, wie System (Vorgabe); Verwaltung, Administration und Zugang der KLP – dort mit denselben Umschaltern für Ansicht und Farbschema wie überall (DS15 Regel 6, #54); PDFs bleiben hell | BESCHLOSSEN 2026-12-05, angepasst 2026-12-06 (DS15/DS16, #54) |
 | AD21 | Speicherung der Ansicht | nur `localStorage` mit festen Werten unter den gemeinsamen Schlüsseln aller Module `eduksx:ansicht` (`mobile`/`optimized`/`wide`/`full`) und `eduksx:farbschema` (`light`/`dark`/`system`) (EduKSX-UI #72; der frühere Schlüssel `registry:ansicht` wird einmalig übernommen und gelöscht), kein Cookie, nicht im Konto; Inline-Skript gegen Aufblitzen liest weder `location` noch `location.hash` (Token `#t=` im Zugang der KLP) | BESCHLOSSEN 2026-12-05 (Auflage 96), angepasst 2026-12-06 (#72, #54) |
 | AD22 | Abgrenzung Übersicht ↔ Startseite (#15) | Vorschlag in #15: Startseite = öffentlicher Wegweiser ohne Zahlen und Namen (Anmelden, Hinweis KLP; angemeldet Kacheln Verwaltung/Administration), Verwaltung = Fachprozess, `/admin` = Zahlen (AD10) | EMPFOHLEN (Vorschlag 2026-12-06, Entscheid offen) |
-| AD23 | Testmodus (nur dev) | Eine festgelegte Person (`REGISTRY_TEST_MODE_TESTERS`) meldet sich echt an (Passwort und TOTP) und wechselt über ein Banner zwischen erfundenen Testpersonen je Rolle (zwei Admin, Schulleitung, Sonderpädagogik, Sekretariat, Lesen) bzw. öffnet die Sicht der Klassenlehrperson ohne Mail und Code. **Nur auf dem dev-System:** `REGISTRY_TEST_MODE=true` und Umgebung local/staging/testing und dev-Host; in Produktion startet die Anwendung mit gesetztem Schalter nicht. Testpersonen mit Merkmal `is_test_persona` und Domain `testpersonen.registry.example` wirken nur auf Testpersonen; Mails nur an die reservierte Domain mit «[Test]». Bewusste Ausnahme von AD6–AD8 und U15 nur auf dev mit erfundenen Daten (Datenschutz-Auflagen 107–119) | BESCHLOSSEN 2026-12-06 (Chat: Testpersonen wechseln, KLP-Sicht direkt, nur festgelegte Konten, «nur auf dem DEV-System») |
+| AD23 | Testmodus (nur dev) | Eine festgelegte Person (`REGISTRY_TEST_MODE_TESTERS`) meldet sich echt an (Passwort und TOTP) und wechselt über ein Banner zwischen erfundenen Testpersonen je Rolle (zwei Admin, Schulleitung, Sonderpädagogik, Sekretariat, Lesen) bzw. öffnet die Sicht der Klassenlehrperson ohne Mail und Code. **Nur auf dem dev-System:** `REGISTRY_TEST_MODE=true` und Umgebung local/staging/testing und dev-Host und Datenbank als «Testinstanz» markiert (`php artisan registry:testinstanz`, Auflage 116, Entscheid 2026-12-06); in Produktion startet die Anwendung mit gesetztem Schalter nicht. Testpersonen mit Merkmal `is_test_persona` und Domain `testpersonen.registry.example` wirken nur auf Testpersonen; Mails nur an die reservierte Domain mit «[Test]». Bewusste Ausnahme von AD6–AD8 und U15 nur auf dev mit erfundenen Daten (Datenschutz-Auflagen 107–119) | BESCHLOSSEN 2026-12-06 (Chat: Testpersonen wechseln, KLP-Sicht direkt, nur festgelegte Konten, «nur auf dem DEV-System») |
 
 ## 4. Umsetzung
 
@@ -112,8 +112,12 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 
 ### Ansichten (AD19–AD21)
 
-- Hooks wie im Glossary: `resources/js/hooks/use-view-width.tsx` und `use-appearance.tsx` (gemeinsamer Zustand über
-  `useSyncExternalStore`, jeder Zugriff auf `localStorage` und `matchMedia` in `try/catch`, ohne Cookie).
+- Zustand aus `@eduksx/ui` (#38, Entscheid Projektverantwortliche:r 2026-12-06): `useColorScheme`, `useContrast` und
+  `useViewWidth`; das Layout hält die Breite und gibt sie an den Umschalter weiter (ein Zustand je Seite). Das
+  Inline-Skript in `app.blade.php` ist wörtlich `colorSchemeInitScript()` (Test prüft Gleichheit). Die Registry ergänzt
+  in `resources/js/hooks/use-view-width.tsx` nur die darstellungsoptimierten Seiten (AD19, `viewWidthClass`) und die
+  einmalige Übernahme von `registry:ansicht`; `app.tsx` folgt bei «Wie System» auch auf Seiten ohne Umschalter dem
+  Betriebssystem. Nur `localStorage`, kein Cookie.
 - Umschalter `view-width-tabs.tsx` und `appearance-tabs.tsx` nutzen die Bausteine `ViewWidthToggle`,
   `FullscreenButton` und `ColorSchemeToggle` aus `@eduksx/ui`; dieselben Umschalter in Verwaltung, Administration und
   im Zugang der KLP; Farben nur über die Tokens von `@eduksx/ui` (Klasse `dark`).

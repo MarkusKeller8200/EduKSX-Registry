@@ -28,6 +28,7 @@ final class TestModeTest extends TestCase
     private function enable(): void
     {
         config(['registry.test_mode.enabled' => true, 'registry.test_mode.testers' => [self::TESTER], 'app.url' => 'http://localhost']);
+        TestMode::markInstance(true);
     }
 
     private function tester(): User
@@ -58,6 +59,48 @@ final class TestModeTest extends TestCase
         $this->enable();
         $this->app['env'] = 'production';
         $this->assertFalse(TestMode::enabled(), 'Produktion');
+    }
+
+    public function test_nur_auf_einer_als_testinstanz_markierten_datenbank(): void
+    {
+        $this->enable();
+        $this->tester();
+        $persona = $this->persona('admin');
+        $this->assertTrue(TestMode::enabled());
+
+        // Datenbank ohne Markierung (z. B. eingespielte Sicherung): Schalter allein genügt nicht (Auflage 116)
+        $this->artisan('registry:testinstanz', ['--entfernen' => true])->assertSuccessful();
+        $this->assertTrue(TestMode::configured());
+        $this->assertFalse(TestMode::enabled());
+        $this->post('/testmodus/person/'.$persona->id)->assertNotFound();
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn ($page) => $page->where('testMode', null));
+        $this->assertTrue(DB::table('security_events')->where('action', 'testmode.instance_unmarked')->exists());
+
+        $this->artisan('registry:testinstanz')
+            ->expectsConfirmation('Diese Datenbank enthält nur erfundene Daten und keine Daten aus Produktion?', 'no')
+            ->assertFailed();
+        $this->assertFalse(TestMode::enabled());
+
+        $this->artisan('registry:testinstanz')
+            ->expectsConfirmation('Diese Datenbank enthält nur erfundene Daten und keine Daten aus Produktion?', 'yes')
+            ->assertSuccessful();
+        $this->assertTrue(TestMode::enabled());
+        $this->assertTrue(DB::table('security_events')->where('action', 'testmode.instance_marked')->exists());
+    }
+
+    public function test_markieren_nur_auf_dem_dev_system(): void
+    {
+        $this->artisan('registry:testinstanz')->assertFailed();
+        $this->assertFalse(TestMode::instanceMarked());
+
+        $this->enable();
+        TestMode::markInstance(false);
+        config(['app.url' => 'https://registry.sekbuelach.example']);
+        $this->artisan('registry:testinstanz')->assertFailed();
+        $this->assertFalse(TestMode::instanceMarked());
+
+        $this->expectException(RuntimeException::class);
+        TestMode::markInstance(true);
     }
 
     public function test_in_produktion_startet_die_anwendung_nicht(): void

@@ -178,7 +178,7 @@ final class SuppressionModel
      */
     private function determined(): array
     {
-        $hidden = array_values(array_keys(array_filter($this->state, fn (?string $s): bool => $s !== null)));
+        $hidden = array_keys(array_filter($this->state, fn (?string $s): bool => $s !== null));
         if ($hidden === []) {
             return [];
         }

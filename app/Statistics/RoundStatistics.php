@@ -139,7 +139,7 @@ final class RoundStatistics
 
         foreach ($municipalityOf as $studentId => $municipalityId) {
             $decision = $latest[$studentId] ?? null;
-            $value = $decision !== null ? (Division::tryFrom((string) $decision->division)?->value ?? 'none') : 'none';
+            $value = $decision !== null ? (Division::tryFrom((string) $decision->division)->value ?? 'none') : 'none';
             $division[$municipalityId][$value] = ($division[$municipalityId][$value] ?? 0) + 1;
             if ($decision !== null) {
                 $totals['decided'] = ($totals['decided'] ?? 0) + 1;

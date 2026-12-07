@@ -128,7 +128,7 @@ class CareerController extends Controller
     /**
      * Sonderpädagogische Massnahmen der Person, nach Beginn sortiert (verschlüsselt, deshalb in PHP), mit Leseprotokoll.
      *
-     * @return array{items: list<array<string, mixed>>, types: list<array{value: string, label: string}>}
+     * @return array{items: array<int, array<string, mixed>>, types: array<int, array{value: string, label: string}>}
      */
     private function measures(Learner $learner): array
     {

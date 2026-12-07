@@ -96,7 +96,7 @@ final class TransitionTakeover
                     $counts['created']++;
                 } else {
                     Learner::query()->whereKey($learner->id)->lockForUpdate()->first();
-                    $last = $learner->timeline()->get()->last();
+                    $last = $learner->events()->orderByDesc('occurred_on')->orderByDesc('created_at')->orderByDesc('id')->first();
                     if (Learner::isActive($last)) {
                         // schon eingetreten: nur verknüpfen, kein zweiter Eintritt
                     } elseif ($last !== null && $last->occurred_on->toDateString() > $entryDate) {

@@ -3,6 +3,63 @@
 Ältere Einträge aus [PROJEKTSTAND.md](PROJEKTSTAND.md) und [UEBERGABE.md](UEBERGABE.md), neueste oben. Hierher
 verschieben, wenn die aktuellen Dateien zu lang werden; nichts löschen.
 
+## UEBERGABE – «Start nächster Chat» vom 2026-12-06, spätabends (abgelöst am 2026-12-07, Mittag)
+
+**Zuerst lesen:** CLAUDE.md → AGENTS.md (inkl. «Projektregeln»: Beta) → dieser Abschnitt → PROJEKTSTAND.md →
+KONZEPT-UEBERTRITT.md (U18–U25 Deepsign/Escola, § 9 Prozess VSA) → DATENSCHUTZ.md § 8 (Auflagen 147–167).
+Vorheriger Abschnitt «Start nächster Chat» (2026-12-05, Abend): PROJEKTSTAND-ARCHIV.md.
+
+**Beta-Regel (Entscheid 2026-12-05):** Die Registry ist eine Beta. Freigegebene PRs werden nach grüner CI und Review
+gemergt, auch wenn Datenschutz-Auflagen offen sind. Alle Einwände – insbesondere des Datenschutzes – werden in einer
+abschliessenden Prüfung vor dem Echtbetrieb erneut aufgenommen (Issue #45).
+
+**Testmodus auf dev (#53, Auflage 116):** Nach dem Deploy auf dev mit `REGISTRY_TEST_MODE=true` einmal
+`php artisan registry:testinstanz` ausführen (Datenbank als «Testinstanz» markieren), sonst bleibt der Testmodus aus.
+
+**Stand Code und CI**
+- Branch `claude/project-thread-yvc69c`, PR #91: digitale Unterschrift über Deepsign (#16) und Übertragung ins
+  Escola-Dossier (#17), inkl. Nacharbeit aus Review (Gleichzeitigkeit, Stand `sending`) und Wiederöffnen beendet
+  Unterschriften (`superseded`, Auflage 167). Kein Release. Einzelheiten: CHANGELOG «Unveröffentlicht».
+- Neue Befehle im Scheduler (`routes/console.php`): `registry:signaturen-abgleichen` (alle 15 Min.),
+  `registry:signierte-dokumente-aufraeumen` (täglich 03:41), `registry:escola-abmelden` (jede Minute),
+  `registry:escola-protokoll-aufraeumen` (täglich 03:53).
+- Neue `.env`-Schlüssel (siehe `.env.example`, DEPLOY.md): `REGISTRY_SIGNATURE_DRIVER`, `DEEPSIGN_CONNECTOR_URL`,
+  `DEEPSIGN_CONNECTOR_API_KEY`, `DEEPSIGN_WEBHOOK_SECRET`, `DEEPSIGN_PROBELAUF`, `REGISTRY_SIGNATURE_TEST_RECIPIENT`
+  (ausserhalb Produktion Pflicht), `REGISTRY_SIGNATURE_POLL_MINUTES`, `REGISTRY_ESCOLA_DRIVER`, `ESCOLA_CONNECTOR_URL`,
+  `ESCOLA_CONNECTOR_API_KEY`, `ESCOLA_FOLDER_TRANSITION`, `ESCOLA_FOLDER_SPECIAL_NEEDS`,
+  `REGISTRY_ESCOLA_WRITE_ALLOWLIST` (ausserhalb Produktion Pflicht, nur Testobjekte). Treiber-Vorgabe `fake`.
+- Lokaler Testweg neu (Cloud-Sitzungen): PHP 8.5 per Docker – `dockerd` starten, Image `php:8.5-cli`, `vendor` ohne
+  larastan installieren; damit laufen die PHP-Tests lokal. PHPStan weiterhin in der CI.
+
+**Entscheide 2026-12-06** (Projektverantwortliche:r)
+- E1: registry spricht über EduKSX-Connectors (`apis/deepsign`) mit Deepsign, hinter austauschbarer Schnittstelle
+  (`SignatureService`, Treiber `connectors`/`fake`); Modul `sign` später.
+- E2: Die KLP sendet beim Abschluss zur Unterschrift (sieht vorher die Empfänger:innen); die Verwaltung kann
+  zurückziehen, erneut senden, auf Papier ausweichen.
+- E3: Beim ZE2 unterschreiben Sek-Lehrperson und Schulleitung Primar ebenfalls über Deepsign; neue verschlüsselte
+  E-Mail-Felder in `placement_decisions`, fehlt eine Adresse, wird das Formular nicht gesendet.
+- E4: Escola-Übertragung vorerst nur `admin` (Recht `escola_transfers.write`), Rückseite (K4) ohne Einsicht übertragen;
+  Abweichung offen im Register (#45).
+
+**Offen**
+- EduKSX-Connectors PR #80 (`apis/deepsign`) noch nicht gemergt – Voraussetzung für den Treiber `connectors`.
+- ZU PRÜFEN am Testkonto: Deepsign Z3 (Einheit Positionen), Z5 (Signaturkopf), Z7 (Löschen bei Deepsign),
+  Zwischenspeicher nach Webhook; Escola Ordnernamen und Sichtbarkeitsfelder.
+- Issues in EduKSX-Connectors anlegen: Namensfilter für die Escola-Suche, Endpunkt-Filter je API-Key, ggf. mehrere
+  Positionen je unterzeichnende Person.
+- Restlücke: harter Abbruch zwischen Anlage bei Deepsign und Speichern in registry.
+- Escola-Löschen bei «nicht eintretend» nur als Aufgabe (zweiter Faktor nötig).
+- `recall()` vorhanden, Aufruf folgt im PR Prozess VSA (#67).
+- Auflagen 147–167 im Register DATENSCHUTZ.md § 8; nicht blockierende Punkte und Abweichung E4 in #45.
+- Weiter offen: Einstellungen (#63), Statistik (#64), Formular-Engine FPDI+TCPDF, Prozess VSA (#67), Servicekonten,
+  Löschfristen #22, Export #23, Entra #28; Echtbetrieb nicht freigegeben (DSFA, Vereinbarungen, Hosting CH; #45).
+- Kopien im Claude-Projekt (`claude/uebergabe.md`, `claude/projektstand.md`) nachführen.
+
+**Arbeitsregeln** (siehe AGENTS.md)
+- Jedes Thema aus dem Chat → Issue mit Testliste; Status `_1 bereit` → `_2 in Arbeit` → `_3 Beta-Test`.
+- Nur erfundene Testdaten; AHV-Nummern in Tests immer mit falscher Prüfziffer.
+- Releases nur nach ausdrücklicher Freigabe; `VERSION`, Tags und Releases nicht anfassen. Löschen nur nach Rückfrage.
+
 ## UEBERGABE – «Start nächster Chat» vom 2026-12-05, Abend (abgelöst am 2026-12-06, spätabends)
 
 **Zuerst lesen:** CLAUDE.md → AGENTS.md (inkl. «Projektregeln»: Beta) → dieser Abschnitt → PROJEKTSTAND.md →

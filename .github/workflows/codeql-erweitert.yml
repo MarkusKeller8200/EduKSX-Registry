@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      security-events: read # ist das Standard-Setup eingeschaltet?
+      security-events: read # ist das Standard-Setup eingeschaltet? (letzte Analysen, #90)
     outputs:
       aktiv: ${{ steps.p.outputs.aktiv }}
       matrix: ${{ steps.p.outputs.matrix }}
@@ -42,6 +42,8 @@ jobs:
         name: Plan aus der Konfiguration
         env:
           GH_TOKEN: ${{ github.token }}
+          # liest die Einstellung «Standard-Setup» (braucht Administration: read, #90); fehlt es: letzte Analysen
+          BLUEPRINT_ADMIN_TOKEN: ${{ secrets.BLUEPRINT_ADMIN_TOKEN }}
         run: python3 .github/blueprint/ci_plan.py codeql
 
   analyze:

@@ -4,6 +4,7 @@ import {
     AlertDialog,
     Button,
     buttonClasses,
+    Checkbox,
     Dialog,
     Field,
     Input,
@@ -90,6 +91,20 @@ type Props = {
     class_id: string;
     signatures: Record<'form' | 'special_needs', Signature>;
     signature_downloads: { form: boolean; special_needs: boolean };
+    not_entering: NotEntering;
+};
+
+/** «Kind tritt nicht in die Sek Bülach ein» (#67, U31); Zahlen vom Server, ohne Inhalte */
+type NotEntering = {
+    at: string | null;
+    can_mark: boolean;
+    preview: {
+        signatures_running: number;
+        signed_documents: number;
+        escola_files: number;
+    } | null;
+    escola_open: number;
+    deepsign_open: number;
 };
 
 /** Stufe 3: Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38) */
@@ -145,7 +160,10 @@ export default function AdminStudentShow(props: Props) {
         SharedProps & { errors: Record<string, string> }
     >().props;
     const { student } = props;
-    const canManage = auth?.can['signature_requests.write'] === true;
+    // «nicht eintretend» (#67): nichts mehr bearbeiten, versenden oder herunterladen
+    const notEntering = props.not_entering.at !== null;
+    const canManage =
+        auth?.can['signature_requests.write'] === true && !notEntering;
     const canConfirm =
         canManage &&
         props.submitted &&
@@ -170,7 +188,8 @@ export default function AdminStudentShow(props: Props) {
     const canReopen =
         auth?.can['transition_rounds.write'] === true &&
         props.submitted &&
-        !props.round_closed;
+        !props.round_closed &&
+        !notEntering;
     const [reopening, setReopening] = useState(false);
     const reopen = useForm({ reason: '' });
     // Schulpflege und Rekurs (#66): eigenes Recht, frischer zweiter Faktor (Server); auch nach Abschluss der Einschulung
@@ -197,6 +216,39 @@ export default function AdminStudentShow(props: Props) {
         appeal_division: board?.appeal_division ?? '',
         appeal_reference: board?.appeal_reference ?? '',
     });
+    const [markingNotEntering, setMarkingNotEntering] = useState(false);
+    const [notEnteringConfirmed, setNotEnteringConfirmed] = useState(false);
+    const [notEnteringError, setNotEnteringError] = useState<string | null>(
+        null,
+    );
+    const markNotEntering = () =>
+        new Promise<void>((resolve, reject) => {
+            if (!notEnteringConfirmed) {
+                setNotEnteringError(
+                    'Bitte bestätigen, dass das Kind nicht in die Sek Bülach eintritt.',
+                );
+                reject(new Error('nicht bestätigt'));
+
+                return;
+            }
+            router.post(
+                `/verwaltung/kinder/${student.id}/nicht-eintretend`,
+                { confirm: true },
+                {
+                    preserveScroll: true,
+                    onSuccess: () => resolve(),
+                    onError: (e) => {
+                        setNotEnteringError(
+                            e.not_entering ??
+                                e.confirm ??
+                                'Das hat nicht geklappt. Bitte erneut versuchen.',
+                        );
+                        reject(new Error('fehlgeschlagen'));
+                    },
+                },
+            );
+        });
+    const preview = props.not_entering.preview;
     const boardForm = useForm(boardValues());
     const appealForm = useForm(appealValues());
 
@@ -316,6 +368,55 @@ export default function AdminStudentShow(props: Props) {
                     </>
                 ) : null}
             </dl>
+
+            {notEntering ? (
+                <Alert variant="info" title="Tritt nicht in die Sek Bülach ein">
+                    Seit {formatDate(props.not_entering.at)}. Erweiterte
+                    Personalien, Eltern, AHV-Nummer, Rückseite, Bemerkungen und
+                    signierte Dokumente sind gelöscht. Name, Vorname,
+                    Geburtsdatum und Klasse bleiben bis zur ordentlichen
+                    Löschfrist.
+                </Alert>
+            ) : null}
+            {notEntering &&
+            (props.not_entering.escola_open > 0 ||
+                props.not_entering.deepsign_open > 0) ? (
+                <Alert variant="warning" title="Nicht zurückgerufen">
+                    <ul className="list-disc pl-5">
+                        {props.not_entering.escola_open > 0 ? (
+                            <li>
+                                {props.not_entering.escola_open === 1
+                                    ? 'Ein Dokument liegt'
+                                    : `${props.not_entering.escola_open} Dokumente liegen`}{' '}
+                                noch im Escola-Dossier. Aufgabe für die
+                                Administration: unter{' '}
+                                {auth?.can['escola_transfers.write'] ===
+                                true ? (
+                                    <Link
+                                        href="/verwaltung/escola"
+                                        className="underline underline-offset-4"
+                                    >
+                                        Escola › «Escola-Entfernung offen»
+                                    </Link>
+                                ) : (
+                                    'Escola › «Escola-Entfernung offen»'
+                                )}{' '}
+                                entfernen.
+                            </li>
+                        ) : null}
+                        {props.not_entering.deepsign_open > 0 ? (
+                            <li>
+                                {props.not_entering.deepsign_open === 1
+                                    ? 'Ein Dokument ist'
+                                    : `${props.not_entering.deepsign_open} Dokumente sind`}{' '}
+                                bei Deepsign noch nicht gelöscht. Der Abgleich
+                                versucht es automatisch erneut; bleibt dieser
+                                Hinweis bestehen, bitte bei Deepsign prüfen.
+                            </li>
+                        ) : null}
+                    </ul>
+                </Alert>
+            ) : null}
 
             {board !== null ? (
                 <section
@@ -452,7 +553,7 @@ export default function AdminStudentShow(props: Props) {
                 </section>
             ) : null}
 
-            {props.submitted ? (
+            {props.submitted && !notEntering ? (
                 <section
                     className="flex flex-col gap-3 rounded-md border border-border p-4"
                     aria-labelledby="signature-heading"
@@ -554,7 +655,7 @@ export default function AdminStudentShow(props: Props) {
             ) : null}
 
             <div className="flex flex-wrap gap-2">
-                {props.decisions ? (
+                {props.decisions && !notEntering ? (
                     <a
                         href={`/verwaltung/kinder/${student.id}/formular.pdf`}
                         target="_blank"
@@ -564,7 +665,7 @@ export default function AdminStudentShow(props: Props) {
                         PDF Formular
                     </a>
                 ) : null}
-                {(props.decisions ?? []).map((d) => (
+                {(notEntering ? [] : (props.decisions ?? [])).map((d) => (
                     <a
                         key={d.stage}
                         href={`/verwaltung/kinder/${student.id}/zuteilungsentscheid-${d.stage}.pdf`}
@@ -584,6 +685,125 @@ export default function AdminStudentShow(props: Props) {
                     </Button>
                 ) : null}
             </div>
+
+            {props.not_entering.can_mark ? (
+                <section
+                    className="flex flex-col gap-3 rounded-md border border-destructive p-4"
+                    aria-labelledby="not-entering-heading"
+                >
+                    <h2
+                        id="not-entering-heading"
+                        className="text-lg font-semibold"
+                    >
+                        Kind tritt nicht in die Sek Bülach ein
+                    </h2>
+                    <p className="text-sm">
+                        Zum Beispiel bei Wegzug. Die erweiterten Personalien,
+                        die Angaben der Eltern, die AHV-Nummer und die Rückseite
+                        werden sofort und endgültig gelöscht. Ein Grund wird
+                        nicht erfasst.
+                    </p>
+                    {errors.not_entering ? (
+                        <Alert variant="destructive" announce>
+                            {errors.not_entering}
+                        </Alert>
+                    ) : null}
+                    <div>
+                        <Button
+                            variant="destructive"
+                            onClick={() => {
+                                setNotEnteringConfirmed(false);
+                                setNotEnteringError(null);
+                                setMarkingNotEntering(true);
+                            }}
+                        >
+                            Als nicht eintretend markieren …
+                        </Button>
+                    </div>
+                </section>
+            ) : null}
+            <AlertDialog
+                open={markingNotEntering}
+                onOpenChange={setMarkingNotEntering}
+                title="Kind als nicht eintretend markieren?"
+                description="Das lässt sich nicht rückgängig machen."
+                tone="destructive"
+                confirmLabel="Endgültig markieren"
+                onConfirm={markNotEntering}
+            >
+                <div className="flex flex-col gap-3 text-sm">
+                    <p>
+                        {student.family_name}, {student.given_name} (
+                        {formatDate(student.born_on)}), Klasse {student.class}
+                    </p>
+                    <div>
+                        <p className="font-medium">Gelöscht werden:</p>
+                        <ul className="list-disc pl-5">
+                            <li>
+                                Erweiterte Personalien (Adresse, Telefon,
+                                Nationalität, Erstsprache) und AHV-Nummer
+                            </li>
+                            <li>Angaben der Eltern</li>
+                            <li>Rückseite «Sonderpädagogische Massnahmen»</li>
+                            <li>
+                                Bemerkungen, Gesprächsbemerkung, Grund des
+                                Wiederöffnens, Gespräch voraussichtliche
+                                Zuteilung und E-Mail-Adressen für den
+                                Zuteilungsentscheid 2
+                            </li>
+                            <li>Signierte Dokumente in der Registry</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <p className="font-medium">Es bleiben:</p>
+                        <ul className="list-disc pl-5">
+                            <li>
+                                Name, Vorname, Geburtsdatum und Klasse bis zur
+                                ordentlichen Löschfrist
+                            </li>
+                        </ul>
+                    </div>
+                    {preview && preview.signatures_running > 0 ? (
+                        <p>
+                            {preview.signatures_running === 1
+                                ? 'Eine laufende digitale Unterschrift wird'
+                                : `${preview.signatures_running} laufende digitale Unterschriften werden`}{' '}
+                            bei Deepsign abgebrochen und dort gelöscht.
+                        </p>
+                    ) : null}
+                    {preview && preview.signed_documents > 0 ? (
+                        <p>
+                            {preview.signed_documents === 1
+                                ? 'Ein signiertes Dokument wird'
+                                : `${preview.signed_documents} signierte Dokumente werden`}{' '}
+                            gelöscht.
+                        </p>
+                    ) : null}
+                    {preview && preview.escola_files > 0 ? (
+                        <p>
+                            {preview.escola_files === 1
+                                ? 'Ein Dokument liegt'
+                                : `${preview.escola_files} Dokumente liegen`}{' '}
+                            im Escola-Dossier. Es wird nicht automatisch
+                            entfernt; die Administration entfernt es danach
+                            unter Escola.
+                        </p>
+                    ) : null}
+                    <p>
+                        Eine Anmeldung fürs Gymnasium oder an eine Privatschule
+                        ist noch kein Nicht-Eintritt.
+                    </p>
+                    <Checkbox
+                        label="Ich bestätige: Das Kind tritt nicht in die Sek Bülach ein. Die Angaben werden endgültig gelöscht."
+                        checked={notEnteringConfirmed}
+                        error={notEnteringError ?? undefined}
+                        onChange={(e) => {
+                            setNotEnteringConfirmed(e.target.checked);
+                            setNotEnteringError(null);
+                        }}
+                    />
+                </div>
+            </AlertDialog>
             <Dialog
                 open={editingBoard}
                 onOpenChange={setEditingBoard}

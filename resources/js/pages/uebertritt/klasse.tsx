@@ -21,7 +21,8 @@ type Student = {
     born_on: string;
     status: string;
     status_label: string;
-    due_on: string;
+    /** null bei «nicht eintretend» (#67) */
+    due_on: string | null;
     locked: boolean;
 };
 
@@ -103,12 +104,14 @@ export default function TransitionClass({
                                     {s.locked ? ' – Frist abgelaufen' : ''}
                                 </TableCell>
                                 <TableCell>
-                                    <Link
-                                        href={`/uebertritt/kinder/${s.id}`}
-                                        className="underline underline-offset-4"
-                                    >
-                                        Öffnen
-                                    </Link>
+                                    {s.status === 'not_entering' ? null : (
+                                        <Link
+                                            href={`/uebertritt/kinder/${s.id}`}
+                                            className="underline underline-offset-4"
+                                        >
+                                            Öffnen
+                                        </Link>
+                                    )}
                                 </TableCell>
                             </TableRow>
                         ))

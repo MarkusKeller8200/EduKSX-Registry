@@ -29,6 +29,21 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   «Zuteilung» in der Klasse. Beides nur mit Recht «Zuteilung lesen», sonst neutraler Stand. Im Formular der
   Klassenlehrperson: Datum «Gespräch voraussichtliche Zuteilung» und beim Elterngespräch «Auf dem Korrespondenzweg»
   statt Gesprächsdatum. Migrationen `2026_12_08_030100`–`030400`.
+- Übertritt, Stand «nicht eintretend» (#67, U31): Auf der Seite des Kindes (Abschnitt «Kind tritt nicht in die Sek
+  Bülach ein») markieren Administration und Schulleitung ein Kind als nicht eintretend – mit neuem Recht
+  `transition_students.mark_not_entering`, frischem zweitem Faktor, Pflicht-Bestätigung und Dialog, der zeigt, was
+  gelöscht wird und was bleibt; nicht rückgängig zu machen, kein Grund erfasst. Sofort gelöscht werden erweiterte
+  Personalien und Eltern (K2), AHV-Nummer (K3), Rückseite (K4), Bemerkungen, Gesprächsbemerkung, Grund des
+  Wiederöffnens, Gespräch voraussichtliche Zuteilung, Adressen ZE2 und signierte Dokumente; Name, Vorname, Geburtsdatum
+  und Klasse bleiben bis zur ordentlichen Löschfrist. Laufende digitale Unterschriften werden bei Deepsign abgebrochen
+  und dort gelöscht; Dateien im Escola-Dossier erscheinen unter Escola in der neuen Liste «Escola-Entfernung offen»
+  (auch nicht vermerkte Übertragungen) und lassen sich dort entfernen; danach wird die Escola-Zuordnung gelöscht. Das
+  Kind fällt aus Erinnerungen, offenen Zählungen, Klassenabschluss, Versand, Escola-Übertragung, Statistik (eigene Zahl
+  «Treten nicht in die Sek Bülach ein» mit Kleinzahlregel) und Übernahme in die Schullaufbahn; die Klassenlehrperson
+  sieht die Zeile ohne Link («keine Erfassung nötig»), Formular und PDFs sind gesperrt, Wiederöffnen und Schulpflege
+  ebenso. Sicherheitsprotokoll `student.not_entering` nur mit IDs und Mengen. Migration `2026_12_08_030500`.
+- Formulare (#65/#66, U35): Beim Elterngespräch auf dem Korrespondenzweg steht im Formular Sek Bülach und im
+  VSA-Formular ZE1 «auf dem Korrespondenzweg» statt eines Datums.
 - Schullaufbahn: Übernahme aus der Einschulung (#81). Verwaltung › Schullaufbahn › «Aus Einschulung übernehmen»
   (Administration): Kinder einer abgeschlossenen Einschulung erhalten Person und Eintritt in die Sek 1 am Beginn des
   Schuljahres, mit Abteilung aus ZE2 bzw. ZE1 und abgebender Schule; nur Name, Vorname und Geburtsdatum werden

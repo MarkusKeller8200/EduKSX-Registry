@@ -28,6 +28,8 @@ type RoundRow = {
     transferred: number;
     open: number;
     without_division: number;
+    /** «nicht eintretend» (#67), werden nicht übernommen */
+    not_entering: number;
 };
 
 /**
@@ -97,7 +99,15 @@ export default function CareerTakeover({ rounds }: { rounds: RoundRow[] }) {
                                 <TableCell>
                                     {formatDate(round.entry_on)}
                                 </TableCell>
-                                <TableCell>{round.students}</TableCell>
+                                <TableCell>
+                                    {round.students}
+                                    {round.not_entering > 0 ? (
+                                        <span className="block text-xs text-muted-foreground">
+                                            {round.not_entering} nicht
+                                            eintretend
+                                        </span>
+                                    ) : null}
+                                </TableCell>
                                 <TableCell>{round.transferred}</TableCell>
                                 <TableCell>{round.open}</TableCell>
                                 <TableCell>{round.without_division}</TableCell>

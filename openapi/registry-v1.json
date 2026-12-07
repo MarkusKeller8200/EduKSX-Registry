@@ -1733,6 +1733,65 @@
                     }
                 }
             }
+        },
+        "/v1/transition-students/{student_id}/not-entering": {
+            "post": {
+                "operationId": "markStudentNotEntering",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Kind als nicht eintretend markieren",
+                "description": "Stand «nicht eintretend» (#67, U31): das Kind tritt nicht in die Sek Bülach ein. Nicht rückgängig zu machen. Löscht sofort und endgültig K2 (erweiterte Personalien, Erziehungsberechtigte), K3 (AHV-Nummer), K4 (Rückseite), Bemerkungen, Gesprächsbemerkung, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, Adressen ZE2 und signierte Dokumente; K1 bleibt bis zur ordentlichen Löschfrist. Kein Grund wird gespeichert. Laufende digitale Unterschriften werden bei Deepsign abgebrochen und dort gelöscht; Dateien im Escola-Dossier erscheinen in der Liste «Escola-Entfernung offen». Ausdrückliche Bestätigung (`confirm`), frischer zweiter Faktor. Sicherheitsprotokoll `student.not_entering` nur mit IDs und Mengen (Datenschutz-Auflagen 190–194).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "transition_students.mark_not_entering",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/kinder/{student}/nicht-eintretend"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/StudentId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NotEnteringInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Als nicht eintretend markiert, Angaben gelöscht",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -3540,6 +3599,20 @@
                         "example": "SP-2027-014"
                     }
                 }
+            },
+            "NotEnteringInput": {
+                "type": "object",
+                "required": [
+                    "confirm"
+                ],
+                "properties": {
+                    "confirm": {
+                        "type": "boolean",
+                        "const": true,
+                        "description": "Ausdrückliche Bestätigung: das Kind tritt nicht in die Sek Bülach ein, die Angaben werden endgültig gelöscht. Eine Anmeldung fürs Gymnasium oder an eine Privatschule ist noch kein Nicht-Eintritt (U16)."
+                    }
+                },
+                "additionalProperties": false
             }
         },
         "securitySchemes": {

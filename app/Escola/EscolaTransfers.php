@@ -146,6 +146,7 @@ final class EscolaTransfers
      */
     public function confirmLink(string $token, TransitionStudent $student, int $escolaId, User $user): void
     {
+        self::assertEntering($student);
         if ($student->escola_student_id !== null && $student->escola_student_id !== $escolaId && $this->hasActiveTransfers($student)) {
             throw new InvalidArgumentException('Es sind Dokumente zur bisherigen Escola-ID übertragen. Zuerst die Übertragungen rückgängig machen.');
         }
@@ -180,6 +181,7 @@ final class EscolaTransfers
      */
     public function run(string $token, TransitionStudent $student, User $user, bool $dryRun): array
     {
+        self::assertEntering($student);
         $escolaId = $student->escola_student_id;
         if ($escolaId === null || $student->escola_link_confirmed_at === null) {
             throw new InvalidArgumentException('Zuerst die Zuordnung zu Escola bestätigen.');
@@ -237,12 +239,28 @@ final class EscolaTransfers
      */
     public function undo(string $token, EscolaTransfer $transfer, User $user): void
     {
-        if (! $transfer->isUndoable()) {
+        // auch eine nicht vermerkte Datei (not_recorded) lässt sich entfernen (#67, Auflage 193)
+        if (! $transfer->isUndoable() && ! $transfer->isRemovable()) {
             throw new InvalidArgumentException('Diese Übertragung lässt sich nicht rückgängig machen.');
         }
-        $this->client->delete($token, $transfer->escola_student_id, (int) $transfer->escola_file_id);
+        try {
+            $this->client->delete($token, $transfer->escola_student_id, (int) $transfer->escola_file_id);
+        } catch (EscolaException $e) {
+            // Datei schon entfernt (z. B. von Hand in Escola): gilt als erledigt
+            if ($e->code() !== 'not_found') {
+                throw $e;
+            }
+        }
         DB::transaction(function () use ($transfer, $user): void {
-            $transfer->forceFill(['status' => 'undone', 'undone_at' => now(), 'undone_by_id' => $user->id])->save();
+            // Fehlercode nur bei «failed» (CHECK escola_transfers_error_check): eine entfernte not_recorded-Datei gilt als rückgängig
+            $transfer->forceFill(['status' => 'undone', 'undone_at' => now(), 'undone_by_id' => $user->id, 'error_code' => null])->save();
+            // «nicht eintretend» (#67, Auflage 190): ohne offene Datei in Escola auch die Zuordnung löschen
+            $student = $transfer->transition_student_id !== null
+                ? TransitionStudent::query()->whereKey($transfer->transition_student_id)->lockForUpdate()->first()
+                : null;
+            if ($student !== null && $student->not_entering_at !== null) {
+                self::forgetLinkIfDone($student);
+            }
             $document = $transfer->signed_document_id !== null
                 ? SignedDocument::query()->withoutContent()->find($transfer->signed_document_id)
                 : null;
@@ -285,6 +303,33 @@ final class EscolaTransfers
             'escola_file_id' => $fileId,
             'kind' => $kind,
         ]);
+    }
+
+    /** Absage für Kinder «nicht eintretend» (#67, U31): keine neue Zuordnung, keine neue Übertragung. */
+    public const NOT_ENTERING = 'Das Kind tritt nicht in die Sek Bülach ein – es wird nichts mehr nach Escola übertragen.';
+
+    /** @throws InvalidArgumentException */
+    private static function assertEntering(TransitionStudent $student): void
+    {
+        if ($student->not_entering_at !== null) {
+            throw new InvalidArgumentException(self::NOT_ENTERING);
+        }
+    }
+
+    /**
+     * Zuordnung zu Escola leeren, sobald keine Datei des Kindes mehr in Escola liegt (#67, Auflage 190). Aufruf in einer
+     * Transaktion mit gesperrtem Kind; gibt zurück, ob die Zuordnung jetzt leer ist.
+     */
+    public static function forgetLinkIfDone(TransitionStudent $student): bool
+    {
+        if (EscolaTransfer::query()->where('transition_student_id', $student->id)->removable()->exists()) {
+            return false;
+        }
+        if ($student->escola_student_id !== null || $student->escola_link_confirmed_at !== null || $student->escola_link_confirmed_by_id !== null) {
+            $student->forceFill(['escola_student_id' => null, 'escola_link_confirmed_at' => null, 'escola_link_confirmed_by_id' => null])->save();
+        }
+
+        return true;
     }
 
     public function hasActiveTransfers(TransitionStudent $student): bool

@@ -69,6 +69,8 @@ return [
             'transition_students.read_ahv' => ['scope_action' => 'read', 'label' => 'AHV-Nummer lesen (K3)', 'sensitive' => true],
             'transition_students.read_special_needs' => ['scope_action' => 'read', 'label' => 'Sonderpädagogische Massnahmen lesen (K4)', 'sensitive' => true],
             'placement_decisions.board_write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Überweisung und Entscheid der Schulpflege erfassen'],
+            // «nicht eintretend» (#67, U31, Plan P6, Entscheid 2026-12-06): löscht K2–K4 endgültig, nur mit frischem zweitem Faktor
+            'transition_students.mark_not_entering' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Kind als nicht eintretend markieren (löscht K2–K4 endgültig)'],
             // Digitale Unterschrift (#16): zurückziehen, erneut senden, Papier-Rückfall bestätigen
             'signature_requests.write' => ['scope_action' => 'write', 'label' => 'Digitale Unterschrift zurückziehen, erneut senden oder auf Papier bestätigen'],
             // Escola (#17, Entscheid E4 vom 2026-12-06): vorerst nur admin; überträgt auch die Rückseite (K4), ohne sie
@@ -106,6 +108,7 @@ return [
                 'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
                 'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
                 'career_events.read_sensitive', 'career_events.admin', 'developer.read',
+                'transition_students.mark_not_entering',
             ],
             // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)
             'school_head' => [
@@ -114,6 +117,7 @@ return [
                 'administration.access', 'roles.confirm', 'statistics.read', 'statistics.read_sensitive',
                 'career_events.read_sensitive',
                 'career_measures.read', 'career_measures.write',
+                'transition_students.mark_not_entering',
             ],
             'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs', 'career_measures.read', 'career_measures.write'],
             // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);

@@ -142,6 +142,8 @@ final class RegistryDataClasses
                 // Übernahme in die Schullaufbahn (#81)
                 'learner_id' => self::I,
                 'career_transferred_at' => self::I,
+                // «nicht eintretend» (#67, U31): ohne Grund; Historie nur «changed» (Auflagen 93, 194)
+                'not_entering_at' => self::P,
             ],
             'transition_guardians' => $standard + [
                 'transition_student_id' => self::I,

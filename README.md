@@ -71,6 +71,11 @@ nutzen den Treiber `fake`. Zielordner nach Name: `ESCOLA_FOLDER_TRANSITION` (For
 Produktion Pflicht und auf die Testobjekte 649, 650, 120, 3 begrenzt. `registry:escola-abmelden` (jede Minute) meldet
 abgelaufene Escola-Anmeldungen ab, `registry:escola-protokoll-aufraeumen` (täglich) löscht das Protokoll nach 1 Jahr.
 
+Kind «nicht eintretend» (#67): Administration und Schulleitung (Recht `transition_students.mark_not_entering`, frischer
+zweiter Faktor) markieren auf der Seite des Kindes, dass es nicht in die Sek Bülach eintritt. Das löscht sofort und
+endgültig K2–K4 samt signierten Dokumenten und bricht laufende Unterschriften bei Deepsign ab; Dateien im
+Escola-Dossier stehen danach unter `/verwaltung/escola` in der Liste «Escola-Entfernung offen».
+
 ## Lizenz
 
 AGPL-3.0-or-later, siehe [LICENSE](LICENSE). Genutzte EduKSX-Repos, Frameworks, Bibliotheken, Dienste und Vorlagen mit

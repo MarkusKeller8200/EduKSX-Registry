@@ -188,7 +188,8 @@ class TransitionRoundController extends Controller
     /** Kinder ohne abgeschlossenes Formular (nur Zahl, kein Inhalt). */
     private function openStudentsCount(TransitionRound $round): int
     {
-        return $round->students()->whereDoesntHave('form', fn ($q) => $q->whereNotNull('submitted_at'))->count();
+        // «nicht eintretend» (#67) zählt nicht als offen
+        return $round->students()->entering()->whereDoesntHave('form', fn ($q) => $q->whereNotNull('submitted_at'))->count();
     }
 
     /** @return array<string, mixed> */

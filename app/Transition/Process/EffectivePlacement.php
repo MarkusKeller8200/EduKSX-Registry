@@ -27,6 +27,10 @@ final readonly class EffectivePlacement
 
     public static function of(TransitionStudent $student): ?self
     {
+        // «nicht eintretend» (#67, U31): keine Zuteilung in die Sek Bülach
+        if ($student->not_entering_at !== null) {
+            return null;
+        }
         /** @var array<int, PlacementDecision> $decisions */
         $decisions = $student->placementDecisions->keyBy('stage')->all();
         $board = $decisions[3] ?? null;

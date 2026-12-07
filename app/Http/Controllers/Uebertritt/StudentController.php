@@ -199,10 +199,13 @@ class StudentController extends Controller
         ];
     }
 
-    /** BOLA: nur Kinder der Klasse des eigenen Links; sonst 404 ohne Hinweis. */
+    /**
+     * BOLA: nur Kinder der Klasse des eigenen Links; sonst 404 ohne Hinweis. Kinder «nicht eintretend» (#67, U31): kein
+     * Formular und kein PDF mehr (404).
+     */
     public static function authorizeStudent(Request $request, TransitionStudent $student): void
     {
-        if ($student->transition_class_id !== TransitionSession::link($request)->transition_class_id) {
+        if ($student->transition_class_id !== TransitionSession::link($request)->transition_class_id || $student->not_entering_at !== null) {
             abort(404);
         }
     }

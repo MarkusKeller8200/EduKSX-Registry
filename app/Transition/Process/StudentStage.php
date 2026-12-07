@@ -10,7 +10,7 @@ use App\Transition\ParentConsent;
  * Berechneter Stand eines Kindes im Übertritt (#66, U30): keine Klartext-Statusspalte (Auflage 12), alles aus Formular
  * und Zuteilungsentscheiden. Ablauf: offen → in Arbeit → abgeschlossen (ZE1 bzw. ZE2 einverstanden) oder
  * Schulpflegeentscheid verlangt → an die Schulpflege überwiesen → von der Schulpflege entschieden → eröffnet →
- * Rekurs hängig → Rekurs entschieden.
+ * Rekurs hängig → Rekurs entschieden. Jederzeit möglich: «tritt nicht ein» (#67, U31, geht allem vor).
  *
  * Ohne placement_decisions.read_sensitive nur der neutrale Stand (offen, in Arbeit, abgeschlossen): weder Ergebnis noch
  * Schulpflege noch «Rekurs hängig» (Datenschutz-Auflage 196). Die Relationen `form` und `placementDecisions` sollten
@@ -29,9 +29,14 @@ enum StudentStage: string
     case BoardNotified = 'board_notified';
     case AppealPending = 'appeal_pending';
     case AppealDecided = 'appeal_decided';
+    case NotEntering = 'not_entering';
 
     public static function of(TransitionStudent $student, bool $withResult): self
     {
+        // «nicht eintretend» (#67, U31): auch ohne read_sensitive sichtbar, kein Inhalt der Zuteilung
+        if ($student->not_entering_at !== null) {
+            return self::NotEntering;
+        }
         $form = $student->form;
         /** @var array<int, PlacementDecision> $decisions */
         $decisions = $student->placementDecisions->keyBy('stage')->all();
@@ -77,6 +82,7 @@ enum StudentStage: string
             self::BoardNotified => 'Entscheid der Schulpflege eröffnet',
             self::AppealPending => 'Rekurs hängig',
             self::AppealDecided => 'Rekurs entschieden',
+            self::NotEntering => 'Tritt nicht in die Sek Bülach ein',
         };
     }
 

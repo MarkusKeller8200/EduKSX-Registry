@@ -41,7 +41,7 @@ class EscolaController extends Controller
 
     public function index(Request $request): Response
     {
-        $students = TransitionStudent::query()
+        $students = TransitionStudent::query()->entering()
             ->whereHas('signatureRequests', fn ($q) => $q->where('status', 'stored')->whereHas('signedDocument'))
             ->with(['transitionClass', 'signatureRequests' => fn ($q) => $q->where('status', 'stored')
                 ->with(['signedDocument' => fn ($d) => $d->withoutContent()])])
@@ -62,7 +62,31 @@ class EscolaController extends Controller
                     'transferred' => $documents->filter(fn (SignedDocument $d): bool => $d->transferred_at !== null)->count(),
                 ];
             })->values()->all(),
+            'removals' => $this->pendingRemovals(),
         ]);
+    }
+
+    /**
+     * «Escola-Entfernung offen» (#67, Plan P9, Auflage 193): Dateien von Kindern «nicht eintretend», die noch in Escola
+     * liegen (übertragen oder nicht vermerkt mit Datei-ID). Nur K1 zur Zuordnung; erledigte verschwinden.
+     *
+     * @return list<array{id: string, student: string, class_name: string, label: string, escola_student_id: int, status_label: string, performed_at: string}>
+     */
+    private function pendingRemovals(): array
+    {
+        return EscolaTransfer::query()->removable()
+            ->whereHas('student', fn ($q) => $q->notEntering())
+            ->with('student.transitionClass')
+            ->orderBy('performed_at')->limit(200)->get()
+            ->map(fn (EscolaTransfer $t): array => [
+                'id' => $t->id,
+                'student' => $t->student !== null ? $t->student->family_name.' '.$t->student->given_name : '–',
+                'class_name' => $t->student?->transitionClass->name ?? '–',
+                'label' => EscolaTransfers::KIND_LABELS[$t->document_kind] ?? $t->document_kind,
+                'escola_student_id' => $t->escola_student_id,
+                'status_label' => $t->status === 'succeeded' ? 'übertragen' : 'übertragen, aber nicht vermerkt',
+                'performed_at' => $t->performed_at->toIso8601String(),
+            ])->values()->all();
     }
 
     public function login(Request $request): RedirectResponse
@@ -325,7 +349,8 @@ class EscolaController extends Controller
                 'error' => $t->error_code !== null ? (EscolaTransfers::ERROR_LABELS[$t->error_code] ?? null) : null,
                 'performed_at' => $t->performed_at->toIso8601String(),
                 'undone_at' => $t->undone_at?->toIso8601String(),
-                'undoable' => $t->isUndoable(),
+                // auch nicht vermerkte Dateien (not_recorded) lassen sich in Escola entfernen (#67, Auflage 193)
+                'undoable' => $t->isRemovable(),
             ])->values()->all(),
             'candidates' => $candidates !== null ? array_map(fn (EscolaStudent $c): array => $c->toArray(), $candidates) : null,
             'searched' => $searched,

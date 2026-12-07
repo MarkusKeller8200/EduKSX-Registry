@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Transition\Process;
+
+use App\Escola\EscolaTransfers;
+use App\Models\EscolaTransfer;
+use App\Models\PlacementDecision;
+use App\Models\SignatureRequest;
+use App\Models\SignedDocument;
+use App\Models\TransitionForm;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionMeasure;
+use App\Models\TransitionStudent;
+use App\Signature\SignatureWorkflow;
+use App\Support\Organization;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * Stand «nicht eintretend» (#67, KONZEPT-UEBERTRITT U31, Plan P5/P6/P9, Datenschutz-Auflagen 93, 190–194):
+ *
+ * - Löscht sofort und endgültig K2 (erweiterte Personalien, Erziehungsberechtigte), K3 (AHV-Nummer) und K4 (Rückseite,
+ *   Massnahmen), dazu Bemerkungen, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, Gesprächsbemerkung
+ *   und Adressen ZE2 sowie die signierten PDFs. K1 (Name, Vorname, Geburtsdatum, Klasse) bleibt bis zur ordentlichen
+ *   Löschfrist (#22). Kein Grund gespeichert.
+ * - Laufende digitale Unterschriften werden bei Deepsign abgebrochen, die Dokumente dort gelöscht (Job nach dem
+ *   Commit, nur IDs). In Escola abgelegte Dateien werden nicht automatisch gelöscht (zweiter Faktor in Escola, E4):
+ *   sie erscheinen in der Liste «Escola-Entfernung offen» (Auflage 193); die Zuordnung zu Escola wird geleert, sobald
+ *   keine Datei mehr dort liegt (Auflage 190).
+ * - Alles in einer Transaktion mit gesperrtem Kind; ein zweiter Aufruf löscht erneut (wiederholbar, Auflage 192).
+ * - Historie (data_changes): alle gelöschten Spalten sind personenbezogen bzw. besonders schützenswert und stehen dort
+ *   nur als «changed» bzw. «deleted», nie mit Wert (RegistryDataClasses, Auflage 191).
+ * - Sicherheitsprotokoll student.not_entering nur mit IDs und Mengen.
+ */
+final class NotEnteringService
+{
+    /** Spalten K2/K3 am Kind (K1 bleibt: Name, Vorname, Geburtsdatum, Klasse, externe ID). */
+    public const STUDENT_COLUMNS = [
+        'social_security_number', 'nationality_code', 'first_language_code', 'street_address', 'postal_code', 'locality',
+        'phone', 'personal_data_reviewed_at',
+    ];
+
+    /** Spalten am Formular: Bemerkungen, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, dazu K4. */
+    public const FORM_COLUMNS = [
+        'remarks', 'remarks_signed_place', 'remarks_signed_on', 'reopen_reason', 'reopen_reason_category', 'preliminary_talk_on',
+    ];
+
+    /** Spalten der Zuteilungsentscheide: Gesprächsbemerkung, Adressen für die Unterschrift ZE2 (Auflage 190). */
+    public const DECISION_COLUMNS = ['conversation_remark', 'school_head_email', 'secondary_teacher_email'];
+
+    public function __construct(
+        private readonly SignatureWorkflow $signatures,
+    ) {}
+
+    /**
+     * Was beim Markieren geschieht, nur Zahlen (Dialog der Verwaltung).
+     *
+     * @return array{signatures_running: int, signed_documents: int, escola_files: int}
+     */
+    public function preview(TransitionStudent $student): array
+    {
+        $requests = SignatureRequest::query()->where('transition_student_id', $student->id);
+
+        return [
+            'signatures_running' => (clone $requests)->whereIn('status', SignatureRequest::WITHDRAWABLE)->count(),
+            'signed_documents' => SignedDocument::query()->whereIn('signature_request_id', (clone $requests)->select('id'))->count(),
+            'escola_files' => EscolaTransfer::query()->where('transition_student_id', $student->id)->removable()->count(),
+        ];
+    }
+
+    /**
+     * Kind als «nicht eintretend» markieren und K2–K4 löschen.
+     *
+     * @return array{already: bool, guardians: int, measures: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     *
+     * @throws InvalidArgumentException mit Meldung für die Oberfläche
+     */
+    public function mark(TransitionStudent $student): array
+    {
+        return DB::transaction(function () use ($student): array {
+            /** @var TransitionStudent|null $fresh */
+            $fresh = TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->first();
+            if ($fresh === null) {
+                throw new InvalidArgumentException('Das Kind gibt es nicht mehr.');
+            }
+            if ($fresh->not_entering_at === null && $fresh->career_transferred_at !== null) {
+                throw new InvalidArgumentException('Das Kind ist bereits in die Schullaufbahn übernommen. Bitte dort den Austritt erfassen.');
+            }
+            $already = $fresh->not_entering_at !== null;
+
+            // Escola-Stand vor dem Löschen der signierten Dokumente
+            $escolaFiles = EscolaTransfer::query()->where('transition_student_id', $fresh->id)->removable()->count();
+            $recall = $this->signatures->recall($fresh);
+
+            $guardians = 0;
+            foreach (TransitionGuardian::query()->where('transition_student_id', $fresh->id)->get() as $guardian) {
+                // FK signature_signees.transition_guardian_id: nullOnDelete
+                $guardian->delete();
+                $guardians++;
+            }
+            $measures = 0;
+            foreach (TransitionMeasure::query()->where('transition_student_id', $fresh->id)->get() as $measure) {
+                $measure->delete();
+                $measures++;
+            }
+
+            $form = TransitionForm::query()->where('transition_student_id', $fresh->id)->first();
+            if ($form !== null) {
+                $form->forceFill(array_fill_keys([...self::FORM_COLUMNS, ...TransitionForm::SPECIAL_NEEDS_COLUMNS], null))->save();
+            }
+            foreach (PlacementDecision::query()->where('transition_student_id', $fresh->id)->get() as $decision) {
+                $decision->forceFill(array_fill_keys(self::DECISION_COLUMNS, null))->save();
+            }
+
+            $fresh->forceFill(array_fill_keys(self::STUDENT_COLUMNS, null) + [
+                'not_entering_at' => $fresh->not_entering_at ?? now(),
+            ])->save();
+            // Zuordnung zu Escola nur, wenn dort nichts mehr liegt (sonst nach dem Entfernen über die Liste)
+            EscolaTransfers::forgetLinkIfDone($fresh);
+
+            $result = [
+                'already' => $already,
+                'guardians' => $guardians,
+                'measures' => $measures,
+                'signatures_withdrawn' => $recall['withdrawn'],
+                'signatures_not_withdrawn' => $recall['not_withdrawn'],
+                'signed_documents' => $recall['documents'],
+                'escola_files' => $escolaFiles,
+                'deepsign_pending' => $recall['remote'],
+            ];
+            SecurityLog::record('student.not_entering', Organization::id(), [
+                'student_id' => $fresh->id,
+                'round_id' => $fresh->transition_round_id,
+                'repeated' => $already,
+            ] + array_diff_key($result, ['already' => true]));
+            $student->setRawAttributes($fresh->getAttributes(), true);
+
+            return $result;
+        });
+    }
+}

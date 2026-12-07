@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
 use EduKSX\Core\Data\RecordsDataChanges;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -64,6 +65,31 @@ class EscolaTransfer extends Model
     public function isUndoable(): bool
     {
         return ! $this->dry_run && $this->status === 'succeeded' && $this->escola_file_id !== null;
+    }
+
+    /**
+     * Datei liegt (vermutlich) noch in Escola und lässt sich dort entfernen: echte, gelungene Übertragung oder eine
+     * Übertragung, deren Vermerk scheiterte (not_recorded, mit Datei-ID). Für «Escola-Entfernung offen» (#67, Auflage 193).
+     */
+    public function isRemovable(): bool
+    {
+        if ($this->dry_run || $this->escola_file_id === null) {
+            return false;
+        }
+
+        return $this->status === 'succeeded' || ($this->status === 'failed' && $this->error_code === 'not_recorded');
+    }
+
+    /**
+     * Abfrage wie isRemovable() (#67, Auflage 193).
+     *
+     * @param  Builder<EscolaTransfer>  $query
+     */
+    public function scopeRemovable(Builder $query): void
+    {
+        $query->where('dry_run', false)->whereNotNull('escola_file_id')
+            ->where(fn (Builder $q) => $q->where('status', 'succeeded')
+                ->orWhere(fn (Builder $f) => $f->where('status', 'failed')->where('error_code', 'not_recorded')));
     }
 
     /** @return BelongsTo<TransitionStudent, $this> */

@@ -24,6 +24,7 @@ use App\Http\Controllers\Verwaltung\CareerMeasureController;
 use App\Http\Controllers\Verwaltung\CareerTakeoverController;
 use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\ImportController;
+use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
@@ -195,6 +196,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::put('/kinder/{student}/schulpflege', [BoardDecisionController::class, 'board'])->name('kinder.board');
             Route::put('/kinder/{student}/rekurs', [BoardDecisionController::class, 'appeal'])->name('kinder.appeal');
         });
+        // «nicht eintretend» (#67, U31): löscht K2–K4 endgültig; eigenes Recht, frischer zweiter Faktor, Bestätigung
+        Route::post('/kinder/{student}/nicht-eintretend', [NotEnteringController::class, 'store'])
+            ->middleware(['can:transition_students.mark_not_entering', 'two-factor.fresh'])->name('kinder.not-entering');
         // Übernahme aus der Einschulung (#81) und Löschvorschlag der Übertrittsdaten (R9)
         Route::middleware(['can:transition_rounds.admin', 'can:career_events.write'])->group(function (): void {
             Route::get('/schullaufbahn/uebernahme', [CareerTakeoverController::class, 'index'])->name('schullaufbahn.uebernahme');

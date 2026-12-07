@@ -1,6 +1,8 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Alert,
+    AlertDialog,
+    Button,
     Table,
     TableBody,
     TableCaption,
@@ -15,6 +17,8 @@ import EscolaLogin, {
     type EscolaState,
 } from '@/components/escola-login';
 import AdminLayout from '@/layouts/admin-layout';
+import { formatDate, type SharedProps } from '@/types/shared';
+import { useState } from 'react';
 
 type Student = {
     id: string;
@@ -25,6 +29,17 @@ type Student = {
     transferred: number;
 };
 
+/** Datei eines Kindes «nicht eintretend», die noch in Escola liegt (#67, Auflage 193) */
+type Removal = {
+    id: string;
+    student: string;
+    class_name: string;
+    label: string;
+    escola_student_id: number;
+    status_label: string;
+    performed_at: string;
+};
+
 /**
  * Escola (#17): Kinder mit signierten Dokumenten (abgelegt), Zuordnung zu Escola und Stand der Übertragung.
  * Übertragen nur mit Recht `escola_transfers.write` und frischem zweitem Faktor.
@@ -33,11 +48,18 @@ export default function EscolaIndex({
     escola,
     setup,
     students,
+    removals,
 }: {
     escola: EscolaState;
     setup: EscolaSetup;
     students: Student[];
+    removals: Removal[];
 }) {
+    const { errors } = usePage<
+        SharedProps & { errors: Record<string, string | undefined> }
+    >().props;
+    const [removing, setRemoving] = useState<Removal | null>(null);
+
     return (
         <AdminLayout>
             <Head title="Escola-Dossier" />
@@ -58,6 +80,67 @@ export default function EscolaIndex({
                 </Alert>
             ) : null}
             <EscolaLogin escola={escola} setup={setup} />
+            {removals.length > 0 ? (
+                <section
+                    className="flex flex-col gap-3"
+                    aria-labelledby="removals-heading"
+                >
+                    <h2 id="removals-heading" className="text-lg font-semibold">
+                        Escola-Entfernung offen
+                    </h2>
+                    <p>
+                        Diese Kinder treten nicht in die Sek Bülach ein. Ihre
+                        Dokumente liegen noch im Escola-Dossier und müssen dort
+                        entfernt werden. Nach dem Entfernen wird die
+                        Escola-Anmeldung beendet; für die nächste Datei bitte
+                        erneut anmelden.
+                    </p>
+                    {errors.transfer ? (
+                        <Alert variant="destructive" announce>
+                            {errors.transfer}
+                        </Alert>
+                    ) : null}
+                    <Table scrollLabel="Escola-Entfernung offen">
+                        <TableCaption>Escola-Entfernung offen</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Kind</TableHead>
+                                <TableHead>Klasse (Primar)</TableHead>
+                                <TableHead>Dokument</TableHead>
+                                <TableHead>Escola-ID</TableHead>
+                                <TableHead>Stand</TableHead>
+                                <TableHead>
+                                    <span className="sr-only">Aktion</span>
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {removals.map((removal) => (
+                                <TableRow key={removal.id}>
+                                    <TableCell>{removal.student}</TableCell>
+                                    <TableCell>{removal.class_name}</TableCell>
+                                    <TableCell>{removal.label}</TableCell>
+                                    <TableCell>
+                                        {removal.escola_student_id}
+                                    </TableCell>
+                                    <TableCell>
+                                        {removal.status_label} am{' '}
+                                        {formatDate(removal.performed_at)}
+                                    </TableCell>
+                                    <TableCell>
+                                        <Button
+                                            variant="outline"
+                                            onClick={() => setRemoving(removal)}
+                                        >
+                                            In Escola entfernen …
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </section>
+            ) : null}
             <Table scrollLabel="Kinder mit signierten Dokumenten">
                 <TableCaption>Kinder mit signierten Dokumenten</TableCaption>
                 <TableHeader>
@@ -101,6 +184,27 @@ export default function EscolaIndex({
                     )}
                 </TableBody>
             </Table>
+            <AlertDialog
+                open={removing !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setRemoving(null);
+                    }
+                }}
+                title="Datei in Escola entfernen?"
+                description="Die Datei wird im Escola-Dossier gelöscht. Danach wird die Escola-Anmeldung beendet."
+                tone="destructive"
+                confirmLabel="In Escola löschen"
+                onConfirm={() =>
+                    removing === null
+                        ? undefined
+                        : router.post(
+                              `/verwaltung/escola/transfers/${removing.id}/rueckgaengig`,
+                              { confirm: true },
+                              { preserveScroll: true },
+                          )
+                }
+            />
         </AdminLayout>
     );
 }

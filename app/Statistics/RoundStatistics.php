@@ -32,6 +32,8 @@ final class RoundStatistics
         'completed' => 'Formular abgeschlossen',
         'gymnasium' => 'Gymnasium angemeldet',
         'private_school' => 'Privatschule angemeldet',
+        // #67 (U31): eigene Zahl, Kleinzahlregel wie alle Zellen (Datenschutz-Auflage 201)
+        'not_entering' => 'Treten nicht in die Sek Bülach ein',
     ];
 
     /**
@@ -117,8 +119,8 @@ final class RoundStatistics
         $division = [];
         $totals = [];
 
-        // Gemeinde je Kind
-        $municipalityOf = $round->students()
+        // Gemeinde je Kind; nur eintretende Kinder (#67, U31)
+        $municipalityOf = $round->students()->entering()
             ->join('transition_classes', 'transition_classes.id', '=', 'transition_students.transition_class_id')
             ->join('sending_schools', 'sending_schools.id', '=', 'transition_classes.sending_school_id')
             ->pluck('sending_schools.sending_municipality_id', 'transition_students.id')
@@ -164,6 +166,8 @@ final class RoundStatistics
                     }
                 }
             });
+
+        $totals['not_entering'] = $round->students()->notEntering()->count();
 
         return ['division' => $division, 'round' => $totals];
     }

@@ -68,6 +68,9 @@ final class SignatureWorkflow
         'internal_error' => 'Interner Fehler beim Erzeugen des Dokuments.',
     ];
 
+    /** Absage bei «nicht eintretend» (#67, U31). */
+    public const NOT_ENTERING = 'Das Kind tritt nicht in die Sek Bülach ein – es wird nichts mehr zur Unterschrift gesendet.';
+
     public const KIND_LABELS = [
         SignatureRequest::KIND_FORM => 'Formular',
         SignatureRequest::KIND_SPECIAL_NEEDS => 'Rückseite',
@@ -92,6 +95,10 @@ final class SignatureWorkflow
             $second = $kind === SignatureRequest::KIND_FORM ? $this->secondStage($student) : null;
             $recipients = [];
             $problems = [];
+            // «nicht eintretend» (#67, U31): nichts mehr versenden
+            if ($student->not_entering_at !== null) {
+                $problems[] = self::NOT_ENTERING;
+            }
             if ($student->form?->submitted_at === null) {
                 $problems[] = 'Das Formular ist noch nicht abgeschlossen.';
             }
@@ -482,6 +489,9 @@ final class SignatureWorkflow
      */
     public function resend(TransitionStudent $student, string $kind, User $user): array
     {
+        if ($student->not_entering_at !== null) {
+            return ['created' => [], 'problems' => [$kind => [self::NOT_ENTERING]]];
+        }
         $latest = SignatureRequest::query()->where('transition_student_id', $student->id)->where('document_kind', $kind)
             ->whereIn('status', SignatureRequest::ACTIVE)->first()
             ?? SignatureRequest::query()->where('transition_student_id', $student->id)->where('document_kind', $kind)
@@ -537,30 +547,52 @@ final class SignatureWorkflow
     }
 
     /**
-     * U31 «nicht eintretend»: alle Aufträge des Kindes beenden, signierte PDFs sofort löschen und die Dokumente beim
-     * Dienst löschen lassen (Auflage 154). Aufruf im Prozess-PR (#67).
+     * U31 «nicht eintretend» (#67): alle Aufträge des Kindes beenden, signierte PDFs sofort löschen und die Dokumente beim
+     * Dienst löschen lassen (Auflage 154). Läuft in der Transaktion von NotEnteringService (Aufträge gesperrt); das
+     * Löschen beim Dienst folgt nach dem Commit (Job nur mit IDs, Auflage 192). Wiederholbar: ein zweiter Aufruf findet
+     * nichts mehr zu tun. Gezählt wird vor dem Löschen (auch, wie viele signierte Dokumente schon in Escola liegen):
+     * withdrawn = laufende Aufträge abgebrochen, not_withdrawn = davon beim Dienst nicht erreichbar (Löschen folgt mit
+     * Wartezeit), documents = gelöschte signierte PDFs, transferred = davon schon nach Escola übertragen, remote =
+     * Dokumente, deren Löschung beim Dienst angestossen ist.
+     *
+     * @return array{withdrawn: int, not_withdrawn: int, documents: int, transferred: int, remote: int}
      */
-    public function recall(TransitionStudent $student): void
+    public function recall(TransitionStudent $student): array
     {
-        $requests = SignatureRequest::query()->where('transition_student_id', $student->id)->get();
+        $counts = ['withdrawn' => 0, 'not_withdrawn' => 0, 'documents' => 0, 'transferred' => 0, 'remote' => 0];
+        $requests = SignatureRequest::query()->where('transition_student_id', $student->id)->lockForUpdate()->get();
         foreach ($requests as $request) {
-            if (in_array($request->status, SignatureRequest::WITHDRAWABLE, true) && $request->provider_document_id !== null) {
-                try {
-                    $this->service->withdraw($request->provider_document_id);
-                } catch (SignatureException) {
-                    // Löschen folgt über DeleteRemoteDocument mit Wartezeit
+            if (in_array($request->status, SignatureRequest::WITHDRAWABLE, true)) {
+                $counts['withdrawn']++;
+                if ($request->provider_document_id !== null) {
+                    try {
+                        $this->service->withdraw($request->provider_document_id);
+                    } catch (SignatureException $e) {
+                        // Löschen folgt über DeleteRemoteDocument mit Wartezeit
+                        if (! in_array($e->errorCode, ['not_found', 'conflict', 'dry_run'], true)) {
+                            $counts['not_withdrawn']++;
+                        }
+                    }
                 }
             }
+            // Escola-Stand vor dem Löschen (Vermerk am Dokument)
+            $documents = SignedDocument::query()->withoutContent()->where('signature_request_id', $request->id)->get();
+            $counts['documents'] += $documents->count();
+            $counts['transferred'] += $documents->whereNotNull('transferred_at')->count();
             SignedDocument::query()->where('signature_request_id', $request->id)->delete();
             if ($request->isActive()) {
                 $request->forceFill(['status' => 'withdrawn', 'withdrawn_at' => now(), 'failure_code' => null]);
             }
-            $request->forceFill(['next_poll_at' => $request->provider_document_id !== null && $request->remote_deleted_at === null ? now() : null])->save();
-            if ($request->provider_document_id !== null && $request->remote_deleted_at === null) {
-                DeleteRemoteDocument::dispatch($request->id, $request->organization_id);
+            $remote = $request->provider_document_id !== null && $request->remote_deleted_at === null;
+            $request->forceFill(['next_poll_at' => $remote ? now() : null])->save();
+            if ($remote) {
+                $counts['remote']++;
+                DeleteRemoteDocument::dispatch($request->id, $request->organization_id)->afterCommit();
             }
         }
         SecurityLog::record('signatures.recalled', Organization::id(), ['student_id' => $student->id, 'count' => $requests->count()]);
+
+        return $counts;
     }
 
     /**

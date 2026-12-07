@@ -80,13 +80,13 @@ final class Purposes
             'transition_forms' => [
                 'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14)',
                 'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
-                'retention' => 'Rückseite (K4) nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; übrige Angaben mit der Einschulung; Grund des Wiederöffnens (reopen_reason_category, #86) spätestens mit K4',
+                'retention' => 'Rückseite (K4) nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; übrige Angaben mit der Einschulung; Grund des Wiederöffnens (reopen_reason_category, #86) spätestens mit K4; Rückseite, Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
             ],
             'transition_measures' => [
                 'purpose' => 'Sonderpädagogische Massnahmen der 6. Klasse (Rückseite, befristete Ausnahme U14)',
                 'legal_basis' => 'VSG §§ 33 ff., VSM (ZU PRÜFEN)',
-                'retention' => 'nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; keine Übernahme in die Schullaufbahn',
+                'retention' => 'nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; keine Übernahme in die Schullaufbahn; sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
             ],
             'import_runs' => [
@@ -116,7 +116,7 @@ final class Purposes
             'placement_decisions' => [
                 'purpose' => 'Zuteilungsentscheid 1 und 2 nach VSA-Vorlage; Stufe 3: Überweisung, Entscheid und Eröffnung der Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38), ohne Anhörung, Begründung und Akten',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'nach Archivpflicht (ZU PRÜFEN, R9); Löschfristen (#22) schliessen Stufe 3 und Rekurs ein',
+                'retention' => 'nach Archivpflicht (ZU PRÜFEN, R9); Löschfristen (#22) schliessen Stufe 3 und Rekurs ein; Gesprächsbemerkung und Adressen ZE2 sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
             ],
             'learners' => [
@@ -165,7 +165,7 @@ final class Purposes
             'signed_documents' => [
                 'purpose' => 'Signiertes Formular und signierte Rückseite bis zur Ablage im Escola-Dossier (verschlüsselt)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => '30 Tage nach Übertragung nach Escola, spätestens 6 Monate nach Ende der Einschulung; Rückseite spätestens 31. Oktober des ersten Sek-Jahres (vorläufig, Auflage 154)',
+                'retention' => '30 Tage nach Übertragung nach Escola, spätestens 6 Monate nach Ende der Einschulung; Rückseite spätestens 31. Oktober des ersten Sek-Jahres (vorläufig, Auflage 154); sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
             ],
             'escola_transfers' => [

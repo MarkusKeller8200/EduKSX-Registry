@@ -65,6 +65,7 @@ final class RegistryDataClasses
                 'reminder_days_before' => self::I,
                 'lock_version' => self::I,
                 'deleted_at' => self::I,
+                'career_transferred_at' => self::I,
             ],
             'sending_municipalities' => $standard + [
                 'name' => self::I,
@@ -132,6 +133,9 @@ final class RegistryDataClasses
                 'escola_student_id' => self::P,
                 'escola_link_confirmed_at' => self::I,
                 'escola_link_confirmed_by_id' => self::I,
+                // Übernahme in die Schullaufbahn (#81)
+                'learner_id' => self::I,
+                'career_transferred_at' => self::I,
             ],
             'transition_guardians' => $standard + [
                 'transition_student_id' => self::I,
@@ -335,6 +339,28 @@ final class RegistryDataClasses
                 'note' => self::S,
                 'recorded_by_id' => self::I,
                 'lock_version' => self::I,
+            ],
+            // #83: alle Werte besonders schützenswert, Historie nur «changed» (Auflage 215)
+            'career_measures' => $standard + [
+                'learner_id' => self::I,
+                'measure_type' => self::S,
+                'detail' => self::S,
+                'starts_on' => self::S,
+                'ends_on' => self::S,
+                'recorded_by_id' => self::I,
+                'lock_version' => self::I,
+            ],
+            // #82: nur IDs und Zustellstand (Auflage 216)
+            'outbox_events' => $standard + [
+                'type' => self::I,
+                'subject_id' => self::I,
+                'payload' => self::I,
+                'occurred_at' => self::I,
+                'attempts' => self::I,
+                'next_attempt_at' => self::I,
+                'delivered_at' => self::I,
+                'failed_at' => self::I,
+                'last_error' => self::I,
             ],
             'email_dispatches' => $standard + [
                 'transition_round_id' => self::I,

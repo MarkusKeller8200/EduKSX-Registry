@@ -19,6 +19,19 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   statt README und LICENSE.
 - Icon und Web-Manifest (#73, KONZEPT-REGISTRY R10): Favicon, Apple-Touch-Icon und App-Icons 192/512 (dazu maskable)
   aus `@eduksx/ui`; `scripts/eduksx-icons.mjs` kopiert sie vor `build` und `dev` nach `public/` (nicht eingecheckt).
+- Schullaufbahn: Übernahme aus der Einschulung (#81). Verwaltung › Schullaufbahn › «Aus Einschulung übernehmen»
+  (Administration): Kinder einer abgeschlossenen Einschulung erhalten Person und Eintritt in die Sek 1 am Beginn des
+  Schuljahres, mit Abteilung aus ZE2 bzw. ZE1 und abgebender Schule; nur Name, Vorname und Geburtsdatum werden
+  übernommen. Keine Dubletten: bestehende Personen werden über connect-ID bzw. Name und Geburtsdatum verknüpft (gezählt
+  und protokolliert). 30 Tage nach Schuljahresbeginn sind die Übertrittsdaten zum Löschen vorgeschlagen und lassen sich
+  auf Knopfdruck löschen; die Schullaufbahn bleibt.
+- Ereignisse an connect (#82): Änderungen der Schullaufbahn werden als CloudEvents `registry.learner.enrolled`,
+  `registry.learner.updated`, `registry.career_event.created|updated|deleted` in derselben Transaktion in eine Outbox
+  geschrieben (nur IDs) und jede Minute signiert an `REGISTRY_EVENTS_TARGET_URL` zugestellt, mit Wiederholung und
+  Löschfrist. Der Steckbrief nennt die Ereignisse.
+- Sonderpädagogische Massnahmen in der Schullaufbahn (#83): Art, Beschreibung und Zeitraum je Person, nur für
+  Schulleitung und SHP (neue Rechte `career_measures.read` und `career_measures.write`), alle Werte mit eigenem
+  Schlüssel verschlüsselt, jede Ansicht und Änderung protokolliert.
 - Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Vorgaben einer neuen Einschulung (Stichtag
   Schuljahr, Standardfristen Einteilungsgesuche, ZE1, ZE2, Gültigkeit der Zugänge, vorgeschlagene Erinnerung) und
   Absender der Mails (nur erlaubte Domains, Speichern mit frischem zweitem Faktor), gespeichert über den Baustein Settings von eduksx/core; jede Änderung im Sicherheitsprotokoll

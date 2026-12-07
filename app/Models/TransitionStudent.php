@@ -38,6 +38,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $personal_data_reviewed_at
  * @property string|null $external_ref
  * @property string|null $platform_id
+ * @property string|null $learner_id Person der Schullaufbahn nach der Übernahme (#81)
+ * @property Carbon|null $career_transferred_at
  * @property int $lock_version
  * @property int|null $escola_student_id
  * @property Carbon|null $escola_link_confirmed_at
@@ -85,6 +87,7 @@ class TransitionStudent extends Model
             'lock_version' => 'integer',
             'escola_student_id' => 'integer',
             'escola_link_confirmed_at' => 'datetime',
+            'career_transferred_at' => 'datetime',
         ];
     }
 

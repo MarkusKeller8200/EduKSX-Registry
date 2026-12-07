@@ -19,6 +19,8 @@ use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureCo
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
 use App\Http\Controllers\Verwaltung\CareerController;
+use App\Http\Controllers\Verwaltung\CareerMeasureController;
+use App\Http\Controllers\Verwaltung\CareerTakeoverController;
 use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\SignatureController;
@@ -180,6 +182,18 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         });
         Route::delete('/schullaufbahn/{learner}/ereignisse/{event}', [CareerController::class, 'destroyEvent'])
             ->middleware('can:career_events.admin')->whereUuid(['learner', 'event'])->name('schullaufbahn.events.destroy');
+        // Übernahme aus der Einschulung (#81) und Löschvorschlag der Übertrittsdaten (R9)
+        Route::middleware(['can:transition_rounds.admin', 'can:career_events.write'])->group(function (): void {
+            Route::get('/schullaufbahn/uebernahme', [CareerTakeoverController::class, 'index'])->name('schullaufbahn.uebernahme');
+            Route::post('/schullaufbahn/uebernahme/{round}', [CareerTakeoverController::class, 'store'])->whereUuid('round')->name('schullaufbahn.uebernahme.store');
+            Route::delete('/schullaufbahn/uebernahme/{round}/uebertrittsdaten', [CareerTakeoverController::class, 'destroy'])->whereUuid('round')->name('schullaufbahn.uebernahme.destroy');
+        });
+        // Sonderpädagogische Massnahmen (#83): nur Schulleitung und SHP
+        Route::middleware('can:career_measures.write')->group(function (): void {
+            Route::post('/schullaufbahn/{learner}/massnahmen', [CareerMeasureController::class, 'store'])->whereUuid('learner')->name('schullaufbahn.measures.store');
+            Route::put('/schullaufbahn/{learner}/massnahmen/{measure}', [CareerMeasureController::class, 'update'])->whereUuid(['learner', 'measure'])->name('schullaufbahn.measures.update');
+            Route::delete('/schullaufbahn/{learner}/massnahmen/{measure}', [CareerMeasureController::class, 'destroy'])->whereUuid(['learner', 'measure'])->name('schullaufbahn.measures.destroy');
+        });
     });
 
     /*

@@ -1372,7 +1372,7 @@
                     "Stand"
                 ],
                 "summary": "Formular wieder öffnen",
-                "description": "Öffnet ein abgeschlossenes Formular wieder (Story D4, #19); laufende digitale Unterschriften werden zurückgezogen. Grund aus fester Auswahl (#86, Auflage 139). Sicherheitsprotokoll `form.reopened` mit Akteur und Kategorie.",
+                "description": "Öffnet ein abgeschlossenes Formular wieder (Story D4, #19); laufende digitale Unterschriften werden zurückgezogen. Grund aus fester Auswahl (#86, Auflage 139). Sicherheitsprotokoll `form.reopened` mit Akteur (ohne Grund, Auflage 171).",
                 "security": [
                     {
                         "oidc": []
@@ -3072,12 +3072,12 @@
                         "type": "string",
                         "enum": [
                             "incorrect_data",
-                            "special_needs_missing",
+                            "supplement",
                             "parents_changed",
                             "signature",
                             "other"
                         ],
-                        "description": "Grund aus fester Auswahl, kein Freitext (Auflage 139).",
+                        "description": "Grund aus fester Auswahl, kein Freitext (Auflage 139); lesbar nur mit `placement_decisions.read_sensitive` (Auflage 171).",
                         "example": "incorrect_data"
                     }
                 }

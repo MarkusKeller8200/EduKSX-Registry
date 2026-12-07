@@ -48,14 +48,19 @@ final class TransitionFollowUpTest extends TestCase
     public function test_adresse_nur_aus_erlaubten_domains(): void
     {
         $this->signIn('admin');
+        // ohne freigegebene Domain: auch die bisherige Domain zählt nicht von selbst (Auflage 170)
+        $this->put($this->emailUrl(), ['email' => 'neu@example.org'])
+            ->assertSessionHasErrors(['email' => 'Für Klassenlehrpersonen ist noch keine Domain freigegeben. Bitte die Administration informieren.']);
+
+        config(['registry.teacher_email.allowed_domains' => ['example.org']]);
         // fremde Domain: abgelehnt, Meldung nennt die erlaubten Domains
         $this->put($this->emailUrl(), ['email' => 'klp@fremd.example'])
-            ->assertSessionHasErrors(['email' => 'Diese Domain ist für Klassenlehrpersonen nicht erlaubt. Erlaubt sind die Domains der Primarschulgemeinden (example.org).']);
+            ->assertSessionHasErrors(['email' => 'Diese Domain ist für Klassenlehrpersonen nicht erlaubt. Erlaubt: example.org.']);
         // ähnlich klingende Domain ist keine Subdomain
         $this->put($this->emailUrl(), ['email' => 'klp@evilexample.org'])->assertSessionHasErrors('email');
         $this->assertSame('klp.6a@example.org', $this->teacher->refresh()->email);
 
-        // Subdomain der bisherigen Domain ist erlaubt
+        // Subdomain einer erlaubten Domain ist erlaubt
         $this->put($this->emailUrl(), ['email' => 'klp@ps.example.org'])->assertSessionHasNoErrors();
         $this->assertSame('klp@ps.example.org', $this->teacher->refresh()->email);
     }
@@ -75,7 +80,7 @@ final class TransitionFollowUpTest extends TestCase
 
     public function test_mitteilung_an_die_verwaltung_ohne_link_mit_handelnder_person(): void
     {
-        config(['registry.teacher_email.office_email' => 'verwaltung@sek.example']);
+        config(['registry.teacher_email.office_email' => 'verwaltung@sek.example', 'registry.teacher_email.allowed_domains' => ['example.org']]);
         $this->inviteTeacher();
         $admin = $this->signIn('admin');
         $this->put($this->emailUrl(), ['email' => 'neu.klp@example.org'])->assertSessionHasNoErrors();
@@ -88,6 +93,7 @@ final class TransitionFollowUpTest extends TestCase
             $text = $mail->render();
             $this->assertStringContainsString($admin->name, $text);
             $this->assertStringContainsString('Klasse 6a', $text);
+            $this->assertStringContainsString('Ein neuer Link ging an die neue Adresse.', $text);
             $this->assertStringNotContainsString('neu.klp', $text);
             $this->assertStringNotContainsString('registry_inv_', $text);
             $this->assertStringNotContainsString($this->student->family_name, $text);
@@ -191,6 +197,7 @@ final class TransitionFollowUpTest extends TestCase
     {
         $this->inviteTeacher();
         $this->round->forceFill(['status' => 'draft'])->save();
+        config(['registry.teacher_email.office_email' => 'verwaltung@sek.example', 'registry.teacher_email.allowed_domains' => ['example.org']]);
         $this->signIn('admin');
 
         $this->put($this->emailUrl(), ['email' => 'neu.klp@example.org'])->assertSessionHasNoErrors()
@@ -198,6 +205,9 @@ final class TransitionFollowUpTest extends TestCase
         Mail::assertSent(InvitationMail::class, 1); // nur die ursprüngliche Einladung
         $this->assertSame(0, AccessLink::query()->whereNull('revoked_at')->count());
         Mail::assertQueued(TeacherEmailChangedMail::class, fn (TeacherEmailChangedMail $m): bool => $m->hasTo('klp.6a@example.org'));
+        // Verwaltung: kein Satz über einen neuen Link, wenn keiner ging
+        Mail::assertQueued(TeacherEmailChangedMail::class, fn (TeacherEmailChangedMail $m): bool => $m->hasTo('verwaltung@sek.example')
+            && ! str_contains($m->render(), 'neuer Link'));
     }
 
     public function test_keine_erinnerung_bei_gesperrtem_oder_widerrufenem_link(): void
@@ -236,6 +246,7 @@ final class TransitionFollowUpTest extends TestCase
 
     public function test_gleichzeitige_adressaenderung_gibt_verstaendliche_meldung(): void
     {
+        config(['registry.teacher_email.allowed_domains' => ['example.org']]);
         $this->signIn('admin');
         // Zwischen Prüfung und Speichern legt eine andere Anfrage dieselbe Adresse an (Unique-Index)
         $inserted = false;

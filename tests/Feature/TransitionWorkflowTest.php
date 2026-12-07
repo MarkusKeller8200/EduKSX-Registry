@@ -30,6 +30,7 @@ final class TransitionWorkflowTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
+        config(['registry.teacher_email.allowed_domains' => ['example.org']]);
         $this->createClassWithStudents();
     }
 
@@ -171,9 +172,14 @@ final class TransitionWorkflowTest extends TestCase
         $event = DB::table('security_events')->where('action', 'form.reopened')->first();
         $this->assertNotNull($event);
         $this->assertSame($editor->id, $event->actor_id);
-        $this->assertStringContainsString('incorrect_data', (string) $event->details);
+        $this->assertStringNotContainsString('incorrect_data', (string) $event->details); // Grund nicht im Protokoll (Auflage 171)
+        // Grund nur mit read_sensitive sichtbar
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('reopen_reason', null));
+        $this->signIn('admin');
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('reopen_reason', 'Angaben fehlerhaft oder unvollständig'));
+        $this->signIn('editor');
 
         // Klassenlehrperson kann wieder bearbeiten; erneuter Abschluss setzt neuen Zeitstempel
         $this->travel(5)->minutes();

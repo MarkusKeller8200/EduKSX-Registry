@@ -1,7 +1,7 @@
 @if ($recipient === 'office')
 Guten Tag
 
-Die E-Mail-Adresse der Klassenlehrperson {!! $teacherName !!}{!! $classesNote !!} wurde durch {!! $changedBy !!} geändert. Frühere Links gelten nicht mehr; ein neuer Link ging an die neue Adresse.
+Die E-Mail-Adresse der Klassenlehrperson {!! $teacherName !!}{!! $classesNote !!} wurde durch {!! $changedBy !!} geändert. Frühere Links gelten nicht mehr.@if ($newLinks > 0) Ein neuer Link ging an die neue Adresse.@endif
 
 Diese Mitteilung enthält keinen Link. War die Änderung nicht vorgesehen, prüfen Sie sie bitte in der Verwaltung Übertritt.
 @else

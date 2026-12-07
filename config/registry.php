@@ -121,8 +121,8 @@ return [
     /*
     | Adresse der Klassenlehrperson ändern (#85, Auflage 137): nur mit transition_rounds.admin. Die neue Adresse muss zu
     | einer erlaubten Domain gehören (genau oder Subdomain): REGISTRY_TEACHER_EMAIL_DOMAINS (kommagetrennt, z. B.
-    | «schule-bachenbuelach.ch»), dazu die Domain der Funktionsadresse der Primarschulgemeinde und die Domain der
-    | bisherigen Adresse. Mitteilung ohne Link an die bisherige Adresse und an office_email (leer = keine).
+    | «schule-bachenbuelach.ch») und die Domain der Funktionsadresse der Primarschulgemeinde (nicht die bisherige
+    | Domain, Auflage 170). Mitteilung ohne Link an die bisherige Adresse und an office_email (leer = keine).
     */
     'teacher_email' => [
         'allowed_domains' => array_values(array_filter(array_map(

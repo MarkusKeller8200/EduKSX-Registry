@@ -103,9 +103,9 @@ final class InvitationService
         });
         // Akteur hält SecurityLog über DataChanges::actor() fest (angemeldetes Konto, Auflage 140)
         SecurityLog::record('teacher.email_changed', Organization::id(), ['teacher_id' => $teacher->id, 'revoked_links' => $revoked]);
-        $this->notifyEmailChanged($teacher, $previous, $actor);
-
         if ($teacher->round->status !== RoundStatus::Open) {
+            $this->notifyEmailChanged($teacher, $previous, $actor, 0);
+
             return 0;
         }
         $classes = TransitionClass::query()
@@ -115,6 +115,7 @@ final class InvitationService
         foreach ($classes as $class) {
             $this->issue($class, $teacher);
         }
+        $this->notifyEmailChanged($teacher, $previous, $actor, $classes->count());
 
         return $classes->count();
     }
@@ -123,16 +124,16 @@ final class InvitationService
      * Mitteilung ohne Link an die bisherige Adresse und an die Verwaltung (#85, Auflage 137). Ohne neue Adresse und ohne
      * Kindernamen; nur Name der Lehrperson und Klassen.
      */
-    private function notifyEmailChanged(TransitionTeacher $teacher, string $previous, ?User $actor): void
+    private function notifyEmailChanged(TransitionTeacher $teacher, string $previous, ?User $actor, int $newLinks): void
     {
         $name = trim($teacher->given_name.' '.$teacher->family_name);
         $classes = TransitionClass::query()
             ->whereIn('id', TransitionClassTeacher::query()->where('transition_teacher_id', $teacher->id)->select('transition_class_id'))
             ->orderBy('name')->pluck('name')->map(fn ($n): string => (string) $n)->values()->all();
-        Mail::to($previous)->queue(new TeacherEmailChangedMail('teacher', $name, $classes, ''));
+        Mail::to($previous)->queue(new TeacherEmailChangedMail('teacher', $name, $classes, '', $newLinks));
         $office = trim((string) config('registry.teacher_email.office_email', ''));
         if ($office !== '') {
-            Mail::to($office)->queue(new TeacherEmailChangedMail('office', $name, $classes, $actor !== null ? $actor->name : 'die Verwaltung'));
+            Mail::to($office)->queue(new TeacherEmailChangedMail('office', $name, $classes, $actor !== null ? $actor->name : 'die Verwaltung', $newLinks));
         }
     }
 

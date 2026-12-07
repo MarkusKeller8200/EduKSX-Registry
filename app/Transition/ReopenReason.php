@@ -4,12 +4,13 @@ namespace App\Transition;
 
 /**
  * Grund für das Wiederöffnen eines abgeschlossenen Formulars durch die Verwaltung (D4, #19, #86, Auflage 139): feste
- * Auswahl statt Freitext, damit keine Gesundheits- oder sonderpädagogischen Angaben in der Begründung landen.
+ * Auswahl statt Freitext, damit keine Gesundheits- oder sonderpädagogischen Angaben in der Begründung landen. Neutral
+ * benannt (kein Hinweis auf die Rückseite K4, Auflage 171); lesbar nur mit placement_decisions.read_sensitive.
  */
 enum ReopenReason: string
 {
     case IncorrectData = 'incorrect_data';
-    case SpecialNeedsMissing = 'special_needs_missing';
+    case Supplement = 'supplement';
     case ParentsChanged = 'parents_changed';
     case Signature = 'signature';
     case Other = 'other';
@@ -18,7 +19,7 @@ enum ReopenReason: string
     {
         return match ($this) {
             self::IncorrectData => 'Angaben fehlerhaft oder unvollständig',
-            self::SpecialNeedsMissing => 'Rückseite ergänzen',
+            self::Supplement => 'Angaben ergänzen',
             self::ParentsChanged => 'Elternentscheid geändert',
             self::Signature => 'Unterschrift fehlt oder neu nötig',
             self::Other => 'Anderer Grund',

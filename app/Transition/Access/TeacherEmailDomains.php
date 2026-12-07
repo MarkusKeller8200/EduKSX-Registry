@@ -10,8 +10,9 @@ use App\Models\TransitionTeacher;
 
 /**
  * Erlaubte Domains für die Adresse einer Klassenlehrperson (#85, Auflage 137): Liste aus der Konfiguration
- * (registry.teacher_email.allowed_domains), die Domain der Funktionsadresse jeder Primarschulgemeinde, zu deren Klassen
- * die Lehrperson gehört, und die Domain der bisherigen Adresse. Erlaubt ist die Domain selbst oder eine Subdomain.
+ * (registry.teacher_email.allowed_domains) und die Domain der Funktionsadresse jeder Primarschulgemeinde, zu deren
+ * Klassen die Lehrperson gehört. Die bisherige Domain zählt nicht von selbst (sonst öffnete eine importierte
+ * Freemail-Adresse die ganze Domain, Auflage 170). Erlaubt ist die Domain selbst oder eine Subdomain.
  */
 final class TeacherEmailDomains
 {
@@ -19,7 +20,6 @@ final class TeacherEmailDomains
     public static function for(TransitionTeacher $teacher): array
     {
         $domains = (array) config('registry.teacher_email.allowed_domains', []);
-        $domains[] = self::domain($teacher->email);
         $contacts = SendingMunicipality::query()
             ->whereIn('id', SendingSchool::query()->whereIn('id', TransitionClass::query()
                 ->whereIn('id', TransitionClassTeacher::query()->where('transition_teacher_id', $teacher->id)->select('transition_class_id'))

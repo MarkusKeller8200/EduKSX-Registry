@@ -22,6 +22,7 @@ final class TeacherEmailChangedMail extends Mailable implements ShouldQueue
         public readonly string $teacherName,
         public readonly array $classNames,
         public readonly string $changedBy,
+        public readonly int $newLinks = 0,
     ) {}
 
     public function envelope(): Envelope

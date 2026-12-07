@@ -156,8 +156,10 @@ class TransitionClassController extends Controller
                         ->where('email_normalized', $normalized)->whereKeyNot($teacher->id)->exists()) {
                         $fail(self::EMAIL_TAKEN);
                     } elseif (! TeacherEmailDomains::allows($teacher, (string) $value)) {
-                        $fail('Diese Domain ist für Klassenlehrpersonen nicht erlaubt. Erlaubt sind die Domains der Primarschulgemeinden ('
-                            .implode(', ', TeacherEmailDomains::for($teacher)).').');
+                        $allowed = TeacherEmailDomains::for($teacher);
+                        $fail($allowed === []
+                            ? 'Für Klassenlehrpersonen ist noch keine Domain freigegeben. Bitte die Administration informieren.'
+                            : 'Diese Domain ist für Klassenlehrpersonen nicht erlaubt. Erlaubt: '.implode(', ', $allowed).'.');
                     }
                 },
             ],
@@ -332,7 +334,8 @@ class TransitionClassController extends Controller
                 'special_needs' => Gate::forUser($user)->allows('transition_students.read_special_needs'),
             ],
             'reopened_at' => $student->form?->reopened_at?->toIso8601String(),
-            'reopen_reason' => ReopenReason::tryFrom((string) $student->form?->reopen_reason_category)?->label(),
+            // Grund nur mit read_sensitive: «Elternentscheid geändert» verrät die Elternerklärung (Auflagen 14, 26, 171)
+            'reopen_reason' => $sensitive ? ReopenReason::tryFrom((string) $student->form?->reopen_reason_category)?->label() : null,
             'reopen_reasons' => ReopenReason::options(),
             'round_closed' => $student->transitionClass->round->isClosed(),
             // Frist je Kind verrät die Elternerklärung (ZE2 bei Uneinigkeit): nur mit read_sensitive nach Abschluss,

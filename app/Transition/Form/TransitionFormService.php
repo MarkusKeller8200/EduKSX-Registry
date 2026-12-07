@@ -216,7 +216,7 @@ final class TransitionFormService
      * Abgeschlossenes Formular durch die Verwaltung wieder öffnen (D4, #19): Abschluss und Bestätigung der unterschriebenen
      * Rückseite fallen weg (das Papier passt danach nicht mehr sicher zum Stand), die Klasse gilt wieder als in Arbeit.
      * Der Grund ist eine feste Kategorie (ReopenReason, #86, Auflage 139), kein Freitext; im Sicherheitsprotokoll stehen
-     * nur IDs und die Kategorie, die handelnde Person hält SecurityLog fest (Auflage 140).
+     * nur IDs (ohne Grund, Auflage 171), die handelnde Person hält SecurityLog fest (Auflage 140).
      */
     public function reopen(TransitionStudent $student, ReopenReason $reason): void
     {
@@ -238,7 +238,7 @@ final class TransitionFormService
                 $class->forceFill(['status' => ClassStatus::InProgress])->save();
             }
         });
-        SecurityLog::record('form.reopened', Organization::id(), ['student_id' => $student->id, 'class_id' => $student->transition_class_id, 'reason' => $reason->value]);
+        SecurityLog::record('form.reopened', Organization::id(), ['student_id' => $student->id, 'class_id' => $student->transition_class_id]);
     }
 
     /**

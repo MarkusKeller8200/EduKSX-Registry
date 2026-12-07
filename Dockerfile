@@ -16,9 +16,10 @@ RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 
 WORKDIR /app
 
-# PHP-Abhängigkeiten (ohne Entwicklungswerkzeuge)
+# PHP-Abhängigkeiten (ohne Entwicklungswerkzeuge). ext-zip (openspout, Excel-Import #24) gibt es erst im
+# Laufzeit-Image; der Build-Schritt braucht sie nicht.
 COPY composer.json composer.lock* ./
-RUN composer install --no-dev --no-interaction --no-scripts --no-autoloader --prefer-dist
+RUN composer install --no-dev --no-interaction --no-scripts --no-autoloader --prefer-dist --ignore-platform-req=ext-zip
 
 # Frontend-Abhängigkeiten
 COPY package.json package-lock.json* .npmrc ./

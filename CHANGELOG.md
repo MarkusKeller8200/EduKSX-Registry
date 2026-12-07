@@ -6,6 +6,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.1.0] – 2026-12-07
+
+### Behoben
+
+- Container-Image baut wieder (#24): Der Build-Schritt installiert die PHP-Abhängigkeiten ohne die Erweiterung zip
+  (`--ignore-platform-req=ext-zip`), die openspout verlangt; im Laufzeit-Image ist sie vorhanden. Seit dem
+  Excel-Import scheiterte «image», damit auch die Auslieferung auf DEV.
+
 ### Neu
 
 - Schullaufbahn (#32): Verwaltung › Schullaufbahn mit Liste der Lernenden (Suche, Stand aktiv/ausgetreten) und

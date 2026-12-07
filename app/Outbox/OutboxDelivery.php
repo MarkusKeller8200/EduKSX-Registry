@@ -6,6 +6,7 @@ use App\Models\OutboxEvent;
 use EduKSX\Core\Events\CloudEvent;
 use EduKSX\Core\Events\Signer;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
@@ -36,19 +37,20 @@ final class OutboxDelivery
         }
 
         $blocked = [];
+        $now = now();
+        // offene Ereignisse von Personen, bei denen kein Ereignis auf den nächsten Versuch wartet (sonst bliebe die
+        // Reihenfolge nicht gewahrt; wartende füllen so auch nie den ganzen Stapel)
         $due = OutboxEvent::query()
             ->whereNull('delivered_at')->whereNull('failed_at')
+            ->whereNotExists(fn (Builder $q) => $q->selectRaw('1')->from('outbox_events as waiting')
+                ->whereColumn('waiting.subject_id', 'outbox_events.subject_id')
+                ->whereNull('waiting.delivered_at')->whereNull('waiting.failed_at')
+                ->where('waiting.next_attempt_at', '>', $now))
             ->orderBy('occurred_at')->orderBy('id')
             ->limit((int) config('outbox.batch_size', 100))->get();
 
         foreach ($due as $event) {
             if (isset($blocked[$event->subject_id])) {
-                continue;
-            }
-            if ($event->next_attempt_at->isFuture()) {
-                // ein früheres Ereignis dieser Person wartet: spätere nicht vorziehen
-                $blocked[$event->subject_id] = true;
-
                 continue;
             }
             $error = $this->send($event, $url, $keys);
@@ -59,7 +61,7 @@ final class OutboxDelivery
                 continue;
             }
             $attempts = $event->attempts + 1;
-            if ($attempts >= (int) config('outbox.max_attempts', 12)) {
+            if ($attempts >= self::maxAttempts()) {
                 $event->forceFill(['attempts' => $attempts, 'failed_at' => now(), 'last_error' => $error])->save();
                 SecurityLog::record('outbox.delivery_failed', $event->organization_id, [
                     'event_id' => $event->id, 'type' => $event->type, 'error' => $error, 'attempts' => $attempts,
@@ -79,6 +81,12 @@ final class OutboxDelivery
         }
 
         return $result;
+    }
+
+    /** Höchstens 12 Versuche (CHECK in der Datenbank). */
+    public static function maxAttempts(): int
+    {
+        return max(1, min(12, (int) config('outbox.max_attempts', 12)));
     }
 
     /**

@@ -19,5 +19,5 @@ Schedule::command('registry:escola-protokoll-aufraeumen')->dailyAt('03:53')->nam
 Schedule::command('registry:erinnerungen')->dailyAt('07:10')->name('registry-reminders')->withoutOverlapping();
 
 // Ereignisse registry.* an connect (#82): Zustellung jede Minute, Outbox nach Frist löschen
-Schedule::command('registry:ereignisse-zustellen')->everyMinute()->name('registry-outbox-deliver')->withoutOverlapping();
+Schedule::command('registry:ereignisse-zustellen')->everyMinute()->name('registry-outbox-deliver')->withoutOverlapping()->onOneServer();
 Schedule::command('registry:ereignisse-aufraeumen')->dailyAt('04:07')->name('registry-outbox-prune')->withoutOverlapping();

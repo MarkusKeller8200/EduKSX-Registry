@@ -11,7 +11,7 @@
 |   kommagetrennt beim Schlüsselwechsel. Nur in .env, nie im Repository.
 | - source: CloudEvents «source» dieser Instanz (Vorgabe APP_URL).
 | - max_attempts / max_backoff_minutes: Wiederholung mit verdoppelter Wartezeit (1, 2, 4 … Minuten, höchstens 6 h),
-|   nach max_attempts endgültig fehlgeschlagen.
+|   nach max_attempts (höchstens 12, CHECK in der Datenbank) endgültig fehlgeschlagen.
 | - retention_*: Löschfrist (registry:ereignisse-aufraeumen, täglich): zugestellte 30 Tage nach Zustellung, nicht
 |   zugestellte oder fehlgeschlagene 90 Tage nach Erfassung (vorläufig, Purposes outbox_events).
 */

@@ -157,6 +157,7 @@ class CareerController extends Controller
         try {
             $learner->assertLockVersion($request->input('lock_version'));
             DB::transaction(function () use ($learner, $person): void {
+                $this->lock($learner);
                 $learner->fill($person);
                 if ($learner->isDirty()) {
                     $learner->save();

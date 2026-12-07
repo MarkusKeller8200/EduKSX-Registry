@@ -144,6 +144,21 @@ final class CareerTakeoverTest extends TestCase
         $this->assertSame(0, DB::table('security_events')->where('action', 'career.takeover_linked_by_name')->count());
     }
 
+    public function test_andere_connect_person_wird_nicht_verknuepft(): void
+    {
+        $existing = Learner::factory()->create(['family_name' => 'Testkind', 'given_name' => 'Anna', 'born_on' => '2015-02-03', 'platform_id' => '01937a00-0000-7000-8000-00000000c003']);
+        CareerEvent::factory()->create(['learner_id' => $existing->id, 'occurred_on' => '2027-08-01', 'school_year_start' => 2027, 'event_type' => 'entry', 'school_level' => 'secondary', 'grade' => 1]);
+        $student = $this->child('Testkind', 'Anna', '2015-02-03', 'A', null, ['platform_id' => '01937a00-0000-7000-8000-00000000c004']);
+        $this->signIn('admin');
+
+        $this->post('/verwaltung/schullaufbahn/uebernahme/'.$this->round->id)
+            ->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'von Hand zu klären 1'));
+
+        $this->assertNull($student->refresh()->learner_id);
+        $this->assertSame(1, Learner::query()->count());
+        $this->assertTrue(DB::table('security_events')->where('action', 'career.takeover_conflict')->exists());
+    }
+
     public function test_nur_abgeschlossene_einschulung_und_nur_admin(): void
     {
         $this->child('Testkind', 'Anna', '2015-02-03', 'A');
@@ -170,6 +185,17 @@ final class CareerTakeoverTest extends TestCase
     {
         $student = $this->child('Testkind', 'Anna', '2015-02-03', 'A');
         TransitionForm::factory()->create(['transition_student_id' => $student->id]);
+        DB::table('signature_requests')->insert([
+            'id' => '01937a00-0000-7000-8000-00000000d002', 'organization_id' => $student->organization_id,
+            'transition_student_id' => $student->id, 'document_kind' => 'form', 'status' => 'declined', 'provider' => 'fake',
+            'initiated_by_type' => 'user', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('signed_documents')->insert([
+            'id' => '01937a00-0000-7000-8000-00000000d003', 'organization_id' => $student->organization_id,
+            'signature_request_id' => '01937a00-0000-7000-8000-00000000d002', 'key_ref' => 'app', 'content' => 'verschluesselt',
+            'sha256' => str_repeat('a', 64), 'size_bytes' => 10, 'signed_at' => now(), 'delete_after' => now()->addYear(),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
         $pending = $this->child('Remote', 'Dok', '2015-03-03', 'B');
         DB::table('signature_requests')->insert([
             'id' => '01937a00-0000-7000-8000-00000000d001', 'organization_id' => $pending->organization_id,
@@ -194,6 +220,7 @@ final class CareerTakeoverTest extends TestCase
 
         $this->assertFalse(TransitionStudent::query()->whereKey($student->id)->exists());
         $this->assertSame(0, TransitionForm::query()->where('transition_student_id', $student->id)->count());
+        $this->assertSame(0, DB::table('signed_documents')->count(), 'signierte Dokumente mit gelöscht (Auflage 222)');
         $this->assertTrue(TransitionStudent::query()->whereKey($pending->id)->exists(), 'Dokument beim Dienst: zurückgestellt');
         $this->assertTrue(TransitionStudent::query()->whereKey($untransferred->id)->exists(), 'nicht übernommen: bleibt');
         // Schullaufbahn bleibt

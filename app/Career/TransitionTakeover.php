@@ -64,6 +64,15 @@ final class TransitionTakeover
                     return;
                 }
                 [$learner, $how] = $this->match($student);
+                if ($how === 'conflict') {
+                    // Name und Geburtsdatum passen, aber die Person ist in connect eine andere: nicht verknüpfen
+                    $counts['conflicts']++;
+                    SecurityLog::record('career.takeover_conflict', Organization::id(), [
+                        'transition_student_id' => $student->id, 'learner_id' => $learner?->id, 'reason' => 'platform_id',
+                    ]);
+
+                    return;
+                }
                 $entry = [
                     'event_type' => CareerEventType::Entry->value,
                     'occurred_on' => $entryDate,
@@ -93,6 +102,9 @@ final class TransitionTakeover
                     } elseif ($last !== null && $last->occurred_on->toDateString() > $entryDate) {
                         // Austritt nach dem Eintrittsdatum: Reihenfolge stimmt nicht, von Hand klären
                         $counts['conflicts']++;
+                        SecurityLog::record('career.takeover_conflict', Organization::id(), [
+                            'transition_student_id' => $student->id, 'learner_id' => $learner->id, 'reason' => 'timeline',
+                        ]);
 
                         return;
                     } else {
@@ -135,7 +147,7 @@ final class TransitionTakeover
         $deleted = 0;
         $deferred = 0;
         TransitionStudent::query()->where('transition_round_id', $round->id)->whereNotNull('career_transferred_at')
-            ->orderBy('id')->each(function (TransitionStudent $student) use (&$deleted, &$deferred): void {
+            ->lazyById()->each(function (TransitionStudent $student) use (&$deleted, &$deferred): void {
                 $remote = SignatureRequest::query()->where('transition_student_id', $student->id)
                     ->whereNotNull('provider_document_id')->whereNull('remote_deleted_at')->exists();
                 if ($remote) {
@@ -197,6 +209,10 @@ final class TransitionTakeover
             ->whereRaw('lower(given_name) = ?', [mb_strtolower(trim($student->given_name))])
             ->whereDate('born_on', $student->born_on->toDateString())
             ->orderBy('created_at')->orderBy('id')->first();
+
+        if ($learner !== null && $learner->platform_id !== null && $learner->platform_id !== $student->platform_id) {
+            return [$learner, 'conflict'];
+        }
 
         return [$learner, $learner !== null ? 'name' : null];
     }

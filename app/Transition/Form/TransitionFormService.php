@@ -10,6 +10,7 @@ use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\ClassStatus;
 use App\Transition\ParentConsent;
+use App\Transition\Process\BoardDecisionService;
 use App\Transition\ReopenReason;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -31,6 +32,8 @@ use InvalidArgumentException;
  */
 final class TransitionFormService
 {
+    public const REOPEN_BOARD = 'Die Schulpflege ist mit diesem Kind befasst. Das Formular lässt sich deshalb nicht mehr wieder öffnen.';
+
     /**
      * Stand eines Kindes für Listen (ohne Inhalte). Ohne `$withResult` (Rolle ohne placement_decisions.read_sensitive)
      * nur offen, in Arbeit oder abgeschlossen – ohne Elternerklärung bzw. Ergebnis.
@@ -130,11 +133,14 @@ final class TransitionFormService
             /** @var array<string, mixed> $remarks */
             $remarks = (array) ($data['remarks'] ?? []);
             $form->fill(array_intersect_key($remarks, array_flip(['remarks', 'remarks_signed_place', 'remarks_signed_on'])));
+            ProcessFields::applyForm($form, $data);
             $form->save();
 
             $fields = ['division', 'decided_place', 'decided_on', 'conversation_held_on', 'conversation_place', 'conversation_remark', 'parent_consent', 'parents_declared_place', 'parents_declared_on'];
             $first = $this->decision($student, 1);
-            $first->fill(array_intersect_key($ze1, array_flip($fields)))->save();
+            $first->fill(array_intersect_key($ze1, array_flip($fields)));
+            ProcessFields::applyFirst($first, $ze1);
+            $first->save();
 
             /** @var array<string, mixed> $ze2 */
             $ze2 = (array) ($data['ze2'] ?? []);
@@ -164,7 +170,7 @@ final class TransitionFormService
         if ($first?->division === null) {
             $missing['ze1.division'] = 'Bitte die Abteilung wählen (A, B oder C).';
         }
-        if ($first?->conversation_held_on === null) {
+        if ($first?->conversation_held_on === null && ! ProcessFields::byCorrespondence($first)) {
             $missing['ze1.conversation_held_on'] = 'Bitte das Datum des Elterngesprächs eintragen.';
         }
         if ($first?->parent_consent === null) {
@@ -207,7 +213,8 @@ final class TransitionFormService
                 throw ValidationException::withMessages($missing);
             }
             $form->forceFill(['submitted_at' => now()])->save();
-            PlacementDecision::query()->where('transition_student_id', $student->id)->get()
+            // nur ZE1 und ZE2; die Stufe 3 (Schulpflege, #66) bleibt unverändert
+            PlacementDecision::query()->where('transition_student_id', $student->id)->whereIn('stage', [1, 2])->get()
                 ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'submitted', 'submitted_at' => now()])->save());
         });
     }
@@ -224,6 +231,10 @@ final class TransitionFormService
         if ($form === null || $form->submitted_at === null) {
             throw new InvalidArgumentException('Das Formular ist nicht abgeschlossen.');
         }
+        // Sobald die Schulpflege befasst ist (Stufe 3, #66), bleibt das Formular abgeschlossen (keine verwaiste Stufe 3)
+        if (BoardDecisionService::exists($student)) {
+            throw new InvalidArgumentException(self::REOPEN_BOARD);
+        }
         DB::transaction(function () use ($student, $form, $reason): void {
             $form->forceFill([
                 'submitted_at' => null,
@@ -231,7 +242,7 @@ final class TransitionFormService
                 'reopened_at' => now(),
                 'reopen_reason_category' => $reason->value,
             ])->save();
-            PlacementDecision::query()->where('transition_student_id', $student->id)->get()
+            PlacementDecision::query()->where('transition_student_id', $student->id)->whereIn('stage', [1, 2])->get()
                 ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'draft', 'submitted_at' => null])->save());
             $class = $student->transitionClass;
             if ($class->status === ClassStatus::Submitted) {

@@ -39,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $reopened_at zuletzt durch die Verwaltung wieder geöffnet (#19)
  * @property string|null $reopen_reason früherer Freitext (verschlüsselt, seit #86 nicht mehr geschrieben, leer)
  * @property string|null $reopen_reason_category Grund des Wiederöffnens, Wert von ReopenReason (#86)
+ * @property Carbon|null $preliminary_talk_on Gespräch voraussichtliche Zuteilung (#66, U34), nur Detailansicht
  * @property int $lock_version
  */
 class TransitionForm extends Model
@@ -61,6 +62,7 @@ class TransitionForm extends Model
         'remarks_signed_place', 'remarks_signed_on', 'disadvantage_compensation', 'disadvantage_compensation_note',
         'special_attention', 'special_attention_note', 'special_needs_teacher_signed_on',
         'parents_confirmed_completeness_on', 'records_access_status', 'records_access_acknowledged_on',
+        'preliminary_talk_on',
     ];
 
     /** @var array<string, mixed> */
@@ -87,6 +89,7 @@ class TransitionForm extends Model
             'submitted_at' => 'datetime',
             'reopened_at' => 'datetime',
             'reopen_reason' => 'encrypted',
+            'preliminary_talk_on' => 'date',
             'lock_version' => 'integer',
         ];
     }

@@ -114,9 +114,9 @@ final class Purposes
                 'proposal' => true,
             ],
             'placement_decisions' => [
-                'purpose' => 'Zuteilungsentscheid 1 und 2 nach VSA-Vorlage',
+                'purpose' => 'Zuteilungsentscheid 1 und 2 nach VSA-Vorlage; Stufe 3: Überweisung, Entscheid und Eröffnung der Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38), ohne Anhörung, Begründung und Akten',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'nach Archivpflicht (ZU PRÜFEN, R9)',
+                'retention' => 'nach Archivpflicht (ZU PRÜFEN, R9); Löschfristen (#22) schliessen Stufe 3 und Rekurs ein',
                 'proposal' => true,
             ],
             'learners' => [

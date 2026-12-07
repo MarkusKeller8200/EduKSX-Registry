@@ -19,6 +19,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   statt README und LICENSE.
 - Icon und Web-Manifest (#73, KONZEPT-REGISTRY R10): Favicon, Apple-Touch-Icon und App-Icons 192/512 (dazu maskable)
   aus `@eduksx/ui`; `scripts/eduksx-icons.mjs` kopiert sie vor `build` und `dev` nach `public/` (nicht eingecheckt).
+- Übertritt, Prozess nach VSA (#66): Terminplan je Einschulung (Infoveranstaltung, Gespräch voraussichtliche
+  Zuteilung, Gesamtbeurteilung, Promotionssitzung der Schulpflege, wirksam ab) mit Hinweis «Bitte Reihenfolge prüfen»
+  (nicht blockierend). Schulpflege der Sekundarstufe auf der Seite des Kindes: überwiesen, entschieden (Abteilung,
+  Geschäftsnummer ohne Namen), eröffnet, dazu der Rekurs (eingereicht, entschieden, bestätigt oder geändert mit neuer
+  Abteilung) – nur mit Recht «Überweisung und Entscheid der Schulpflege erfassen» und frischem zweitem Faktor, nur wenn
+  die Eltern dem ZE2 nicht zugestimmt haben, auch nach Abschluss der Einschulung; ohne Begründung, Akten und Anhörung.
+  Stand je Kind neu bis «Rekurs entschieden», massgebende Zuteilung mit Quelle (Rekurs, Schulpflege, ZE2, ZE1); Spalte
+  «Zuteilung» in der Klasse. Beides nur mit Recht «Zuteilung lesen», sonst neutraler Stand. Im Formular der
+  Klassenlehrperson: Datum «Gespräch voraussichtliche Zuteilung» und beim Elterngespräch «Auf dem Korrespondenzweg»
+  statt Gesprächsdatum. Migrationen `2026_12_08_030100`–`030400`.
 
 ### Geändert
 
@@ -32,6 +42,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Ortszeit. Eine Migration rechnet bestehende Zeitstempel von UTC um.
 - OpenAPI-Vertrag um die sechs Verwaltungsoperationen aus #18–#21 ergänzt, Bezeichnungen der Rechte nachgeführt (#88).
 - Sicherheitsprotokoll: handelnde Person bei den Übertritts-Ereignissen per Test belegt (#87).
+- Übertritt, Formular wieder öffnen (#66): nicht mehr möglich, sobald die Schulpflege befasst ist (Stufe 3);
+  Abschliessen und Wiederöffnen ändern Angaben der Schulpflege nie.
 
 ### Behoben
 

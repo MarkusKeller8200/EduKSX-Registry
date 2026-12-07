@@ -10,6 +10,7 @@ use App\Support\Organization;
 use App\Support\SchoolYear;
 use App\Transition\Access\InvitationService;
 use App\Transition\MunicipalityCounts;
+use App\Transition\Process\RoundSchedule;
 use App\Transition\Reminders;
 use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
@@ -88,6 +89,9 @@ class TransitionRoundController extends Controller
                 // für die Bestätigung beim Abschliessen (H2): Kinder ohne abgeschlossenes Formular, nur die Zahl
                 'open_students_count' => $this->openStudentsCount($round),
                 'closed_at' => $round->closed_at?->toIso8601String(),
+                // Terminplan nach Handreichung VSA (#66, U28) mit Hinweisen zur Reihenfolge (nicht blockierend)
+                'schedule' => RoundSchedule::dates($round),
+                'schedule_hints' => RoundSchedule::hints($round),
             ],
             'municipalities' => $municipalities,
             'imports' => $imports,

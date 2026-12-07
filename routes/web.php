@@ -14,9 +14,11 @@ use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
+use App\Http\Controllers\Verwaltung\BoardDecisionController;
 use App\Http\Controllers\Verwaltung\CareerController;
 use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\ImportController;
+use App\Http\Controllers\Verwaltung\RoundScheduleController;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
@@ -176,6 +178,16 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         });
         Route::delete('/schullaufbahn/{learner}/ereignisse/{event}', [CareerController::class, 'destroyEvent'])
             ->middleware('can:career_events.admin')->whereUuid(['learner', 'event'])->name('schullaufbahn.events.destroy');
+
+        /*
+        | Prozess nach VSA (#66, U28–U30, U38): Terminplan je Einschulung; Schulpflege der Sekundarstufe und Rekurs nur mit
+        | eigenem Recht und frischem zweitem Faktor, auch nach Abschluss der Einschulung (Entscheid im Mai/Juni).
+        */
+        Route::put('/einschulungen/{round}/terminplan', [RoundScheduleController::class, 'update'])->middleware('can:transition_rounds.write')->name('runden.schedule');
+        Route::middleware(['can:placement_decisions.board_write', 'two-factor.fresh'])->group(function (): void {
+            Route::put('/kinder/{student}/schulpflege', [BoardDecisionController::class, 'board'])->name('kinder.board');
+            Route::put('/kinder/{student}/rekurs', [BoardDecisionController::class, 'appeal'])->name('kinder.appeal');
+        });
     });
 
     /*

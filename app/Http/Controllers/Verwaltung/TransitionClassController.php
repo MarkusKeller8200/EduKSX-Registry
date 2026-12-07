@@ -20,6 +20,11 @@ use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Deadline;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\Process\AppealOutcome;
+use App\Transition\Process\BoardDecisionService;
+use App\Transition\Process\ConversationMode;
+use App\Transition\Process\EffectivePlacement;
+use App\Transition\Process\StudentStage;
 use App\Transition\ReadLog;
 use App\Transition\Reminders;
 use App\Transition\ReopenReason;
@@ -114,14 +119,18 @@ class TransitionClassController extends Controller
 
         return Inertia::render('verwaltung/klassen/show', [
             'class' => ['id' => $class->id, 'name' => $class->name, 'school' => $class->school->name, 'round_id' => $class->transition_round_id],
+            // Spalte «Zuteilung» (massgebende Abteilung mit Quelle, #66) nur mit read_sensitive
+            'with_placement' => $withResult,
             'students' => $students->map(function (TransitionStudent $student) use ($withResult): array {
-                $status = TransitionFormService::status($student, $withResult);
+                // Stand nach U30 (#66): ohne read_sensitive neutral, auch kein «Rekurs hängig» (Auflage 196)
+                $stage = StudentStage::of($student, $withResult);
 
                 return [
                     'id' => $student->id,
                     'name' => $student->family_name.', '.$student->given_name,
-                    'status' => $status,
-                    'status_label' => TransitionFormService::statusLabel($status),
+                    'status' => $stage->value,
+                    'status_label' => $stage->label(),
+                    'placement' => $withResult ? EffectivePlacement::of($student)?->label() : null,
                     'paper_confirmed' => $student->form?->paper_signature_confirmed_at !== null,
                     // Stand der digitalen Unterschrift je Dokument (#16), ohne Inhalte
                     'signatures' => array_values(array_map(fn (array $s): array => [
@@ -237,6 +246,13 @@ class TransitionClassController extends Controller
             throw ValidationException::withMessages(['reason' => 'Das Formular ist nicht abgeschlossen.']);
         }
         $user = $this->user($request);
+        // Stufe 3 erfasst (#66, Plan P8): nicht wieder öffnen. Ohne read_sensitive ohne Hinweis auf die Schulpflege, weil
+        // er die Uneinigkeit der Eltern verriete (Auflagen 14, 26, 196)
+        if (BoardDecisionService::exists($student)) {
+            throw ValidationException::withMessages(['reason' => Gate::forUser($user)->allows('placement_decisions.read_sensitive')
+                ? TransitionFormService::REOPEN_BOARD
+                : 'Dieses Formular lässt sich nicht mehr wieder öffnen. Bitte wenden Sie sich an die Schulleitung.']);
+        }
         try {
             // lokale Änderungen gemeinsam: scheitert das Wiederöffnen, bleiben auch die Unterschriften unverändert
             // (ein bereits bei Deepsign zurückgezogener Auftrag wird beim nächsten Abgleich als beendet erkannt)
@@ -301,7 +317,7 @@ class TransitionClassController extends Controller
         $user = $this->user($request);
         $student->load(['transitionClass', 'form', 'placementDecisions', 'signatureRequests.signees']);
         $sensitive = Gate::forUser($user)->allows('placement_decisions.read_sensitive');
-        $status = TransitionFormService::status($student, $sensitive);
+        $stage = StudentStage::of($student, $sensitive);
         $decisions = null;
         $deadline = $sensitive && $student->form?->submitted_at !== null
             ? Deadline::forStudent($student)
@@ -309,19 +325,24 @@ class TransitionClassController extends Controller
         // Zuteilung und Elternerklärung erst nach dem Abschluss durch die Klassenlehrperson
         if ($sensitive && $student->form?->submitted_at !== null) {
             ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
-            $decisions = $student->placementDecisions->sortBy('stage')->map(fn (PlacementDecision $d): array => [
+            $decisions = $student->placementDecisions->whereIn('stage', [1, 2])->sortBy('stage')->map(fn (PlacementDecision $d): array => [
                 'stage' => $d->stage,
                 'division' => $d->division,
                 'parent_consent' => $d->parent_consent,
                 'conversation_held_on' => $d->conversation_held_on?->toDateString(),
+                'by_correspondence' => $d->conversation_mode === ConversationMode::Correspondence->value,
             ])->values()->all();
         }
 
         return Inertia::render('verwaltung/kinder/show', [
             'student' => StudentView::forUser($user, $student),
-            'status' => $status,
-            'status_label' => TransitionFormService::statusLabel($status),
+            'status' => $stage->value,
+            'status_label' => $stage->label(),
             'decisions' => $decisions,
+            // Prozess nach VSA (#66): nur mit read_sensitive nach dem Abschluss (Leseprotokoll oben)
+            'preliminary_talk_on' => $decisions !== null ? $student->form->preliminary_talk_on?->toDateString() : null,
+            'board' => $decisions !== null && $stage->needsBoard() ? $this->boardProps($student) : null,
+            'placement' => $decisions !== null ? EffectivePlacement::of($student)?->label() : null,
             'gymnasium' => $decisions !== null ? (bool) $student->form->is_registered_gymnasium : null,
             'private_school' => $decisions !== null ? (bool) $student->form->is_registered_private_school : null,
             'special_needs_completed' => $student->form?->special_needs_completed_at !== null,
@@ -398,6 +419,31 @@ class TransitionClassController extends Controller
         }
 
         return $pdf->form($student, $withSsn, $withPersonal);
+    }
+
+    /**
+     * Stufe 3 (Schulpflege) und Rekurs für die Detailansicht (#66); nur mit read_sensitive aufrufen (Leseprotokoll).
+     *
+     * @return array<string, mixed>
+     */
+    private function boardProps(TransitionStudent $student): array
+    {
+        $board = BoardDecisionService::decision($student);
+
+        return [
+            'lock_version' => $board->lock_version ?? 0,
+            'referred_on' => $board?->referred_on?->toDateString(),
+            'decided_on' => $board?->decided_on?->toDateString(),
+            'division' => $board?->division,
+            'decision_reference' => $board?->decision_reference,
+            'notified_on' => $board?->notified_on?->toDateString(),
+            'appeal_filed_on' => $board?->appeal_filed_on?->toDateString(),
+            'appeal_decided_on' => $board?->appeal_decided_on?->toDateString(),
+            'appeal_outcome' => $board?->appeal_outcome,
+            'appeal_outcome_label' => AppealOutcome::tryFrom((string) $board?->appeal_outcome)?->label(),
+            'appeal_division' => $board?->appeal_division,
+            'appeal_reference' => $board?->appeal_reference,
+        ];
     }
 
     private function user(Request $request): User

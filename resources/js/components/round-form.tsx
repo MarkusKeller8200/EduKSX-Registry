@@ -121,3 +121,73 @@ export function RoundFields({
         </div>
     );
 }
+
+/** Terminplan nach Handreichung VSA (#66, U28): nur Termine, Reihenfolge als Hinweis (nicht blockierend). */
+export type ScheduleFormData = {
+    info_event_on: string;
+    preliminary_talk_due_on: string;
+    assessment_due_on: string;
+    board_meeting_on: string;
+    effective_on: string;
+};
+
+export const SCHEDULE_FIELDS: {
+    key: keyof ScheduleFormData;
+    label: string;
+    hint: string;
+}[] = [
+    {
+        key: 'info_event_on',
+        label: 'Infoveranstaltung Eltern',
+        hint: '6. Klasse, 1. Quartal',
+    },
+    {
+        key: 'preliminary_talk_due_on',
+        label: 'Gespräch voraussichtliche Zuteilung bis',
+        hint: 'Mitte Februar',
+    },
+    {
+        key: 'assessment_due_on',
+        label: 'Gesamtbeurteilung und Empfehlung bis',
+        hint: 'Mitte März',
+    },
+    {
+        key: 'board_meeting_on',
+        label: 'Promotionssitzung der Schulpflege',
+        hint: 'Mai/Juni, Entscheide bei Uneinigkeit',
+    },
+    {
+        key: 'effective_on',
+        label: 'Wirksam ab',
+        hint: 'Beginn des Schuljahres',
+    },
+];
+
+export function ScheduleFields({
+    data,
+    errors,
+    setData,
+}: {
+    data: ScheduleFormData;
+    errors: Partial<Record<keyof ScheduleFormData, string>>;
+    setData: (key: keyof ScheduleFormData, value: string) => void;
+}) {
+    return (
+        <div className="flex flex-col gap-4">
+            {SCHEDULE_FIELDS.map((field) => (
+                <Field
+                    key={field.key}
+                    label={field.label}
+                    hint={field.hint}
+                    error={errors[field.key]}
+                >
+                    <Input
+                        type="date"
+                        value={data[field.key]}
+                        onChange={(e) => setData(field.key, e.target.value)}
+                    />
+                </Field>
+            ))}
+        </div>
+    );
+}

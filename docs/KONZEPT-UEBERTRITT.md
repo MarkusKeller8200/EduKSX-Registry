@@ -149,7 +149,7 @@ Schullaufbahn (#32), nicht zum Übertritt.
 | Gesamtbeurteilung und Empfehlung (bis Mitte März) | `assessment_due_on` | Hinweistext im Formular | EMPFOHLEN |
 | Elterngespräch, ZE1 bei Einigkeit (bis Ende März) | Frist ZE1 (bestehend) | ZE1, Korrespondenzweg U35 | BESCHLOSSEN (Etappe 1) |
 | Einteilungsgesuche (bis Mitte März, Formular Sek Bülach) | `placement_requests_due_on` (bestehend) | Datum aus der Runde aufs PDF (U27) | BESCHLOSSEN 2026-12-05 |
-| bei Uneinigkeit zweites Gespräch mit SL Primar und Sek-LP, ZE2 (April) | Frist ZE2 = `decisions_due_on` | ZE2 (U10) | BESCHLOSSEN (Etappe 1) |
+| bei Uneinigkeit zweites Gespräch mit SL Primar und Sek-LP, ZE2 (April) | Frist ZE2 = `second_submission_due_on` (Plan P11) | ZE2 (U10) | BESCHLOSSEN (Etappe 1) |
 | ohne Einigung Überweisung an die Schulpflege der Sekundarstufe | – | Stufe 3 `referred_on` (U29) | BESCHLOSSEN 2026-12-05 |
 | Anhörung, Entscheid in der Promotionssitzung (Mai/Juni) | `board_meeting_on` | `decided_on`, `division`, `decision_reference`; Anhörung **nicht** erfasst | BESCHLOSSEN 2026-12-05 |
 | Eröffnung des Entscheids | – | `notified_on` | BESCHLOSSEN 2026-12-05 |
@@ -256,6 +256,34 @@ anders vermerkt):
   ganz → Abbruch – **ZU PRÜFEN am Testkonto (Ordnernamen, Felder)**. Nach jeder Übertragung und jedem Rückgängig
   meldet registry bei Escola ab; ein weiteres Kind verlangt eine neue Escola-Anmeldung.
 
+## Umsetzungsnotizen Prozess nach VSA (#66)
+
+Freigabe #66 durch Markus am 2026-12-07; Plan Paket C (Entscheide P1–P4, P7, P8, P11), Datenschutz-Auflagen 195–202
+(DATENSCHUTZ § 8). «nicht eintretend» (U31, #67) folgt separat.
+
+- **Terminplan (U28):** Spalten `info_event_on`, `preliminary_talk_due_on`, `assessment_due_on`, `board_meeting_on`,
+  `effective_on` in `transition_rounds`; eigener Dialog «Terminplan bearbeiten» (Recht `transition_rounds.write`,
+  `RoundScheduleController`). Die Reihenfolge prüft `App\Transition\Process\RoundSchedule` nur als Hinweis («Bitte
+  Reihenfolge prüfen»), gespeichert wird trotzdem. Die Frist Einteilungsgesuche ist nicht Teil der Reihenfolge.
+- **Schulpflege und Rekurs (U29, U38):** Stufe 3 in `placement_decisions` mit `referred_on`, `decided_on`, `division`,
+  `decision_reference`, `notified_on`; Rekurs an derselben Zeile (`appeal_filed_on`, `appeal_decided_on`,
+  `appeal_outcome`, `appeal_division`, `appeal_reference`). Verschlüsselt: Abteilungen, Ergebnis, Geschäftsnummern
+  (ohne CHECK); CHECK im Klartext: Stufe 1–3, Spalten nur bei Stufe 3, Reihenfolge der Daten. Erfassung nur mit
+  `placement_decisions.board_write` und frischem zweitem Faktor, nur wenn ZE2 «nicht einverstanden», auch nach dem
+  Abschluss der Einschulung (`BoardDecisionService`, Sicherheitsprotokoll `placement.board_recorded` /
+  `placement.appeal_recorded` nur mit IDs). Keine Felder für Begründung, Akten und Anhörung (fester Hinweistext).
+- **Stände (U30):** `App\Transition\Process\StudentStage` (offen → in Arbeit → abgeschlossen bzw. Schulpflegeentscheid
+  verlangt → überwiesen → entschieden → eröffnet → Rekurs hängig → Rekurs entschieden); ohne `read_sensitive` nur
+  offen / in Arbeit / abgeschlossen. Massgebende Zuteilung `EffectivePlacement`: Rekurs «geändert» → Schulpflege → ZE2
+  → ZE1, Anzeige immer als Text mit Quelle (Spalte «Zuteilung» der Klasse nur mit `read_sensitive`).
+- **Formular (U34, U35):** `transition_forms.preliminary_talk_on` (Gespräch voraussichtliche Zuteilung, nur
+  Detailansicht); `placement_decisions.conversation_mode` (`in_person`/`correspondence`, nur ZE1). Beim
+  Korrespondenzweg werden Gesprächsdatum und Ort nicht gespeichert und nicht verlangt. Bestehende ZE1 mit
+  Gesprächsdatum gelten als «im Gespräch».
+- **Wiederöffnen (P8):** `submit()` und `reopen()` wirken nur auf ZE1/ZE2; sobald eine Stufe 3 besteht, lehnt das
+  Wiederöffnen ab (ohne `read_sensitive` ohne Hinweis auf die Schulpflege).
+- API: drei weitere geplante Operationen (`updateRoundSchedule`, `recordBoardDecision`, `recordAppeal`).
+
 ## Verlauf
 
 - 2026-12-04: Entwurf aus Auftrag, VSA-Formularen und Teamplanung.
@@ -271,6 +299,7 @@ anders vermerkt):
 - 2026-12-06: Entscheide E1–E4 (Plan #16/#17); #16 digitale Unterschrift umgesetzt (Branch).
 - 2026-12-06: #17 Übertragung ins Escola-Dossier umgesetzt (Branch); E4: vorerst nur `admin`, Abweichung zu Auflage 161 in #45.
 - 2026-12-06: Etappe 2 #18–#21 umgesetzt (C3, D4, G2 automatisch, H1, H2); Umsetzungsnotizen oben.
+- 2026-12-07: #66 Prozess nach VSA umgesetzt (U28–U30, U34, U35, U38); § 9 Frist ZE2 auf den Code-Namen korrigiert (P11).
 
 ## Datenschutz-Erweiterung
 

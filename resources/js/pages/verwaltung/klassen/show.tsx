@@ -17,6 +17,8 @@ type Student = {
     status: string;
     status_label: string;
     paper_confirmed: boolean;
+    /** massgebende Zuteilung mit Quelle, nur mit read_sensitive (#66) */
+    placement: string | null;
     signatures: {
         label: string;
         status: string | null;
@@ -24,14 +26,21 @@ type Student = {
     }[];
 };
 
-/** V7 Stand einer Klasse: Kinder mit Stand, ohne Inhalte (Story G1). */
+/**
+ * V7 Stand einer Klasse: Kinder mit Stand, ohne Inhalte (Story G1). Spalte «Zuteilung» (massgebende Abteilung mit
+ * Quelle, #66) nur mit Recht «Zuteilung lesen».
+ */
 export default function ClassShow({
     class: klass,
     students,
+    with_placement: withPlacement,
 }: {
     class: { id: string; name: string; school: string; round_id: string };
     students: Student[];
+    with_placement: boolean;
 }) {
+    const columns = withPlacement ? 5 : 4;
+
     return (
         <AdminLayout>
             <Head title={`Klasse ${klass.name}`} />
@@ -52,13 +61,16 @@ export default function ClassShow({
                     <TableRow>
                         <TableHead>Kind</TableHead>
                         <TableHead>Stand</TableHead>
+                        {withPlacement ? (
+                            <TableHead>Zuteilung</TableHead>
+                        ) : null}
                         <TableHead>Unterschrift</TableHead>
                         <TableHead>Rückseite auf Papier</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {students.length === 0 ? (
-                        <TableEmpty colSpan={4}>Keine Kinder.</TableEmpty>
+                        <TableEmpty colSpan={columns}>Keine Kinder.</TableEmpty>
                     ) : (
                         students.map((s) => (
                             <TableRow key={s.id}>
@@ -71,6 +83,9 @@ export default function ClassShow({
                                     </Link>
                                 </TableCell>
                                 <TableCell>{s.status_label}</TableCell>
+                                {withPlacement ? (
+                                    <TableCell>{s.placement ?? '–'}</TableCell>
+                                ) : null}
                                 <TableCell>
                                     <ul>
                                         {s.signatures.map((sig) => (

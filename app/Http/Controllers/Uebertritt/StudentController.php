@@ -14,6 +14,7 @@ use App\Transition\Deadline;
 use App\Transition\Division;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\ProcessFields;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
 use App\Transition\ReadLog;
@@ -80,7 +81,10 @@ class StudentController extends Controller
                 '1' => $this->guardianProps($student->guardians->firstWhere('position', 1)),
                 '2' => $this->guardianProps($student->guardians->firstWhere('position', 2)),
             ],
+            // Prozess nach VSA (#66): Gespräch voraussichtliche Zuteilung (U34), Korrespondenzweg beim ZE1 (U35)
+            'preliminary_talk_on' => $form?->preliminary_talk_on?->toDateString() ?? '',
             'ze1' => $this->decisionProps($first) + [
+                'conversation_mode' => $first->conversation_mode ?? '',
                 'is_registered_gymnasium' => (bool) $form?->is_registered_gymnasium,
                 'is_registered_private_school' => (bool) $form?->is_registered_private_school,
             ],
@@ -249,7 +253,7 @@ class StudentController extends Controller
             'remarks.remarks' => ['nullable', 'string', 'max:500'],
             'remarks.remarks_signed_place' => ['nullable', 'string', 'max:100'],
             'remarks.remarks_signed_on' => ['nullable', 'date_format:Y-m-d'],
-        ] + $decision('ze1') + $decision('ze2');
+        ] + $decision('ze1') + $decision('ze2') + ProcessFields::rules();
     }
 
     /** @return array<string, string> */

@@ -6,9 +6,11 @@ import {
     buttonClasses,
     Dialog,
     Field,
+    Input,
     NativeSelect,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { ChoiceGroup } from '@/components/choice-group';
 import {
     type SignatureSignee,
     SigneeList,
@@ -67,8 +69,13 @@ type Props = {
               division: string | null;
               parent_consent: string | null;
               conversation_held_on: string | null;
+              by_correspondence: boolean;
           }[]
         | null;
+    /** Prozess nach VSA (#66), nur mit Recht «Zuteilung lesen» nach dem Abschluss */
+    preliminary_talk_on: string | null;
+    board: Board | null;
+    placement: string | null;
     gymnasium: boolean | null;
     private_school: boolean | null;
     special_needs_completed: boolean;
@@ -84,6 +91,28 @@ type Props = {
     signatures: Record<'form' | 'special_needs', Signature>;
     signature_downloads: { form: boolean; special_needs: boolean };
 };
+
+/** Stufe 3: Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38) */
+type Board = {
+    lock_version: number;
+    referred_on: string | null;
+    decided_on: string | null;
+    division: string | null;
+    decision_reference: string | null;
+    notified_on: string | null;
+    appeal_filed_on: string | null;
+    appeal_decided_on: string | null;
+    appeal_outcome: string | null;
+    appeal_outcome_label: string | null;
+    appeal_division: string | null;
+    appeal_reference: string | null;
+};
+
+const DIVISIONS = [
+    { value: 'A', label: 'A' },
+    { value: 'B', label: 'B' },
+    { value: 'C', label: 'C' },
+];
 
 type Signature = {
     kind: 'form' | 'special_needs';
@@ -144,6 +173,32 @@ export default function AdminStudentShow(props: Props) {
         !props.round_closed;
     const [reopening, setReopening] = useState(false);
     const reopen = useForm({ reason: '' });
+    // Schulpflege und Rekurs (#66): eigenes Recht, frischer zweiter Faktor (Server); auch nach Abschluss der Einschulung
+    const canBoard =
+        auth?.can['placement_decisions.board_write'] === true &&
+        props.board !== null;
+    const [editingBoard, setEditingBoard] = useState(false);
+    const [editingAppeal, setEditingAppeal] = useState(false);
+    const board = props.board;
+    // Werte beim Öffnen aus dem aktuellen Stand übernehmen (Stand steigt mit jedem Speichern)
+    const boardValues = () => ({
+        lock_version: board?.lock_version ?? 0,
+        referred_on: board?.referred_on ?? '',
+        decided_on: board?.decided_on ?? '',
+        division: board?.division ?? '',
+        decision_reference: board?.decision_reference ?? '',
+        notified_on: board?.notified_on ?? '',
+    });
+    const appealValues = () => ({
+        lock_version: board?.lock_version ?? 0,
+        appeal_filed_on: board?.appeal_filed_on ?? '',
+        appeal_decided_on: board?.appeal_decided_on ?? '',
+        appeal_outcome: board?.appeal_outcome ?? '',
+        appeal_division: board?.appeal_division ?? '',
+        appeal_reference: board?.appeal_reference ?? '',
+    });
+    const boardForm = useForm(boardValues());
+    const appealForm = useForm(appealValues());
 
     return (
         <AdminLayout>
@@ -216,6 +271,20 @@ export default function AdminStudentShow(props: Props) {
                         ))}
                     </>
                 ) : null}
+                {props.placement ? (
+                    <>
+                        <dt className="font-medium">Massgebende Zuteilung</dt>
+                        <dd>{props.placement}</dd>
+                    </>
+                ) : null}
+                {props.decisions ? (
+                    <>
+                        <dt className="font-medium">
+                            Gespräch voraussichtliche Zuteilung
+                        </dt>
+                        <dd>{formatDate(props.preliminary_talk_on)}</dd>
+                    </>
+                ) : null}
                 {props.decisions
                     ? props.decisions.map((d) => (
                           <div key={d.stage} className="contents">
@@ -225,8 +294,10 @@ export default function AdminStudentShow(props: Props) {
                                   {d.parent_consent
                                       ? CONSENT[d.parent_consent]
                                       : '–'}
-                                  , Gespräch{' '}
-                                  {formatDate(d.conversation_held_on)}
+                                  ,{' '}
+                                  {d.by_correspondence
+                                      ? 'Einigung auf dem Korrespondenzweg'
+                                      : `Gespräch ${formatDate(d.conversation_held_on)}`}
                               </dd>
                           </div>
                       ))
@@ -245,6 +316,89 @@ export default function AdminStudentShow(props: Props) {
                     </>
                 ) : null}
             </dl>
+
+            {board !== null ? (
+                <section
+                    className="flex flex-col gap-3 rounded-md border border-border p-4"
+                    aria-labelledby="board-heading"
+                >
+                    <h2 id="board-heading" className="text-lg font-semibold">
+                        Schulpflege der Sekundarstufe
+                    </h2>
+                    <p className="text-sm">
+                        Die Eltern haben dem Zuteilungsentscheid 2 nicht
+                        zugestimmt. Begründung, Akten und Anhörung werden hier
+                        nicht erfasst; sie bleiben bei der Schulpflege.
+                    </p>
+                    {errors.board ? (
+                        <Alert variant="destructive" announce>
+                            {errors.board}
+                        </Alert>
+                    ) : null}
+                    <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+                        <dt className="font-medium">Überwiesen am</dt>
+                        <dd>{formatDate(board.referred_on)}</dd>
+                        <dt className="font-medium">Entschieden am</dt>
+                        <dd>{formatDate(board.decided_on)}</dd>
+                        <dt className="font-medium">Zugeteilte Abteilung</dt>
+                        <dd>{board.division ?? '–'}</dd>
+                        <dt className="font-medium">Geschäftsnummer</dt>
+                        <dd>{board.decision_reference ?? '–'}</dd>
+                        <dt className="font-medium">Eröffnet am</dt>
+                        <dd>{formatDate(board.notified_on)}</dd>
+                    </dl>
+                    {canBoard ? (
+                        <div>
+                            <Button
+                                variant="outline"
+                                onClick={() => {
+                                    boardForm.clearErrors();
+                                    boardForm.setData(boardValues());
+                                    setEditingBoard(true);
+                                }}
+                            >
+                                Angaben der Schulpflege erfassen
+                            </Button>
+                        </div>
+                    ) : null}
+                    <h3 className="font-semibold">Rekurs</h3>
+                    {board.appeal_filed_on ? (
+                        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+                            <dt className="font-medium">Eingereicht am</dt>
+                            <dd>{formatDate(board.appeal_filed_on)}</dd>
+                            <dt className="font-medium">Entschieden am</dt>
+                            <dd>{formatDate(board.appeal_decided_on)}</dd>
+                            <dt className="font-medium">Ergebnis</dt>
+                            <dd>
+                                {board.appeal_outcome_label ?? 'hängig'}
+                                {board.appeal_division
+                                    ? `, neue Abteilung ${board.appeal_division}`
+                                    : ''}
+                            </dd>
+                            <dt className="font-medium">
+                                Geschäftsnummer Rekurs
+                            </dt>
+                            <dd>{board.appeal_reference ?? '–'}</dd>
+                        </dl>
+                    ) : (
+                        <p className="text-sm">Kein Rekurs erfasst.</p>
+                    )}
+                    {canBoard && board.decided_on ? (
+                        <div>
+                            <Button
+                                variant="outline"
+                                onClick={() => {
+                                    appealForm.clearErrors();
+                                    appealForm.setData(appealValues());
+                                    setEditingAppeal(true);
+                                }}
+                            >
+                                Rekurs erfassen
+                            </Button>
+                        </div>
+                    ) : null}
+                </section>
+            ) : null}
 
             {student.special_needs !== undefined ? (
                 <section className="flex flex-col gap-2">
@@ -419,6 +573,222 @@ export default function AdminStudentShow(props: Props) {
                     </Button>
                 ) : null}
             </div>
+            <Dialog
+                open={editingBoard}
+                onOpenChange={setEditingBoard}
+                title="Angaben der Schulpflege erfassen"
+                description="Begründung, Akten und Anhörung werden hier nicht erfasst. Sie bleiben bei der Schulpflege."
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setEditingBoard(false)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            loading={boardForm.processing}
+                            onClick={() =>
+                                boardForm.put(
+                                    `/verwaltung/kinder/${student.id}/schulpflege`,
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () => setEditingBoard(false),
+                                    },
+                                )
+                            }
+                        >
+                            Speichern
+                        </Button>
+                    </>
+                }
+            >
+                <div className="flex flex-col gap-4">
+                    {boardForm.errors.lock_version ||
+                    (boardForm.errors as Record<string, string>).board ? (
+                        <Alert variant="destructive" announce>
+                            {boardForm.errors.lock_version ??
+                                (boardForm.errors as Record<string, string>)
+                                    .board}
+                        </Alert>
+                    ) : null}
+                    <Field
+                        label="Überwiesen am"
+                        error={boardForm.errors.referred_on}
+                        required
+                    >
+                        <Input
+                            type="date"
+                            value={boardForm.data.referred_on}
+                            onChange={(e) =>
+                                boardForm.setData('referred_on', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Entschieden am"
+                        error={boardForm.errors.decided_on}
+                    >
+                        <Input
+                            type="date"
+                            value={boardForm.data.decided_on}
+                            onChange={(e) =>
+                                boardForm.setData('decided_on', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <ChoiceGroup
+                        legend="Zugeteilte Abteilung"
+                        name="board-division"
+                        value={boardForm.data.division}
+                        options={DIVISIONS}
+                        error={boardForm.errors.division}
+                        onChange={(v) => boardForm.setData('division', v)}
+                    />
+                    <Field
+                        label="Geschäftsnummer"
+                        hint="Nur die Nummer der Schulpflege, ohne Namen."
+                        error={boardForm.errors.decision_reference}
+                    >
+                        <Input
+                            maxLength={50}
+                            value={boardForm.data.decision_reference}
+                            onChange={(e) =>
+                                boardForm.setData(
+                                    'decision_reference',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Eröffnet am"
+                        error={boardForm.errors.notified_on}
+                    >
+                        <Input
+                            type="date"
+                            value={boardForm.data.notified_on}
+                            onChange={(e) =>
+                                boardForm.setData('notified_on', e.target.value)
+                            }
+                        />
+                    </Field>
+                </div>
+            </Dialog>
+            <Dialog
+                open={editingAppeal}
+                onOpenChange={setEditingAppeal}
+                title="Rekurs erfassen"
+                description="Begründung und Akten werden hier nicht erfasst. Ändert der Rekursentscheid die Abteilung, gilt die neue Abteilung als massgebende Zuteilung."
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setEditingAppeal(false)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            loading={appealForm.processing}
+                            onClick={() =>
+                                appealForm.put(
+                                    `/verwaltung/kinder/${student.id}/rekurs`,
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () =>
+                                            setEditingAppeal(false),
+                                    },
+                                )
+                            }
+                        >
+                            Speichern
+                        </Button>
+                    </>
+                }
+            >
+                <div className="flex flex-col gap-4">
+                    {appealForm.errors.lock_version ||
+                    (appealForm.errors as Record<string, string>).board ? (
+                        <Alert variant="destructive" announce>
+                            {appealForm.errors.lock_version ??
+                                (appealForm.errors as Record<string, string>)
+                                    .board}
+                        </Alert>
+                    ) : null}
+                    <Field
+                        label="Eingereicht am"
+                        hint="Leer: kein Rekurs."
+                        error={appealForm.errors.appeal_filed_on}
+                    >
+                        <Input
+                            type="date"
+                            value={appealForm.data.appeal_filed_on}
+                            onChange={(e) =>
+                                appealForm.setData(
+                                    'appeal_filed_on',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Entschieden am"
+                        error={appealForm.errors.appeal_decided_on}
+                    >
+                        <Input
+                            type="date"
+                            value={appealForm.data.appeal_decided_on}
+                            onChange={(e) =>
+                                appealForm.setData(
+                                    'appeal_decided_on',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </Field>
+                    <ChoiceGroup
+                        legend="Ergebnis"
+                        name="appeal-outcome"
+                        value={appealForm.data.appeal_outcome}
+                        error={appealForm.errors.appeal_outcome}
+                        options={[
+                            { value: 'confirmed', label: 'Bestätigt' },
+                            { value: 'changed', label: 'Geändert' },
+                        ]}
+                        onChange={(v) =>
+                            appealForm.setData('appeal_outcome', v)
+                        }
+                    />
+                    {appealForm.data.appeal_outcome === 'changed' ? (
+                        <ChoiceGroup
+                            legend="Neue Abteilung"
+                            name="appeal-division"
+                            value={appealForm.data.appeal_division}
+                            options={DIVISIONS}
+                            error={appealForm.errors.appeal_division}
+                            onChange={(v) =>
+                                appealForm.setData('appeal_division', v)
+                            }
+                        />
+                    ) : null}
+                    <Field
+                        label="Geschäftsnummer Rekurs"
+                        hint="Nur die Nummer, ohne Namen."
+                        error={appealForm.errors.appeal_reference}
+                    >
+                        <Input
+                            maxLength={50}
+                            value={appealForm.data.appeal_reference}
+                            onChange={(e) =>
+                                appealForm.setData(
+                                    'appeal_reference',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </Field>
+                </div>
+            </Dialog>
             <AlertDialog
                 open={confirmingPaper}
                 onOpenChange={setConfirmingPaper}

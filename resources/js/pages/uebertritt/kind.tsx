@@ -808,8 +808,26 @@ export default function TransitionStudentForm(props: Props) {
                     rel="noreferrer noopener"
                     className={buttonClasses({ variant: 'outline' })}
                 >
-                    PDF öffnen
+                    PDF Formular Sek Bülach
                 </a>
+                <a
+                    href={`/uebertritt/kinder/${student.id}/zuteilungsentscheid-1.pdf`}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className={buttonClasses({ variant: 'outline' })}
+                >
+                    PDF Zuteilungsentscheid 1 (VSA)
+                </a>
+                {ze2Visible ? (
+                    <a
+                        href={`/uebertritt/kinder/${student.id}/zuteilungsentscheid-2.pdf`}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        PDF Zuteilungsentscheid 2 (VSA)
+                    </a>
+                ) : null}
             </div>
             <AlertDialog
                 open={confirming}

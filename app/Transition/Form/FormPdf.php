@@ -2,94 +2,210 @@
 
 namespace App\Transition\Form;
 
+use App\Models\PlacementDecision;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
-use App\Transition\Division;
+use App\Models\TransitionTeacher;
 use App\Transition\MeasureType;
 use App\Transition\ParentConsent;
-use App\Transition\Recommendation;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Transition\RelationshipType;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
- * PDF nach Formular «Übertritt Primarstufe – dreiteilige Sekundarschule» der Sek Bülach (U3, U12; Stories F1, F2) als
- * Dienst: liefert Bytes (für Download und später für die digitale Signatur, U18 ff.), nie gespeichert. Formular
- * (Seite 1 Inhalt, Seite 2 ZE2 und Unterschriften) und Rückseite (K4) sind getrennte Dokumente (Auflage 45).
+ * Formulare exakt nach Vorlage (U26, U27, #65) als Dienst: Overlay auf die Vorlagen-PDF (OverlayPdf, Layouts in
+ * resources/forms), liefert Bytes (für Download und für die digitale Signatur, U18 ff.), nie gespeichert.
+ *
+ * - Formular Sek Bülach (Stories F1, F2): Vorderseite des Scans; die Rückseite «Sonderpädagogische Massnahmen» (K4)
+ *   ist ein eigenes Dokument (Auflage 45).
+ * - VSA Zuteilungsentscheid 1 und 2: Vektor-PDF aus den VSA-Vorlagen; Anforderungsstufen I/II/III bleiben leer (U9).
+ *
  * Dateiname und Metadaten ohne Kindernamen (Auflage 20). Leseprotokoll schreibt der Aufrufer.
  *
- * Unterschriftsfelder stehen an festen Positionen (Millimeter ab der linken oberen Ecke der A4-Seite), damit sie an
- * einen Signaturdienst übergeben werden können: FORM_SIGNATURES und SPECIAL_NEEDS_SIGNATURES.
+ * Unterschriftsfelder stehen an festen Positionen (Millimeter ab der linken oberen Ecke der A4-Seite) über den Linien
+ * der Vorlage, damit sie an einen Signaturdienst übergeben werden können: FORM_SIGNATURES und SPECIAL_NEEDS_SIGNATURES.
+ * Die Linien «Klassenlehrperson» und «Eltern» beim Elterngespräch bei Uneinigkeit bleiben für Papier frei.
  * Nicht final: ein Test prüft mit einer Unterklasse, dass der Signaturversand ohne AHV-Nummer erzeugt (Auflage 148).
  */
 class FormPdf
 {
-    public const MARGIN_TOP = 14;
-
-    public const MARGIN_LEFT = 16;
-
     /** @var array<string, array{label: string, page: int, x: int, y: int, width: int, height: int, stage: int}> */
     public const FORM_SIGNATURES = [
-        'teacher_ze1' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 1)', 'page' => 2, 'x' => 16, 'y' => 150, 'width' => 85, 'height' => 20, 'stage' => 1],
-        'teacher_conversation' => ['label' => 'Klassenlehrperson (Elterngespräch)', 'page' => 2, 'x' => 109, 'y' => 150, 'width' => 85, 'height' => 20, 'stage' => 1],
-        'parents_conversation' => ['label' => 'Eltern (Elterngespräch)', 'page' => 2, 'x' => 16, 'y' => 178, 'width' => 85, 'height' => 20, 'stage' => 1],
-        'teacher_ze2' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 2)', 'page' => 2, 'x' => 109, 'y' => 178, 'width' => 85, 'height' => 20, 'stage' => 2],
-        'secondary_teacher_ze2' => ['label' => 'Lehrperson(en) Sekundarschule', 'page' => 2, 'x' => 16, 'y' => 206, 'width' => 85, 'height' => 20, 'stage' => 2],
-        'school_head_ze2' => ['label' => 'Schulleitung Primarschule', 'page' => 2, 'x' => 109, 'y' => 206, 'width' => 85, 'height' => 20, 'stage' => 2],
-        'parents_ze2' => ['label' => 'Eltern (Zuteilungsentscheid 2)', 'page' => 2, 'x' => 16, 'y' => 234, 'width' => 85, 'height' => 20, 'stage' => 2],
+        'teacher_ze1' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 1)', 'page' => 1, 'x' => 143, 'y' => 116, 'width' => 36, 'height' => 8, 'stage' => 1],
+        'teacher_conversation' => ['label' => 'Klassenlehrperson (Elterngespräch)', 'page' => 1, 'x' => 110, 'y' => 164, 'width' => 74, 'height' => 7, 'stage' => 1],
+        'parents_conversation' => ['label' => 'Eltern (Elterngespräch)', 'page' => 1, 'x' => 65, 'y' => 172, 'width' => 119, 'height' => 7, 'stage' => 1],
+        'teacher_ze2' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 2)', 'page' => 1, 'x' => 115, 'y' => 242, 'width' => 59, 'height' => 7, 'stage' => 2],
+        'secondary_teacher_ze2' => ['label' => 'Lehrperson(en) Sekundarschule', 'page' => 1, 'x' => 48, 'y' => 219, 'width' => 25, 'height' => 7, 'stage' => 2],
+        'school_head_ze2' => ['label' => 'Schulleitung Primarschule', 'page' => 1, 'x' => 110, 'y' => 219, 'width' => 64, 'height' => 7, 'stage' => 2],
+        'parents_ze2' => ['label' => 'Eltern (Zuteilungsentscheid 2)', 'page' => 1, 'x' => 127, 'y' => 268, 'width' => 48, 'height' => 7, 'stage' => 2],
     ];
 
     /** @var array<string, array{label: string, page: int, x: int, y: int, width: int, height: int}> */
     public const SPECIAL_NEEDS_SIGNATURES = [
-        'teacher_special_needs' => ['label' => 'Lehrperson(en) 6. Klasse', 'page' => 2, 'x' => 16, 'y' => 150, 'width' => 85, 'height' => 20],
-        'parents_completeness' => ['label' => 'Eltern: Vollständigkeit bestätigt', 'page' => 2, 'x' => 109, 'y' => 150, 'width' => 85, 'height' => 20],
-        'teacher_remarks' => ['label' => 'Klassenlehrperson (Bemerkungen)', 'page' => 2, 'x' => 16, 'y' => 178, 'width' => 85, 'height' => 20],
-        'parents_records_access' => ['label' => 'Eltern: Kenntnisnahme Abklärungsakten', 'page' => 2, 'x' => 109, 'y' => 178, 'width' => 85, 'height' => 20],
+        'teacher_special_needs' => ['label' => 'Lehrperson(en) 6. Klasse', 'page' => 1, 'x' => 86, 'y' => 170, 'width' => 40, 'height' => 7],
+        'parents_completeness' => ['label' => 'Eltern: Vollständigkeit bestätigt', 'page' => 1, 'x' => 86, 'y' => 187, 'width' => 40, 'height' => 7],
+        'teacher_remarks' => ['label' => 'Klassenlehrperson (Bemerkungen)', 'page' => 1, 'x' => 137, 'y' => 237, 'width' => 46, 'height' => 7],
+        'parents_records_access' => ['label' => 'Eltern: Kenntnisnahme Abklärungsakten', 'page' => 1, 'x' => 143, 'y' => 278, 'width' => 45, 'height' => 7],
     ];
+
+    /** Layout je Dokument (resources/forms/{name}.php). */
+    public const LAYOUT_FORM = 'sek-buelach-formular';
+
+    public const LAYOUT_SPECIAL_NEEDS = 'sek-buelach-rueckseite';
+
+    /** @var array<int, string> */
+    public const LAYOUT_PLACEMENT_DECISION = [1 => 'ze1', 2 => 'ze2'];
+
+    public function __construct(private readonly OverlayPdf $overlay = new OverlayPdf) {}
 
     /** Formular (ohne Rückseite) als PDF-Bytes. */
     public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): string
     {
-        return $this->render($this->formHtml($student, $withSocialSecurityNumber, $withPersonal));
+        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_FORM), $this->formValues($student, $withSocialSecurityNumber, $withPersonal));
     }
 
-    /** HTML des Formulars (für PDF und Tests); K2 nur mit $withPersonal, AHV nur mit $withSocialSecurityNumber. */
-    public function formHtml(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): string
+    /**
+     * Einträge des Formulars Sek Bülach (für PDF und Tests); K2 nur mit $withPersonal, AHV nur mit
+     * $withSocialSecurityNumber.
+     *
+     * @return array<string, string|bool|null>
+     */
+    public function formValues(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): array
     {
-        $student->loadMissing(['transitionClass.school.municipality', 'transitionClass.teachers', 'guardians', 'placementDecisions', 'form']);
-        $decisions = $student->placementDecisions->keyBy('stage');
-        $second = $decisions->get(2);
+        $student->loadMissing(['transitionClass.school', 'transitionClass.teachers', 'guardians', 'placementDecisions', 'form']);
+        $first = $this->decision($student, 1);
+        $second = $this->decision($student, 2);
+        $class = $student->transitionClass;
 
-        return view('pdf.form', [
-            'student' => $student,
-            'ssn' => $withSocialSecurityNumber ? $student->social_security_number : null,
-            // K2 (erweiterte Personalien und Eltern) nur mit transition_students.read_personal
-            'personal' => $withPersonal,
-            'first' => $decisions->get(1),
-            'second' => $second,
-            'form' => $student->form,
-            'divisions' => Division::cases(),
-            'agreed' => ParentConsent::Agreed->value,
-            'disagreed' => ParentConsent::Disagreed->value,
-            'signatures' => self::formSignatures($second !== null),
-            'marginTop' => self::MARGIN_TOP,
-            'marginLeft' => self::MARGIN_LEFT,
-        ])->render();
+        $values = [
+            'family_name' => $student->family_name,
+            'given_name' => $student->given_name,
+            'born_on' => self::date($student->born_on),
+            'social_security_number' => $withSocialSecurityNumber ? $student->social_security_number : null,
+            'gymnasium' => (bool) $student->form?->is_registered_gymnasium,
+            'private_school' => (bool) $student->form?->is_registered_private_school,
+            'school_class_teachers' => implode(' / ', array_filter([
+                $class->school->name,
+                $class->name,
+                $this->teachers($student)->map(fn (TransitionTeacher $t): string => trim($t->given_name.' '.$t->family_name))->implode(', '),
+            ])),
+            // Hinweis auf die Rückseite, sobald die Klassenlehrperson sie ausgefüllt hat (Auflage 210)
+            'special_needs_hint' => $student->form?->special_needs_completed_at !== null,
+        ];
+        if ($withPersonal) {
+            $values += [
+                'nationality' => $student->nationality_code,
+                'first_language' => $student->first_language_code,
+                'address' => implode(', ', array_filter([$student->street_address, trim($student->postal_code.' '.$student->locality)])),
+                'phone' => $student->phone,
+            ];
+            foreach ($this->parents($student) as $slot => $guardian) {
+                $name = trim($guardian->first_name.' '.$guardian->last_name);
+                $values[$slot] = $guardian->relationship_type === RelationshipType::Guardian ? $guardian->relationship_type->label().': '.$name : $name;
+                $values[$slot.'_email'] = $guardian->email;
+                $values[$slot.'_mobile'] = $guardian->mobile_phone;
+            }
+        }
+        if ($first !== null) {
+            $values += self::divisions('ze1', $first) + self::consent('ze1', $first) + [
+                'ze1_place_date' => self::placeDate($first->decided_place, $first->decided_on),
+                'conversation_on' => self::date($first->conversation_held_on),
+                'conversation_place_date' => self::placeDate($first->parents_declared_place, $first->parents_declared_on),
+            ];
+        }
+        if ($second !== null) {
+            $values += self::divisions('ze2', $second) + self::consent('ze2', $second) + [
+                'second_conversation_on' => self::date($second->conversation_held_on),
+                'second_conversation_place_date' => self::placeDate($second->conversation_place, $second->conversation_held_on),
+                'ze2_place_date' => self::placeDate($second->decided_place, $second->decided_on),
+                'ze2_parents_place_date' => self::placeDate($second->parents_declared_place, $second->parents_declared_on),
+            ];
+        }
+
+        return $values;
     }
 
     /** Rückseite «Sonderpädagogische Massnahmen» (K4) als eigenes Dokument. */
     public function specialNeedsBytes(TransitionStudent $student): string
     {
-        $student->loadMissing(['transitionClass.school', 'measures', 'form']);
+        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_SPECIAL_NEEDS), $this->specialNeedsValues($student));
+    }
 
-        return $this->render(view('pdf.special-needs', [
-            'student' => $student,
-            'form' => $student->form,
-            'measures' => $student->measures,
-            'types' => MeasureType::class,
-            'recommendations' => Recommendation::class,
-            'signatures' => self::SPECIAL_NEEDS_SIGNATURES,
-            'marginTop' => self::MARGIN_TOP,
-            'marginLeft' => self::MARGIN_LEFT,
-        ])->render());
+    /** @return array<string, string|bool|null> */
+    public function specialNeedsValues(TransitionStudent $student): array
+    {
+        $student->loadMissing(['transitionClass.round', 'measures', 'form']);
+        $form = $student->form;
+        $values = [];
+        // je Art die erste Massnahme (eine Zeile im Formular)
+        foreach ($student->measures->unique('measure_type') as $measure) {
+            $type = MeasureType::tryFrom($measure->measure_type);
+            if ($type === null) {
+                continue;
+            }
+            $key = $type->value;
+            $values[$key] = true;
+            $values[$key.'_since'] = $measure->started_in;
+            $values[$key.'_person'] = implode(' · ', array_filter([$measure->detail, $measure->provider_name]));
+            if ($measure->recommendation !== null) {
+                $values[$key.'_'.$measure->recommendation] = true;
+            }
+        }
+        $due = $student->transitionClass->round->placement_requests_due_on;
+
+        return $values + [
+            'disadvantage_compensation' => (bool) $form?->disadvantage_compensation,
+            'disadvantage_compensation_note' => $form?->disadvantage_compensation_note,
+            'special_attention' => (bool) $form?->special_attention,
+            'special_attention_note' => $form?->special_attention_note,
+            'special_needs_teacher_signed_on' => self::date($form?->special_needs_teacher_signed_on),
+            'parents_confirmed_completeness_on' => self::date($form?->parents_confirmed_completeness_on),
+            // Frist der Einteilungsgesuche aus der Einschulung statt «Mitte März 2025» der Vorlage (U27)
+            'placement_requests_due' => $due !== null ? $due->format('d.m.Y') : null,
+            'remarks' => trim((string) $form?->remarks) !== '',
+            'remarks_note' => $form?->remarks,
+            'remarks_place_date' => self::placeDate($form?->remarks_signed_place, $form?->remarks_signed_on),
+            'records_access_date' => self::date($form?->records_access_acknowledged_on),
+        ];
+    }
+
+    /** VSA-Formular Zuteilungsentscheid 1 oder 2 als PDF-Bytes. */
+    public function placementDecisionBytes(TransitionStudent $student, int $stage): string
+    {
+        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_PLACEMENT_DECISION[$stage]), $this->placementDecisionValues($student, $stage));
+    }
+
+    /** @return array<string, string|bool|null> */
+    public function placementDecisionValues(TransitionStudent $student, int $stage): array
+    {
+        $student->loadMissing(['transitionClass.school.municipality', 'transitionClass.teachers', 'placementDecisions']);
+        $class = $student->transitionClass;
+        $teachers = $this->teachers($student);
+        $decision = $this->decision($student, $stage);
+
+        $values = [
+            'municipality' => $class->school->municipality?->name,
+            'school' => $class->school->name,
+            'teacher_family_name' => $teachers->pluck('family_name')->implode(' / '),
+            'teacher_given_name' => $teachers->pluck('given_name')->implode(' / '),
+            'teacher_phone' => $teachers->pluck('phone')->filter()->first(),
+            'family_name' => $student->family_name,
+            'given_name' => $student->given_name,
+            'birth_year' => $student->born_on->format('Y'),
+            'class' => $class->name,
+        ];
+        if ($decision === null) {
+            return $values;
+        }
+
+        return $values + self::divisions('division', $decision, '') + self::consent('', $decision) + [
+            'decided_on' => self::date($decision->decided_on),
+            'conversation_on' => self::date($decision->conversation_held_on),
+            'conversation_remark' => $decision->conversation_remark,
+            'conversation_date' => self::date($decision->conversation_held_on),
+            'parents_declared_on' => self::date($decision->parents_declared_on),
+        ];
     }
 
     /**
@@ -112,6 +228,11 @@ class FormPdf
         return self::download($this->specialNeedsBytes($student), 'uebertritt-rueckseite.pdf');
     }
 
+    public function placementDecision(TransitionStudent $student, int $stage): Response
+    {
+        return self::download($this->placementDecisionBytes($student, $stage), 'uebertritt-zuteilungsentscheid-'.$stage.'.pdf');
+    }
+
     /** Antwort ohne Zwischenspeicher, Dateiname ohne Kindernamen. */
     public static function download(string $bytes, string $filename): Response
     {
@@ -123,9 +244,78 @@ class FormPdf
         ]);
     }
 
-    private function render(string $html): string
+    private function decision(TransitionStudent $student, int $stage): ?PlacementDecision
     {
-        return Pdf::setOption(['isRemoteEnabled' => false, 'isPhpEnabled' => false, 'defaultFont' => 'DejaVu Sans'])
-            ->loadHTML($html)->setPaper('a4')->output();
+        return $student->placementDecisions->firstWhere('stage', $stage);
+    }
+
+    /** @return Collection<int, TransitionTeacher> */
+    private function teachers(TransitionStudent $student): Collection
+    {
+        return $student->transitionClass->teachers->sortBy(['family_name', 'given_name'])->values();
+    }
+
+    /**
+     * Vater und Mutter in ihre Zeilen; weitere Erziehungsberechtigte (Reihenfolge) in die freie Zeile.
+     *
+     * @return array<string, TransitionGuardian>
+     */
+    private function parents(TransitionStudent $student): array
+    {
+        $guardians = $student->guardians->sortBy('position')->values();
+        $slots = [];
+        foreach ([RelationshipType::Father->value => 'father', RelationshipType::Mother->value => 'mother'] as $type => $slot) {
+            $match = $guardians->first(fn (TransitionGuardian $g): bool => $g->relationship_type->value === $type);
+            if ($match !== null) {
+                $slots[$slot] = $match;
+            }
+        }
+        foreach ($guardians as $guardian) {
+            if (in_array($guardian, $slots, true)) {
+                continue;
+            }
+            foreach (['father', 'mother'] as $slot) {
+                if (! isset($slots[$slot])) {
+                    $slots[$slot] = $guardian;
+                    break;
+                }
+            }
+        }
+
+        return $slots;
+    }
+
+    /** @return array<string, bool> */
+    private static function divisions(string $prefix, PlacementDecision $decision, string $separator = '_division'): array
+    {
+        $values = [];
+        foreach (['a', 'b', 'c'] as $division) {
+            $values[$prefix.$separator.'_'.$division] = strtolower((string) $decision->division) === $division;
+        }
+
+        return $values;
+    }
+
+    /** @return array<string, bool> */
+    private static function consent(string $prefix, PlacementDecision $decision): array
+    {
+        $prefix = $prefix === '' ? '' : $prefix.'_';
+
+        return [
+            $prefix.'agreed' => $decision->parent_consent === ParentConsent::Agreed->value,
+            $prefix.'disagreed' => $decision->parent_consent === ParentConsent::Disagreed->value,
+        ];
+    }
+
+    private static function date(Carbon|string|null $value): ?string
+    {
+        return $value === null || $value === '' ? null : Carbon::parse($value)->format('d.m.Y');
+    }
+
+    private static function placeDate(?string $place, Carbon|string|null $date): ?string
+    {
+        $text = trim(implode(', ', array_filter([$place, self::date($date)])));
+
+        return $text === '' ? null : $text;
     }
 }

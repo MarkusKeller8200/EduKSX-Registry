@@ -6,6 +6,20 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Formulare exakt nach Vorlage (#65, U26, U27): Das Formular «Übertritt Primarstufe – dreiteilige Sekundarschule»
+  der Sek Bülach und seine Rückseite (eigenes Dokument) entstehen jetzt als Einträge auf dem Scan der Vorlage statt als
+  Nachbau. Unterschriftsfelder für Deepsign liegen auf den Linien des Formulars. Auf der Rückseite steht die Frist der
+  Einteilungsgesuche aus der Einschulung. Lange Einträge werden verkleinert und nötigenfalls gekürzt, nie über das
+  Feld hinaus. PDF-Erzeugung mit FPDI (MIT) und TCPDF (LGPL-3.0); dompdf entfernt.
+
+### Neu
+
+- VSA-Formulare Zuteilungsentscheid 1 und 2 als PDF (#65): Verwaltung › Kind (abgeschlossen, Recht
+  `placement_decisions.read_sensitive`) und Klassenlehrperson › Kind; Anforderungsstufen bleiben leer (U9). Vorlagen
+  einmalig aus den VSA-Word-Dateien erzeugt (`scripts/formulare_erzeugen.py`, PDF/A-1b).
+
 ## [0.1.0] – 2026-12-07
 
 ### Behoben

@@ -48,7 +48,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U23 | Status Signatur | Webhook direkt an registry (befristete Ausnahme zu U21) plus Abfrage alle 15 Minuten als Absicherung | BESCHLOSSEN 2026-12-04 |
 | U24 | Escola-Ablage | Vorder- **und** Rückseite ins Escola-Dossier; Rückseite nur in einen Ordner für SL Sek/SHP, Vorderseite in Ordner «Übertritt», beide nicht für Eltern/SuS sichtbar. Weicht bewusst von Auflage 72 ab → in der DSFA begründen, Löschfrist K4 in Escola klären | BESCHLOSSEN 2026-12-04 |
 | U25 | Escola-Anmeldung | eine berechtigte Person meldet sich (2FA) an und löst den Upload aus; Sitzung endet danach; kein Dauer-Cookie | BESCHLOSSEN 2026-12-04 |
-| U26 | Formular-Technik | **Overlay auf Vorlagen-PDF** mit FPDI (MIT) + TCPDF (LGPL-3.0): Vorlage als Hintergrund, Einträge an festen Koordinaten (`resources/forms/*.php`, Feld → mm, inkl. Unterschriftsfelder für Deepsign). Ersetzt dompdf (§ 5); dompdf wird nach der Umstellung entfernt. Verworfen: Nachbau mit dompdf (nicht exakt), docx + LibreOffice zur Laufzeit. Für das Formular Sek Bülach dient der vorhandene **Scan als Hintergrund** (Entscheid 2026-12-05, 21:10) | BESCHLOSSEN 2026-12-05; TCPDF vorerst so verwenden (2026-12-06, 22:39), Lizenz erneut in #45; Umsetzung #65 |
+| U26 | Formular-Technik | **Overlay auf Vorlagen-PDF** mit FPDI (MIT) + TCPDF (LGPL-3.0): Vorlage als Hintergrund, Einträge an festen Koordinaten (`resources/forms/*.php`, Feld → mm, inkl. Unterschriftsfelder für Deepsign). Ersetzt dompdf (§ 5); dompdf wird nach der Umstellung entfernt. Verworfen: Nachbau mit dompdf (nicht exakt), docx + LibreOffice zur Laufzeit. Für das Formular Sek Bülach dient der vorhandene **Scan als Hintergrund** (Entscheid 2026-12-05, 21:10) | BESCHLOSSEN 2026-12-05; TCPDF (LGPL-3.0-or-later) vorerst so verwenden (2026-12-06, 22:39), Lizenz erneut in #45; **umgesetzt #65** (2026-12-07): `App\Transition\Form\OverlayPdf`, Layouts `resources/forms/*.php` mit Prüfsumme der Vorlage, dompdf entfernt |
 | U27 | Massgebende PDFs | alle drei massgebend: Formular Sek Bülach, VSA ZE1, VSA ZE2. Anforderungsstufen I/II/III auf ZE1/ZE2 leer. Formular Sek Bülach: **Scan als Hintergrund**, nicht auf die Originaldatei warten (Entscheid 2026-12-05, 21:10). Rückseite bleibt eigenes Dokument; Datum der Einteilungsgesuche aus der Runde | BESCHLOSSEN 2026-12-05 |
 | U28 | Terminplan je Runde | Termine der Handreichung je Runde (§ 9): Infoveranstaltung, Gespräch voraussichtliche Zuteilung, Empfehlung, ZE1, Einteilungsgesuche, ZE2 (= alle Entscheide), Promotionssitzung Schulpflege, wirksam ab | BESCHLOSSEN 2026-12-06 (22:39); Umsetzung #66 |
 | U29 | Schulpflege | Überweisung und Entscheid der Schulpflege der Sekundarstufe abbilden: `placement_decisions.stage = 3` mit `referred_on`, `decided_on`, `notified_on`, `division` (verschlüsselt), `decision_reference`; **ohne** `hearing_on`, ohne Begründung und Akten. Erfassung durch `admin` und `school_head` über das eigene Recht `placement_decisions.board_write` (später einschränkbar, Auflage 91) | BESCHLOSSEN 2026-12-05 |
@@ -90,11 +90,14 @@ Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgel
   Speicher, passwortgeschützte Dateien abgelehnt statt entschlüsselt, entpackt höchstens 64 MB); `.xls` nur falls
   nötig mit phpoffice/phpspreadsheet (MIT), heute abgelehnt mit Hinweis «als .xlsx speichern». Datei nur im
   PHP-Temp, nie gespeichert; max. 2 MB / 2000 Zeilen.
-- PDF: ~~**barryvdh/laravel-dompdf** (MIT) mit dompdf (LGPL-2.1)~~ – ersetzt durch **U26**: Overlay auf die
-  Vorlagen-PDF mit **setasign/fpdi** (MIT) und **tecnickcom/tcpdf** (LGPL-3.0, ZU PRÜFEN); ZE1/ZE2 einmalig per
-  LibreOffice als Vektor-PDF (PDF/A-1b, Prüfsumme) erzeugt, Formular Sek Bülach nach Originaldatei. dompdf bleibt, bis
-  alle drei Formulare umgestellt sind. Weiterhin: ungespeichert erzeugt (ausser signiertes PDF, U18), Dateiname und
-  Metadaten ohne Kindernamen. mPDF (GPL-2.0-only) ausgeschlossen.
+- PDF: **U26** umgesetzt (#65): Overlay auf die Vorlagen-PDF mit **setasign/fpdi** (MIT, freier Parser genügt:
+  alle Vorlagen PDF 1.4) und **tecnickcom/tcpdf** (LGPL-3.0, Lizenz erneut in #45), Schrift DejaVu Sans. ZE1/ZE2
+  einmalig per LibreOffice als Vektor-PDF (PDF/A-1b) erzeugt (`scripts/formulare_erzeugen.py`; Tabellenraster wie Word
+  aus den Zellbreiten), Formular Sek Bülach mit dem Scan als Hintergrund (Vorderseite = Formular, Seite 2 = Rückseite
+  als eigenes Dokument). Prüfsumme je Vorlage im Layout, Test `FormPdfTest`. Lange Einträge werden verkleinert, dann
+  schmaler gesetzt, zuletzt mit «…» gekürzt – nie über das Feld hinaus. Die Frist der Einteilungsgesuche ersetzt
+  «Mitte März 2025» der Vorlage. dompdf entfernt. Weiterhin: ungespeichert erzeugt (ausser signiertes PDF, U18),
+  Dateiname und Metadaten ohne Kindernamen. mPDF (GPL-2.0-only) ausgeschlossen.
 - Mail: Laravel Mail über Warteschlange; Versandprotokoll ohne Inhalt; in Entwicklung nur `log`/Mailpit.
 - Oberfläche: Verwaltung mit Plattform-Layout; KLP mit schlankem Layout, tabletgerecht, WCAG 2.1 AA.
 - Historie nur «changed» für schützenswerte Felder; Leseprotokoll für Detail, Listen mit Zuteilung, PDF und Export.
@@ -271,6 +274,7 @@ anders vermerkt):
 - 2026-12-06: Entscheide E1–E4 (Plan #16/#17); #16 digitale Unterschrift umgesetzt (Branch).
 - 2026-12-06: #17 Übertragung ins Escola-Dossier umgesetzt (Branch); E4: vorerst nur `admin`, Abweichung zu Auflage 161 in #45.
 - 2026-12-06: Etappe 2 #18–#21 umgesetzt (C3, D4, G2 automatisch, H1, H2); Umsetzungsnotizen oben.
+- 2026-12-07: #65 Formulare exakt nach Vorlage umgesetzt (U26, U27): Formular Sek Bülach, Rückseite, VSA ZE1/ZE2; dompdf entfernt.
 
 ## Datenschutz-Erweiterung
 

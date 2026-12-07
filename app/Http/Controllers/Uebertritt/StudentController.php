@@ -146,6 +146,15 @@ class StudentController extends Controller
         return $pdf->form($student, true);
     }
 
+    /** VSA-Formular Zuteilungsentscheid 1 oder 2 (#65); ohne erfassten Entscheid nur mit Kind und Klasse ausgefüllt. */
+    public function placementDecisionPdf(Request $request, TransitionStudent $student, string $stage, FormPdf $pdf): HttpResponse
+    {
+        $this->authorizeStudent($request, $student);
+        ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
+
+        return $pdf->placementDecision($student, (int) $stage);
+    }
+
     /**
      * Digitale Unterschrift (#16): Empfänger:innen je Dokument (erst nach dem Abschluss, nur dieses Kind der eigenen
      * Klasse, Auflage 162) und Stand. Ausserhalb Produktion gehen alle Einladungen an die Test-Empfänger:in.

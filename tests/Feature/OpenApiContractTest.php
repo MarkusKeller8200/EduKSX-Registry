@@ -68,8 +68,8 @@ final class OpenApiContractTest extends TestCase
 
     public function test_planned_operations_are_listed(): void
     {
-        // Verwaltungsoperationen Teil A: 4 Einschulungen, 7 Import, 9 Stand
-        $this->assertCount(20, self::plannedOperations());
+        // Verwaltungsoperationen Teil A: 4 Einschulungen, 7 Import, 10 Stand (#65: Zuteilungsentscheid-PDF)
+        $this->assertCount(21, self::plannedOperations());
     }
 
     public function test_planned_operations_have_no_api_route(): void

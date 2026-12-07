@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $placement_requests_due_on
  * @property RoundStatus $status
  * @property Carbon|null $closed_at
+ * @property Carbon|null $career_transferred_at erste Übernahme in die Schullaufbahn (#81)
  * @property int|null $reminder_days_before Erinnerung so viele Tage vor der Frist (#20), leer = keine automatische
  * @property int $lock_version
  * @property Carbon|null $created_at
@@ -56,6 +57,7 @@ class TransitionRound extends Model
             'placement_requests_due_on' => 'date',
             'status' => RoundStatus::class,
             'closed_at' => 'datetime',
+            'career_transferred_at' => 'datetime',
             'reminder_days_before' => 'integer',
             'lock_version' => 'integer',
         ];

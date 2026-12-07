@@ -81,6 +81,10 @@ auf dev in `/docker/registry/.env` `REGISTRY_ESCOLA_DRIVER=connectors`, `ESCOLA_
 Connectors-API braucht `ESCOLA_DOKUMENTE=1`, `ESCOLA_SCHREIBEN=1` und einen API-Key. Schlüssel trägt
 Projektverantwortliche:r ein. Der `scheduler` meldet abgelaufene Escola-Anmeldungen jede Minute ab
 (`registry:escola-abmelden`); er muss laufen.
+Ereignisse an connect (#82): Ohne `REGISTRY_EVENTS_TARGET_URL` und `REGISTRY_EVENTS_SIGNING_KEYS` sendet registry
+nichts; die Ereignisse bleiben in der Outbox und werden nach 90 Tagen gelöscht. Für einen Test mit connect beide Werte in
+`/docker/registry/.env` setzen (nur https, Schlüssel ≥ 32 Zeichen, trägt Projektverantwortliche:r ein). Der `scheduler`
+stellt jede Minute zu (`registry:ereignisse-zustellen`) und räumt täglich auf (`registry:ereignisse-aufraeumen`).
 
 ## Testen auf dev (nur erfundene Daten)
 

@@ -10,6 +10,8 @@
 | `career_events.read` | Schullaufbahn lesen (ohne Abteilung und Bemerkungen) | `registry:career_events.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `career_events.read_sensitive` | Abteilung und Bemerkungen der Schullaufbahn lesen | `registry:career_events.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  | ✓ |
 | `career_events.write` | Schullaufbahn erfassen und korrigieren | `registry:career_events.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
+| `career_measures.read` | Sonderpädagogische Massnahmen der Schullaufbahn lesen | `registry:career_measures.read` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  | ✓ |
+| `career_measures.write` | Sonderpädagogische Massnahmen der Schullaufbahn erfassen | `registry:career_measures.write` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  | ✓ |
 | `escola_transfers.write` | Signierte Dokumente ins Escola-Dossier übertragen | `registry:escola_transfers.write` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `imports.write` | Schülerlisten importieren | `registry:imports.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
 | `invitations.write` | Zugänge der Klassenlehrpersonen versenden und widerrufen | `registry:invitations.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |

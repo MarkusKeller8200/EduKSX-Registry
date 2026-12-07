@@ -1,0 +1,222 @@
+<?php
+
+namespace App\Career;
+
+use App\Models\Learner;
+use App\Models\PlacementDecision;
+use App\Models\SignatureRequest;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Outbox\Outbox;
+use App\Support\Organization;
+use App\Support\SchoolYear;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Übernahme einer abgeschlossenen Einschulung in die Schullaufbahn (#81) und Löschvorschlag der Übertrittsdaten danach
+ * (Purposes transition_students «K1: Übernahme in die Schullaufbahn, danach löschen», Konzept registry R9).
+ *
+ * Übernommen werden nur K1 (Name, Vorname, Geburtsdatum, Referenz platform_id), die Abteilung des massgebenden
+ * Entscheids (ZE2, sonst ZE1) und der Name der abgebenden Schule (Auflage 218). Nie K2–K4 (AHV-Nummer, Nationalität,
+ * Adresse, Eltern, Rückseite). Kinder ohne Abteilung im massgebenden Entscheid (z. B. Gymnasium, offen) bleiben aussen
+ * vor. Dubletten: zuerst die bestehende Verknüpfung, dann platform_id, dann Name, Vorname und Geburtsdatum; Treffer über
+ * den Namen werden gezählt und je Paar im Sicherheitsprotokoll festgehalten (Auflage 219, nur IDs).
+ */
+final class TransitionTakeover
+{
+    /** Tage nach Beginn des Schuljahres bis zum Löschvorschlag (R9: Rekursfrist abgelaufen, Schuljahr begonnen, +30 Tage). */
+    public const DELETE_AFTER_DAYS = 30;
+
+    /**
+     * @return array{created: int, linked_platform: int, linked_name: int, reentered: int, already: int, without_division: int, conflicts: int}
+     */
+    public function run(TransitionRound $round, ?string $userId): array
+    {
+        if (! $round->isClosed()) {
+            throw new \LogicException('Nur abgeschlossene Einschulungen lassen sich übernehmen.');
+        }
+        $counts = ['created' => 0, 'linked_platform' => 0, 'linked_name' => 0, 'reentered' => 0, 'already' => 0, 'without_division' => 0, 'conflicts' => 0];
+        $entryDate = self::schoolYearBegin($round)->toDateString();
+
+        $students = TransitionStudent::query()->where('transition_round_id', $round->id)
+            ->with(['placementDecisions', 'transitionClass.school'])->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
+
+        foreach ($students as $student) {
+            if ($student->career_transferred_at !== null) {
+                $counts['already']++;
+
+                continue;
+            }
+            $division = self::division($student);
+            if ($division === null) {
+                $counts['without_division']++;
+
+                continue;
+            }
+            DB::transaction(function () use ($student, $division, $entryDate, $userId, &$counts): void {
+                // gleichzeitige Übernahme derselben Einschulung: Kind sperren und erneut prüfen
+                $fresh = TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->first();
+                if ($fresh === null || $fresh->career_transferred_at !== null) {
+                    $counts['already']++;
+
+                    return;
+                }
+                [$learner, $how] = $this->match($student);
+                $entry = [
+                    'event_type' => CareerEventType::Entry->value,
+                    'occurred_on' => $entryDate,
+                    'school_year_start' => SchoolYear::of(Carbon::parse($entryDate, 'Europe/Zurich')),
+                    'school_level' => SchoolLevel::Secondary->value,
+                    'grade' => 1,
+                    'division' => $division,
+                    'origin_school' => $student->transitionClass->school->name,
+                    'recorded_by_id' => $userId,
+                ];
+
+                if ($learner === null) {
+                    $learner = Learner::query()->create([
+                        'family_name' => trim($student->family_name),
+                        'given_name' => trim($student->given_name),
+                        'born_on' => $student->born_on->toDateString(),
+                        'platform_id' => $student->platform_id,
+                    ]);
+                    $event = $learner->events()->create($entry);
+                    Outbox::careerEvent('registry.learner.enrolled', $learner, $event);
+                    $counts['created']++;
+                } else {
+                    Learner::query()->whereKey($learner->id)->lockForUpdate()->first();
+                    $last = $learner->timeline()->get()->last();
+                    if (Learner::isActive($last)) {
+                        // schon eingetreten: nur verknüpfen, kein zweiter Eintritt
+                    } elseif ($last !== null && $last->occurred_on->toDateString() > $entryDate) {
+                        // Austritt nach dem Eintrittsdatum: Reihenfolge stimmt nicht, von Hand klären
+                        $counts['conflicts']++;
+
+                        return;
+                    } else {
+                        $event = $learner->events()->create($entry);
+                        Outbox::careerEvent('registry.learner.enrolled', $learner, $event);
+                        $counts['reentered']++;
+                    }
+                    $counts[$how === 'platform' ? 'linked_platform' : 'linked_name']++;
+                    if ($how === 'name') {
+                        SecurityLog::record('career.takeover_linked_by_name', Organization::id(), [
+                            'transition_student_id' => $student->id, 'learner_id' => $learner->id,
+                        ]);
+                    }
+                }
+
+                $fresh->forceFill(['learner_id' => $learner->id, 'career_transferred_at' => now()])->save();
+            });
+        }
+
+        if ($round->career_transferred_at === null && ($counts['created'] + $counts['linked_platform'] + $counts['linked_name']) > 0) {
+            $round->forceFill(['career_transferred_at' => now()])->save();
+        }
+        SecurityLog::record('career.takeover', Organization::id(), ['transition_round_id' => $round->id] + $counts);
+
+        return $counts;
+    }
+
+    /**
+     * Übertrittsdaten der übernommenen Kinder löschen (Kaskade: Formular, Eltern, Rückseite, Entscheide, Unterschriften
+     * mit signierten Dokumenten). Zurückgestellt werden Kinder mit einem Dokument, das beim Signaturdienst noch nicht
+     * gelöscht ist (sonst bliebe es dort ohne Nachweis liegen, Auflage 222).
+     *
+     * @return array{deleted: int, deferred: int}
+     */
+    public function deleteTransferred(TransitionRound $round): array
+    {
+        if (! self::deletionDue($round)) {
+            throw new \LogicException('Der Löschvorschlag gilt noch nicht.');
+        }
+        $deleted = 0;
+        $deferred = 0;
+        TransitionStudent::query()->where('transition_round_id', $round->id)->whereNotNull('career_transferred_at')
+            ->orderBy('id')->each(function (TransitionStudent $student) use (&$deleted, &$deferred): void {
+                $remote = SignatureRequest::query()->where('transition_student_id', $student->id)
+                    ->whereNotNull('provider_document_id')->whereNull('remote_deleted_at')->exists();
+                if ($remote) {
+                    $deferred++;
+
+                    return;
+                }
+                $student->delete();
+                $deleted++;
+            });
+        SecurityLog::record('career.transition_data_deleted', Organization::id(), [
+            'transition_round_id' => $round->id, 'deleted' => $deleted, 'deferred' => $deferred,
+        ]);
+
+        return ['deleted' => $deleted, 'deferred' => $deferred];
+    }
+
+    /** Beginn des Schuljahres der Einschulung (Stichtag, Vorgabe 1. August). */
+    public static function schoolYearBegin(TransitionRound $round): Carbon
+    {
+        ['month' => $month, 'day' => $day] = SchoolYear::cutoff();
+
+        return Carbon::create($round->school_year_start, $month, $day, 0, 0, 0, 'Europe/Zurich') ?? throw new \LogicException('Stichtag ungültig.');
+    }
+
+    /** Ab wann die Übertrittsdaten zum Löschen vorgeschlagen sind; null vor der ersten Übernahme. */
+    public static function deletionProposedOn(TransitionRound $round): ?Carbon
+    {
+        return $round->career_transferred_at !== null ? self::schoolYearBegin($round)->addDays(self::DELETE_AFTER_DAYS) : null;
+    }
+
+    public static function deletionDue(TransitionRound $round): bool
+    {
+        $on = self::deletionProposedOn($round);
+
+        return $on !== null && ! now('Europe/Zurich')->lt($on);
+    }
+
+    /** Abteilung des massgebenden Entscheids: ZE2, wenn erfasst, sonst ZE1. */
+    public static function division(TransitionStudent $student): ?string
+    {
+        /** @var PlacementDecision|null $decision */
+        $decision = $student->placementDecisions->firstWhere('stage', 2) ?? $student->placementDecisions->firstWhere('stage', 1);
+
+        return $decision?->division;
+    }
+
+    /** @return array{0: Learner|null, 1: string|null} */
+    private function match(TransitionStudent $student): array
+    {
+        if ($student->platform_id !== null) {
+            $learner = Learner::query()->where('platform_id', $student->platform_id)->first();
+            if ($learner !== null) {
+                return [$learner, 'platform'];
+            }
+        }
+        $learner = Learner::query()
+            ->whereRaw('lower(family_name) = ?', [mb_strtolower(trim($student->family_name))])
+            ->whereRaw('lower(given_name) = ?', [mb_strtolower(trim($student->given_name))])
+            ->whereDate('born_on', $student->born_on->toDateString())
+            ->orderBy('created_at')->orderBy('id')->first();
+
+        return [$learner, $learner !== null ? 'name' : null];
+    }
+
+    /**
+     * Für die Anzeige: Kinder der Einschulung nach Stand der Übernahme (nur Anzahlen).
+     *
+     * @return array{students: int, transferred: int, open: int, without_division: int}
+     */
+    public static function summary(TransitionRound $round): array
+    {
+        $students = TransitionStudent::query()->where('transition_round_id', $round->id)->with('placementDecisions')->get();
+        $transferred = $students->whereNotNull('career_transferred_at')->count();
+        $open = $students->filter(fn (TransitionStudent $s): bool => $s->career_transferred_at === null && self::division($s) !== null)->count();
+
+        return [
+            'students' => $students->count(),
+            'transferred' => $transferred,
+            'open' => $open,
+            'without_division' => $students->count() - $transferred - $open,
+        ];
+    }
+}

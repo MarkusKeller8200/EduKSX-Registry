@@ -26,7 +26,8 @@ return [
         'scopes_offered' => [],
         'scopes_required' => [],
         'roles' => [],
-        'events_emitted' => [],
+        // #82: Outbox, Zustellung an connect (nur IDs)
+        'events_emitted' => ['registry.learner.enrolled', 'registry.learner.updated', 'registry.career_event.created', 'registry.career_event.updated', 'registry.career_event.deleted'],
         'events_consumed' => ['ident.user.deleted', 'ident.user.disabled'],
         // Höchste Stufe nach Kanton Zürich: besonders schützenswerte Personendaten → confidential
         'classification' => 'confidential',
@@ -78,6 +79,9 @@ return [
             'career_events.read_sensitive' => ['scope_action' => 'read', 'label' => 'Abteilung und Bemerkungen der Schullaufbahn lesen', 'sensitive' => true],
             'career_events.write' => ['scope_action' => 'write', 'label' => 'Schullaufbahn erfassen und korrigieren'],
             'career_events.admin' => ['scope_action' => 'admin', 'label' => 'Ereignisse der Schullaufbahn löschen'],
+            // Sonderpädagogische Massnahmen in der Schullaufbahn (#83): nur Schulleitung und SHP, nie admin (U15)
+            'career_measures.read' => ['scope_action' => 'read', 'label' => 'Sonderpädagogische Massnahmen der Schullaufbahn lesen', 'sensitive' => true],
+            'career_measures.write' => ['scope_action' => 'write', 'label' => 'Sonderpädagogische Massnahmen der Schullaufbahn erfassen', 'sensitive' => true],
             // Administration (#39)
             'administration.access' => ['scope_action' => 'admin', 'label' => 'Administration öffnen (Übersicht)'],
             'users.manage' => ['scope_action' => 'admin', 'label' => 'Benutzer und Rollen verwalten'],
@@ -107,8 +111,9 @@ return [
                 'transition_students.read_special_needs', 'placement_decisions.board_write',
                 'administration.access', 'roles.confirm', 'statistics.read', 'statistics.read_sensitive',
                 'career_events.read_sensitive',
+                'career_measures.read', 'career_measures.write',
             ],
-            'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs'],
+            'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs', 'career_measures.read', 'career_measures.write'],
             // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
             // nie die Rückseite K4 (U15)
             'secretariat' => ['editor', 'transition_students.read_ahv'],

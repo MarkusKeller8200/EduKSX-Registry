@@ -26,9 +26,9 @@ final class FooterTest extends TestCase
         $this->withoutVite()->get('/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('footer.version', $version)
             ->where('footer.versionHref', self::REPO.'/blob/v'.$version.'/CHANGELOG.md')
-            ->where('footer.helpHref', self::REPO.'#readme')
+            ->where('footer.helpHref', '/hilfe')
             ->where('footer.privacyHref', self::REPO.'/blob/main/docs/DATENSCHUTZ.md')
-            ->where('footer.legalHref', self::REPO.'/blob/main/LICENSE')
+            ->where('footer.legalHref', '/rechtliches')
             // Quellcode der laufenden Version (AGPL-3.0 §13): ohne Commit der Tag der Version
             ->where('footer.sourceUrl', self::REPO.'/tree/v'.$version)
             ->where('footer.issuesUrl', self::REPO.'/issues/new/choose'));

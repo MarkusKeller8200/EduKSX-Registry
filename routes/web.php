@@ -34,6 +34,17 @@ Route::get('/', fn () => Inertia::render('start', [
     'contact' => (string) config('registry.contact.office'),
 ]))->name('start');
 
+// Hilfe und Rechtliches (#97, #98): Pflichtlinks der Fusszeile (GUIDELINE §4.1); öffentlich, ohne Personendaten
+Route::get('/hilfe', fn () => Inertia::render('hilfe', [
+    'contact' => (string) config('registry.contact.office'),
+    'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
+]))->name('hilfe');
+Route::get('/rechtliches', fn () => Inertia::render('rechtliches', [
+    'operator' => (string) config('registry.contact.office'),
+    'licenseUrl' => rtrim((string) config('registry.footer.repository'), '/').'/blob/main/LICENSE',
+    'thirdPartyUrl' => rtrim((string) config('registry.footer.repository'), '/').'/blob/main/docs/LIZENZEN.md',
+]))->name('rechtliches');
+
 // API-Beschreibung für den Steckbrief (manifest.urls.openapi); öffentlich, ohne Personendaten
 Route::get('/openapi/registry-v1.json', fn () => response(File::get(base_path('openapi/registry-v1.json')), 200, [
     'Content-Type' => 'application/json',

@@ -259,6 +259,9 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 171 | Grund des Wiederöffnens neutral benennen, nur mit `read_sensitive` anzeigen, nicht im Sicherheitsprotokoll («Elternentscheid geändert» verrät die Elternerklärung, kein Hinweis auf K4) | #86, `ReopenReason` («Angaben ergänzen» statt «Rückseite ergänzen»), `TransitionClassController::student`, `TransitionFormService::reopen`; Test `test_formular_wieder_oeffnen_mit_begruendung` | erfüllt (Paket A) |
 | 172 | Mitteilung zur Adressänderung über das Versandprotokoll mit Löschfrist statt `Mail::queue`; Payload in `jobs`/`failed_jobs` befristen; Versand an eine möglicherweise falsche bisherige Adresse in der DSFA abwägen | #85, `InvitationService::notifyEmailChanged` | OFFEN |
 | 173 | Warnung, wenn `REGISTRY_OFFICE_EMAIL` bzw. `REGISTRY_TEACHER_EMAIL_DOMAINS` in Produktion leer sind (sonst entfällt die Mitteilung an die Verwaltung bzw. jede Adressänderung) | `config/registry.php`; Hosting-Checkliste #45 | OFFEN – vor Echtbetrieb (#45) |
+| 230 | Seite «Rechtliches» nennt das verantwortliche öffentliche Organ (Schule) und den Kontakt für Fragen und Betroffenenrechte (§§ 20 ff. IDG); mit #45 auf die Datenschutzerklärung für Betroffene umstellen (vgl. 104, 122) | `resources/js/pages/rechtliches.tsx` Abschnitt «Datenschutz» (#98); #45 | teilweise (Abschnitt mit Verweis); Umstellung OFFEN – #45 |
+| 231 | Externe Ziele der Seite «Rechtliches» (markussx.ch/eduksx, GitHub: Quellcode, Lizenz, Fremdkomponenten) in die Datenschutzerklärung für Betroffene aufnehmen (ergänzt 168) | `rechtliches.tsx`, `HandleInertiaRequests::footer()`; #45 | OFFEN – vor Echtbetrieb |
+| 232 | Impressum und Nutzungsbedingungen vor dem Echtbetrieb durch die Schule prüfen und in Kraft setzen (wer erlässt sie, Rolle «Verantwortung für die Inhalte», Hinweis «Beta-Betrieb») | `rechtliches.tsx` Abschnitte «Impressum» und «Nutzungsbedingungen» (#98); #45 | ZU PRÜFEN – vor Echtbetrieb |
 
 ## Entscheide
 

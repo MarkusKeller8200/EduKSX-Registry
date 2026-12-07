@@ -69,12 +69,11 @@ class HandleInertiaRequests extends Middleware
         return [
             'version' => $version,
             'versionHref' => $repository.'/blob/'.$ref.'/CHANGELOG.md',
-            // Vorläufig Projektdokumentation, bis es eine Hilfeseite gibt
-            'helpHref' => $repository.'#readme',
+            // Eigene Seiten (#97, #98)
+            'helpHref' => '/hilfe',
             // Bis zur Datenschutzerklärung für Betroffene (#45, Auflage 122) die Projektdokumentation
             'privacyHref' => $repository.'/blob/main/docs/DATENSCHUTZ.md',
-            // Vorläufig Lizenz, bis es eine Seite «Rechtliches» (Impressum, Nutzungsbedingungen) gibt
-            'legalHref' => $repository.'/blob/main/LICENSE',
+            'legalHref' => '/rechtliches',
             'sourceUrl' => $repository.'/tree/'.$ref,
             // Je Umgebung (REGISTRY_ISSUES_URL, Auflage 168); leer = Link entfällt
             'issuesUrl' => $issues !== '' ? $issues : null,

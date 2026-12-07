@@ -64,7 +64,7 @@ return [
     /*
     | Fusszeile (#93, EduKSX-UI GUIDELINE §4.1): Version, Pflichtlinks und Quellcode der laufenden Version (AGPL-3.0 §13).
     | REGISTRY_BUILD setzt das Container-Image (Commit, .github/workflows/image.yml); ohne Commit zeigt der Quellcode-Link
-    | auf den Tag der Version. Hilfe und Rechtliches zeigen vorläufig auf die Projektdokumentation, bis es eigene Seiten gibt.
+    | auf den Tag der Version. Hilfe und Rechtliches sind eigene Seiten (/hilfe, /rechtliches, #97, #98).
     */
     'footer' => [
         'repository' => 'https://github.com/MarkusKeller8200/EduKSX-Registry',

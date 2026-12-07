@@ -68,11 +68,11 @@ final class RegistrySettings
         $settings->define('mail.from_address', [
             'type' => 'email', 'label' => 'Absenderadresse',
             'default' => fn (): string => (string) config('mail.from.address'),
-            'group' => self::GROUP_MAIL, 'hint' => 'Funktionsadresse; Vorgabe aus MAIL_FROM_ADDRESS. Der Mailserver muss sie zulassen.',
+            'group' => self::GROUP_MAIL, 'hint' => 'Funktionsadresse der Schule (nur erlaubte Domains); Vorgabe aus MAIL_FROM_ADDRESS. Der Mailserver muss sie zulassen.',
         ]);
     }
 
-    /** Pflichtfelder ohne «leer»: Stichtag, ZE1 und Gültigkeit der Zugänge. */
+    /** Pflichtfelder ohne «leer»: Stichtag, ZE1, Gültigkeit der Zugänge und Absenderadresse. */
     public static function required(string $key): bool
     {
         return in_array($key, ['school_year.cutoff', 'rounds.submission_due', 'rounds.links_valid_until', 'mail.from_address'], true);

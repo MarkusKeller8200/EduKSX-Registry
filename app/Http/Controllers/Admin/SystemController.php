@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\EmailDispatch;
 use App\Support\Organization;
+use App\Transition\CurrentRound;
 use EduKSX\Core\Module;
 use EduKSX\Core\Platform\Health;
 use EduKSX\Core\Security\SecurityLog;
@@ -53,8 +54,8 @@ class SystemController extends Controller
             'health' => ['status' => $report['status'], 'version' => Module::version(), 'checks' => $checks],
             'queue' => [
                 'connection' => (string) config('queue.default'),
-                'pending' => $this->count('jobs'),
-                'failed' => $this->count('failed_jobs'),
+                'pending' => config('queue.default') === 'database' ? $this->count((string) config('queue.connections.database.table', 'jobs')) : null,
+                'failed' => $this->count((string) config('queue.failed.table', 'failed_jobs')),
             ],
             'backups' => $this->backups(),
             'mails' => $this->mails(),
@@ -65,7 +66,7 @@ class SystemController extends Controller
     /** Fehlgeschlagene Aufträge erneut in die Warteschlange stellen (system.write). */
     public function retryFailedJobs(): RedirectResponse
     {
-        $count = $this->count('failed_jobs');
+        $count = $this->count((string) config('queue.failed.table', 'failed_jobs'));
         if ($count === 0) {
             return redirect()->route('admin.system')->with('status', 'Keine fehlgeschlagenen Aufträge.');
         }
@@ -106,30 +107,36 @@ class SystemController extends Controller
                 continue;
             }
             $size = (int) filesize($file);
-            $items[] = [
-                'date' => Carbon::createFromTimestamp((int) filemtime($file))->setTimezone('Europe/Zurich')->toIso8601String(),
-                'size' => $size,
-                'status' => $size > 0 ? 'vorhanden' : 'leer',
-            ];
+            $items[] = ['time' => (int) filemtime($file), 'size' => $size];
         }
-        usort($items, fn (array $a, array $b): int => strcmp($b['date'], $a['date']));
+        usort($items, fn (array $a, array $b): int => $b['time'] <=> $a['time']);
+        $items = array_map(fn (array $item): array => [
+            'date' => Carbon::createFromTimestamp($item['time'])->toIso8601String(),
+            'size' => $item['size'],
+            'status' => $item['size'] > 0 ? 'vorhanden' : 'leer',
+        ], array_slice($items, 0, 30));
 
         // Dateinamen werden nicht ausgeliefert (können Hostnamen oder Pfade enthalten)
-        return ['configured' => true, 'readable' => true, 'items' => array_slice($items, 0, 30)];
+        return ['configured' => true, 'readable' => true, 'items' => $items];
     }
 
     /**
-     * Letzte 50 Mails (AD11): dienstlicher Empfänger, Zeit, Art, Status.
+     * Letzte 50 Mails der aktuellen Einschulung (AD11, Auflage 187): dienstlicher Empfänger, Zeit, Art, Status.
      *
      * @return list<array{recipient: string, at: string|null, type: string, status: string}>
      */
     private function mails(): array
     {
-        return EmailDispatch::query()->latest()->limit(50)->get()->map(fn (EmailDispatch $mail): array => [
+        $round = CurrentRound::find();
+        if ($round === null) {
+            return [];
+        }
+
+        return array_values(EmailDispatch::query()->where('transition_round_id', $round->id)->latest()->limit(50)->get()->map(fn (EmailDispatch $mail): array => [
             'recipient' => $mail->recipient_email,
             'at' => ($mail->sent_at ?? $mail->created_at)?->toIso8601String(),
             'type' => self::MAIL_TYPES[$mail->message_type] ?? $mail->message_type,
             'status' => self::MAIL_STATUS[$mail->status] ?? $mail->status,
-        ])->values()->all();
+        ])->all());
     }
 }

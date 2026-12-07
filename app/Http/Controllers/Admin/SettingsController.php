@@ -96,6 +96,12 @@ class SettingsController extends Controller
 
                 continue;
             }
+            // Absender nur aus den erlaubten Domains der Schule (REGISTRY_ALLOWED_EMAIL_DOMAINS, Auflage 186)
+            if ($key === 'mail.from_address' && ! self::allowedDomain((string) $value)) {
+                $errors[$key] = '«'.$definition->label.'»: nur Adressen der Domains '.implode(', ', self::domains()).'.';
+
+                continue;
+            }
             $values[$key] = $value;
         }
         if ($errors !== []) {
@@ -106,9 +112,31 @@ class SettingsController extends Controller
         if ($changed === []) {
             return redirect()->route('admin.einstellungen')->with('status', 'Keine Änderung.');
         }
-        SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed]);
+        // Änderung des Absenders eigens gekennzeichnet (Auflage 186)
+        SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, 'mail_sender_changed' => array_intersect($changed, ['mail.from_address', 'mail.from_name']) !== []]);
 
         return redirect()->route('admin.einstellungen')->with('status', 'Einstellungen gespeichert.');
+    }
+
+    /** @return list<string> */
+    private static function domains(): array
+    {
+        /** @var list<string> $domains */
+        $domains = (array) config('registry.accounts.allowed_domains', []);
+
+        return $domains;
+    }
+
+    /** Leere Liste = alle Domains (wie bei den Konten; in Produktion warnt die Benutzerliste). */
+    private static function allowedDomain(string $address): bool
+    {
+        $domains = self::domains();
+        if ($domains === [] || $address === '') {
+            return true;
+        }
+        $domain = strtolower(substr((string) strrchr($address, '@'), 1));
+
+        return in_array($domain, $domains, true);
     }
 
     /** @return list<string> Einstellungen dieser Seite (ohne die von eduksx/core, z. B. Debug) */

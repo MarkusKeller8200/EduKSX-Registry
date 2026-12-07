@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Button, Field, Input } from '@eduksx/ui';
+import { Alert, Button, Field, Input } from '@eduksx/ui';
 import SettingsTabs from '@/components/settings-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
 
@@ -45,6 +45,9 @@ export default function SettingsIndex({ groups }: { groups: Group[] }) {
                 Einstellungen
             </h1>
             <SettingsTabs />
+            {errors.values ? (
+                <Alert variant="destructive">{errors.values}</Alert>
+            ) : null}
             <form
                 className="flex max-w-2xl flex-col gap-8"
                 onSubmit={(e) => {

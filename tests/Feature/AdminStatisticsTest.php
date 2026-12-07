@@ -10,6 +10,7 @@ use App\Models\TransitionForm;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Models\User;
 use App\Statistics\SuppressionModel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -47,24 +48,40 @@ final class AdminStatisticsTest extends TestCase
 
     public function test_modell_unterdrueckt_zeilen_und_spalten(): void
     {
-        // Zeile a: 7 + 3 = 10 (Total öffentlich) → 3 klein, 7 sekundär; Spalte x: 7 + 8 = 15 → 8 sekundär usw.
+        // Zeile a: 7 + 3 = 10 (Total öffentlich) → 3 klein; danach darf kein Wert mehr eindeutig bestimmbar sein
         $model = new SuppressionModel;
         foreach (['a.x' => 7, 'a.y' => 3, 'b.x' => 8, 'b.y' => 9, 'a' => 10, 'b' => 17, 'x' => 15, 'y' => 12, 'all' => 27] as $id => $value) {
             $model->add($id, $value);
         }
-        $model->line(['a.x', 'a.y', 'a']);
-        $model->line(['b.x', 'b.y', 'b']);
-        $model->line(['a.x', 'b.x', 'x']);
-        $model->line(['a.y', 'b.y', 'y']);
-        $model->line(['a', 'b', 'all']);
-        $model->line(['x', 'y', 'all']);
+        $lines = [[['a.x', 'a.y'], ['a']], [['b.x', 'b.y'], ['b']], [['a.x', 'b.x'], ['x']], [['a.y', 'b.y'], ['y']], [['a', 'b'], ['all']], [['x', 'y'], ['all']]];
+        foreach ($lines as [$parts, $totals]) {
+            $model->line($parts, $totals);
+        }
         $values = $model->solve();
 
         $this->assertSame(self::SMALL, $values['a.y']);
-        foreach ([['a.x', 'a.y', 'a'], ['b.x', 'b.y', 'b'], ['a.x', 'b.x', 'x'], ['a.y', 'b.y', 'y'], ['a', 'b', 'all'], ['x', 'y', 'all']] as $line) {
-            $hidden = count(array_filter($line, fn (string $id): bool => is_array($values[$id])));
-            $this->assertNotSame(1, $hidden, implode(',', $line));
+        foreach ($lines as [$parts, $totals]) {
+            $hidden = count(array_filter([...$parts, ...$totals], fn (string $id): bool => is_array($values[$id])));
+            $this->assertNotSame(1, $hidden, implode(',', $parts));
         }
+    }
+
+    public function test_kein_wert_ueber_mehrere_gleichungen_bestimmbar(): void
+    {
+        // Gegenbeispiel aus dem Review: ohne = 0, A = 7, B = 0 sichtbar, ZE gesamt = 8 → C wäre 1
+        $model = new SuppressionModel;
+        $model->addFixed('kinder', 8, 8);
+        foreach (['a' => 7, 'b' => 0, 'c' => 1, 'ohne' => 0, 'entschieden' => 8] as $id => $value) {
+            $model->add($id, $value);
+        }
+        $model->line(['a', 'b', 'c', 'ohne'], ['kinder']);
+        $model->line(['a', 'b', 'c'], ['entschieden']);
+        $values = $model->solve();
+
+        $this->assertSame(self::SMALL, $values['c']);
+        // a + c = 8 in beiden Gleichungen: mit a unterdrückt ist c nicht mehr bestimmbar
+        $this->assertSame(self::SECONDARY, $values['a']);
+        $this->assertSame(8, $values['entschieden']);
     }
 
     public function test_feste_werte_bleiben_wie_veroeffentlicht(): void
@@ -73,7 +90,7 @@ final class AdminStatisticsTest extends TestCase
         $model->addFixed('total', 20, 20);
         $model->add('a', 3);
         $model->add('b', 17);
-        $model->line(['a', 'b', 'total']);
+        $model->line(['a', 'b'], ['total']);
         $values = $model->solve();
 
         $this->assertSame(20, $values['total']);
@@ -86,9 +103,14 @@ final class AdminStatisticsTest extends TestCase
         $round = TransitionRound::factory()->open()->create(['school_year_start' => 2031]);
         $big = $this->classIn($round, 'Beispielhausen', 1);
         $small = $this->classIn($round, 'Musterwil', 2);
-        $bigStudents = TransitionStudent::factory()->count(12)->create(['transition_class_id' => $big->id]);
-        $smallStudents = TransitionStudent::factory()->count(3)->create(['transition_class_id' => $small->id]);
-        // 9 Kinder mit ZE1 (A), 1 mit ZE2 (C), 2 ohne Entscheid; Entwürfe zählen nicht
+        // feste, erfundene Namen (AGENTS.md: keine Faker-Namen, wenn auf Namen geprüft wird)
+        $bigStudents = TransitionStudent::factory()->count(12)
+            ->sequence(fn ($sequence) => ['family_name' => 'Statistikkind'.$sequence->index, 'given_name' => 'Testa'])
+            ->create(['transition_class_id' => $big->id]);
+        $smallStudents = TransitionStudent::factory()->count(3)
+            ->sequence(fn ($sequence) => ['family_name' => 'Kleingemeindekind'.$sequence->index, 'given_name' => 'Testo'])
+            ->create(['transition_class_id' => $small->id]);
+        // Beispielhausen: 9 × A (ZE1), 1 × C (ZE2 ersetzt ZE1 mit B), 2 ohne (davon 1 Entwurf, zählt nicht)
         foreach ($bigStudents->take(9) as $student) {
             PlacementDecision::factory()->create(['transition_student_id' => $student->id, 'status' => 'submitted', 'division' => 'A']);
         }
@@ -110,33 +132,52 @@ final class AdminStatisticsTest extends TestCase
             ->where('round.id', $round->id)
             ->where('sensitive', true)
             ->where('threshold', 5)
-            ->has('statistics.tables', 4)
+            ->has('statistics.tables', 2)
             // Kinder je Gemeinde wie in der Übersicht: 12 sichtbar, 3 klein, Total sekundär
             ->where('statistics.tables.0.key', 'students')
             ->where('statistics.tables.0.rows.0.cells.students', 12)
             ->where('statistics.tables.0.rows.1.cells.students', self::SMALL)
             ->where('statistics.tables.0.totals.students', self::SECONDARY)
-            // Stand: Beispielhausen 2 ohne, 9 ZE1, 1 ZE2 → 2 und 1 klein, 9 sekundär (Zeile hat ein öffentliches Total)
-            ->where('statistics.tables.1.key', 'stage')
+            // Abteilung: C = 1 und ohne = 2 klein, A = 9 sekundär (sonst aus 12 rückrechenbar), B = 0 sichtbar
+            ->where('statistics.tables.1.key', 'division')
+            ->where('statistics.tables.1.rows.0.cells.A', self::SECONDARY)
+            ->where('statistics.tables.1.rows.0.cells.B', 0)
+            ->where('statistics.tables.1.rows.0.cells.C', self::SMALL)
             ->where('statistics.tables.1.rows.0.cells.none', self::SMALL)
-            ->where('statistics.tables.1.rows.0.cells.ze2', self::SMALL)
-            ->where('statistics.tables.1.rows.0.cells.ze1', 9)
             ->where('statistics.tables.1.rows.0.total', 12)
-            ->where('statistics.tables.3.key', 'division'));
+            // ZE und Anmeldungen nur als Total der Sek (Auflage 88)
+            ->where('statistics.round_totals.0.key', 'decided')
+            ->where('statistics.round_totals.0.value', 10)
+            ->where('statistics.round_totals.1.value', self::SMALL)
+            ->where('statistics.round_totals.2.value', 6)
+            ->where('statistics.round_totals.3.value', self::SMALL)
+            ->where('statistics.round_totals.4.value', 0));
 
         $json = json_encode($response->viewData('page'), JSON_THROW_ON_ERROR);
         // keine Namen, kein K4
-        foreach (TransitionStudent::all() as $student) {
-            $this->assertStringNotContainsString($student->family_name, $json);
-        }
+        $this->assertStringNotContainsString('Statistikkind', $json);
+        $this->assertStringNotContainsString('Kleingemeindekind', $json);
         $this->assertStringNotContainsString('Nachteilsausgleich', $json);
-        // in keiner Linie genau ein unterdrückter Wert: aus den ausgelieferten Tabellen nachprüfen
+        // keine Rohwerte 1–4 in den Zellen
         $tables = $response->viewData('page')['props']['statistics']['tables'];
         foreach ($tables as $table) {
             foreach ($table['rows'] as $row) {
                 foreach ($row['cells'] as $value) {
                     $this->assertTrue(is_array($value) || $value === 0 || $value >= 5, json_encode($value) ?: '');
                 }
+            }
+        }
+    }
+
+    public function test_statistik_nur_fuer_rollen_mit_einzelzugriff(): void
+    {
+        // Auflagen 120, 121, 183: Live-Werte sind nur begründet, solange jede Rolle mit statistics.read die Einzeldaten sieht
+        $roles = (array) config('eduksx.access.roles');
+        foreach (array_keys($roles) as $role) {
+            $user = User::factory()->role((string) $role)->create();
+            if (Gate::forUser($user)->allows('statistics.read')) {
+                $this->assertTrue(Gate::forUser($user)->allows('transition_rounds.read'), (string) $role);
+                $this->assertTrue(Gate::forUser($user)->allows('placement_decisions.read_sensitive'), (string) $role);
             }
         }
     }
@@ -153,8 +194,8 @@ final class AdminStatisticsTest extends TestCase
 
         $this->get('/admin/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sensitive', false)
-            ->has('statistics.tables', 3)
-            ->where('statistics.tables.2.key', 'form'));
+            ->has('statistics.tables', 1)
+            ->where('statistics.tables.0.key', 'students'));
     }
 
     public function test_kein_export(): void

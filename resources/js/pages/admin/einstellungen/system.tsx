@@ -226,7 +226,8 @@ export default function SystemPage({
                 </h2>
                 <Table scrollLabel="Mail-Protokoll">
                     <TableCaption>
-                        Letzte 50 E-Mails an Klassenlehrpersonen (ohne Inhalt)
+                        Letzte 50 E-Mails der aktuellen Einschulung an
+                        Klassenlehrpersonen (ohne Inhalt)
                     </TableCaption>
                     <TableHeader>
                         <TableRow>

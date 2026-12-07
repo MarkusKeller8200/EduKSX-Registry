@@ -146,9 +146,43 @@ final class AdminSettingsTest extends TestCase
             ->has('runtime')
             ->missing('logs'));
 
-        $this->app->detectEnvironment(fn (): string => 'production');
-        $this->assertFalse(Gate::forUser(auth()->user())->allows('developer.read'));
+        foreach (['production', 'prod'] as $environment) {
+            $this->app->detectEnvironment(fn (): string => $environment);
+            $this->assertFalse(Gate::forUser(auth()->user())->allows('developer.read'), $environment);
+        }
         $this->assertTrue(Gate::forUser(auth()->user())->allows('system.read'));
+    }
+
+    public function test_absender_nur_aus_erlaubten_domains(): void
+    {
+        config(['registry.accounts.allowed_domains' => ['schule.example']]);
+        $this->signIn('admin');
+        $this->put('/admin/einstellungen', $this->values(['mail.from_address' => 'absender@fremd.example']))
+            ->assertSessionHasErrors(['mail.from_address']);
+        $this->put('/admin/einstellungen', $this->values(['mail.from_address' => 'registry@schule.example']))
+            ->assertSessionHasNoErrors();
+        $event = DB::table('security_events')->where('action', 'settings.updated')->first();
+        $this->assertNotNull($event);
+        $this->assertStringContainsString('"mail_sender_changed":true', (string) $event->details);
+    }
+
+    public function test_fehlgeschlagene_auftraege_erneut_versuchen(): void
+    {
+        $this->signIn('school_head');
+        $this->post('/admin/system/auftraege-wiederholen')->assertForbidden();
+
+        $this->signIn('admin');
+        $this->post('/admin/system/auftraege-wiederholen')->assertRedirect('/admin/system');
+        $this->assertSame(0, DB::table('security_events')->where('action', 'system.failed_jobs_retried')->count());
+
+        DB::table('failed_jobs')->insert([
+            'uuid' => '0193b000-0000-7000-8000-00000000f001', 'connection' => 'database', 'queue' => 'default',
+            'payload' => json_encode(['uuid' => '0193b000-0000-7000-8000-00000000f001', 'displayName' => 'Test', 'job' => 'Illuminate\\Queue\\CallQueuedHandler@call', 'data' => []]),
+            'exception' => 'Erfundener Fehler', 'failed_at' => now(),
+        ]);
+        $this->post('/admin/system/auftraege-wiederholen')->assertRedirect('/admin/system');
+        $this->assertSame(1, DB::table('security_events')->where('action', 'system.failed_jobs_retried')->count());
+        $this->assertSame(0, DB::table('failed_jobs')->count());
     }
 
     public function test_ohne_gespeicherten_absender_gilt_die_konfiguration(): void

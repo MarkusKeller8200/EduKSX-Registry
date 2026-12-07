@@ -10,18 +10,12 @@ use App\Transition\Division;
 use App\Transition\MunicipalityCounts;
 
 /**
- * Statistik einer Einschulung je Primarschulgemeinde (#64, KONZEPT-ADMIN AD17, AD18; #55): nur Aggregate, keine Namen,
- * kein K3/K4 und keine daraus abgeleiteten Zählungen (U15). Alle Kennzahlen laufen durch ein gemeinsames
- * {@see SuppressionModel}, damit sich keine unterdrückte Zahl über eine andere Tabelle oder eine andere Seite
- * zurückrechnen lässt. Rohwerte verlassen den Server nie; die Verteilung A/B/C wird immer mitgerechnet (gleiches Muster
- * für alle), aber nur mit `statistics.read_sensitive` ausgeliefert.
- *
- * Kennzahlen (Entscheid Markus 2026-12-06):
- * - Kinder je Gemeinde: wie Übersicht (Zellen nur Kleinzahlregel, Total sekundär) – feste Werte im Modell.
- * - Stand Zuteilungsentscheid: jüngster eingereichter Entscheid je Kind (ohne, ZE1, ZE2); Zeilen summieren zu «Kinder».
- *   Der Stand «Schulpflege» folgt mit dem Prozess VSA (#66, #67).
- * - Formular abgeschlossen, Gymnasium bzw. Privatschule angemeldet (Formular der Klassenlehrperson).
- * - Abteilung A/B/C aus dem jüngsten eingereichten Entscheid; summiert zu ZE1 + ZE2 der Gemeinde.
+ * Statistik einer Einschulung (#64, KONZEPT-ADMIN AD17, AD18; #55; Auflage 88): nur Aggregate, keine Namen, kein K3/K4
+ * und keine daraus abgeleiteten Zählungen (U15). Feste Dimensionen nach Auflage 88: Einschulung × Gemeinde × Abteilung;
+ * Zuteilungsentscheide, Formular und Anmeldungen Gymnasium/Privatschule nur als Total der Sek je Einschulung. Alle
+ * Kennzahlen laufen durch ein gemeinsames {@see SuppressionModel}; Rohwerte unter der Schwelle verlassen den Server nie.
+ * Die Verteilung A/B/C wird immer mitgerechnet (gleiches Muster für alle), aber nur mit `statistics.read_sensitive`
+ * ausgeliefert.
  *
  * @phpstan-import-type StatValue from SmallCounts
  *
@@ -31,12 +25,18 @@ use App\Transition\MunicipalityCounts;
  */
 final class RoundStatistics
 {
-    public const STAGE_COLUMNS = ['none' => 'Noch ohne Entscheid', 'ze1' => 'ZE1 eingereicht', 'ze2' => 'ZE2 eingereicht'];
-
-    public const FORM_COLUMNS = ['completed' => 'Formular abgeschlossen', 'gymnasium' => 'Gymnasium angemeldet', 'private_school' => 'Privatschule angemeldet'];
+    /** Totale der Sek je Einschulung (Auflage 88: nicht je Gemeinde). */
+    public const ROUND_TOTALS = [
+        'decided' => 'Kinder mit eingereichtem Zuteilungsentscheid (ZE1 oder ZE2)',
+        'ze2' => 'davon mit ZE2',
+        'completed' => 'Formular abgeschlossen',
+        'gymnasium' => 'Gymnasium angemeldet',
+        'private_school' => 'Privatschule angemeldet',
+    ];
 
     /**
-     * @return array{tables: list<StatTable>, classes_count: int, students_total: StatValue}
+     * @return array{tables: list<StatTable>, round_totals: list<array{key: string, label: string, value: StatValue}>,
+     *     classes_count: int, students_total: StatValue}
      */
     public static function for(TransitionRound $round, bool $sensitive): array
     {
@@ -44,7 +44,7 @@ final class RoundStatistics
         ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round);
         $raw = self::rawCounts($round);
 
-        $ids = $municipalities->pluck('id')->map(fn (mixed $id): string => (string) $id)->all();
+        $ids = array_values($municipalities->pluck('id')->map(fn (mixed $id): string => (string) $id)->all());
         $model = new SuppressionModel;
 
         // Kinder je Gemeinde: so, wie Übersicht und Primarschulgemeinden sie zeigen (fest)
@@ -57,66 +57,65 @@ final class RoundStatistics
             $model->addFixed("students.$id", $studentCounts[$id], $published['cells'][$id]);
         }
         $model->addFixed('students.total', array_sum($studentCounts), $published['total']);
-        $model->line([...array_map(fn (string $id): string => "students.$id", $ids), 'students.total']);
+        $model->line(array_map(fn (string $id): string => "students.$id", $ids), ['students.total']);
 
-        // Teiltabellen: Zellen, Spaltentotale und Linien
-        $groups = [
-            'stage' => array_keys(self::STAGE_COLUMNS),
-            'form' => array_keys(self::FORM_COLUMNS),
-            'division' => array_map(fn (Division $d): string => $d->value, Division::cases()),
-        ];
-        foreach ($groups as $group => $columns) {
-            foreach ($columns as $column) {
-                $cellIds = [];
-                $sum = 0;
-                foreach ($ids as $id) {
-                    $value = $raw[$group][$id][$column] ?? 0;
-                    $model->add("$group.$column.$id", $value);
-                    $cellIds[] = "$group.$column.$id";
-                    $sum += $value;
-                }
-                $model->add("$group.$column.total", $sum);
-                $model->line([...$cellIds, "$group.$column.total"]);
+        // Abteilung je Gemeinde: A + B + C + ohne = Kinder der Gemeinde
+        $divisions = [...array_map(fn (Division $d): string => $d->value, Division::cases()), 'none'];
+        foreach ($divisions as $column) {
+            $sum = 0;
+            foreach ($ids as $id) {
+                $value = $raw['division'][$id][$column] ?? 0;
+                $model->add("division.$column.$id", $value);
+                $sum += $value;
             }
+            $model->add("division.$column.total", $sum);
+            $model->line(array_map(fn (string $id): string => "division.$column.$id", $ids), ["division.$column.total"]);
         }
         foreach ([...$ids, 'total'] as $id) {
-            // Stand: ohne + ZE1 + ZE2 = Kinder der Gemeinde
-            $model->line(['stage.none.'.$id, 'stage.ze1.'.$id, 'stage.ze2.'.$id, 'students.'.$id]);
-            // Abteilung: A + B + C = ZE1 + ZE2 (Entscheide ohne Abteilung machen die Gleichung nur unschärfer)
-            $model->line(['division.A.'.$id, 'division.B.'.$id, 'division.C.'.$id, 'stage.ze1.'.$id, 'stage.ze2.'.$id]);
+            $model->line(array_map(fn (string $column): string => "division.$column.$id", $divisions), ["students.$id"]);
         }
+
+        // Totale der Sek: mit Entscheid ≈ A + B + C (Entscheide ohne Abteilung machen die Gleichung nur unschärfer)
+        foreach (array_keys(self::ROUND_TOTALS) as $key) {
+            $model->add("round.$key", $raw['round'][$key] ?? 0);
+        }
+        $model->line(['division.A.total', 'division.B.total', 'division.C.total'], ['round.decided']);
 
         $values = $model->solve();
         $names = $municipalities->pluck('name', 'id')->all();
 
-        $tables = [
-            self::table('students', 'Kinder je Gemeinde (Anzahl)', ['students' => 'Kinder'], $ids, $names, $values, fn (string $column, string $id): string => "students.$id", false),
-            self::table('stage', 'Stand Zuteilungsentscheid je Gemeinde (Anzahl Kinder)', self::STAGE_COLUMNS, $ids, $names, $values, fn (string $column, string $id): string => "stage.$column.$id", true),
-            self::table('form', 'Formular und Anmeldungen je Gemeinde (Anzahl Kinder)', self::FORM_COLUMNS, $ids, $names, $values, fn (string $column, string $id): string => "form.$column.$id", false),
-        ];
+        $tables = [self::table('students', 'Kinder je Gemeinde (Anzahl)', ['students' => 'Kinder'], $ids, $names, $values, fn (string $column, string $id): string => "students.$id", false)];
         if ($sensitive) {
-            $divisionColumns = [];
+            $columns = [];
             foreach (Division::cases() as $division) {
-                $divisionColumns[$division->value] = 'Abteilung '.$division->value;
+                $columns[$division->value] = 'Abteilung '.$division->value;
             }
-            $tables[] = self::table('division', 'Verteilung der Abteilungen je Gemeinde (Anzahl Kinder mit Entscheid)', $divisionColumns, $ids, $names, $values, fn (string $column, string $id): string => "division.$column.$id", false);
+            $columns['none'] = 'Noch ohne Abteilung';
+            $tables[] = self::table('division', 'Verteilung der Abteilungen je Gemeinde (Anzahl Kinder)', $columns, $ids, $names, $values, fn (string $column, string $id): string => "division.$column.$id", true);
+        }
+
+        $roundTotals = [];
+        foreach (self::ROUND_TOTALS as $key => $label) {
+            $roundTotals[] = ['key' => $key, 'label' => $label, 'value' => $values["round.$key"]];
         }
 
         return [
             'tables' => $tables,
+            'round_totals' => $roundTotals,
             'classes_count' => array_sum($classes),
             'students_total' => $values['students.total'],
         ];
     }
 
     /**
-     * Rohzahlen je Gruppe, Gemeinde und Spalte; verlassen diese Klasse nie.
+     * Rohzahlen; verlassen diese Klasse nie.
      *
-     * @return array<string, array<string, array<string, int>>>
+     * @return array{division: array<string, array<string, int>>, round: array<string, int>}
      */
     private static function rawCounts(TransitionRound $round): array
     {
-        $raw = ['stage' => [], 'form' => [], 'division' => []];
+        $division = [];
+        $totals = [];
 
         // Gemeinde je Kind
         $municipalityOf = $round->students()
@@ -140,32 +139,33 @@ final class RoundStatistics
 
         foreach ($municipalityOf as $studentId => $municipalityId) {
             $decision = $latest[$studentId] ?? null;
-            $stage = $decision === null ? 'none' : ($decision->stage >= 2 ? 'ze2' : 'ze1');
-            $raw['stage'][$municipalityId][$stage] = ($raw['stage'][$municipalityId][$stage] ?? 0) + 1;
-            $division = $decision !== null ? Division::tryFrom((string) $decision->division) : null;
-            if ($division !== null) {
-                $raw['division'][$municipalityId][$division->value] = ($raw['division'][$municipalityId][$division->value] ?? 0) + 1;
+            $value = $decision !== null ? (Division::tryFrom((string) $decision->division)?->value ?? 'none') : 'none';
+            $division[$municipalityId][$value] = ($division[$municipalityId][$value] ?? 0) + 1;
+            if ($decision !== null) {
+                $totals['decided'] = ($totals['decided'] ?? 0) + 1;
+                if ($decision->stage >= 2) {
+                    $totals['ze2'] = ($totals['ze2'] ?? 0) + 1;
+                }
             }
         }
 
         TransitionForm::query()
             ->whereIn('transition_student_id', array_keys($municipalityOf))
             ->get(['id', 'organization_id', 'transition_student_id', 'submitted_at', 'is_registered_gymnasium', 'is_registered_private_school'])
-            ->each(function (TransitionForm $form) use (&$raw, $municipalityOf): void {
-                $municipalityId = $municipalityOf[$form->transition_student_id];
+            ->each(function (TransitionForm $form) use (&$totals): void {
                 $flags = [
                     'completed' => $form->submitted_at !== null,
                     'gymnasium' => (bool) $form->is_registered_gymnasium,
                     'private_school' => (bool) $form->is_registered_private_school,
                 ];
-                foreach ($flags as $column => $set) {
+                foreach ($flags as $key => $set) {
                     if ($set) {
-                        $raw['form'][$municipalityId][$column] = ($raw['form'][$municipalityId][$column] ?? 0) + 1;
+                        $totals[$key] = ($totals[$key] ?? 0) + 1;
                     }
                 }
             });
 
-        return $raw;
+        return ['division' => $division, 'round' => $totals];
     }
 
     /**

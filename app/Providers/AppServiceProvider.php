@@ -29,6 +29,9 @@ use Symfony\Component\Mime\Address;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** Umgebungen, in denen Einstellungen › Entwickler erlaubt ist (AD12). */
+    public const DEVELOPER_ENVIRONMENTS = ['local', 'staging', 'testing'];
+
     /**
      * Register any application services.
      */
@@ -77,8 +80,9 @@ class AppServiceProvider extends ServiceProvider
         // Rechte aus config/eduksx.php (access); Rollen der lokalen Konten aus der Spalte users.role
         Abilities::registerGates(fn (mixed $user): array => $user instanceof User ? $user->roleNames() : []);
 
-        // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): developer.read nie in Produktion
-        Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'developer.read' && $this->app->isProduction() ? false : null);
+        // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): developer.read nie in Produktion –
+        // erlaubt nur in den Umgebungen local, staging (dev) und testing, damit auch eine falsch benannte Produktion sperrt
+        Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'developer.read' && ! app()->environment(self::DEVELOPER_ENVIRONMENTS) ? false : null);
 
         // Absender der Mails aus den Einstellungen (#63), nur wenn dort abweichend von MAIL_FROM_* gespeichert
         Event::listen(function (MessageSending $event): void {

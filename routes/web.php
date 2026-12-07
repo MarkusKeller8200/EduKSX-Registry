@@ -211,7 +211,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             ->where('path', '.*')->name('organisationen.redirect');
         // Einstellungen, System, Entwickler (#63, KONZEPT-ADMIN AD11–AD13) und Statistik (#64, AD17, AD18)
         Route::get('/einstellungen', [SettingsController::class, 'show'])->middleware('can:settings.write')->name('einstellungen');
-        Route::put('/einstellungen', [SettingsController::class, 'update'])->middleware('can:settings.write')->name('einstellungen.update');
+        Route::put('/einstellungen', [SettingsController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.update');
         Route::get('/system', [SystemController::class, 'show'])->middleware('can:system.read')->name('system');
         Route::post('/system/auftraege-wiederholen', [SystemController::class, 'retryFailedJobs'])->middleware(['can:system.write', 'throttle:10,1'])->name('system.retry');
         Route::get('/entwickler', DeveloperController::class)->middleware('can:developer.read')->name('entwickler');

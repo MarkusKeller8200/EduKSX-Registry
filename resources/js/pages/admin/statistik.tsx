@@ -42,6 +42,7 @@ type StatTable = {
 
 type Statistics = {
     tables: StatTable[];
+    round_totals: { key: string; label: string; value: StatValue }[];
     classes_count: number;
     students_total: StatValue;
 };
@@ -107,6 +108,28 @@ export default function AdminStatistics({
                     {statistics.tables.map((table) => (
                         <StatisticsTable key={table.key} table={table} />
                     ))}
+
+                    <section
+                        aria-labelledby="sek-total"
+                        className="flex flex-col gap-2"
+                    >
+                        <h2 id="sek-total" className="text-lg font-semibold">
+                            Total der Sek in dieser Einschulung
+                        </h2>
+                        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+                            {statistics.round_totals.map((item) => (
+                                <div key={item.key} className="contents">
+                                    <dt className="text-muted-foreground">
+                                        {item.label}
+                                    </dt>
+                                    <dd>
+                                        <StatCount value={item.value} />
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                        <StatCountLegend />
+                    </section>
 
                     {!sensitive ? (
                         <p className="text-sm text-muted-foreground">

@@ -18,13 +18,13 @@ Pflichtregeln (Gruppen):
 - About: Beschreibung, Website, mindestens drei Topics, «Include in the home page» (von Hand, bestätigt in
   [konformitaet] startseite_geprueft)
 - Dokumente: README, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, LICENSE (öffentlich; privat empfohlen), CHANGELOG mit
-  «Unveröffentlicht», Sponsor-Seite (FUNDING.yml, docs/UNTERSTUETZEN.md)
+  «Unveröffentlicht», Sponsor-Seite (FUNDING.yml, docs/UNTERSTUETZEN.md; nicht bei proprietärer Lizenz)
 - Issues und Meilensteine: Formulare Fehler/Verbesserung/Funktion, Status-Labels, Sammlungen bzw. Release-Meilenstein
 - Versionierung: Versionsdatei mit SemVer, Release-Gate, Workflow release.yml; Releases geführt (freigegebene
   Versionen und geschlossene Release-Meilensteine mit Release, nach 60 Tagen mindestens eines)
 - Umgebungen: DEV/TEST/PROD wie in [betrieb] umgebungen festgelegt (Web); Kanäle über Vorabversionen (Desktop)
 - Von Hand: empfohlene Schalter ohne API (von_hand.py), bestätigt in [konformitaet] von_hand_erledigt
-- Pages: GitHub-Pages-Seite eingeschaltet und erreichbar (Pflicht, auch privat)
+- Pages: GitHub-Pages-Seite eingeschaltet und erreichbar (Pflicht, auch privat; freiwillig ab Schutzbedarf «vertraulich»)
 - Schutz: Standard-Branch und Versions-Tags per Ruleset geschützt, Pflicht-Prüfungen vor dem Merge (wie
   [repository] branch_schutz und pflicht_pruefungen); fehlt das, wirkt «Einstellungen anwenden» nicht (Secret)
 - KI-Übergabe: AGENTS.md mit Abschnitt «GitHub-Ablauf», docs/UEBERGABE.md, docs/PROJEKTSTAND.md
@@ -231,9 +231,12 @@ def check_license(cfg: dict, files, public: bool, info: dict | None = None) -> d
                                     "erleichtert das spätere Öffentlich-Stellen")
 
 
-def check_sponsoring(files) -> list[dict]:
-    """Sponsor-Seite (#59): in jedem Repository FUNDING.yml mit mindestens einem Eintrag und docs/UNTERSTUETZEN.md."""
+def check_sponsoring(files, cfg: dict | None = None) -> list[dict]:
+    """Sponsor-Seite (#59): in jedem Repository FUNDING.yml mit mindestens einem Eintrag und docs/UNTERSTUETZEN.md;
+    ausgenommen sind Repositorys mit proprietärer Lizenz (#94)."""
     g = "Dokumente"
+    if cfg and release.proprietaer(cfg):
+        return [_result(g, "Sponsor-Seite", NA, "proprietäre Lizenz: keine Sponsor-Seite nötig")]
     fund = files.read(".github/FUNDING.yml") or ""
     eintraege = [l.split(":", 1)[0].strip() for l in fund.splitlines()
                  if re.match(r"^\s*[a-z_]+\s*:\s*\S", l) and not l.lstrip().startswith("#")]
@@ -258,7 +261,7 @@ def check_documents(cfg: dict, files, public: bool, info: dict | None = None) ->
         hit = first(files, names)
         out.append(_result(g, label, BESTANDEN if hit else NICHT, hit or f"{names[0]} fehlt – apply.py anwenden"))
     out.append(check_license(cfg, files, public, info))
-    out += check_sponsoring(files)
+    out += check_sponsoring(files, cfg)
     log = files.read("CHANGELOG.md")
     ok = bool(log and release.UNRELEASED in log)
     out.append(_result(g, "CHANGELOG mit «Unveröffentlicht»", BESTANDEN if ok else NICHT,
@@ -450,10 +453,13 @@ def erreichbar(url: str) -> bool | None:
 
 
 def check_pages(cfg: dict, info: dict | None, gh_: GitHub | None, fetch=erreichbar) -> list[dict]:
-    """GitHub-Pages-Seite (#57): Pflicht in jedem Repository, auch privat (die Seite selbst ist dann öffentlich)."""
+    """GitHub-Pages-Seite (#57): Pflicht in jedem Repository, auch privat (die Seite selbst ist dann öffentlich);
+    bei Schutzbedarf «vertraulich» oder «geheim» freiwillig (#94)."""
     g = "Pages"
     if info is None:
         return [_result(g, "GitHub-Pages-Seite", OFFEN, "GitHub nicht erreichbar")]
+    if not info.get("has_pages") and release.vertraulich(cfg) and not cfg.get("pages", {}).get("aktiv"):
+        return [_result(g, "GitHub-Pages-Seite", NA, "Schutzbedarf vertraulich: freiwillig, weil die Seite öffentlich ist")]
     if not info.get("has_pages"):
         hint = "[pages] aktiv = true setzen und apply.py ausführen" if not cfg.get("pages", {}).get("aktiv") else \
             "Pages ist nicht eingeschaltet – apply.py als Eigentümer:in bzw. «Einstellungen anwenden» (Secret)"
@@ -637,6 +643,8 @@ def all_repo_infos(owner: str) -> list[dict]:
 UEBERSICHT_MARK = "<!-- blueprint:uebersicht -->"
 UEBERSICHT_TITEL = "Projekte: Übersicht"
 UEBERSICHT_LABEL = "uebersicht"
+DATEN_MARK = "<!-- blueprint:uebersicht-daten "      # maschinenlesbar für die Webseite (#101)
+SEITE_PROJEKTE = "https://markuskeller8200.github.io/my-github-blueprint/projekte.html"
 
 
 def uebersicht(owner: str, bp_version: str) -> list[dict]:
@@ -658,8 +666,30 @@ def uebersicht(owner: str, bp_version: str) -> list[dict]:
     return rows
 
 
-def uebersicht_markdown(rows: list[dict], bp_version: str, private: str = "zeigen") -> str:
+def uebersicht_daten(rows: list[dict], bp_version: str, private: str = "zeigen", geprueft: str = "") -> dict:
+    """Übersicht als Daten (für die Webseite, #101); mit private = «anzahl» ohne Namen und Befunde privater Repos."""
+    projekte = [r for r in rows if r.get("eingerichtet", True)]
+    ohne = [r for r in rows if not r.get("eingerichtet", True)]
+    zeigen = lambda r: private == "zeigen" or not r["privat"]
+    versteckt = [r for r in projekte if not zeigen(r)]
+    return {
+        "blueprint": bp_version, "geprueft": geprueft,
+        "projekte": [{"repo": r["repo"], "privat": r["privat"], "stand": r["stand"], "bestanden": r["zahlen"][BESTANDEN],
+                      "nicht": r["zahlen"][NICHT], "offen": r["offen"]} for r in projekte if zeigen(r)],
+        "privat": {"anzahl": len(versteckt), "offen": sum(1 for r in versteckt if r["zahlen"][NICHT]),
+                   "alt": sum(1 for r in versteckt if bp_version and r["stand"] != bp_version)},
+        "ohne": {"namen": [r["repo"] for r in ohne if zeigen(r)], "privat": sum(1 for r in ohne if not zeigen(r))},
+    }
+
+
+def daten_kommentar(daten: dict) -> str:
+    """Daten als unsichtbarer HTML-Kommentar im Issue; «>» escapt, damit der Kommentar nicht vorzeitig endet."""
+    return DATEN_MARK + json.dumps(daten, ensure_ascii=False, separators=(",", ":")).replace(">", "\\u003e") + " -->"
+
+
+def uebersicht_markdown(rows: list[dict], bp_version: str, private: str = "zeigen", geprueft: str = "") -> str:
     """private = «zeigen» (alles) oder «anzahl» (private Repositorys nur gezählt – für öffentliche Ausgaben)."""
+    alle = rows
     ohne = [r for r in rows if not r.get("eingerichtet", True)]
     rows = [r for r in rows if r.get("eingerichtet", True)]
     sichtbar = [r for r in rows if private == "zeigen" or not r["privat"]]
@@ -692,27 +722,54 @@ def uebersicht_markdown(rows: list[dict], bp_version: str, private: str = "zeige
                   + (f"{', ' if namen else ''}{rest} private" if rest else "") + ".", ""]
     teile += ["Archivierte Repositorys und Forks sind nicht aufgeführt, der Blueprint selbst ist ausgenommen. "
               "Aktualisieren: `apply.py --ziel ../projekt --aktualisieren`."]
+    if geprueft:
+        teile += ["", f"Geprüft: {geprueft} · auch auf der Webseite: {SEITE_PROJEKTE}",
+                  "", daten_kommentar(uebersicht_daten(alle, bp_version, private, geprueft))]
     return "\n".join(teile) + "\n"
 
 
+def hat_befunde(body: str) -> bool:
+    """Besteht mindestens ein Projekt (auch privat gezählt) Pflichtregeln nicht? Aus den Daten im Text (#105)."""
+    m = re.search(re.escape(DATEN_MARK) + r"(.*?) -->", body, re.S)
+    if not m:
+        return True                                    # ohne Daten lieber offen lassen
+    try:
+        d = json.loads(m.group(1))
+    except json.JSONDecodeError:
+        return True
+    return any(int(p.get("nicht", 0)) for p in d.get("projekte", [])) or int((d.get("privat") or {}).get("offen", 0)) > 0
+
+
 def publish_uebersicht(repo: str, body: str, label: str) -> None:
-    """Ein Issue «Projekte: Übersicht» im Blueprint anlegen bzw. aktualisieren (bleibt offen)."""
+    """Issue «Projekte: Übersicht» im Blueprint: offen und aktualisiert, solange ein Projekt Pflichtregeln nicht
+    besteht; ohne Befunde aktualisiert und geschlossen (#105). Die Webseite liest die Daten auch aus dem geschlossenen."""
+    befunde = hat_befunde(body)
     try:
         gh(f"repos/{repo}/labels", "-X", "POST", "-f", f"name={label}", "-f", "color=0b3d63",
            "-f", "description=Übersicht über alle Projekte (Blueprint-Stand, Konformität)")
     except RuntimeError:
         pass                                           # gibt es schon
     try:
-        issues = gh(f"repos/{repo}/issues?state=open&per_page=100&labels={urllib.parse.quote(label)}") or []
-        cur = next((i for i in issues if UEBERSICHT_MARK in (i.get("body") or "")), None)
+        issues = gh(f"repos/{repo}/issues?state=all&per_page=100&labels={urllib.parse.quote(label)}") or []
+        alle = sorted((i for i in issues if UEBERSICHT_MARK in (i.get("body") or "") and not i.get("pull_request")),
+                      key=lambda i: (i.get("state") != "open", -i["number"]))
+        cur = alle[0] if alle else None
         if cur:
-            if (cur.get("body") or "") != body:
-                gh(f"repos/{repo}/issues/{cur['number']}", "-X", "PATCH", "-f", f"body={body}")
-            print(f"Issue #{cur['number']} aktualisiert.")
-        else:
+            args = ["-f", f"body={body}"]
+            if befunde and cur.get("state") != "open":
+                args += ["-f", "state=open"]
+            elif not befunde and cur.get("state") == "open":
+                args += ["-f", "state=closed", "-f", "state_reason=completed"]
+            if (cur.get("body") or "") != body or len(args) > 2:
+                gh(f"repos/{repo}/issues/{cur['number']}", "-X", "PATCH", *args)
+            zustand = "offen – Befunde" if befunde else "geschlossen – alle Projekte in Ordnung"
+            print(f"Issue #{cur['number']} aktualisiert ({zustand}).")
+        elif befunde:
             new = gh(f"repos/{repo}/issues", "-X", "POST", "-f", f"title={UEBERSICHT_TITEL}", "-f", f"body={body}",
                      "-f", f"labels[]={label}")
             print(f"Issue #{new and new.get('number')} angelegt.")
+        else:
+            print("Alle Projekte in Ordnung – kein Issue nötig.")
     except RuntimeError as e:
         print(f"::warning title=Übersicht::Issue nicht geschrieben ({e})")
 
@@ -759,14 +816,15 @@ def main(argv: list[str]) -> int:
         except RuntimeError as e:
             print(f"✗ {e}", file=sys.stderr)
             return 2
-        body = uebersicht_markdown(rows, bp_version, args.private)
+        geprueft = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        body = uebersicht_markdown(rows, bp_version, args.private, geprueft)
         print(body)
         if args.datei:
             Path(args.datei).write_text(body, encoding="utf-8")
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
             with open(summary, "a", encoding="utf-8") as fh:
-                fh.write(body.replace(UEBERSICHT_MARK, "") + "\n")
+                fh.write(re.sub(r"\n*<!-- blueprint:uebersicht-daten .*-->", "", body.replace(UEBERSICHT_MARK, "")) + "\n")
         return 1 if any(r["zahlen"][NICHT] for r in rows) and not os.environ.get("GITHUB_ACTIONS") else 0
 
     if args.repo and not args.ziel:

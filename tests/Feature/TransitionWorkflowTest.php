@@ -66,7 +66,7 @@ final class TransitionWorkflowTest extends TestCase
         $this->put($url, $this->payload())->assertSessionHasNoErrors();
         $this->put($url.'/rueckseite', ['measures' => [], 'disadvantage_compensation' => false, 'special_attention' => false, 'complete' => true, 'lock_version' => $this->version()])
             ->assertSessionHasNoErrors();
-        $this->post($url.'/abschliessen', ['lock_version' => $this->version()])->assertRedirect('/uebertritt/klasse');
+        $this->post($url.'/abschliessen', ['lock_version' => $this->version()])->assertRedirect($url);
 
         return $url;
     }
@@ -160,7 +160,7 @@ final class TransitionWorkflowTest extends TestCase
         // Klassenlehrperson kann wieder bearbeiten; erneuter Abschluss setzt neuen Zeitstempel
         $this->travel(5)->minutes();
         $this->put($url, $this->payload())->assertSessionHasNoErrors();
-        $this->post($url.'/abschliessen', ['lock_version' => $this->version()])->assertRedirect('/uebertritt/klasse');
+        $this->post($url.'/abschliessen', ['lock_version' => $this->version()])->assertRedirect($url);
         $this->assertTrue($form->refresh()->submitted_at?->greaterThan($firstSubmit));
     }
 

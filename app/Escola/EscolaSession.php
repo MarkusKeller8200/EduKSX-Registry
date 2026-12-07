@@ -1,0 +1,207 @@
+<?php
+
+namespace App\Escola;
+
+use App\Support\Organization;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
+
+/**
+ * Escola-Anmeldung der Verwaltung (Auflage 156): Das Token der Connectors-Sitzung liegt nur serverseitig, nie in einer
+ * eigenen Tabelle, einem Cookie, im Browser oder im Protokoll.
+ *
+ * - Laravel-Sitzung (serverseitig, SESSION_ENCRYPT): Kennung, Token mit dem App-Schlüssel verschlüsselt, Stand
+ *   (zweiter Faktor offen bzw. angemeldet), Ablauf höchstens registry.escola.session_minutes (15) nach der Anmeldung.
+ * - Cache: nur für die Scheduler-Absicherung eine verschlüsselte Kopie je Kennung mit TTL (Ablauf + 5 Minuten) und ein
+ *   Verzeichnis Kennung → Ablauf (ohne Token). `registry:escola-abmelden` (jede Minute) meldet abgelaufene Sitzungen
+ *   bei Escola ab, auch wenn die Person den Browser geschlossen hat.
+ *
+ * Abmelden bei Escola: nach der Übertragung, beim Abmelden (Escola oder Registry), bei Fehlern und bei Ablauf.
+ */
+final class EscolaSession
+{
+    public const SESSION_KEY = 'escola.session';
+
+    private const CACHE_PREFIX = 'escola-session:';
+
+    private const INDEX_KEY = 'escola-session:index';
+
+    public function __construct(private readonly EscolaClient $client) {}
+
+    public static function minutes(): int
+    {
+        return max(1, min(15, (int) config('registry.escola.session_minutes', 15)));
+    }
+
+    public function start(Request $request, EscolaLogin $login): void
+    {
+        $this->end($request, 'replaced');
+        $handle = Str::random(40);
+        $expires = now()->addMinutes(self::minutes())->getTimestamp();
+        $request->session()->put(self::SESSION_KEY, [
+            'handle' => $handle,
+            'token' => Crypt::encryptString($login->token),
+            'authenticated' => $login->authenticated,
+            'methods' => $login->methods,
+            'expires_at' => $expires,
+        ]);
+        Cache::put(self::CACHE_PREFIX.$handle, Crypt::encryptString($login->token), now()->addMinutes(self::minutes() + 5));
+        Cache::lock(self::INDEX_KEY.':lock', 10)->block(5, function () use ($handle, $expires): void {
+            $index = self::index();
+            $index[$handle] = $expires;
+            Cache::put(self::INDEX_KEY, $index, now()->addDay());
+        });
+        SecurityLog::record('escola.login_started', Organization::id(), ['second_factor' => ! $login->authenticated]);
+        if ($login->authenticated) {
+            SecurityLog::record('escola.login', Organization::id());
+        }
+    }
+
+    public function markAuthenticated(Request $request): void
+    {
+        $state = $this->state($request);
+        if ($state !== null) {
+            $state['authenticated'] = true;
+            $state['methods'] = [];
+            $request->session()->put(self::SESSION_KEY, $state);
+            SecurityLog::record('escola.login', Organization::id());
+        }
+    }
+
+    /**
+     * Token der laufenden Sitzung; abgelaufene Sitzungen werden dabei bei Escola abgemeldet.
+     *
+     * @param  bool  $authenticated  nur, wenn der zweite Faktor bestätigt ist
+     */
+    public function token(Request $request, bool $authenticated = true): ?string
+    {
+        $state = $this->state($request);
+        if ($state === null || ($authenticated && ! $state['authenticated'])) {
+            return null;
+        }
+        try {
+            return Crypt::decryptString($state['token']);
+        } catch (DecryptException) {
+            $this->end($request, 'invalid');
+
+            return null;
+        }
+    }
+
+    /**
+     * Stand für die Oberfläche (ohne Token).
+     *
+     * @return array{active: bool, authenticated: bool, expires_at: string|null, methods: list<array{id: string, label: string}>}
+     */
+    public function summary(Request $request): array
+    {
+        $state = $this->state($request);
+
+        return [
+            'active' => $state !== null,
+            'authenticated' => $state !== null && $state['authenticated'],
+            'expires_at' => $state !== null ? date(DATE_ATOM, $state['expires_at']) : null,
+            'methods' => $state['methods'] ?? [],
+        ];
+    }
+
+    /** Bei Escola abmelden und alles vergessen (Grund nur als fester Code ins Sicherheitsprotokoll). */
+    public function end(Request $request, string $reason): void
+    {
+        $state = $request->hasSession() ? $request->session()->get(self::SESSION_KEY) : null;
+        if (! is_array($state)) {
+            return;
+        }
+        $request->session()->forget(self::SESSION_KEY);
+        $request->session()->forget(EscolaTransfers::SESSION_DRY_RUNS);
+        try {
+            $this->client->logout(Crypt::decryptString((string) ($state['token'] ?? '')));
+        } catch (DecryptException) {
+            // nichts abzumelden
+        }
+        self::forget((string) ($state['handle'] ?? ''));
+        SecurityLog::record('escola.logout', Organization::id(), ['reason' => $reason]);
+    }
+
+    /** Scheduler-Absicherung: abgelaufene Sitzungen bei Escola abmelden. Gibt die Anzahl zurück. */
+    public function logoutExpired(): int
+    {
+        $now = now()->getTimestamp();
+        $count = 0;
+        foreach (self::index() as $handle => $expires) {
+            if ($expires > $now) {
+                continue;
+            }
+            $encrypted = Cache::get(self::CACHE_PREFIX.$handle);
+            if (is_string($encrypted)) {
+                try {
+                    $this->client->logout(Crypt::decryptString($encrypted));
+                    $count++;
+                } catch (DecryptException) {
+                    // nichts abzumelden
+                }
+            }
+            self::forget($handle);
+        }
+        if ($count > 0) {
+            SecurityLog::record('escola.logout', Organization::id(), ['reason' => 'expired', 'count' => $count], null);
+        }
+
+        return $count;
+    }
+
+    /**
+     * Laufende Sitzung; abgelaufen → abmelden und null.
+     *
+     * @return array{handle: string, token: string, authenticated: bool, methods: list<array{id: string, label: string}>, expires_at: int}|null
+     */
+    private function state(Request $request): ?array
+    {
+        if (! $request->hasSession()) {
+            return null;
+        }
+        $state = $request->session()->get(self::SESSION_KEY);
+        if (! is_array($state) || ! is_string($state['token'] ?? null) || ! is_int($state['expires_at'] ?? null)) {
+            return null;
+        }
+        if ($state['expires_at'] <= now()->getTimestamp()) {
+            $this->end($request, 'expired');
+
+            return null;
+        }
+
+        /** @var array{handle: string, token: string, authenticated: bool, methods: list<array{id: string, label: string}>, expires_at: int} $state */
+        return $state;
+    }
+
+    private static function forget(string $handle): void
+    {
+        if ($handle === '') {
+            return;
+        }
+        Cache::forget(self::CACHE_PREFIX.$handle);
+        Cache::lock(self::INDEX_KEY.':lock', 10)->block(5, function () use ($handle): void {
+            $index = self::index();
+            unset($index[$handle]);
+            Cache::put(self::INDEX_KEY, $index, now()->addDay());
+        });
+    }
+
+    /** @return array<string, int> */
+    private static function index(): array
+    {
+        $index = Cache::get(self::INDEX_KEY, []);
+        $out = [];
+        foreach (is_array($index) ? $index : [] as $handle => $expires) {
+            if (is_string($handle) && is_int($expires)) {
+                $out[$handle] = $expires;
+            }
+        }
+
+        return $out;
+    }
+}

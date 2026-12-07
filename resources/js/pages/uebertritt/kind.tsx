@@ -12,6 +12,10 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { ChoiceGroup } from '@/components/choice-group';
+import {
+    type SignatureSignee,
+    SigneeList,
+} from '@/components/signature-status';
 import TransitionLayout from '@/layouts/transition-layout';
 import { formatDate } from '@/types/shared';
 
@@ -59,6 +63,8 @@ type FormData = {
     ze2: Decision & {
         secondary_teacher_name: string;
         school_head_name: string;
+        secondary_teacher_email: string;
+        school_head_email: string;
     };
     remarks: {
         remarks: string;
@@ -81,6 +87,24 @@ type Props = FormData & {
     /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
     lock_version: number;
     missing: Record<string, string>;
+    signature: {
+        available: boolean;
+        test_mode: boolean;
+        documents: SignatureDocument[];
+    };
+};
+
+type SignatureDocument = {
+    kind: string;
+    label: string;
+    recipients: { role_label: string; name: string; email: string }[];
+    problems: string[];
+    includes_second_stage: boolean;
+    status: string | null;
+    status_label: string;
+    failure: string | null;
+    active: boolean;
+    signees: SignatureSignee[];
 };
 
 const DIVISIONS = [
@@ -105,6 +129,10 @@ export default function TransitionStudentForm(props: Props) {
     // nach dem Abschluss oder nach Ablauf der Frist (H1) nur noch lesen
     const readOnly = student.submitted || student.locked;
     const [confirming, setConfirming] = useState(false);
+    const [sending, setSending] = useState(false);
+    const sendable = props.signature.documents.filter(
+        (d) => !d.active && d.problems.length === 0,
+    );
     const form = useForm<FormData>({
         personal: props.personal,
         guardians: props.guardians,
@@ -157,6 +185,19 @@ export default function TransitionStudentForm(props: Props) {
             );
         });
     const conflict = errors.lock_version ?? pageErrors.lock_version;
+
+    const sendForSignature = () =>
+        new Promise<void>((resolve, reject) => {
+            router.post(
+                `/uebertritt/kinder/${student.id}/unterschrift`,
+                {},
+                {
+                    preserveScroll: true,
+                    onSuccess: () => resolve(),
+                    onError: () => reject(new Error('nicht versendet')),
+                },
+            );
+        });
 
     const text = (
         section: 'personal' | 'remarks',
@@ -525,6 +566,46 @@ export default function TransitionStudentForm(props: Props) {
                                 }
                             />
                         </Field>
+                        <Field
+                            label="E-Mail Lehrperson Sekundarschule"
+                            hint="Für die digitale Unterschrift des ZE2."
+                            error={errors['ze2.secondary_teacher_email']}
+                        >
+                            <Input
+                                type="email"
+                                maxLength={254}
+                                autoComplete="off"
+                                disabled={readOnly}
+                                value={form.data.ze2.secondary_teacher_email}
+                                onChange={(e) =>
+                                    set(
+                                        'ze2',
+                                        'secondary_teacher_email',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
+                        <Field
+                            label="E-Mail Schulleitung Primarschule"
+                            hint="Für die digitale Unterschrift des ZE2."
+                            error={errors['ze2.school_head_email']}
+                        >
+                            <Input
+                                type="email"
+                                maxLength={254}
+                                autoComplete="off"
+                                disabled={readOnly}
+                                value={form.data.ze2.school_head_email}
+                                onChange={(e) =>
+                                    set(
+                                        'ze2',
+                                        'school_head_email',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
                     </div>
                     <ChoiceGroup
                         legend="Antrag auf Abteilung"
@@ -611,6 +692,102 @@ export default function TransitionStudentForm(props: Props) {
                 )}
             </section>
 
+            {props.signature.available ? (
+                <section
+                    className="flex flex-col gap-4"
+                    aria-labelledby="signature-heading"
+                >
+                    <h2
+                        id="signature-heading"
+                        className="text-lg font-semibold"
+                    >
+                        Digitale Unterschrift
+                    </h2>
+                    <p className="text-sm">
+                        Formular und Rückseite werden getrennt über Deepsign
+                        unterschrieben. Die Rückseite unterschreiben nur Sie und
+                        die Eltern. Alle erhalten die Einladung per E-Mail von
+                        Deepsign.
+                    </p>
+                    {props.signature.test_mode ? (
+                        <Alert variant="info">
+                            Testbetrieb: Alle Einladungen gehen an die
+                            Test-Empfängerin der Schule, nicht an die unten
+                            genannten Adressen.
+                        </Alert>
+                    ) : null}
+                    {errors.signature ? (
+                        <Alert variant="destructive" announce>
+                            {errors.signature}
+                        </Alert>
+                    ) : null}
+                    {props.signature.documents.map((doc) => (
+                        <div
+                            key={doc.kind}
+                            className="flex flex-col gap-2 rounded-md border border-border p-4"
+                        >
+                            <h3 className="font-medium">
+                                {doc.label}
+                                {doc.includes_second_stage
+                                    ? ' (mit Zuteilungsentscheid 2)'
+                                    : ''}
+                            </h3>
+                            <p className="text-sm">Stand: {doc.status_label}</p>
+                            {doc.failure ? (
+                                <p className="text-sm">{doc.failure}</p>
+                            ) : null}
+                            {errors[`signature.${doc.kind}`] ? (
+                                <Alert variant="destructive" announce>
+                                    {errors[`signature.${doc.kind}`]}
+                                </Alert>
+                            ) : null}
+                            {doc.active ? (
+                                <SigneeList signees={doc.signees} />
+                            ) : (
+                                <>
+                                    <p className="text-sm font-medium">
+                                        Empfänger:innen
+                                    </p>
+                                    <ul className="list-disc pl-5 text-sm">
+                                        {doc.recipients.map((r, i) => (
+                                            <li key={i}>
+                                                {r.role_label}: {r.name} (
+                                                {r.email})
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    {doc.problems.length > 0 ? (
+                                        <Alert
+                                            variant="warning"
+                                            title="Nicht versendbar"
+                                        >
+                                            <ul className="list-disc pl-5">
+                                                {doc.problems.map((p) => (
+                                                    <li key={p}>{p}</li>
+                                                ))}
+                                            </ul>
+                                        </Alert>
+                                    ) : null}
+                                </>
+                            )}
+                        </div>
+                    ))}
+                    {sendable.length > 0 && student.locked ? (
+                        <p className="text-sm">
+                            Die Frist ist abgelaufen. Den Versand zur
+                            Unterschrift übernimmt die Verwaltung.
+                        </p>
+                    ) : null}
+                    {sendable.length > 0 && !student.locked ? (
+                        <div>
+                            <Button onClick={() => setSending(true)}>
+                                Zur Unterschrift senden
+                            </Button>
+                        </div>
+                    ) : null}
+                </section>
+            ) : null}
+
             <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-border bg-background py-3">
                 {!readOnly ? (
                     <>
@@ -641,6 +818,14 @@ export default function TransitionStudentForm(props: Props) {
                 description="Bitte zuerst speichern. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen, und die Rückseite ist für Sie nicht mehr einsehbar."
                 confirmLabel="Abschliessen"
                 onConfirm={submit}
+            />
+            <AlertDialog
+                open={sending}
+                onOpenChange={setSending}
+                title="Zur Unterschrift senden?"
+                description={`Deepsign schickt die Einladungen für: ${sendable.map((d) => d.label).join(' und ')}. Ein laufender Versand lässt sich nur über die Verwaltung zurückziehen.`}
+                confirmLabel="Senden"
+                onConfirm={sendForSignature}
             />
         </TransitionLayout>
     );

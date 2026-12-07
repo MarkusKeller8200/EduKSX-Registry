@@ -1,14 +1,15 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-05 (Abend)** – Administration mit Übersicht in `main`; Benutzer (#43) und Organisationen (#44) auf Branches, noch kein Release; Meilenstein «0.1.0 – Grundgerüst».
+Stand: **2026-12-06 (spätabends)** – Deepsign (#16) und Escola (#17) in PR #91, noch kein Release; Meilenstein «0.1.0 – Grundgerüst».
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
-## Start nächster Chat (Übergabe 2026-12-05, Abend)
+## Start nächster Chat (Übergabe 2026-12-06, spätabends)
 
 **Zuerst lesen:** CLAUDE.md → AGENTS.md (inkl. «Projektregeln»: Beta) → dieser Abschnitt → PROJEKTSTAND.md →
-KONZEPT-ADMIN.md → KONZEPT-UEBERTRITT.md (U1–U35, § 9 Prozess VSA, W1–W6) → DATENSCHUTZ.md § 8 (Auflagen 82–98).
+KONZEPT-UEBERTRITT.md (U18–U25 Deepsign/Escola, § 9 Prozess VSA) → DATENSCHUTZ.md § 8 (Auflagen 147–167).
+Vorheriger Abschnitt «Start nächster Chat» (2026-12-05, Abend): PROJEKTSTAND-ARCHIV.md.
 
 **Beta-Regel (Entscheid 2026-12-05):** Die Registry ist eine Beta. Freigegebene PRs werden nach grüner CI und Review
 gemergt, auch wenn Datenschutz-Auflagen offen sind. Alle Einwände – insbesondere des Datenschutzes – werden in einer
@@ -18,51 +19,42 @@ abschliessenden Prüfung vor dem Echtbetrieb erneut aufgenommen (Issue #45).
 `php artisan registry:testinstanz` ausführen (Datenbank als «Testinstanz» markieren), sonst bleibt der Testmodus aus.
 
 **Stand Code und CI**
-- In `main` (Squash): Etappe 1 Übertritt (#6), Vorlagen (#36), Konzept Administration (#40), Ansichten (#41),
-  Administration mit Übersicht (#42). Kein Release.
-- Neue Branches (PRs eröffnet Projektverantwortliche:r), Reihenfolge **4 → 5**:
-  4. `admin/benutzer` (#43, auf `main`): Benutzer mit Einladung (signierter Link, 72 h, einmalig), Rolle, Sperren,
-     2FA-Reset, Vier-Augen-Antrag für sensible Rollen (Tabelle `role_requests`, Verfall 7 Tage), geschützte Konten
-     (Auflage 85), frische TOTP-Bestätigung (Middleware `two-factor.fresh`, `/admin/bestaetigen`),
-     `registry:konto-anlegen --auftrag`; Beta-Regel in AGENTS.md. Nacharbeit (Review/Datenschutz): auch `admin` nur
-     Vier-Augen, Bestätigung durch Schulleitung oder Administration (Recht `roles.confirm`, Seite
-     `/admin/rollenantraege`, Entscheid S4), Sperrfrist für neue Admins und vom Antragsteller angelegte Konten,
-     Domain-Allowlist, `two-factor.fresh` für jede Kontoänderung, Einladungslink an E-Mail gebunden, ein offener
-     Antrag je Person (Index), Bestätigen mit Neulesen in Transaktion, Schutz 24 h nach Herabstufung, letztes Admin-Konto
-     bleibt, Löschjob `registry:rollenantraege-aufraeumen`.
-  5. `admin/organisationen` (#44, auf 4): Kreisgemeinden mit Funktionsadresse, Vereinbarung (ja/nein, Datum, Ablageort),
-     Import-Profil, archivieren, Reihenfolge, löschen nur ohne Schulen/Importe; `registry:gemeinden-anlegen`;
-     archivierte Gemeinden nicht mehr beim Import wählbar (auch nicht per Name). Bezeichnung «Primarschulgemeinden»
-     (AD15), Pfad `/admin/primarschulgemeinden` mit Weiterleitung; CHECK ohne Vereinbarung kein Datum/Ablageort.
-- Lokal geprüft: `tsc --noEmit`, `vp check`, `php -l`, Pint (PHAR). PHP-Tests und PHPStan nur in der CI.
-- Umgebung neu: `REGISTRY_SCHOOL_HEAD_EMAIL` (Funktionsadresse der Schulleitung für Mitteilungen zu Rollen;
-  leer = nur die Person, Warnung in der Oberfläche; Pflicht vor Echtbetrieb) und `REGISTRY_ALLOWED_EMAIL_DOMAINS`
-  (kommagetrennt; leer = alle, in Produktion Warnung in der Benutzerliste).
+- Branch `claude/project-thread-yvc69c`, PR #91: digitale Unterschrift über Deepsign (#16) und Übertragung ins
+  Escola-Dossier (#17), inkl. Nacharbeit aus Review (Gleichzeitigkeit, Stand `sending`) und Wiederöffnen beendet
+  Unterschriften (`superseded`, Auflage 167). Kein Release. Einzelheiten: CHANGELOG «Unveröffentlicht».
+- Neue Befehle im Scheduler (`routes/console.php`): `registry:signaturen-abgleichen` (alle 15 Min.),
+  `registry:signierte-dokumente-aufraeumen` (täglich 03:41), `registry:escola-abmelden` (jede Minute),
+  `registry:escola-protokoll-aufraeumen` (täglich 03:53).
+- Neue `.env`-Schlüssel (siehe `.env.example`, DEPLOY.md): `REGISTRY_SIGNATURE_DRIVER`, `DEEPSIGN_CONNECTOR_URL`,
+  `DEEPSIGN_CONNECTOR_API_KEY`, `DEEPSIGN_WEBHOOK_SECRET`, `DEEPSIGN_PROBELAUF`, `REGISTRY_SIGNATURE_TEST_RECIPIENT`
+  (ausserhalb Produktion Pflicht), `REGISTRY_SIGNATURE_POLL_MINUTES`, `REGISTRY_ESCOLA_DRIVER`, `ESCOLA_CONNECTOR_URL`,
+  `ESCOLA_CONNECTOR_API_KEY`, `ESCOLA_FOLDER_TRANSITION`, `ESCOLA_FOLDER_SPECIAL_NEEDS`,
+  `REGISTRY_ESCOLA_WRITE_ALLOWLIST` (ausserhalb Produktion Pflicht, nur Testobjekte). Treiber-Vorgabe `fake`.
+- Lokaler Testweg neu (Cloud-Sitzungen): PHP 8.5 per Docker – `dockerd` starten, Image `php:8.5-cli`, `vendor` ohne
+  larastan installieren; damit laufen die PHP-Tests lokal. PHPStan weiterhin in der CI.
 
-**Abweichungen bzw. vorläufige Regeln (gemeldet)**
-- Vier-Augen (S4 BESCHLOSSEN 21:10): bestätigen/ablehnen mit `roles.confirm` (admin, school_head), weder antragstellend
-  noch Zielperson; zurückziehen auch die antragstellende Person.
-- Konten aus `registry:konto-anlegen` setzen `role_changed_at`: per Befehl angelegte Admins bestätigen 7 Tage lang keine
-  Anträge.
-- CHECK «bestätigt ⇒ Bestätiger gesetzt»: ein Konto, das bestätigt hat, lässt sich erst löschen, wenn der Löschjob den
-  Antrag entfernt hat (1 Jahr); Antragsteller/Bestätiger als einfacher Fremdschlüssel (SET NULL) statt zusammengesetzt.
-- Domain-Allowlist-Warnung nur in der Benutzerliste, nicht in `/health` (Health kommt aus eduksx/core).
-- Sensible Rollen nicht beim Anlegen, sondern danach per Antrag. Einladung erneut senden nur, solange die Person sich
-  nie angemeldet hat, und nicht bei geschützten Konten (dort Befehl).
-- Primarschulgemeinden: Lesen und Schreiben mit `organizations.write` (nur `admin`); Recht und Seitendateien heissen
-  weiter `organizations`/`organisationen`.
-- Sitzungen beenden wirkt nur mit `SESSION_DRIVER=database` (Standard der App).
+**Entscheide 2026-12-06** (Projektverantwortliche:r)
+- E1: registry spricht über EduKSX-Connectors (`apis/deepsign`) mit Deepsign, hinter austauschbarer Schnittstelle
+  (`SignatureService`, Treiber `connectors`/`fake`); Modul `sign` später.
+- E2: Die KLP sendet beim Abschluss zur Unterschrift (sieht vorher die Empfänger:innen); die Verwaltung kann
+  zurückziehen, erneut senden, auf Papier ausweichen.
+- E3: Beim ZE2 unterschreiben Sek-Lehrperson und Schulleitung Primar ebenfalls über Deepsign; neue verschlüsselte
+  E-Mail-Felder in `placement_decisions`, fehlt eine Adresse, wird das Formular nicht gesendet.
+- E4: Escola-Übertragung vorerst nur `admin` (Recht `escola_transfers.write`), Rückseite (K4) ohne Einsicht übertragen;
+  Abweichung offen im Register (#45).
 
-**Offen** (Reihenfolge KONZEPT-ADMIN § 4)
-- Nächste PRs nach Freigabe: Einstellungen (System, Entwickler mit `developer.read`, Vorgaben), Statistik
-  (Kleinzahlregel), Vorlagen-Download, Formular-Engine FPDI+TCPDF, ZE1/ZE2, Prozess VSA, Servicekonten, dompdf entfernen.
-- Entscheide 2026-12-05 (21:10): S4/AD6/U32, AD15, U33 + AD18 («< 5», kein Export), U34 (Datum je Kind –
-  Abweichung von Auflage 94, erneut prüfen in #45; Umsetzung im PR Prozess VSA), U26/U27 (Scan als Hintergrund).
-- OFFEN: jährliche Rezertifizierung (Auflage 84), Mail beim Befehl-Weg, Servicekonten-Richtung (AD16), U35,
-  Lizenz TCPDF (U26); Register 98 (Frist mit DSB bestätigen).
-- Weiter offen aus Etappe 1: Deepsign/Escola (#16, #17), C3, D4, G2, H1/H2 (#18–#21), Löschfristen #22, Export #23,
-  Entra #28; Echtbetrieb nicht freigegeben (DSFA, Vereinbarungen, Hosting CH; abschliessende Prüfung #45).
-- Vorschlag Core-Issue (nur notiert): Spalte «Super-Admin» in der Rollen-Matrix je Modul abschaltbar (AD9).
+**Offen**
+- EduKSX-Connectors PR #80 (`apis/deepsign`) noch nicht gemergt – Voraussetzung für den Treiber `connectors`.
+- ZU PRÜFEN am Testkonto: Deepsign Z3 (Einheit Positionen), Z5 (Signaturkopf), Z7 (Löschen bei Deepsign),
+  Zwischenspeicher nach Webhook; Escola Ordnernamen und Sichtbarkeitsfelder.
+- Issues in EduKSX-Connectors anlegen: Namensfilter für die Escola-Suche, Endpunkt-Filter je API-Key, ggf. mehrere
+  Positionen je unterzeichnende Person.
+- Restlücke: harter Abbruch zwischen Anlage bei Deepsign und Speichern in registry.
+- Escola-Löschen bei «nicht eintretend» nur als Aufgabe (zweiter Faktor nötig).
+- `recall()` vorhanden, Aufruf folgt im PR Prozess VSA (#67).
+- Auflagen 147–167 im Register DATENSCHUTZ.md § 8; nicht blockierende Punkte und Abweichung E4 in #45.
+- Weiter offen: Einstellungen (#63), Statistik (#64), Formular-Engine FPDI+TCPDF, Prozess VSA (#67), Servicekonten,
+  Löschfristen #22, Export #23, Entra #28; Echtbetrieb nicht freigegeben (DSFA, Vereinbarungen, Hosting CH; #45).
 - Kopien im Claude-Projekt (`claude/uebergabe.md`, `claude/projektstand.md`) nachführen.
 
 **Arbeitsregeln** (siehe AGENTS.md)
@@ -74,6 +66,13 @@ abschliessenden Prüfung vor dem Echtbetrieb erneut aufgenommen (Issue #45).
 
 Neueste oben. Je Sitzung: Datum und Zeit, Thema, umgesetzte Issues, Entscheide (mit Datum), Offenes. Ältere Sitzungen
 gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
+
+### Sitzung 2026-12-06 (spätabends) – Deepsign und Escola
+
+- #16 digitale Unterschrift über Deepsign und #17 Übertragung ins Escola-Dossier auf `claude/project-thread-yvc69c`
+  (PR #91); Nacharbeit aus Review und Datenschutzprüfung.
+- Entscheide E1–E4 vom 2026-12-06 (siehe oben); Auflagen 147–167 im Register.
+- README, CHANGELOG, DATENSCHUTZ.md, Konzepte und `.env.example` nachgeführt.
 
 ### Sitzung 2026-12-06 (abends) – Übertritt Etappe 2 #18–#21 (PR #78)
 
@@ -132,6 +131,10 @@ gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
 Beschlüsse mit Datum, damit sie nicht erneut diskutiert werden («Entscheid JJJJ-MM-TT: …»). Dauerhafte Regeln
 gehören zusätzlich in AGENTS.md.
 
+- Entscheid 2026-12-06 (#16, #17): E1 Deepsign über EduKSX-Connectors (`apis/deepsign`) mit austauschbarer
+  Schnittstelle, Modul `sign` später; E2 KLP sendet beim Abschluss; E3 ZE2 – Sek-Lehrperson und Schulleitung Primar
+  unterschreiben über Deepsign (neue E-Mail-Felder); E4 Escola-Übertragung vorerst nur `admin`, ohne Einsicht in K4
+  (Abweichung offen, #45).
 - Entscheid 2026-12-05: Beta-Regel – freigegebene PRs werden nach grüner CI und Review gemergt, auch wenn
   Datenschutz-Auflagen offen sind; alle Einwände werden vor dem Echtbetrieb in einer abschliessenden Prüfung erneut
   aufgenommen (Issue #45). Festgehalten in AGENTS.md (Projektregeln).

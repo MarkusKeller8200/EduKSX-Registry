@@ -1,0 +1,388 @@
+<?php
+
+namespace App\Http\Controllers\Verwaltung;
+
+use App\Escola\EscolaAllowlist;
+use App\Escola\EscolaClient;
+use App\Escola\EscolaException;
+use App\Escola\EscolaSession;
+use App\Escola\EscolaStudent;
+use App\Escola\EscolaTransfers;
+use App\Http\Controllers\Controller;
+use App\Models\EscolaTransfer;
+use App\Models\SignatureRequest;
+use App\Models\SignedDocument;
+use App\Models\TransitionStudent;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use InvalidArgumentException;
+
+/**
+ * Verwaltung Sek › Escola (#17, Entscheid E4): signierte Dokumente ins Escola-Dossier übertragen. Nur mit
+ * escola_transfers.write (vorerst nur admin) und frischem zweitem Faktor (Routen). Ablauf: bei Escola mit zweitem
+ * Faktor anmelden (EscolaSession, Auflage 156), Kind zuordnen und bestätigen (Auflage 158), Probelauf, Übertragen,
+ * bei Bedarf rückgängig machen (EscolaTransfers). Nach der Übertragung, bei Fehlern und nach 15 Minuten wird bei Escola
+ * abgemeldet.
+ *
+ * Die Rückseite (K4) wird nur übertragen: Diese Seiten zeigen weder ihren Inhalt noch einen Download (U15, admin).
+ */
+class EscolaController extends Controller
+{
+    public function __construct(
+        private readonly EscolaClient $client,
+        private readonly EscolaSession $session,
+        private readonly EscolaTransfers $transfers,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        $students = TransitionStudent::query()
+            ->whereHas('signatureRequests', fn ($q) => $q->where('status', 'stored')->whereHas('signedDocument'))
+            ->with(['transitionClass', 'signatureRequests' => fn ($q) => $q->where('status', 'stored')
+                ->with(['signedDocument' => fn ($d) => $d->withoutContent()])])
+            ->orderBy('family_name')->orderBy('given_name')->limit(500)->get();
+
+        return Inertia::render('verwaltung/escola/index', [
+            'escola' => $this->session->summary($request),
+            'setup' => $this->setup(),
+            'students' => $students->map(function (TransitionStudent $student): array {
+                $documents = $student->signatureRequests->map(fn (SignatureRequest $r): ?SignedDocument => $r->signedDocument)->filter();
+
+                return [
+                    'id' => $student->id,
+                    'name' => $student->family_name.' '.$student->given_name,
+                    'class_name' => $student->transitionClass->name,
+                    'escola_student_id' => $student->escola_student_id,
+                    'documents' => $documents->count(),
+                    'transferred' => $documents->filter(fn (SignedDocument $d): bool => $d->transferred_at !== null)->count(),
+                ];
+            })->values()->all(),
+        ]);
+    }
+
+    public function login(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'username' => ['required', 'string', 'max:100'],
+            'password' => ['required', 'string', 'max:200'],
+        ], [], ['username' => 'Benutzername', 'password' => 'Passwort']);
+        try {
+            $login = $this->client->login((string) $data['username'], (string) $data['password']);
+        } catch (EscolaException $e) {
+            throw ValidationException::withMessages(['username' => self::message($e)]);
+        }
+        $this->session->start($request, $login);
+
+        return back()->with('status', $login->authenticated
+            ? 'Bei Escola angemeldet.'
+            : 'Bitte den Code des zweiten Faktors für Escola eingeben.');
+    }
+
+    public function method(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['method' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9_\-]+$/']]);
+        $token = $this->pendingToken($request);
+        try {
+            $this->client->chooseMethod($token, (string) $data['method']);
+        } catch (EscolaException $e) {
+            throw ValidationException::withMessages(['code' => self::message($e)]);
+        }
+
+        return back()->with('status', 'Methode gewählt. Bitte den Code eingeben.');
+    }
+
+    public function code(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['code' => ['required', 'string', 'regex:/^\s*\d{4,10}\s*$/']], ['code.regex' => 'Der Code besteht aus Ziffern.']);
+        $token = $this->pendingToken($request);
+        try {
+            $ok = $this->client->verifyCode($token, trim((string) $data['code']));
+        } catch (EscolaException $e) {
+            if ($e->code() !== 'code_invalid') {
+                $this->session->end($request, 'error');
+            }
+
+            throw ValidationException::withMessages(['code' => self::message($e)]);
+        }
+        if (! $ok) {
+            throw ValidationException::withMessages(['code' => EscolaTransfers::ERROR_LABELS['code_invalid']]);
+        }
+        $this->session->markAuthenticated($request);
+
+        return back()->with('status', 'Bei Escola angemeldet (höchstens '.EscolaSession::minutes().' Minuten).');
+    }
+
+    public function resend(Request $request): RedirectResponse
+    {
+        $token = $this->pendingToken($request);
+        try {
+            $this->client->resendCode($token);
+        } catch (EscolaException $e) {
+            throw ValidationException::withMessages(['code' => self::message($e)]);
+        }
+
+        return back()->with('status', 'Der Code wurde erneut gesendet.');
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        $this->session->end($request, 'user');
+
+        return back()->with('status', 'Bei Escola abgemeldet.');
+    }
+
+    public function student(Request $request, TransitionStudent $student): Response
+    {
+        return $this->studentPage($request, $student);
+    }
+
+    /** Treffer suchen (POST, damit Namen nicht in Adresszeile und Zugriffsprotokoll stehen; nichts wird gespeichert). */
+    public function search(Request $request, TransitionStudent $student): Response|RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['nullable', 'string', 'max:80'],
+            'escola_id' => ['nullable', 'integer', 'min:1', 'max:2147483647'],
+        ], [], ['name' => 'Nachname', 'escola_id' => 'Escola-ID']);
+        $token = $this->session->token($request);
+        if ($token === null) {
+            return $this->needsLogin();
+        }
+        $name = isset($data['name']) && trim((string) $data['name']) !== '' ? trim((string) $data['name']) : null;
+        $escolaId = isset($data['escola_id']) ? (int) $data['escola_id'] : null;
+        try {
+            $candidates = $this->transfers->candidates($token, $student, $name, $escolaId);
+        } catch (EscolaException $e) {
+            if ($e->code() !== 'not_allowed') {
+                $this->session->end($request, 'error');
+            }
+
+            throw ValidationException::withMessages(['search' => self::message($e)]);
+        }
+
+        return $this->studentPage($request, $student, candidates: $candidates, searched: true);
+    }
+
+    public function confirm(Request $request, TransitionStudent $student): RedirectResponse
+    {
+        $data = $request->validate([
+            'escola_id' => ['required', 'integer', 'min:1', 'max:2147483647'],
+            'confirm' => ['accepted'],
+        ], ['confirm.accepted' => 'Bitte bestätigen, dass es sich um dasselbe Kind handelt.']);
+        $token = $this->session->token($request);
+        if ($token === null) {
+            return $this->needsLogin();
+        }
+        try {
+            $this->transfers->confirmLink($token, $student, (int) $data['escola_id'], $this->user($request));
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['link' => $e->getMessage()]);
+        } catch (EscolaException $e) {
+            if (! in_array($e->code(), ['not_allowed', 'not_found'], true)) {
+                $this->session->end($request, 'error');
+            }
+
+            throw ValidationException::withMessages(['link' => self::message($e)]);
+        }
+        $request->session()->forget(EscolaTransfers::SESSION_DRY_RUNS.'.'.$student->id);
+
+        return redirect()->route('verwaltung.escola.student', $student)->with('status', 'Zuordnung zu Escola bestätigt.');
+    }
+
+    /** Probelauf: prüft Ordner und Datei, schreibt nichts in Escola (nur das Protokoll in registry). */
+    public function dryRun(Request $request, TransitionStudent $student): Response|RedirectResponse
+    {
+        $token = $this->session->token($request);
+        if ($token === null) {
+            return $this->needsLogin();
+        }
+        try {
+            $result = $this->transfers->run($token, $student, $this->user($request), true);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['transfer' => $e->getMessage()]);
+        }
+        if ($result['ok']) {
+            $request->session()->put(EscolaTransfers::SESSION_DRY_RUNS.'.'.$student->id, [
+                'escola_student_id' => $student->escola_student_id,
+                'documents' => $this->pendingDocumentIds($student),
+                'at' => now()->getTimestamp(),
+            ]);
+        } else {
+            $this->session->end($request, 'error');
+        }
+
+        return $this->studentPage($request, $student, plan: $result);
+    }
+
+    public function transfer(Request $request, TransitionStudent $student): RedirectResponse
+    {
+        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte die Übertragung bestätigen.']);
+        $token = $this->session->token($request);
+        if ($token === null) {
+            return $this->needsLogin();
+        }
+        $marker = $request->session()->get(EscolaTransfers::SESSION_DRY_RUNS.'.'.$student->id);
+        $fresh = is_array($marker)
+            && ($marker['escola_student_id'] ?? null) === $student->escola_student_id
+            && ($marker['documents'] ?? null) === $this->pendingDocumentIds($student)
+            && now()->getTimestamp() - (int) ($marker['at'] ?? 0) <= EscolaSession::minutes() * 60;
+        if (! $fresh) {
+            throw ValidationException::withMessages(['transfer' => 'Bitte zuerst den Probelauf ausführen.']);
+        }
+        // Doppelklick bzw. zweite Person: je Kind höchstens eine Übertragung gleichzeitig
+        $lock = Cache::lock('escola-transfer:'.$student->id, 300);
+        if (! $lock->get()) {
+            throw ValidationException::withMessages(['transfer' => 'Die Übertragung für dieses Kind läuft bereits. Bitte das Ergebnis abwarten und die Seite neu laden.']);
+        }
+        try {
+            $result = $this->transfers->run($token, $student, $this->user($request), false);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['transfer' => $e->getMessage()]);
+        } finally {
+            $lock->release();
+            // Nach der Übertragung (auch bei Fehlern) bei Escola abmelden (Auflage 156)
+            $request->session()->forget(EscolaTransfers::SESSION_DRY_RUNS.'.'.$student->id);
+            $this->session->end($request, 'transferred');
+        }
+        if (! $result['ok']) {
+            throw ValidationException::withMessages(['transfer' => EscolaTransfers::ERROR_LABELS[$result['error'] ?? 'provider_error'] ?? EscolaTransfers::ERROR_LABELS['provider_error']]);
+        }
+
+        return redirect()->route('verwaltung.escola.student', $student)
+            ->with('status', 'Ins Escola-Dossier übertragen. Die Escola-Anmeldung wurde beendet.');
+    }
+
+    public function undo(Request $request, EscolaTransfer $transfer): RedirectResponse
+    {
+        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die Datei in Escola gelöscht wird.']);
+        $token = $this->session->token($request);
+        if ($token === null) {
+            return $this->needsLogin();
+        }
+        try {
+            $this->transfers->undo($token, $transfer, $this->user($request));
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['transfer' => $e->getMessage()]);
+        } catch (EscolaException $e) {
+            $this->session->end($request, 'error');
+
+            throw ValidationException::withMessages(['transfer' => self::message($e)]);
+        }
+        $this->session->end($request, 'undone');
+
+        return back()->with('status', 'Übertragung rückgängig gemacht: Die Datei wurde in Escola gelöscht. Die Escola-Anmeldung wurde beendet.');
+    }
+
+    /**
+     * Seite eines Kindes: Personalien K1 zum Abgleich, Zuordnung, Dokumente (ohne Inhalt und ohne Download),
+     * Protokoll; Treffer bzw. Probelauf nur in dieser Antwort.
+     *
+     * @param  list<EscolaStudent>|null  $candidates
+     * @param  array<string, mixed>|null  $plan
+     */
+    private function studentPage(Request $request, TransitionStudent $student, ?array $candidates = null, bool $searched = false, ?array $plan = null): Response
+    {
+        $student->loadMissing('transitionClass.school');
+        $confirmedBy = $student->escola_link_confirmed_by_id !== null ? User::query()->find($student->escola_link_confirmed_by_id) : null;
+        $documents = $this->transfers->documents($student);
+        $transfers = EscolaTransfer::query()->where('transition_student_id', $student->id)
+            ->orderByDesc('performed_at')->orderByDesc('created_at')->limit(30)->get();
+
+        return Inertia::render('verwaltung/escola/kind', [
+            'escola' => $this->session->summary($request),
+            'setup' => $this->setup(),
+            'student' => [
+                'id' => $student->id,
+                'family_name' => $student->family_name,
+                'given_name' => $student->given_name,
+                'born_on' => $student->born_on->toDateString(),
+                'class_name' => $student->transitionClass->name,
+                'school' => $student->transitionClass->school->name,
+            ],
+            'link' => $student->escola_student_id !== null ? [
+                'escola_student_id' => $student->escola_student_id,
+                'confirmed_at' => $student->escola_link_confirmed_at?->toIso8601String(),
+                'confirmed_by' => $confirmedBy?->name,
+            ] : null,
+            'locked' => $this->transfers->hasActiveTransfers($student),
+            'documents' => array_map(fn (string $kind): array => [
+                'kind' => $kind,
+                'label' => EscolaTransfers::KIND_LABELS[$kind],
+                'available' => isset($documents[$kind]),
+                'transferred_at' => isset($documents[$kind]) ? $documents[$kind]->transferred_at?->toIso8601String() : null,
+            ], SignatureRequest::KINDS),
+            'transfers' => $transfers->map(fn (EscolaTransfer $t): array => [
+                'id' => $t->id,
+                'label' => EscolaTransfers::KIND_LABELS[$t->document_kind] ?? $t->document_kind,
+                'escola_student_id' => $t->escola_student_id,
+                'dry_run' => $t->dry_run,
+                'status' => $t->status,
+                'status_label' => EscolaTransfer::STATUS_LABELS[$t->status] ?? $t->status,
+                'error' => $t->error_code !== null ? (EscolaTransfers::ERROR_LABELS[$t->error_code] ?? null) : null,
+                'performed_at' => $t->performed_at->toIso8601String(),
+                'undone_at' => $t->undone_at?->toIso8601String(),
+                'undoable' => $t->isUndoable(),
+            ])->values()->all(),
+            'candidates' => $candidates !== null ? array_map(fn (EscolaStudent $c): array => $c->toArray(), $candidates) : null,
+            'searched' => $searched,
+            'plan' => $plan,
+            'dry_run_ready' => is_array($request->session()->get(EscolaTransfers::SESSION_DRY_RUNS.'.'.$student->id)),
+        ]);
+    }
+
+    /** @return array{driver: string, folders: bool, allowlist: list<int>|null, session_minutes: int} */
+    private function setup(): array
+    {
+        $allowlist = EscolaAllowlist::fromConfig();
+
+        return [
+            'driver' => $this->client->provider(),
+            'folders' => trim((string) config('registry.escola.folder_transition')) !== '' && trim((string) config('registry.escola.folder_special_needs')) !== '',
+            'allowlist' => $allowlist->enforced ? $allowlist->ids : null,
+            'session_minutes' => EscolaSession::minutes(),
+        ];
+    }
+
+    /** @return list<string> IDs der noch nicht übertragenen Dokumente */
+    private function pendingDocumentIds(TransitionStudent $student): array
+    {
+        return array_values(array_map(
+            fn (SignedDocument $d): string => $d->id,
+            array_filter($this->transfers->documents($student), fn (SignedDocument $d): bool => $d->transferred_at === null),
+        ));
+    }
+
+    private function pendingToken(Request $request): string
+    {
+        $token = $this->session->token($request, false);
+        if ($token === null) {
+            throw ValidationException::withMessages(['username' => EscolaTransfers::ERROR_LABELS['session_expired']]);
+        }
+
+        return $token;
+    }
+
+    private function needsLogin(): RedirectResponse
+    {
+        return back()->withErrors(['username' => 'Bitte zuerst bei Escola anmelden (höchstens '.EscolaSession::minutes().' Minuten).']);
+    }
+
+    private static function message(EscolaException $e): string
+    {
+        return EscolaTransfers::ERROR_LABELS[$e->code()] ?? EscolaTransfers::ERROR_LABELS['provider_error'];
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        return $user;
+    }
+}

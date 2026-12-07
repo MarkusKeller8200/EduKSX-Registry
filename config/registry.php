@@ -136,6 +136,68 @@ return [
     })(),
 
     /*
+    | Digitale Unterschrift über Deepsign (#16, U18–U23, Datenschutz-Auflagen 147–166). registry spricht über die
+    | Schnittstelle App\Signature\SignatureService mit der Deepsign-API in EduKSX-Connectors (`apis/deepsign`).
+    | - driver: connectors (HTTP an die Connectors-API) oder fake (Tests, CI, Entwicklung ohne Deepsign). Vorgabe fake.
+    | - connector_url, connector_api_key: Adresse und X-API-Key der Connectors-API (Schlüssel nur in .env).
+    | - webhook_secret: HMAC-Geheimnis für POST /webhooks/deepsign/{token} (gleich wie DEEPSIGN_WEBHOOK_SECRET der
+    |   Connectors-API); leer = Webhooks werden ignoriert, es bleibt der Abgleich alle poll_minutes.
+    | - dry_run: Probelauf (?probelauf=true) – Connectors prüft nur, nichts geht an Deepsign. Vorgabe: an ausser in
+    |   Produktion.
+    | - test_recipient: ausserhalb Produktion Pflicht (Auflage 149): ersetzt jede Adresse durch eine Plus-Adresse
+    |   (test+1@…, test+2@…); fehlt sie, wird nichts versendet.
+    | - retention: Löschfristen signierter PDFs (Auflage 154, vorläufig, DATENSCHUTZ § 7).
+    */
+    'signature' => [
+        'driver' => (string) env('REGISTRY_SIGNATURE_DRIVER', 'fake'),
+        'connector_url' => rtrim((string) env('DEEPSIGN_CONNECTOR_URL', ''), '/'),
+        'connector_api_key' => (string) env('DEEPSIGN_CONNECTOR_API_KEY', ''),
+        'webhook_secret' => (string) env('DEEPSIGN_WEBHOOK_SECRET', ''),
+        'dry_run' => (bool) env('DEEPSIGN_PROBELAUF', env('APP_ENV') !== 'production'),
+        'test_recipient' => strtolower(trim((string) env('REGISTRY_SIGNATURE_TEST_RECIPIENT', ''))),
+        'poll_minutes' => max(1, (int) env('REGISTRY_SIGNATURE_POLL_MINUTES', 15)),
+        'timeout_seconds' => 60,
+        'webhook_max_bytes' => 65536,
+        // Abholen und Löschen bei Deepsign: Wartezeit verdoppelt sich je Fehlversuch, höchstens so viele Versuche
+        'max_attempts' => 10,
+        'retention' => [
+            'days_after_transfer' => 30,
+            'months_after_round' => 6,
+        ],
+    ],
+
+    /*
+    | Übertragung ins Escola-Dossier (#17, U20/U24, Datenschutz-Auflagen 150, 156–161). registry spricht über die
+    | Schnittstelle App\Escola\EscolaClient mit der Escola-API in EduKSX-Connectors (`apis/escola`, dort
+    | ESCOLA_DOKUMENTE=1 und ESCOLA_SCHREIBEN=1 nötig).
+    | - driver: connectors (HTTP an die Connectors-API) oder fake (Tests, CI, Entwicklung ohne Escola). Vorgabe fake.
+    | - connector_url, connector_api_key: Adresse und X-API-Key der Connectors-API (Schlüssel nur in .env).
+    | - folder_transition, folder_special_needs: Zielordner im Dossier nach Name (Unterordner mit «/»); die Rückseite
+    |   (K4) nur in den Ordner der Schulleitung/SHP, nie in den des Formulars (Auflage 159). Leer = keine Übertragung.
+    | - write_allowlist: erlaubte Escola-IDs, kommagetrennt (Auflage 150), geprüft vor jedem Aufruf mit Schüler-ID.
+    |   Ausserhalb der Produktion Pflicht und auf die Testobjekte begrenzt (test_objects); leer = nichts erlaubt. In
+    |   Produktion: gesetzt = nur diese IDs, leer = alle.
+    | - session_minutes: höchstens 15 Minuten Escola-Anmeldung (Auflage 156), danach Abmelden bei Escola.
+    */
+    'escola' => [
+        'driver' => (string) env('REGISTRY_ESCOLA_DRIVER', 'fake'),
+        'connector_url' => rtrim((string) env('ESCOLA_CONNECTOR_URL', ''), '/'),
+        'connector_api_key' => (string) env('ESCOLA_CONNECTOR_API_KEY', ''),
+        'folder_transition' => trim((string) env('ESCOLA_FOLDER_TRANSITION', '')),
+        'folder_special_needs' => trim((string) env('ESCOLA_FOLDER_SPECIAL_NEEDS', '')),
+        'write_allowlist' => array_values(array_filter(array_map(
+            fn (string $id): int => (int) trim($id),
+            explode(',', (string) env('REGISTRY_ESCOLA_WRITE_ALLOWLIST', '')),
+        ), fn (int $id): bool => $id > 0)),
+        // Testobjekte in Escola (TEST TEST 649, SuS SuS 650, Klasse TEST_A1a 120, Arbeitsgruppe TEST 3)
+        'test_objects' => [649, 650, 120, 3],
+        'session_minutes' => min(15, max(1, (int) env('REGISTRY_ESCOLA_SESSION_MINUTES', 15))),
+        'timeout_seconds' => 60,
+        // Protokoll escola_transfers: Löschfrist (vorläufig)
+        'transfer_retention_days' => 365,
+    ],
+
+    /*
     | Testmodus (KONZEPT-ADMIN AD23, nur dev): eine festgelegte Person wechselt nach echter Anmeldung zwischen erfundenen Testpersonen
     | je Rolle und öffnet die Sicht der Klassenlehrperson. Aktiv nur mit REGISTRY_TEST_MODE=true UND Umgebung local,
     | staging (dev) oder testing (App\Testing\TestMode::ENVIRONMENTS); in Produktion hart aus. Tester:innen als

@@ -69,6 +69,18 @@ cat /root/registry-deploy-neu                      # → Secret VPS_SSH_KEY (gan
 Dienste: `app` (Web), `worker` (verschickt Mails aus der Warteschlange), `scheduler` (Aufräumen). `APP_KEY` und auf dev
 auch `REGISTRY_SPECIAL_NEEDS_KEY` (Rückseite) erzeugt der Container einmalig im Volume. In Produktion muss
 `REGISTRY_SPECIAL_NEEDS_KEY` als Secret gesetzt sein (Projektverantwortliche:r), sonst ist die Rückseite gesperrt.
+Digitale Unterschrift (#16): Ohne weitere Angaben läuft der Treiber `fake` (nichts geht an Deepsign). Für Tests mit
+der Connectors-API auf dev in `/docker/registry/.env` `REGISTRY_SIGNATURE_DRIVER=connectors`, `DEEPSIGN_CONNECTOR_URL`,
+`DEEPSIGN_CONNECTOR_API_KEY`, `DEEPSIGN_WEBHOOK_SECRET` und **`REGISTRY_SIGNATURE_TEST_RECIPIENT`** (Test-Postfach,
+Pflicht ausserhalb Produktion) setzen; Schlüssel trägt Projektverantwortliche:r ein. `DEEPSIGN_PROBELAUF=false` erst,
+wenn ein echter Versand an das Test-Postfach gewollt ist. Der `scheduler` gleicht alle 15 Minuten ab.
+Escola (#17): Ohne weitere Angaben läuft der Treiber `fake` (nichts geht an Escola). Für Tests mit der Connectors-API
+auf dev in `/docker/registry/.env` `REGISTRY_ESCOLA_DRIVER=connectors`, `ESCOLA_CONNECTOR_URL`,
+`ESCOLA_CONNECTOR_API_KEY`, `ESCOLA_FOLDER_TRANSITION`, `ESCOLA_FOLDER_SPECIAL_NEEDS` und
+**`REGISTRY_ESCOLA_WRITE_ALLOWLIST=650`** (Pflicht ausserhalb Produktion, nur Testobjekte 649, 650, 120, 3) setzen; die
+Connectors-API braucht `ESCOLA_DOKUMENTE=1`, `ESCOLA_SCHREIBEN=1` und einen API-Key. Schlüssel trägt
+Projektverantwortliche:r ein. Der `scheduler` meldet abgelaufene Escola-Anmeldungen jede Minute ab
+(`registry:escola-abmelden`); er muss laufen.
 
 ## Testen auf dev (nur erfundene Daten)
 

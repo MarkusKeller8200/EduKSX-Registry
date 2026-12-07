@@ -224,6 +224,37 @@ anders vermerkt):
   Änderung ab (Bearbeiten, Import, Adresse, Frist, Wiederöffnen, Unterschrift bestätigen, Erinnerung). Wiederöffnen nur
   mit `transition_rounds.admin` (F11 vorläufig) und protokolliert; Links bleiben ungültig. `closed_at` ist der Beginn
   der Löschfristen (#22).
+- **Verzahnung mit der digitalen Unterschrift (#16, beim Zusammenführen 2026-12-06):** Wiederöffnen (D4) zieht
+  laufende Aufträge des Kindes bei Deepsign zurück und setzt unterschriebene bzw. abgelegte auf «ersetzt»
+  (`superseded`, Protokoll `signatures.superseded`, Dokument bei Deepsign gelöscht); scheitert der Rückzug, bleibt das
+  Formular abgeschlossen. Nach dem erneuten Abschluss wird neu gesendet. Ein bereits ins Escola-Dossier übertragenes
+  Dokument bleibt dort unverändert; die Verwaltung erhält einen Hinweis und ersetzt es nach der neuen Unterschrift
+  (Datenschutz-Auflage 167: ersetzte signierte PDFs werden in registry sofort gelöscht; nachweisbares Ersetzen im
+  Dossier OFFEN – #45). Nach
+  Fristablauf (H1) sendet die Klassenlehrperson nicht mehr zur Unterschrift, die Verwaltung schon («erneut senden»);
+  nach dem Abschluss der Einschulung (H2) ist «erneut senden» gesperrt, «zurückziehen» bleibt möglich.
+
+- Digitale Unterschrift (#16, 2026-12-06, Plan #16/#17 mit Nachtrag, Entscheide E1–E3): Schnittstelle
+  `App\Signature\SignatureService` (Treiber `connectors` → `apis/deepsign` in EduKSX-Connectors, `fake`), Ablauf in
+  `App\Signature\SignatureWorkflow`. Je Kind zwei Aufträge (`form` mit ZE1 und ggf. ZE2, `special_needs` nur KLP und
+  Eltern), alle Unterzeichnenden parallel; jede erziehungsberechtigte Person mit E-Mail unterschreibt selbst; KLP ist
+  die Lehrperson des auslösenden Links (bei «erneut senden» die des letzten Auftrags). ZE2 (E3): Sek-Lehrperson und
+  Schulleitung Primar ebenfalls digital, Adressen in `placement_decisions` (verschlüsselt). Annahmen: je Person das
+  erste passende Feld aus `FormPdf`; teilen sich mehrere Personen ein Feld (zwei Eltern), wird es in der Breite
+  geteilt; Umrechnung mm → PDF-Punkte (1/72 Zoll), Nullpunkt oben links – **ZU PRÜFEN (Connectors Z3)**. «Ende der
+  Einschulung» für die Löschfrist vorläufig 1. August des Sek-Schuljahrs. Im Probelauf (`DEEPSIGN_PROBELAUF`) endet ein
+  Auftrag mit «failed/dry_run». Die Connectors-API liest den Stand höchstens alle 15 Minuten frisch (Z8); weil der
+  Webhook direkt an registry geht, kann das Nachlesen nach einem Webhook bis zu 15 Minuten alten Stand sehen (OFFEN,
+  Connectors). `recall()` (U31) besteht, Aufruf im Prozess-PR (#67).
+
+- Escola-Dossier (#17, 2026-12-06, Plan #16/#17 mit Nachtrag, Entscheid E4): Schnittstelle `App\Escola\EscolaClient`
+  (Treiber `connectors` → `apis/escola` in EduKSX-Connectors, `fake`), Ablauf in `App\Escola\EscolaTransfers`, Seiten
+  unter `/verwaltung/escola` (Recht `escola_transfers.write`, nur `admin`, frischer zweiter Faktor). Annahmen:
+  Kandidaten aus `GET /schueler?ohne_klasse=true` (ohne Klasse bzw. zukünftig) nach Nachname, Geburtsdatum aus
+  `GET /schueler/{id}` (`felder.geburtstag`); Zielordner nach Name unterhalb des Wurzelordners (Pfad mit «/»);
+  Sichtbarkeit aus `sichtbar_eltern`/`sichtbar_schueler` von Ordner und Eintrag im übergeordneten Ordner, fehlt sie
+  ganz → Abbruch – **ZU PRÜFEN am Testkonto (Ordnernamen, Felder)**. Nach jeder Übertragung und jedem Rückgängig
+  meldet registry bei Escola ab; ein weiteres Kind verlangt eine neue Escola-Anmeldung.
 
 ## Verlauf
 
@@ -237,6 +268,8 @@ anders vermerkt):
   auch `admin` nur Vier-Augen), U33 («< 5», kein Export), U34 (Datum je Kind, Abweichung von Auflage 94 → #45).
 - 2026-12-05 (22:04): U36 – «Runde» heisst «Einschulung» (z. B. «Einschulung SJ 27/28»).
 - 2026-12-05: U37 – Abkürzungen aus dem EduKSX-Glossary hervorheben (Script von glossary.eduksx.ch, überall).
+- 2026-12-06: Entscheide E1–E4 (Plan #16/#17); #16 digitale Unterschrift umgesetzt (Branch).
+- 2026-12-06: #17 Übertragung ins Escola-Dossier umgesetzt (Branch); E4: vorerst nur `admin`, Abweichung zu Auflage 161 in #45.
 - 2026-12-06: Etappe 2 #18–#21 umgesetzt (C3, D4, G2 automatisch, H1, H2); Umsetzungsnotizen oben.
 
 ## Datenschutz-Erweiterung

@@ -39,6 +39,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $external_ref
  * @property string|null $platform_id
  * @property int $lock_version
+ * @property int|null $escola_student_id
+ * @property Carbon|null $escola_link_confirmed_at
+ * @property string|null $escola_link_confirmed_by_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TransitionClass $transitionClass
@@ -46,6 +49,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, PlacementDecision> $placementDecisions
  * @property-read Collection<int, TransitionGuardian> $guardians
  * @property-read Collection<int, TransitionMeasure> $measures
+ * @property-read Collection<int, SignatureRequest> $signatureRequests
  */
 class TransitionStudent extends Model
 {
@@ -79,6 +83,8 @@ class TransitionStudent extends Model
             'phone' => 'encrypted',
             'personal_data_reviewed_at' => 'datetime',
             'lock_version' => 'integer',
+            'escola_student_id' => 'integer',
+            'escola_link_confirmed_at' => 'datetime',
         ];
     }
 
@@ -104,6 +110,12 @@ class TransitionStudent extends Model
     public function measures(): HasMany
     {
         return $this->hasMany(TransitionMeasure::class);
+    }
+
+    /** @return HasMany<SignatureRequest, $this> */
+    public function signatureRequests(): HasMany
+    {
+        return $this->hasMany(SignatureRequest::class)->orderByDesc('created_at');
     }
 
     /** @return HasMany<PlacementDecision, $this> */

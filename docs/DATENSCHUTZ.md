@@ -72,8 +72,8 @@ Platzhalter in eckigen Klammern sind OFFEN.
 
 **Zu § 1 Datenfluss (Vorschlag):** Die Schulgemeinden liefern die Listen der 6. Klassen; die Primar-Klassenlehrperson
 erfasst mit den Eltern das Übertrittsformular; die Unterschriften laufen über Deepsign (DeepCloud AG). Deepsign erhält
-dafür das PDF ohne AHV-Nummer, Name und E-Mail der Unterzeichnenden sowie die **Mobilnummer der Eltern** für den
-zweiten Faktor (SMS). Das unterschriebene Formular wird verschlüsselt in registry abgelegt und über EduKSX-Connectors
+dafür das PDF ohne AHV-Nummer und die E-Mail-Adressen der Unterzeichnenden, **keine Mobilnummer**: den zweiten
+Faktor klärt Deepsign mit der unterzeichnenden Person (Connectors Z4; Auflage 147). Das unterschriebene Formular wird verschlüsselt in registry abgelegt und über EduKSX-Connectors
 ins Escola-Schülerdossier übertragen; bei Uneinigkeit erfasst die Sek die Überweisung an die Schulpflege und deren
 Entscheid (Daten, Abteilung, Beschlussnummer – keine Begründung, keine Anhörung, keine Akten; U29). Einladungen und
 Einmalcodes gehen per E-Mail (U4).
@@ -85,6 +85,8 @@ nach der Übertragung nach Escola gelöscht, spätestens 6 Monate nach Ende der 
 nach dem Abholen aktiv gelöscht. Statistiken bleiben nur als Zahlen mit Kleinzahlregel. Noch zu klären (je OFFEN):
 
 - Löschfrist der Rückseite (K4) im Escola-Dossier (U24) und wer sie dort löscht.
+- Protokoll der Escola-Übertragungen (`escola_transfers`, #17): vorläufig 1 Jahr nach der Übertragung, Verweis auf
+  das Kind wird mit dem Kind geleert.
 - Aufbewahrung der Angaben zur Schulpflege (Stufe 3, U29): wie die Zuteilung, Löschsperre bei hängigem Rekurs
   (Auflage 91) – Frist [Dauer].
 - Signaturnachweis bzw. Audit-Trail bei Deepsign: was bleibt nach der aktiven Löschung, wie lange, und ob registry
@@ -136,8 +138,9 @@ ausserhalb des Web-Verzeichnisses; Rotationsfrist [Dauer] (Auflage 90).
 
 **Zu § 6 Information (Vorschlag, Elterninformation):** «Die Sekundarschule Bülach bearbeitet für den Übertritt Ihres
 Kindes die Angaben aus dem Übertrittsformular. Sie unterschreiben das Formular digital über Deepsign; dazu erhalten Sie
-eine E-Mail und einen Code auf Ihr Mobiltelefon. Deepsign erhält dafür das Formular ohne AHV-Nummer, Ihren Namen, Ihre
-E-Mail-Adresse und Ihre Mobilnummer. Das unterschriebene Formular wird im Schülerdossier der Sekundarschule abgelegt.
+eine E-Mail von Deepsign, den zweiten Faktor (z. B. einen Code auf Ihr Mobiltelefon) richten Sie bei Deepsign ein.
+Die Schule gibt Deepsign dafür das Formular ohne AHV-Nummer und Ihre E-Mail-Adresse weiter, nicht Ihre Mobilnummer.
+Das unterschriebene Formular wird im Schülerdossier der Sekundarschule abgelegt.
 
 Die Angaben zu sonderpädagogischen Massnahmen (Rückseite) erfassen die Klassenlehrperson der Primarschule und Sie;
 Deepsign bearbeitet sie für die Unterschrift. Danach sehen sie nur die Schulleitung der Sekundarschule, die
@@ -154,11 +157,14 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–146
+## 8. Register der Datenschutz-Auflagen 82–167
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
-(Deepsign/Escola) in der Planprüfung Signatur vom 2026-12-04 (noch nicht im Repository nachgeführt, OFFEN).
+(Deepsign/Escola) in der Planprüfung Signatur vom 2026-12-04 (noch nicht im Repository nachgeführt, OFFEN). Auflagen
+147–166: Planprüfung #16/#17 (Deepsign, Escola) vom 2026-12-06, Urteil «mit Auflagen»; blockierend 147–154, 156,
+158–162, 165, 166 (beim Zusammenführen mit main von 120–139 umnummeriert, da 120–146 dort vergeben); nicht blockierend 155,
+157, 163, 164 (Wortlaut nachgetragen). Auflage 167: Review PR #91 (Wiederöffnen, Rückgängigmachen) vom 2026-12-06.
 
 | Nr. | Kurztext | Fundstelle / Umsetzung | Status |
 |---|---|---|---|
@@ -227,6 +233,27 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 144 | Löschfristen bei Wiederöffnen und erneutem Abschluss der Einschulung nicht verschieben (`closed_at`) | #21, #22 | OFFEN |
 | 145 | Mailversand: Anbieter, Datenstandort, Vertrag nach § 25 IDV (auch Erinnerungen an Adressen anderer Schulgemeinden) | #45 | OFFEN – vor Echtbetrieb |
 | 146 | Historie mit alten KLP-Adressen: Löschfrist wie `transition_teachers` | eduksx/core `RecordsDataChanges` | OFFEN |
+| 147 | Register § 8 und Texte § 7 korrigieren: keine Mobilnummer an Deepsign | § 7 (Datenfluss, Elterninformation) und dieses Register; `SigneeInput` kennt nur die E-Mail | erfüllt (Branch #16) |
+| 148 | PDF an Deepsign nie mit AHV-Nummer; neutraler Titel und Dateiname; Referenz Zufalls-ID, nicht die ID des Kindes | `SignatureWorkflow::send` (`formBytes(…, false)`, Titel «Übertrittsformular Sek Bülach – Ref. …», Datei `dokument.pdf`); Test `test_test_empfaengerin_neutraler_titel_und_pdf_ohne_ahv` | erfüllt (Branch #16) |
+| 149 | Test-Empfänger:in ausserhalb Produktion Pflicht, je Person eigene Plus-Adresse; Tests/CI nur Treiber fake | `REGISTRY_SIGNATURE_TEST_RECIPIENT`, `SignatureWorkflow::testAddress`; ohne Adresse Stand «failed/no_test_recipient»; `phpunit.xml` Treiber fake; Tests | erfüllt (Branch #16) |
+| 150 | Escola-Allowlist vor jedem Aufruf | `App\Escola\EscolaAllowlist` in beiden Treibern vor jedem Aufruf mit Schüler-ID (Lesen, Ordner, Probelauf, Upload, Löschen), Suchtreffer gefiltert; ausserhalb Produktion Pflicht und auf die Testobjekte 649, 650, 120, 3 begrenzt (`REGISTRY_ESCOLA_WRITE_ALLOWLIST`, leer = nichts); Test `test_nur_ids_der_allowlist_testobjekte` | erfüllt (Branch #17) |
+| 151 | Webhook: Token nur Hash, zeitkonstant, HMAC über Rohtext, Body-Limit vor HMAC, Inhalt nie gespeichert/geloggt, unbekannt/Replay 204 ohne Folgen | `DeepsignWebhookController`, `routes/webhooks.php` (ohne Sitzung/CSRF, `throttle:60,1`); Test `test_webhook_nur_mit_gueltigem_token_und_hmac`. Hinweis: Webhook-Zeitstempel nicht geprüft (ZU PRÜFEN, Plan) | erfüllt (Branch #16) |
+| 152 | signierte PDFs verschlüsselt (Formular APP_KEY, Rückseite K4); X-Sha256 vor dem Speichern; Download mit Recht, Leseprotokoll, no-store, neutraler Dateiname; admin nie K4 | `SignedDocument`, `ConnectorsSignatureService::download`, `Verwaltung\SignatureController`; Tests | erfüllt (Branch #16) |
+| 153 | Papier-Rückfall mit Bestätigung und Akteur im Sicherheitsprotokoll | `TransitionClassController::confirmPaper` (`confirm`, `signatures.paper_confirmed`); Test | erfüllt (Branch #16) |
+| 154 | delete_after = früheste Frist; recall() löscht sofort inkl. Deepsign; Löschjob getestet | `SignatureWorkflow::deleteAfter` (Ende Einschulung vorläufig = 1. August des Sek-Schuljahrs), `recall`, `registry:signierte-dokumente-aufraeumen`; Tests. Fristen vorläufig (§ 7); Wiederöffnen und Rückgängigmachen siehe 167 | erfüllt (Branch #16), Fristen ZU PRÜFEN |
+| 155 | Löscht Deepsign signierte Dokumente nicht (Z7): zurückziehen und die 14-Tage-Löschung von Deepsign dokumentieren; Aufbewahrungsfrist für den Nachweis (`signed_sha256`, `completed_at`) in `signature_requests` festlegen | `SignatureWorkflow::deleteRemote` (Löschen beim Dienst mit Wartezeit); Dokumentation der Deepsign-Löschung und Frist des Nachweises #45 | OFFEN – #45 |
+| 156 | Escola-Token nur in der Sitzung, ≤ 15 Min., Abmelden | `App\Escola\EscolaSession`: Token mit APP_KEY verschlüsselt in der serverseitigen Sitzung (Ablauf ≤ 15 Min.), nie in eigener Tabelle, Cookie, Antwort oder Protokoll; für die Scheduler-Absicherung eine verschlüsselte Kopie im Cache mit TTL, `registry:escola-abmelden` jede Minute; Abmelden bei Escola nach Übertragung und Rückgängig, beim Abmelden (Escola und Registry), bei Fehlern und bei Ablauf; Tests `test_anmeldung_mit_zweitem_faktor_token_nie_in_db_log_oder_antwort`, `test_abmelden_bei_escola_per_knopf_registry_abmelden_ablauf_und_scheduler`. Hinweis: Sitzung und Cache liegen mit `SESSION_DRIVER`/`CACHE_STORE=database` in der Datenbank (verschlüsselt) | erfüllt (Branch #17) |
+| 157 | Least Privilege beim Connector: der Key von registry darf nur die nötigen Endpunkte (Deepsign-Dokumente bzw. Escola-Dokumente/Suche); `ESCOLA_ZEUGNISSE` aus; Endpunkt-Filter je Key als Issue in EduKSX-Connectors | Konfiguration EduKSX-Connectors; Issue dort anlegen (#45) | OFFEN – #45 |
+| 158 | Escola-Zuordnung minimal, nie per AHV, Bestätigung protokolliert | `EscolaTransfers::candidates` (Suche nach Nachname oder Escola-ID, Anzeige nur ID, Name, Geburtsdatum, Klasse bzw. Stand; Suche per POST, nichts gespeichert), `confirmLink` mit Bestätigung und `escola.link_confirmed` (Akteur) im Sicherheitsprotokoll; Test `test_zuordnung_anzeigen_und_bestaetigen`. Hinweis: Die Connectors-Escola-API kennt bei `GET /schueler` keinen Namensfilter; `ConnectorsEscolaClient::searchStudents` lädt die Liste der Schüler:innen ohne Klasse und filtert in registry (nichts gespeichert). Namensfilter in der API als Issue in EduKSX-Connectors nötig (OFFEN – #45) | erfüllt (Branch #17), Namensfilter OFFEN – #45 |
+| 159 | Escola-Ordner vor Upload prüfen; Rückseite nur SL/SHP-Ordner | `EscolaTransfers::resolveFolder` vor jedem Probelauf und Upload: Ordner fehlt, für Eltern/Schüler:innen sichtbar oder Sichtbarkeit unbekannt → Abbruch und Abmelden; Rückseite nur in `ESCOLA_FOLDER_SPECIAL_NEEDS`, nie im Ordner des Formulars; Tests `test_rueckseite_nur_in_sl_shp_ordner`, `test_sichtbarer_fehlender_oder_unklarer_ordner_bricht_ab`. Ordnernamen und Sichtbarkeitsfelder am Testkonto ZU PRÜFEN | erfüllt (Branch #17), live ZU PRÜFEN |
+| 160 | nur feste Fehlercodes, keine Fremdtexte; neutraler Dateiname in Escola | Signatur: `SignatureException` mit festen Codes (Test); Escola: `EscolaException` mit festen Codes, `escola_transfers.error_code` per CHECK auf die Liste begrenzt, Dateinamen `Uebertritt-Formular-signiert.pdf` / `Uebertritt-Rueckseite-signiert.pdf`; Test `test_connectors_treiber_vertrag_ohne_fremdtexte`; Frist des Protokolls vorläufig 1 Jahr (`registry:escola-protokoll-aufraeumen`, nicht blockierend) #45 | erfüllt (Branch #16, #17), Frist OFFEN – #45 |
+| 161 | Rückseite nach Escola nur mit two-factor.fresh; admin überträgt ohne Einsicht (Abweichung E4) | Alle Escola-Routen mit `can:escola_transfers.write` und `two-factor.fresh`; Recht `admin` (E4) und – wie alle Rechte – Super-Admin. `admin` überträgt Vorder- und Rückseite, die Rückseite wird nur serverseitig entschlüsselt und weitergegeben; keine Anzeige, kein Download, kein Inhalt in Antworten (U15 bleibt); Test `test_admin_sieht_keine_k4_inhalte`. **Abweichung E4 (2026-12-06):** Die übertragende Person hat kein Recht auf K4, verantwortet aber deren Weitergabe ins Dossier – in der abschliessenden Prüfung (#45) erneut beurteilen (z. B. Übertragung der Rückseite durch Schulleitung/SHP) | erfüllt technisch (Branch #17); Abweichung E4 OFFEN – #45 |
+| 162 | KLP-Empfängerliste nur eigene Klasse (BOLA-Test); zweiter Faktor KLP (nicht blockierend) | `Uebertritt\SignatureController`, `StudentController::signatureProps`; Test `test_versand_erst_nach_abschluss_und_nur_eigene_klasse`; zweiter Faktor #45 | erfüllt (Branch #16), zweiter Faktor OFFEN – #45 |
+| 163 | Deepsign: Vertrag nach § 25 IDV, Datenstandort, Unterauftragnehmer für SMS und Mail; Deepsign verschickt Einladungen selbst und klärt den zweiten Faktor selbst; Elterninformation anpassen | § 7 (Elterninformation, Entwurf); Vertrag und Abklärungen #45 | OFFEN – #45 |
+| 164 | Escola und Connectors: Anbieter, Hosting, Vertrag, Zugriffsstufen der Ordner, Löschfrist von K4 in Escola (U24); DSFA begründet U22 und U24 | § 7 («[Frist]» im Schülerdossier); Abklärungen und DSFA #45 | OFFEN – #45 |
+| 165 | keine Adressen, documentUrl, PDF-Inhalte, Tokens, Keys, Rohantworten in Logs, Ausnahmen, Job-Payloads; Jobs nur IDs; PDF jedes Mal neu; kein Klartext in Temp-Dateien | Jobs `SendSignatureRequest`, `PollSignatureRequest`, `FetchSignedDocument`, `DeleteRemoteDocument` nur mit IDs; PDF nur im Arbeitsspeicher; Tests `test_jobs_nur_mit_ids`, `test_connectors_treiber_vertrag` | erfüllt (Branch #16) |
+| 166 | Tests nur erfundene Daten, .example, Http::fake | `tests/Feature/SignatureTest.php` (Fake-Treiber, `Http::fake` mit `preventStrayRequests`) | erfüllt (Branch #16) |
+| 167 | Beim Wiederöffnen ersetzte signierte PDFs sofort löschen; Rückgängigmachen einer Übertragung verlängert die Frist nicht; ersetzte Fassung im Escola-Dossier nachweisbar ersetzen (heute nur Hinweis) | Umgesetzt: `SignatureWorkflow::supersede` löscht das PDF sofort (Nachweis `signed_sha256`/`completed_at` bleibt am Auftrag, Protokoll `escola_transfers` überlebt), `markNotTransferred` behält die früheste Frist; Tests `test_wiederoeffnen_…`, `test_rueckgaengig_verlaengert_frist_nicht`. Offen: nachweisbares Ersetzen im Escola-Dossier (heute Hinweis beim Wiederöffnen) | umgesetzt (Branch #16, #17) bis auf Ersetzen in Escola: OFFEN – #45 |
 
 ## Entscheide
 

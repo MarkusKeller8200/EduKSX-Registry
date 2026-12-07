@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
+    AlertDialog,
     Button,
     buttonClasses,
     Dialog,
@@ -8,6 +9,10 @@ import {
     Textarea,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import {
+    type SignatureSignee,
+    SigneeList,
+} from '@/components/signature-status';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -74,6 +79,28 @@ type Props = {
     due_on: string;
     deadline_passed: boolean;
     class_id: string;
+    signatures: Record<'form' | 'special_needs', Signature>;
+    signature_downloads: { form: boolean; special_needs: boolean };
+};
+
+type Signature = {
+    kind: 'form' | 'special_needs';
+    label: string;
+    status: string | null;
+    status_label: string;
+    failure: string | null;
+    sent_at: string | null;
+    completed_at: string | null;
+    stored: boolean;
+    active: boolean;
+    withdrawable: boolean;
+    signees: SignatureSignee[];
+};
+
+/** Pfadteil je Dokument (Routen der Verwaltung) */
+const KIND_PATH: Record<Signature['kind'], string> = {
+    form: 'formular',
+    special_needs: 'rueckseite',
 };
 
 const CONSENT: Record<string, string> = {
@@ -83,14 +110,31 @@ const CONSENT: Record<string, string> = {
 
 /** Kind im Detail nach Kategorie (K1–K4, StudentView); Rückseite erst nach Abschluss und Bestätigung. */
 export default function AdminStudentShow(props: Props) {
-    const { auth } = usePage<SharedProps>().props;
+    const { auth, errors } = usePage<
+        SharedProps & { errors: Record<string, string> }
+    >().props;
     const { student } = props;
+    const canManage = auth?.can['signature_requests.write'] === true;
     const canConfirm =
-        auth?.can['transition_rounds.write'] === true &&
+        canManage &&
         props.submitted &&
         props.special_needs_completed &&
         !props.paper_confirmed &&
+        !props.signatures.special_needs.stored &&
         !props.round_closed;
+    const [confirmingPaper, setConfirmingPaper] = useState(false);
+    const [pending, setPending] = useState<{
+        kind: Signature['kind'];
+        action: 'zurueckziehen' | 'erneut-senden';
+    } | null>(null);
+    const post = (url: string, data: Record<string, boolean> = {}) =>
+        new Promise<void>((resolve, reject) => {
+            router.post(url, data, {
+                preserveScroll: true,
+                onSuccess: () => resolve(),
+                onError: () => reject(new Error('fehlgeschlagen')),
+            });
+        });
     // Wiederöffnen (D4, #19): nur abgeschlossene Formulare, nicht nach Abschluss der Einschulung
     const canReopen =
         auth?.can['transition_rounds.write'] === true &&
@@ -247,6 +291,107 @@ export default function AdminStudentShow(props: Props) {
                 </section>
             ) : null}
 
+            {props.submitted ? (
+                <section
+                    className="flex flex-col gap-3 rounded-md border border-border p-4"
+                    aria-labelledby="signature-heading"
+                >
+                    <h2
+                        id="signature-heading"
+                        className="text-lg font-semibold"
+                    >
+                        Unterschrift
+                    </h2>
+                    {errors.signature ? (
+                        <Alert variant="destructive" announce>
+                            {errors.signature}
+                        </Alert>
+                    ) : null}
+                    {(['form', 'special_needs'] as const).map((kind) => {
+                        const sig = props.signatures[kind];
+                        const download =
+                            sig.stored && props.signature_downloads[kind];
+
+                        return (
+                            <div key={kind} className="flex flex-col gap-2">
+                                <h3 className="font-medium">{sig.label}</h3>
+                                <p className="text-sm">
+                                    {sig.status_label}
+                                    {sig.sent_at
+                                        ? `, versendet am ${formatDate(sig.sent_at)}`
+                                        : ''}
+                                    {sig.completed_at
+                                        ? `, unterschrieben am ${formatDate(sig.completed_at)}`
+                                        : ''}
+                                </p>
+                                {sig.failure ? (
+                                    <p className="text-sm">{sig.failure}</p>
+                                ) : null}
+                                <SigneeList signees={sig.signees} />
+                                <div className="flex flex-wrap gap-2">
+                                    {download ? (
+                                        <a
+                                            href={`/verwaltung/kinder/${student.id}/unterschrift/signiert-${KIND_PATH[kind]}.pdf`}
+                                            target="_blank"
+                                            rel="noreferrer noopener"
+                                            className={buttonClasses({
+                                                variant: 'outline',
+                                            })}
+                                        >
+                                            Signiertes PDF {sig.label}
+                                        </a>
+                                    ) : null}
+                                    {canManage && sig.withdrawable ? (
+                                        <Button
+                                            variant="outline"
+                                            onClick={() =>
+                                                setPending({
+                                                    kind,
+                                                    action: 'zurueckziehen',
+                                                })
+                                            }
+                                        >
+                                            {sig.label}: zurückziehen
+                                        </Button>
+                                    ) : null}
+                                    {canManage &&
+                                    !sig.stored &&
+                                    !props.round_closed ? (
+                                        <Button
+                                            variant="outline"
+                                            onClick={() =>
+                                                setPending({
+                                                    kind,
+                                                    action: 'erneut-senden',
+                                                })
+                                            }
+                                        >
+                                            {sig.label}: erneut senden
+                                        </Button>
+                                    ) : null}
+                                </div>
+                            </div>
+                        );
+                    })}
+                    {canConfirm ? (
+                        <div>
+                            <Button
+                                variant="outline"
+                                onClick={() => setConfirmingPaper(true)}
+                            >
+                                Rückseite auf Papier unterschrieben
+                            </Button>
+                        </div>
+                    ) : null}
+                    {props.paper_confirmed ? (
+                        <Alert variant="success">
+                            Unterschrift der Eltern (Rückseite) auf Papier
+                            bestätigt.
+                        </Alert>
+                    ) : null}
+                </section>
+            ) : null}
+
             <div className="flex flex-wrap gap-2">
                 {props.decisions ? (
                     <a
@@ -258,17 +403,6 @@ export default function AdminStudentShow(props: Props) {
                         PDF Formular
                     </a>
                 ) : null}
-                {canConfirm ? (
-                    <Button
-                        onClick={() =>
-                            router.post(
-                                `/verwaltung/kinder/${student.id}/unterschrift-bestaetigen`,
-                            )
-                        }
-                    >
-                        Unterschrift der Eltern (Rückseite) bestätigen
-                    </Button>
-                ) : null}
                 {canReopen ? (
                     <Button
                         variant="outline"
@@ -278,11 +412,59 @@ export default function AdminStudentShow(props: Props) {
                     </Button>
                 ) : null}
             </div>
+            <AlertDialog
+                open={confirmingPaper}
+                onOpenChange={setConfirmingPaper}
+                title="Unterschrift auf Papier bestätigen?"
+                description="Bestätigen Sie nur, wenn die von den Eltern unterschriebene Rückseite auf Papier vorliegt. Eine laufende digitale Unterschrift der Rückseite wird zurückgezogen. Die Bestätigung wird mit Ihrem Namen protokolliert."
+                confirmLabel="Bestätigen"
+                onConfirm={() =>
+                    post(
+                        `/verwaltung/kinder/${student.id}/unterschrift-bestaetigen`,
+                        { confirm: true },
+                    )
+                }
+            />
+            <AlertDialog
+                open={pending !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setPending(null);
+                    }
+                }}
+                title={
+                    pending?.action === 'zurueckziehen'
+                        ? 'Unterschrift zurückziehen?'
+                        : 'Erneut zur Unterschrift senden?'
+                }
+                description={
+                    pending?.action === 'zurueckziehen'
+                        ? 'Der laufende Auftrag bei Deepsign wird endgültig beendet; bereits geleistete Unterschriften verfallen.'
+                        : 'Ein laufender Auftrag wird zurückgezogen und ein neuer an dieselben Personen versendet.'
+                }
+                tone={
+                    pending?.action === 'zurueckziehen'
+                        ? 'destructive'
+                        : 'default'
+                }
+                confirmLabel={
+                    pending?.action === 'zurueckziehen'
+                        ? 'Zurückziehen'
+                        : 'Senden'
+                }
+                onConfirm={() =>
+                    pending === null
+                        ? undefined
+                        : post(
+                              `/verwaltung/kinder/${student.id}/unterschrift/${KIND_PATH[pending.kind]}/${pending.action}`,
+                          )
+                }
+            />
             <Dialog
                 open={reopening}
                 onOpenChange={setReopening}
                 title="Formular wieder öffnen?"
-                description="Die Klassenlehrperson kann das Formular danach über ihren Link wieder bearbeiten und muss es erneut abschliessen. Eine bestätigte Unterschrift der Rückseite fällt weg."
+                description="Die Klassenlehrperson kann das Formular danach über ihren Link wieder bearbeiten und muss es erneut abschliessen. Eine bestätigte Unterschrift der Rückseite fällt weg. Laufende digitale Unterschriften werden zurückgezogen, bereits geleistete gelten nicht mehr; nach dem erneuten Abschluss wird neu gesendet. Ein bereits ins Escola-Dossier übertragenes Dokument bleibt dort unverändert."
                 footer={
                     <>
                         <Button
@@ -333,11 +515,6 @@ export default function AdminStudentShow(props: Props) {
                     </Alert>
                 ) : null}
             </Dialog>
-            {props.paper_confirmed ? (
-                <Alert variant="success">
-                    Unterschrift der Eltern bestätigt.
-                </Alert>
-            ) : null}
         </AdminLayout>
     );
 }

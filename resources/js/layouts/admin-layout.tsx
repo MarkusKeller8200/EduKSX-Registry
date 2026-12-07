@@ -9,8 +9,8 @@ import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
 
 /**
- * Rahmen der Verwaltung Sek (UI-Plan §2): Kopfzeile mit Bereichen (Einschulungen, Schullaufbahn #32), Breite und hell/dunkel (#38), Link zur Administration (nur
- * mit Recht, #39), Abmelden, Statusmeldung. Die Breite des Hauptinhalts folgt der gewählten Ansicht; Formulare und
+ * Rahmen der Verwaltung Sek (UI-Plan §2): Kopfzeile mit Bereichen (Einschulungen, Schullaufbahn #32), Breite und hell/dunkel (#38), Links zu
+ * Escola (#17) und zur Administration (#39), je nur mit Recht, Abmelden, Statusmeldung. Die Breite des Hauptinhalts folgt der gewählten Ansicht; Formulare und
  * Detailseiten bleiben optimiert (AD19).
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -42,6 +42,17 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                             Schullaufbahn
                         </Link>
                     </nav>
+                ) : null}
+                {auth?.can['escola_transfers.write'] === true ? (
+                    <Link
+                        href="/verwaltung/escola"
+                        className={cn(
+                            'text-sm underline-offset-4 hover:underline',
+                            FOCUS_RING,
+                        )}
+                    >
+                        Escola
+                    </Link>
                 ) : null}
                 {auth?.can['administration.access'] === true ? (
                     <Link

@@ -53,6 +53,24 @@ Beim ersten Anmelden wird der zweite Faktor (TOTP) eingerichtet. Etappe 1 kennt 
 `EDUKSX_ORGANIZATION_ID` (UUID; leer = fester Entwicklungswert). Die Rückseite «Sonderpädagogische Massnahmen» braucht
 einen eigenen Schlüssel `REGISTRY_SPECIAL_NEEDS_KEY` (base64, 32 Byte, nicht gleich `APP_KEY`). Rollen und Rechte: [docs/ROLLEN-RECHTE.md](docs/ROLLEN-RECHTE.md).
 
+Digitale Unterschrift über Deepsign (#16): Nach dem Abschluss sendet die Klassenlehrperson Formular und Rückseite zur
+Unterschrift; registry spricht über `App\Signature\SignatureService` mit der Deepsign-API in EduKSX-Connectors
+(`REGISTRY_SIGNATURE_DRIVER=connectors`, `DEEPSIGN_CONNECTOR_URL`, `DEEPSIGN_CONNECTOR_API_KEY`,
+`DEEPSIGN_WEBHOOK_SECRET`); Vorgabe und Tests nutzen den Treiber `fake`. Ausserhalb der Produktion ist
+`REGISTRY_SIGNATURE_TEST_RECIPIENT` Pflicht (alle Einladungen an Plus-Adressen dieser Adresse), sonst wird nichts
+versendet; `DEEPSIGN_PROBELAUF` ist dort Vorgabe. `registry:signaturen-abgleichen` (alle 15 Minuten) holt signierte
+PDFs ab und löscht sie bei Deepsign, `registry:signierte-dokumente-aufraeumen` (täglich) löscht sie nach der Frist.
+
+Übertragung ins Escola-Dossier (#17): Unter `/verwaltung/escola` überträgt die Administration (Recht
+`escola_transfers.write`, frischer zweiter Faktor) signierte Dokumente nach Escola – Anmeldung bei Escola mit
+zweitem Faktor (höchstens 15 Minuten), Zuordnung bestätigen, Probelauf, Übertragen, Rückgängig. registry spricht über
+`App\Escola\EscolaClient` mit der Escola-API in EduKSX-Connectors (`REGISTRY_ESCOLA_DRIVER=connectors`,
+`ESCOLA_CONNECTOR_URL`, `ESCOLA_CONNECTOR_API_KEY`; dort `ESCOLA_DOKUMENTE=1`, `ESCOLA_SCHREIBEN=1`); Vorgabe und Tests
+nutzen den Treiber `fake`. Zielordner nach Name: `ESCOLA_FOLDER_TRANSITION` (Formular) und
+`ESCOLA_FOLDER_SPECIAL_NEEDS` (Rückseite, Schulleitung/SHP). `REGISTRY_ESCOLA_WRITE_ALLOWLIST` ist ausserhalb der
+Produktion Pflicht und auf die Testobjekte 649, 650, 120, 3 begrenzt. `registry:escola-abmelden` (jede Minute) meldet
+abgelaufene Escola-Anmeldungen ab, `registry:escola-protokoll-aufraeumen` (täglich) löscht das Protokoll nach 1 Jahr.
+
 ## Lizenz
 
 AGPL-3.0-or-later, siehe [LICENSE](LICENSE). Genutzte EduKSX-Repos, Frameworks, Bibliotheken, Dienste und Vorlagen mit

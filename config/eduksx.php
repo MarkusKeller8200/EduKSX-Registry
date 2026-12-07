@@ -68,6 +68,11 @@ return [
             'transition_students.read_ahv' => ['scope_action' => 'read', 'label' => 'AHV-Nummer lesen (K3)', 'sensitive' => true],
             'transition_students.read_special_needs' => ['scope_action' => 'read', 'label' => 'Sonderpädagogische Massnahmen lesen (K4)', 'sensitive' => true],
             'placement_decisions.board_write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Überweisung und Entscheid der Schulpflege erfassen'],
+            // Digitale Unterschrift (#16): zurückziehen, erneut senden, Papier-Rückfall bestätigen
+            'signature_requests.write' => ['scope_action' => 'write', 'label' => 'Digitale Unterschrift zurückziehen, erneut senden oder auf Papier bestätigen'],
+            // Escola (#17, Entscheid E4 vom 2026-12-06): vorerst nur admin; überträgt auch die Rückseite (K4), ohne sie
+            // zu sehen (U15 bleibt, Abweichung zu Auflage 161 offen in #45)
+            'escola_transfers.write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Signierte Dokumente ins Escola-Dossier übertragen'],
             // Schullaufbahn (#32, Konzept registry R8: Rollenmodell des Übertritts)
             'career_events.read' => ['scope_action' => 'read', 'label' => 'Schullaufbahn lesen (ohne Abteilung und Bemerkungen)'],
             'career_events.read_sensitive' => ['scope_action' => 'read', 'label' => 'Abteilung und Bemerkungen der Schullaufbahn lesen', 'sensitive' => true],
@@ -88,12 +93,12 @@ return [
         ],
         'roles' => [
             'reader' => ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'],
-            'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'career_events.write'],
+            'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'signature_requests.write', 'career_events.write'],
             // U15: admin (Verwaltung, Fachstelle ICT) ohne K3 und K4
             'admin' => [
                 'editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
                 'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
-                'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive',
+                'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
                 'career_events.read_sensitive', 'career_events.admin',
             ],
             // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)

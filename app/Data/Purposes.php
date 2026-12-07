@@ -137,6 +137,31 @@ final class Purposes
                 'retention' => 'mit der Einschulung plus 30 Tage',
                 'proposal' => true,
             ],
+            // Digitale Unterschrift über Deepsign (#16, U18–U23, Auflagen 147–166)
+            'signature_requests' => [
+                'purpose' => 'Auftrag und Nachweis der digitalen Unterschrift (Prüfsummen, Zeitpunkte, ohne Personendaten)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'proposal' => true,
+            ],
+            'signature_signees' => [
+                'purpose' => 'Unterzeichnende Personen je Auftrag (Rolle, Stand, ohne Adressen)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit dem Auftrag',
+                'proposal' => true,
+            ],
+            'signed_documents' => [
+                'purpose' => 'Signiertes Formular und signierte Rückseite bis zur Ablage im Escola-Dossier (verschlüsselt)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => '30 Tage nach Übertragung nach Escola, spätestens 6 Monate nach Ende der Einschulung; Rückseite spätestens 31. Oktober des ersten Sek-Jahres (vorläufig, Auflage 154)',
+                'proposal' => true,
+            ],
+            'escola_transfers' => [
+                'purpose' => 'Nachweis der Übertragung signierter Dokumente ins Escola-Dossier und Rückgängigmachen (Escola-IDs, Stand, feste Fehlercodes, ohne Namen und Inhalte)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => '1 Jahr nach der Übertragung (Löschjob registry:escola-protokoll-aufraeumen, täglich); Verweis auf das Kind wird mit dem Kind geleert (vorläufig)',
+                'proposal' => true,
+            ],
         ];
     }
 }

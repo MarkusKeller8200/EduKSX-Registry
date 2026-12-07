@@ -6,13 +6,14 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Signature\SignatureWorkflow;
 use Illuminate\Support\Facades\Gate;
 
 /**
  * Angaben eines Kindes für die Verwaltung Sek nach Kategorie (Datenschutz-Auflagen 33 ff.): K1 Grunddaten immer
  * (transition_rounds.read), K2 erweiterte Personalien und Eltern nur mit transition_students.read_personal, K3
  * AHV-Nummer nur mit transition_students.read_ahv, K4 Rückseite nur mit transition_students.read_special_needs und
- * erst nach Abschluss durch die Klassenlehrperson und bestätigter Elternunterschrift (Auflage 37). K3- und
+ * erst nach Abschluss durch die Klassenlehrperson und digital abgelegter bzw. auf Papier bestätigter Elternunterschrift (Auflage 37, #16). K3- und
  * K4-Zugriffe kommen ins Leseprotokoll. Einzige Stelle, an der die Verwaltung diese Felder liest.
  */
 final class StudentView
@@ -56,7 +57,8 @@ final class StudentView
 
         if ($gate->allows('transition_students.read_special_needs')) {
             $form = $student->form;
-            if ($form !== null && $form->submitted_at !== null && $form->special_needs_completed_at !== null && $form->paper_signature_confirmed_at !== null) {
+            // sichtbar nach digitaler Unterschrift (abgelegt) oder bestätigtem Papier (#16, Auflage 37)
+            if ($form !== null && $form->submitted_at !== null && $form->special_needs_completed_at !== null && SignatureWorkflow::specialNeedsSigned($student)) {
                 $view['special_needs'] = [
                     'measures' => $student->measures()->get()->map(fn (TransitionMeasure $m): array => [
                         'type' => MeasureType::tryFrom($m->measure_type)?->label() ?? $m->measure_type,

@@ -17,6 +17,11 @@ type Student = {
     status: string;
     status_label: string;
     paper_confirmed: boolean;
+    signatures: {
+        label: string;
+        status: string | null;
+        status_label: string;
+    }[];
 };
 
 /** V7 Stand einer Klasse: Kinder mit Stand, ohne Inhalte (Story G1). */
@@ -47,12 +52,13 @@ export default function ClassShow({
                     <TableRow>
                         <TableHead>Kind</TableHead>
                         <TableHead>Stand</TableHead>
-                        <TableHead>Unterschrift Rückseite</TableHead>
+                        <TableHead>Unterschrift</TableHead>
+                        <TableHead>Rückseite auf Papier</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {students.length === 0 ? (
-                        <TableEmpty colSpan={3}>Keine Kinder.</TableEmpty>
+                        <TableEmpty colSpan={4}>Keine Kinder.</TableEmpty>
                     ) : (
                         students.map((s) => (
                             <TableRow key={s.id}>
@@ -66,7 +72,16 @@ export default function ClassShow({
                                 </TableCell>
                                 <TableCell>{s.status_label}</TableCell>
                                 <TableCell>
-                                    {s.paper_confirmed ? 'bestätigt' : 'offen'}
+                                    <ul>
+                                        {s.signatures.map((sig) => (
+                                            <li key={sig.label}>
+                                                {sig.label}: {sig.status_label}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </TableCell>
+                                <TableCell>
+                                    {s.paper_confirmed ? 'bestätigt' : '–'}
                                 </TableCell>
                             </TableRow>
                         ))

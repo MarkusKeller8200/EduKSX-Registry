@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Uebertritt;
 
 use App\Http\Controllers\Controller;
 use App\Models\PlacementDecision;
+use App\Models\SignatureRequest;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Signature\SignatureWorkflow;
 use App\Support\SocialSecurityNumber;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Deadline;
@@ -30,7 +32,10 @@ use Inertia\Response;
  */
 class StudentController extends Controller
 {
-    public function __construct(private readonly TransitionFormService $forms) {}
+    public function __construct(
+        private readonly TransitionFormService $forms,
+        private readonly SignatureWorkflow $signatures,
+    ) {}
 
     public function show(Request $request, TransitionStudent $student): Response
     {
@@ -82,6 +87,8 @@ class StudentController extends Controller
             'ze2' => $this->decisionProps($second) + [
                 'secondary_teacher_name' => $second->secondary_teacher_name ?? '',
                 'school_head_name' => $second->school_head_name ?? '',
+                'secondary_teacher_email' => $second->secondary_teacher_email ?? '',
+                'school_head_email' => $second->school_head_email ?? '',
             ],
             'remarks' => [
                 'remarks' => $form->remarks ?? '',
@@ -89,6 +96,7 @@ class StudentController extends Controller
                 'remarks_signed_on' => $form?->remarks_signed_on?->toDateString() ?? '',
             ],
             'missing' => $this->forms->missing($student),
+            'signature' => $this->signatureProps($request, $student),
         ]);
     }
 
@@ -123,7 +131,8 @@ class StudentController extends Controller
             throw ValidationException::withMessages(['lock_version' => $conflict->getMessage()]);
         }
 
-        return redirect('/uebertritt/klasse')->with('status', 'Formular abgeschlossen. Sie können jetzt das PDF drucken.');
+        // weiter zur Unterschrift (#16): Empfänger:innen prüfen und versenden
+        return redirect('/uebertritt/kinder/'.$student->id)->with('status', 'Formular abgeschlossen. Prüfen Sie die Empfänger:innen und senden Sie es zur Unterschrift.');
     }
 
     public function pdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse
@@ -135,6 +144,40 @@ class StudentController extends Controller
         }
 
         return $pdf->form($student, true);
+    }
+
+    /**
+     * Digitale Unterschrift (#16): Empfänger:innen je Dokument (erst nach dem Abschluss, nur dieses Kind der eigenen
+     * Klasse, Auflage 162) und Stand. Ausserhalb Produktion gehen alle Einladungen an die Test-Empfänger:in.
+     *
+     * @return array<string, mixed>
+     */
+    private function signatureProps(Request $request, TransitionStudent $student): array
+    {
+        $submitted = $student->form?->submitted_at !== null;
+        $plan = $submitted ? $this->signatures->plan($student, TransitionSession::link($request)->teacher) : [];
+        $status = SignatureWorkflow::summary($student);
+
+        return [
+            'available' => $submitted,
+            'test_mode' => ! app()->environment('production'),
+            'documents' => array_map(fn (string $kind): array => [
+                'kind' => $kind,
+                'label' => SignatureWorkflow::KIND_LABELS[$kind],
+                'recipients' => array_map(fn (array $r): array => [
+                    'role_label' => $r['role_label'],
+                    'name' => $r['name'],
+                    'email' => $r['email'],
+                ], $plan[$kind]['recipients'] ?? []),
+                'problems' => $plan[$kind]['problems'] ?? [],
+                'includes_second_stage' => $plan[$kind]['includes_second_stage'] ?? false,
+                'status' => $status[$kind]['status'],
+                'status_label' => $status[$kind]['status_label'],
+                'failure' => $status[$kind]['failure'],
+                'active' => $status[$kind]['active'],
+                'signees' => $status[$kind]['signees'],
+            ], SignatureRequest::KINDS),
+        ];
     }
 
     /** BOLA: nur Kinder der Klasse des eigenen Links; sonst 404 ohne Hinweis. */
@@ -199,6 +242,9 @@ class StudentController extends Controller
             'ze2' => ['nullable', 'array'],
             'ze2.secondary_teacher_name' => ['nullable', 'string', 'max:200'],
             'ze2.school_head_name' => ['nullable', 'string', 'max:200'],
+            // ZE2 über Deepsign (E3): Adressen für die Einladung zur Unterschrift
+            'ze2.secondary_teacher_email' => ['nullable', 'email', 'max:254'],
+            'ze2.school_head_email' => ['nullable', 'email', 'max:254'],
             'remarks' => ['nullable', 'array'],
             'remarks.remarks' => ['nullable', 'string', 'max:500'],
             'remarks.remarks_signed_place' => ['nullable', 'string', 'max:100'],

@@ -1,8 +1,8 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-05 (Abend): Etappe 1 «Übertritt Primar → Sek», Konzept Administration, Ansichten und Administration
-> mit Übersicht in `main` (Beta, #14). Auf Branches: Benutzer mit Vier-Augen (#43), Primarschulgemeinden (#44). Als Nächstes:
-> Einstellungen, Statistik, Formulare exakt (FPDI+TCPDF), Prozess VSA, Deepsign. Älteres: PROJEKTSTAND-ARCHIV.md.
+> Stand 2026-12-06 (spätabends): Digitale Unterschrift über Deepsign (#16) und Übertragung ins Escola-Dossier (#17)
+> in PR #91 (Beta, Treiber `fake`; Treiber `connectors` wartet auf EduKSX-Connectors PR #80). Als Nächstes:
+> Einstellungen, Statistik, Formulare exakt (FPDI+TCPDF), Prozess VSA. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 
@@ -24,6 +24,8 @@
 | Administration › Primarschulgemeinden (Kreisgemeinden), `registry:gemeinden-anlegen` | Branch `admin/organisationen` | – | KONZEPT-ADMIN AD14, AD15, #44 |
 | Startseite als Wegweiser (Anmelden, Hinweis KLP, Kacheln nach Recht), Kleinzahlregel mit `StatCount` in `/admin` und Primarschulgemeinden, Stichtag Schuljahr `REGISTRY_SCHOOL_YEAR_CUTOFF` | PR #74 | – | KONZEPT-ADMIN AD17, AD22; #15, #55, #56 |
 | Schullaufbahn: Lernende, Ereignisse (Eintritt bis Austritt), Rechte `career_events.*`, Abteilung/Bemerkung verschlüsselt mit Leseprotokoll | PR #80 | – | KONZEPT-REGISTRY §2, R8, #32 |
+| Digitale Unterschrift über Deepsign: KLP sendet nach Abschluss, ZE2 mit Sek-LP und SL Primar, Webhook + Abgleich, signierte PDFs verschlüsselt (Rückseite K4), Löschjob; Recht `signature_requests.write` | PR #91 | – | KONZEPT-UEBERTRITT U18–U23, E1–E3; #16 |
+| Übertragung ins Escola-Dossier: Anmeldung mit zweitem Faktor, Zuordnung, Probelauf, Ordnerprüfung, Rückgängig, Protokoll `escola_transfers`; Recht `escola_transfers.write` (nur `admin`) | PR #91 | – | KONZEPT-UEBERTRITT U20, U24, E4; #17 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 
@@ -34,9 +36,14 @@
 - Vor dem Echtbetrieb: abschliessende Prüfung aller Einwände (Beta-Regel, #45).
 - Formulare exakt (U26, U27): Overlay FPDI + TCPDF für ZE1/ZE2 und Formular Sek Bülach (Scan als Hintergrund);
   Prozess nach VSA (U28–U31, Schulpflege Stufe 3).
-- Etappe 2 Übertritt: digitale Signatur (Deepsign, U18–U25) und Ablage Escola über EduKSX-Connectors; Löschfristen mit Job,
-  Export einer Person. Datenschutz-Auflagen 137–146 aus #18–#21 (u. a. Adressänderung nur Admin/Vier-Augen,
-  Begründung beim Wiederöffnen als Kategorie) vor Echtbetrieb.
+- Deepsign/Escola (#16, #17): EduKSX-Connectors PR #80 (`apis/deepsign`) mergen; ZU PRÜFEN am Testkonto (Deepsign
+  Z3, Z5, Z7, Zwischenspeicher nach Webhook; Escola Ordnernamen und Sichtbarkeitsfelder); Connectors-Issues
+  (Namensfilter Escola-Suche, Endpunkt-Filter je Key, ggf. mehrere Positionen je unterzeichnende Person); Restlücke
+  harter Abbruch zwischen Deepsign-Anlage und Speichern; Escola-Löschen bei «nicht eintretend» nur als Aufgabe;
+  Aufruf `recall()` im Prozess VSA (#67); Abweichung E4 in #45.
+- Etappe 2 Übertritt: Löschfristen mit Job (#22), Export einer Person (#23).
+- Datenschutz-Auflagen 137–146 aus #18–#21 (u. a. Adressänderung nur Admin/Vier-Augen, Begründung beim
+  Wiederöffnen als Kategorie) vor Echtbetrieb.
 - Vor Echtbetrieb: DSFA und Vorabkontrolle, Vereinbarungen mit den Primarschulgemeinden, Entra-OIDC mit MFA,
   Mailkonto, Hosting CH, Pentest (Konzept §6, §7 Etappe 3).
 - Meilenstein «0.1.0 – Grundgerüst»: Klasseneinteilung (Schullaufbahn #32 umgesetzt; offen: Übernahme aus der Einschulung, Ereignisse `registry.*`, sonderpäd. Massnahmen, Löschvorschlag #22).
@@ -50,6 +57,11 @@
   auf Overlay FPDI + TCPDF beschlossen (U26).
 - Administration: `/admin` (Recht `administration.access`), Layout `resources/js/layouts/administration-layout.tsx`,
   Menü `resources/js/lib/admin-nav.ts`; Ansicht über `@eduksx/ui` (`useViewWidth`, `useColorScheme`), Ergänzungen in `resources/js/hooks/use-view-width.tsx`.
+- Unterschrift: `App\Signature\SignatureService` (Treiber `connectors`, `fake`), Webhook `POST /webhooks/deepsign/{token}`,
+  Befehle `registry:signaturen-abgleichen`, `registry:signierte-dokumente-aufraeumen`. Escola: `App\Escola\EscolaClient`
+  (Treiber `connectors`, `fake`), Befehle `registry:escola-abmelden`, `registry:escola-protokoll-aufraeumen`.
+  Konfiguration siehe `.env.example`.
+- Lokal testen (Cloud-Sitzung): PHP 8.5 per Docker (`dockerd`, `php:8.5-cli`, `vendor` ohne larastan); PHPStan in der CI.
 - Mail über Warteschlange (`App\Jobs\SendTransitionMail`, verschlüsselt), Versandprotokoll `email_dispatches`.
 - API nur `/api/v1/…`, Vertrag `openapi/registry-v1.json`; Steckbrief `/.well-known/eduksx-module.json`.
 - Docker: `Dockerfile`, `docker/entrypoint.sh` (Sicherung vor Migration), `docker/compose.yaml`.

@@ -45,7 +45,7 @@ Kanton Zürich. Es arbeitet mit den Stammdaten, die `connect` führt (Personen, 
 | R7 | Lehrperson der Klasse | Zugehörigkeit in `connect` / eigene Tabelle in registry | eigene Tabelle in registry, mit Synchronisation über `connect` möglich | BESCHLOSSEN 2026-12-06 (22:49); Architektur #151 |
 | R8 | Rollen und Rechte | reader, editor, admin + Recht `read_sensitive` für Schullaufbahn | Modell des Übertritts (reader, editor, admin, school_head, special_needs mit eigenen Rechten je Datenkategorie) gilt auch für Klasseneinteilung und Schullaufbahn | BESCHLOSSEN 2026-12-06 (22:49) |
 | R9 | Löschfristen | je Tabelle (Purposes) | Daten zum Löschen vorschlagen, wenn die Rekursfrist abgelaufen und das Schuljahr begonnen hat, plus 30 Tage; nach der ersten Nutzung überprüfen (Umsetzung #22) | BESCHLOSSEN 2026-12-06 (22:49) |
-| R10 | Icon | – | liegt im Icon-Set von `@eduksx/ui` vor (EduKSX-UI #75, ab 0.3.0); Einbindung #73 | erledigt in EduKSX-UI 2026-12-06 |
+| R10 | Icon | – | liegt im Icon-Set von `@eduksx/ui` vor (EduKSX-UI #75, ab 0.3.0); Einbindung #73 (Favicon, Web-Manifest, `scripts/eduksx-icons.mjs`) | erledigt 2026-12-07 |
 | R11 | DSFA bzw. Vorabkontrolle | ja / nein | wird in #8 geklärt | BESCHLOSSEN 2026-12-06 (22:49) (Weg über #8) |
 
 ## 4. Umsetzung

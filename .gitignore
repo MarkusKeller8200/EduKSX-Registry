@@ -37,3 +37,11 @@ Thumbs.db
 *.sqlite-journal
 /storage/app/backups
 __pycache__/
+
+# EduKSX-Icons kommen aus @eduksx/ui (scripts/eduksx-icons.mjs, #73)
+/public/favicon.ico
+/public/favicon.svg
+/public/apple-touch-icon.png
+/public/icon-192.png
+/public/icon-512.png
+/public/icon-maskable-512.png

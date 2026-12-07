@@ -62,6 +62,16 @@ return [
     ],
 
     /*
+    | Fusszeile (#93, EduKSX-UI GUIDELINE §4.1): Version, Pflichtlinks und Quellcode der laufenden Version (AGPL-3.0 §13).
+    | REGISTRY_BUILD setzt das Container-Image (Commit, .github/workflows/image.yml); ohne Commit zeigt der Quellcode-Link
+    | auf den Tag der Version. Hilfe und Rechtliches zeigen vorläufig auf die Projektdokumentation, bis es eigene Seiten gibt.
+    */
+    'footer' => [
+        'repository' => 'https://github.com/MarkusKeller8200/EduKSX-Registry',
+        'build' => (string) env('REGISTRY_BUILD', ''),
+    ],
+
+    /*
     | Erinnerungen an Klassenlehrpersonen (#20, Story G2): Vorschlag für neue Einschulungen, so viele Tage vor der Frist
     | (je Einschulung änderbar, leer = keine automatische Erinnerung). Wird zur Vorgabe in Administration ›
     | Einstellungen (#63), sobald es die Seite gibt.

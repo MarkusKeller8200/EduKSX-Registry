@@ -12,7 +12,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Verwaltung, Administration und im Zugang der Klassenlehrpersonen. Version (Link aufs CHANGELOG), Hilfe, Datenschutz,
   Rechtliches, Glossary (nur wenn eingebunden), Quellcode (AGPL-3.0) der laufenden Version (Commit des Images, sonst
   Tag) und Fehler melden; Signatur «Developed by MarKusSXCH». Bleibt bei langen Seiten unten sichtbar, auf dem Handy
-  eingeklappt. Hilfe und Rechtliches zeigen vorläufig auf README bzw. LICENSE. Kontakt steht neu im Inhalt der Startseite.
+  eingeklappt. Kontakt steht neu im Inhalt der Startseite.
+- Seiten «Hilfe» (#97) und «Rechtliches» (#98), öffentlich und ohne Personendaten: `/hilfe` mit Kurzanleitung für
+  Klassenlehrpersonen und Verwaltung, `/rechtliches` mit Impressum (Betrieb: Schule, Entwicklung: Markus Keller),
+  Nutzungsbedingungen und Lizenz (AGPL-3.0, Quellcode der laufenden Version). Die Fusszeile verlinkt neu diese Seiten
+  statt README und LICENSE.
 - Icon und Web-Manifest (#73, KONZEPT-REGISTRY R10): Favicon, Apple-Touch-Icon und App-Icons 192/512 (dazu maskable)
   aus `@eduksx/ui`; `scripts/eduksx-icons.mjs` kopiert sie vor `build` und `dev` nach `public/` (nicht eingecheckt).
 

@@ -51,6 +51,17 @@ final class FooterTest extends TestCase
             ->where('footer.sourceUrl', self::REPO.'/tree/v'.$this->version()));
     }
 
+    public function test_fehler_melden_je_umgebung(): void
+    {
+        config(['registry.footer.issues' => 'mailto:support@schule.example']);
+        $this->withoutVite()->get('/')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('footer.issuesUrl', 'mailto:support@schule.example'));
+
+        config(['registry.footer.issues' => '']);
+        $this->withoutVite()->get('/')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('footer.issuesUrl', null));
+    }
+
     public function test_glossary_link_nur_wenn_eingebunden(): void
     {
         config(['registry.glossary.enabled' => true, 'registry.glossary.origin' => 'https://glossary.eduksx.ch']);

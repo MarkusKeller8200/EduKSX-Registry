@@ -69,6 +69,8 @@ return [
     'footer' => [
         'repository' => 'https://github.com/MarkusKeller8200/EduKSX-Registry',
         'build' => (string) env('REGISTRY_BUILD', ''),
+        // «Fehler melden»: Vorgabe öffentliche GitHub-Issues; leer = Link entfällt (Auflage 168, Produktion vor Echtbetrieb)
+        'issues' => (string) env('REGISTRY_ISSUES_URL', 'https://github.com/MarkusKeller8200/EduKSX-Registry/issues/new/choose'),
     ],
 
     /*

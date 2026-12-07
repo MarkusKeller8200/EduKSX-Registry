@@ -157,7 +157,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–167
+## 8. Register der Datenschutz-Auflagen 82–168
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -209,7 +209,7 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 120 | Kleinzahlregel: Geltungsbereich festhalten. Verwaltung (Einschulungen, Klassen) zeigt Zahlen ungeschützt (Need-to-know). Vor der Statistikseite bzw. vor einer Rolle mit `statistics.read` ohne `transition_rounds.read`: keine zweite ungeschützte Quelle derselben Totale; Test über alle für diese Rolle erreichbaren Seiten | `OverviewController`, `TransitionRoundController`, `TransitionClassController`; PR Statistik (#64) | OFFEN |
 | 121 | Statistik: Rückrechnung über zeitliche Differenzen (U33) verhindern, z. B. Werte zu einem Stichtag statt live, oder Begründung festhalten | PR Statistik (#64) | OFFEN |
 | 122 | Startseite `/`: öffentlich ohne Zahlen, Termine und Namen; Kontakt nur Funktionsadresse (`REGISTRY_CONTACT`); Link «Datenschutz» in der Fusszeile aller Seiten (#93, heute Projektdokumentation) mit #45 durch die Datenschutzerklärung für Betroffene ersetzen (vgl. 104) | `routes/web.php`, `start.tsx`, `HandleInertiaRequests::footer()`, `StartTest`, `FooterTest` (#15, #93) | teilweise (ohne Zahlen/Namen erfüllt; Erklärung OFFEN) |
-| 123 | Öffentliche Versionsanzeige auf `/`: weiter nötig? (§ 7 IDG) | `start.tsx` Fusszeile | OFFEN (Hinweis) |
+| 123 | Öffentliche Versions- und Commit-Anzeige in der Fusszeile aller Seiten (AGPL-3.0 § 13): weiter nötig? (§ 7 IDG) | `HandleInertiaRequests::footer()` (#93) | OFFEN (Hinweis) |
 | 124 | API-Verwaltungsoperationen (U11, #25) vor der Freischaltung: gleichwertiger zweiter Faktor über Ident (acr/amr geprüft), dieselben Rechte und Zusatzrechte K2–K4 wie die Web-Routen, Leseprotokoll wie im Vertrag (`x-registry-read-log`), `Cache-Control: no-store, private` für Kind-Detail und PDFs, Zugangslinks nie in Antworten, AHV-Nummer nie in Pfad, Query oder Log; Tests je Punkt | `openapi/registry-v1.json`, KONZEPT-UEBERTRITT U11 | OFFEN – bis API-Freischaltung |
 | 125 | Schullaufbahn: «Herkunft/Ziel (Schule)» ohne Sonderschul-, Heim- oder Klinikangaben (Auswahl aus Schulverzeichnis bzw. connect); falls nötig als besonders schützenswert (verschlüsselt, `read_sensitive`) | `CareerController`, `career-event-fields.tsx` (heute Feldhinweis), `RegistryDataClasses` (#32) | OFFEN – vor Echtbetrieb |
 | 126 | Schullaufbahn: Einstufung von Repetition und Wechsel entscheiden (für alle Rollen lesbar oder nur mit `read_sensitive`); KONZEPT-REGISTRY R2/R8 angleichen | KONZEPT-REGISTRY R2, R8; #32 (heute: nur Abteilung und Bemerkung besonders geschützt) | OFFEN – ZU PRÜFEN Projektverantwortliche:r |
@@ -254,6 +254,7 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 165 | keine Adressen, documentUrl, PDF-Inhalte, Tokens, Keys, Rohantworten in Logs, Ausnahmen, Job-Payloads; Jobs nur IDs; PDF jedes Mal neu; kein Klartext in Temp-Dateien | Jobs `SendSignatureRequest`, `PollSignatureRequest`, `FetchSignedDocument`, `DeleteRemoteDocument` nur mit IDs; PDF nur im Arbeitsspeicher; Tests `test_jobs_nur_mit_ids`, `test_connectors_treiber_vertrag` | erfüllt (Branch #16) |
 | 166 | Tests nur erfundene Daten, .example, Http::fake | `tests/Feature/SignatureTest.php` (Fake-Treiber, `Http::fake` mit `preventStrayRequests`) | erfüllt (Branch #16) |
 | 167 | Beim Wiederöffnen ersetzte signierte PDFs sofort löschen; Rückgängigmachen einer Übertragung verlängert die Frist nicht; ersetzte Fassung im Escola-Dossier nachweisbar ersetzen (heute nur Hinweis) | Umgesetzt: `SignatureWorkflow::supersede` löscht das PDF sofort (Nachweis `signed_sha256`/`completed_at` bleibt am Auftrag, Protokoll `escola_transfers` überlebt), `markNotTransferred` behält die früheste Frist; Tests `test_wiederoeffnen_…`, `test_rueckgaengig_verlaengert_frist_nicht`. Offen: nachweisbares Ersetzen im Escola-Dossier (heute Hinweis beim Wiederöffnen) | umgesetzt (Branch #16, #17) bis auf Ersetzen in Escola: OFFEN – #45 |
+| 168 | Fusszeile «Fehler melden» und externe Links (#93): leere Issues ausschalten (`blank_issues_enabled: false`, Vorlage aus dem Blueprint); Ziel von «Fehler melden» je Umgebung setzen (`REGISTRY_ISSUES_URL`, Produktion: Support-Funktionsadresse der Schule statt öffentlicher GitHub-Issues; leer = Link entfällt), im Zugang der Klassenlehrpersonen ggf. ausblenden; Datenschutzerklärung für Betroffene nennt die externen Ziele GitHub und markussx.ch (vgl. 104) | `HandleInertiaRequests::footer()`, `config/registry.php`, `.github/ISSUE_TEMPLATE/config.yml`; #45 | teilweise (Ziel konfigurierbar); Rest OFFEN – vor Echtbetrieb |
 
 ## Entscheide
 

@@ -58,6 +58,7 @@ class HandleInertiaRequests extends Middleware
         $repository = rtrim((string) config('registry.footer.repository'), '/');
         $build = strtolower(trim((string) config('registry.footer.build')));
         $ref = preg_match('/^[0-9a-f]{7,40}$/', $build) === 1 ? $build : 'v'.$version;
+        $issues = trim((string) config('registry.footer.issues'));
 
         $links = [];
         // Glossary nur, wenn es in dieser Umgebung eingebunden ist (Auflage 105)
@@ -75,7 +76,8 @@ class HandleInertiaRequests extends Middleware
             // Vorläufig Lizenz, bis es eine Seite «Rechtliches» (Impressum, Nutzungsbedingungen) gibt
             'legalHref' => $repository.'/blob/main/LICENSE',
             'sourceUrl' => $repository.'/tree/'.$ref,
-            'issuesUrl' => $repository.'/issues/new/choose',
+            // Je Umgebung (REGISTRY_ISSUES_URL, Auflage 168); leer = Link entfällt
+            'issuesUrl' => $issues !== '' ? $issues : null,
             'links' => $links,
         ];
     }

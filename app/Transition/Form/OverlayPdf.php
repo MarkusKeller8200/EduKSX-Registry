@@ -217,15 +217,17 @@ final class OverlayPdf
         $this->text($pdf, $field, $text);
     }
 
-    /** Breite in mm (TCPDF liefert bei Bedarf je Zeichen eine Liste). */
+    /** Breite in mm. */
     private static function width(Fpdi $pdf, string $text, float $size): float
     {
-        $width = $pdf->GetStringWidth($text, self::FONT, '', $size);
-
-        return is_array($width) ? (float) array_sum($width) : (float) $width;
+        return (float) $pdf->GetStringWidth($text, self::FONT, '', $size);
     }
 
-    /** Kreuz im Kästchen (x/y = linke obere Ecke, size = Kantenlänge). @param  Field  $field */
+    /**
+     * Kreuz im Kästchen (x/y = linke obere Ecke, size = Kantenlänge).
+     *
+     * @param  Field  $field
+     */
     private function check(Fpdi $pdf, array $field): void
     {
         $size = (float) ($field['size'] ?? 3);

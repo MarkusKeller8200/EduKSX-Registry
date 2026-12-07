@@ -731,10 +731,10 @@ final class SignatureTest extends TestCase
         $this->assertNull(SignatureFields::field('special_needs', 'secondary_teacher'));
         // zwei Eltern teilen sich das Feld in der Breite
         [$a, $b] = SignatureFields::positions('special_needs', ['parents_completeness', 'parents_completeness']);
-        $this->assertSame(109.0, $a->x);
-        $this->assertSame(42.5, $a->width);
-        $this->assertSame(151.5, $b->x);
-        $this->assertSame(2, $b->page);
+        $this->assertSame(86.0, $a->x);
+        $this->assertSame(20.0, $a->width);
+        $this->assertSame(106.0, $b->x);
+        $this->assertSame(1, $b->page);   // Rückseite ist eine Seite (Overlay auf den Scan, #65)
     }
 
     /** Review PR #91: Zurückziehen während des Aufrufs bei Deepsign – das neue Dokument wird zurückgezogen und gelöscht. */

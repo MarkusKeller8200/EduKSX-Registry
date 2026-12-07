@@ -1,4 +1,6 @@
 import { Link } from '@inertiajs/react';
+import { buttonClasses, cn } from '@eduksx/ui';
+import { FOCUS_RING } from '@/lib/focus';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 
 type Props = {
@@ -8,8 +10,8 @@ type Props = {
     loginUrl: string | null;
 };
 
-const link = 'underline underline-offset-4';
-const list = 'flex list-decimal flex-col gap-2 pl-6';
+const link = cn('underline underline-offset-4', FOCUS_RING);
+const list = 'list-decimal space-y-2 pl-6';
 
 /**
  * Hilfe (#97, Pflichtlink der Fusszeile, GUIDELINE §4.1): Kurzanleitung für Klassenlehrpersonen der Primarschule und
@@ -22,7 +24,7 @@ export default function Hilfe({ contact, loginUrl }: Props) {
             lead="Kurzanleitung zur Registry für Klassenlehrpersonen der Primarschule und die Verwaltung der Sekundarschule."
         >
             <nav aria-label="Inhalt dieser Seite" className="max-w-prose">
-                <ul className="flex flex-col gap-1">
+                <ul className="flex flex-col gap-2">
                     <li>
                         <a href="#klassenlehrpersonen" className={link}>
                             Klassenlehrpersonen der Primarschule
@@ -57,7 +59,7 @@ export default function Hilfe({ contact, loginUrl }: Props) {
                 <ol className={list}>
                     <li>
                         Öffnen Sie den Link aus der E-Mail der Sekundarschule.
-                        Geben Sie ihn nicht weiter: er gilt nur für Sie und Ihre
+                        Geben Sie ihn nicht weiter: Er gilt nur für Sie und Ihre
                         Klasse.
                     </li>
                     <li>
@@ -66,7 +68,7 @@ export default function Hilfe({ contact, loginUrl }: Props) {
                     </li>
                     <li>
                         Füllen Sie für jedes Kind das Übertrittsformular aus.
-                        Die Angaben werden gespeichert; Sie können später
+                        Mit «Entwurf speichern» können Sie später
                         weiterarbeiten.
                     </li>
                     <li>
@@ -75,15 +77,23 @@ export default function Hilfe({ contact, loginUrl }: Props) {
                         geschützt: Dafür bestätigen Sie mit einem neuen Code.
                     </li>
                     <li>
-                        Sind alle Formulare fertig, wählen Sie bis zur Frist
-                        «Erfassung der Klasse abschliessen». Danach sind die
-                        Formulare nur noch lesbar.
+                        Ist ein Formular fertig, wählen Sie «Formular
+                        abschliessen». Danach ist es nur noch lesbar.
                     </li>
                     <li>
-                        Nach dem Abschluss erhalten die Unterzeichnenden die
-                        Formulare zur digitalen Unterschrift per E-Mail.
+                        Wählen Sie danach beim Kind «Zur Unterschrift senden».
+                        Die Einladungen zur digitalen Unterschrift kommen per
+                        E-Mail von Deepsign.
+                    </li>
+                    <li>
+                        Sind alle Formulare abgeschlossen, wählen Sie bis zur
+                        Frist «Erfassung der Klasse abschliessen».
                     </li>
                 </ol>
+                <p>
+                    Nach Ablauf der Frist übernimmt die Verwaltung den Versand
+                    zur Unterschrift.
+                </p>
                 <p>
                     Brauchen Sie mehr Zeit oder müssen Sie ein abgeschlossenes
                     Formular ändern, wenden Sie sich an die Verwaltung der
@@ -93,20 +103,20 @@ export default function Hilfe({ contact, loginUrl }: Props) {
 
             <InfoSection id="verwaltung" title="Verwaltung der Sekundarschule">
                 <p>
-                    Die Verwaltung meldet sich mit Passwort und zweitem Faktor
-                    (App mit Einmalcode) an
-                    {loginUrl !== null ? (
-                        <>
-                            {' '}
-                            (
-                            <Link href={loginUrl} className={link}>
-                                Anmelden
-                            </Link>
-                            )
-                        </>
-                    ) : null}
-                    . Was Sie sehen und tun dürfen, hängt von Ihrer Rolle ab.
+                    Sie melden sich mit Passwort und zweitem Faktor (App mit
+                    Einmalcode) an. Was Sie sehen und tun dürfen, hängt von
+                    Ihrer Rolle ab.
                 </p>
+                {loginUrl !== null ? (
+                    <p>
+                        <Link
+                            href={loginUrl}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Anmelden (Verwaltung)
+                        </Link>
+                    </p>
+                ) : null}
                 <ol className={list}>
                     <li>
                         <strong className="font-medium">
@@ -138,9 +148,9 @@ export default function Hilfe({ contact, loginUrl }: Props) {
                     <li>
                         <strong className="font-medium">
                             Einschulung abschliessen
-                        </strong>
-                        , wenn alle Klassen fertig sind. Die Übertragung ins
-                        Escola-Dossier macht die Administration.
+                        </strong>{' '}
+                        und ins Escola-Dossier übertragen: Das macht die
+                        Administration, wenn alle Klassen fertig sind.
                     </li>
                 </ol>
                 <p>
@@ -153,7 +163,7 @@ export default function Hilfe({ contact, loginUrl }: Props) {
             </InfoSection>
 
             <InfoSection id="probleme" title="Wenn etwas nicht klappt">
-                <ul className="flex list-disc flex-col gap-2 pl-6">
+                <ul className="list-disc space-y-2 pl-6">
                     <li>
                         <strong className="font-medium">
                             Kein Code erhalten:
@@ -165,14 +175,16 @@ export default function Hilfe({ contact, loginUrl }: Props) {
                         <strong className="font-medium">
                             Link abgelaufen oder gesperrt:
                         </strong>{' '}
-                        Nach zu vielen falschen Codes oder nach Ablauf wird der
-                        Zugang gesperrt. Die Verwaltung schickt Ihnen einen
-                        neuen Link oder entsperrt ihn.
+                        Nach zu vielen falschen Codes oder nach Ablauf ist der
+                        Zugang gesperrt. Wenden Sie sich an die Verwaltung
+                        (Kontakt unten): Sie schickt Ihnen einen neuen Link oder
+                        entsperrt Ihren Zugang.
                     </li>
                     <li>
                         <strong className="font-medium">Abgemeldet:</strong> Aus
                         Sicherheitsgründen endet die Sitzung nach einer Zeit
-                        ohne Aktivität. Öffnen Sie den Link erneut.
+                        ohne Aktivität. Klassenlehrpersonen öffnen den Link
+                        erneut, die Verwaltung meldet sich neu an.
                     </li>
                     <li>
                         <strong className="font-medium">

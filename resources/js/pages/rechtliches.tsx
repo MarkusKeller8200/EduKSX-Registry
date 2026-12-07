@@ -1,4 +1,6 @@
 import { usePage } from '@inertiajs/react';
+import { cn } from '@eduksx/ui';
+import { FOCUS_RING } from '@/lib/focus';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 import type { SharedProps } from '@/types/shared';
 
@@ -10,11 +12,11 @@ type Props = {
     thirdPartyUrl: string;
 };
 
-const link = 'underline underline-offset-4';
+const link = cn('underline underline-offset-4', FOCUS_RING);
 
 /**
  * Rechtliches (#98, Pflichtlink der Fusszeile, GUIDELINE §4.1): Impressum, Nutzungsbedingungen und Lizenz. Entwickler
- * im Klartext «Markus Keller» (KONZEPT-MARKE §3.3). Öffentlich, ohne Personendaten der Nutzenden.
+ * im Klartext «Markus Keller» (EduKSX-UI docs/KONZEPT-MARKE.md §3.3). Öffentlich, ohne Personendaten der Nutzenden.
  */
 export default function Rechtliches({
     operator,
@@ -58,7 +60,7 @@ export default function Rechtliches({
             </InfoSection>
 
             <InfoSection id="nutzungsbedingungen" title="Nutzungsbedingungen">
-                <ul className="flex list-disc flex-col gap-2 pl-6">
+                <ul className="list-disc space-y-2 pl-6">
                     <li>
                         Die Registry dient ausschliesslich dienstlichen Zwecken:
                         dem Übertritt von der Primarschule in die Sekundarschule
@@ -90,6 +92,22 @@ export default function Rechtliches({
                 </ul>
             </InfoSection>
 
+            <InfoSection id="datenschutz" title="Datenschutz">
+                <p>
+                    Verantwortlich für die Bearbeitung von Personendaten ist die
+                    Schule, die diese Instanz betreibt (siehe Impressum). Fragen
+                    zum Datenschutz und Gesuche um Auskunft richten Sie an diese
+                    Adresse.
+                </p>
+                {footer.privacyHref ? (
+                    <p>
+                        <a href={footer.privacyHref} className={link}>
+                            Angaben zum Datenschutz
+                        </a>
+                    </p>
+                ) : null}
+            </InfoSection>
+
             <InfoSection id="lizenz" title="Lizenz">
                 <p>
                     Copyright © Markus Keller. Die EduKSX-Registry ist freie
@@ -99,7 +117,7 @@ export default function Rechtliches({
                     verändern. Sie wird ohne jede Gewährleistung bereitgestellt;
                     Einzelheiten stehen im Lizenztext.
                 </p>
-                <ul className="flex list-disc flex-col gap-2 pl-6">
+                <ul className="list-disc space-y-2 pl-6">
                     {footer.sourceUrl ? (
                         <li>
                             <a
@@ -123,7 +141,7 @@ export default function Rechtliches({
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            Lizenztext (AGPL-3.0)
+                            Lizenztext (AGPL-3.0-or-later)
                             <span className="sr-only">
                                 {' '}
                                 (öffnet in neuem Tab)

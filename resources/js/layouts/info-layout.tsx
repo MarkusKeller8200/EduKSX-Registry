@@ -50,7 +50,7 @@ export default function InfoLayout({
             <main
                 id="inhalt"
                 className={cn(
-                    'mx-auto flex w-full flex-1 flex-col gap-8 p-4 sm:p-6',
+                    'mx-auto flex w-full flex-1 flex-col gap-6 p-6',
                     pageWidthClass(view, page.component),
                 )}
             >
@@ -80,7 +80,7 @@ export function InfoSection({
     return (
         <section
             aria-labelledby={id}
-            className="flex max-w-prose flex-col gap-3"
+            className="flex max-w-prose scroll-mt-20 flex-col gap-3"
         >
             <h2 id={id} className="text-lg font-semibold">
                 {title}

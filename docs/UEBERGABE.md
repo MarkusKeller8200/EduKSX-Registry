@@ -74,6 +74,17 @@ gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
 - Entscheide E1–E4 vom 2026-12-06 (siehe oben); Auflagen 147–167 im Register.
 - README, CHANGELOG, DATENSCHUTZ.md, Konzepte und `.env.example` nachgeführt.
 
+### Sitzung 2026-12-06 (abends) – Übertritt Etappe 2 #18–#21 (PR #78)
+
+- Freigabe #18–#21 durch Markus im Chat (Beta-Regel); nach grüner CI und Review gemergt, Issues auf `_3 Beta-Test`.
+- #18 Adresse KLP ändern (`invitations.write`), #19 Formular wieder öffnen mit Begründung (`transition_rounds.write`),
+  #20 Erinnerungen je Einschulung (Befehl `registry:erinnerungen` täglich 07:10 UTC, von Hand je Klasse/alle),
+  #21 Fristsperre je Kind (ZE1/ZE2/Verlängerung der Klasse) und «Einschulung abschliessen» (widerruft alle Links).
+- Vorläufige Regeln: KONZEPT-UEBERTRITT «Umsetzungsnotizen Etappe 2»; Datenschutz «mit Auflagen» 137–146.
+- Offen: Vorgabe «Erinnerung (Tage)» in die Einstellungen (#63, heute `registry.reminders.default_days_before`);
+  neue Verwaltungsrouten (Adresse, Frist, Erinnerung, Wiederöffnen, Abschliessen) noch nicht im OpenAPI-Vertrag (#25);
+  Zeitzone der App ist UTC (Fristende 01:00/02:00 Schweizer Zeit).
+
 ### Sitzung 2026-12-06 (abends) – Startseite, Kleinzahlregel, Stichtag (PR #74)
 
 - #15: Startseite als Wegweiser (AD22 BESCHLOSSEN, Vorschlag aus dem Issue freigegeben).

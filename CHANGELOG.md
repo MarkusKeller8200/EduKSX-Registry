@@ -12,7 +12,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Verwaltung, Administration und im Zugang der Klassenlehrpersonen. Version (Link aufs CHANGELOG), Hilfe, Datenschutz,
   Rechtliches, Glossary (nur wenn eingebunden), Quellcode (AGPL-3.0) der laufenden Version (Commit des Images, sonst
   Tag) und Fehler melden; Signatur «Developed by MarKusSXCH». Bleibt bei langen Seiten unten sichtbar, auf dem Handy
-  eingeklappt. Hilfe und Rechtliches zeigen vorläufig auf README bzw. LICENSE. Kontakt steht neu im Inhalt der Startseite.
+  eingeklappt. Kontakt steht neu im Inhalt der Startseite.
+- Seiten «Hilfe» (#97) und «Rechtliches» (#98), öffentlich und ohne Personendaten: `/hilfe` mit Kurzanleitung für
+  Klassenlehrpersonen und Verwaltung, `/rechtliches` mit Impressum (Betrieb: Schule, Entwicklung: Markus Keller),
+  Nutzungsbedingungen und Lizenz (AGPL-3.0, Quellcode der laufenden Version). Die Fusszeile verlinkt neu diese Seiten
+  statt README und LICENSE.
 - Icon und Web-Manifest (#73, KONZEPT-REGISTRY R10): Favicon, Apple-Touch-Icon und App-Icons 192/512 (dazu maskable)
   aus `@eduksx/ui`; `scripts/eduksx-icons.mjs` kopiert sie vor `build` und `dev` nach `public/` (nicht eingecheckt).
 - Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Vorgaben einer neuen Einschulung (Stichtag
@@ -26,6 +30,24 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Gymnasium/Privatschule als Total der Sek. Kleinzahlregel «< 5» mit sekundärer Unterdrückung über alle Tabellen und
   Seiten, inklusive Prüfung, dass sich kein Wert aus mehreren Gleichungen zurückrechnen lässt
   (`App\Statistics\SuppressionModel`); kein Export.
+
+### Geändert
+
+- Übertritt, Adresse der Klassenlehrperson ändern (#85, Auflage 137): nur noch mit `transition_rounds.admin` (bisher
+  `invitations.write`). Die neue Adresse muss zu einer erlaubten Domain gehören (`REGISTRY_TEACHER_EMAIL_DOMAINS`,
+  Funktionsadresse der Primarschulgemeinde oder bisherige Domain). Die bisherige Adresse und – falls
+  `REGISTRY_OFFICE_EMAIL` gesetzt – die Verwaltung erhalten eine Mitteilung ohne Link.
+- Übertritt, Formular wieder öffnen (#86, Auflage 139): Grund aus fester Auswahl statt Freitext; der Grund steht auf
+  der Seite des Kindes. Bisherige Freitext-Begründungen werden geleert.
+- Zeitzone der Anwendung ist Europe/Zurich (#89): Fristen enden um 00:00 Schweizer Zeit, Erinnerungen gehen um 07:10
+  Ortszeit. Eine Migration rechnet bestehende Zeitstempel von UTC um.
+- OpenAPI-Vertrag um die sechs Verwaltungsoperationen aus #18–#21 ergänzt, Bezeichnungen der Rechte nachgeführt (#88).
+- Sicherheitsprotokoll: handelnde Person bei den Übertritts-Ereignissen per Test belegt (#87).
+
+### Behoben
+
+- Gleichzeitiges Ändern auf dieselbe Lehrpersonen-Adresse gibt eine Meldung statt Fehler 500 (#90); weitere Tests zu
+  Fristsperre, Erinnerungen und Adressänderung (#90).
 
 ## [0.1.0] – 2026-12-07
 

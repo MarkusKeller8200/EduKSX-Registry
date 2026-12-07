@@ -59,13 +59,14 @@ return [
     | Application Timezone
     |--------------------------------------------------------------------------
     |
-    | Here you may specify the default timezone for your application, which
-    | will be used by the PHP date and date-time functions. The timezone
-    | is set to "UTC" by default as it is suitable for most use cases.
+    | Schweizer Ortszeit (#89): Fristen enden um 00:00 Ortszeit, «heute» in Prüfungen und die Zeitpläne
+    | (z. B. Erinnerungen 07:10) gelten in Europe/Zurich. Zeitstempel der App stehen in Ortszeit in der Datenbank;
+    | bestehende UTC-Werte stellt die Migration 2026_12_08_010100 um. Sicherheitsprotokoll, Historie und
+    | Plattform-Ereignisse aus eduksx/core speichern weiterhin ausdrücklich in UTC.
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'Europe/Zurich',
 
     /*
     |--------------------------------------------------------------------------

@@ -64,7 +64,7 @@ return [
     /*
     | Fusszeile (#93, EduKSX-UI GUIDELINE §4.1): Version, Pflichtlinks und Quellcode der laufenden Version (AGPL-3.0 §13).
     | REGISTRY_BUILD setzt das Container-Image (Commit, .github/workflows/image.yml); ohne Commit zeigt der Quellcode-Link
-    | auf den Tag der Version. Hilfe und Rechtliches zeigen vorläufig auf die Projektdokumentation, bis es eigene Seiten gibt.
+    | auf den Tag der Version. Hilfe und Rechtliches sind eigene Seiten (/hilfe, /rechtliches, #97, #98).
     */
     'footer' => [
         'repository' => 'https://github.com/MarkusKeller8200/EduKSX-Registry',
@@ -125,6 +125,20 @@ return [
         'max_rows' => 2000,
         // Zwischenstand (import_rows) wird nach Übernahme oder Verwerfen gelöscht, spätestens nach dieser Frist
         'staging_hours' => 24,
+    ],
+
+    /*
+    | Adresse der Klassenlehrperson ändern (#85, Auflage 137): nur mit transition_rounds.admin. Die neue Adresse muss zu
+    | einer erlaubten Domain gehören (genau oder Subdomain): REGISTRY_TEACHER_EMAIL_DOMAINS (kommagetrennt, z. B.
+    | «schule-bachenbuelach.ch») und die Domain der Funktionsadresse der Primarschulgemeinde (nicht die bisherige
+    | Domain, Auflage 170). Mitteilung ohne Link an die bisherige Adresse und an office_email (leer = keine).
+    */
+    'teacher_email' => [
+        'allowed_domains' => array_values(array_filter(array_map(
+            fn (string $domain): string => strtolower(trim($domain)),
+            explode(',', (string) env('REGISTRY_TEACHER_EMAIL_DOMAINS', '')),
+        ), fn (string $domain): bool => $domain !== '')),
+        'office_email' => (string) env('REGISTRY_OFFICE_EMAIL', ''),
     ],
 
     /*

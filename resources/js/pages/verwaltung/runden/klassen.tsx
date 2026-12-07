@@ -83,8 +83,8 @@ function EmailDialog({
             title="E-Mail-Adresse ändern"
             description={
                 roundOpen
-                    ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Ein neuer Link geht an die neue Adresse.'
-                    : 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr.'
+                    ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Ein neuer Link geht an die neue Adresse, die bisherige Adresse erhält eine Mitteilung ohne Link.'
+                    : 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Die bisherige Adresse erhält eine Mitteilung ohne Link.'
             }
             footer={
                 <>
@@ -204,6 +204,9 @@ export default function RoundClasses({
     const closed = round.status === 'closed';
     const canInvite = auth?.can['invitations.write'] === true && !closed;
     const canWrite = auth?.can['transition_rounds.write'] === true && !closed;
+    // Adresse ändern nur mit transition_rounds.admin (#85, Auflage 137)
+    const canChangeEmail =
+        auth?.can['transition_rounds.admin'] === true && !closed;
     const [editingEmail, setEditingEmail] = useState<Teacher | null>(null);
     const [editingDeadline, setEditingDeadline] = useState<Klass | null>(null);
     const [pending, setPending] = useState<{
@@ -358,17 +361,19 @@ export default function RoundClasses({
                                                                 Widerrufen
                                                             </Button>
                                                         ) : null}
-                                                        <Button
-                                                            size="sm"
-                                                            variant="ghost"
-                                                            onClick={() =>
-                                                                setEditingEmail(
-                                                                    teacher,
-                                                                )
-                                                            }
-                                                        >
-                                                            Adresse ändern
-                                                        </Button>
+                                                        {canChangeEmail ? (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="ghost"
+                                                                onClick={() =>
+                                                                    setEditingEmail(
+                                                                        teacher,
+                                                                    )
+                                                                }
+                                                            >
+                                                                Adresse ändern
+                                                            </Button>
+                                                        ) : null}
                                                         {teacher.link
                                                             ?.locked ? (
                                                             <Button

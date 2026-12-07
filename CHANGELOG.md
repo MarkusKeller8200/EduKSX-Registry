@@ -15,6 +15,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   eingeklappt. Hilfe und Rechtliches zeigen vorläufig auf README bzw. LICENSE. Kontakt steht neu im Inhalt der Startseite.
 - Icon und Web-Manifest (#73, KONZEPT-REGISTRY R10): Favicon, Apple-Touch-Icon und App-Icons 192/512 (dazu maskable)
   aus `@eduksx/ui`; `scripts/eduksx-icons.mjs` kopiert sie vor `build` und `dev` nach `public/` (nicht eingecheckt).
+- Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Vorgaben einer neuen Einschulung (Stichtag
+  Schuljahr, Standardfristen Einteilungsgesuche, ZE1, ZE2, Gültigkeit der Zugänge, vorgeschlagene Erinnerung) und
+  Absender der Mails, gespeichert über den Baustein Settings von eduksx/core; jede Änderung im Sicherheitsprotokoll
+  (`settings.updated`). Reiter System (Zustand, Warteschlange mit «erneut versuchen», Sicherungen nur als Liste aus
+  `REGISTRY_BACKUP_PATH`, Mail-Protokoll nur Empfänger, Zeit, Art, Status) und Entwickler (technische Angaben ohne
+  Protokolle; neues Recht `developer.read` für `admin`, in Produktion für niemanden).
+- Administration › Statistik (#64, #55, KONZEPT-ADMIN AD17, AD18): Kinder, Stand Zuteilungsentscheid, Formular und
+  Anmeldungen Gymnasium/Privatschule je Gemeinde und Einschulung; Verteilung A/B/C nur mit
+  `statistics.read_sensitive`. Kleinzahlregel «< 5» mit sekundärer Unterdrückung über alle Tabellen und Seiten
+  (`App\Statistics\SuppressionModel`), kein Export.
 
 ## [0.1.0] – 2026-12-07
 

@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Support;
+
+use EduKSX\Core\Settings\Settings;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Einstellungen der Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6) über den Baustein Settings von
+ * eduksx/core: Vorrang Umgebung (sperrt) → Administration → Vorgabe; gespeichert nur Abweichungen, jede Änderung in der
+ * Historie (`data_changes`). Die Definitionen stehen hier statt in config/eduksx.php, weil Vorgaben aus der
+ * Konfiguration als Closure kommen und `php artisan optimize` keine Closures zwischenspeichert.
+ *
+ * Einstellbar (Entscheid Markus 2026-12-06): Schuljahr (Stichtag) und Standardfristen einer neuen Einschulung, die
+ * vorgeschlagene Erinnerung (Ergänzung #20) sowie Absendername und -adresse der Mails. Keine Personendaten.
+ */
+final class RegistrySettings
+{
+    public const GROUP_ROUND = 'Neue Einschulung';
+
+    public const GROUP_MAIL = 'Absender der E-Mails';
+
+    /** Fristen einer neuen Einschulung: Feld der Einschulung → Schlüssel der Einstellung. */
+    public const DEADLINES = [
+        'placement_requests_due_on' => 'rounds.placement_requests_due',
+        'submission_due_on' => 'rounds.submission_due',
+        'second_submission_due_on' => 'rounds.second_submission_due',
+        'links_valid_until_on' => 'rounds.links_valid_until',
+    ];
+
+    private const DAY_PATTERN = '#^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$#';
+
+    public static function define(Settings $settings): void
+    {
+        $day = fn (string $label, string $default, string $hint, ?string $env = null): array => [
+            'type' => 'text', 'label' => $label, 'default' => $default, 'group' => self::GROUP_ROUND, 'hint' => $hint,
+            'max' => 5, 'pattern' => self::DAY_PATTERN, 'pattern_hint' => 'Form MM-TT, z. B. 03-31.', 'env' => $env,
+        ];
+
+        // Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (config/registry.php), ohne Sperre: .env.example setzt den Wert immer
+        $settings->define('school_year.cutoff', ['default' => fn (): string => (string) config('registry.school_year.cutoff', '08-01')] + $day(
+            'Stichtag Schuljahr', '08-01',
+            'Beginn des Schuljahrs (MM-TT); bestimmt das Schuljahr zu einem Datum und das vorgeschlagene Schuljahr einer neuen Einschulung. Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF.',
+        ));
+        $settings->define('rounds.placement_requests_due', $day(
+            'Einteilungsgesuche bis', '03-15', 'Tag im Jahr des Schulbeginns (MM-TT); leer = kein Vorschlag.',
+        ));
+        $settings->define('rounds.submission_due', $day(
+            'Zuteilungsentscheid 1 bis', '03-31', 'Tag im Jahr des Schulbeginns (MM-TT).',
+        ));
+        $settings->define('rounds.second_submission_due', $day(
+            'Zuteilungsentscheid 2 bis', '05-15', 'Tag im Jahr des Schulbeginns (MM-TT); leer = kein Vorschlag.',
+        ));
+        $settings->define('rounds.links_valid_until', $day(
+            'Zugänge gültig bis', '06-15', 'Tag im Jahr des Schulbeginns (MM-TT).',
+        ));
+        $settings->define('reminders.default_days_before', [
+            'type' => 'int', 'label' => 'Erinnerung vor der Frist', 'unit' => 'Tage', 'min' => 0, 'max' => 30,
+            'default' => fn (): int => (int) config('registry.reminders.default_days_before', 5),
+            'group' => self::GROUP_ROUND, 'hint' => 'Vorschlag für eine neue Einschulung; 0 = keine automatische Erinnerung.',
+        ]);
+        $settings->define('mail.from_name', [
+            'type' => 'text', 'label' => 'Absendername', 'max' => 100,
+            'default' => fn (): string => (string) config('mail.from.name'),
+            'group' => self::GROUP_MAIL, 'hint' => 'Vorgabe aus MAIL_FROM_NAME.',
+        ]);
+        $settings->define('mail.from_address', [
+            'type' => 'email', 'label' => 'Absenderadresse',
+            'default' => fn (): string => (string) config('mail.from.address'),
+            'group' => self::GROUP_MAIL, 'hint' => 'Funktionsadresse; Vorgabe aus MAIL_FROM_ADDRESS. Der Mailserver muss sie zulassen.',
+        ]);
+    }
+
+    /** Pflichtfelder ohne «leer»: Stichtag, ZE1 und Gültigkeit der Zugänge. */
+    public static function required(string $key): bool
+    {
+        return in_array($key, ['school_year.cutoff', 'rounds.submission_due', 'rounds.links_valid_until', 'mail.from_address'], true);
+    }
+
+    /** Gültiger Kalendertag MM-TT (29. Februar erlaubt). */
+    public static function validDay(string $value): bool
+    {
+        if (preg_match(self::DAY_PATTERN, $value, $m) !== 1) {
+            return false;
+        }
+
+        return checkdate((int) $m[1], (int) $m[2], 2000);
+    }
+
+    /**
+     * Vorgeschlagene Fristen einer neuen Einschulung (Y-m-d) im Jahr des Schulbeginns; ungültige oder leere → null.
+     *
+     * @return array<string, string|null>
+     */
+    public static function roundDefaults(int $schoolYearStart): array
+    {
+        $settings = app(Settings::class);
+        $result = [];
+        foreach (self::DEADLINES as $field => $key) {
+            $value = $settings->string($key);
+            $result[$field] = self::validDay($value) && checkdate((int) substr($value, 0, 2), (int) substr($value, 3, 2), $schoolYearStart)
+                ? $schoolYearStart.'-'.$value
+                : null;
+        }
+
+        return $result;
+    }
+
+    /** Vorgeschlagene Erinnerung in Tagen; null = keine. */
+    public static function reminderDays(): ?int
+    {
+        $days = app(Settings::class)->int('reminders.default_days_before');
+
+        return $days > 0 ? $days : null;
+    }
+
+    /**
+     * Absender, wenn in der Administration abweichend von der Vorgabe gespeichert; sonst null (dann gilt config/mail.php).
+     *
+     * @return array{address: string, name: string}|null
+     */
+    public static function mailFrom(): ?array
+    {
+        try {
+            $settings = app(Settings::class);
+            $address = $settings->string('mail.from_address');
+            if ($address === '' || filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
+                return null;
+            }
+            if ($address === (string) config('mail.from.address') && $settings->string('mail.from_name') === (string) config('mail.from.name')) {
+                return null;
+            }
+
+            return ['address' => $address, 'name' => $settings->string('mail.from_name')];
+        } catch (Throwable $e) {
+            Log::warning('Absender aus den Einstellungen nicht lesbar.', ['exception' => $e::class]);
+
+            return null;
+        }
+    }
+}

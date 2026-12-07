@@ -90,6 +90,8 @@ return [
             'system.write' => ['scope_action' => 'admin', 'label' => 'System bedienen (Warteschlange, Wartung)'],
             'statistics.read' => ['scope_action' => 'admin', 'label' => 'Statistik lesen (Aggregate, Kleinzahlregel)'],
             'statistics.read_sensitive' => ['scope_action' => 'admin', 'label' => 'Statistik mit Verteilung der Abteilungen lesen', 'sensitive' => true],
+            // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): admin, in Produktion für niemanden
+            'developer.read' => ['scope_action' => 'admin', 'label' => 'Technische Angaben ansehen (Entwickler, nicht in Produktion)'],
         ],
         'roles' => [
             'reader' => ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'],
@@ -99,7 +101,7 @@ return [
                 'editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
                 'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
                 'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
-                'career_events.read_sensitive', 'career_events.admin',
+                'career_events.read_sensitive', 'career_events.admin', 'developer.read',
             ],
             // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)
             'school_head' => [

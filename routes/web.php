@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\DeveloperController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\StepUpController;
+use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
@@ -205,6 +209,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // früherer Pfad /admin/organisationen (bis AD15) leitet weiter
         Route::get('/organisationen/{path?}', fn (?string $path = null) => redirect('/admin/primarschulgemeinden'.($path !== null ? '/'.$path : ''), 301))
             ->where('path', '.*')->name('organisationen.redirect');
+        // Einstellungen, System, Entwickler (#63, KONZEPT-ADMIN AD11–AD13) und Statistik (#64, AD17, AD18)
+        Route::get('/einstellungen', [SettingsController::class, 'show'])->middleware('can:settings.write')->name('einstellungen');
+        Route::put('/einstellungen', [SettingsController::class, 'update'])->middleware('can:settings.write')->name('einstellungen.update');
+        Route::get('/system', [SystemController::class, 'show'])->middleware('can:system.read')->name('system');
+        Route::post('/system/auftraege-wiederholen', [SystemController::class, 'retryFailedJobs'])->middleware(['can:system.write', 'throttle:10,1'])->name('system.retry');
+        Route::get('/entwickler', DeveloperController::class)->middleware('can:developer.read')->name('entwickler');
+        Route::get('/statistik', StatisticsController::class)->middleware('can:statistics.read')->name('statistik');
         // Bestätigen und ablehnen: Schulleitung oder Administration (Entscheid S4, Recht roles.confirm)
         Route::middleware('can:roles.confirm')->prefix('rollenantraege')->name('rollenantraege.')->group(function (): void {
             Route::get('/', [UserController::class, 'requests'])->name('index');

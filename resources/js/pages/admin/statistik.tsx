@@ -1,0 +1,192 @@
+import { Head, router } from '@inertiajs/react';
+import {
+    Alert,
+    Field,
+    NativeSelect,
+    StatCount,
+    StatCountLegend,
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableEmpty,
+    TableFooter,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@eduksx/ui';
+import type { StatValue } from '@eduksx/ui';
+import AdministrationLayout from '@/layouts/administration-layout';
+
+type RoundOption = { id: string; name: string; school_year: string };
+
+type Round = {
+    id: string;
+    name: string;
+    school_year_long: string;
+    status_label: string;
+};
+
+type StatTable = {
+    key: string;
+    caption: string;
+    columns: { key: string; label: string }[];
+    rows: {
+        label: string;
+        cells: Record<string, StatValue>;
+        total: StatValue | null;
+    }[];
+    totals: Record<string, StatValue>;
+    grand_total: StatValue | null;
+};
+
+type Statistics = {
+    tables: StatTable[];
+    classes_count: number;
+    students_total: StatValue;
+};
+
+/**
+ * Administration › Statistik (#64, KONZEPT-ADMIN AD17, AD18; Kleinzahlregel #55): nur Aggregate je Gemeinde und
+ * Einschulung. Alle Werte kommen fertig unterdrückt vom Server («< 5», «–»); hier wird nichts nachgerechnet.
+ * Kein Export (AD18). Die Verteilung der Abteilungen liefert der Server nur mit `statistics.read_sensitive`.
+ */
+export default function AdminStatistics({
+    rounds,
+    round,
+    statistics,
+    sensitive,
+    threshold,
+}: {
+    rounds: RoundOption[];
+    round: Round | null;
+    statistics: Statistics | null;
+    sensitive: boolean;
+    threshold: number;
+}) {
+    return (
+        <AdministrationLayout>
+            <Head title="Administration – Statistik" />
+            <h1 className="text-2xl font-semibold tracking-tight">Statistik</h1>
+            <p className="text-muted-foreground">
+                Nur Anzahlen, keine Namen. Werte von 1 bis {threshold - 1}{' '}
+                erscheinen als «&lt; {threshold}»; Zahlen, aus denen sie sich
+                zurückrechnen liessen, als «–». Die Statistik lässt sich nicht
+                exportieren.
+            </p>
+
+            {round === null || statistics === null ? (
+                <Alert variant="info">Es gibt noch keine Einschulung.</Alert>
+            ) : (
+                <>
+                    <Field label="Einschulung">
+                        <NativeSelect
+                            value={round.id}
+                            onChange={(e) =>
+                                router.get(
+                                    '/admin/statistik',
+                                    { einschulung: e.target.value },
+                                    { preserveScroll: true },
+                                )
+                            }
+                        >
+                            {rounds.map((r) => (
+                                <option key={r.id} value={r.id}>
+                                    {r.name} ({r.school_year})
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                    <p>
+                        {round.name} ({round.school_year_long}) – Status:{' '}
+                        <strong>{round.status_label}</strong> – Klassen:{' '}
+                        {statistics.classes_count} – Kinder:{' '}
+                        <StatCount value={statistics.students_total} />
+                    </p>
+
+                    {statistics.tables.map((table) => (
+                        <StatisticsTable key={table.key} table={table} />
+                    ))}
+
+                    {!sensitive ? (
+                        <p className="text-sm text-muted-foreground">
+                            Die Verteilung der Abteilungen A, B und C sehen nur
+                            Personen mit dem Recht «Statistik mit Verteilung der
+                            Abteilungen lesen».
+                        </p>
+                    ) : null}
+                    <p className="text-sm text-muted-foreground">
+                        Der Stand «Schulpflege» folgt mit dem Prozess nach VSA.
+                    </p>
+                </>
+            )}
+        </AdministrationLayout>
+    );
+}
+
+function StatisticsTable({ table }: { table: StatTable }) {
+    const hasRowTotal = table.grand_total !== null;
+    const colSpan = table.columns.length + 1 + (hasRowTotal ? 1 : 0);
+
+    return (
+        <div className="flex flex-col gap-2">
+            <Table scrollLabel={table.caption}>
+                <TableCaption>{table.caption}</TableCaption>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Gemeinde</TableHead>
+                        {table.columns.map((column) => (
+                            <TableHead key={column.key} numeric>
+                                {column.label}
+                            </TableHead>
+                        ))}
+                        {hasRowTotal ? (
+                            <TableHead numeric>Kinder</TableHead>
+                        ) : null}
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {table.rows.length === 0 ? (
+                        <TableEmpty colSpan={colSpan}>
+                            Noch keine Gemeinde erfasst.
+                        </TableEmpty>
+                    ) : (
+                        table.rows.map((row) => (
+                            <TableRow key={row.label}>
+                                <TableHead scope="row">{row.label}</TableHead>
+                                {table.columns.map((column) => (
+                                    <TableCell key={column.key} numeric>
+                                        <StatCount
+                                            value={row.cells[column.key]}
+                                        />
+                                    </TableCell>
+                                ))}
+                                {hasRowTotal && row.total !== null ? (
+                                    <TableCell numeric>
+                                        <StatCount value={row.total} />
+                                    </TableCell>
+                                ) : null}
+                            </TableRow>
+                        ))
+                    )}
+                </TableBody>
+                <TableFooter>
+                    <TableRow>
+                        <TableHead scope="row">Total</TableHead>
+                        {table.columns.map((column) => (
+                            <TableCell key={column.key} numeric>
+                                <StatCount value={table.totals[column.key]} />
+                            </TableCell>
+                        ))}
+                        {hasRowTotal && table.grand_total !== null ? (
+                            <TableCell numeric>
+                                <StatCount value={table.grand_total} />
+                            </TableCell>
+                        ) : null}
+                    </TableRow>
+                </TableFooter>
+            </Table>
+            <StatCountLegend />
+        </div>
+    );
+}

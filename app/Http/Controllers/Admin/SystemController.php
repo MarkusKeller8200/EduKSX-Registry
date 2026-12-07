@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\EmailDispatch;
+use App\Support\Organization;
+use EduKSX\Core\Module;
+use EduKSX\Core\Platform\Health;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+use Throwable;
+
+/**
+ * Administration › Einstellungen › System (#63, KONZEPT-ADMIN AD11, AD13, Auflagen 89, 90): Zustand, Warteschlange,
+ * Sicherungen und Mail-Protokoll. Lesen mit `system.read`, Bedienen (fehlgeschlagene Aufträge erneut versuchen) mit
+ * `system.write`.
+ *
+ * - Sicherungen nur als Liste (Datum, Grösse, Status): kein Download, kein Wiederherstellen (AD13, Auflage 90). Die
+ *   Sicherung selbst macht der Betrieb; die Registry liest nur die Dateiliste aus REGISTRY_BACKUP_PATH.
+ * - Mail-Protokoll nur dienstlicher Empfänger, Zeit, Art, Status (AD11): kein Inhalt, kein Betreff, keine Fehlertexte.
+ * - Fehlgeschlagene Aufträge nur als Anzahl, nie Payload oder Fehlermeldung (können IDs und Stacktraces enthalten).
+ */
+class SystemController extends Controller
+{
+    private const MAIL_TYPES = [
+        'access_link' => 'Zugang',
+        'one_time_code' => 'Einmalcode',
+        'reminder' => 'Erinnerung',
+    ];
+
+    private const MAIL_STATUS = [
+        'queued' => 'in der Warteschlange',
+        'sent' => 'versandt',
+        'failed' => 'fehlgeschlagen',
+    ];
+
+    public function show(): Response
+    {
+        $report = Health::report();
+        $checks = [];
+        foreach ($report['checks'] as $name => $check) {
+            $checks[] = ['name' => (string) $name, 'status' => (string) ($check['status'] ?? 'fail')];
+        }
+
+        return Inertia::render('admin/einstellungen/system', [
+            'health' => ['status' => $report['status'], 'version' => Module::version(), 'checks' => $checks],
+            'queue' => [
+                'connection' => (string) config('queue.default'),
+                'pending' => $this->count('jobs'),
+                'failed' => $this->count('failed_jobs'),
+            ],
+            'backups' => $this->backups(),
+            'mails' => $this->mails(),
+            'canWrite' => Gate::allows('system.write'),
+        ]);
+    }
+
+    /** Fehlgeschlagene Aufträge erneut in die Warteschlange stellen (system.write). */
+    public function retryFailedJobs(): RedirectResponse
+    {
+        $count = $this->count('failed_jobs');
+        if ($count === 0) {
+            return redirect()->route('admin.system')->with('status', 'Keine fehlgeschlagenen Aufträge.');
+        }
+        Artisan::call('queue:retry', ['id' => ['all']]);
+        SecurityLog::record('system.failed_jobs_retried', Organization::id(), ['count' => $count]);
+
+        return redirect()->route('admin.system')->with('status', "{$count} Aufträge erneut in die Warteschlange gestellt.");
+    }
+
+    private function count(string $table): ?int
+    {
+        try {
+            return DB::table($table)->count();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Dateien der Sicherungsablage, neueste zuerst (höchstens 30). Status «leer», wenn die Datei 0 Byte hat.
+     *
+     * @return array{configured: bool, readable: bool, items: list<array{date: string, size: int, status: string}>}
+     */
+    private function backups(): array
+    {
+        $path = (string) config('registry.backups.path', '');
+        if ($path === '') {
+            return ['configured' => false, 'readable' => false, 'items' => []];
+        }
+        if (! is_dir($path) || ! is_readable($path)) {
+            return ['configured' => true, 'readable' => false, 'items' => []];
+        }
+
+        $items = [];
+        foreach (scandir($path) ?: [] as $name) {
+            $file = $path.DIRECTORY_SEPARATOR.$name;
+            if ($name[0] === '.' || ! is_file($file)) {
+                continue;
+            }
+            $size = (int) filesize($file);
+            $items[] = [
+                'date' => Carbon::createFromTimestamp((int) filemtime($file))->setTimezone('Europe/Zurich')->toIso8601String(),
+                'size' => $size,
+                'status' => $size > 0 ? 'vorhanden' : 'leer',
+            ];
+        }
+        usort($items, fn (array $a, array $b): int => strcmp($b['date'], $a['date']));
+
+        // Dateinamen werden nicht ausgeliefert (können Hostnamen oder Pfade enthalten)
+        return ['configured' => true, 'readable' => true, 'items' => array_slice($items, 0, 30)];
+    }
+
+    /**
+     * Letzte 50 Mails (AD11): dienstlicher Empfänger, Zeit, Art, Status.
+     *
+     * @return list<array{recipient: string, at: string|null, type: string, status: string}>
+     */
+    private function mails(): array
+    {
+        return EmailDispatch::query()->latest()->limit(50)->get()->map(fn (EmailDispatch $mail): array => [
+            'recipient' => $mail->recipient_email,
+            'at' => ($mail->sent_at ?? $mail->created_at)?->toIso8601String(),
+            'type' => self::MAIL_TYPES[$mail->message_type] ?? $mail->message_type,
+            'status' => self::MAIL_STATUS[$mail->status] ?? $mail->status,
+        ])->values()->all();
+    }
+}

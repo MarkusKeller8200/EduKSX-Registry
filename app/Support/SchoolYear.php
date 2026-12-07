@@ -2,14 +2,15 @@
 
 namespace App\Support;
 
+use EduKSX\Core\Settings\Settings;
+
 /**
  * Schuljahr nach EduKSX-UI Guideline §6.1 (DS18, #56): kurz «SJ 27/28» für Tabellen, Namen, Knöpfe und Filter, lang
  * «Schuljahr 2027/28» für Titel, Fliesstext und Dokumente, jeweils mit geschütztem Leerzeichen. Gespeichert wird nur das
  * Startjahr (`school_year_start`). Gleiche Testfälle wie `formatSchoolYear()`/`schoolYearOf()` in `@eduksx/ui`.
  *
- * Stichtag (#56): Einstellung `registry.school_year.cutoff` (REGISTRY_SCHOOL_YEAR_CUTOFF, «MM-TT», Vorgabe 1. August).
- * Die Wahl der Quelle in der Oberfläche (eigene Einstellung oder zentrales Modul mit Schuljahresdaten) kommt mit der
- * Seite «Einstellungen» (#63, KONZEPT-ADMIN Schritt 6).
+ * Stichtag (#56, #63): Einstellung `school_year.cutoff` der Administration, Vorgabe `registry.school_year.cutoff`
+ * (REGISTRY_SCHOOL_YEAR_CUTOFF, «MM-TT», 1. August). Ein zentrales Modul mit Schuljahresdaten gibt es noch nicht.
  */
 final class SchoolYear
 {
@@ -50,7 +51,12 @@ final class SchoolYear
      */
     public static function cutoff(): array
     {
-        $value = trim((string) config('registry.school_year.cutoff', '08-01'));
+        // Einstellung (#63): Wert der Administration, sonst REGISTRY_SCHOOL_YEAR_CUTOFF, sonst 08-01
+        try {
+            $value = trim(app(Settings::class)->string('school_year.cutoff'));
+        } catch (\Throwable) {
+            $value = trim((string) config('registry.school_year.cutoff', '08-01'));
+        }
         if (preg_match('/^(\d{1,2})-(\d{1,2})$/', $value, $m) === 1) {
             $month = (int) $m[1];
             $day = (int) $m[2];

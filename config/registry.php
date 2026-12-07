@@ -83,6 +83,15 @@ return [
     ],
 
     /*
+    | Sicherungen (#63, KONZEPT-ADMIN AD13, Auflage 90): Ordner, in den der Betrieb die Sicherungen legt. Die
+    | Administration zeigt nur Datum, Grösse und Status – kein Download, kein Wiederherstellen, keine Dateinamen. Leer =
+    | keine Anzeige. Der Ordner sollte für die Anwendung nur lesbar sein.
+    */
+    'backups' => [
+        'path' => (string) env('REGISTRY_BACKUP_PATH', ''),
+    ],
+
+    /*
     | Benutzerverwaltung der Administration (#43, KONZEPT-ADMIN AD6–AD9, Auflagen 84, 85). Befristete Ausnahme W6 bis
     | Ident: lokale Konten mit Einladungslink statt Passwort im Klartext.
     | - school_head_email: Funktionsadresse der Schulleitung Sek für Mitteilungen zu sensiblen Rollen; leer = nur die

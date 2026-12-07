@@ -7,6 +7,7 @@ use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Support\Organization;
+use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
 use App\Transition\Access\InvitationService;
 use App\Transition\MunicipalityCounts;
@@ -48,7 +49,9 @@ class TransitionRoundController extends Controller
             'rounds' => $rounds,
             // Kommendes Schuljahr nach Stichtag (#56): im Frühling 2027 ist das 2027/28, nicht 2028/29
             'nextSchoolYear' => SchoolYear::current() + 1,
-            'defaultReminderDays' => config('registry.reminders.default_days_before'),
+            // Vorgaben aus Administration › Einstellungen (#63)
+            'defaultReminderDays' => RegistrySettings::reminderDays(),
+            'defaultDeadlines' => RegistrySettings::roundDefaults(SchoolYear::current() + 1),
         ]);
     }
 

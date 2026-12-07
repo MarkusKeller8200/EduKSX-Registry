@@ -4,12 +4,14 @@ namespace App\Transition\Access;
 
 use App\Jobs\SendTransitionMail;
 use App\Mail\InvitationMail;
+use App\Mail\TeacherEmailChangedMail;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\TransitionClass;
 use App\Models\TransitionClassTeacher;
 use App\Models\TransitionRound;
 use App\Models\TransitionTeacher;
+use App\Models\User;
 use App\Support\Organization;
 use App\Transition\ClassStatus;
 use App\Transition\RoundStatus;
@@ -17,6 +19,7 @@ use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use InvalidArgumentException;
 
 /**
@@ -86,18 +89,21 @@ final class InvitationService
      * Einladung bleiben bei «Link senden», Auflage 138). Gibt die Anzahl neuer Links zurück.
      * Sicherheitsprotokoll nur mit IDs (keine Adressen); die Historie hält die Änderung als «changed» fest.
      */
-    public function changeEmail(TransitionTeacher $teacher, string $email): int
+    public function changeEmail(TransitionTeacher $teacher, string $email, ?User $actor = null): int
     {
         /** @var list<string> $classIds Klassen, für die bisher ein Link bestand */
         $classIds = AccessLink::query()->where('transition_teacher_id', $teacher->id)
             ->distinct()->pluck('transition_class_id')->map(fn ($id): string => (string) $id)->values()->all();
+        $previous = $teacher->email;
         $revoked = DB::transaction(function () use ($teacher, $email): int {
             $teacher->email = trim($email);
             $teacher->save();
 
             return $this->revokeWhere(AccessLink::query()->where('transition_teacher_id', $teacher->id));
         });
+        // Akteur hält SecurityLog über DataChanges::actor() fest (angemeldetes Konto, Auflage 140)
         SecurityLog::record('teacher.email_changed', Organization::id(), ['teacher_id' => $teacher->id, 'revoked_links' => $revoked]);
+        $this->notifyEmailChanged($teacher, $previous, $actor);
 
         if ($teacher->round->status !== RoundStatus::Open) {
             return 0;
@@ -111,6 +117,23 @@ final class InvitationService
         }
 
         return $classes->count();
+    }
+
+    /**
+     * Mitteilung ohne Link an die bisherige Adresse und an die Verwaltung (#85, Auflage 137). Ohne neue Adresse und ohne
+     * Kindernamen; nur Name der Lehrperson und Klassen.
+     */
+    private function notifyEmailChanged(TransitionTeacher $teacher, string $previous, ?User $actor): void
+    {
+        $name = trim($teacher->given_name.' '.$teacher->family_name);
+        $classes = TransitionClass::query()
+            ->whereIn('id', TransitionClassTeacher::query()->where('transition_teacher_id', $teacher->id)->select('transition_class_id'))
+            ->orderBy('name')->pluck('name')->map(fn ($n): string => (string) $n)->values()->all();
+        Mail::to($previous)->queue(new TeacherEmailChangedMail('teacher', $name, $classes, ''));
+        $office = trim((string) config('registry.teacher_email.office_email', ''));
+        if ($office !== '') {
+            Mail::to($office)->queue(new TeacherEmailChangedMail('office', $name, $classes, $actor !== null ? $actor->name : 'die Verwaltung'));
+        }
     }
 
     /** Alle noch gültigen Links einer Einschulung widerrufen (Abschluss H2, #21); gibt die Anzahl zurück. */

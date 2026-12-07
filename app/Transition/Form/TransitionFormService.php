@@ -10,6 +10,7 @@ use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\ClassStatus;
 use App\Transition\ParentConsent;
+use App\Transition\ReopenReason;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -214,9 +215,10 @@ final class TransitionFormService
     /**
      * Abgeschlossenes Formular durch die Verwaltung wieder öffnen (D4, #19): Abschluss und Bestätigung der unterschriebenen
      * Rückseite fallen weg (das Papier passt danach nicht mehr sicher zum Stand), die Klasse gilt wieder als in Arbeit.
-     * Die Begründung wird verschlüsselt am Formular gespeichert, im Sicherheitsprotokoll stehen nur IDs.
+     * Der Grund ist eine feste Kategorie (ReopenReason, #86, Auflage 139), kein Freitext; im Sicherheitsprotokoll stehen
+     * nur IDs und die Kategorie, die handelnde Person hält SecurityLog fest (Auflage 140).
      */
-    public function reopen(TransitionStudent $student, string $reason): void
+    public function reopen(TransitionStudent $student, ReopenReason $reason): void
     {
         $form = $student->form;
         if ($form === null || $form->submitted_at === null) {
@@ -227,7 +229,7 @@ final class TransitionFormService
                 'submitted_at' => null,
                 'paper_signature_confirmed_at' => null,
                 'reopened_at' => now(),
-                'reopen_reason' => $reason,
+                'reopen_reason_category' => $reason->value,
             ])->save();
             PlacementDecision::query()->where('transition_student_id', $student->id)->get()
                 ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'draft', 'submitted_at' => null])->save());
@@ -236,7 +238,7 @@ final class TransitionFormService
                 $class->forceFill(['status' => ClassStatus::InProgress])->save();
             }
         });
-        SecurityLog::record('form.reopened', Organization::id(), ['student_id' => $student->id, 'class_id' => $student->transition_class_id]);
+        SecurityLog::record('form.reopened', Organization::id(), ['student_id' => $student->id, 'class_id' => $student->transition_class_id, 'reason' => $reason->value]);
     }
 
     /**

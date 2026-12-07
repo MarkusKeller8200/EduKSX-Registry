@@ -58,10 +58,10 @@ return [
     'access' => [
         'abilities' => [
             'transition_rounds.read' => ['scope_action' => 'read', 'label' => 'Einschulungen lesen'],
-            'transition_rounds.write' => ['scope_action' => 'write', 'label' => 'Einschulungen anlegen und bearbeiten'],
-            'transition_rounds.admin' => ['scope_action' => 'admin', 'label' => 'Einschulungen abschliessen und löschen'],
+            'transition_rounds.write' => ['scope_action' => 'write', 'label' => 'Einschulungen anlegen und bearbeiten, Frist einer Klasse verlängern, Formular wieder öffnen'],
+            'transition_rounds.admin' => ['scope_action' => 'admin', 'label' => 'Einschulungen abschliessen, wieder öffnen und löschen, E-Mail-Adresse einer Klassenlehrperson ändern'],
             'imports.write' => ['scope_action' => 'write', 'label' => 'Schülerlisten importieren'],
-            'invitations.write' => ['scope_action' => 'write', 'label' => 'Zugänge der Klassenlehrpersonen versenden und widerrufen'],
+            'invitations.write' => ['scope_action' => 'write', 'label' => 'Zugänge der Klassenlehrpersonen versenden, widerrufen und entsperren, Erinnerungen senden'],
             'placement_decisions.read' => ['scope_action' => 'read', 'label' => 'Stand der Zuteilungsentscheide lesen'],
             'placement_decisions.read_sensitive' => ['scope_action' => 'read', 'label' => 'Zuteilung, Elternerklärung und Bemerkungen lesen', 'sensitive' => true],
             'transition_students.read_personal' => ['scope_action' => 'read', 'label' => 'Erweiterte Personalien und Eltern lesen (K2)'],

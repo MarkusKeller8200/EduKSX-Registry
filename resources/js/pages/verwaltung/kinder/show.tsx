@@ -6,7 +6,7 @@ import {
     buttonClasses,
     Dialog,
     Field,
-    Textarea,
+    NativeSelect,
 } from '@eduksx/ui';
 import { useState } from 'react';
 import {
@@ -75,6 +75,8 @@ type Props = {
     paper_confirmed: boolean;
     submitted: boolean;
     reopened_at: string | null;
+    reopen_reason: string | null;
+    reopen_reasons: { value: string; label: string }[];
     round_closed: boolean;
     due_on: string;
     deadline_passed: boolean;
@@ -170,7 +172,12 @@ export default function AdminStudentShow(props: Props) {
                 {props.reopened_at ? (
                     <>
                         <dt className="font-medium">Wieder geöffnet</dt>
-                        <dd>{formatDate(props.reopened_at)}</dd>
+                        <dd>
+                            {formatDate(props.reopened_at)}
+                            {props.reopen_reason
+                                ? ` (${props.reopen_reason})`
+                                : ''}
+                        </dd>
                     </>
                 ) : null}
                 {student.social_security_number ? (
@@ -493,19 +500,24 @@ export default function AdminStudentShow(props: Props) {
                 }
             >
                 <Field
-                    label="Begründung"
-                    hint="Wird verschlüsselt gespeichert. Bitte keine Gesundheits- oder sonderpädagogischen Angaben."
+                    label="Grund"
+                    hint="Feste Auswahl, damit keine Angaben zum Kind gespeichert werden."
                     error={reopen.errors.reason}
                     required
                 >
-                    <Textarea
-                        maxLength={500}
-                        rows={3}
+                    <NativeSelect
                         value={reopen.data.reason}
                         onChange={(e) =>
                             reopen.setData('reason', e.target.value)
                         }
-                    />
+                    >
+                        <option value="">Bitte auswählen</option>
+                        {props.reopen_reasons.map((reason) => (
+                            <option key={reason.value} value={reason.value}>
+                                {reason.label}
+                            </option>
+                        ))}
+                    </NativeSelect>
                 </Field>
                 {props.deadline_passed ? (
                     <Alert variant="warning">

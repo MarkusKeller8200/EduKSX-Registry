@@ -16,6 +16,24 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Icon und Web-Manifest (#73, KONZEPT-REGISTRY R10): Favicon, Apple-Touch-Icon und App-Icons 192/512 (dazu maskable)
   aus `@eduksx/ui`; `scripts/eduksx-icons.mjs` kopiert sie vor `build` und `dev` nach `public/` (nicht eingecheckt).
 
+### Geändert
+
+- Übertritt, Adresse der Klassenlehrperson ändern (#85, Auflage 137): nur noch mit `transition_rounds.admin` (bisher
+  `invitations.write`). Die neue Adresse muss zu einer erlaubten Domain gehören (`REGISTRY_TEACHER_EMAIL_DOMAINS`,
+  Funktionsadresse der Primarschulgemeinde oder bisherige Domain). Die bisherige Adresse und – falls
+  `REGISTRY_OFFICE_EMAIL` gesetzt – die Verwaltung erhalten eine Mitteilung ohne Link.
+- Übertritt, Formular wieder öffnen (#86, Auflage 139): Grund aus fester Auswahl statt Freitext; der Grund steht auf
+  der Seite des Kindes. Bisherige Freitext-Begründungen werden geleert.
+- Zeitzone der Anwendung ist Europe/Zurich (#89): Fristen enden um 00:00 Schweizer Zeit, Erinnerungen gehen um 07:10
+  Ortszeit. Eine Migration rechnet bestehende Zeitstempel von UTC um.
+- OpenAPI-Vertrag um die sechs Verwaltungsoperationen aus #18–#21 ergänzt, Bezeichnungen der Rechte nachgeführt (#88).
+- Sicherheitsprotokoll: handelnde Person bei den Übertritts-Ereignissen per Test belegt (#87).
+
+### Behoben
+
+- Gleichzeitiges Ändern auf dieselbe Lehrpersonen-Adresse gibt eine Meldung statt Fehler 500 (#90); weitere Tests zu
+  Fristsperre, Erinnerungen und Adressänderung (#90).
+
 ## [0.1.0] – 2026-12-07
 
 ### Behoben

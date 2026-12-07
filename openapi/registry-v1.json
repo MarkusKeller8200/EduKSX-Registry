@@ -1145,6 +1145,346 @@
                     }
                 }
             }
+        },
+        "/v1/transition-teachers/{teacher_id}/email": {
+            "put": {
+                "operationId": "changeTeacherEmail",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "E-Mail-Adresse der Klassenlehrperson ändern",
+                "description": "Alle bisherigen Links der Lehrperson werden ungültig; bei offener Einschulung geht je Klasse mit bisherigem Link ein neuer Link an die neue Adresse (Story C3, #18). Nur mit `transition_rounds.admin`, neue Adresse nur aus erlaubten Domains, Mitteilung ohne Link an die bisherige Adresse und die Verwaltung (#85, Auflage 137). Sicherheitsprotokoll `teacher.email_changed` mit Akteur.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "transition_rounds.admin",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "PUT /verwaltung/lehrpersonen/{teacher}/email"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/TeacherId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TeacherEmailInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Adresse geändert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/transition-classes/{class_id}/reminder": {
+            "post": {
+                "operationId": "remindTransitionClass",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Klassenlehrpersonen der Klasse erinnern",
+                "description": "Erinnerung sofort an jede Lehrperson der Klasse mit gültigem, nicht gesperrtem Link, solange Formulare offen und die Frist nicht abgelaufen ist; höchstens einmal am Tag je Lehrperson (Story G2, #20). Ohne Link in der Mail.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "invitations.write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/klassen/{class}/erinnerung"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/ClassId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Erinnerungen versendet (Anzahl)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/transition-rounds/{round_id}/reminders": {
+            "post": {
+                "operationId": "remindTransitionRound",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Alle Klassen mit offenen Formularen erinnern",
+                "description": "Wie `remindTransitionClass`, für alle Klassen der Einschulung (Story G2, #20).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "invitations.write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/einschulungen/{round}/erinnerungen"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Erinnerungen versendet (Anzahl)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/transition-classes/{class_id}/deadline": {
+            "post": {
+                "operationId": "extendClassDeadline",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Frist der Klasse verlängern",
+                "description": "Verlängert die Frist der Klasse oder setzt sie auf die Frist der Einschulung zurück (Story H1, #21). Sicherheitsprotokoll `class.deadline_changed` mit Akteur.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "transition_rounds.write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/klassen/{class}/frist"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/ClassId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeadlineExtensionInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Frist gespeichert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/transition-students/{student_id}/reopen": {
+            "post": {
+                "operationId": "reopenTransitionForm",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Formular wieder öffnen",
+                "description": "Öffnet ein abgeschlossenes Formular wieder (Story D4, #19); laufende digitale Unterschriften werden zurückgezogen. Grund aus fester Auswahl (#86, Auflage 139). Sicherheitsprotokoll `form.reopened` mit Akteur und Kategorie.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "transition_rounds.write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/kinder/{student}/wieder-oeffnen"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/StudentId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReopenInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Formular wieder geöffnet",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/transition-rounds/{round_id}/close": {
+            "post": {
+                "operationId": "closeTransitionRound",
+                "tags": [
+                    "Einschulungen"
+                ],
+                "summary": "Einschulung abschliessen",
+                "description": "Schliesst die Einschulung ab: alle Links und Codes werden ungültig, danach nur noch lesen (Story H2, #21). Ab `closed_at` laufen die Löschfristen. Sicherheitsprotokoll `round.closed` mit Akteur.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "transition_rounds.admin",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/einschulungen/{round}/abschliessen"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RoundCloseInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Einschulung abgeschlossen (Anzahl widerrufener Links)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -1203,6 +1543,17 @@
                     "format": "uuid"
                 },
                 "example": "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e05"
+            },
+            "TeacherId": {
+                "name": "teacher_id",
+                "in": "path",
+                "required": true,
+                "description": "Kennung der Klassenlehrperson in der Einschulung.",
+                "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "example": "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e30"
             }
         },
         "responses": {
@@ -2660,6 +3011,94 @@
                         "type": "string",
                         "format": "uuid",
                         "example": "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e03"
+                    }
+                }
+            },
+            "TeacherEmailInput": {
+                "type": "object",
+                "required": [
+                    "email"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254,
+                        "description": "Neue dienstliche Adresse; nur aus den erlaubten Domains der Primarschulgemeinden (Auflage 137).",
+                        "example": "vorname.name@schule.example"
+                    }
+                }
+            },
+            "ActionResult": {
+                "type": "object",
+                "required": [
+                    "message"
+                ],
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "description": "Meldung für die Verwaltung (ohne Personendaten der Kinder).",
+                        "example": "Erinnerung an 2 Lehrperson(en) versendet."
+                    },
+                    "count": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Anzahl betroffener Links bzw. versandter Mails, falls zutreffend.",
+                        "example": 2
+                    }
+                }
+            },
+            "DeadlineExtensionInput": {
+                "type": "object",
+                "properties": {
+                    "deadline_extended_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Neue Frist der Klasse (nach ZE1, frühestens heute, höchstens «Links gültig bis»); leer = Frist der Einschulung.",
+                        "example": "2027-03-20"
+                    }
+                }
+            },
+            "ReopenInput": {
+                "type": "object",
+                "required": [
+                    "reason"
+                ],
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "enum": [
+                            "incorrect_data",
+                            "special_needs_missing",
+                            "parents_changed",
+                            "signature",
+                            "other"
+                        ],
+                        "description": "Grund aus fester Auswahl, kein Freitext (Auflage 139).",
+                        "example": "incorrect_data"
+                    }
+                }
+            },
+            "RoundCloseInput": {
+                "type": "object",
+                "required": [
+                    "confirm",
+                    "lock_version"
+                ],
+                "properties": {
+                    "confirm": {
+                        "type": "boolean",
+                        "const": true,
+                        "description": "Ausdrückliche Bestätigung des Abschlusses."
+                    },
+                    "lock_version": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Optimistische Sperre.",
+                        "example": 3
                     }
                 }
             }

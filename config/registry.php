@@ -119,6 +119,20 @@ return [
     ],
 
     /*
+    | Adresse der Klassenlehrperson ändern (#85, Auflage 137): nur mit transition_rounds.admin. Die neue Adresse muss zu
+    | einer erlaubten Domain gehören (genau oder Subdomain): REGISTRY_TEACHER_EMAIL_DOMAINS (kommagetrennt, z. B.
+    | «schule-bachenbuelach.ch»), dazu die Domain der Funktionsadresse der Primarschulgemeinde und die Domain der
+    | bisherigen Adresse. Mitteilung ohne Link an die bisherige Adresse und an office_email (leer = keine).
+    */
+    'teacher_email' => [
+        'allowed_domains' => array_values(array_filter(array_map(
+            fn (string $domain): string => strtolower(trim($domain)),
+            explode(',', (string) env('REGISTRY_TEACHER_EMAIL_DOMAINS', '')),
+        ), fn (string $domain): bool => $domain !== '')),
+        'office_email' => (string) env('REGISTRY_OFFICE_EMAIL', ''),
+    ],
+
+    /*
     | Abkürzungen aus dem EduKSX-Glossary hervorheben (U37, Auflagen 99–106 in docs/DATENSCHUTZ.md § 8): eine Zeile
     | (app.blade.php) mit dem Script zur Einbindung, feste Version mit SRI-Hash, «async». Ab Einbindung 1.2.0 markiert
     | das Script, ohne den Text der Seite umzubauen (sicher für React/Inertia), und folgt Änderungen selbst; per

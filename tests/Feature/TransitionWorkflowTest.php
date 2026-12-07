@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\InvitationMail;
 use App\Mail\ReminderMail;
+use App\Mail\TeacherEmailChangedMail;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\TransitionForm;
@@ -76,7 +77,7 @@ final class TransitionWorkflowTest extends TestCase
     public function test_adresse_aendern_widerruft_alten_link_und_sendet_neuen(): void
     {
         $oldToken = $this->inviteTeacher();
-        $this->signIn('editor');
+        $admin = $this->signIn('admin');
 
         $this->put('/verwaltung/lehrpersonen/'.$this->teacher->id.'/email', ['email' => ' Neu.KLP@example.org '])
             ->assertSessionHasNoErrors()->assertRedirect();
@@ -92,14 +93,23 @@ final class TransitionWorkflowTest extends TestCase
         $event = DB::table('security_events')->where('action', 'teacher.email_changed')->first();
         $this->assertNotNull($event);
         $this->assertStringNotContainsString('example.org', (string) json_encode($event));
+        $this->assertSame($admin->id, $event->actor_id); // Akteur (#85, #87, Auflage 140)
+        // Mitteilung ohne Link an die bisherige Adresse (#85, Auflage 137)
+        Mail::assertQueued(TeacherEmailChangedMail::class, function (TeacherEmailChangedMail $mail): bool {
+            $this->assertSame('teacher', $mail->recipient);
+            $this->assertStringNotContainsString('registry_inv_', $mail->render());
+            $this->assertStringNotContainsString('Neu.KLP', $mail->render());
+
+            return $mail->hasTo('klp.6a@example.org');
+        });
         $this->assertTrue(DB::table('data_changes')->where('subject_type', 'transition_teachers')->where('subject_id', $this->teacher->id)
             ->where('action', 'updated')->exists());
     }
 
     public function test_adresse_aendern_ohne_bisherige_einladung_sendet_keinen_link(): void
     {
-        $this->signIn('editor');
-        $this->put('/verwaltung/lehrpersonen/'.$this->teacher->id.'/email', ['email' => 'neu.klp@example.org'])->assertSessionHasNoErrors();
+        $this->signIn('admin');
+        $this->put('/verwaltung/lehrpersonen/'.$this->teacher->id.'/email', ['email' => 'neu.klp@example.org'])->assertSessionHasNoErrors()->assertRedirect();
 
         Mail::assertNotSent(InvitationMail::class);
         $this->assertSame(0, AccessLink::query()->count());
@@ -121,9 +131,12 @@ final class TransitionWorkflowTest extends TestCase
     {
         $this->signIn('reader');
         $this->put('/verwaltung/lehrpersonen/'.$this->teacher->id.'/email', ['email' => 'neu@example.org'])->assertForbidden();
+        // seit #85 (Auflage 137) nur mit transition_rounds.admin
+        $this->signIn('editor');
+        $this->put('/verwaltung/lehrpersonen/'.$this->teacher->id.'/email', ['email' => 'neu@example.org'])->assertForbidden();
 
         TransitionTeacher::factory()->create(['transition_round_id' => $this->round->id, 'email' => 'besetzt@example.org']);
-        $this->signIn('editor');
+        $this->signIn('admin');
         $this->put('/verwaltung/lehrpersonen/'.$this->teacher->id.'/email', ['email' => 'BESETZT@example.org'])->assertSessionHasErrors('email');
         $this->put('/verwaltung/lehrpersonen/'.$this->teacher->id.'/email', ['email' => 'keine-adresse'])->assertSessionHasErrors('email');
         $this->assertSame('klp.6a@example.org', $this->teacher->refresh()->email);
@@ -139,23 +152,28 @@ final class TransitionWorkflowTest extends TestCase
         $this->assertNotNull($firstSubmit);
 
         $this->signIn('reader');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'Abteilung falsch erfasst'])->assertForbidden();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'incorrect_data'])->assertForbidden();
 
-        $this->signIn('editor');
+        $editor = $this->signIn('editor');
         $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen')->assertRedirect();
         $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => ''])->assertSessionHasErrors('reason');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'Abteilung falsch erfasst'])->assertSessionHasNoErrors();
+        // Freitext statt Kategorie wird abgelehnt (#86, Auflage 139)
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'Abteilung falsch erfasst'])->assertSessionHasErrors('reason');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'incorrect_data'])->assertSessionHasNoErrors();
 
         $form = TransitionForm::query()->firstOrFail();
         $this->assertNull($form->submitted_at);
         $this->assertNull($form->paper_signature_confirmed_at);
         $this->assertNotNull($form->reopened_at);
-        $this->assertSame('Abteilung falsch erfasst', $form->reopen_reason);
-        // Begründung verschlüsselt gespeichert, nicht im Sicherheitsprotokoll
-        $this->assertStringNotContainsString('falsch', (string) DB::table('transition_forms')->value('reopen_reason'));
+        $this->assertSame('incorrect_data', $form->reopen_reason_category);
+        $this->assertNull($form->reopen_reason);
+        // Kategorie und Akteur im Sicherheitsprotokoll (Auflage 140)
         $event = DB::table('security_events')->where('action', 'form.reopened')->first();
         $this->assertNotNull($event);
-        $this->assertStringNotContainsString('falsch', (string) json_encode($event));
+        $this->assertSame($editor->id, $event->actor_id);
+        $this->assertStringContainsString('incorrect_data', (string) $event->details);
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('reopen_reason', 'Angaben fehlerhaft oder unvollständig'));
 
         // Klassenlehrperson kann wieder bearbeiten; erneuter Abschluss setzt neuen Zeitstempel
         $this->travel(5)->minutes();
@@ -167,7 +185,7 @@ final class TransitionWorkflowTest extends TestCase
     public function test_nur_abgeschlossenes_formular_laesst_sich_wieder_oeffnen(): void
     {
         $this->signIn('editor');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'Abteilung falsch erfasst'])
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'incorrect_data'])
             ->assertSessionHasErrors('reason');
     }
 
@@ -324,7 +342,7 @@ final class TransitionWorkflowTest extends TestCase
         $this->put('/verwaltung/lehrpersonen/'.$this->teacher->id.'/email', ['email' => 'neu@example.org'])->assertSessionHasErrors('email');
         $this->post('/verwaltung/klassen/'.$this->class->id.'/frist', ['deadline_extended_until' => now()->addWeek()->toDateString()])
             ->assertSessionHasErrors('deadline_extended_until');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'Abteilung falsch erfasst'])->assertSessionHasErrors('reason');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'incorrect_data'])->assertSessionHasErrors('reason');
         $this->post('/verwaltung/klassen/'.$this->class->id.'/erinnerung')->assertSessionHasErrors('reminder');
         $this->put('/verwaltung/einschulungen/'.$round->id, [
             'school_year_start' => $round->school_year_start, 'name' => 'Geändert',

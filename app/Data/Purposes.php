@@ -80,7 +80,7 @@ final class Purposes
             'transition_forms' => [
                 'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14)',
                 'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
-                'retention' => 'Rückseite (K4) nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; übrige Angaben mit der Einschulung',
+                'retention' => 'Rückseite (K4) nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; übrige Angaben mit der Einschulung; Grund des Wiederöffnens (reopen_reason_category, #86) spätestens mit K4',
                 'proposal' => true,
             ],
             'transition_measures' => [

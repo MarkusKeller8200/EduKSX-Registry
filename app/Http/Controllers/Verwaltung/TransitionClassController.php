@@ -16,23 +16,27 @@ use App\Signature\SignatureException;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use App\Transition\Access\InvitationService;
+use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Deadline;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ReadLog;
 use App\Transition\Reminders;
+use App\Transition\ReopenReason;
 use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
 use App\Transition\StudentView;
 use Closure;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -46,6 +50,8 @@ use InvalidArgumentException;
  */
 class TransitionClassController extends Controller
 {
+    private const EMAIL_TAKEN = 'Diese Adresse gehört in dieser Einschulung schon zu einer anderen Lehrperson.';
+
     public function index(TransitionRound $round): Response
     {
         $classes = $round->classes()->with(['school.municipality', 'teachers', 'students.form', 'students.placementDecisions'])
@@ -130,7 +136,8 @@ class TransitionClassController extends Controller
 
     /**
      * E-Mail-Adresse der Klassenlehrperson ändern (C3, #18): alte Links ungültig, bei offener Einschulung neuer Link je
-     * Klasse an die neue Adresse. Recht invitations.write (editor und höher).
+     * Klasse an die neue Adresse. Recht transition_rounds.admin (#85, Auflage 137); neue Adresse nur aus erlaubten
+     * Domains; Mitteilung ohne Link an die bisherige Adresse und die Verwaltung.
      */
     public function changeEmail(Request $request, TransitionTeacher $teacher, InvitationService $invitations): RedirectResponse
     {
@@ -147,12 +154,24 @@ class TransitionClassController extends Controller
                         $fail('Das ist bereits die Adresse dieser Lehrperson.');
                     } elseif (TransitionTeacher::query()->where('transition_round_id', $teacher->transition_round_id)
                         ->where('email_normalized', $normalized)->whereKeyNot($teacher->id)->exists()) {
-                        $fail('Diese Adresse gehört in dieser Einschulung schon zu einer anderen Lehrperson.');
+                        $fail(self::EMAIL_TAKEN);
+                    } elseif (! TeacherEmailDomains::allows($teacher, (string) $value)) {
+                        $allowed = TeacherEmailDomains::for($teacher);
+                        $fail($allowed === []
+                            ? 'Für Klassenlehrpersonen ist noch keine Domain freigegeben. Bitte die Administration informieren.'
+                            : 'Diese Domain ist für Klassenlehrpersonen nicht erlaubt. Erlaubt: '.implode(', ', $allowed).'.');
                     }
                 },
             ],
         ]);
-        $sent = $invitations->changeEmail($teacher, (string) $data['email']);
+        try {
+            $sent = $invitations->changeEmail($teacher, (string) $data['email'], $this->user($request));
+        } catch (UniqueConstraintViolationException) {
+            // gleichzeitige Änderung auf dieselbe Adresse (#90): verständliche Meldung statt Fehler 500
+            throw ValidationException::withMessages(['email' => self::EMAIL_TAKEN]);
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['email' => 'Die Lehrperson wurde gerade geändert. Bitte die Seite neu laden und erneut versuchen.']);
+        }
 
         return back()->with('status', $sent > 0
             ? 'Adresse geändert. Frühere Links gelten nicht mehr; ein neuer Link ging an '.$teacher->email.'.'
@@ -198,7 +217,8 @@ class TransitionClassController extends Controller
     }
 
     /**
-     * Abgeschlossenes Formular wieder öffnen (D4, #19): mit Begründung, protokolliert. Recht transition_rounds.write.
+     * Abgeschlossenes Formular wieder öffnen (D4, #19): mit Grund aus fester Auswahl (#86, Auflage 139), protokolliert.
+     * Recht transition_rounds.write.
      * Digitale Unterschriften des Kindes (#16) werden vorher zurückgezogen bzw. ersetzt, damit nach dem erneuten
      * Abschluss neu gesendet werden kann; nach Escola übertragene Dokumente bleiben dort unverändert (Hinweis).
      */
@@ -206,11 +226,12 @@ class TransitionClassController extends Controller
     {
         RoundLock::assertWritable($student->transitionClass->round, 'reason');
         $data = $request->validate([
-            'reason' => ['required', 'string', 'min:10', 'max:500'],
+            'reason' => ['required', 'string', Rule::enum(ReopenReason::class)],
         ], [
-            'reason.required' => 'Bitte eine Begründung angeben.',
-            'reason.min' => 'Bitte die Begründung in einem Satz angeben (mindestens 10 Zeichen).',
+            'reason.required' => 'Bitte einen Grund auswählen.',
+            'reason.enum' => 'Bitte einen Grund aus der Liste auswählen.',
         ]);
+        $reason = ReopenReason::from((string) $data['reason']);
         // Voraussetzung von reopen vor dem Ersetzen der Unterschriften prüfen
         if ($student->form?->submitted_at === null) {
             throw ValidationException::withMessages(['reason' => 'Das Formular ist nicht abgeschlossen.']);
@@ -219,9 +240,9 @@ class TransitionClassController extends Controller
         try {
             // lokale Änderungen gemeinsam: scheitert das Wiederöffnen, bleiben auch die Unterschriften unverändert
             // (ein bereits bei Deepsign zurückgezogener Auftrag wird beim nächsten Abgleich als beendet erkannt)
-            $superseded = DB::transaction(function () use ($student, $forms, $signatures, $user, $data): array {
+            $superseded = DB::transaction(function () use ($student, $forms, $signatures, $user, $reason): array {
                 $superseded = $signatures->supersede($student, $user);
-                $forms->reopen($student, trim((string) $data['reason']));
+                $forms->reopen($student, $reason);
 
                 return $superseded;
             });
@@ -313,6 +334,9 @@ class TransitionClassController extends Controller
                 'special_needs' => Gate::forUser($user)->allows('transition_students.read_special_needs'),
             ],
             'reopened_at' => $student->form?->reopened_at?->toIso8601String(),
+            // Grund nur mit read_sensitive: «Elternentscheid geändert» verrät die Elternerklärung (Auflagen 14, 26, 171)
+            'reopen_reason' => $sensitive ? ReopenReason::tryFrom((string) $student->form?->reopen_reason_category)?->label() : null,
+            'reopen_reasons' => ReopenReason::options(),
             'round_closed' => $student->transitionClass->round->isClosed(),
             // Frist je Kind verrät die Elternerklärung (ZE2 bei Uneinigkeit): nur mit read_sensitive nach Abschluss,
             // sonst die Frist der Klasse (Auflagen 14, 26)

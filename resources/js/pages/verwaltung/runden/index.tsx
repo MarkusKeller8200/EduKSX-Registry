@@ -33,10 +33,18 @@ export default function RoundsIndex({
     rounds,
     nextSchoolYear,
     defaultReminderDays,
+    defaultDeadlines,
 }: {
     rounds: Round[];
     nextSchoolYear: number;
     defaultReminderDays: number | null;
+    /** Vorgaben aus Administration › Einstellungen (#63); null = kein Vorschlag */
+    defaultDeadlines: {
+        placement_requests_due_on: string | null;
+        submission_due_on: string | null;
+        second_submission_due_on: string | null;
+        links_valid_until_on: string | null;
+    };
 }) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['transition_rounds.write'] === true;
@@ -44,10 +52,12 @@ export default function RoundsIndex({
     const form = useForm<RoundFormData>({
         school_year_start: String(nextSchoolYear),
         name: '',
-        submission_due_on: `${nextSchoolYear}-03-31`,
-        second_submission_due_on: `${nextSchoolYear}-05-15`,
-        links_valid_until_on: `${nextSchoolYear}-06-15`,
-        placement_requests_due_on: `${nextSchoolYear}-03-15`,
+        submission_due_on: defaultDeadlines.submission_due_on ?? '',
+        second_submission_due_on:
+            defaultDeadlines.second_submission_due_on ?? '',
+        links_valid_until_on: defaultDeadlines.links_valid_until_on ?? '',
+        placement_requests_due_on:
+            defaultDeadlines.placement_requests_due_on ?? '',
         reminder_days_before:
             defaultReminderDays === null ? '' : String(defaultReminderDays),
     });

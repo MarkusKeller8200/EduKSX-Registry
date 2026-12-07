@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\DeveloperController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\StepUpController;
+use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
@@ -124,11 +128,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/klassen/{class}/einladungen', [TransitionClassController::class, 'invite'])->name('einladungen.store');
             Route::post('/zugaenge/{link}/widerrufen', [TransitionClassController::class, 'revoke'])->name('zugaenge.revoke');
             Route::post('/zugaenge/{link}/entsperren', [TransitionClassController::class, 'unlock'])->name('zugaenge.unlock');
-            // E-Mail-Adresse der Klassenlehrperson ändern (C3, #18), Erinnerungen (G2, #20)
-            Route::put('/lehrpersonen/{teacher}/email', [TransitionClassController::class, 'changeEmail'])->name('lehrpersonen.email');
+            // Erinnerungen (G2, #20)
             Route::post('/klassen/{class}/erinnerung', [TransitionClassController::class, 'remind'])->middleware('throttle:20,1')->name('klassen.remind');
             Route::post('/einschulungen/{round}/erinnerungen', [TransitionRoundController::class, 'remind'])->middleware('throttle:10,1')->name('runden.remind');
         });
+        // E-Mail-Adresse der Klassenlehrperson ändern (C3, #18): nur transition_rounds.admin (#85, Auflage 137)
+        Route::put('/lehrpersonen/{teacher}/email', [TransitionClassController::class, 'changeEmail'])->middleware('can:transition_rounds.admin')->name('lehrpersonen.email');
         // Frist der Klasse verlängern (H1, #21), Formular wieder öffnen (D4, #19)
         Route::post('/klassen/{class}/frist', [TransitionClassController::class, 'extendDeadline'])->middleware('can:transition_rounds.write')->name('klassen.deadline');
         Route::post('/kinder/{student}/wieder-oeffnen', [TransitionClassController::class, 'reopen'])->middleware('can:transition_rounds.write')->name('kinder.reopen');
@@ -230,6 +235,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // früherer Pfad /admin/organisationen (bis AD15) leitet weiter
         Route::get('/organisationen/{path?}', fn (?string $path = null) => redirect('/admin/primarschulgemeinden'.($path !== null ? '/'.$path : ''), 301))
             ->where('path', '.*')->name('organisationen.redirect');
+        // Einstellungen, System, Entwickler (#63, KONZEPT-ADMIN AD11–AD13) und Statistik (#64, AD17, AD18)
+        Route::get('/einstellungen', [SettingsController::class, 'show'])->middleware('can:settings.write')->name('einstellungen');
+        Route::put('/einstellungen', [SettingsController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.update');
+        Route::get('/system', [SystemController::class, 'show'])->middleware('can:system.read')->name('system');
+        Route::post('/system/auftraege-wiederholen', [SystemController::class, 'retryFailedJobs'])->middleware(['can:system.write', 'throttle:10,1'])->name('system.retry');
+        Route::get('/entwickler', DeveloperController::class)->middleware('can:developer.read')->name('entwickler');
+        Route::get('/statistik', StatisticsController::class)->middleware('can:statistics.read')->name('statistik');
         // Bestätigen und ablehnen: Schulleitung oder Administration (Entscheid S4, Recht roles.confirm)
         Route::middleware('can:roles.confirm')->prefix('rollenantraege')->name('rollenantraege.')->group(function (): void {
             Route::get('/', [UserController::class, 'requests'])->name('index');

@@ -171,6 +171,8 @@ final class RegistryDataClasses
                 // Wiederöffnen durch die Verwaltung (#19); Begründung kann Angaben zum Kind enthalten
                 'reopened_at' => self::I,
                 'reopen_reason' => self::S,
+                // feste Kategorie statt Freitext (#86, Auflage 139)
+                'reopen_reason_category' => self::I,
                 'lock_version' => self::I,
             ],
             'transition_measures' => $standard + [

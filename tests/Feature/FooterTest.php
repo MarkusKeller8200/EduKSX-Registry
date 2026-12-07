@@ -36,11 +36,11 @@ final class FooterTest extends TestCase
 
     public function test_quellcode_zeigt_auf_den_commit_des_images(): void
     {
-        config(['registry.footer.build' => '8E95F27aaaabbbbccccddddeeeeffff0000111122']);
+        config(['registry.footer.build' => '8E95F27aaaabbbbccccddddeeeeffff000011112']);
 
         $this->withoutVite()->get('/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('footer.sourceUrl', self::REPO.'/tree/8e95f27aaaabbbbccccddddeeeeffff0000111122')
-            ->where('footer.versionHref', self::REPO.'/blob/8e95f27aaaabbbbccccddddeeeeffff0000111122/CHANGELOG.md'));
+            ->where('footer.sourceUrl', self::REPO.'/tree/8e95f27aaaabbbbccccddddeeeeffff000011112')
+            ->where('footer.versionHref', self::REPO.'/blob/8e95f27aaaabbbbccccddddeeeeffff000011112/CHANGELOG.md'));
     }
 
     public function test_ungueltiger_build_wert_faellt_auf_den_tag_zurueck(): void

@@ -410,6 +410,17 @@ export default function AdminStudentShow(props: Props) {
                         PDF Formular
                     </a>
                 ) : null}
+                {(props.decisions ?? []).map((d) => (
+                    <a
+                        key={d.stage}
+                        href={`/verwaltung/kinder/${student.id}/zuteilungsentscheid-${d.stage}.pdf`}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        PDF Zuteilungsentscheid {d.stage} (VSA)
+                    </a>
+                ))}
                 {canReopen ? (
                     <Button
                         variant="outline"

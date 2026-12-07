@@ -149,6 +149,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/kinder/{student}/unterschrift/signiert-rueckseite.pdf', [SignatureController::class, 'specialNeeds'])->middleware('can:transition_students.read_special_needs')->name('kinder.signature.special-needs');
         Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.pdf');
         Route::get('/kinder/{student}/rueckseite.pdf', [TransitionClassController::class, 'specialNeedsPdf'])->middleware('can:transition_students.read_special_needs')->name('kinder.special-needs-pdf');
+        Route::get('/kinder/{student}/zuteilungsentscheid-{stage}.pdf', [TransitionClassController::class, 'placementDecisionPdf'])->whereIn('stage', ['1', '2'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.placement-decision-pdf');
 
         /*
         | Escola (#17, Entscheid E4): signierte Dokumente ins Escola-Dossier übertragen – nur mit Recht und frischem
@@ -272,6 +273,7 @@ Route::middleware(TransitionHeaders::class)->prefix('uebertritt')->group(functio
         Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
         Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');
         Route::get('/kinder/{student}/formular.pdf', [StudentController::class, 'pdf'])->name('uebertritt.student.pdf');
+        Route::get('/kinder/{student}/zuteilungsentscheid-{stage}.pdf', [StudentController::class, 'placementDecisionPdf'])->whereIn('stage', ['1', '2'])->name('uebertritt.student.placement-decision-pdf');
         // Versand zur digitalen Unterschrift nach dem Abschluss (#16, Entscheid E2)
         Route::post('/kinder/{student}/unterschrift', [TransitionSignatureController::class, 'store'])->middleware('throttle:10,1')->name('uebertritt.student.signature');
         Route::get('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'show'])->name('uebertritt.special-needs');

@@ -43,6 +43,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Gymnasium/Privatschule als Total der Sek. Kleinzahlregel «< 5» mit sekundärer Unterdrückung über alle Tabellen und
   Seiten, inklusive Prüfung, dass sich kein Wert aus mehreren Gleichungen zurückrechnen lässt
   (`App\Statistics\SuppressionModel`); kein Export.
+- VSA-Formulare Zuteilungsentscheid 1 und 2 als PDF (#65): Verwaltung › Kind (abgeschlossen, Recht
+  `placement_decisions.read_sensitive`) und Klassenlehrperson › Kind; Anforderungsstufen bleiben leer (U9). Vorlagen
+  einmalig aus den VSA-Word-Dateien erzeugt (`scripts/formulare_erzeugen.py`, Vorlagen als PDF/A-1b; die erzeugten PDFs sind kein PDF/A).
 
 ### Geändert
 
@@ -56,6 +59,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Ortszeit. Eine Migration rechnet bestehende Zeitstempel von UTC um.
 - OpenAPI-Vertrag um die sechs Verwaltungsoperationen aus #18–#21 ergänzt, Bezeichnungen der Rechte nachgeführt (#88).
 - Sicherheitsprotokoll: handelnde Person bei den Übertritts-Ereignissen per Test belegt (#87).
+- Formulare exakt nach Vorlage (#65, U26, U27): Das Formular «Übertritt Primarstufe – dreiteilige Sekundarschule»
+  der Sek Bülach und seine Rückseite (eigenes Dokument) entstehen jetzt als Einträge auf dem Scan der Vorlage statt als
+  Nachbau. Unterschriftsfelder für Deepsign liegen auf den Linien des Formulars. Auf der Rückseite steht die Frist der
+  Einteilungsgesuche aus der Einschulung. Lange Einträge werden verkleinert und nötigenfalls gekürzt, nie über das
+  Feld hinaus. PDF-Erzeugung mit FPDI (MIT) und TCPDF (LGPL-3.0); dompdf entfernt.
 
 ### Behoben
 

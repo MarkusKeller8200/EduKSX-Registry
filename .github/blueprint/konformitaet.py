@@ -8,6 +8,7 @@
     … --alle OWNER --private anzahl                               private Repositorys nur zählen (öffentliche Ausgabe)
     … --alle OWNER --datei uebersicht.md                          Übersicht zusätzlich in eine Datei
     python3 .github/blueprint/konformitaet.py --uebersicht-issue uebersicht.md   als Issue im Blueprint (Workflow, #53)
+    … --issue --melden                                            (Workflow) Ergebnis an den Blueprint melden (#109)
     … --markdown                                                  Bericht als Markdown
     … --issue                                                     (Workflow) Issue anlegen/aktualisieren bzw. schliessen
 
@@ -507,9 +508,15 @@ def check_blueprint(cfg: dict | None, files, public: bool, blueprint_version: st
         same = bool(stand) and stand[0] == blueprint_version
         out.append(_result(g, "Blueprint-Stand", BESTANDEN if same else NICHT,
                            f"{stand[0] if stand else '–'} (aktuell {blueprint_version})" + ("" if same else " – apply.py --aktualisieren")))
-    if cfg.get("repository", {}).get("pflicht_pruefungen"):
+    pflicht = list(cfg.get("repository", {}).get("pflicht_pruefungen", []))
+    if pflicht:
+        # nur Workflows mit einem Pflicht-Job zählen: paths-ignore anderswo blockiert keinen Merge (#111)
+        def mit_pflicht(text: str) -> bool:
+            return any(re.search(rf"(?m)^  {re.escape(c)}\s*:\s*$", text)
+                       or re.search(rf"(?m)^\s+name\s*:\s*['\"]?{re.escape(c)}['\"]?\s*$", text) for c in pflicht)
         ignore = [n for n in files.listdir(".github/workflows") if n.endswith((".yml", ".yaml"))
-                  and re.search(r"(?m)^\s+paths-ignore\s*:", files.read(f".github/workflows/{n}") or "")]
+                  and re.search(r"(?m)^\s+paths-ignore\s*:", t := files.read(f".github/workflows/{n}") or "")
+                  and mit_pflicht(t)]
         out.append(_result(g, "Pflichtprüfungen ohne paths-ignore", NICHT if ignore else BESTANDEN,
                            ("paths-ignore in " + ", ".join(ignore) + " – fehlt der Lauf, blockiert die Pflichtprüfung den "
                             "Merge; Doku-Änderungen im Job überspringen (docs/GITHUB-ABLAUF.md §6, #63)") if ignore else ""))
@@ -638,6 +645,59 @@ def all_repo_infos(owner: str) -> list[dict]:
                    and r["owner"]["login"].lower() == owner.lower()), key=lambda r: r["full_name"])
 
 
+# --- Meldung an den Blueprint (#109) ----------------------------------------------------------------------------
+
+MELDE_EVENT = "projekt-gemeldet"
+DEFAULT_BLUEPRINT = "MarkusKeller8200/my-github-blueprint"
+ANLASS = {"push": "nach Änderung auf main", "schedule": "monatliche Prüfung", "workflow_dispatch": "von Hand gestartet"}
+
+
+def melde_inhalt(repo: str, privat: bool, stand: str, results: list[dict], anlass: str) -> dict:
+    """Inhalt der Meldung. Private Repositorys melden nur «privat», ohne Namen und Zahlen: der Blueprint ist
+    öffentlich. Der Blueprint übernimmt nichts ungeprüft, er prüft nach der Meldung selbst (Übersicht)."""
+    if privat:
+        return {"privat": True}
+    z = counts(results)
+    return {"privat": False, "repo": repo, "stand": stand, "bestanden": z[BESTANDEN], "nicht": z[NICHT],
+            "anlass": anlass}
+
+
+def melden(blueprint: str, inhalt: dict, token: str) -> bool:
+    """Meldung als repository_dispatch «projekt-gemeldet» an den Blueprint (Token braucht dort «Contents: Read and
+    write», so verlangt es GitHub). Fehler → Hinweis, nie ein roter Lauf."""
+    if not token:
+        print("::notice title=Meldung an den Blueprint::Secret BLUEPRINT_MELDE_TOKEN bzw. BLUEPRINT_ADMIN_TOKEN fehlt – "
+              "nicht gemeldet; die Seite «Projekte» zeigt das Ergebnis nach der nächsten zentralen Prüfung.")
+        return False
+    daten = json.dumps({"event_type": MELDE_EVENT, "client_payload": inhalt})
+    r = subprocess.run(["gh", "api", f"repos/{blueprint}/dispatches", "-X", "POST", "--input", "-"], input=daten,
+                       capture_output=True, text=True, encoding="utf-8", env={**os.environ, "GH_TOKEN": token})
+    if r.returncode != 0:
+        print(f"::notice title=Meldung an den Blueprint::nicht gemeldet ({(r.stderr or r.stdout).strip()[:160]}). "
+              f"Das Token braucht Zugriff auf {blueprint} mit «Contents: Read and write».")
+        return False
+    print(f"An {blueprint} gemeldet – die Seite «Projekte» wird in einigen Minuten nachgeführt.")
+    return True
+
+
+def letzte_meldung(repo: str) -> dict | None:
+    """Letzter Lauf von «Konformität prüfen» im Projekt (auch noch laufend): so meldet ein Projekt seinen Stand (#109)."""
+    try:
+        runs = (gh(f"repos/{repo}/actions/workflows/konformitaet.yml/runs?per_page=1") or {}).get("workflow_runs") or []
+    except RuntimeError:
+        return None
+    if not runs:
+        return None
+    run = runs[0]
+    zeit = (run.get("created_at") or "").replace("T", " ").rstrip("Z")[:16]
+    nachricht = ((run.get("head_commit") or {}).get("message") or "").splitlines()[:1]
+    if run.get("event") == "push" and nachricht and re.match(r"Blueprint \S+ übernehmen", nachricht[0]):
+        anlass = "Blueprint-Stand übernommen"
+    else:
+        anlass = ANLASS.get(run.get("event", ""), run.get("event", ""))
+    return {"zeit": f"{zeit} UTC" if zeit else "", "anlass": anlass}
+
+
 # --- Übersicht über alle Projekte (#53) ------------------------------------------------------------------------
 
 UEBERSICHT_MARK = "<!-- blueprint:uebersicht -->"
@@ -662,7 +722,8 @@ def uebersicht(owner: str, bp_version: str) -> list[dict]:
             continue                                   # nie mit dem Blueprint eingerichtet: nur auflisten
         res = run_checks(files, repo, bp_version)
         rows.append({"repo": repo, "privat": bool(info.get("private")), "stand": stand[0] if stand else "",
-                     "eingerichtet": True, "zahlen": counts(res), "offen": [r["regel"] for r in res if r["status"] == NICHT]})
+                     "eingerichtet": True, "zahlen": counts(res), "offen": [r["regel"] for r in res if r["status"] == NICHT],
+                     "gemeldet": letzte_meldung(repo)})
     return rows
 
 
@@ -675,7 +736,8 @@ def uebersicht_daten(rows: list[dict], bp_version: str, private: str = "zeigen",
     return {
         "blueprint": bp_version, "geprueft": geprueft,
         "projekte": [{"repo": r["repo"], "privat": r["privat"], "stand": r["stand"], "bestanden": r["zahlen"][BESTANDEN],
-                      "nicht": r["zahlen"][NICHT], "offen": r["offen"]} for r in projekte if zeigen(r)],
+                      "nicht": r["zahlen"][NICHT], "offen": r["offen"], "gemeldet": r.get("gemeldet")}
+                     for r in projekte if zeigen(r)],
         "privat": {"anzahl": len(versteckt), "offen": sum(1 for r in versteckt if r["zahlen"][NICHT]),
                    "alt": sum(1 for r in versteckt if bp_version and r["stand"] != bp_version)},
         "ohne": {"namen": [r["repo"] for r in ohne if zeigen(r)], "privat": sum(1 for r in ohne if not zeigen(r))},
@@ -699,16 +761,21 @@ def uebersicht_markdown(rows: list[dict], bp_version: str, private: str = "zeige
         text = ", ".join(regeln)
         return text if len(text) <= n else text[:n].rsplit(", ", 1)[0] + ", …"
 
+    def meldung(r: dict) -> str:
+        g = r.get("gemeldet") or {}
+        return f"{g.get('zeit', '')} ({g['anlass']})".strip() if g.get("anlass") else (g.get("zeit") or "–")
+
     tab = "\n".join(
         f"| {r['repo']}{' 🔒' if r['privat'] else ''} | {r['stand'] or '–'}"
         f"{'' if not bp_version or r['stand'] == bp_version else ' ⚠'} | {r['zahlen'][BESTANDEN]} | {r['zahlen'][NICHT]} | "
-        f"{kurz(r['offen']) or '–'} |" for r in sichtbar)
+        f"{kurz(r['offen']) or '–'} | {meldung(r)} |" for r in sichtbar)
     teile = [UEBERSICHT_MARK, "## Projekte: Blueprint-Stand und Konformität", "",
              f"Aktueller Blueprint: **{bp_version or '?'}** · {len(rows)} Projekte, davon "
              f"{sum(1 for r in rows if r['zahlen'][NICHT])} mit offenen Pflichtregeln und "
              f"{sum(1 for r in rows if bp_version and r['stand'] != bp_version)} nicht auf dem aktuellen Stand.", ""]
     if sichtbar:
-        teile += ["| Repository | Stand | bestanden | nicht bestanden | offene Regeln |", "|---|---|---|---|---|", tab, ""]
+        teile += ["| Repository | Stand | bestanden | nicht bestanden | offene Regeln | letzte Meldung |",
+                  "|---|---|---|---|---|---|", tab, ""]
     if versteckt:
         offen = sum(1 for r in versteckt if r["zahlen"][NICHT])
         alt = sum(1 for r in versteckt if bp_version and r["stand"] != bp_version)
@@ -802,6 +869,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--uebersicht-issue", default="", metavar="DATEI",
                     help="Übersicht aus DATEI als Issue «Projekte: Übersicht» in diesem Repository (Workflow)")
     ap.add_argument("--datei", default="", help="mit --alle: Übersicht (Markdown) zusätzlich in diese Datei schreiben")
+    ap.add_argument("--melden", action="store_true",
+                    help="(Workflow) Ergebnis an den Blueprint melden, Token aus BLUEPRINT_MELDE_TOKEN (#109)")
     args = ap.parse_args(argv)
     bp_version = own_blueprint_version()
 
@@ -849,6 +918,13 @@ def main(argv: list[str]) -> int:
     if summary:
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write(markdown_report(results, repo).replace(MARK, "") + "\n")
+    if args.melden and repo and cfg.get("konformitaet", {}).get("melden", True):
+        info = GitHub(repo).info() or {}
+        stand = ((files.read(".github/blueprint/VERSION") or "").split() or [""])[0]
+        anlass = ANLASS.get(os.environ.get("GITHUB_EVENT_NAME", ""), "")
+        melden(cfg.get("einstellungen", {}).get("blueprint", "") or DEFAULT_BLUEPRINT,
+               melde_inhalt(repo, info.get("private", True), stand, results, anlass),
+               os.environ.get("BLUEPRINT_MELDE_TOKEN", ""))
     if args.issue and repo:
         publish_issue(repo, results, cfg.get("konformitaet", {}).get("label", "blueprint"))
         return 0                                          # im Workflow meldet das Issue, nicht ein roter Lauf

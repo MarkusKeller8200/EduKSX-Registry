@@ -48,6 +48,7 @@ return new class extends Migration
         return $type === 'text' && (str_ends_with($column, '_at') || in_array($column, ['delete_after', 'protected_until'], true));
     }
 
+    /** @param  'asc'|'desc'  $order */
     private function convert(string $from, string $to, string $order): void
     {
         foreach (Schema::getTables() as $table) {

@@ -129,7 +129,8 @@ final class InvitationService
         $name = trim($teacher->given_name.' '.$teacher->family_name);
         $classes = TransitionClass::query()
             ->whereIn('id', TransitionClassTeacher::query()->where('transition_teacher_id', $teacher->id)->select('transition_class_id'))
-            ->orderBy('name')->pluck('name')->map(fn ($n): string => (string) $n)->values()->all();
+            ->orderBy('name')->pluck('name')->map(fn ($n): string => (string) $n)->all();
+        $classes = array_values($classes);
         Mail::to($previous)->queue(new TeacherEmailChangedMail('teacher', $name, $classes, '', $newLinks));
         $office = trim((string) config('registry.teacher_email.office_email', ''));
         if ($office !== '') {

@@ -22,7 +22,7 @@ final class StartTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('start')
-                ->where('version', trim((string) file_get_contents(base_path('VERSION')))));
+                ->where('footer.version', trim((string) file_get_contents(base_path('VERSION')))));
     }
 
     public function test_startseite_ist_wegweiser_ohne_zahlen_und_namen(): void
@@ -40,7 +40,6 @@ final class StartTest extends TestCase
             ->where('loginUrl', '/anmelden')
             ->where('auth', null)
             ->has('contact')
-            ->has('glossaryUrl')
             ->missing('round')
             ->missing('municipalities')
             ->missing('totals'));

@@ -1,3 +1,5 @@
+import type { AppFooterProps } from '@eduksx/ui';
+
 /** Gemeinsame Angaben aller Seiten (App\Http\Middleware\HandleInertiaRequests). */
 export type SharedProps = {
     name: string;
@@ -6,6 +8,8 @@ export type SharedProps = {
         can: Record<string, boolean>;
     } | null;
     flash: { status: string | null };
+    /** Fusszeile (#93): Angaben für `AppFooter` aus `@eduksx/ui`, ohne Personendaten. */
+    footer: Omit<AppFooterProps, 'widthClassName' | 'className'>;
     /** Testmodus (KONZEPT-ADMIN AD23, nur dev); null ausser für festgelegte Tester:innen. */
     testMode?: {
         tester: string;

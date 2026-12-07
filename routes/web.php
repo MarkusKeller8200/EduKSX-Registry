@@ -28,12 +28,10 @@ use Inertia\Inertia;
 
 // Startseite = Wegweiser (#15, KONZEPT-ADMIN AD22): öffentlich, ohne Zahlen, Termine und Namen; Kacheln je nach Recht
 // kommen aus den gemeinsamen Angaben (auth.can).
+// Version, Datenschutz und Glossary stehen in der Fusszeile aller Seiten (#93, gemeinsame Angabe «footer»).
 Route::get('/', fn () => Inertia::render('start', [
-    'version' => trim((string) File::get(base_path('VERSION'))),
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
     'contact' => (string) config('registry.contact.office'),
-    // Link aufs Glossary nur, wenn es eingebunden ist (abschaltbar je Umgebung, Auflage 105)
-    'glossaryUrl' => config('registry.glossary.enabled') ? (string) config('registry.glossary.origin') : null,
 ]))->name('start');
 
 // API-Beschreibung für den Steckbrief (manifest.urls.openapi); öffentlich, ohne Personendaten

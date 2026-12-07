@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { Alert, AppHeader, Button, cn, useViewWidth } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
+import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
 import ViewWidthTabs from '@/components/view-width-tabs';
 import { pageWidthClass } from '@/hooks/use-view-width';
@@ -19,7 +20,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     const [view, setView] = useViewWidth();
 
     return (
-        <>
+        <div className="flex min-h-screen flex-col">
             <AppHeader product="Registry" homeUrl="/verwaltung/einschulungen">
                 {auth?.can['career_events.read'] === true ? (
                     <nav aria-label="Bereiche" className="flex gap-4">
@@ -88,7 +89,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <main
                 id="inhalt"
                 className={cn(
-                    'mx-auto flex w-full flex-col gap-6 p-6',
+                    'mx-auto flex w-full flex-1 flex-col gap-6 p-6',
                     pageWidthClass(view, page.component),
                 )}
             >
@@ -99,6 +100,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 ) : null}
                 {children}
             </main>
-        </>
+            <RegistryFooter />
+        </div>
     );
 }

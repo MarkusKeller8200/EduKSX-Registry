@@ -8,6 +8,7 @@ use App\Testing\TestMode;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Access\Abilities;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
 
@@ -40,6 +41,44 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'status' => $request->hasSession() ? $request->session()->get('status') : null,
             ],
+            // Fusszeile auf allen Seiten (#93): nur Version und feste Adressen, keine Personendaten
+            'footer' => fn (): array => $this->footer(),
+        ];
+    }
+
+    /**
+     * Angaben für `AppFooter` aus `@eduksx/ui` (GUIDELINE §4.1): Version, Pflichtlinks in fester Reihenfolge und der
+     * Quellcode der laufenden Version (AGPL-3.0 §13): Commit des Images, sonst Tag der Version.
+     *
+     * @return array<string, mixed>
+     */
+    public function footer(): array
+    {
+        $version = trim((string) File::get(base_path('VERSION')));
+        $repository = rtrim((string) config('registry.footer.repository'), '/');
+        $build = strtolower(trim((string) config('registry.footer.build')));
+        $ref = preg_match('/^[0-9a-f]{7,40}$/', $build) === 1 ? $build : 'v'.$version;
+        $issues = trim((string) config('registry.footer.issues'));
+
+        $links = [];
+        // Glossary nur, wenn es in dieser Umgebung eingebunden ist (Auflage 105)
+        if (config('registry.glossary.enabled')) {
+            $links[] = ['label' => 'Glossary', 'href' => (string) config('registry.glossary.origin'), 'external' => true];
+        }
+
+        return [
+            'version' => $version,
+            'versionHref' => $repository.'/blob/'.$ref.'/CHANGELOG.md',
+            // Vorläufig Projektdokumentation, bis es eine Hilfeseite gibt
+            'helpHref' => $repository.'#readme',
+            // Bis zur Datenschutzerklärung für Betroffene (#45, Auflage 122) die Projektdokumentation
+            'privacyHref' => $repository.'/blob/main/docs/DATENSCHUTZ.md',
+            // Vorläufig Lizenz, bis es eine Seite «Rechtliches» (Impressum, Nutzungsbedingungen) gibt
+            'legalHref' => $repository.'/blob/main/LICENSE',
+            'sourceUrl' => $repository.'/tree/'.$ref,
+            // Je Umgebung (REGISTRY_ISSUES_URL, Auflage 168); leer = Link entfällt
+            'issuesUrl' => $issues !== '' ? $issues : null,
+            'links' => $links,
         ];
     }
 

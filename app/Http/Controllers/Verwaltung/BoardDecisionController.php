@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Http\Controllers\Verwaltung;
+
+use App\Http\Controllers\Controller;
+use App\Models\TransitionStudent;
+use App\Transition\Division;
+use App\Transition\Process\AppealOutcome;
+use App\Transition\Process\BoardDecisionService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/**
+ * Schulpflege der Sekundarstufe und Rekurs (#66, U29, U38): Überweisung, Entscheid, Eröffnung bzw. Rekurs erfassen.
+ * Recht placement_decisions.board_write (admin, school_head), frischer zweiter Faktor; nur wenn die Eltern dem ZE2
+ * nicht zugestimmt haben, auch nach Abschluss der Einschulung. Keine Felder für Begründung, Akten oder Anhörung.
+ * Geschäftsnummern verschlüsselt und ohne Namen (Auflage 195).
+ */
+class BoardDecisionController extends Controller
+{
+    /** Geschäftsnummer: Buchstaben, Ziffern und Trennzeichen, höchstens 50 Zeichen (keine Namen, Hinweis in der Oberfläche) */
+    private const REFERENCE = ['nullable', 'string', 'max:50', 'regex:/^[\pL\pN][\pL\pN .\/:_-]*$/u'];
+
+    public function board(Request $request, TransitionStudent $student, BoardDecisionService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'lock_version' => ['required', 'integer', 'min:0'],
+            'referred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'decided_on' => ['bail', 'nullable', 'required_with:division', 'date_format:Y-m-d', 'after_or_equal:referred_on', 'before_or_equal:today'],
+            'division' => ['nullable', 'required_with:decided_on', Rule::enum(Division::class)],
+            'decision_reference' => self::REFERENCE,
+            'notified_on' => ['bail', 'nullable', 'date_format:Y-m-d', 'prohibited_if:decided_on,null', 'after_or_equal:decided_on', 'before_or_equal:today'],
+        ], [
+            'referred_on.required' => 'Bitte das Datum der Überweisung eintragen.',
+            'decided_on.required_with' => 'Bitte das Datum des Entscheids eintragen.',
+            'decided_on.after_or_equal' => 'Der Entscheid liegt nach der Überweisung.',
+            'division.required_with' => 'Bitte die zugeteilte Abteilung wählen.',
+            'decision_reference.regex' => 'Bitte nur die Geschäftsnummer eintragen (Buchstaben, Ziffern, Punkt, Schrägstrich, Bindestrich), ohne Namen.',
+            'notified_on.prohibited_if' => 'Eröffnet werden kann erst ein erfasster Entscheid.',
+            'notified_on.after_or_equal' => 'Die Eröffnung liegt nach dem Entscheid.',
+            '*.before_or_equal' => 'Das Datum darf nicht in der Zukunft liegen.',
+        ]);
+        $service->recordBoard($student, $this->nullable($data, ['referred_on', 'decided_on', 'division', 'decision_reference', 'notified_on']), (int) $data['lock_version']);
+
+        return back()->with('status', 'Angaben der Schulpflege gespeichert.');
+    }
+
+    public function appeal(Request $request, TransitionStudent $student, BoardDecisionService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'lock_version' => ['required', 'integer', 'min:0'],
+            'appeal_filed_on' => ['nullable', 'required_with:appeal_decided_on,appeal_outcome,appeal_reference', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'appeal_decided_on' => ['bail', 'nullable', 'required_with:appeal_outcome', 'date_format:Y-m-d', 'after_or_equal:appeal_filed_on', 'before_or_equal:today'],
+            'appeal_outcome' => ['nullable', 'required_with:appeal_decided_on', Rule::enum(AppealOutcome::class)],
+            'appeal_division' => ['nullable', 'required_if:appeal_outcome,'.AppealOutcome::Changed->value, Rule::enum(Division::class)],
+            'appeal_reference' => self::REFERENCE,
+        ], [
+            'appeal_filed_on.required_with' => 'Bitte das Datum eintragen, an dem der Rekurs eingereicht wurde.',
+            'appeal_decided_on.required_with' => 'Bitte das Datum des Rekursentscheids eintragen.',
+            'appeal_decided_on.after_or_equal' => 'Der Rekursentscheid liegt nach der Einreichung.',
+            'appeal_outcome.required_with' => 'Bitte das Ergebnis des Rekurses wählen.',
+            'appeal_division.required_if' => 'Bitte die neue Abteilung wählen.',
+            'appeal_reference.regex' => 'Bitte nur die Geschäftsnummer eintragen (Buchstaben, Ziffern, Punkt, Schrägstrich, Bindestrich), ohne Namen.',
+            '*.before_or_equal' => 'Das Datum darf nicht in der Zukunft liegen.',
+        ]);
+        $service->recordAppeal($student, $this->nullable($data, ['appeal_filed_on', 'appeal_decided_on', 'appeal_outcome', 'appeal_division', 'appeal_reference']), (int) $data['lock_version']);
+
+        return back()->with('status', 'Angaben zum Rekurs gespeichert.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<string>  $fields
+     * @return array<string, string|null>
+     */
+    private function nullable(array $data, array $fields): array
+    {
+        $values = [];
+        foreach ($fields as $field) {
+            $value = trim((string) ($data[$field] ?? ''));
+            $values[$field] = $value !== '' ? $value : null;
+        }
+
+        return $values;
+    }
+}

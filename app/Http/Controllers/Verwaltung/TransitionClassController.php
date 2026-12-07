@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Verwaltung;
 use App\Http\Controllers\Controller;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
+use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
 use App\Models\TransitionClass;
@@ -20,6 +21,12 @@ use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Deadline;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\Process\AppealOutcome;
+use App\Transition\Process\BoardDecisionService;
+use App\Transition\Process\ConversationMode;
+use App\Transition\Process\EffectivePlacement;
+use App\Transition\Process\NotEnteringService;
+use App\Transition\Process\StudentStage;
 use App\Transition\ReadLog;
 use App\Transition\Reminders;
 use App\Transition\ReopenReason;
@@ -52,6 +59,9 @@ class TransitionClassController extends Controller
 {
     private const EMAIL_TAKEN = 'Diese Adresse gehört in dieser Einschulung schon zu einer anderen Lehrperson.';
 
+    /** Absage für Kinder «nicht eintretend» (#67, U31). */
+    public const NOT_ENTERING = 'Das Kind tritt nicht in die Sek Bülach ein. Das Formular lässt sich nicht mehr bearbeiten.';
+
     public function index(TransitionRound $round): Response
     {
         $classes = $round->classes()->with(['school.municipality', 'teachers', 'students.form', 'students.placementDecisions'])
@@ -77,8 +87,10 @@ class TransitionClassController extends Controller
                 'deadline_extended_until' => $class->deadline_extended_until?->toDateString(),
                 'school' => $class->school->name,
                 'municipality' => $class->school->municipality->name,
-                'students' => $class->students->count(),
-                'submitted' => $class->students->filter(fn (TransitionStudent $s): bool => $s->form?->submitted_at !== null)->count(),
+                // ohne Kinder «nicht eintretend» (#67), diese als eigene Zahl
+                'students' => $class->students->whereNull('not_entering_at')->count(),
+                'submitted' => $class->students->filter(fn (TransitionStudent $s): bool => $s->not_entering_at === null && $s->form?->submitted_at !== null)->count(),
+                'not_entering' => $class->students->whereNotNull('not_entering_at')->count(),
                 'teachers' => $class->teachers->map(function (TransitionTeacher $teacher) use ($class, $links, $reminders): array {
                     /** @var AccessLink|null $link */
                     $link = $links->get($class->id.'|'.$teacher->id)?->first();
@@ -114,14 +126,18 @@ class TransitionClassController extends Controller
 
         return Inertia::render('verwaltung/klassen/show', [
             'class' => ['id' => $class->id, 'name' => $class->name, 'school' => $class->school->name, 'round_id' => $class->transition_round_id],
+            // Spalte «Zuteilung» (massgebende Abteilung mit Quelle, #66) nur mit read_sensitive
+            'with_placement' => $withResult,
             'students' => $students->map(function (TransitionStudent $student) use ($withResult): array {
-                $status = TransitionFormService::status($student, $withResult);
+                // Stand nach U30 (#66): ohne read_sensitive neutral, auch kein «Rekurs hängig» (Auflage 196)
+                $stage = StudentStage::of($student, $withResult);
 
                 return [
                     'id' => $student->id,
                     'name' => $student->family_name.', '.$student->given_name,
-                    'status' => $status,
-                    'status_label' => TransitionFormService::statusLabel($status),
+                    'status' => $stage->value,
+                    'status_label' => $stage->label(),
+                    'placement' => $withResult ? EffectivePlacement::of($student)?->label() : null,
                     'paper_confirmed' => $student->form?->paper_signature_confirmed_at !== null,
                     // Stand der digitalen Unterschrift je Dokument (#16), ohne Inhalte
                     'signatures' => array_values(array_map(fn (array $s): array => [
@@ -232,11 +248,22 @@ class TransitionClassController extends Controller
             'reason.enum' => 'Bitte einen Grund aus der Liste auswählen.',
         ]);
         $reason = ReopenReason::from((string) $data['reason']);
+        // «nicht eintretend» (#67, U31): kein Formular mehr zu bearbeiten
+        if ($student->not_entering_at !== null) {
+            throw ValidationException::withMessages(['reason' => self::NOT_ENTERING]);
+        }
         // Voraussetzung von reopen vor dem Ersetzen der Unterschriften prüfen
         if ($student->form?->submitted_at === null) {
             throw ValidationException::withMessages(['reason' => 'Das Formular ist nicht abgeschlossen.']);
         }
         $user = $this->user($request);
+        // Stufe 3 erfasst (#66, Plan P8): nicht wieder öffnen. Ohne read_sensitive ohne Hinweis auf die Schulpflege, weil
+        // er die Uneinigkeit der Eltern verriete (Auflagen 14, 26, 196)
+        if (BoardDecisionService::exists($student)) {
+            throw ValidationException::withMessages(['reason' => Gate::forUser($user)->allows('placement_decisions.read_sensitive')
+                ? TransitionFormService::REOPEN_BOARD
+                : 'Dieses Formular lässt sich nicht mehr wieder öffnen. Bitte wenden Sie sich an die Schulleitung.']);
+        }
         try {
             // lokale Änderungen gemeinsam: scheitert das Wiederöffnen, bleiben auch die Unterschriften unverändert
             // (ein bereits bei Deepsign zurückgezogener Auftrag wird beim nächsten Abgleich als beendet erkannt)
@@ -296,12 +323,12 @@ class TransitionClassController extends Controller
         return back()->with('status', 'Zugang entsperrt.');
     }
 
-    public function student(Request $request, TransitionStudent $student): Response
+    public function student(Request $request, TransitionStudent $student, NotEnteringService $notEntering): Response
     {
         $user = $this->user($request);
         $student->load(['transitionClass', 'form', 'placementDecisions', 'signatureRequests.signees']);
         $sensitive = Gate::forUser($user)->allows('placement_decisions.read_sensitive');
-        $status = TransitionFormService::status($student, $sensitive);
+        $stage = StudentStage::of($student, $sensitive);
         $decisions = null;
         $deadline = $sensitive && $student->form?->submitted_at !== null
             ? Deadline::forStudent($student)
@@ -309,19 +336,24 @@ class TransitionClassController extends Controller
         // Zuteilung und Elternerklärung erst nach dem Abschluss durch die Klassenlehrperson
         if ($sensitive && $student->form?->submitted_at !== null) {
             ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
-            $decisions = $student->placementDecisions->sortBy('stage')->map(fn (PlacementDecision $d): array => [
+            $decisions = $student->placementDecisions->whereIn('stage', [1, 2])->sortBy('stage')->map(fn (PlacementDecision $d): array => [
                 'stage' => $d->stage,
                 'division' => $d->division,
                 'parent_consent' => $d->parent_consent,
                 'conversation_held_on' => $d->conversation_held_on?->toDateString(),
+                'by_correspondence' => $d->conversation_mode === ConversationMode::Correspondence->value,
             ])->values()->all();
         }
 
         return Inertia::render('verwaltung/kinder/show', [
             'student' => StudentView::forUser($user, $student),
-            'status' => $status,
-            'status_label' => TransitionFormService::statusLabel($status),
+            'status' => $stage->value,
+            'status_label' => $stage->label(),
             'decisions' => $decisions,
+            // Prozess nach VSA (#66): nur mit read_sensitive nach dem Abschluss (Leseprotokoll oben)
+            'preliminary_talk_on' => $decisions !== null ? $student->form->preliminary_talk_on?->toDateString() : null,
+            'board' => $decisions !== null && $stage->needsBoard() ? $this->boardProps($student) : null,
+            'placement' => $decisions !== null ? EffectivePlacement::of($student)?->label() : null,
             'gymnasium' => $decisions !== null ? (bool) $student->form->is_registered_gymnasium : null,
             'private_school' => $decisions !== null ? (bool) $student->form->is_registered_private_school : null,
             'special_needs_completed' => $student->form?->special_needs_completed_at !== null,
@@ -344,7 +376,32 @@ class TransitionClassController extends Controller
             'deadline_passed' => Deadline::passed($deadline),
             'round_id' => $student->transition_round_id,
             'class_id' => $student->transition_class_id,
+            // «nicht eintretend» (#67, U31): Stand, und für Berechtigte die Zahlen für den Dialog bzw. was noch offen ist
+            'not_entering' => $this->notEnteringProps($user, $student, $notEntering),
         ]);
+    }
+
+    /**
+     * Abschnitt «Kind tritt nicht in die Sek Bülach ein» (#67): Rückruf-Zahlen vom Server (nur Mengen). Ohne Recht nur
+     * der Zeitpunkt, wenn das Kind schon markiert ist.
+     *
+     * @return array{at: string|null, can_mark: bool, preview: array{signatures_running: int, signed_documents: int, escola_files: int}|null, escola_open: int, deepsign_open: int}
+     */
+    private function notEnteringProps(User $user, TransitionStudent $student, NotEnteringService $service): array
+    {
+        $canMark = Gate::forUser($user)->allows('transition_students.mark_not_entering');
+        $marked = $student->not_entering_at !== null;
+
+        return [
+            'at' => $student->not_entering_at?->toIso8601String(),
+            'can_mark' => $canMark && ! $marked && $student->career_transferred_at === null,
+            'preview' => $canMark && ! $marked ? $service->preview($student) : null,
+            // noch in Escola liegende Dateien: Aufgabe für die Administration (Liste «Escola-Entfernung offen»)
+            'escola_open' => $marked ? EscolaTransfer::query()->where('transition_student_id', $student->id)->removable()->count() : 0,
+            // bei Deepsign noch nicht gelöscht (Löschen läuft mit Wartezeit über den Abgleich)
+            'deepsign_open' => $marked ? SignatureRequest::query()->where('transition_student_id', $student->id)
+                ->whereNotNull('provider_document_id')->whereNull('remote_deleted_at')->count() : 0,
+        ];
     }
 
     /**
@@ -356,6 +413,9 @@ class TransitionClassController extends Controller
     {
         RoundLock::assertWritable($student->transitionClass->round, 'form');
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die unterschriebene Rückseite auf Papier vorliegt.']);
+        if ($student->not_entering_at !== null) {
+            throw ValidationException::withMessages(['form' => self::NOT_ENTERING]);
+        }
         $form = $student->form;
         if ($form === null || $form->submitted_at === null || $form->special_needs_completed_at === null) {
             throw ValidationException::withMessages(['form' => 'Das Formular ist noch nicht abgeschlossen.']);
@@ -386,8 +446,9 @@ class TransitionClassController extends Controller
 
     public function formPdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse
     {
-        if ($student->form?->submitted_at === null) {
-            abort(404);   // Entwürfe sieht die Sek nicht (Auflage 26)
+        // Entwürfe sieht die Sek nicht (Auflage 26); «nicht eintretend» (#67): kein Formular mehr
+        if ($student->form?->submitted_at === null || $student->not_entering_at !== null) {
+            abort(404);
         }
         $user = $this->user($request);
         $withSsn = Gate::forUser($user)->allows('transition_students.read_ahv');
@@ -400,10 +461,35 @@ class TransitionClassController extends Controller
         return $pdf->form($student, $withSsn, $withPersonal);
     }
 
+    /**
+     * Stufe 3 (Schulpflege) und Rekurs für die Detailansicht (#66); nur mit read_sensitive aufrufen (Leseprotokoll).
+     *
+     * @return array<string, mixed>
+     */
+    private function boardProps(TransitionStudent $student): array
+    {
+        $board = BoardDecisionService::decision($student);
+
+        return [
+            'lock_version' => $board->lock_version ?? 0,
+            'referred_on' => $board?->referred_on?->toDateString(),
+            'decided_on' => $board?->decided_on?->toDateString(),
+            'division' => $board?->division,
+            'decision_reference' => $board?->decision_reference,
+            'notified_on' => $board?->notified_on?->toDateString(),
+            'appeal_filed_on' => $board?->appeal_filed_on?->toDateString(),
+            'appeal_decided_on' => $board?->appeal_decided_on?->toDateString(),
+            'appeal_outcome' => $board?->appeal_outcome,
+            'appeal_outcome_label' => AppealOutcome::tryFrom((string) $board?->appeal_outcome)?->label(),
+            'appeal_division' => $board?->appeal_division,
+            'appeal_reference' => $board?->appeal_reference,
+        ];
+    }
+
     /** VSA-Formular Zuteilungsentscheid 1 oder 2 (#65): wie das Formular nur abgeschlossen, je Stufe nur mit erfasstem Entscheid. */
     public function placementDecisionPdf(TransitionStudent $student, string $stage, FormPdf $pdf): HttpResponse
     {
-        if ($student->form?->submitted_at === null || ! $student->placementDecisions()->where('stage', (int) $stage)->exists()) {
+        if ($student->form?->submitted_at === null || $student->not_entering_at !== null || ! $student->placementDecisions()->where('stage', (int) $stage)->exists()) {
             abort(404);   // Entwürfe sieht die Sek nicht (Auflage 26)
         }
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
@@ -425,7 +511,7 @@ class TransitionClassController extends Controller
     {
         $form = $student->form;
         // sichtbar nach digitaler Unterschrift (abgelegt) oder bestätigtem Papier (#16)
-        if ($form === null || $form->special_needs_completed_at === null || $form->submitted_at === null || ! SignatureWorkflow::specialNeedsSigned($student)) {
+        if ($form === null || $student->not_entering_at !== null || $form->special_needs_completed_at === null || $form->submitted_at === null || ! SignatureWorkflow::specialNeedsSigned($student)) {
             abort(404);
         }
         ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);

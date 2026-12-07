@@ -63,6 +63,12 @@ final class RegistryDataClasses
                 'status' => self::I,
                 'closed_at' => self::I,
                 'reminder_days_before' => self::I,
+                // Terminplan nach Handreichung VSA (#66, U28)
+                'info_event_on' => self::I,
+                'preliminary_talk_due_on' => self::I,
+                'assessment_due_on' => self::I,
+                'board_meeting_on' => self::I,
+                'effective_on' => self::I,
                 'lock_version' => self::I,
                 'deleted_at' => self::I,
                 'career_transferred_at' => self::I,
@@ -136,6 +142,8 @@ final class RegistryDataClasses
                 // Übernahme in die Schullaufbahn (#81)
                 'learner_id' => self::I,
                 'career_transferred_at' => self::I,
+                // «nicht eintretend» (#67, U31): ohne Grund; Historie nur «changed» (Auflagen 93, 194)
+                'not_entering_at' => self::P,
             ],
             'transition_guardians' => $standard + [
                 'transition_student_id' => self::I,
@@ -173,6 +181,8 @@ final class RegistryDataClasses
                 'reopen_reason' => self::S,
                 // feste Kategorie statt Freitext (#86, Auflage 139)
                 'reopen_reason_category' => self::I,
+                // Gespräch voraussichtliche Zuteilung je Kind (#66, U34)
+                'preliminary_talk_on' => self::S,
                 'lock_version' => self::I,
             ],
             'transition_measures' => $standard + [
@@ -253,6 +263,17 @@ final class RegistryDataClasses
                 'secondary_teacher_email' => self::P,
                 'submitted_at' => self::I,
                 'signed_form_received_on' => self::I,
+                // Korrespondenzweg beim ZE1 (#66, U35)
+                'conversation_mode' => self::S,
+                // Stufe 3 Schulpflege und Rekurs (#66, U29, U38); Geschäftsnummern, Ergebnis und Abteilung verschlüsselt
+                'referred_on' => self::S,
+                'notified_on' => self::S,
+                'decision_reference' => self::S,
+                'appeal_filed_on' => self::S,
+                'appeal_decided_on' => self::S,
+                'appeal_outcome' => self::S,
+                'appeal_division' => self::S,
+                'appeal_reference' => self::S,
                 'lock_version' => self::I,
             ],
             // Digitale Unterschrift über Deepsign (#16): Auftrag ohne Personendaten, Unterzeichnende ohne Adressen

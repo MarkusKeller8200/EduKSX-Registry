@@ -25,8 +25,8 @@ class ClassController extends Controller
         $link = TransitionSession::link($request);
         $class = $link->transitionClass;
         $students = $class->students()->with(['form', 'placementDecisions'])->orderBy('family_name')->orderBy('given_name')->get();
-        // Stand inkl. Elternerklärung: Leseprotokoll (Auflage 14)
-        ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $class->transition_round_id);
+        // Stand inkl. Elternerklärung: Leseprotokoll (Auflage 14); Kinder «nicht eintretend» ohne Stand (#67)
+        ReadLog::placementDecisions('list', $students->whereNull('not_entering_at')->pluck('id')->values()->all(), $class->transition_round_id);
         $deadline = Deadline::forClass($class);
 
         return Inertia::render('uebertritt/klasse', [
@@ -42,6 +42,19 @@ class ClassController extends Controller
             ],
             'students' => $students->map(function (TransitionStudent $student) use ($class): array {
                 $student->setRelation('transitionClass', $class);
+                // «nicht eintretend» (#67, U31): Zeile ohne Link, keine Erfassung nötig
+                if ($student->not_entering_at !== null) {
+                    return [
+                        'id' => $student->id,
+                        'family_name' => $student->family_name,
+                        'given_name' => $student->given_name,
+                        'born_on' => $student->born_on->toDateString(),
+                        'status' => 'not_entering',
+                        'status_label' => 'Tritt nicht in die Sek Bülach ein – keine Erfassung nötig',
+                        'due_on' => null,
+                        'locked' => false,
+                    ];
+                }
                 $status = TransitionFormService::status($student);
                 $deadline = Deadline::forStudent($student);
 
@@ -63,7 +76,7 @@ class ClassController extends Controller
     public function submit(Request $request): RedirectResponse
     {
         $class = TransitionSession::link($request)->transitionClass;
-        $open = $class->students()->with(['form', 'placementDecisions'])->get()
+        $open = $class->students()->entering()->with(['form', 'placementDecisions'])->get()
             ->filter(fn (TransitionStudent $s): bool => in_array(TransitionFormService::status($s), ['open', 'draft'], true));
         if ($open->isNotEmpty()) {
             throw ValidationException::withMessages(['class' => 'Noch nicht abgeschlossen: '.$open->map(fn (TransitionStudent $s): string => $s->given_name.' '.$s->family_name)->implode(', ').'.']);

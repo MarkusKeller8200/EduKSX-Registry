@@ -29,7 +29,7 @@ class OrganizationController extends Controller
     public function index(): Response
     {
         $round = CurrentRound::find();
-        $counts = $round !== null ? MunicipalityCounts::forRound($round) : ['classes' => [], 'students' => []];
+        $counts = $round !== null ? MunicipalityCounts::forRound($round) : ['classes' => [], 'students' => [], 'not_entering' => []];
         $lastImports = ImportRun::query()->selectRaw('sending_municipality_id, max(created_at) as last_at')
             ->groupBy('sending_municipality_id')->pluck('last_at', 'sending_municipality_id');
 

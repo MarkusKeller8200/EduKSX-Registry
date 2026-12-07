@@ -71,7 +71,8 @@ final class Reminders
     public function nextDeadline(TransitionClass $class, Carbon $now): ?Carbon
     {
         $deadlines = $class->students
-            ->filter(fn (TransitionStudent $s): bool => $s->form?->submitted_at === null)
+            // «nicht eintretend» (#67): keine Erinnerung
+            ->filter(fn (TransitionStudent $s): bool => $s->not_entering_at === null && $s->form?->submitted_at === null)
             ->map(function (TransitionStudent $s) use ($class): Carbon {
                 $s->setRelation('transitionClass', $class);
 

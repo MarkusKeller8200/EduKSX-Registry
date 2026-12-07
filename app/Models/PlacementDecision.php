@@ -13,7 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Zuteilungsentscheid nach VSA-Vorlage, ZE1 und ZE2 in einer Tabelle (`stage` 1/2, U8). Abteilung, Elternerklärung und
+ * Zuteilungsentscheid nach VSA-Vorlage, ZE1 und ZE2 in einer Tabelle (`stage` 1/2, U8); Stufe 3 = Entscheid der
+ * Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38; nur über App\Transition\Process\BoardDecisionService). Abteilung, Elternerklärung und
  * Gesprächsbemerkung verschlüsselt (B6, Auflage 12); Werte prüfen die Enums Division und ParentConsent. Lesen nur mit
  * Leseprotokoll (App\Transition\ReadLog). Erfassung folgt in Teil B.
  *
@@ -37,6 +38,15 @@ use Illuminate\Support\Carbon;
  * @property string|null $secondary_teacher_email ZE2 über Deepsign (E3), verschlüsselt
  * @property Carbon|null $submitted_at
  * @property Carbon|null $signed_form_received_on
+ * @property string|null $conversation_mode ZE1: in_person oder correspondence (U35)
+ * @property Carbon|null $referred_on Stufe 3: an die Schulpflege überwiesen
+ * @property Carbon|null $notified_on Stufe 3: Entscheid eröffnet
+ * @property string|null $decision_reference Stufe 3: Geschäftsnummer, verschlüsselt (Auflage 195)
+ * @property Carbon|null $appeal_filed_on Rekurs eingereicht
+ * @property Carbon|null $appeal_decided_on Rekurs entschieden
+ * @property string|null $appeal_outcome confirmed oder changed, verschlüsselt (Auflage 196)
+ * @property string|null $appeal_division neue Abteilung bei «changed», verschlüsselt (Auflage 196)
+ * @property string|null $appeal_reference Geschäftsnummer des Rekurses, verschlüsselt (Auflage 195)
  * @property int $lock_version
  */
 class PlacementDecision extends Model
@@ -48,7 +58,7 @@ class PlacementDecision extends Model
     protected $fillable = [
         'transition_student_id', 'stage', 'status', 'division', 'decided_place', 'conversation_held_on', 'conversation_place',
         'conversation_remark', 'parent_consent', 'parents_declared_on', 'parents_declared_place', 'decided_on',
-        'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email',
+        'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email', 'conversation_mode',
     ];
 
     /** @var array<string, mixed> */
@@ -69,6 +79,14 @@ class PlacementDecision extends Model
             'secondary_teacher_email' => 'encrypted',
             'submitted_at' => 'datetime',
             'signed_form_received_on' => 'date',
+            'referred_on' => 'date',
+            'notified_on' => 'date',
+            'decision_reference' => 'encrypted',
+            'appeal_filed_on' => 'date',
+            'appeal_decided_on' => 'date',
+            'appeal_outcome' => 'encrypted',
+            'appeal_division' => 'encrypted',
+            'appeal_reference' => 'encrypted',
             'lock_version' => 'integer',
         ];
     }

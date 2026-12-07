@@ -3,13 +3,13 @@
 namespace App\Career;
 
 use App\Models\Learner;
-use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Outbox\Outbox;
 use App\Support\Organization;
 use App\Support\SchoolYear;
+use App\Transition\Process\EffectivePlacement;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -30,20 +30,26 @@ final class TransitionTakeover
     public const DELETE_AFTER_DAYS = 30;
 
     /**
-     * @return array{created: int, linked_platform: int, linked_name: int, reentered: int, already: int, without_division: int, conflicts: int}
+     * @return array{created: int, linked_platform: int, linked_name: int, reentered: int, already: int, without_division: int, conflicts: int, not_entering: int}
      */
     public function run(TransitionRound $round, ?string $userId): array
     {
         if (! $round->isClosed()) {
             throw new \LogicException('Nur abgeschlossene Einschulungen lassen sich übernehmen.');
         }
-        $counts = ['created' => 0, 'linked_platform' => 0, 'linked_name' => 0, 'reentered' => 0, 'already' => 0, 'without_division' => 0, 'conflicts' => 0];
+        $counts = ['created' => 0, 'linked_platform' => 0, 'linked_name' => 0, 'reentered' => 0, 'already' => 0, 'without_division' => 0, 'conflicts' => 0, 'not_entering' => 0];
         $entryDate = self::schoolYearBegin($round)->toDateString();
 
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)
-            ->with(['placementDecisions', 'transitionClass.school'])->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
+            ->with(['placementDecisions', 'form', 'transitionClass.school'])->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
 
         foreach ($students as $student) {
+            // «nicht eintretend» (#67, U31): nicht in die Schullaufbahn übernehmen
+            if ($student->not_entering_at !== null) {
+                $counts['not_entering']++;
+
+                continue;
+            }
             if ($student->career_transferred_at !== null) {
                 $counts['already']++;
 
@@ -58,7 +64,7 @@ final class TransitionTakeover
             DB::transaction(function () use ($student, $division, $entryDate, $userId, &$counts): void {
                 // gleichzeitige Übernahme derselben Einschulung: Kind sperren und erneut prüfen
                 $fresh = TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->first();
-                if ($fresh === null || $fresh->career_transferred_at !== null) {
+                if ($fresh === null || $fresh->career_transferred_at !== null || $fresh->not_entering_at !== null) {
                     $counts['already']++;
 
                     return;
@@ -186,13 +192,14 @@ final class TransitionTakeover
         return $on !== null && ! now('Europe/Zurich')->lt($on);
     }
 
-    /** Abteilung des massgebenden Entscheids: ZE2, wenn erfasst, sonst ZE1. */
+    /**
+     * Abteilung der massgebenden Zuteilung (EffectivePlacement, #66 U30/U38): Rekursentscheid «geändert», sonst
+     * Entscheid der Schulpflege, sonst ZE2 (einverstanden), sonst ZE1 (einverstanden). Braucht die Beziehungen
+     * placementDecisions und form.
+     */
     public static function division(TransitionStudent $student): ?string
     {
-        /** @var PlacementDecision|null $decision */
-        $decision = $student->placementDecisions->firstWhere('stage', 2) ?? $student->placementDecisions->firstWhere('stage', 1);
-
-        return $decision?->division;
+        return EffectivePlacement::of($student)?->division->value;
     }
 
     /** @return array{0: Learner|null, 1: string|null} */
@@ -220,11 +227,13 @@ final class TransitionTakeover
     /**
      * Für die Anzeige: Kinder der Einschulung nach Stand der Übernahme (nur Anzahlen).
      *
-     * @return array{students: int, transferred: int, open: int, without_division: int}
+     * @return array{students: int, transferred: int, open: int, without_division: int, not_entering: int}
      */
     public static function summary(TransitionRound $round): array
     {
-        $students = TransitionStudent::query()->where('transition_round_id', $round->id)->with('placementDecisions')->get();
+        $all = TransitionStudent::query()->where('transition_round_id', $round->id)->with(['placementDecisions', 'form'])->get();
+        // «nicht eintretend» (#67) als eigene Zahl
+        $students = $all->whereNull('not_entering_at');
         $transferred = $students->whereNotNull('career_transferred_at')->count();
         $open = $students->filter(fn (TransitionStudent $s): bool => $s->career_transferred_at === null && self::division($s) !== null)->count();
 
@@ -233,6 +242,7 @@ final class TransitionTakeover
             'transferred' => $transferred,
             'open' => $open,
             'without_division' => $students->count() - $transferred - $open,
+            'not_entering' => $all->count() - $students->count(),
         ];
     }
 }

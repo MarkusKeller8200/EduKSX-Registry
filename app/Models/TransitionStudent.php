@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToOrganization;
 use Database\Factories\TransitionStudentFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -40,6 +41,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $platform_id
  * @property string|null $learner_id Person der Schullaufbahn nach der Übernahme (#81)
  * @property Carbon|null $career_transferred_at
+ * @property Carbon|null $not_entering_at tritt nicht in die Sek Bülach ein (#67, U31), ohne Grund
  * @property int $lock_version
  * @property int|null $escola_student_id
  * @property Carbon|null $escola_link_confirmed_at
@@ -88,7 +90,30 @@ class TransitionStudent extends Model
             'escola_student_id' => 'integer',
             'escola_link_confirmed_at' => 'datetime',
             'career_transferred_at' => 'datetime',
+            'not_entering_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Nur Kinder, die in die Sek Bülach eintreten (#67, U31): ohne Stand «nicht eintretend». Für Erinnerungen, offene
+     * Zählungen, Klassenabschluss, Statistik und Übernahme in die Schullaufbahn.
+     *
+     * @param  Builder<TransitionStudent>  $query
+     */
+    public function scopeEntering(Builder $query): void
+    {
+        $query->whereNull($query->qualifyColumn('not_entering_at'));
+    }
+
+    /** @param  Builder<TransitionStudent>  $query */
+    public function scopeNotEntering(Builder $query): void
+    {
+        $query->whereNotNull($query->qualifyColumn('not_entering_at'));
+    }
+
+    public function isNotEntering(): bool
+    {
+        return $this->not_entering_at !== null;
     }
 
     /** @return BelongsTo<TransitionClass, $this> */

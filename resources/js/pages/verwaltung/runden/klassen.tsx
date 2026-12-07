@@ -38,8 +38,10 @@ type Klass = {
     name: string;
     school: string;
     municipality: string;
+    /** ohne Kinder «nicht eintretend» (#67) */
     students: number;
     submitted: number;
+    not_entering: number;
     due_on: string;
     deadline_extended_until: string | null;
     teachers: Teacher[];
@@ -276,7 +278,15 @@ export default function RoundClasses({
                                 <TableCell>
                                     {klass.school} ({klass.municipality})
                                 </TableCell>
-                                <TableCell numeric>{klass.students}</TableCell>
+                                <TableCell numeric>
+                                    {klass.students}
+                                    {klass.not_entering > 0 ? (
+                                        <span className="block text-xs text-muted-foreground">
+                                            {klass.not_entering} nicht
+                                            eintretend
+                                        </span>
+                                    ) : null}
+                                </TableCell>
                                 <TableCell numeric>{klass.submitted}</TableCell>
                                 <TableCell>
                                     {formatDate(klass.due_on)}

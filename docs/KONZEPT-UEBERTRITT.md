@@ -53,7 +53,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U28 | Terminplan je Runde | Termine der Handreichung je Runde (§ 9): Infoveranstaltung, Gespräch voraussichtliche Zuteilung, Empfehlung, ZE1, Einteilungsgesuche, ZE2 (= alle Entscheide), Promotionssitzung Schulpflege, wirksam ab | BESCHLOSSEN 2026-12-06 (22:39); Umsetzung #66 |
 | U29 | Schulpflege | Überweisung und Entscheid der Schulpflege der Sekundarstufe abbilden: `placement_decisions.stage = 3` mit `referred_on`, `decided_on`, `notified_on`, `division` (verschlüsselt), `decision_reference`; **ohne** `hearing_on`, ohne Begründung und Akten. Erfassung durch `admin` und `school_head` über das eigene Recht `placement_decisions.board_write` (später einschränkbar, Auflage 91) | BESCHLOSSEN 2026-12-05 |
 | U30 | Stände | berechnet, keine Klartext-Statusspalte: Schulpflegeentscheid verlangt → an Schulpflege überwiesen → von Schulpflege entschieden → eröffnet; der Entscheid der Schulpflege (bzw. des Rekurses, U38) gilt als massgebende Zuteilung | BESCHLOSSEN 2026-12-06 (22:39); Umsetzung #66 |
-| U31 | Nicht eintretend | Stand «nicht eintretend» (Kind tritt nicht in die Sek Bülach ein, z. B. Wegzug, Gymnasium, Privatschule) löst die Löschung von K2–K4 aus (Auflage «Löschen K2–K4 sofort bei Nicht-Eintritt»); setzen dürfen `admin` und `school_head`; versandte bzw. signierte Dokumente nach Möglichkeit zurückrufen (Deepsign abbrechen/löschen, Escola entfernen), sonst Hinweis | BESCHLOSSEN 2026-12-06 (22:39); Umsetzung #67 |
+| U31 | Nicht eintretend | Stand «nicht eintretend» (Kind tritt nicht in die Sek Bülach ein, z. B. Wegzug, Gymnasium, Privatschule) löst die Löschung von K2–K4 aus (Auflage «Löschen K2–K4 sofort bei Nicht-Eintritt»); setzen dürfen `admin` und `school_head`; versandte bzw. signierte Dokumente nach Möglichkeit zurückrufen (Deepsign abbrechen/löschen, Escola entfernen), sonst Hinweis | BESCHLOSSEN 2026-12-06 (22:39); umgesetzt #67 (Umsetzungsnotizen unten) |
 | U32 | Vergabe sensibler Rollen | `admin`, `school_head`, `special_needs` und `secretariat` (#27) in der Oberfläche nur Vier-Augen: Antrag mit Auftragsreferenz, zweite berechtigte Person bestätigt (Schulleitung oder Administration, Recht `roles.confirm`), nie sich selbst; `security_events`; Mail an Person und Schulleitung. Sonst nur per Befehl | BESCHLOSSEN 2026-12-05 (Entscheid S4, 21:10; KONZEPT-ADMIN AD6) |
 | U33 | Kleinzahlregel Statistik | Zellen mit Fallzahlen 1–4 erscheinen als «< 5», sekundäre Unterdrückung, auch über Differenzen nicht rückrechenbar; **kein Export** (KONZEPT-ADMIN AD18; Auflage 88) | BESCHLOSSEN 2026-12-05 (Schwelle «< 5» und kein Export: 21:10) |
 | U34 | Gespräch voraussichtliche Zuteilung (bis Mitte Februar) | **Datum je Kind wird erfasst** (Entscheid gegen die Empfehlung der Datenschutz-Auflage 94); Umsetzung im PR Prozess VSA | BESCHLOSSEN 2026-12-05 (21:10) – **Abweichung von Auflage 94, erneut prüfen in #45** |
@@ -152,7 +152,7 @@ Schullaufbahn (#32), nicht zum Übertritt.
 | Gesamtbeurteilung und Empfehlung (bis Mitte März) | `assessment_due_on` | Hinweistext im Formular | EMPFOHLEN |
 | Elterngespräch, ZE1 bei Einigkeit (bis Ende März) | Frist ZE1 (bestehend) | ZE1, Korrespondenzweg U35 | BESCHLOSSEN (Etappe 1) |
 | Einteilungsgesuche (bis Mitte März, Formular Sek Bülach) | `placement_requests_due_on` (bestehend) | Datum aus der Runde aufs PDF (U27) | BESCHLOSSEN 2026-12-05 |
-| bei Uneinigkeit zweites Gespräch mit SL Primar und Sek-LP, ZE2 (April) | Frist ZE2 = `decisions_due_on` | ZE2 (U10) | BESCHLOSSEN (Etappe 1) |
+| bei Uneinigkeit zweites Gespräch mit SL Primar und Sek-LP, ZE2 (April) | Frist ZE2 = `second_submission_due_on` (Plan P11) | ZE2 (U10) | BESCHLOSSEN (Etappe 1) |
 | ohne Einigung Überweisung an die Schulpflege der Sekundarstufe | – | Stufe 3 `referred_on` (U29) | BESCHLOSSEN 2026-12-05 |
 | Anhörung, Entscheid in der Promotionssitzung (Mai/Juni) | `board_meeting_on` | `decided_on`, `division`, `decision_reference`; Anhörung **nicht** erfasst | BESCHLOSSEN 2026-12-05 |
 | Eröffnung des Entscheids | – | `notified_on` | BESCHLOSSEN 2026-12-05 |
@@ -248,7 +248,7 @@ anders vermerkt):
   Einschulung» für die Löschfrist vorläufig 1. August des Sek-Schuljahrs. Im Probelauf (`DEEPSIGN_PROBELAUF`) endet ein
   Auftrag mit «failed/dry_run». Die Connectors-API liest den Stand höchstens alle 15 Minuten frisch (Z8); weil der
   Webhook direkt an registry geht, kann das Nachlesen nach einem Webhook bis zu 15 Minuten alten Stand sehen (OFFEN,
-  Connectors). `recall()` (U31) besteht, Aufruf im Prozess-PR (#67).
+  Connectors). `recall()` (U31) wird von `NotEnteringService` aufgerufen (#67).
 
 - Escola-Dossier (#17, 2026-12-06, Plan #16/#17 mit Nachtrag, Entscheid E4): Schnittstelle `App\Escola\EscolaClient`
   (Treiber `connectors` → `apis/escola` in EduKSX-Connectors, `fake`), Ablauf in `App\Escola\EscolaTransfers`, Seiten
@@ -258,6 +258,77 @@ anders vermerkt):
   Sichtbarkeit aus `sichtbar_eltern`/`sichtbar_schueler` von Ordner und Eintrag im übergeordneten Ordner, fehlt sie
   ganz → Abbruch – **ZU PRÜFEN am Testkonto (Ordnernamen, Felder)**. Nach jeder Übertragung und jedem Rückgängig
   meldet registry bei Escola ab; ein weiteres Kind verlangt eine neue Escola-Anmeldung.
+
+## Umsetzungsnotizen Prozess nach VSA (#66)
+
+Freigabe #66 durch Markus am 2026-12-07; Plan Paket C (Entscheide P1–P4, P7, P8, P11), Datenschutz-Auflagen 195–202
+(DATENSCHUTZ § 8). «nicht eintretend» (U31, #67): eigene Umsetzungsnotizen unten.
+
+- **Terminplan (U28):** Spalten `info_event_on`, `preliminary_talk_due_on`, `assessment_due_on`, `board_meeting_on`,
+  `effective_on` in `transition_rounds`; eigener Dialog «Terminplan bearbeiten» (Recht `transition_rounds.write`,
+  `RoundScheduleController`). Die Reihenfolge prüft `App\Transition\Process\RoundSchedule` nur als Hinweis («Bitte
+  Reihenfolge prüfen»), gespeichert wird trotzdem. Die Frist Einteilungsgesuche ist nicht Teil der Reihenfolge.
+- **Schulpflege und Rekurs (U29, U38):** Stufe 3 in `placement_decisions` mit `referred_on`, `decided_on`, `division`,
+  `decision_reference`, `notified_on`; Rekurs an derselben Zeile (`appeal_filed_on`, `appeal_decided_on`,
+  `appeal_outcome`, `appeal_division`, `appeal_reference`). Verschlüsselt: Abteilungen, Ergebnis, Geschäftsnummern
+  (ohne CHECK); CHECK im Klartext: Stufe 1–3, Spalten nur bei Stufe 3, Reihenfolge der Daten. Erfassung nur mit
+  `placement_decisions.board_write` und frischem zweitem Faktor, nur wenn ZE2 «nicht einverstanden», auch nach dem
+  Abschluss der Einschulung (`BoardDecisionService`, Sicherheitsprotokoll `placement.board_recorded` /
+  `placement.appeal_recorded` nur mit IDs). Keine Felder für Begründung, Akten und Anhörung (fester Hinweistext).
+- **Stände (U30):** `App\Transition\Process\StudentStage` (offen → in Arbeit → abgeschlossen bzw. Schulpflegeentscheid
+  verlangt → überwiesen → entschieden → eröffnet → Rekurs hängig → Rekurs entschieden); ohne `read_sensitive` nur
+  offen / in Arbeit / abgeschlossen. Massgebende Zuteilung `EffectivePlacement`: Rekurs «geändert» → Schulpflege → ZE2
+  → ZE1, Anzeige immer als Text mit Quelle (Spalte «Zuteilung» der Klasse nur mit `read_sensitive`).
+- **Formular (U34, U35):** `transition_forms.preliminary_talk_on` (Gespräch voraussichtliche Zuteilung, nur
+  Detailansicht); `placement_decisions.conversation_mode` (`in_person`/`correspondence`, nur ZE1). Beim
+  Korrespondenzweg werden Gesprächsdatum und Ort nicht gespeichert und nicht verlangt. Bestehende ZE1 mit
+  Gesprächsdatum gelten als «im Gespräch».
+- **Wiederöffnen (P8):** `submit()` und `reopen()` wirken nur auf ZE1/ZE2; sobald eine Stufe 3 besteht, lehnt das
+  Wiederöffnen ab (ohne `read_sensitive` ohne Hinweis auf die Schulpflege).
+- API: drei weitere geplante Operationen (`updateRoundSchedule`, `recordBoardDecision`, `recordAppeal`).
+
+## Umsetzungsnotizen «nicht eintretend» (#67)
+
+Freigabe #67 durch Markus am 2026-12-07; Plan Paket C (Entscheide P5, P6, P9, P10), Datenschutz-Auflagen 190–194,
+200, 201 (DATENSCHUTZ § 8).
+
+- **Datenmodell (P5):** `transition_students.not_entering_at` (Zeitstempel, Index mit `transition_round_id`), **kein
+  Grund** gespeichert; Datenklasse personenbezogen (Historie nur «changed»). Migration `2026_12_08_030500`.
+- **Recht (P6):** `transition_students.mark_not_entering` (write, privileged) für `admin` und `school_head`; Route
+  `POST /verwaltung/kinder/{student}/nicht-eintretend` mit frischem zweitem Faktor und Pflichtfeld `confirm`
+  (`NotEnteringController`).
+- **Löschung (`App\Transition\Process\NotEnteringService`):** in einer Transaktion mit gesperrtem Kind, wiederholbar.
+  Gelöscht: K2 (Personalienspalten, Zeilen `transition_guardians`; `signature_signees` behalten die Zeile ohne
+  Verweis), K3, K4 (Rückseiten-Spalten, Zeilen `transition_measures`), Bemerkungen samt Ort/Datum, Grund des
+  Wiederöffnens (Freitext und Kategorie), `preliminary_talk_on`, `placement_decisions.conversation_remark`,
+  ZE2-Adressen, signierte PDFs. K1 bleibt (Name, Vorname, Geburtsdatum, Klasse, externe ID); Zuteilungsentscheide
+  (Abteilung, Elternerklärung) und die Angabe «angemeldet für Gymnasium/Privatschule» bleiben ebenfalls (nicht in der
+  Löschliste des Plans, siehe DATENSCHUTZ § 8, Auflage 194). Historie: alle gelöschten Spalten sind P/S und stehen in
+  `data_changes` nur als «changed» bzw. «deleted» ohne Wert (geprüft mit Merkwerten, Auflage 191); die Verlaufszeilen
+  bleiben deshalb bestehen.
+- **Rückruf (U31, P9):** `SignatureWorkflow::recall()` sperrt die Aufträge, zählt vor dem Löschen (auch bereits nach
+  Escola übertragene Dokumente), bricht laufende Unterschriften bei Deepsign ab und stösst das Löschen dort per Job
+  nach dem Commit an (`afterCommit()`, nur IDs). In Escola wird nichts automatisch gelöscht: Liste «Escola-Entfernung
+  offen» auf `/verwaltung/escola` (Recht `escola_transfers.write`) mit allen echten Übertragungen, deren Datei noch in
+  Escola liegt (auch `failed`/`not_recorded` mit Datei-ID); Entfernen über `EscolaTransfers::undo()`. Ist nichts mehr
+  in Escola, werden `escola_student_id` und `escola_link_confirmed_at/_by_id` geleert (sofort oder nach dem letzten
+  Entfernen).
+- **Ausschluss:** Scope `TransitionStudent::entering()`/`notEntering()`; `StudentStage::NotEntering` («Tritt nicht in die
+  Sek Bülach ein», auch ohne `read_sensitive`), `EffectivePlacement` leer. Ausgeschlossen aus Erinnerungen, offenen
+  Zählungen (Einschulung, Klassenliste mit eigener Zahl), Klassenabschluss der KLP, Versand und erneutem Versand zur
+  Unterschrift, Escola-Zuordnung und -Übertragung, `MunicipalityCounts` (eigene Zahl `not_entering`), Statistik (eigene
+  Zahl mit Kleinzahlregel) und Übernahme in die Schullaufbahn. Die KLP sieht die Zeile ohne Link («keine Erfassung
+  nötig»); Formular, Rückseite und PDFs 404. Verwaltung: PDFs 404, Wiederöffnen, Papier-Bestätigung und Schulpflege
+  gesperrt. Ein bereits in die Schullaufbahn übernommenes Kind lässt sich nicht mehr markieren (Austritt dort).
+- **Oberfläche:** `verwaltung/kinder/show.tsx` Abschnitt mit Knopf «Als nicht eintretend markieren …», Dialog
+  (Fokus zuerst auf «Abbrechen») mit Lösch- und Bleibe-Liste, Rückruf-Zahlen vom Server, Abgrenzung zu U16 und
+  Pflicht-Checkbox; danach Hinweis und Warnung «Nicht zurückgerufen» (Escola-Dateien, bei Deepsign noch nicht gelöscht).
+- **Formular (U35):** Beim Korrespondenzweg steht im Formular Sek Bülach und im ZE1 «auf dem Korrespondenzweg» statt
+  des Datums (`FormPdf::CORRESPONDENCE`).
+- API: eine weitere geplante Operation (`markStudentNotEntering`).
+- Offen: Löschfrist für K1 der nicht eintretenden Kinder (#22; die Übernahme löscht nur übernommene Kinder),
+  Import-Zwischenstand (höchstens 24 Stunden) wird nicht vorzeitig gelöscht, Wiederherstellung aus Sicherungen
+  (Auflage 200, Betriebshandbuch).
 
 ## Verlauf
 
@@ -275,6 +346,8 @@ anders vermerkt):
 - 2026-12-06: #17 Übertragung ins Escola-Dossier umgesetzt (Branch); E4: vorerst nur `admin`, Abweichung zu Auflage 161 in #45.
 - 2026-12-06: Etappe 2 #18–#21 umgesetzt (C3, D4, G2 automatisch, H1, H2); Umsetzungsnotizen oben.
 - 2026-12-07: #65 Formulare exakt nach Vorlage umgesetzt (U26, U27): Formular Sek Bülach, Rückseite, VSA ZE1/ZE2; dompdf entfernt.
+- 2026-12-07: #66 Prozess nach VSA umgesetzt (U28–U30, U34, U35, U38); § 9 Frist ZE2 auf den Code-Namen korrigiert (P11).
+- 2026-12-07: #67 «nicht eintretend» umgesetzt (U31); Korrespondenzweg im Formular-PDF (U35).
 
 ## Datenschutz-Erweiterung
 

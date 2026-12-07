@@ -1556,6 +1556,242 @@
                     }
                 }
             }
+        },
+        "/v1/transition-rounds/{round_id}/schedule": {
+            "put": {
+                "operationId": "updateRoundSchedule",
+                "tags": [
+                    "Einschulungen"
+                ],
+                "summary": "Terminplan der Einschulung",
+                "description": "Termine nach Handreichung VSA (#66, U28): Infoveranstaltung, Gespräch voraussichtliche Zuteilung, Gesamtbeurteilung, Promotionssitzung der Schulpflege, wirksam ab. Die Reihenfolge ist nur ein Hinweis (nicht blockierend). Abgeschlossene Einschulung: nur lesen.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "transition_rounds.write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "PUT /verwaltung/einschulungen/{round}/terminplan"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RoundScheduleInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Terminplan gespeichert (mit Hinweisen zur Reihenfolge)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/transition-students/{student_id}/board-decision": {
+            "put": {
+                "operationId": "recordBoardDecision",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Schulpflege der Sekundarstufe erfassen",
+                "description": "Überweisung, Entscheid und Eröffnung der Schulpflege (Stufe 3, #66, U29), nur wenn die Eltern dem ZE2 nicht zugestimmt haben; auch nach Abschluss der Einschulung. Ohne Anhörung, Begründung und Akten. Frischer zweiter Faktor. Abteilung und Geschäftsnummer verschlüsselt (Auflagen 195, 196). Sicherheitsprotokoll `placement.board_recorded` nur mit IDs.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "placement_decisions.board_write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "PUT /verwaltung/kinder/{student}/schulpflege"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/StudentId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BoardDecisionInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Angaben der Schulpflege gespeichert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/transition-students/{student_id}/appeal": {
+            "put": {
+                "operationId": "recordAppeal",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Rekurs erfassen",
+                "description": "Rekurs gegen den Entscheid der Schulpflege (#66, U38): eingereicht, entschieden, Ergebnis (bestätigt / geändert mit neuer Abteilung), Geschäftsnummer; ohne Begründung und Akten. Ein Rekursentscheid «geändert» gilt als massgebende Zuteilung. Frischer zweiter Faktor. Ergebnis, Abteilung und Geschäftsnummer verschlüsselt (Auflagen 195, 196). Sicherheitsprotokoll `placement.appeal_recorded` nur mit IDs.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "placement_decisions.board_write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "PUT /verwaltung/kinder/{student}/rekurs"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/StudentId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AppealInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Angaben zum Rekurs gespeichert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/transition-students/{student_id}/not-entering": {
+            "post": {
+                "operationId": "markStudentNotEntering",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Kind als nicht eintretend markieren",
+                "description": "Stand «nicht eintretend» (#67, U31): das Kind tritt nicht in die Sek Bülach ein. Nicht rückgängig zu machen. Löscht sofort und endgültig K2 (erweiterte Personalien, Erziehungsberechtigte), K3 (AHV-Nummer), K4 (Rückseite), Bemerkungen, Gesprächsbemerkung, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, Adressen ZE2 und signierte Dokumente; K1 bleibt bis zur ordentlichen Löschfrist. Kein Grund wird gespeichert. Laufende digitale Unterschriften werden bei Deepsign abgebrochen und dort gelöscht; Dateien im Escola-Dossier erscheinen in der Liste «Escola-Entfernung offen». Ausdrückliche Bestätigung (`confirm`), frischer zweiter Faktor. Sicherheitsprotokoll `student.not_entering` nur mit IDs und Mengen (Datenschutz-Auflagen 190–194).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "transition_students.mark_not_entering",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/kinder/{student}/nicht-eintretend"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/StudentId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NotEnteringInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Als nicht eintretend markiert, Angaben gelöscht",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -3172,6 +3408,211 @@
                         "example": 3
                     }
                 }
+            },
+            "RoundScheduleInput": {
+                "type": "object",
+                "required": [
+                    "lock_version"
+                ],
+                "properties": {
+                    "lock_version": {
+                        "type": "integer",
+                        "description": "Stand der Einschulung (optimistisches Sperren).",
+                        "example": 3
+                    },
+                    "info_event_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Infoveranstaltung Eltern (6. Klasse, 1. Quartal).",
+                        "example": "2026-10-20"
+                    },
+                    "preliminary_talk_due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Gespräch voraussichtliche Zuteilung bis (Mitte Februar).",
+                        "example": "2027-02-15"
+                    },
+                    "assessment_due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Gesamtbeurteilung und Empfehlung bis (Mitte März).",
+                        "example": "2027-03-15"
+                    },
+                    "board_meeting_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Promotionssitzung der Schulpflege (Mai/Juni).",
+                        "example": "2027-06-02"
+                    },
+                    "effective_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Wirksam ab (Schuljahresbeginn).",
+                        "example": "2027-08-16"
+                    }
+                }
+            },
+            "BoardDecisionInput": {
+                "type": "object",
+                "required": [
+                    "lock_version",
+                    "referred_on"
+                ],
+                "properties": {
+                    "lock_version": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Stand der Zeile der Stufe 3 (0 = noch nicht erfasst); veraltet → 422.",
+                        "example": 0
+                    },
+                    "referred_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "An die Schulpflege überwiesen am.",
+                        "example": "2027-04-30"
+                    },
+                    "decided_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Von der Schulpflege entschieden am (nach der Überweisung); zusammen mit `division`.",
+                        "example": "2027-06-02"
+                    },
+                    "division": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "A",
+                            "B",
+                            "C",
+                            null
+                        ],
+                        "description": "Zugeteilte Abteilung (verschlüsselt); zusammen mit `decided_on`.",
+                        "example": "B"
+                    },
+                    "decision_reference": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 50,
+                        "description": "Geschäftsnummer der Schulpflege, ohne Namen (verschlüsselt, Auflage 195).",
+                        "example": "SP-2027-014"
+                    },
+                    "notified_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Entscheid eröffnet am (nach dem Entscheid).",
+                        "example": "2027-06-09"
+                    }
+                }
+            },
+            "AppealInput": {
+                "type": "object",
+                "required": [
+                    "lock_version"
+                ],
+                "properties": {
+                    "lock_version": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Stand der Zeile der Stufe 3 (0 = noch nicht erfasst); veraltet → 422.",
+                        "example": 0
+                    },
+                    "appeal_filed_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Rekurs eingereicht am (nach dem Entscheid der Schulpflege); leer = kein Rekurs.",
+                        "example": "2027-06-20"
+                    },
+                    "appeal_decided_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Rekurs entschieden am; zusammen mit `appeal_outcome`.",
+                        "example": "2027-07-10"
+                    },
+                    "appeal_outcome": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "confirmed",
+                            "changed",
+                            null
+                        ],
+                        "description": "Ergebnis: bestätigt oder geändert (verschlüsselt, Auflage 196).",
+                        "example": "changed"
+                    },
+                    "appeal_division": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "A",
+                            "B",
+                            "C",
+                            null
+                        ],
+                        "description": "Neue Abteilung, nur bei «changed» (verschlüsselt, Auflage 196).",
+                        "example": "B"
+                    },
+                    "appeal_reference": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 50,
+                        "description": "Geschäftsnummer des Rekurses, ohne Namen (verschlüsselt, Auflage 195).",
+                        "example": "SP-2027-014"
+                    }
+                }
+            },
+            "NotEnteringInput": {
+                "type": "object",
+                "required": [
+                    "confirm"
+                ],
+                "properties": {
+                    "confirm": {
+                        "type": "boolean",
+                        "const": true,
+                        "description": "Ausdrückliche Bestätigung: das Kind tritt nicht in die Sek Bülach ein, die Angaben werden endgültig gelöscht. Eine Anmeldung fürs Gymnasium oder an eine Privatschule ist noch kein Nicht-Eintritt (U16)."
+                    }
+                },
+                "additionalProperties": false
             }
         },
         "securitySchemes": {

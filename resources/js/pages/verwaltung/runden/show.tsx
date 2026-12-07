@@ -17,7 +17,13 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
-import { RoundFields, type RoundFormData } from '@/components/round-form';
+import {
+    RoundFields,
+    type RoundFormData,
+    SCHEDULE_FIELDS,
+    ScheduleFields,
+    type ScheduleFormData,
+} from '@/components/round-form';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -36,6 +42,8 @@ type Round = {
     lock_version: number;
     open_students_count: number;
     closed_at: string | null;
+    schedule: Record<keyof ScheduleFormData, string | null>;
+    schedule_hints: string[];
 };
 
 type Municipality = {
@@ -85,6 +93,16 @@ export default function RoundShow({
     const [editing, setEditing] = useState(false);
     const [closing, setClosing] = useState(false);
     const [reminding, setReminding] = useState(false);
+    const [scheduling, setScheduling] = useState(false);
+    // Terminplan (#66, U28): eigenes Formular, Reihenfolge nur als Hinweis
+    const schedule = useForm<ScheduleFormData & { lock_version: number }>({
+        info_event_on: round.schedule.info_event_on ?? '',
+        preliminary_talk_due_on: round.schedule.preliminary_talk_due_on ?? '',
+        assessment_due_on: round.schedule.assessment_due_on ?? '',
+        board_meeting_on: round.schedule.board_meeting_on ?? '',
+        effective_on: round.schedule.effective_on ?? '',
+        lock_version: round.lock_version,
+    });
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const form = useForm<
         RoundFormData & { status: string; lock_version: number }
@@ -200,6 +218,51 @@ export default function RoundShow({
                 <dt className="font-medium">Formulare offen</dt>
                 <dd>{round.open_students_count}</dd>
             </dl>
+
+            <section
+                className="flex flex-col gap-3"
+                aria-labelledby="schedule-heading"
+            >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="schedule-heading" className="text-lg font-semibold">
+                        Terminplan
+                    </h2>
+                    {canWrite && !closed ? (
+                        <Button
+                            variant="outline"
+                            onClick={() => {
+                                schedule.setData(
+                                    'lock_version',
+                                    round.lock_version,
+                                );
+                                setScheduling(true);
+                            }}
+                        >
+                            Terminplan bearbeiten
+                        </Button>
+                    ) : null}
+                </div>
+                {round.schedule_hints.length > 0 ? (
+                    <Alert variant="warning" title="Bitte Reihenfolge prüfen">
+                        <ul className="list-disc pl-5">
+                            {round.schedule_hints.map((hint) => (
+                                <li key={hint}>{hint}</li>
+                            ))}
+                        </ul>
+                        <p className="mt-1">
+                            Der Terminplan ist trotzdem gespeichert.
+                        </p>
+                    </Alert>
+                ) : null}
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+                    {SCHEDULE_FIELDS.map((field) => (
+                        <div key={field.key} className="contents">
+                            <dt className="font-medium">{field.label}</dt>
+                            <dd>{formatDate(round.schedule[field.key])}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </section>
 
             <Table scrollLabel="Stand je Gemeinde">
                 <TableCaption>Stand je Gemeinde</TableCaption>
@@ -333,6 +396,49 @@ export default function RoundShow({
                             ) : null}
                         </NativeSelect>
                     </Field>
+                </div>
+            </Dialog>
+            <Dialog
+                open={scheduling}
+                onOpenChange={setScheduling}
+                title="Terminplan bearbeiten"
+                description="Termine nach der Handreichung der Volksschule. Weicht die Reihenfolge ab, erscheint ein Hinweis; gespeichert wird trotzdem."
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setScheduling(false)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            loading={schedule.processing}
+                            onClick={() =>
+                                schedule.put(
+                                    `/verwaltung/einschulungen/${round.id}/terminplan`,
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () => setScheduling(false),
+                                    },
+                                )
+                            }
+                        >
+                            Speichern
+                        </Button>
+                    </>
+                }
+            >
+                <div className="flex flex-col gap-4">
+                    {schedule.errors.lock_version ? (
+                        <Alert variant="destructive" announce>
+                            {schedule.errors.lock_version}
+                        </Alert>
+                    ) : null}
+                    <ScheduleFields
+                        data={schedule.data}
+                        errors={schedule.errors}
+                        setData={(key, value) => schedule.setData(key, value)}
+                    />
                 </div>
             </Dialog>
             <AlertDialog

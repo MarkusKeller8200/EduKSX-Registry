@@ -19,7 +19,7 @@ use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 /**
- * Übernahme aus der Einschulung (#81): je Kind Person und Eintritt Sek 1 mit Abteilung aus ZE2 bzw. ZE1, ohne
+ * Übernahme aus der Einschulung (#81): je Kind Person und Eintritt Sek 1 mit Abteilung der massgebenden Zuteilung, ohne
  * Dubletten, nur K1 (Auflage 218), Verknüpfung über den Namen gezählt und protokolliert (Auflage 219), Rechte, Löschvorschlag
  * und Löschung der Übertrittsdaten (R9, Auflage 222). Nur erfundene Daten.
  */
@@ -45,6 +45,8 @@ final class CareerTakeoverTest extends TestCase
             'transition_class_id' => $this->class->id, 'family_name' => $family, 'given_name' => $given, 'born_on' => $born,
         ] + $extra);
         if ($ze1 !== null || $ze2 !== null) {
+            // Formular abgeschlossen: erst dann zählen ZE1/ZE2 (EffectivePlacement)
+            TransitionForm::factory()->create(['transition_student_id' => $student->id])->forceFill(['submitted_at' => now()])->save();
             PlacementDecision::factory()->create(['transition_student_id' => $student->id, 'stage' => 1, 'division' => $ze1]);
         }
         if ($ze2 !== null) {
@@ -52,6 +54,14 @@ final class CareerTakeoverTest extends TestCase
         }
 
         return $student;
+    }
+
+    /** Eltern mit ZE1 und ZE2 nicht einverstanden (parent_consent ist verschlüsselt: über das Modell). */
+    private function disagreed(TransitionStudent $student): void
+    {
+        foreach (PlacementDecision::query()->where('transition_student_id', $student->id)->get() as $decision) {
+            $decision->forceFill(['parent_consent' => 'disagreed'])->save();
+        }
     }
 
     public function test_uebernahme_legt_person_und_eintritt_an_ohne_dubletten(): void
@@ -89,6 +99,35 @@ final class CareerTakeoverTest extends TestCase
         $this->assertSame(2, Learner::query()->count());
         $this->assertSame(2, CareerEvent::query()->count());
         $this->assertSame(2, DB::table('security_events')->where('action', 'career.takeover')->count());
+    }
+
+    public function test_abteilung_aus_massgebender_zuteilung_rekurs_schulpflege_ze2_ze1(): void
+    {
+        // Rekursentscheid «geändert» vor Schulpflege vor ZE2 vor ZE1 (EffectivePlacement, #66 U30/U38)
+        $appeal = $this->child('Rekurskind', 'Rita', '2015-01-02', 'C', 'C');
+        $this->disagreed($appeal);
+        PlacementDecision::factory()->create([
+            'transition_student_id' => $appeal->id, 'stage' => 3, 'status' => 'submitted', 'division' => 'B',
+            'referred_on' => '2027-04-30', 'decided_on' => '2027-05-20', 'appeal_filed_on' => '2027-05-30',
+            'appeal_decided_on' => '2027-06-20', 'appeal_outcome' => 'changed', 'appeal_division' => 'A', 'parent_consent' => null,
+        ]);
+        $board = $this->child('Schulpflegekind', 'Sven', '2015-01-03', 'A', 'A');
+        $this->disagreed($board);
+        PlacementDecision::factory()->create([
+            'transition_student_id' => $board->id, 'stage' => 3, 'status' => 'submitted', 'division' => 'C',
+            'referred_on' => '2027-04-30', 'decided_on' => '2027-05-20', 'parent_consent' => null,
+        ]);
+        // ohne Einigung und ohne Entscheid der Schulpflege: keine Abteilung
+        $open = $this->child('Offenkind', 'Olga', '2015-01-04', 'B', 'B');
+        $this->disagreed($open);
+        $this->signIn('admin');
+
+        $this->post('/verwaltung/schullaufbahn/uebernahme/'.$this->round->id)
+            ->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'neu erfasst 2') && str_contains($s, 'ohne Abteilung nicht übernommen 1'));
+
+        $this->assertSame('A', Learner::query()->where('given_name', 'Rita')->firstOrFail()->events()->firstOrFail()->division);
+        $this->assertSame('C', Learner::query()->where('given_name', 'Sven')->firstOrFail()->events()->firstOrFail()->division);
+        $this->assertNull($open->refresh()->career_transferred_at);
     }
 
     public function test_nur_k1_abteilung_und_schule_werden_uebernommen(): void
@@ -184,7 +223,6 @@ final class CareerTakeoverTest extends TestCase
     public function test_uebertrittsdaten_erst_nach_frist_loeschen(): void
     {
         $student = $this->child('Testkind', 'Anna', '2015-02-03', 'A');
-        TransitionForm::factory()->create(['transition_student_id' => $student->id]);
         DB::table('signature_requests')->insert([
             'id' => '01937a00-0000-7000-8000-00000000d002', 'organization_id' => $student->organization_id,
             'transition_student_id' => $student->id, 'document_kind' => 'form', 'status' => 'declined', 'provider' => 'fake',

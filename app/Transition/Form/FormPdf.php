@@ -8,6 +8,7 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Transition\MeasureType;
 use App\Transition\ParentConsent;
+use App\Transition\Process\ConversationMode;
 use App\Transition\RelationshipType;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
@@ -57,6 +58,9 @@ class FormPdf
 
     /** @var array<int, string> */
     public const LAYOUT_PLACEMENT_DECISION = [1 => 'ze1', 2 => 'ze2'];
+
+    /** Elterngespräch beim ZE1 auf dem Korrespondenzweg (#66, U35): Text statt Datum im Formular und im ZE1 */
+    public const CORRESPONDENCE = 'auf dem Korrespondenzweg';
 
     public function __construct(private readonly OverlayPdf $overlay = new OverlayPdf) {}
 
@@ -111,7 +115,7 @@ class FormPdf
         if ($first !== null) {
             $values += self::divisions('ze1', $first) + self::consent('ze1', $first) + [
                 'ze1_place_date' => self::placeDate($first->decided_place, $first->decided_on),
-                'conversation_on' => self::date($first->conversation_held_on),
+                'conversation_on' => self::conversationOn($first),
                 'conversation_place_date' => self::placeDate($first->parents_declared_place, $first->parents_declared_on),
             ];
         }
@@ -204,11 +208,23 @@ class FormPdf
 
         return $values + self::divisions('division', $decision, '') + self::consent('', $decision) + [
             'decided_on' => self::date($decision->decided_on),
-            'conversation_on' => self::date($decision->conversation_held_on),
+            'conversation_on' => self::conversationOn($decision),
             'conversation_remark' => $decision->conversation_remark,
             'conversation_date' => self::date($decision->conversation_held_on),
             'parents_declared_on' => self::date($decision->parents_declared_on),
         ];
+    }
+
+    /**
+     * Elterngespräch: Datum, beim ZE1 auf dem Korrespondenzweg (#66, U35) statt des Datums der feste Text.
+     */
+    private static function conversationOn(PlacementDecision $decision): ?string
+    {
+        if ($decision->stage === 1 && $decision->conversation_mode === ConversationMode::Correspondence->value) {
+            return self::CORRESPONDENCE;
+        }
+
+        return self::date($decision->conversation_held_on);
     }
 
     /**

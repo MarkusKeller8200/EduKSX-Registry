@@ -56,7 +56,11 @@ type Decision = {
 type FormData = {
     personal: Personal;
     guardians: Record<'1' | '2', Guardian>;
+    /** Gespräch voraussichtliche Zuteilung (#66, U34) */
+    preliminary_talk_on: string;
     ze1: Decision & {
+        /** in_person oder correspondence (#66, U35) */
+        conversation_mode: string;
         is_registered_gymnasium: boolean;
         is_registered_private_school: boolean;
     };
@@ -83,6 +87,8 @@ type Props = FormData & {
         due_on: string;
         locked: boolean;
         locked_message: string | null;
+        /** Terminplan: Gespräch voraussichtliche Zuteilung bis (#66) */
+        preliminary_talk_due_on: string | null;
     };
     /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
     lock_version: number;
@@ -136,6 +142,7 @@ export default function TransitionStudentForm(props: Props) {
     const form = useForm<FormData>({
         personal: props.personal,
         guardians: props.guardians,
+        preliminary_talk_on: props.preliminary_talk_on,
         ze1: props.ze1,
         ze2: props.ze2,
         remarks: props.remarks,
@@ -145,6 +152,9 @@ export default function TransitionStudentForm(props: Props) {
     const pageErrors = usePage<{ errors: Record<string, string | undefined> }>()
         .props.errors;
     const ze2Visible = form.data.ze1.parent_consent === 'disagreed';
+    // Einigung auf dem Korrespondenzweg (U35): kein Gesprächsdatum und kein Ort
+    const byCorrespondence =
+        form.data.ze1.conversation_mode === 'correspondence';
 
     const set = (
         section: 'personal' | 'ze1' | 'ze2' | 'remarks',
@@ -416,6 +426,36 @@ export default function TransitionStudentForm(props: Props) {
             </section>
 
             <section className="flex flex-col gap-4">
+                <h2 className="text-lg font-semibold">
+                    Gespräch voraussichtliche Zuteilung
+                </h2>
+                <p className="text-sm">
+                    Gespräch mit den Eltern über die voraussichtliche Zuteilung
+                    {student.preliminary_talk_due_on
+                        ? ` (bis ${formatDate(student.preliminary_talk_due_on)}).`
+                        : ' (bis Mitte Februar).'}
+                </p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <Field
+                        label="Gespräch stattgefunden am"
+                        error={errors.preliminary_talk_on}
+                    >
+                        <Input
+                            type="date"
+                            disabled={readOnly}
+                            value={form.data.preliminary_talk_on}
+                            onChange={(e) =>
+                                form.setData(
+                                    'preliminary_talk_on',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </Field>
+                </div>
+            </section>
+
+            <section className="flex flex-col gap-4">
                 <h2 className="text-lg font-semibold">Zuteilungsentscheid 1</h2>
                 <p className="text-sm">
                     Gestützt auf die Gesamtbeurteilung, welche die schulischen
@@ -470,14 +510,37 @@ export default function TransitionStudentForm(props: Props) {
 
             <section className="flex flex-col gap-4">
                 <h2 className="text-lg font-semibold">Elterngespräch</h2>
-                <div className="grid gap-4 sm:grid-cols-2">
-                    {ze1.field(
-                        'conversation_held_on',
-                        'Gespräch stattgefunden am',
-                        'date',
-                    )}
-                    {ze1.field('conversation_place', 'Ort')}
-                </div>
+                <ChoiceGroup
+                    legend="Art des Elterngesprächs"
+                    name="ze1-conversation-mode"
+                    value={byCorrespondence ? 'correspondence' : 'in_person'}
+                    disabled={readOnly}
+                    error={errors['ze1.conversation_mode']}
+                    options={[
+                        { value: 'in_person', label: 'Im Gespräch' },
+                        {
+                            value: 'correspondence',
+                            label: 'Auf dem Korrespondenzweg',
+                        },
+                    ]}
+                    onChange={(v) => set('ze1', 'conversation_mode', v)}
+                />
+                {byCorrespondence ? (
+                    <p className="text-sm">
+                        Auf dem Korrespondenzweg braucht es kein Gesprächsdatum
+                        und keinen Ort. Die Eltern bestätigen ihre Erklärung mit
+                        der Unterschrift.
+                    </p>
+                ) : (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {ze1.field(
+                            'conversation_held_on',
+                            'Gespräch stattgefunden am',
+                            'date',
+                        )}
+                        {ze1.field('conversation_place', 'Ort')}
+                    </div>
+                )}
                 <ChoiceGroup
                     legend="Erklärung der Eltern"
                     name="ze1-consent"

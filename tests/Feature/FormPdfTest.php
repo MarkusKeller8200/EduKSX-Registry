@@ -183,6 +183,29 @@ final class FormPdfTest extends TestCase
         $this->get('/uebertritt/kinder/'.$this->foreignStudent->id.'/zuteilungsentscheid-1.pdf')->assertNotFound();
     }
 
+    public function test_korrespondenzweg_statt_datum_im_formular_und_ze1(): void
+    {
+        $student = TransitionStudent::query()->findOrFail($this->student->id);
+        TransitionForm::factory()->create(['transition_student_id' => $student->id, 'submitted_at' => now()]);
+        PlacementDecision::factory()->create([
+            'transition_student_id' => $student->id, 'stage' => 1, 'division' => 'A', 'parent_consent' => 'agreed',
+            'conversation_mode' => 'correspondence', 'conversation_held_on' => null,
+        ]);
+        $student->refresh();
+
+        // U35: «auf dem Korrespondenzweg» statt Gesprächsdatum (Formular Sek Bülach und VSA-Formular ZE1)
+        $this->assertSame(FormPdf::CORRESPONDENCE, app(FormPdf::class)->formValues($student, false)['conversation_on']);
+        $ze1 = app(FormPdf::class)->placementDecisionValues($student, 1);
+        $this->assertSame(FormPdf::CORRESPONDENCE, $ze1['conversation_on']);
+        $this->assertNull($ze1['conversation_date']);
+        $this->assertStringStartsWith('%PDF', app(FormPdf::class)->placementDecisionBytes($student, 1));
+
+        // im Gespräch: Datum wie bisher
+        PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 1)
+            ->update(['conversation_mode' => 'in_person', 'conversation_held_on' => '2027-02-10']);
+        $this->assertSame('10.02.2027', app(FormPdf::class)->placementDecisionValues($student->refresh(), 1)['conversation_on']);
+    }
+
     private function studentWithDecisions(bool $submitted = true): TransitionStudent
     {
         $student = TransitionStudent::query()->findOrFail($this->student->id);

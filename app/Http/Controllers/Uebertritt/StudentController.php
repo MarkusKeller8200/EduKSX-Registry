@@ -14,6 +14,7 @@ use App\Transition\Deadline;
 use App\Transition\Division;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\ProcessFields;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
 use App\Transition\ReadLog;
@@ -40,7 +41,7 @@ class StudentController extends Controller
     public function show(Request $request, TransitionStudent $student): Response
     {
         $this->authorizeStudent($request, $student);
-        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school']);
+        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school', 'transitionClass.round']);
         $first = $student->placementDecisions->firstWhere('stage', 1);
         $second = $student->placementDecisions->firstWhere('stage', 2);
         $form = $student->form;
@@ -61,6 +62,8 @@ class StudentController extends Controller
                 'due_on' => $deadline->toDateString(),
                 'locked' => Deadline::passed($deadline),
                 'locked_message' => Deadline::passed($deadline) ? Deadline::lockedMessage($deadline) : null,
+                // Terminplan (#66): Gespräch voraussichtliche Zuteilung bis
+                'preliminary_talk_due_on' => $student->transitionClass->round->preliminary_talk_due_on?->toDateString(),
             ],
             'lock_version' => TransitionFormService::version($student),
             'personal' => [
@@ -80,7 +83,10 @@ class StudentController extends Controller
                 '1' => $this->guardianProps($student->guardians->firstWhere('position', 1)),
                 '2' => $this->guardianProps($student->guardians->firstWhere('position', 2)),
             ],
+            // Prozess nach VSA (#66): Gespräch voraussichtliche Zuteilung (U34), Korrespondenzweg beim ZE1 (U35)
+            'preliminary_talk_on' => $form?->preliminary_talk_on?->toDateString() ?? '',
             'ze1' => $this->decisionProps($first) + [
+                'conversation_mode' => $first->conversation_mode ?? '',
                 'is_registered_gymnasium' => (bool) $form?->is_registered_gymnasium,
                 'is_registered_private_school' => (bool) $form?->is_registered_private_school,
             ],
@@ -195,10 +201,13 @@ class StudentController extends Controller
         ];
     }
 
-    /** BOLA: nur Kinder der Klasse des eigenen Links; sonst 404 ohne Hinweis. */
+    /**
+     * BOLA: nur Kinder der Klasse des eigenen Links; sonst 404 ohne Hinweis. Kinder «nicht eintretend» (#67, U31): kein
+     * Formular und kein PDF mehr (404).
+     */
     public static function authorizeStudent(Request $request, TransitionStudent $student): void
     {
-        if ($student->transition_class_id !== TransitionSession::link($request)->transition_class_id) {
+        if ($student->transition_class_id !== TransitionSession::link($request)->transition_class_id || $student->not_entering_at !== null) {
             abort(404);
         }
     }
@@ -264,7 +273,7 @@ class StudentController extends Controller
             'remarks.remarks' => ['nullable', 'string', 'max:500'],
             'remarks.remarks_signed_place' => ['nullable', 'string', 'max:100'],
             'remarks.remarks_signed_on' => ['nullable', 'date_format:Y-m-d'],
-        ] + $decision('ze1') + $decision('ze2');
+        ] + $decision('ze1') + $decision('ze2') + ProcessFields::rules();
     }
 
     /** @return array<string, string> */

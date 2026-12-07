@@ -446,6 +446,17 @@ class TransitionClassController extends Controller
         ];
     }
 
+    /** VSA-Formular Zuteilungsentscheid 1 oder 2 (#65): wie das Formular nur abgeschlossen, je Stufe nur mit erfasstem Entscheid. */
+    public function placementDecisionPdf(TransitionStudent $student, string $stage, FormPdf $pdf): HttpResponse
+    {
+        if ($student->form?->submitted_at === null || ! $student->placementDecisions()->where('stage', (int) $stage)->exists()) {
+            abort(404);   // Entwürfe sieht die Sek nicht (Auflage 26)
+        }
+        ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
+
+        return $pdf->placementDecision($student, (int) $stage);
+    }
+
     private function user(Request $request): User
     {
         $user = $request->user();

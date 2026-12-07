@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Verwaltung;
 use App\Career\CareerEventType;
 use App\Career\CareerReadLog;
 use App\Career\CareerTimeline;
+use App\Career\MeasureReadLog;
 use App\Career\SchoolLevel;
 use App\Http\Controllers\Controller;
 use App\Models\CareerEvent;
+use App\Models\CareerMeasure;
 use App\Models\Learner;
+use App\Outbox\Outbox;
 use App\Support\SchoolYear;
 use App\Transition\Division;
+use App\Transition\MeasureType;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -88,7 +92,8 @@ class CareerController extends Controller
 
         $learner = DB::transaction(function () use ($person, $event, $request): Learner {
             $learner = Learner::query()->create($person);
-            $learner->events()->create($event + ['recorded_by_id' => $request->user()?->getAuthIdentifier()]);
+            $entry = $learner->events()->create($event + ['recorded_by_id' => $request->user()?->getAuthIdentifier()]);
+            Outbox::careerEvent('registry.learner.enrolled', $learner, $entry);
 
             return $learner;
         });
@@ -115,7 +120,35 @@ class CareerController extends Controller
             'sensitive' => $sensitive,
             'options' => $this->options(),
             'today' => now('Europe/Zurich')->toDateString(),
+            // #83: nur mit career_measures.read, sonst gar nicht geliefert (auch nicht über Partial Reload)
+            'measures' => Gate::allows('career_measures.read') ? Inertia::always(fn (): array => $this->measures($learner)) : null,
         ]);
+    }
+
+    /**
+     * Sonderpädagogische Massnahmen der Person, nach Beginn sortiert (verschlüsselt, deshalb in PHP), mit Leseprotokoll.
+     *
+     * @return array{items: array<int, array<string, mixed>>, types: array<int, array{value: string, label: string}>}
+     */
+    private function measures(Learner $learner): array
+    {
+        $items = CareerMeasure::query()->where('learner_id', $learner->id)->get()
+            ->sortBy(fn (CareerMeasure $m): string => $m->starts_on.$m->id)->values()
+            ->map(fn (CareerMeasure $m): array => [
+                'id' => $m->id,
+                'measure_type' => $m->measure_type,
+                'type_label' => MeasureType::tryFrom($m->measure_type)?->label() ?? $m->measure_type,
+                'detail' => $m->detail,
+                'starts_on' => $m->starts_on,
+                'ends_on' => $m->ends_on,
+                'lock_version' => $m->lock_version,
+            ])->all();
+        MeasureReadLog::read($learner->id, count($items));
+
+        return [
+            'items' => $items,
+            'types' => array_map(fn (MeasureType $t): array => ['value' => $t->value, 'label' => $t->label()], MeasureType::cases()),
+        ];
     }
 
     public function update(Request $request, Learner $learner): RedirectResponse
@@ -123,7 +156,14 @@ class CareerController extends Controller
         $person = $this->validatedPerson($request);
         try {
             $learner->assertLockVersion($request->input('lock_version'));
-            $learner->fill($person)->save();
+            DB::transaction(function () use ($learner, $person): void {
+                $this->lock($learner);
+                $learner->fill($person);
+                if ($learner->isDirty()) {
+                    $learner->save();
+                    Outbox::learner('registry.learner.updated', $learner);
+                }
+            });
         } catch (StaleModel) {
             throw ValidationException::withMessages(['lock_version' => 'Die Angaben wurden inzwischen geändert. Bitte die Seite neu laden.']);
         }
@@ -138,7 +178,8 @@ class CareerController extends Controller
         DB::transaction(function () use ($learner, $data, $request): void {
             $this->lock($learner);
             $this->assertTimeline($learner, null, $data);
-            $learner->events()->create($data + ['recorded_by_id' => $request->user()?->getAuthIdentifier()]);
+            $created = $learner->events()->create($data + ['recorded_by_id' => $request->user()?->getAuthIdentifier()]);
+            Outbox::careerEvent($created->event_type === CareerEventType::Entry ? 'registry.learner.enrolled' : 'registry.career_event.created', $learner, $created);
         });
 
         return redirect()->route('verwaltung.schullaufbahn.show', $learner)->with('status', 'Ereignis erfasst.');
@@ -154,7 +195,11 @@ class CareerController extends Controller
                 $this->lock($learner);
                 $event->refresh()->assertLockVersion($request->input('lock_version'));
                 $this->assertTimeline($learner, $event, $data);
-                $event->fill($data)->save();
+                $event->fill($data);
+                if ($event->isDirty()) {
+                    $event->save();
+                    Outbox::careerEvent('registry.career_event.updated', $learner, $event);
+                }
             });
         } catch (StaleModel) {
             throw ValidationException::withMessages(['lock_version' => 'Das Ereignis wurde inzwischen geändert. Bitte die Seite neu laden.']);
@@ -172,6 +217,7 @@ class CareerController extends Controller
                 $event->refresh()->assertLockVersion($request->input('lock_version'));
                 $this->assertTimeline($learner, $event, null);
                 $event->delete();
+                Outbox::careerEvent('registry.career_event.deleted', $learner, $event);
             });
         } catch (StaleModel) {
             throw ValidationException::withMessages(['lock_version' => 'Das Ereignis wurde inzwischen geändert. Bitte die Seite neu laden.']);

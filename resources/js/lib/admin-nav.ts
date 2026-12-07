@@ -18,7 +18,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
         href: '/admin/einstellungen',
         label: 'Einstellungen',
         recht: 'settings.write',
-        ready: false,
+        ready: true,
         children: [
             {
                 href: '/admin/einstellungen',
@@ -26,7 +26,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
                 recht: 'settings.write',
             },
             { href: '/admin/system', label: 'System', recht: 'system.read' },
-            // eigenes Recht, nicht system.read (KONZEPT-ADMIN AD12, Auflage 89); vorerst keiner Rolle zugeteilt
+            // eigenes Recht, nicht system.read (KONZEPT-ADMIN AD12, Auflage 89); admin, nie in Produktion (2026-12-07)
             {
                 href: '/admin/entwickler',
                 label: 'Entwickler',
@@ -69,7 +69,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
         href: '/admin/statistik',
         label: 'Statistik',
         recht: 'statistics.read',
-        ready: false,
+        ready: true,
     },
 ];
 

@@ -349,12 +349,15 @@ final class TransitionFormTest extends TestCase
         $student = TransitionStudent::query()->findOrFail($this->student->id);
         $student->forceFill(['street_address' => 'Erfundener Weg 9'])->save();
 
-        $with = app(FormPdf::class)->formHtml($student, false, true);
-        $without = app(FormPdf::class)->formHtml($student->refresh(), false, false);
+        $with = implode(' ', array_map('strval', app(FormPdf::class)->formValues($student, false, true)));
+        $without = app(FormPdf::class)->formValues($student->refresh(), false, false);
 
         $this->assertStringContainsString('Erfundener Weg 9', $with);
-        $this->assertStringNotContainsString('Erfundener Weg 9', $without);
-        $this->assertStringNotContainsString((string) $student->social_security_number, $without);
-        $this->assertStringContainsString('Bärtschi', $without);
+        $this->assertStringNotContainsString('Erfundener Weg 9', implode(' ', array_map('strval', $without)));
+        $this->assertArrayNotHasKey('address', $without);
+        $this->assertArrayNotHasKey('father', $without);
+        $this->assertArrayNotHasKey('mother', $without);
+        $this->assertNull($without['social_security_number']);
+        $this->assertSame('Bärtschi', $without['family_name']);
     }
 }

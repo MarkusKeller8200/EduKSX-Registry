@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\DeveloperController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\StepUpController;
+use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
@@ -16,6 +20,8 @@ use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
 use App\Http\Controllers\Verwaltung\BoardDecisionController;
 use App\Http\Controllers\Verwaltung\CareerController;
+use App\Http\Controllers\Verwaltung\CareerMeasureController;
+use App\Http\Controllers\Verwaltung\CareerTakeoverController;
 use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
@@ -145,6 +151,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/kinder/{student}/unterschrift/signiert-rueckseite.pdf', [SignatureController::class, 'specialNeeds'])->middleware('can:transition_students.read_special_needs')->name('kinder.signature.special-needs');
         Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.pdf');
         Route::get('/kinder/{student}/rueckseite.pdf', [TransitionClassController::class, 'specialNeedsPdf'])->middleware('can:transition_students.read_special_needs')->name('kinder.special-needs-pdf');
+        Route::get('/kinder/{student}/zuteilungsentscheid-{stage}.pdf', [TransitionClassController::class, 'placementDecisionPdf'])->whereIn('stage', ['1', '2'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.placement-decision-pdf');
 
         /*
         | Escola (#17, Entscheid E4): signierte Dokumente ins Escola-Dossier übertragen – nur mit Recht und frischem
@@ -188,6 +195,18 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::put('/kinder/{student}/schulpflege', [BoardDecisionController::class, 'board'])->name('kinder.board');
             Route::put('/kinder/{student}/rekurs', [BoardDecisionController::class, 'appeal'])->name('kinder.appeal');
         });
+        // Übernahme aus der Einschulung (#81) und Löschvorschlag der Übertrittsdaten (R9)
+        Route::middleware(['can:transition_rounds.admin', 'can:career_events.write'])->group(function (): void {
+            Route::get('/schullaufbahn/uebernahme', [CareerTakeoverController::class, 'index'])->name('schullaufbahn.uebernahme');
+            Route::post('/schullaufbahn/uebernahme/{round}', [CareerTakeoverController::class, 'store'])->whereUuid('round')->name('schullaufbahn.uebernahme.store');
+            Route::delete('/schullaufbahn/uebernahme/{round}/uebertrittsdaten', [CareerTakeoverController::class, 'destroy'])->whereUuid('round')->name('schullaufbahn.uebernahme.destroy');
+        });
+        // Sonderpädagogische Massnahmen (#83): nur Schulleitung und SHP
+        Route::middleware('can:career_measures.write')->group(function (): void {
+            Route::post('/schullaufbahn/{learner}/massnahmen', [CareerMeasureController::class, 'store'])->whereUuid('learner')->name('schullaufbahn.measures.store');
+            Route::put('/schullaufbahn/{learner}/massnahmen/{measure}', [CareerMeasureController::class, 'update'])->whereUuid(['learner', 'measure'])->name('schullaufbahn.measures.update');
+            Route::delete('/schullaufbahn/{learner}/massnahmen/{measure}', [CareerMeasureController::class, 'destroy'])->whereUuid(['learner', 'measure'])->name('schullaufbahn.measures.destroy');
+        });
     });
 
     /*
@@ -229,6 +248,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // früherer Pfad /admin/organisationen (bis AD15) leitet weiter
         Route::get('/organisationen/{path?}', fn (?string $path = null) => redirect('/admin/primarschulgemeinden'.($path !== null ? '/'.$path : ''), 301))
             ->where('path', '.*')->name('organisationen.redirect');
+        // Einstellungen, System, Entwickler (#63, KONZEPT-ADMIN AD11–AD13) und Statistik (#64, AD17, AD18)
+        Route::get('/einstellungen', [SettingsController::class, 'show'])->middleware('can:settings.write')->name('einstellungen');
+        Route::put('/einstellungen', [SettingsController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.update');
+        Route::get('/system', [SystemController::class, 'show'])->middleware('can:system.read')->name('system');
+        Route::post('/system/auftraege-wiederholen', [SystemController::class, 'retryFailedJobs'])->middleware(['can:system.write', 'throttle:10,1'])->name('system.retry');
+        Route::get('/entwickler', DeveloperController::class)->middleware('can:developer.read')->name('entwickler');
+        Route::get('/statistik', StatisticsController::class)->middleware('can:statistics.read')->name('statistik');
         // Bestätigen und ablehnen: Schulleitung oder Administration (Entscheid S4, Recht roles.confirm)
         Route::middleware('can:roles.confirm')->prefix('rollenantraege')->name('rollenantraege.')->group(function (): void {
             Route::get('/', [UserController::class, 'requests'])->name('index');
@@ -259,6 +285,7 @@ Route::middleware(TransitionHeaders::class)->prefix('uebertritt')->group(functio
         Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
         Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');
         Route::get('/kinder/{student}/formular.pdf', [StudentController::class, 'pdf'])->name('uebertritt.student.pdf');
+        Route::get('/kinder/{student}/zuteilungsentscheid-{stage}.pdf', [StudentController::class, 'placementDecisionPdf'])->whereIn('stage', ['1', '2'])->name('uebertritt.student.placement-decision-pdf');
         // Versand zur digitalen Unterschrift nach dem Abschluss (#16, Entscheid E2)
         Route::post('/kinder/{student}/unterschrift', [TransitionSignatureController::class, 'store'])->middleware('throttle:10,1')->name('uebertritt.student.signature');
         Route::get('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'show'])->name('uebertritt.special-needs');

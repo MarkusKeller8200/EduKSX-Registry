@@ -63,6 +63,8 @@ export default function CareerIndex({
 }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['career_events.write'] === true;
+    const canTakeOver =
+        canWrite && auth?.can['transition_rounds.admin'] === true;
     const sensitive = auth?.can['career_events.read_sensitive'] === true;
     const [open, setOpen] = useState(false);
     const [q, setQ] = useState(filters.q);
@@ -91,11 +93,21 @@ export default function CareerIndex({
                 <h1 className="text-2xl font-semibold tracking-tight">
                     Schullaufbahn
                 </h1>
-                {canWrite ? (
-                    <Button onClick={() => setOpen(true)}>
-                        Person erfassen
-                    </Button>
-                ) : null}
+                <div className="flex flex-wrap gap-2">
+                    {canTakeOver ? (
+                        <Link
+                            href="/verwaltung/schullaufbahn/uebernahme"
+                            className="inline-flex items-center underline underline-offset-4"
+                        >
+                            Aus Einschulung übernehmen
+                        </Link>
+                    ) : null}
+                    {canWrite ? (
+                        <Button onClick={() => setOpen(true)}>
+                            Person erfassen
+                        </Button>
+                    ) : null}
+                </div>
             </div>
             <form
                 onSubmit={search}

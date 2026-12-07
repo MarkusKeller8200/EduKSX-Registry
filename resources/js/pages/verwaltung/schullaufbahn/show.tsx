@@ -22,6 +22,10 @@ import {
     type CareerOptions,
     emptyCareerEvent,
 } from '@/components/career-event-fields';
+import {
+    CareerMeasures,
+    type CareerMeasuresProps,
+} from '@/components/career-measures';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -57,6 +61,8 @@ type Props = {
     sensitive: boolean;
     options: CareerOptions;
     today: string;
+    // #83: nur mit career_measures.read geliefert
+    measures?: CareerMeasuresProps | null;
 };
 
 type EventForm = CareerEventFormData & { lock_version: number | '' };
@@ -80,9 +86,11 @@ export default function CareerShow({
     sensitive,
     options,
     today,
+    measures,
 }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['career_events.write'] === true;
+    const canWriteMeasures = auth?.can['career_measures.write'] === true;
     const canDelete = auth?.can['career_events.admin'] === true;
     const base = `/verwaltung/schullaufbahn/${learner.id}`;
 
@@ -263,6 +271,14 @@ export default function CareerShow({
                     Abteilung und Bemerkungen sehen nur Schulleitung und
                     Administration.
                 </p>
+            ) : null}
+            {measures ? (
+                <CareerMeasures
+                    base={base}
+                    measures={measures}
+                    canWrite={canWriteMeasures}
+                    today={today}
+                />
             ) : null}
             <Dialog
                 open={editing !== null}

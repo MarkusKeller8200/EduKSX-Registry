@@ -1089,6 +1089,77 @@
                 }
             }
         },
+        "/v1/transition-students/{student_id}/placement-decision-pdf/{stage}": {
+            "get": {
+                "operationId": "downloadPlacementDecisionForm",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "VSA-Formular Zuteilungsentscheid 1 oder 2 als PDF",
+                "description": "VSA-Vorlage «Übertritt Primarstufe – Sekundarstufe» (Zuteilungsentscheid 1 bzw. 2) mit Overlay (U26, U27, #65); Anforderungsstufen bleiben leer (U9). Nur abgeschlossene Formulare und erfasste Entscheide, sonst 404 (Auflage 26). Ohne AHV-Nummer und ohne erweiterte Personalien.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "placement_decisions.read_sensitive",
+                "x-registry-read-log": "placement_decisions (pdf)",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "GET /verwaltung/kinder/{student}/zuteilungsentscheid-{stage}.pdf"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/StudentId"
+                    },
+                    {
+                        "name": "stage",
+                        "in": "path",
+                        "required": true,
+                        "description": "1 = Zuteilungsentscheid 1, 2 = Zuteilungsentscheid 2",
+                        "schema": {
+                            "type": "integer",
+                            "enum": [
+                                1,
+                                2
+                            ]
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PDF",
+                        "headers": {
+                            "Cache-Control": {
+                                "description": "Immer `no-store, private` (Auflage 95).",
+                                "schema": {
+                                    "type": "string",
+                                    "example": "no-store, private"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/pdf"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
         "/v1/transition-students/{student_id}/special-needs-pdf": {
             "get": {
                 "operationId": "downloadSpecialNeedsForm",

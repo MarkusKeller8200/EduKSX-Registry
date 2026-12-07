@@ -33,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $assessment_due_on Terminplan: Gesamtbeurteilung und Empfehlung bis
  * @property Carbon|null $board_meeting_on Terminplan: Promotionssitzung der Schulpflege
  * @property Carbon|null $effective_on Terminplan: wirksam ab
+ * @property Carbon|null $career_transferred_at erste Übernahme in die Schullaufbahn (#81)
  * @property int|null $reminder_days_before Erinnerung so viele Tage vor der Frist (#20), leer = keine automatische
  * @property int $lock_version
  * @property Carbon|null $created_at
@@ -62,6 +63,7 @@ class TransitionRound extends Model
             'placement_requests_due_on' => 'date',
             'status' => RoundStatus::class,
             'closed_at' => 'datetime',
+            'career_transferred_at' => 'datetime',
             'reminder_days_before' => 'integer',
             'info_event_on' => 'date',
             'preliminary_talk_due_on' => 'date',

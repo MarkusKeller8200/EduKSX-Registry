@@ -29,6 +29,33 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   «Zuteilung» in der Klasse. Beides nur mit Recht «Zuteilung lesen», sonst neutraler Stand. Im Formular der
   Klassenlehrperson: Datum «Gespräch voraussichtliche Zuteilung» und beim Elterngespräch «Auf dem Korrespondenzweg»
   statt Gesprächsdatum. Migrationen `2026_12_08_030100`–`030400`.
+- Schullaufbahn: Übernahme aus der Einschulung (#81). Verwaltung › Schullaufbahn › «Aus Einschulung übernehmen»
+  (Administration): Kinder einer abgeschlossenen Einschulung erhalten Person und Eintritt in die Sek 1 am Beginn des
+  Schuljahres, mit Abteilung aus ZE2 bzw. ZE1 und abgebender Schule; nur Name, Vorname und Geburtsdatum werden
+  übernommen. Keine Dubletten: bestehende Personen werden über connect-ID bzw. Name und Geburtsdatum verknüpft (gezählt
+  und protokolliert). 30 Tage nach Schuljahresbeginn sind die Übertrittsdaten zum Löschen vorgeschlagen und lassen sich
+  auf Knopfdruck löschen; die Schullaufbahn bleibt.
+- Ereignisse an connect (#82): Änderungen der Schullaufbahn werden als CloudEvents `registry.learner.enrolled`,
+  `registry.learner.updated`, `registry.career_event.created|updated|deleted` in derselben Transaktion in eine Outbox
+  geschrieben (nur IDs) und jede Minute signiert an `REGISTRY_EVENTS_TARGET_URL` zugestellt, mit Wiederholung und
+  Löschfrist. Der Steckbrief nennt die Ereignisse.
+- Sonderpädagogische Massnahmen in der Schullaufbahn (#83): Art, Beschreibung und Zeitraum je Person, nur für
+  Schulleitung und SHP (neue Rechte `career_measures.read` und `career_measures.write`), alle Werte mit eigenem
+  Schlüssel verschlüsselt, jede Ansicht und Änderung protokolliert.
+- Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Vorgaben einer neuen Einschulung (Stichtag
+  Schuljahr, Standardfristen Einteilungsgesuche, ZE1, ZE2, Gültigkeit der Zugänge, vorgeschlagene Erinnerung) und
+  Absender der Mails (nur erlaubte Domains, Speichern mit frischem zweitem Faktor), gespeichert über den Baustein Settings von eduksx/core; jede Änderung im Sicherheitsprotokoll
+  (`settings.updated`). Reiter System (Zustand, Warteschlange mit «erneut versuchen», Sicherungen nur als Liste aus
+  `REGISTRY_BACKUP_PATH`, Mail-Protokoll nur Empfänger, Zeit, Art, Status) und Entwickler (technische Angaben ohne
+  Protokolle; neues Recht `developer.read` für `admin`, in Produktion für niemanden).
+- Administration › Statistik (#64, #55, KONZEPT-ADMIN AD17, AD18, Auflage 88): je Gemeinde und Einschulung Kinder und
+  (nur mit `statistics.read_sensitive`) Verteilung A/B/C; Zuteilungsentscheide, Formular und Anmeldungen
+  Gymnasium/Privatschule als Total der Sek. Kleinzahlregel «< 5» mit sekundärer Unterdrückung über alle Tabellen und
+  Seiten, inklusive Prüfung, dass sich kein Wert aus mehreren Gleichungen zurückrechnen lässt
+  (`App\Statistics\SuppressionModel`); kein Export.
+- VSA-Formulare Zuteilungsentscheid 1 und 2 als PDF (#65): Verwaltung › Kind (abgeschlossen, Recht
+  `placement_decisions.read_sensitive`) und Klassenlehrperson › Kind; Anforderungsstufen bleiben leer (U9). Vorlagen
+  einmalig aus den VSA-Word-Dateien erzeugt (`scripts/formulare_erzeugen.py`, Vorlagen als PDF/A-1b; die erzeugten PDFs sind kein PDF/A).
 
 ### Geändert
 
@@ -44,6 +71,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Sicherheitsprotokoll: handelnde Person bei den Übertritts-Ereignissen per Test belegt (#87).
 - Übertritt, Formular wieder öffnen (#66): nicht mehr möglich, sobald die Schulpflege befasst ist (Stufe 3);
   Abschliessen und Wiederöffnen ändern Angaben der Schulpflege nie.
+- Formulare exakt nach Vorlage (#65, U26, U27): Das Formular «Übertritt Primarstufe – dreiteilige Sekundarschule»
+  der Sek Bülach und seine Rückseite (eigenes Dokument) entstehen jetzt als Einträge auf dem Scan der Vorlage statt als
+  Nachbau. Unterschriftsfelder für Deepsign liegen auf den Linien des Formulars. Auf der Rückseite steht die Frist der
+  Einteilungsgesuche aus der Einschulung. Lange Einträge werden verkleinert und nötigenfalls gekürzt, nie über das
+  Feld hinaus. PDF-Erzeugung mit FPDI (MIT) und TCPDF (LGPL-3.0); dompdf entfernt.
 
 ### Behoben
 

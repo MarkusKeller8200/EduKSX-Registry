@@ -13,13 +13,14 @@
     ],
     "require": {
         "php": "^8.5",
-        "barryvdh/laravel-dompdf": "^3.1",
         "eduksx/core": "^0.4.0",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
-        "openspout/openspout": "^5.15"
+        "openspout/openspout": "^5.15",
+        "setasign/fpdi": "^2.6",
+        "tecnickcom/tcpdf": "^6.10"
     },
     "require-dev": {
         "fakerphp/faker": "^1.24",

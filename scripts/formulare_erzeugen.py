@@ -5,7 +5,7 @@ Aufruf (aus dem Projektordner): python3 -I scripts/formulare_erzeugen.py
 Ablauf: Kopie der .docx im Temp-Ordner, Tabellenraster wie Word aus den Zellbreiten (LibreOffice rechnet sonst mit
 dem schmaleren Raster der Datei und bricht «Unterschrift Klassenlehrperson» um), dann LibreOffice headless als
 PDF/A-1b (PDF 1.4, für FPDI ohne Objektströme). Ergebnis nach resources/forms/ze1.pdf und ze2.pdf; die Prüfsumme
-gehört in resources/forms/ze1.php bzw. ze2.php (Test FormLayoutTest). Die Vorlagen selbst bleiben unverändert.
+gehört in resources/forms/ze1.php bzw. ze2.php (Test FormPdfTest). Die Vorlagen selbst bleiben unverändert.
 """
 import hashlib
 import pathlib

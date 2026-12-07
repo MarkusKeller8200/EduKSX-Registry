@@ -376,7 +376,7 @@ class TransitionClassController extends Controller
         return $pdf->form($student, $withSsn, $withPersonal);
     }
 
-    /** VSA-Formular Zuteilungsentscheid 1 oder 2 (#65): wie das Formular nur abgeschlossen, ZE2 nur bei Nichteinigung. */
+    /** VSA-Formular Zuteilungsentscheid 1 oder 2 (#65): wie das Formular nur abgeschlossen, je Stufe nur mit erfasstem Entscheid. */
     public function placementDecisionPdf(TransitionStudent $student, string $stage, FormPdf $pdf): HttpResponse
     {
         if ($student->form?->submitted_at === null || ! $student->placementDecisions()->where('stage', (int) $stage)->exists()) {

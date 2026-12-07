@@ -3,7 +3,7 @@
 /*
  * Formular Sek Bülach, Rückseite «Sonderpädagogische Massnahmen» (K4, eigenes Dokument, Scan Seite 2).
  * Koordinaten in Millimetern ab der linken oberen Ecke (A4), vermessen an der Vorlage (Linien und Kästchen).
- * Prüfsumme der Vorlage: Test FormLayoutTest; Felder und Werte: App\Transition\Form\FormPdf.
+ * Prüfsumme der Vorlage: Test FormPdfTest; Felder und Werte: App\Transition\Form\FormPdf.
  */
 
 return [

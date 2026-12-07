@@ -3,7 +3,7 @@
 /*
  * VSA-Formular «Übertritt Primarstufe – Sekundarstufe (Zuteilungsentscheid 2)», Vektor-PDF aus scripts/formulare_erzeugen.py (U26, U27). Anforderungsstufen I/II/III bleiben leer (U9).
  * Koordinaten in Millimetern ab der linken oberen Ecke (A4), vermessen an der Vorlage (Linien und Kästchen).
- * Prüfsumme der Vorlage: Test FormLayoutTest; Felder und Werte: App\Transition\Form\FormPdf.
+ * Prüfsumme der Vorlage: Test FormPdfTest; Felder und Werte: App\Transition\Form\FormPdf.
  */
 
 return [

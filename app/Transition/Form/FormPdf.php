@@ -12,6 +12,7 @@ use App\Transition\RelationshipType;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use InvalidArgumentException;
 
 /**
  * Formulare exakt nach Vorlage (U26, U27, #65) als Dienst: Overlay auf die Vorlagen-PDF (OverlayPdf, Layouts in
@@ -173,7 +174,9 @@ class FormPdf
     /** VSA-Formular Zuteilungsentscheid 1 oder 2 als PDF-Bytes. */
     public function placementDecisionBytes(TransitionStudent $student, int $stage): string
     {
-        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_PLACEMENT_DECISION[$stage]), $this->placementDecisionValues($student, $stage));
+        $name = self::LAYOUT_PLACEMENT_DECISION[$stage] ?? throw new InvalidArgumentException("Zuteilungsentscheid {$stage} gibt es nicht.");
+
+        return $this->overlay->render(OverlayPdf::layout($name), $this->placementDecisionValues($student, $stage));
     }
 
     /** @return array<string, string|bool|null> */
@@ -185,7 +188,7 @@ class FormPdf
         $decision = $this->decision($student, $stage);
 
         $values = [
-            'municipality' => $class->school->municipality?->name,
+            'municipality' => $class->school->municipality->name,
             'school' => $class->school->name,
             'teacher_family_name' => $teachers->pluck('family_name')->implode(' / '),
             'teacher_given_name' => $teachers->pluck('given_name')->implode(' / '),
@@ -256,7 +259,8 @@ class FormPdf
     }
 
     /**
-     * Vater und Mutter in ihre Zeilen; weitere Erziehungsberechtigte (Reihenfolge) in die freie Zeile.
+     * Vater und Mutter in ihre Zeilen; andere Erziehungsberechtigte (nach Reihenfolge) in eine leere der beiden Zeilen.
+     * Das Formular hat nur zwei Zeilen: eine dritte Person erscheint nicht (heute höchstens zwei je Kind).
      *
      * @return array<string, TransitionGuardian>
      */

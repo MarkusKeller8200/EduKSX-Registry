@@ -28,7 +28,7 @@ final class OverlayPdf
     public const MIN_AREA_SIZE = 5.0;
 
     /** schmalste Laufweite einzeiliger Felder in Prozent */
-    public const MIN_STRETCH = 40.0;
+    public const MIN_STRETCH = 40;
 
     /**
      * Layout aus resources/forms/{name}.php.
@@ -60,12 +60,19 @@ final class OverlayPdf
             if ($value === null || $value === false || $value === '') {
                 continue;
             }
-            match ($field['type']) {
-                'check' => $this->check($pdf, $field),
-                'area' => $this->area($pdf, $field, (string) $value),
-                'cover' => $this->cover($pdf, $field, (string) $value),
-                default => $this->text($pdf, $field, (string) $value),
-            };
+            switch ($field['type']) {
+                case 'check':
+                    $this->check($pdf, $field);
+                    break;
+                case 'area':
+                    $this->area($pdf, $field, (string) $value);
+                    break;
+                case 'cover':
+                    $this->cover($pdf, $field, (string) $value);
+                    break;
+                default:
+                    $this->text($pdf, $field, (string) $value);
+            }
         }
 
         return $pdf->Output('', 'S');
@@ -76,7 +83,7 @@ final class OverlayPdf
      * Breite in mm.
      *
      * @param  Field  $field
-     * @return array{size: float, stretch: float, text: string, width: float}
+     * @return array{size: float, stretch: int, text: string, width: float}
      */
     public function fitLine(array $field, string $text): array
     {
@@ -84,20 +91,20 @@ final class OverlayPdf
         $max = (float) ($field['w'] ?? 0);
         $size = (float) ($field['size'] ?? self::SIZE);
         for (; $size > self::MIN_SIZE; $size -= 0.5) {
-            if ($pdf->GetStringWidth($text, self::FONT, '', $size) <= $max) {
+            if (self::width($pdf, $text, $size) <= $max) {
                 break;
             }
         }
         $size = max($size, self::MIN_SIZE);
-        $width = $pdf->GetStringWidth($text, self::FONT, '', $size);
-        $stretch = $width > $max && $width > 0 ? max(self::MIN_STRETCH, floor($max / $width * 1000) / 10) : 100.0;
+        $width = self::width($pdf, $text, $size);
+        $stretch = $width > $max && $width > 0 ? max(self::MIN_STRETCH, (int) floor($max / $width * 100)) : 100;
         if ($stretch === self::MIN_STRETCH && $width * $stretch / 100 > $max) {
             // auch bei schmalster Laufweite zu lang: kürzen
-            while ($text !== '' && $pdf->GetStringWidth($text.'…', self::FONT, '', $size) * $stretch / 100 > $max) {
+            while ($text !== '' && self::width($pdf, $text.'…', $size) * $stretch / 100 > $max) {
                 $text = mb_substr($text, 0, -1);
             }
             $text .= '…';
-            $width = $pdf->GetStringWidth($text, self::FONT, '', $size);
+            $width = self::width($pdf, $text, $size);
         }
 
         return ['size' => $size, 'stretch' => $stretch, 'text' => $text, 'width' => $width * $stretch / 100];
@@ -117,7 +124,7 @@ final class OverlayPdf
         $size = (float) ($field['size'] ?? self::SIZE);
         for (; $size >= self::MIN_AREA_SIZE; $size -= 0.5) {
             $pdf->SetFont(self::FONT, '', $size);
-            $height = $pdf->getStringHeight($w, $text, false, false, 0);
+            $height = $pdf->getStringHeight($w, $text, false, false, null);
             if ($height <= $h) {
                 return ['size' => $size, 'text' => $text, 'height' => $height];
             }
@@ -126,7 +133,7 @@ final class OverlayPdf
         $pdf->SetFont(self::FONT, '', $size);
         do {
             $text = rtrim(mb_substr($text, 0, max(0, mb_strlen($text) - 5)));
-            $height = $pdf->getStringHeight($w, $text.'…', false, false, 0);
+            $height = $pdf->getStringHeight($w, $text.'…', false, false, null);
         } while ($text !== '' && $height > $h);
 
         return ['size' => $size, 'text' => $text.'…', 'height' => $height];
@@ -142,6 +149,9 @@ final class OverlayPdf
         $pdf->setSourceFile($template);
         $page = $pdf->importPage($layout['page']);
         $size = $pdf->getTemplateSize($page);
+        if (! is_array($size)) {
+            throw new RuntimeException('Vorlage ohne Seite '.$layout['page'].'.');
+        }
         $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
         $pdf->useTemplate($page, 0, 0, $size['width'], $size['height']);
         $pdf->SetTextColor(0, 0, 0);
@@ -195,15 +205,24 @@ final class OverlayPdf
     {
         $fit = $this->fitArea($field, $text);
         $pdf->SetFont(self::FONT, '', $fit['size']);
-        $pdf->MultiCell((float) $field['w'], (float) $field['h'], $fit['text'], 0, 'L', false, 1, (float) $field['x'], (float) $field['y'], true, 0, false, false, (float) $field['h'], 'T');
+        $h = (float) ($field['h'] ?? 0);
+        $pdf->MultiCell((float) ($field['w'] ?? 0), $h, $fit['text'], 0, 'L', false, 1, (float) $field['x'], (float) $field['y'], true, 0, false, false, $h, 'T');
     }
 
     /** @param  Field  $field */
     private function cover(Fpdi $pdf, array $field, string $text): void
     {
         $pdf->SetFillColor(255, 255, 255);
-        $pdf->Rect((float) $field['x'], (float) $field['y'], (float) $field['w'], (float) $field['h'], 'F');
+        $pdf->Rect((float) $field['x'], (float) $field['y'], (float) ($field['w'] ?? 0), (float) ($field['h'] ?? 0), 'F');
         $this->text($pdf, $field, $text);
+    }
+
+    /** Breite in mm (TCPDF liefert bei Bedarf je Zeichen eine Liste). */
+    private static function width(Fpdi $pdf, string $text, float $size): float
+    {
+        $width = $pdf->GetStringWidth($text, self::FONT, '', $size);
+
+        return is_array($width) ? (float) array_sum($width) : (float) $width;
     }
 
     /** Kreuz im Kästchen (x/y = linke obere Ecke, size = Kantenlänge). @param  Field  $field */

@@ -10,6 +10,7 @@ use App\Models\TransitionStudent;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\OverlayPdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
@@ -81,7 +82,7 @@ final class FormPdfTest extends TestCase
         }
         // kurze Einträge bleiben unverändert
         $fit = $overlay->fitLine(OverlayPdf::layout('sek-buelach-formular')['fields']['family_name'], 'Bärtschi');
-        $this->assertSame(['size' => OverlayPdf::SIZE, 'stretch' => 100.0, 'text' => 'Bärtschi'], array_intersect_key($fit, ['size' => 0, 'stretch' => 0, 'text' => 0]));
+        $this->assertSame(['size' => OverlayPdf::SIZE, 'stretch' => 100, 'text' => 'Bärtschi'], array_intersect_key($fit, ['size' => 0, 'stretch' => 0, 'text' => 0]));
     }
 
     public function test_formular_werte_und_pdf_ohne_kindernamen_in_metadaten(): void
@@ -144,16 +145,42 @@ final class FormPdfTest extends TestCase
         PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->delete();
         $this->get($url.'2.pdf')->assertNotFound();
 
+        $this->assertSame(2, $this->pdfReads());   // Leseprotokoll je Ausgabe (Auflage 212)
+
         $this->signIn('reader');
         $this->get($url.'1.pdf')->assertForbidden();
+    }
+
+    public function test_hinweis_rueckseite_haengt_nicht_vom_inhalt_ab(): void
+    {
+        // Auflage 210: Kreuz nur aus «Rückseite ausgefüllt», gleich mit und ohne Massnahmen
+        $student = $this->studentWithDecisions();
+        $with = app(FormPdf::class)->formValues($student, false)['special_needs_hint'];
+        TransitionMeasure::query()->where('transition_student_id', $student->id)->delete();
+        $student->form?->forceFill(['disadvantage_compensation' => false, 'disadvantage_compensation_note' => null])->save();
+        $without = app(FormPdf::class)->formValues($student->refresh(), false)['special_needs_hint'];
+
+        $this->assertTrue($with);
+        $this->assertSame($with, $without);
+    }
+
+    /** Einträge «placement_decisions.read» mit Zusammenhang pdf. */
+    private function pdfReads(): int
+    {
+        return DB::table('security_events')->where('action', 'placement_decisions.read')->pluck('details')
+            ->filter(fn (mixed $details): bool => (json_decode((string) $details, true)['context'] ?? null) === 'pdf')->count();
     }
 
     public function test_ze_formulare_klassenlehrperson_nur_eigene_klasse(): void
     {
         $this->signInTeacher();
         $this->get('/uebertritt/kinder/'.$this->student->id.'/zuteilungsentscheid-1.pdf')->assertOk();
+        // ZE2 erst mit erfasstem Entscheid (Auflage 212)
+        $this->get('/uebertritt/kinder/'.$this->student->id.'/zuteilungsentscheid-2.pdf')->assertNotFound();
+        $this->studentWithDecisions(submitted: false);
         $this->get('/uebertritt/kinder/'.$this->student->id.'/zuteilungsentscheid-2.pdf')->assertOk();
-        $this->get('/uebertritt/kinder/'.$this->foreignStudent->id.'/zuteilungsentscheid-1.pdf')->assertForbidden();
+        $this->assertSame(2, $this->pdfReads());
+        $this->get('/uebertritt/kinder/'.$this->foreignStudent->id.'/zuteilungsentscheid-1.pdf')->assertNotFound();
     }
 
     private function studentWithDecisions(bool $submitted = true): TransitionStudent

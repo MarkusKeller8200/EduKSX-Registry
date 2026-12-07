@@ -3,7 +3,7 @@
 /*
  * Formular «Übertritt Primarstufe – dreiteilige Sekundarschule» der Sek Bülach, Vorderseite (Scan, U26/U27).
  * Koordinaten in Millimetern ab der linken oberen Ecke (A4), vermessen an der Vorlage (Linien und Kästchen).
- * Prüfsumme der Vorlage: Test FormLayoutTest; Felder und Werte: App\Transition\Form\FormPdf.
+ * Prüfsumme der Vorlage: Test FormPdfTest; Felder und Werte: App\Transition\Form\FormPdf.
  */
 
 return [
@@ -33,7 +33,7 @@ return [
         'ze1_division_c' => ['type' => 'check', 'x' => 111.9, 'y' => 103.1, 'size' => 3.2],
         'gymnasium' => ['type' => 'check', 'x' => 73.7, 'y' => 108.8, 'size' => 3.2],
         'private_school' => ['type' => 'check', 'x' => 111.8, 'y' => 108.6, 'size' => 3.2],
-        'ze1_place_date' => ['type' => 'text', 'x' => 40.4, 'y' => 120.6, 'w' => 55.1, 'h' => 4.2],
+        'ze1_place_date' => ['type' => 'text', 'x' => 40.4, 'y' => 120.6, 'w' => 45.1, 'h' => 4.2],
         'school_class_teachers' => ['type' => 'text', 'x' => 90.7, 'y' => 127.2, 'w' => 94.8, 'h' => 4.2],
         // Elterngespräch
         'conversation_on' => ['type' => 'text', 'x' => 92.8, 'y' => 142.6, 'w' => 32.8, 'h' => 4.2, 'align' => 'C'],

@@ -271,6 +271,9 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 | 227 | `events_emitted` im Steckbrief und Register nachführen (#82) | `config/eduksx.php` `manifest.events_emitted`; Test `test_steckbrief_nennt_die_ereignisse`; dieses Register | erfüllt (#82) |
 | 228 | Frist für nicht übernommene Kinder (#22) und Löschung in Backups regeln; K1-Löschung darf K2/K3 nicht verlieren, solange connect sie nicht übernommen hat (Auflage 131) | Löschung nur auf Knopfdruck ab Löschvorschlag (R9), nicht übernommene Kinder bleiben | OFFEN – vor Echtbetrieb (#45, #22) |
 | 229 | admin hat `users.manage`: Selbstvergabe von `special_needs` verhindert nur die Vier-Augen-Bestätigung (S4); im Rollenkonzept R8 bestätigen | – | OFFEN – vor Echtbetrieb (#45) |
+| 230 | Seite «Rechtliches» nennt das verantwortliche öffentliche Organ (Schule) und den Kontakt für Fragen und Betroffenenrechte (§§ 20 ff. IDG); mit #45 auf die Datenschutzerklärung für Betroffene umstellen (vgl. 104, 122) | `resources/js/pages/rechtliches.tsx` Abschnitt «Datenschutz» (#98); #45 | teilweise (Abschnitt mit Verweis); Umstellung OFFEN – #45 |
+| 231 | Externe Ziele der Seite «Rechtliches» (markussx.ch/eduksx, GitHub: Quellcode, Lizenz, Fremdkomponenten) in die Datenschutzerklärung für Betroffene aufnehmen (ergänzt 168) | `rechtliches.tsx`, `HandleInertiaRequests::footer()`; #45 | OFFEN – vor Echtbetrieb |
+| 232 | Impressum und Nutzungsbedingungen vor dem Echtbetrieb durch die Schule prüfen und in Kraft setzen (wer erlässt sie, Rolle «Verantwortung für die Inhalte», Hinweis «Beta-Betrieb») | `rechtliches.tsx` Abschnitte «Impressum» und «Nutzungsbedingungen» (#98); #45 | ZU PRÜFEN – vor Echtbetrieb |
 
 ## Entscheide
 

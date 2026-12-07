@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.1.0] – 2026-12-07
+
 ### Behoben
 
 - Container-Image baut wieder (#24): Der Build-Schritt installiert die PHP-Abhängigkeiten ohne die Erweiterung zip

@@ -1,8 +1,10 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-06 (spätabends): Digitale Unterschrift über Deepsign (#16) und Übertragung ins Escola-Dossier (#17)
-> in PR #91 (Beta, Treiber `fake`; Treiber `connectors` wartet auf EduKSX-Connectors PR #80). Als Nächstes:
-> Einstellungen, Statistik, Formulare exakt (FPDI+TCPDF), Prozess VSA. Älteres: PROJEKTSTAND-ARCHIV.md.
+> Stand 2026-12-07 (Mittag): Version **0.2.0-beta.1** (Vorabversion, Release-PR). Meilenstein 0.2.0 gemergt: Fusszeile
+> und Icon, Hilfe/Rechtliches, Übertritt-Nacharbeit mit Zeitzone Europe/Zurich, Einstellungen und Statistik,
+> Schullaufbahn (Übernahme, Outbox, Massnahmen), Formulare exakt (FPDI+TCPDF), Prozess VSA und «nicht eintretend».
+> Deepsign/Escola weiter mit Treiber `fake` (Treiber `connectors` wartet auf EduKSX-Connectors PR #80). Als Nächstes:
+> Klasseneinteilung (#31). Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 
@@ -23,38 +25,46 @@
 | Administration › Benutzer: Einladung, Rolle, Sperren, 2FA-Reset, Vier-Augen für `admin` und sensible Rollen (Bestätigung Schulleitung oder Administration, `roles.confirm`), Domain-Allowlist, frische TOTP-Bestätigung, Löschjob Anträge | Branch `admin/benutzer` | – | KONZEPT-ADMIN AD6–AD9, #43 |
 | Administration › Primarschulgemeinden (Kreisgemeinden), `registry:gemeinden-anlegen` | Branch `admin/organisationen` | – | KONZEPT-ADMIN AD14, AD15, #44 |
 | Startseite als Wegweiser (Anmelden, Hinweis KLP, Kacheln nach Recht), Kleinzahlregel mit `StatCount` in `/admin` und Primarschulgemeinden, Stichtag Schuljahr `REGISTRY_SCHOOL_YEAR_CUTOFF` | PR #74 | – | KONZEPT-ADMIN AD17, AD22; #15, #55, #56 |
-| Schullaufbahn: Lernende, Ereignisse (Eintritt bis Austritt), Rechte `career_events.*`, Abteilung/Bemerkung verschlüsselt mit Leseprotokoll | PR #80 | – | KONZEPT-REGISTRY §2, R8, #32 |
-| Digitale Unterschrift über Deepsign: KLP sendet nach Abschluss, ZE2 mit Sek-LP und SL Primar, Webhook + Abgleich, signierte PDFs verschlüsselt (Rückseite K4), Löschjob; Recht `signature_requests.write` | PR #91 | – | KONZEPT-UEBERTRITT U18–U23, E1–E3; #16 |
-| Übertragung ins Escola-Dossier: Anmeldung mit zweitem Faktor, Zuordnung, Probelauf, Ordnerprüfung, Rückgängig, Protokoll `escola_transfers`; Recht `escola_transfers.write` (nur `admin`) | PR #91 | – | KONZEPT-UEBERTRITT U20, U24, E4; #17 |
+| Schullaufbahn: Lernende, Ereignisse (Eintritt bis Austritt), Rechte `career_events.*`, Abteilung/Bemerkung verschlüsselt mit Leseprotokoll | main | 0.1.0 | KONZEPT-REGISTRY §2, R8, #32 |
+| Digitale Unterschrift über Deepsign: KLP sendet nach Abschluss, ZE2 mit Sek-LP und SL Primar, Webhook + Abgleich, signierte PDFs verschlüsselt (Rückseite K4), Löschjob; Recht `signature_requests.write` | main (#91, Treiber `fake`) | 0.1.0 | KONZEPT-UEBERTRITT U18–U23, E1–E3; #16 |
+| Übertragung ins Escola-Dossier: Anmeldung mit zweitem Faktor, Zuordnung, Probelauf, Ordnerprüfung, Rückgängig, Protokoll `escola_transfers`; Recht `escola_transfers.write` (nur `admin`) | main (#91, Treiber `fake`) | 0.1.0 | KONZEPT-UEBERTRITT U20, U24, E4; #17 |
+| Fusszeile auf allen Seiten (`AppFooter`, Version, Hilfe, Datenschutz, Rechtliches, Quellcode, «Fehler melden» über `REGISTRY_ISSUES_URL`), Icon und Web-Manifest | main (#96, Beta) | 0.2.0-beta.1 | KONZEPT-REGISTRY R10; #93, #73 |
+| Seiten «Hilfe» (`/hilfe`) und «Rechtliches» (`/rechtliches`: Impressum, Nutzungsbedingungen, Lizenz), öffentlich ohne Personendaten | main (#99, Beta) | 0.2.0-beta.1 | #97, #98 |
+| Übertritt-Nacharbeit: Adressänderung KLP nur `transition_rounds.admin` mit Domain-Allowlist und Mitteilung, Wiederöffnen mit Grund aus fester Auswahl, Akteur im Sicherheitsprotokoll, OpenAPI-Vertrag nachgeführt, Zeitzone Europe/Zurich (Migration rechnet Zeitstempel um) | main (#102, Beta) | 0.2.0-beta.1 | Auflagen 137–140; #85–#90 |
+| Administration › Einstellungen (Vorgaben neue Einschulung, Mail-Absender, Reiter System und Entwickler; Recht `developer.read`: `admin`, in Produktion niemand) | main (#100, Beta) | 0.2.0-beta.1 | KONZEPT-ADMIN § 4; #63 |
+| Administration › Statistik je Gemeinde und Einschulung, Kleinzahlregel mit sekundärer Unterdrückung (`SuppressionModel`), kein Export | main (#100, Beta) | 0.2.0-beta.1 | KONZEPT-ADMIN AD17, AD18; #64 |
+| Schullaufbahn: Übernahme aus der Einschulung mit Löschvorschlag der Übertrittsdaten, Ereignisse `registry.*` über Outbox an connect (`REGISTRY_EVENTS_TARGET_URL`), sonderpädagogische Massnahmen (verschlüsselt, Rechte `career_measures.*`) | main (#101, Beta) | 0.2.0-beta.1 | KONZEPT-REGISTRY; #81–#83 |
+| Formulare exakt nach Vorlage: Formular Sek Bülach und Rückseite als Overlay auf dem Scan (FPDI + TCPDF), VSA-Formulare ZE1/ZE2 als PDF; dompdf entfernt | main (#103, Beta) | 0.2.0-beta.1 | KONZEPT-UEBERTRITT U26, U27, U35; #65 |
+| Prozess VSA: Terminplan je Einschulung, Schulpflege Stufe 3 mit Rekurs, massgebende Zuteilung; Stand «nicht eintretend» mit Löschung K2–K4 (Recht `transition_students.mark_not_entering`), Liste «Escola-Entfernung offen» | main (#104, Beta) | 0.2.0-beta.1 | KONZEPT-UEBERTRITT § 9, U28–U31, U34; #66, #67 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 
 ## Offen bzw. geplant
 
-- Administration (KONZEPT-ADMIN § 4): Einstellungen (System, Entwickler, Vorgaben), Statistik mit Kleinzahlregel,
-  Servicekonten; Rezertifizierung sensibler Rollen (Auflage 84).
-- Vor dem Echtbetrieb: abschliessende Prüfung aller Einwände (Beta-Regel, #45).
-- Formulare exakt (U26, U27): Overlay FPDI + TCPDF für ZE1/ZE2 und Formular Sek Bülach (Scan als Hintergrund);
-  Prozess nach VSA (U28–U31, Schulpflege Stufe 3).
+- Klasseneinteilung (#31): Story und Plan fehlen; nach Prozess VSA (#66, #67) jetzt möglich.
+- Tests: Namenskollision der Factories (#105, Triage).
+- Administration (KONZEPT-ADMIN § 4): Servicekonten; Rezertifizierung sensibler Rollen (Auflage 84).
+- Vor dem Echtbetrieb: abschliessende Prüfung aller Einwände (Beta-Regel, #45), darunter die offenen
+  Datenschutz-Auflagen aus 0.2.0 (168, 170–173, 180–189, 197–204, 210–214, 219–229, 230–232; DATENSCHUTZ.md § 8).
 - Deepsign/Escola (#16, #17): EduKSX-Connectors PR #80 (`apis/deepsign`) mergen; ZU PRÜFEN am Testkonto (Deepsign
   Z3, Z5, Z7, Zwischenspeicher nach Webhook; Escola Ordnernamen und Sichtbarkeitsfelder); Connectors-Issues
   (Namensfilter Escola-Suche, Endpunkt-Filter je Key, ggf. mehrere Positionen je unterzeichnende Person); Restlücke
-  harter Abbruch zwischen Deepsign-Anlage und Speichern; Escola-Löschen bei «nicht eintretend» nur als Aufgabe;
-  Aufruf `recall()` im Prozess VSA (#67); Abweichung E4 in #45.
-- Etappe 2 Übertritt: Löschfristen mit Job (#22), Export einer Person (#23).
-- Datenschutz-Auflagen 137–146 aus #18–#21 (u. a. Adressänderung nur Admin/Vier-Augen, Begründung beim
-  Wiederöffnen als Kategorie) vor Echtbetrieb.
-- Vor Echtbetrieb: DSFA und Vorabkontrolle, Vereinbarungen mit den Primarschulgemeinden, Entra-OIDC mit MFA,
+  harter Abbruch zwischen Deepsign-Anlage und Speichern; Abweichung E4 in #45.
+- Löschfristen mit Job (#22, inkl. Stufe 3, Massnahmen, nicht übernommene Kinder), Export bzw. Auskunft einer
+  Person (#23).
+- Vor Echtbetrieb: DSFA und Vorabkontrolle, Vereinbarungen mit den Primarschulgemeinden, Entra-OIDC mit MFA (#28),
   Mailkonto, Hosting CH, Pentest (Konzept §6, §7 Etappe 3).
-- Meilenstein «0.1.0 – Grundgerüst»: Klasseneinteilung (Schullaufbahn #32 umgesetzt; offen: Übernahme aus der Einschulung, Ereignisse `registry.*`, sonderpäd. Massnahmen, Löschvorschlag #22).
 
 ## Technik
 
 - Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui`, `eduksx/core` ^0.4 (Modulschlüssel
   `registry`, `config/eduksx.php`), `config/registry.php` (Organisation, Zugang, Import, Schlüssel K4).
   SQLite `storage/app/database/registry.sqlite` bzw. PostgreSQL 18.
-- PDF: `barryvdh/laravel-dompdf`, Dienst `App\Transition\Form\FormPdf` (Bytes, feste Unterschriftsfelder); Umstellung
-  auf Overlay FPDI + TCPDF beschlossen (U26).
+- PDF: Overlay mit FPDI (MIT) und TCPDF (LGPL-3.0) auf den Vorlagen (`OverlayPdf`, Layouts `resources/forms/*.php`),
+  Dienst `App\Transition\Form\FormPdf`; dompdf entfernt (#65).
+- Zeitzone der Anwendung Europe/Zurich (#89).
+- Ereignisse an connect: Outbox `outbox_events` (`App\Outbox`), Befehle `registry:ereignisse-zustellen` (jede Minute),
+  `registry:ereignisse-aufraeumen` (täglich); ohne `REGISTRY_EVENTS_TARGET_URL` wird nichts gesendet.
 - Administration: `/admin` (Recht `administration.access`), Layout `resources/js/layouts/administration-layout.tsx`,
   Menü `resources/js/lib/admin-nav.ts`; Ansicht über `@eduksx/ui` (`useViewWidth`, `useColorScheme`), Ergänzungen in `resources/js/hooks/use-view-width.tsx`.
 - Unterschrift: `App\Signature\SignatureService` (Treiber `connectors`, `fake`), Webhook `POST /webhooks/deepsign/{token}`,

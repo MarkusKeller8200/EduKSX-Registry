@@ -1,15 +1,16 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-06 (spätabends)** – Deepsign (#16) und Escola (#17) in PR #91, noch kein Release; Meilenstein «0.1.0 – Grundgerüst».
+Stand: **2026-12-07 (Mittag)** – Meilenstein 0.2.0 in sieben PRs gemergt, Vorabversion 0.2.0-beta.1 im Release-PR.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
-## Start nächster Chat (Übergabe 2026-12-06, spätabends)
+## Start nächster Chat (Übergabe 2026-12-07, Mittag)
 
 **Zuerst lesen:** CLAUDE.md → AGENTS.md (inkl. «Projektregeln»: Beta) → dieser Abschnitt → PROJEKTSTAND.md →
-KONZEPT-UEBERTRITT.md (U18–U25 Deepsign/Escola, § 9 Prozess VSA) → DATENSCHUTZ.md § 8 (Auflagen 147–167).
-Vorheriger Abschnitt «Start nächster Chat» (2026-12-05, Abend): PROJEKTSTAND-ARCHIV.md.
+KONZEPT-ADMIN.md (§ 4) → KONZEPT-UEBERTRITT.md (U26–U35, § 9 Prozess VSA) → KONZEPT-REGISTRY.md (Schullaufbahn) →
+DATENSCHUTZ.md § 8 (Auflagen 168–232). Vorheriger Abschnitt «Start nächster Chat» (2026-12-06, spätabends):
+PROJEKTSTAND-ARCHIV.md.
 
 **Beta-Regel (Entscheid 2026-12-05):** Die Registry ist eine Beta. Freigegebene PRs werden nach grüner CI und Review
 gemergt, auch wenn Datenschutz-Auflagen offen sind. Alle Einwände – insbesondere des Datenschutzes – werden in einer
@@ -19,42 +20,64 @@ abschliessenden Prüfung vor dem Echtbetrieb erneut aufgenommen (Issue #45).
 `php artisan registry:testinstanz` ausführen (Datenbank als «Testinstanz» markieren), sonst bleibt der Testmodus aus.
 
 **Stand Code und CI**
-- Branch `claude/project-thread-yvc69c`, PR #91: digitale Unterschrift über Deepsign (#16) und Übertragung ins
-  Escola-Dossier (#17), inkl. Nacharbeit aus Review (Gleichzeitigkeit, Stand `sending`) und Wiederöffnen beendet
-  Unterschriften (`superseded`, Auflage 167). Kein Release. Einzelheiten: CHANGELOG «Unveröffentlicht».
-- Neue Befehle im Scheduler (`routes/console.php`): `registry:signaturen-abgleichen` (alle 15 Min.),
-  `registry:signierte-dokumente-aufraeumen` (täglich 03:41), `registry:escola-abmelden` (jede Minute),
-  `registry:escola-protokoll-aufraeumen` (täglich 03:53).
-- Neue `.env`-Schlüssel (siehe `.env.example`, DEPLOY.md): `REGISTRY_SIGNATURE_DRIVER`, `DEEPSIGN_CONNECTOR_URL`,
-  `DEEPSIGN_CONNECTOR_API_KEY`, `DEEPSIGN_WEBHOOK_SECRET`, `DEEPSIGN_PROBELAUF`, `REGISTRY_SIGNATURE_TEST_RECIPIENT`
-  (ausserhalb Produktion Pflicht), `REGISTRY_SIGNATURE_POLL_MINUTES`, `REGISTRY_ESCOLA_DRIVER`, `ESCOLA_CONNECTOR_URL`,
-  `ESCOLA_CONNECTOR_API_KEY`, `ESCOLA_FOLDER_TRANSITION`, `ESCOLA_FOLDER_SPECIAL_NEEDS`,
-  `REGISTRY_ESCOLA_WRITE_ALLOWLIST` (ausserhalb Produktion Pflicht, nur Testobjekte). Treiber-Vorgabe `fake`.
-- Lokaler Testweg neu (Cloud-Sitzungen): PHP 8.5 per Docker – `dockerd` starten, Image `php:8.5-cli`, `vendor` ohne
-  larastan installieren; damit laufen die PHP-Tests lokal. PHPStan weiterhin in der CI.
+- Meilenstein 0.2.0 in Paketen umgesetzt und in `main` gemergt; alle Issues auf `_3 Beta-Test`:
+  - PR #96 Fusszeile und Icon (#93, #73).
+  - PR #99 Seiten «Hilfe» und «Rechtliches» (#97, #98).
+  - PR #102 (Paket A) Übertritt-Nacharbeit (#85–#90): Adressänderung KLP nur mit `transition_rounds.admin` und
+    Domain-Allowlist, Wiederöffnen mit Grund aus fester Auswahl, Akteur in Sicherheitsereignissen per Test belegt,
+    OpenAPI-Vertrag nachgeführt, Zeitzone Europe/Zurich (Migration rechnet bestehende Zeitstempel von UTC um), Tests.
+  - PR #100 (Paket B) Administration › Einstellungen und Statistik (#63, #64).
+  - PR #101 (Paket E) Schullaufbahn: Übernahme aus der Einschulung (#81), Outbox `registry.*` an connect (#82),
+    sonderpädagogische Massnahmen (#83, Rechte `career_measures.read`/`.write`).
+  - PR #103 (Paket D) Formulare exakt nach Vorlage mit FPDI/TCPDF, VSA-Formulare ZE1/ZE2 als PDF (#65); dompdf entfernt.
+  - PR #104 (Paket C) Prozess VSA (#66: Terminplan, Schulpflege Stufe 3, Rekurs) und «nicht eintretend» (#67, neues
+    Recht `transition_students.mark_not_entering`).
+- Release: Vorabversion **0.2.0-beta.1** im Release-PR (CHANGELOG per `release.py`). DEV wird beim Push auf `main`
+  über den Workflow «image» → deploy-dev aktualisiert.
+- Neue `.env`-Schlüssel (siehe `.env.example`, DEPLOY.md):
+  - `REGISTRY_TEACHER_EMAIL_DOMAINS`, `REGISTRY_OFFICE_EMAIL` (Paket A; in Produktion setzen, Auflage 173).
+  - `REGISTRY_BACKUP_PATH` (Paket B, optional; leer = keine Anzeige der Sicherungen).
+  - `REGISTRY_EVENTS_TARGET_URL` und `REGISTRY_EVENTS_SIGNING_KEYS` (Paket E; nur https, Schlüssel ≥ 32 Zeichen;
+    ohne Werte sendet registry nichts, die Ereignisse bleiben in der Outbox und werden nach 90 Tagen gelöscht).
+  - `REGISTRY_ISSUES_URL` (#93, optional; Ziel «Fehler melden», leer = Link entfällt, Auflage 168).
+  - `REGISTRY_BUILD` setzt das Container-Image (Commit für den Quellcode-Link), nicht von Hand.
+- Neue Befehle im Scheduler: `registry:ereignisse-zustellen` (jede Minute), `registry:ereignisse-aufraeumen` (täglich).
+- Neue Migrationen: `2026_12_08_010100` (Zeitzone, rechnet bestehende Zeitstempel um – vor dem Deploy Sicherung
+  prüfen), `010200` (Begründung Wiederöffnen als Kategorie), Paket B ohne Migration, `030100`–`030400` (Prozess VSA), `030500`
+  («nicht eintretend»), `050100` (Outbox und Massnahmen Schullaufbahn).
 
-**Entscheide 2026-12-06** (Projektverantwortliche:r)
-- E1: registry spricht über EduKSX-Connectors (`apis/deepsign`) mit Deepsign, hinter austauschbarer Schnittstelle
-  (`SignatureService`, Treiber `connectors`/`fake`); Modul `sign` später.
-- E2: Die KLP sendet beim Abschluss zur Unterschrift (sieht vorher die Empfänger:innen); die Verwaltung kann
-  zurückziehen, erneut senden, auf Papier ausweichen.
-- E3: Beim ZE2 unterschreiben Sek-Lehrperson und Schulleitung Primar ebenfalls über Deepsign; neue verschlüsselte
-  E-Mail-Felder in `placement_decisions`, fehlt eine Adresse, wird das Formular nicht gesendet.
-- E4: Escola-Übertragung vorerst nur `admin` (Recht `escola_transfers.write`), Rückseite (K4) ohne Einsicht übertragen;
-  Abweichung offen im Register (#45).
+**Entscheide 2026-12-07** (Projektverantwortliche:r)
+- Recht `developer.read` (Administration › Entwickler): `admin`, in Produktion für niemanden (#63).
+
+**Datenschutz-Auflagen 0.2.0** (Register DATENSCHUTZ.md § 8, Nummernblöcke je Paket): 168 (#96), A 170–179,
+B 180–189, C 190–209, D 210–214, E 215–229, F 230–234; im Register stehen 168, 170–173, 180–204, 210–232. Offen,
+alle vor dem Echtbetrieb in #45:
+- 168 Ziel «Fehler melden» je Umgebung, Datenschutzerklärung mit externen Zielen.
+- A: 170 Freemail-Domains als Funktionsadresse ausschliessen, 172 Mitteilung zur Adressänderung über das
+  Versandprotokoll, 173 Warnung bei leeren Adress-Schlüsseln in Produktion.
+- B: 180 Rückrechnung über Intervallwissen, 182 Attributoffenlegung bei der Abteilungsverteilung, 184 Modell für Rolle
+  ohne `read_sensitive`, 187 Löschbefehl Mail-Protokoll, 188 Sicherungen im Betrieb belegen, 189 Jobs prüfen beim
+  erneuten Versuch den Zustand (ZU PRÜFEN).
+- C: 197 U34 gegen Auflage 94, 198 Löschfristen inkl. Stufe 3 (#22), 199 Auskunft (#23), 200 keine gelöschten Angaben
+  aus Sicherungen, 202 Rechtsgrundlage Schulpflege/Rekurs (ZU PRÜFEN), 204 Aufbewahrung ZE bei «nicht eintretend»
+  (ZU PRÜFEN, #22).
+- D: 210 Bedeutung des Hinweis-Kreuzes mit der Sek Bülach, 211 keine stillschweigend gekürzten Einträge in PDFs,
+  212 Weitergabe der ZE-PDFs, 213 Test ohne Temp-Dateien, 214 Sichtabnahme der Formulare, Nutzungsrecht VSA/Logo.
+- E: 219 Verknüpfung lösbar machen, 223 Rechtsgrundlage Massnahmen, 224 DSFA ergänzen, 225 Löschfrist Massnahmen,
+  226 Zweck und Empfang bei connect, 228 Frist nicht übernommener Kinder, 229 Selbstvergabe `special_needs`.
+- F: 230 Umstellung auf Datenschutzerklärung, 231 externe Ziele, 232 Impressum und Nutzungsbedingungen in Kraft setzen.
 
 **Offen**
+- #31 Klasseneinteilung: Story und Plan fehlen; nach Paket C jetzt möglich.
+- #105 Namenskollision der Factories in Tests (Triage).
 - EduKSX-Connectors PR #80 (`apis/deepsign`) noch nicht gemergt – Voraussetzung für den Treiber `connectors`.
-- ZU PRÜFEN am Testkonto: Deepsign Z3 (Einheit Positionen), Z5 (Signaturkopf), Z7 (Löschen bei Deepsign),
-  Zwischenspeicher nach Webhook; Escola Ordnernamen und Sichtbarkeitsfelder.
-- Issues in EduKSX-Connectors anlegen: Namensfilter für die Escola-Suche, Endpunkt-Filter je API-Key, ggf. mehrere
-  Positionen je unterzeichnende Person.
-- Restlücke: harter Abbruch zwischen Anlage bei Deepsign und Speichern in registry.
-- Escola-Löschen bei «nicht eintretend» nur als Aufgabe (zweiter Faktor nötig).
-- `recall()` vorhanden, Aufruf folgt im PR Prozess VSA (#67).
-- Auflagen 147–167 im Register DATENSCHUTZ.md § 8; nicht blockierende Punkte und Abweichung E4 in #45.
-- Weiter offen: Einstellungen (#63), Statistik (#64), Formular-Engine FPDI+TCPDF, Prozess VSA (#67), Servicekonten,
-  Löschfristen #22, Export #23, Entra #28; Echtbetrieb nicht freigegeben (DSFA, Vereinbarungen, Hosting CH; #45).
+- ZU PRÜFEN am Testkonto: Deepsign Z3, Z5, Z7, Zwischenspeicher nach Webhook; Escola Ordnernamen und
+  Sichtbarkeitsfelder.
+- Issues in EduKSX-Connectors: Namensfilter Escola-Suche, Endpunkt-Filter je API-Key, ggf. mehrere Positionen je
+  unterzeichnende Person.
+- Servicekonten, Löschfristen #22, Export #23, Entra #28; Echtbetrieb nicht freigegeben (DSFA, Vereinbarungen,
+  Hosting CH; abschliessende Prüfung #45).
+- `BLUEPRINT_ADMIN_TOKEN` bis 23.12.2026 erneuern.
 - Kopien im Claude-Projekt (`claude/uebergabe.md`, `claude/projektstand.md`) nachführen.
 
 **Arbeitsregeln** (siehe AGENTS.md)
@@ -66,6 +89,14 @@ abschliessenden Prüfung vor dem Echtbetrieb erneut aufgenommen (Issue #45).
 
 Neueste oben. Je Sitzung: Datum und Zeit, Thema, umgesetzte Issues, Entscheide (mit Datum), Offenes. Ältere Sitzungen
 gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
+
+### Sitzung 2026-12-07 (Vormittag bis Mittag) – Meilenstein 0.2.0
+
+- Gemergt: PR #96 (#93, #73), #99 (#97, #98), #102 (#85–#90), #100 (#63, #64), #101 (#81–#83), #103 (#65),
+  #104 (#66, #67); Issues auf `_3 Beta-Test`.
+- Entscheid 2026-12-07: `developer.read` für `admin`, in Produktion für niemanden.
+- Datenschutz-Auflagen 168–232 im Register; offene Punkte in #45.
+- Release-PR Vorabversion 0.2.0-beta.1. Offen: #31, #105.
 
 ### Sitzung 2026-12-06 (spätabends) – Deepsign und Escola
 
@@ -131,6 +162,7 @@ gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
 Beschlüsse mit Datum, damit sie nicht erneut diskutiert werden («Entscheid JJJJ-MM-TT: …»). Dauerhafte Regeln
 gehören zusätzlich in AGENTS.md.
 
+- Entscheid 2026-12-07 (#63): Recht `developer.read` erhält `admin`; in Produktion hat es niemand (Markus).
 - Entscheid 2026-12-06 (#16, #17): E1 Deepsign über EduKSX-Connectors (`apis/deepsign`) mit austauschbarer
   Schnittstelle, Modul `sign` später; E2 KLP sendet beim Abschluss; E3 ZE2 – Sek-Lehrperson und Schulleitung Primar
   unterschreiben über Deepsign (neue E-Mail-Felder); E4 Escola-Übertragung vorerst nur `admin`, ohne Einsicht in K4

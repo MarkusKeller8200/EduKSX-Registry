@@ -13,6 +13,7 @@ use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
+use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -23,10 +24,14 @@ use InvalidArgumentException;
  * - Löscht sofort und endgültig K2 (erweiterte Personalien, Erziehungsberechtigte), K3 (AHV-Nummer) und K4 (Rückseite,
  *   Massnahmen), dazu Bemerkungen, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, Gesprächsbemerkung
  *   und Adressen ZE2 sowie die signierten PDFs. K1 (Name, Vorname, Geburtsdatum, Klasse) bleibt bis zur ordentlichen
- *   Löschfrist (#22). Kein Grund gespeichert.
+ *   Löschfrist (#22). Kein Grund gespeichert; die Angaben «angemeldet am Gymnasium/an einer Privatschule» werden
+ *   zurückgesetzt, weil ihr Zweck entfällt und sie sonst faktisch den Grund nennen (Auflage 203).
+ * - Markieren ist auch in einer abgeschlossenen Einschulung erlaubt (wie die Erfassung der Schulpflege, Plan P7):
+ *   Kinder können noch nach dem Abschluss wegziehen; gesperrt ist es nur nach der Übernahme in die Schullaufbahn.
  * - Laufende digitale Unterschriften werden bei Deepsign abgebrochen, die Dokumente dort gelöscht (Job nach dem
- *   Commit, nur IDs). In Escola abgelegte Dateien werden nicht automatisch gelöscht (zweiter Faktor in Escola, E4):
- *   sie erscheinen in der Liste «Escola-Entfernung offen» (Auflage 193); die Zuordnung zu Escola wird geleert, sobald
+ *   Commit, nur IDs). recall() zieht die Unterschriften innerhalb dieser Transaktion zurück; rollt sie lokal zurück,
+ *   erkennt der Abgleich mit Deepsign den Stand withdrawn_remote. In Escola abgelegte Dateien werden nicht automatisch
+ *   gelöscht (zweiter Faktor in Escola, E4): sie erscheinen in der Liste «Escola-Entfernung offen» (Auflage 193); die Zuordnung zu Escola wird geleert, sobald
  *   keine Datei mehr dort liegt (Auflage 190).
  * - Alles in einer Transaktion mit gesperrtem Kind; ein zweiter Aufruf löscht erneut (wiederholbar, Auflage 192).
  * - Historie (data_changes): alle gelöschten Spalten sind personenbezogen bzw. besonders schützenswert und stehen dort
@@ -75,6 +80,7 @@ final class NotEnteringService
      * @return array{already: bool, guardians: int, measures: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
+     * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
      */
     public function mark(TransitionStudent $student): array
     {
@@ -107,7 +113,11 @@ final class NotEnteringService
 
             $form = TransitionForm::query()->where('transition_student_id', $fresh->id)->first();
             if ($form !== null) {
-                $form->forceFill(array_fill_keys([...self::FORM_COLUMNS, ...TransitionForm::SPECIAL_NEEDS_COLUMNS], null))->save();
+                // Anmeldung Gymnasium/Privatschule: Zweck entfallen, sonst faktisch Grund des Nicht-Eintritts (Auflage 203)
+                $form->forceFill(array_fill_keys([...self::FORM_COLUMNS, ...TransitionForm::SPECIAL_NEEDS_COLUMNS], null) + [
+                    'is_registered_gymnasium' => false,
+                    'is_registered_private_school' => false,
+                ])->save();
             }
             foreach (PlacementDecision::query()->where('transition_student_id', $fresh->id)->get() as $decision) {
                 $decision->forceFill(array_fill_keys(self::DECISION_COLUMNS, null))->save();

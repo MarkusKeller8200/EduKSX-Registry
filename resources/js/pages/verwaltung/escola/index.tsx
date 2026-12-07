@@ -130,6 +130,7 @@ export default function EscolaIndex({
                                     <TableCell>
                                         <Button
                                             variant="outline"
+                                            aria-label={`${removal.label} von ${removal.student} in Escola entfernen`}
                                             onClick={() => setRemoving(removal)}
                                         >
                                             In Escola entfernen …
@@ -192,7 +193,11 @@ export default function EscolaIndex({
                     }
                 }}
                 title="Datei in Escola entfernen?"
-                description="Die Datei wird im Escola-Dossier gelöscht. Danach wird die Escola-Anmeldung beendet."
+                description={
+                    removing === null
+                        ? 'Die Datei wird im Escola-Dossier gelöscht. Danach wird die Escola-Anmeldung beendet.'
+                        : `${removing.label} von ${removing.student} wird im Escola-Dossier gelöscht. Danach wird die Escola-Anmeldung beendet.`
+                }
                 tone="destructive"
                 confirmLabel="In Escola löschen"
                 onConfirm={() =>

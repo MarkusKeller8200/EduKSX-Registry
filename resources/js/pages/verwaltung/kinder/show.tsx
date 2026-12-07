@@ -221,10 +221,17 @@ export default function AdminStudentShow(props: Props) {
     const [notEnteringError, setNotEnteringError] = useState<string | null>(
         null,
     );
+    // Fehler ansagen: Fokus auf die Bestätigung, deren Beschreibung den Fehler enthält
+    const showNotEnteringError = (message: string) => {
+        setNotEnteringError(message);
+        window.requestAnimationFrame(() =>
+            document.getElementById('not-entering-confirm')?.focus(),
+        );
+    };
     const markNotEntering = () =>
         new Promise<void>((resolve, reject) => {
             if (!notEnteringConfirmed) {
-                setNotEnteringError(
+                showNotEnteringError(
                     'Bitte bestätigen, dass das Kind nicht in die Sek Bülach eintritt.',
                 );
                 reject(new Error('nicht bestätigt'));
@@ -238,7 +245,7 @@ export default function AdminStudentShow(props: Props) {
                     preserveScroll: true,
                     onSuccess: () => resolve(),
                     onError: (e) => {
-                        setNotEnteringError(
+                        showNotEnteringError(
                             e.not_entering ??
                                 e.confirm ??
                                 'Das hat nicht geklappt. Bitte erneut versuchen.',
@@ -794,6 +801,7 @@ export default function AdminStudentShow(props: Props) {
                         ist noch kein Nicht-Eintritt.
                     </p>
                     <Checkbox
+                        id="not-entering-confirm"
                         label="Ich bestätige: Das Kind tritt nicht in die Sek Bülach ein. Die Angaben werden endgültig gelöscht."
                         checked={notEnteringConfirmed}
                         error={notEnteringError ?? undefined}

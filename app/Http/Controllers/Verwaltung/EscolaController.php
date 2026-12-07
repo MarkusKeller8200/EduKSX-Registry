@@ -74,7 +74,7 @@ class EscolaController extends Controller
      */
     private function pendingRemovals(): array
     {
-        return EscolaTransfer::query()->removable()
+        return array_values(EscolaTransfer::query()->removable()
             ->whereHas('student', fn ($q) => $q->notEntering())
             ->with('student.transitionClass')
             ->orderBy('performed_at')->limit(200)->get()
@@ -86,7 +86,7 @@ class EscolaController extends Controller
                 'escola_student_id' => $t->escola_student_id,
                 'status_label' => $t->status === 'succeeded' ? 'übertragen' : 'übertragen, aber nicht vermerkt',
                 'performed_at' => $t->performed_at->toIso8601String(),
-            ])->values()->all();
+            ])->all());
     }
 
     public function login(Request $request): RedirectResponse

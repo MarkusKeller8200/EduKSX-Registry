@@ -44,7 +44,9 @@ export default function TransitionClass({
     students: Student[];
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
-    const done = students.filter(
+    // «nicht eintretend» (#67) zählt weder als offen noch als abgeschlossen
+    const entering = students.filter((s) => s.status !== 'not_entering');
+    const done = entering.filter(
         (s) => s.status !== 'open' && s.status !== 'draft',
     ).length;
 
@@ -60,7 +62,7 @@ export default function TransitionClass({
                 {klass.second_due_on && !klass.extended
                     ? `, bei Uneinigkeit (ZE2) ${formatDate(klass.second_due_on)}`
                     : ''}{' '}
-                · {done} von {students.length} abgeschlossen
+                · {done} von {entering.length} abgeschlossen
             </p>
             {students.some((s) => s.locked) ? (
                 <Alert variant="warning" title="Frist abgelaufen">

@@ -28,14 +28,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Stand je Kind neu bis «Rekurs entschieden», massgebende Zuteilung mit Quelle (Rekurs, Schulpflege, ZE2, ZE1); Spalte
   «Zuteilung» in der Klasse. Beides nur mit Recht «Zuteilung lesen», sonst neutraler Stand. Im Formular der
   Klassenlehrperson: Datum «Gespräch voraussichtliche Zuteilung» und beim Elterngespräch «Auf dem Korrespondenzweg»
-  statt Gesprächsdatum. Migrationen `2026_12_08_030100`–`030400`.
+  statt Gesprächsdatum («Art des Elterngesprächs»); der Hinweis nennt das Datum aus dem Terminplan. Fehlt die Art im
+  Request, bleibt die gewählte bestehen. Migrationen `2026_12_08_030100`–`030400` (unter SQLite vergleichen die
+  Datums-CHECKs mit `date(…)`, damit derselbe Tag in jeder Schreibweise zulässig ist).
 - Übertritt, Stand «nicht eintretend» (#67, U31): Auf der Seite des Kindes (Abschnitt «Kind tritt nicht in die Sek
   Bülach ein») markieren Administration und Schulleitung ein Kind als nicht eintretend – mit neuem Recht
   `transition_students.mark_not_entering`, frischem zweitem Faktor, Pflicht-Bestätigung und Dialog, der zeigt, was
   gelöscht wird und was bleibt; nicht rückgängig zu machen, kein Grund erfasst. Sofort gelöscht werden erweiterte
   Personalien und Eltern (K2), AHV-Nummer (K3), Rückseite (K4), Bemerkungen, Gesprächsbemerkung, Grund des
-  Wiederöffnens, Gespräch voraussichtliche Zuteilung, Adressen ZE2 und signierte Dokumente; Name, Vorname, Geburtsdatum
-  und Klasse bleiben bis zur ordentlichen Löschfrist. Laufende digitale Unterschriften werden bei Deepsign abgebrochen
+  Wiederöffnens, Gespräch voraussichtliche Zuteilung, Adressen ZE2 und signierte Dokumente; die Angaben «angemeldet am
+  Gymnasium/an einer Privatschule» werden zurückgesetzt. Auch in einer abgeschlossenen Einschulung möglich. Name,
+  Vorname, Geburtsdatum und Klasse bleiben bis zur ordentlichen Löschfrist. Laufende digitale Unterschriften werden bei Deepsign abgebrochen
   und dort gelöscht; Dateien im Escola-Dossier erscheinen unter Escola in der neuen Liste «Escola-Entfernung offen»
   (auch nicht vermerkte Übertragungen) und lassen sich dort entfernen; danach wird die Escola-Zuordnung gelöscht. Das
   Kind fällt aus Erinnerungen, offenen Zählungen, Klassenabschluss, Versand, Escola-Übertragung, Statistik (eigene Zahl
@@ -46,7 +49,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   VSA-Formular ZE1 «auf dem Korrespondenzweg» statt eines Datums.
 - Schullaufbahn: Übernahme aus der Einschulung (#81). Verwaltung › Schullaufbahn › «Aus Einschulung übernehmen»
   (Administration): Kinder einer abgeschlossenen Einschulung erhalten Person und Eintritt in die Sek 1 am Beginn des
-  Schuljahres, mit Abteilung aus ZE2 bzw. ZE1 und abgebender Schule; nur Name, Vorname und Geburtsdatum werden
+  Schuljahres, mit Abteilung der massgebenden Zuteilung (Rekursentscheid, sonst Schulpflege, sonst ZE2, sonst ZE1,
+  jeweils mit Einverständnis der Eltern) und abgebender Schule; nur Name, Vorname und Geburtsdatum werden
   übernommen. Keine Dubletten: bestehende Personen werden über connect-ID bzw. Name und Geburtsdatum verknüpft (gezählt
   und protokolliert). 30 Tage nach Schuljahresbeginn sind die Übertrittsdaten zum Löschen vorgeschlagen und lassen sich
   auf Knopfdruck löschen; die Schullaufbahn bleibt.

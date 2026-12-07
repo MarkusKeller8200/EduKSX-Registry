@@ -50,6 +50,8 @@ final class NotEnteringTest extends TestCase
         'MERKWERT-STRASSE-4711', 'MERKWERT-ORT-4711', '+41 79 000 47 11', 'MERKWERT-ELTERNNAME', 'MERKWERT-ELTERNVORNAME',
         'merkwert.eltern@eltern.example', 'MERKWERT-BEMERKUNG', 'MERKWERT-K4-NACHTEILSAUSGLEICH', 'MERKWERT-MASSNAHME',
         'MERKWERT-GESPRAECH', 'merkwert.sek@sek.example', 'merkwert.schulleitung@primar.example', 'MERKWERT-SIGNIERTES-PDF',
+        // AHV-Nummer erfunden, mit falscher Prüfziffer (richtig wäre 7)
+        '756.9999.4711.03', 'MERKWERT-WIEDEROEFFNEN', '+41 79 000 47 12',
     ];
 
     private FakeSignatureService $signatureFake;
@@ -84,15 +86,19 @@ final class NotEnteringTest extends TestCase
         $this->student->forceFill([
             'nationality_code' => 'CH', 'first_language_code' => 'de', 'street_address' => 'MERKWERT-STRASSE-4711',
             'postal_code' => '8180', 'locality' => 'MERKWERT-ORT-4711', 'phone' => '+41 79 000 47 11',
-            'personal_data_reviewed_at' => now(),
+            'social_security_number' => '756.9999.4711.03', 'personal_data_reviewed_at' => now(),
         ])->save();
         TransitionGuardian::factory()->create([
             'transition_student_id' => $this->student->id, 'position' => 1, 'relationship_type' => 'mother',
             'last_name' => 'MERKWERT-ELTERNNAME', 'first_name' => 'MERKWERT-ELTERNVORNAME', 'email' => 'merkwert.eltern@eltern.example',
+            'mobile_phone' => '+41 79 000 47 12',
         ]);
         TransitionForm::factory()->create([
             'transition_student_id' => $this->student->id,
             'remarks' => 'MERKWERT-BEMERKUNG',
+            'reopen_reason' => 'MERKWERT-WIEDEROEFFNEN',
+            'is_registered_gymnasium' => true,
+            'is_registered_private_school' => true,
             'disadvantage_compensation' => true,
             'disadvantage_compensation_note' => 'MERKWERT-K4-NACHTEILSAUSGLEICH',
             'preliminary_talk_on' => now()->subMonth()->toDateString(),
@@ -259,6 +265,9 @@ final class NotEnteringTest extends TestCase
         foreach ([...NotEnteringService::FORM_COLUMNS, ...TransitionForm::SPECIAL_NEEDS_COLUMNS] as $column) {
             $this->assertNull($form->getAttribute($column), $column);
         }
+        // Anmeldung Gymnasium/Privatschule: Zweck entfallen, sonst faktisch Grund des Nicht-Eintritts (Auflage 203)
+        $this->assertFalse($form->is_registered_gymnasium);
+        $this->assertFalse($form->is_registered_private_school);
         foreach (PlacementDecision::query()->where('transition_student_id', $student->id)->get() as $decision) {
             foreach (NotEnteringService::DECISION_COLUMNS as $column) {
                 $this->assertNull($decision->getAttribute($column), $column);
@@ -296,6 +305,21 @@ final class NotEnteringTest extends TestCase
         $this->signIn('reader');
         $this->get('/verwaltung/klassen/'.$this->class->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('students.0.status', 'not_entering'));
+    }
+
+    public function test_auch_in_abgeschlossener_einschulung_erlaubt(): void
+    {
+        // wie die Erfassung der Schulpflege (Plan P7): Kinder können noch nach dem Abschluss wegziehen
+        $this->filled();
+        $this->round->forceFill(['status' => RoundStatus::Closed->value, 'closed_at' => now()])->save();
+
+        $this->signIn('admin');
+        $this->post($this->url(), ['confirm' => true])->assertSessionHasNoErrors();
+
+        $student = $this->fresh();
+        $this->assertNotNull($student->not_entering_at);
+        $this->assertSame(0, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
+        $this->assertNull($student->social_security_number);
     }
 
     public function test_wiederholbar_und_nach_uebernahme_abgelehnt(): void

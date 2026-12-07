@@ -60,11 +60,11 @@ export default function CareerTakeover({ rounds }: { rounds: RoundRow[] }) {
             <p className="max-w-prose text-muted-foreground">
                 Kinder einer abgeschlossenen Einschulung werden als Lernende mit
                 Eintritt in die Sekundarstufe (Sek&nbsp;1) übernommen, mit der
-                Abteilung aus dem massgebenden Zuteilungsentscheid (ZE2, sonst
-                ZE1). Kinder ohne Abteilung bleiben aussen vor. Übernommen
-                werden nur Name, Vorname, Geburtsdatum, Abteilung und abgebende
-                Schule. Bestehende Personen werden verknüpft statt doppelt
-                erfasst.
+                Abteilung aus dem massgebenden Entscheid (Rekursentscheid, sonst
+                Schulpflege, sonst ZE2, sonst ZE1). Kinder ohne Abteilung
+                bleiben aussen vor. Übernommen werden nur Name, Vorname,
+                Geburtsdatum, Abteilung und abgebende Schule. Bestehende
+                Personen werden verknüpft statt doppelt erfasst.
             </p>
             {errors?.round ? (
                 <Alert variant="destructive" announce>

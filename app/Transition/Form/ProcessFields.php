@@ -33,13 +33,19 @@ final class ProcessFields
     }
 
     /**
-     * ZE1: Art des Elterngesprächs. Ohne Angabe gilt ein erfasstes Gesprächsdatum als «im Gespräch».
+     * ZE1: Art des Elterngesprächs. Ohne Angabe gilt ein erfasstes Gesprächsdatum als «im Gespräch». Fehlt der Schlüssel
+     * im Request ganz, bleibt eine gewählte Art bestehen (beim Korrespondenzweg weiterhin ohne Datum und Ort); nur eine
+     * noch leere Art wird bei erfasstem Gesprächsdatum zu «im Gespräch» ergänzt.
      *
      * @param  array<string, mixed>  $ze1
      */
     public static function applyFirst(PlacementDecision $first, array $ze1): void
     {
-        $mode = ConversationMode::tryFrom((string) ($ze1['conversation_mode'] ?? ''));
+        if (array_key_exists('conversation_mode', $ze1)) {
+            $mode = ConversationMode::tryFrom((string) ($ze1['conversation_mode'] ?? ''));
+        } else {
+            $mode = ConversationMode::tryFrom((string) ($first->getOriginal('conversation_mode') ?? ''));
+        }
         if ($mode === ConversationMode::Correspondence) {
             $first->forceFill(['conversation_mode' => $mode->value, 'conversation_held_on' => null, 'conversation_place' => null]);
 

@@ -41,7 +41,7 @@ class StudentController extends Controller
     public function show(Request $request, TransitionStudent $student): Response
     {
         $this->authorizeStudent($request, $student);
-        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school']);
+        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school', 'transitionClass.round']);
         $first = $student->placementDecisions->firstWhere('stage', 1);
         $second = $student->placementDecisions->firstWhere('stage', 2);
         $form = $student->form;
@@ -62,6 +62,8 @@ class StudentController extends Controller
                 'due_on' => $deadline->toDateString(),
                 'locked' => Deadline::passed($deadline),
                 'locked_message' => Deadline::passed($deadline) ? Deadline::lockedMessage($deadline) : null,
+                // Terminplan (#66): Gespräch voraussichtliche Zuteilung bis
+                'preliminary_talk_due_on' => $student->transitionClass->round->preliminary_talk_due_on?->toDateString(),
             ],
             'lock_version' => TransitionFormService::version($student),
             'personal' => [

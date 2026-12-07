@@ -87,6 +87,8 @@ type Props = FormData & {
         due_on: string;
         locked: boolean;
         locked_message: string | null;
+        /** Terminplan: Gespräch voraussichtliche Zuteilung bis (#66) */
+        preliminary_talk_due_on: string | null;
     };
     /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
     lock_version: number;
@@ -429,7 +431,9 @@ export default function TransitionStudentForm(props: Props) {
                 </h2>
                 <p className="text-sm">
                     Gespräch mit den Eltern über die voraussichtliche Zuteilung
-                    (bis Mitte Februar).
+                    {student.preliminary_talk_due_on
+                        ? ` (bis ${formatDate(student.preliminary_talk_due_on)}).`
+                        : ' (bis Mitte Februar).'}
                 </p>
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field
@@ -507,7 +511,7 @@ export default function TransitionStudentForm(props: Props) {
             <section className="flex flex-col gap-4">
                 <h2 className="text-lg font-semibold">Elterngespräch</h2>
                 <ChoiceGroup
-                    legend="Einigung"
+                    legend="Art des Elterngesprächs"
                     name="ze1-conversation-mode"
                     value={byCorrespondence ? 'correspondence' : 'in_person'}
                     disabled={readOnly}

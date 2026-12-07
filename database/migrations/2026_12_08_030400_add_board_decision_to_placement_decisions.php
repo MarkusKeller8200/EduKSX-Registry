@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Schema;
 |   appeal_division (beide verschlüsselt, Auflage 196, Prüfung im Code), appeal_reference (verschlüsselt, Auflage 195)
 | Ohne Anhörung, Begründung und Akten. Verschlüsselte Spalten haben keinen CHECK.
 |
-| CHECK im Klartext: stage in (1, 2, 3); Spalten der Stufe 3 nur bei stage = 3; Reihenfolge der Daten.
+| CHECK im Klartext: stage in (1, 2, 3); Spalten der Stufe 3 nur bei stage = 3; Reihenfolge der Daten (SQLite über
+| date(...), damit derselbe Tag unabhängig von der Schreibweise gleich ist).
 | PostgreSQL: Constraints austauschen bzw. hinzufügen. SQLite kennt kein ALTER CONSTRAINT: die Tabelle wird aus ihrer
 | eigenen Definition in sqlite_master neu aufgebaut (keine fest codierte CREATE-Anweisung: Spalten aus anderen
 | Migrationen bleiben erhalten), STRICT und Indizes inklusive. Auf placement_decisions verweist kein Fremdschlüssel.
@@ -36,17 +37,24 @@ return new class extends Migration
         'appeal_filed_on', 'appeal_decided_on', 'appeal_outcome', 'appeal_division', 'appeal_reference',
     ];
 
-    /** @return array<string, string> Name → Ausdruck (nur Klartext-Spalten) */
+    /**
+     * SQLite speichert Daten als Text, Eloquent (date-Cast) «Y-m-d H:i:s», der Query Builder oft «Y-m-d»: Vergleiche
+     * dort über date(...), sonst wäre derselbe Tag je nach Schreibweise «früher». PostgreSQL vergleicht date-Spalten.
+     *
+     * @return array<string, string> Name → Ausdruck (nur Klartext-Spalten)
+     */
     private function checks(): array
     {
         $onlyBoard = implode(' and ', array_map(fn (string $c): string => "\"{$c}\" is null", self::COLUMNS));
+        $sqlite = Schema::getConnection()->getDriverName() === 'sqlite';
+        $d = fn (string $c): string => $sqlite ? "date(\"{$c}\")" : "\"{$c}\"";
 
         return [
             'placement_decisions_board_columns_check' => '"stage" = 3 or ('.$onlyBoard.')',
-            'placement_decisions_board_decided_check' => '"stage" <> 3 or "referred_on" is null or "decided_on" is null or "decided_on" >= "referred_on"',
-            'placement_decisions_board_notified_check' => '"notified_on" is null or ("decided_on" is not null and "notified_on" >= "decided_on")',
-            'placement_decisions_appeal_filed_check' => '"appeal_filed_on" is null or ("decided_on" is not null and "appeal_filed_on" >= "decided_on")',
-            'placement_decisions_appeal_decided_check' => '"appeal_decided_on" is null or ("appeal_filed_on" is not null and "appeal_decided_on" >= "appeal_filed_on")',
+            'placement_decisions_board_decided_check' => '"stage" <> 3 or "referred_on" is null or "decided_on" is null or '.$d('decided_on').' >= '.$d('referred_on'),
+            'placement_decisions_board_notified_check' => '"notified_on" is null or ("decided_on" is not null and '.$d('notified_on').' >= '.$d('decided_on').')',
+            'placement_decisions_appeal_filed_check' => '"appeal_filed_on" is null or ("decided_on" is not null and '.$d('appeal_filed_on').' >= '.$d('decided_on').')',
+            'placement_decisions_appeal_decided_check' => '"appeal_decided_on" is null or ("appeal_filed_on" is not null and '.$d('appeal_decided_on').' >= '.$d('appeal_filed_on').')',
         ];
     }
 

@@ -397,7 +397,11 @@ final class TransitionProcessTest extends TestCase
         $missing = app(TransitionFormService::class)->missing(TransitionStudent::query()->with(['form', 'placementDecisions'])->findOrFail($this->student->id));
         $this->assertArrayNotHasKey('ze1.conversation_held_on', $missing);
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('ze1.conversation_mode', 'correspondence')->where('preliminary_talk_on', $this->day(20)));
+            ->where('ze1.conversation_mode', 'correspondence')->where('preliminary_talk_on', $this->day(20))
+            ->where('student.preliminary_talk_due_on', null));
+        // Terminplan gesetzt: Datum statt «Mitte Februar»
+        $this->round->forceFill(['preliminary_talk_due_on' => '2027-02-15'])->save();
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('student.preliminary_talk_due_on', '2027-02-15'));
 
         // zurück zum Gespräch: Datum ist wieder Pflicht
         $this->put($url, $this->payload(['conversation_mode' => 'in_person', 'conversation_held_on' => '']))->assertSessionHasNoErrors();
@@ -406,6 +410,17 @@ final class TransitionProcessTest extends TestCase
 
         // ohne Angabe gilt ein Gesprächsdatum als «im Gespräch»
         $this->put($url, $this->payload())->assertSessionHasNoErrors();
+        $this->assertSame('in_person', PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 1)->value('conversation_mode'));
+
+        // Schlüssel fehlt im Request: gewählter Korrespondenzweg bleibt, mitgesendetes Datum wird nicht gespeichert
+        $this->put($url, $this->payload(['conversation_mode' => 'correspondence']))->assertSessionHasNoErrors();
+        $this->put($url, $this->payload())->assertSessionHasNoErrors();
+        $first = PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 1)->firstOrFail();
+        $this->assertSame('correspondence', $first->conversation_mode);
+        $this->assertNull($first->conversation_held_on);
+        $this->assertNull($first->conversation_place);
+        // leere Angabe im Request: gilt mit Gesprächsdatum wieder als «im Gespräch»
+        $this->put($url, $this->payload(['conversation_mode' => '']))->assertSessionHasNoErrors();
         $this->assertSame('in_person', PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 1)->value('conversation_mode'));
     }
 

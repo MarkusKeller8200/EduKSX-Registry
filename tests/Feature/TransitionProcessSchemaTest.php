@@ -81,6 +81,33 @@ final class TransitionProcessSchemaTest extends TestCase
         $this->assertRejected(['stage' => 1, 'conversation_mode' => 'telefon']);
     }
 
+    public function test_gleicher_tag_ist_zulaessig_ueber_eloquent_und_query_builder(): void
+    {
+        // Eloquent (date-Cast) speichert unter SQLite «Y-m-d H:i:s», der Query Builder hier «Y-m-d»: gleicher Tag zulässig
+        $columns = ['referred_on', 'decided_on', 'notified_on', 'appeal_filed_on', 'appeal_decided_on'];
+        $sameDay = array_fill_keys($columns, '2027-05-03');
+        $decision = PlacementDecision::factory()->create(['stage' => 3, 'status' => 'submitted'] + $sameDay);
+        $this->assertSame('2027-05-03', $decision->refresh()->decided_on?->toDateString());
+
+        // gemischt: abwechselnd Query Builder und Eloquent, so dass jedes Paar in beiden Richtungen vorkommt
+        foreach ([true, false] as $builderFirst) {
+            $row = PlacementDecision::factory()->create(['stage' => 3, 'status' => 'submitted']);
+            foreach ($columns as $index => $column) {
+                if (($index % 2 === 0) === $builderFirst) {
+                    DB::transaction(fn () => DB::table('placement_decisions')->where('id', $row->id)->update([$column => '2027-05-03']));
+                    $row->refresh();
+                } else {
+                    $row->forceFill([$column => '2027-05-03'])->save();
+                }
+            }
+            $this->assertSame('2027-05-03', $row->refresh()->appeal_decided_on?->toDateString());
+        }
+
+        // früherer Tag bleibt abgelehnt, auch gemischt
+        $this->expectException(QueryException::class);
+        DB::transaction(fn () => DB::table('placement_decisions')->where('id', $decision->id)->update(['decided_on' => '2027-05-02']));
+    }
+
     public function test_rueckbau_bricht_ab_wenn_stufe_3_besteht(): void
     {
         /** @var Migration $migration */

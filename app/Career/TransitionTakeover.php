@@ -3,13 +3,13 @@
 namespace App\Career;
 
 use App\Models\Learner;
-use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Outbox\Outbox;
 use App\Support\Organization;
 use App\Support\SchoolYear;
+use App\Transition\Process\EffectivePlacement;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +41,7 @@ final class TransitionTakeover
         $entryDate = self::schoolYearBegin($round)->toDateString();
 
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)
-            ->with(['placementDecisions', 'transitionClass.school'])->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
+            ->with(['placementDecisions', 'form', 'transitionClass.school'])->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
 
         foreach ($students as $student) {
             // «nicht eintretend» (#67, U31): nicht in die Schullaufbahn übernehmen
@@ -192,13 +192,14 @@ final class TransitionTakeover
         return $on !== null && ! now('Europe/Zurich')->lt($on);
     }
 
-    /** Abteilung des massgebenden Entscheids: ZE2, wenn erfasst, sonst ZE1. */
+    /**
+     * Abteilung der massgebenden Zuteilung (EffectivePlacement, #66 U30/U38): Rekursentscheid «geändert», sonst
+     * Entscheid der Schulpflege, sonst ZE2 (einverstanden), sonst ZE1 (einverstanden). Braucht die Beziehungen
+     * placementDecisions und form.
+     */
     public static function division(TransitionStudent $student): ?string
     {
-        /** @var PlacementDecision|null $decision */
-        $decision = $student->placementDecisions->firstWhere('stage', 2) ?? $student->placementDecisions->firstWhere('stage', 1);
-
-        return $decision?->division;
+        return EffectivePlacement::of($student)?->division->value;
     }
 
     /** @return array{0: Learner|null, 1: string|null} */
@@ -230,7 +231,7 @@ final class TransitionTakeover
      */
     public static function summary(TransitionRound $round): array
     {
-        $all = TransitionStudent::query()->where('transition_round_id', $round->id)->with('placementDecisions')->get();
+        $all = TransitionStudent::query()->where('transition_round_id', $round->id)->with(['placementDecisions', 'form'])->get();
         // «nicht eintretend» (#67) als eigene Zahl
         $students = $all->whereNull('not_entering_at');
         $transferred = $students->whereNotNull('career_transferred_at')->count();

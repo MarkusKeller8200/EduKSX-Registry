@@ -11,25 +11,35 @@ use App\Models\User;
 use App\Signature\ConnectorsSignatureService;
 use App\Signature\FakeSignatureService;
 use App\Signature\SignatureService;
+use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use EduKSX\Core\Access\Abilities;
 use EduKSX\Core\Data\DataClasses;
+use EduKSX\Core\Settings\Settings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
+use Symfony\Component\Mime\Address;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** Umgebungen, in denen Einstellungen › Entwickler erlaubt ist (AD12). */
+    public const DEVELOPER_ENVIRONMENTS = ['local', 'staging', 'testing'];
+
     /**
      * Register any application services.
      */
     public function register(): void
     {
+        // Einstellungen der Administration (#63): Definitionen zum Baustein Settings von eduksx/core
+        $this->app->afterResolving(Settings::class, fn (Settings $settings) => RegistrySettings::define($settings));
+
         // Signaturdienst (#16, Entscheid E1): Treiber aus registry.signature.driver; Tests und CI nur «fake»
         $this->app->singleton(SignatureService::class, fn (): SignatureService => match ((string) config('registry.signature.driver')) {
             'connectors' => new ConnectorsSignatureService(
@@ -69,6 +79,18 @@ class AppServiceProvider extends ServiceProvider
 
         // Rechte aus config/eduksx.php (access); Rollen der lokalen Konten aus der Spalte users.role
         Abilities::registerGates(fn (mixed $user): array => $user instanceof User ? $user->roleNames() : []);
+
+        // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): developer.read nie in Produktion –
+        // erlaubt nur in den Umgebungen local, staging (dev) und testing, damit auch eine falsch benannte Produktion sperrt
+        Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'developer.read' && ! app()->environment(self::DEVELOPER_ENVIRONMENTS) ? false : null);
+
+        // Absender der Mails aus den Einstellungen (#63), nur wenn dort abweichend von MAIL_FROM_* gespeichert
+        Event::listen(function (MessageSending $event): void {
+            $from = RegistrySettings::mailFrom();
+            if ($from !== null) {
+                $event->message->from(new Address($from['address'], $from['name']));
+            }
+        });
 
         // Testmodus (KONZEPT-ADMIN AD23, nur dev): nie in Produktion (Auflage 115); Mails nur an die reservierte
         // Domain und mit «[Test]» im Betreff (Auflage 114) – schon mit gesetztem Schalter, auch ohne Markierung der

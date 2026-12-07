@@ -1,0 +1,72 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\SendingMunicipality;
+use App\Models\SendingSchool;
+use App\Models\TransitionClass;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+/** Seiten «Hilfe» (#97) und «Rechtliches» (#98), Pflichtlinks der Fusszeile (EduKSX-UI GUIDELINE §4.1). */
+final class InfoPagesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const REPO = 'https://github.com/MarkusKeller8200/EduKSX-Registry';
+
+    public function test_hilfe_ohne_anmeldung_lesbar(): void
+    {
+        config(['registry.contact.office' => 'Schulverwaltung Testschule, Teststrasse 1, 8000 Testort']);
+
+        $this->withoutVite()->get('/hilfe')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('hilfe')
+            ->where('contact', 'Schulverwaltung Testschule, Teststrasse 1, 8000 Testort')
+            ->where('loginUrl', '/anmelden')
+            ->where('auth', null)
+            ->where('footer.helpHref', '/hilfe'));
+    }
+
+    public function test_rechtliches_mit_impressum_und_lizenz(): void
+    {
+        config(['registry.contact.office' => 'Schulverwaltung Testschule, Teststrasse 1, 8000 Testort']);
+
+        $this->withoutVite()->get('/rechtliches')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('rechtliches')
+            ->where('operator', 'Schulverwaltung Testschule, Teststrasse 1, 8000 Testort')
+            ->where('licenseUrl', self::REPO.'/blob/main/LICENSE')
+            ->where('thirdPartyUrl', self::REPO.'/blob/main/docs/LIZENZEN.md')
+            ->where('auth', null)
+            ->where('footer.legalHref', '/rechtliches'));
+    }
+
+    public function test_seiten_auch_angemeldet_erreichbar(): void
+    {
+        $this->signIn('admin');
+
+        $this->withoutVite()->get('/hilfe')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('hilfe'));
+        $this->withoutVite()->get('/rechtliches')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('rechtliches'));
+    }
+
+    public function test_seiten_ohne_personendaten(): void
+    {
+        // Einschulung mit Kind vorhanden: nichts davon darf auf den öffentlichen Seiten erscheinen
+        $round = TransitionRound::factory()->open()->create(['name' => 'Einschulung Geheimtest']);
+        $municipality = SendingMunicipality::factory()->create(['name' => 'Gemeinde Geheimtest']);
+        $school = SendingSchool::factory()->create(['sending_municipality_id' => $municipality->id, 'name' => 'Schulhaus Geheimtest']);
+        $class = TransitionClass::factory()->create(['transition_round_id' => $round->id, 'sending_school_id' => $school->id, 'name' => 'Klasse Geheimtest']);
+        TransitionStudent::factory()->create(['transition_class_id' => $class->id, 'family_name' => 'Erfundenname']);
+
+        foreach (['/hilfe', '/rechtliches'] as $url) {
+            $response = $this->withoutVite()->get($url)->assertOk();
+            foreach (['Geheimtest', 'Erfundenname'] as $secret) {
+                $this->assertStringNotContainsString($secret, (string) $response->getContent(), $url.': '.$secret);
+            }
+        }
+    }
+}

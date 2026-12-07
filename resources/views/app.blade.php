@@ -7,6 +7,14 @@
         <meta name="description" content="EduKSX-Registry – Klasseneinteilung, Schullaufbahn und Statistik der Lernenden.">
         {{-- Nicht für Suchmaschinen: Fachmodul mit Personendaten --}}
         <meta name="robots" content="noindex, nofollow">
+
+        {{-- Icon und Web-Manifest (#73): Dateien aus @eduksx/ui, erzeugt von scripts/eduksx-icons.mjs --}}
+        <link rel="icon" href="/favicon.ico" sizes="32x32">
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="manifest" href="/manifest.webmanifest">
+        <meta name="apple-mobile-web-app-title" content="Registry">
+        <meta name="theme-color" content="#222222">
         {{-- Zugang der Klassenlehrperson und Link zum Passwort: kein Referrer (Auflage 4); die Kopfzeile setzt eduksx/core global --}}
         <meta name="referrer" content="{{ request()->is('uebertritt', 'uebertritt/*', 'anmelden/passwort/*') ? 'no-referrer' : 'strict-origin-when-cross-origin' }}">
 

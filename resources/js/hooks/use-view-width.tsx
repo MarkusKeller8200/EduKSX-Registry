@@ -46,6 +46,8 @@ export function migrateLegacyViewWidth(): void {
  */
 const OPTIMIZED = [
     'start',
+    'hilfe',
+    'rechtliches',
     'verwaltung/import/create',
     'verwaltung/import/mapping',
     'verwaltung/kinder/show',

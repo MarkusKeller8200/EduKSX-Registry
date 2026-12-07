@@ -6,6 +6,23 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Fusszeile auf allen Seiten (#93): `AppFooter` aus `@eduksx/ui` 0.6.0 (GUIDELINE §4.1) auf Startseite, Anmeldung,
+  Verwaltung, Administration und im Zugang der Klassenlehrpersonen. Version (Link aufs CHANGELOG), Hilfe, Datenschutz,
+  Rechtliches, Glossary (nur wenn eingebunden), Quellcode (AGPL-3.0) der laufenden Version (Commit des Images, sonst
+  Tag) und Fehler melden; Signatur «Developed by MarKusSXCH». Bleibt bei langen Seiten unten sichtbar, auf dem Handy
+  eingeklappt. Kontakt steht neu im Inhalt der Startseite.
+- Seiten «Hilfe» (#97) und «Rechtliches» (#98), öffentlich und ohne Personendaten: `/hilfe` mit Kurzanleitung für
+  Klassenlehrpersonen und Verwaltung, `/rechtliches` mit Impressum (Betrieb: Schule, Entwicklung: Markus Keller),
+  Nutzungsbedingungen und Lizenz (AGPL-3.0, Quellcode der laufenden Version). Die Fusszeile verlinkt neu diese Seiten
+  statt README und LICENSE.
+- Icon und Web-Manifest (#73, KONZEPT-REGISTRY R10): Favicon, Apple-Touch-Icon und App-Icons 192/512 (dazu maskable)
+  aus `@eduksx/ui`; `scripts/eduksx-icons.mjs` kopiert sie vor `build` und `dev` nach `public/` (nicht eingecheckt).
+- VSA-Formulare Zuteilungsentscheid 1 und 2 als PDF (#65): Verwaltung › Kind (abgeschlossen, Recht
+  `placement_decisions.read_sensitive`) und Klassenlehrperson › Kind; Anforderungsstufen bleiben leer (U9). Vorlagen
+  einmalig aus den VSA-Word-Dateien erzeugt (`scripts/formulare_erzeugen.py`, Vorlagen als PDF/A-1b; die erzeugten PDFs sind kein PDF/A).
+
 ### Geändert
 
 - Formulare exakt nach Vorlage (#65, U26, U27): Das Formular «Übertritt Primarstufe – dreiteilige Sekundarschule»
@@ -13,12 +30,6 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Nachbau. Unterschriftsfelder für Deepsign liegen auf den Linien des Formulars. Auf der Rückseite steht die Frist der
   Einteilungsgesuche aus der Einschulung. Lange Einträge werden verkleinert und nötigenfalls gekürzt, nie über das
   Feld hinaus. PDF-Erzeugung mit FPDI (MIT) und TCPDF (LGPL-3.0); dompdf entfernt.
-
-### Neu
-
-- VSA-Formulare Zuteilungsentscheid 1 und 2 als PDF (#65): Verwaltung › Kind (abgeschlossen, Recht
-  `placement_decisions.read_sensitive`) und Klassenlehrperson › Kind; Anforderungsstufen bleiben leer (U9). Vorlagen
-  einmalig aus den VSA-Word-Dateien erzeugt (`scripts/formulare_erzeugen.py`, PDF/A-1b).
 
 ## [0.1.0] – 2026-12-07
 

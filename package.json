@@ -5,14 +5,15 @@
     "license": "AGPL-3.0-or-later",
     "type": "module",
     "scripts": {
-        "build": "vp build",
-        "dev": "vp dev",
+        "icons": "node scripts/eduksx-icons.mjs",
+        "build": "node scripts/eduksx-icons.mjs && vp build",
+        "dev": "node scripts/eduksx-icons.mjs && vp dev",
         "check": "vp check",
         "check:fix": "vp check --fix",
         "types:check": "tsc --noEmit"
     },
     "dependencies": {
-        "@eduksx/ui": "https://github.com/MarkusKeller8200/EduKSX-UI/releases/download/v0.5.1/eduksx-ui-0.5.1.tgz",
+        "@eduksx/ui": "https://github.com/MarkusKeller8200/EduKSX-UI/releases/download/v0.6.0/eduksx-ui-0.6.0.tgz",
         "@inertiajs/react": "^3.0.0",
         "@inertiajs/vite": "^3.0.0",
         "@tailwindcss/vite": "^4.1.11",

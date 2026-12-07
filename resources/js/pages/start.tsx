@@ -11,27 +11,18 @@ import {
     useViewWidth,
 } from '@eduksx/ui';
 import AppearanceTabs from '@/components/appearance-tabs';
+import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
 import ViewWidthTabs from '@/components/view-width-tabs';
 import { pageWidthClass } from '@/hooks/use-view-width';
-import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
 
 type Props = {
-    version: string;
     /** Anmeldung der Verwaltung; null, wenn das lokale Login ausgeschaltet ist */
     loginUrl: string | null;
     /** Funktionsadresse der Schulverwaltung (keine Person) */
     contact: string;
-    /** null, wenn das Glossary in dieser Umgebung ausgeschaltet ist */
-    glossaryUrl: string | null;
 };
-
-/** Bis zur Datenschutzerklärung für Betroffene (#45, Auflage 122) die Projektdokumentation */
-const DATENSCHUTZ_URL =
-    'https://github.com/MarkusKeller8200/EduKSX-Registry/blob/main/docs/DATENSCHUTZ.md';
-
-const LINK_CLASSES = cn('underline underline-offset-4', FOCUS_RING);
 
 /**
  * Startseite = Wegweiser (#15, KONZEPT-ADMIN AD22). Öffentlich erreichbar, deshalb **keine Zahlen, Termine oder Namen**
@@ -39,12 +30,7 @@ const LINK_CLASSES = cn('underline underline-offset-4', FOCUS_RING);
  * der Verwaltung und Hinweis für Klassenlehrpersonen (Zugang nur über den persönlichen Link). Angemeldet: Kacheln
  * «Verwaltung» und – nur mit Recht – «Administration»; keine automatische Weiterleitung.
  */
-export default function Start({
-    version,
-    loginUrl,
-    contact,
-    glossaryUrl,
-}: Props) {
+export default function Start({ loginUrl, contact }: Props) {
     const page = usePage<SharedProps>();
     const { auth } = page.props;
     const [view, setView] = useViewWidth();
@@ -53,7 +39,7 @@ export default function Start({
     const canCareer = auth?.can['career_events.read'] === true;
 
     return (
-        <>
+        <div className="flex min-h-screen flex-col">
             <Head title="Start" />
             <AppHeader product="Registry" homeUrl="/">
                 <ViewWidthTabs
@@ -76,7 +62,7 @@ export default function Start({
             <main
                 id="inhalt"
                 className={cn(
-                    'mx-auto flex w-full flex-col gap-6 p-6',
+                    'mx-auto flex w-full flex-1 flex-col gap-6 p-6',
                     pageWidthClass(view, page.component),
                 )}
             >
@@ -185,25 +171,17 @@ export default function Start({
                         </section>
                     </>
                 )}
+                <section
+                    aria-labelledby="kontakt"
+                    className="flex flex-col gap-3"
+                >
+                    <h2 id="kontakt" className="text-lg font-semibold">
+                        Kontakt
+                    </h2>
+                    <p>{contact}</p>
+                </section>
             </main>
-            <footer className="mx-auto w-full max-w-page-optimized border-t px-6 py-4 text-sm text-muted-foreground">
-                <ul className="flex flex-wrap gap-x-6 gap-y-2">
-                    <li>Version {version}</li>
-                    <li>
-                        <a href={DATENSCHUTZ_URL} className={LINK_CLASSES}>
-                            Datenschutz (Projektdokumentation)
-                        </a>
-                    </li>
-                    {glossaryUrl !== null ? (
-                        <li>
-                            <a href={glossaryUrl} className={LINK_CLASSES}>
-                                Glossary
-                            </a>
-                        </li>
-                    ) : null}
-                    <li>Kontakt: {contact}</li>
-                </ul>
-            </footer>
-        </>
+            <RegistryFooter />
+        </div>
     );
 }

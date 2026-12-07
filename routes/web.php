@@ -28,13 +28,22 @@ use Inertia\Inertia;
 
 // Startseite = Wegweiser (#15, KONZEPT-ADMIN AD22): öffentlich, ohne Zahlen, Termine und Namen; Kacheln je nach Recht
 // kommen aus den gemeinsamen Angaben (auth.can).
+// Version, Datenschutz und Glossary stehen in der Fusszeile aller Seiten (#93, gemeinsame Angabe «footer»).
 Route::get('/', fn () => Inertia::render('start', [
-    'version' => trim((string) File::get(base_path('VERSION'))),
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
     'contact' => (string) config('registry.contact.office'),
-    // Link aufs Glossary nur, wenn es eingebunden ist (abschaltbar je Umgebung, Auflage 105)
-    'glossaryUrl' => config('registry.glossary.enabled') ? (string) config('registry.glossary.origin') : null,
 ]))->name('start');
+
+// Hilfe und Rechtliches (#97, #98): Pflichtlinks der Fusszeile (GUIDELINE §4.1); öffentlich, ohne Personendaten
+Route::get('/hilfe', fn () => Inertia::render('hilfe', [
+    'contact' => (string) config('registry.contact.office'),
+    'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
+]))->name('hilfe');
+Route::get('/rechtliches', fn () => Inertia::render('rechtliches', [
+    'operator' => (string) config('registry.contact.office'),
+    'licenseUrl' => rtrim((string) config('registry.footer.repository'), '/').'/blob/main/LICENSE',
+    'thirdPartyUrl' => rtrim((string) config('registry.footer.repository'), '/').'/blob/main/docs/LIZENZEN.md',
+]))->name('rechtliches');
 
 // API-Beschreibung für den Steckbrief (manifest.urls.openapi); öffentlich, ohne Personendaten
 Route::get('/openapi/registry-v1.json', fn () => response(File::get(base_path('openapi/registry-v1.json')), 200, [

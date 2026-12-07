@@ -80,7 +80,7 @@ final class Purposes
             'transition_forms' => [
                 'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14)',
                 'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
-                'retention' => 'Rückseite (K4) nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; übrige Angaben mit der Einschulung',
+                'retention' => 'Rückseite (K4) nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; übrige Angaben mit der Einschulung; Grund des Wiederöffnens (reopen_reason_category, #86) spätestens mit K4',
                 'proposal' => true,
             ],
             'transition_measures' => [
@@ -129,6 +129,18 @@ final class Purposes
                 'purpose' => 'Ereignisse der Schullaufbahn: Eintritt, Übertritt, Promotion, Repetition, Wechsel, Austritt (#32)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'mit der lernenden Person (R9; Archivpflicht ZU PRÜFEN, Umsetzung #22)',
+                'proposal' => true,
+            ],
+            'career_measures' => [
+                'purpose' => 'Sonderpädagogische Massnahmen je Lernende mit Zeitraum (#83, Konzept registry §1)',
+                'legal_basis' => 'VSG §§ 33 ff., VSM (ZU PRÜFEN, Auflage 223)',
+                'retention' => 'mit der lernenden Person; Vorschlag 1 Jahr nach Ende der Massnahme bzw. nach dem Austritt (ZU PRÜFEN, Auflage 225, Umsetzung #22)',
+                'proposal' => true,
+            ],
+            'outbox_events' => [
+                'purpose' => 'Meldung von Änderungen der Schullaufbahn an connect als Ereignisse registry.* (#82), nur IDs',
+                'legal_basis' => self::LEGAL_BASIS.' (Abgleich mit connect, Auflage 226 ZU PRÜFEN)',
+                'retention' => 'zugestellt 30 Tage nach Zustellung, sonst 90 Tage nach Erfassung (Löschjob registry:ereignisse-aufraeumen, täglich)',
                 'proposal' => true,
             ],
             'email_dispatches' => [

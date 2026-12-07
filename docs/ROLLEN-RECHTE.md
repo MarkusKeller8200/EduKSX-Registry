@@ -10,9 +10,12 @@
 | `career_events.read` | Schullaufbahn lesen (ohne Abteilung und Bemerkungen) | `registry:career_events.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `career_events.read_sensitive` | Abteilung und Bemerkungen der Schullaufbahn lesen | `registry:career_events.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  | ✓ |
 | `career_events.write` | Schullaufbahn erfassen und korrigieren | `registry:career_events.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
+| `career_measures.read` | Sonderpädagogische Massnahmen der Schullaufbahn lesen | `registry:career_measures.read` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  | ✓ |
+| `career_measures.write` | Sonderpädagogische Massnahmen der Schullaufbahn erfassen | `registry:career_measures.write` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  | ✓ |
+| `developer.read` | Technische Angaben ansehen (Entwickler, nicht in Produktion) | `registry:developer.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `escola_transfers.write` | Signierte Dokumente ins Escola-Dossier übertragen | `registry:escola_transfers.write` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `imports.write` | Schülerlisten importieren | `registry:imports.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
-| `invitations.write` | Zugänge der Klassenlehrpersonen versenden und widerrufen | `registry:invitations.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
+| `invitations.write` | Zugänge der Klassenlehrpersonen versenden, widerrufen und entsperren, Erinnerungen senden | `registry:invitations.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
 | `organizations.write` | Primarschulgemeinden pflegen | `registry:organizations.write` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `placement_decisions.board_write` | Überweisung und Entscheid der Schulpflege erfassen | `registry:placement_decisions.write` | privileged |  |  | ✓ | ✓ |  |  | ✓ |
 | `placement_decisions.read` | Stand der Zuteilungsentscheide lesen | `registry:placement_decisions.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -25,9 +28,9 @@
 | `statistics.read_sensitive` | Statistik mit Verteilung der Abteilungen lesen | `registry:statistics.admin` | privileged, besonders schützenswert |  |  | ✓ | ✓ |  |  | ✓ |
 | `system.read` | Systemzustand und Sicherungen ansehen | `registry:system.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `system.write` | System bedienen (Warteschlange, Wartung) | `registry:system.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
-| `transition_rounds.admin` | Einschulungen abschliessen und löschen | `registry:transition_rounds.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
+| `transition_rounds.admin` | Einschulungen abschliessen, wieder öffnen und löschen, E-Mail-Adresse einer Klassenlehrperson ändern | `registry:transition_rounds.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `transition_rounds.read` | Einschulungen lesen | `registry:transition_rounds.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `transition_rounds.write` | Einschulungen anlegen und bearbeiten | `registry:transition_rounds.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
+| `transition_rounds.write` | Einschulungen anlegen und bearbeiten, Frist einer Klasse verlängern, Formular wieder öffnen | `registry:transition_rounds.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
 | `transition_students.read_ahv` | AHV-Nummer lesen (K3) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  |  |  | ✓ | ✓ |
 | `transition_students.read_personal` | Erweiterte Personalien und Eltern lesen (K2) | `registry:transition_students.read` | normal |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `transition_students.read_special_needs` | Sonderpädagogische Massnahmen lesen (K4) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  | ✓ |

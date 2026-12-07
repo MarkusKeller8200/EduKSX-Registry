@@ -83,6 +83,15 @@ return [
     ],
 
     /*
+    | Sicherungen (#63, KONZEPT-ADMIN AD13, Auflage 90): Ordner, in den der Betrieb die Sicherungen legt. Die
+    | Administration zeigt nur Datum, Grösse und Status – kein Download, kein Wiederherstellen, keine Dateinamen. Leer =
+    | keine Anzeige. Der Ordner sollte für die Anwendung nur lesbar sein.
+    */
+    'backups' => [
+        'path' => (string) env('REGISTRY_BACKUP_PATH', ''),
+    ],
+
+    /*
     | Benutzerverwaltung der Administration (#43, KONZEPT-ADMIN AD6–AD9, Auflagen 84, 85). Befristete Ausnahme W6 bis
     | Ident: lokale Konten mit Einladungslink statt Passwort im Klartext.
     | - school_head_email: Funktionsadresse der Schulleitung Sek für Mitteilungen zu sensiblen Rollen; leer = nur die
@@ -116,6 +125,20 @@ return [
         'max_rows' => 2000,
         // Zwischenstand (import_rows) wird nach Übernahme oder Verwerfen gelöscht, spätestens nach dieser Frist
         'staging_hours' => 24,
+    ],
+
+    /*
+    | Adresse der Klassenlehrperson ändern (#85, Auflage 137): nur mit transition_rounds.admin. Die neue Adresse muss zu
+    | einer erlaubten Domain gehören (genau oder Subdomain): REGISTRY_TEACHER_EMAIL_DOMAINS (kommagetrennt, z. B.
+    | «schule-bachenbuelach.ch») und die Domain der Funktionsadresse der Primarschulgemeinde (nicht die bisherige
+    | Domain, Auflage 170). Mitteilung ohne Link an die bisherige Adresse und an office_email (leer = keine).
+    */
+    'teacher_email' => [
+        'allowed_domains' => array_values(array_filter(array_map(
+            fn (string $domain): string => strtolower(trim($domain)),
+            explode(',', (string) env('REGISTRY_TEACHER_EMAIL_DOMAINS', '')),
+        ), fn (string $domain): bool => $domain !== '')),
+        'office_email' => (string) env('REGISTRY_OFFICE_EMAIL', ''),
     ],
 
     /*

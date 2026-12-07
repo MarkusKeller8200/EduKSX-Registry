@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\TransitionRound;
+use App\Statistics\RoundStatistics;
+use App\Statistics\SmallCounts;
+use App\Transition\CurrentRound;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Administration › Statistik (#64, KONZEPT-ADMIN AD17, AD18, Auflage 88; Kleinzahlregel #55): Recht `statistics.read`
+ * (admin, school_head), Verteilung der Abteilungen nur mit `statistics.read_sensitive`. Nur Aggregate je Gemeinde und
+ * Einschulung, keine Namen, kein K2–K4; Werte unter der Schwelle verlassen den Server nie. Kein Export (AD18), kein
+ * Leseprotokoll nötig, weil keine Einzelangaben gezeigt werden.
+ */
+class StatisticsController extends Controller
+{
+    public function __invoke(Request $request): Response
+    {
+        $rounds = TransitionRound::query()->orderByDesc('school_year_start')->get();
+        $selectedId = $request->query('einschulung');
+        $round = is_string($selectedId) ? $rounds->firstWhere('id', $selectedId) : null;
+        $round ??= CurrentRound::find();
+
+        $sensitive = Gate::allows('statistics.read_sensitive');
+
+        return Inertia::render('admin/statistik', [
+            'rounds' => $rounds->map(fn (TransitionRound $r): array => [
+                'id' => $r->id,
+                'name' => $r->name,
+                'school_year' => $r->schoolYearLabel(),
+            ])->values()->all(),
+            'round' => $round !== null ? [
+                'id' => $round->id,
+                'name' => $round->name,
+                'school_year_long' => $round->schoolYearLabel('lang'),
+                'status_label' => $round->status->label(),
+            ] : null,
+            'statistics' => $round !== null ? RoundStatistics::for($round, $sensitive) : null,
+            'sensitive' => $sensitive,
+            'threshold' => SmallCounts::threshold(),
+        ]);
+    }
+}

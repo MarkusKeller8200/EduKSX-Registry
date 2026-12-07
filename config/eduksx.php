@@ -26,7 +26,8 @@ return [
         'scopes_offered' => [],
         'scopes_required' => [],
         'roles' => [],
-        'events_emitted' => [],
+        // #82: Outbox, Zustellung an connect (nur IDs)
+        'events_emitted' => ['registry.learner.enrolled', 'registry.learner.updated', 'registry.career_event.created', 'registry.career_event.updated', 'registry.career_event.deleted'],
         'events_consumed' => ['ident.user.deleted', 'ident.user.disabled'],
         // Höchste Stufe nach Kanton Zürich: besonders schützenswerte Personendaten → confidential
         'classification' => 'confidential',
@@ -58,10 +59,10 @@ return [
     'access' => [
         'abilities' => [
             'transition_rounds.read' => ['scope_action' => 'read', 'label' => 'Einschulungen lesen'],
-            'transition_rounds.write' => ['scope_action' => 'write', 'label' => 'Einschulungen anlegen und bearbeiten'],
-            'transition_rounds.admin' => ['scope_action' => 'admin', 'label' => 'Einschulungen abschliessen und löschen'],
+            'transition_rounds.write' => ['scope_action' => 'write', 'label' => 'Einschulungen anlegen und bearbeiten, Frist einer Klasse verlängern, Formular wieder öffnen'],
+            'transition_rounds.admin' => ['scope_action' => 'admin', 'label' => 'Einschulungen abschliessen, wieder öffnen und löschen, E-Mail-Adresse einer Klassenlehrperson ändern'],
             'imports.write' => ['scope_action' => 'write', 'label' => 'Schülerlisten importieren'],
-            'invitations.write' => ['scope_action' => 'write', 'label' => 'Zugänge der Klassenlehrpersonen versenden und widerrufen'],
+            'invitations.write' => ['scope_action' => 'write', 'label' => 'Zugänge der Klassenlehrpersonen versenden, widerrufen und entsperren, Erinnerungen senden'],
             'placement_decisions.read' => ['scope_action' => 'read', 'label' => 'Stand der Zuteilungsentscheide lesen'],
             'placement_decisions.read_sensitive' => ['scope_action' => 'read', 'label' => 'Zuteilung, Elternerklärung und Bemerkungen lesen', 'sensitive' => true],
             'transition_students.read_personal' => ['scope_action' => 'read', 'label' => 'Erweiterte Personalien und Eltern lesen (K2)'],
@@ -78,6 +79,9 @@ return [
             'career_events.read_sensitive' => ['scope_action' => 'read', 'label' => 'Abteilung und Bemerkungen der Schullaufbahn lesen', 'sensitive' => true],
             'career_events.write' => ['scope_action' => 'write', 'label' => 'Schullaufbahn erfassen und korrigieren'],
             'career_events.admin' => ['scope_action' => 'admin', 'label' => 'Ereignisse der Schullaufbahn löschen'],
+            // Sonderpädagogische Massnahmen in der Schullaufbahn (#83): nur Schulleitung und SHP, nie admin (U15)
+            'career_measures.read' => ['scope_action' => 'read', 'label' => 'Sonderpädagogische Massnahmen der Schullaufbahn lesen', 'sensitive' => true],
+            'career_measures.write' => ['scope_action' => 'write', 'label' => 'Sonderpädagogische Massnahmen der Schullaufbahn erfassen', 'sensitive' => true],
             // Administration (#39)
             'administration.access' => ['scope_action' => 'admin', 'label' => 'Administration öffnen (Übersicht)'],
             'users.manage' => ['scope_action' => 'admin', 'label' => 'Benutzer und Rollen verwalten'],
@@ -90,6 +94,8 @@ return [
             'system.write' => ['scope_action' => 'admin', 'label' => 'System bedienen (Warteschlange, Wartung)'],
             'statistics.read' => ['scope_action' => 'admin', 'label' => 'Statistik lesen (Aggregate, Kleinzahlregel)'],
             'statistics.read_sensitive' => ['scope_action' => 'admin', 'label' => 'Statistik mit Verteilung der Abteilungen lesen', 'sensitive' => true],
+            // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): admin, in Produktion für niemanden
+            'developer.read' => ['scope_action' => 'admin', 'label' => 'Technische Angaben ansehen (Entwickler, nicht in Produktion)'],
         ],
         'roles' => [
             'reader' => ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'],
@@ -99,7 +105,7 @@ return [
                 'editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
                 'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
                 'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
-                'career_events.read_sensitive', 'career_events.admin',
+                'career_events.read_sensitive', 'career_events.admin', 'developer.read',
             ],
             // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)
             'school_head' => [
@@ -107,8 +113,9 @@ return [
                 'transition_students.read_special_needs', 'placement_decisions.board_write',
                 'administration.access', 'roles.confirm', 'statistics.read', 'statistics.read_sensitive',
                 'career_events.read_sensitive',
+                'career_measures.read', 'career_measures.write',
             ],
-            'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs'],
+            'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs', 'career_measures.read', 'career_measures.write'],
             // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
             // nie die Rückseite K4 (U15)
             'secretariat' => ['editor', 'transition_students.read_ahv'],

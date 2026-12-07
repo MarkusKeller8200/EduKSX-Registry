@@ -37,7 +37,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $paper_signature_confirmed_at
  * @property Carbon|null $submitted_at
  * @property Carbon|null $reopened_at zuletzt durch die Verwaltung wieder geöffnet (#19)
- * @property string|null $reopen_reason Begründung (verschlüsselt)
+ * @property string|null $reopen_reason früherer Freitext (verschlüsselt, seit #86 nicht mehr geschrieben, leer)
+ * @property string|null $reopen_reason_category Grund des Wiederöffnens, Wert von ReopenReason (#86)
  * @property int $lock_version
  */
 class TransitionForm extends Model

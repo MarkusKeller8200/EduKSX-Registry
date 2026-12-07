@@ -1,0 +1,192 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\EmailDispatch;
+use App\Models\TransitionRound;
+use App\Support\RegistrySettings;
+use App\Support\SchoolYear;
+use EduKSX\Core\Settings\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+/**
+ * Administration › Einstellungen, System, Entwickler (#63, KONZEPT-ADMIN AD11–AD13, Auflagen 89, 90). Nur erfundene
+ * Daten, Adressen unter .example.
+ */
+final class AdminSettingsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function values(array $overrides = []): array
+    {
+        return ['values' => $overrides + [
+            'school_year.cutoff' => '08-01',
+            'rounds.placement_requests_due' => '03-15',
+            'rounds.submission_due' => '03-31',
+            'rounds.second_submission_due' => '05-15',
+            'rounds.links_valid_until' => '06-15',
+            'reminders.default_days_before' => '5',
+            'mail.from_name' => (string) config('mail.from.name'),
+            'mail.from_address' => (string) config('mail.from.address'),
+        ]];
+    }
+
+    public function test_rechte(): void
+    {
+        foreach (['/admin/einstellungen', '/admin/system', '/admin/entwickler'] as $path) {
+            $this->get($path)->assertRedirect('/anmelden');
+        }
+        foreach (['reader', 'editor', 'special_needs', 'secretariat'] as $role) {
+            $this->signIn($role);
+            $this->get('/admin/einstellungen')->assertForbidden();
+        }
+        // Schulleitung: Administration ja, Einstellungen, System und Entwickler nein
+        $this->signIn('school_head');
+        $this->get('/admin/einstellungen')->assertForbidden();
+        $this->get('/admin/system')->assertForbidden();
+        $this->get('/admin/entwickler')->assertForbidden();
+        $this->put('/admin/einstellungen', $this->values())->assertForbidden();
+        $this->get('/admin')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('auth.can', fn ($can): bool => ($can['settings.write'] ?? null) === false && ($can['developer.read'] ?? null) === false));
+    }
+
+    public function test_admin_aendert_einstellungen_mit_protokoll(): void
+    {
+        $this->signIn('admin');
+        $this->get('/admin/einstellungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('admin/einstellungen/index')
+            ->has('groups', 2)
+            ->where('groups.0.settings.0.key', 'school_year.cutoff')
+            ->where('groups.0.settings.0.source', 'default'));
+
+        $this->put('/admin/einstellungen', $this->values([
+            'rounds.submission_due' => '04-10',
+            'reminders.default_days_before' => '7',
+            'mail.from_address' => 'registry@schule.example',
+            'mail.from_name' => 'Registry Sek',
+        ]))->assertRedirect('/admin/einstellungen');
+
+        app(Settings::class)->flush();
+        $this->assertSame('04-10', app(Settings::class)->string('rounds.submission_due'));
+        $this->assertSame(7, app(Settings::class)->int('reminders.default_days_before'));
+        $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('groups.0.settings.2.key', 'rounds.submission_due')
+            ->where('groups.0.settings.2.value', '04-10')
+            ->where('groups.0.settings.2.source', 'administration'));
+
+        $event = DB::table('security_events')->where('action', 'settings.updated')->first();
+        $this->assertNotNull($event);
+        $this->assertStringContainsString('rounds.submission_due', (string) $event->details);
+
+        // Vorgaben für eine neue Einschulung
+        $next = SchoolYear::current() + 1;
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('defaultReminderDays', 7)
+            ->where('defaultDeadlines.submission_due_on', $next.'-04-10')
+            ->where('defaultDeadlines.links_valid_until_on', $next.'-06-15'));
+
+        // Absender der Mails: gilt für jede Mail (Ereignis MessageSending)
+        Mail::raw('Erfundener Testinhalt.', fn ($message) => $message->to('klp@schule.example')->subject('Test'));
+        $sent = app('mailer')->getSymfonyTransport()->messages();
+        $this->assertCount(1, $sent);
+        $this->assertSame('registry@schule.example', $sent[0]->getOriginalMessage()->getFrom()[0]->getAddress());
+        $this->assertSame('Registry Sek', $sent[0]->getOriginalMessage()->getFrom()[0]->getName());
+    }
+
+    public function test_ungueltige_werte_werden_abgelehnt(): void
+    {
+        $this->signIn('admin');
+        $this->put('/admin/einstellungen', $this->values([
+            'school_year.cutoff' => '02-30',
+            'rounds.submission_due' => '',
+            'reminders.default_days_before' => '99',
+            'mail.from_address' => 'kein-mail',
+        ]))->assertSessionHasErrors(['school_year.cutoff', 'rounds.submission_due', 'reminders.default_days_before', 'mail.from_address']);
+
+        $this->assertSame(0, DB::table('settings')->count());
+        $this->assertSame(0, DB::table('security_events')->where('action', 'settings.updated')->count());
+    }
+
+    public function test_system_nur_liste_ohne_download(): void
+    {
+        $dir = sys_get_temp_dir().'/registry-backups-'.bin2hex(random_bytes(4));
+        mkdir($dir);
+        file_put_contents($dir.'/geheim-host-db.sql.gz', 'x');
+        touch($dir.'/leer.sql.gz');
+        config(['registry.backups.path' => $dir]);
+        $round = TransitionRound::factory()->open()->create();
+        EmailDispatch::factory()->create(['transition_round_id' => $round->id, 'recipient_email' => 'klp@schule.example', 'status' => 'sent']);
+
+        $this->signIn('admin');
+        $response = $this->get('/admin/system')->assertOk();
+        $response->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('admin/einstellungen/system')
+            ->where('backups.configured', true)
+            ->has('backups.items', 2)
+            ->where('mails.0.recipient', 'klp@schule.example')
+            ->where('mails.0.status', 'versandt')
+            ->where('canWrite', true));
+        $this->assertStringNotContainsString('geheim-host-db', json_encode($response->viewData('page'), JSON_THROW_ON_ERROR));
+        $this->get('/admin/system/sicherungen/1')->assertNotFound();
+
+        array_map('unlink', glob($dir.'/*') ?: []);
+        rmdir($dir);
+    }
+
+    public function test_entwickler_nur_admin_und_nie_in_produktion(): void
+    {
+        $this->signIn('admin');
+        $this->get('/admin/entwickler')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('admin/einstellungen/entwickler')
+            ->has('runtime')
+            ->missing('logs'));
+
+        foreach (['production', 'prod'] as $environment) {
+            $this->app->detectEnvironment(fn (): string => $environment);
+            $this->assertFalse(Gate::forUser(auth()->user())->allows('developer.read'), $environment);
+        }
+        $this->assertTrue(Gate::forUser(auth()->user())->allows('system.read'));
+    }
+
+    public function test_absender_nur_aus_erlaubten_domains(): void
+    {
+        config(['registry.accounts.allowed_domains' => ['schule.example']]);
+        $this->signIn('admin');
+        $this->put('/admin/einstellungen', $this->values(['mail.from_address' => 'absender@fremd.example']))
+            ->assertSessionHasErrors(['mail.from_address']);
+        $this->put('/admin/einstellungen', $this->values(['mail.from_address' => 'registry@schule.example']))
+            ->assertSessionHasNoErrors();
+        $event = DB::table('security_events')->where('action', 'settings.updated')->first();
+        $this->assertNotNull($event);
+        $this->assertStringContainsString('"mail_sender_changed":true', (string) $event->details);
+    }
+
+    public function test_fehlgeschlagene_auftraege_erneut_versuchen(): void
+    {
+        $this->signIn('school_head');
+        $this->post('/admin/system/auftraege-wiederholen')->assertForbidden();
+
+        $this->signIn('admin');
+        $this->post('/admin/system/auftraege-wiederholen')->assertRedirect('/admin/system');
+        $this->assertSame(0, DB::table('security_events')->where('action', 'system.failed_jobs_retried')->count());
+
+        DB::table('failed_jobs')->insert([
+            'uuid' => '0193b000-0000-7000-8000-00000000f001', 'connection' => 'database', 'queue' => 'default',
+            'payload' => json_encode(['uuid' => '0193b000-0000-7000-8000-00000000f001', 'displayName' => 'Test', 'job' => 'Illuminate\\Queue\\CallQueuedHandler@call', 'data' => []]),
+            'exception' => 'Erfundener Fehler', 'failed_at' => now(),
+        ]);
+        $this->post('/admin/system/auftraege-wiederholen')->assertRedirect('/admin/system');
+        $this->assertSame(1, DB::table('security_events')->where('action', 'system.failed_jobs_retried')->count());
+        $this->assertSame(0, DB::table('failed_jobs')->count());
+    }
+
+    public function test_ohne_gespeicherten_absender_gilt_die_konfiguration(): void
+    {
+        $this->assertNull(RegistrySettings::mailFrom());
+    }
+}

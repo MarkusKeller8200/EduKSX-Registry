@@ -539,12 +539,12 @@ final class SignatureTest extends TestCase
         // Dienst nicht erreichbar: Formular bleibt abgeschlossen, nichts geändert
         $this->signIn('editor');
         $this->fake->failNext('withdraw', 'unreachable');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'Falsche Abteilung erfasst (erfunden).'])
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'incorrect_data'])
             ->assertSessionHasErrors('reason');
         $this->assertNotNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->value('submitted_at'));
         $this->assertSame('sent', $special->refresh()->status);
 
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'Falsche Abteilung erfasst (erfunden).'])
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'incorrect_data'])
             ->assertSessionHasNoErrors()
             ->assertSessionHas('status', fn (string $status): bool => str_contains($status, 'Escola-Dossier'));
         $this->assertSame('withdrawn', $special->refresh()->status);

@@ -19,17 +19,56 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   statt README und LICENSE.
 - Icon und Web-Manifest (#73, KONZEPT-REGISTRY R10): Favicon, Apple-Touch-Icon und App-Icons 192/512 (dazu maskable)
   aus `@eduksx/ui`; `scripts/eduksx-icons.mjs` kopiert sie vor `build` und `dev` nach `public/` (nicht eingecheckt).
+- Schullaufbahn: Übernahme aus der Einschulung (#81). Verwaltung › Schullaufbahn › «Aus Einschulung übernehmen»
+  (Administration): Kinder einer abgeschlossenen Einschulung erhalten Person und Eintritt in die Sek 1 am Beginn des
+  Schuljahres, mit Abteilung aus ZE2 bzw. ZE1 und abgebender Schule; nur Name, Vorname und Geburtsdatum werden
+  übernommen. Keine Dubletten: bestehende Personen werden über connect-ID bzw. Name und Geburtsdatum verknüpft (gezählt
+  und protokolliert). 30 Tage nach Schuljahresbeginn sind die Übertrittsdaten zum Löschen vorgeschlagen und lassen sich
+  auf Knopfdruck löschen; die Schullaufbahn bleibt.
+- Ereignisse an connect (#82): Änderungen der Schullaufbahn werden als CloudEvents `registry.learner.enrolled`,
+  `registry.learner.updated`, `registry.career_event.created|updated|deleted` in derselben Transaktion in eine Outbox
+  geschrieben (nur IDs) und jede Minute signiert an `REGISTRY_EVENTS_TARGET_URL` zugestellt, mit Wiederholung und
+  Löschfrist. Der Steckbrief nennt die Ereignisse.
+- Sonderpädagogische Massnahmen in der Schullaufbahn (#83): Art, Beschreibung und Zeitraum je Person, nur für
+  Schulleitung und SHP (neue Rechte `career_measures.read` und `career_measures.write`), alle Werte mit eigenem
+  Schlüssel verschlüsselt, jede Ansicht und Änderung protokolliert.
+- Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Vorgaben einer neuen Einschulung (Stichtag
+  Schuljahr, Standardfristen Einteilungsgesuche, ZE1, ZE2, Gültigkeit der Zugänge, vorgeschlagene Erinnerung) und
+  Absender der Mails (nur erlaubte Domains, Speichern mit frischem zweitem Faktor), gespeichert über den Baustein Settings von eduksx/core; jede Änderung im Sicherheitsprotokoll
+  (`settings.updated`). Reiter System (Zustand, Warteschlange mit «erneut versuchen», Sicherungen nur als Liste aus
+  `REGISTRY_BACKUP_PATH`, Mail-Protokoll nur Empfänger, Zeit, Art, Status) und Entwickler (technische Angaben ohne
+  Protokolle; neues Recht `developer.read` für `admin`, in Produktion für niemanden).
+- Administration › Statistik (#64, #55, KONZEPT-ADMIN AD17, AD18, Auflage 88): je Gemeinde und Einschulung Kinder und
+  (nur mit `statistics.read_sensitive`) Verteilung A/B/C; Zuteilungsentscheide, Formular und Anmeldungen
+  Gymnasium/Privatschule als Total der Sek. Kleinzahlregel «< 5» mit sekundärer Unterdrückung über alle Tabellen und
+  Seiten, inklusive Prüfung, dass sich kein Wert aus mehreren Gleichungen zurückrechnen lässt
+  (`App\Statistics\SuppressionModel`); kein Export.
 - VSA-Formulare Zuteilungsentscheid 1 und 2 als PDF (#65): Verwaltung › Kind (abgeschlossen, Recht
   `placement_decisions.read_sensitive`) und Klassenlehrperson › Kind; Anforderungsstufen bleiben leer (U9). Vorlagen
   einmalig aus den VSA-Word-Dateien erzeugt (`scripts/formulare_erzeugen.py`, Vorlagen als PDF/A-1b; die erzeugten PDFs sind kein PDF/A).
 
 ### Geändert
 
+- Übertritt, Adresse der Klassenlehrperson ändern (#85, Auflage 137): nur noch mit `transition_rounds.admin` (bisher
+  `invitations.write`). Die neue Adresse muss zu einer erlaubten Domain gehören (`REGISTRY_TEACHER_EMAIL_DOMAINS`,
+  Funktionsadresse der Primarschulgemeinde oder bisherige Domain). Die bisherige Adresse und – falls
+  `REGISTRY_OFFICE_EMAIL` gesetzt – die Verwaltung erhalten eine Mitteilung ohne Link.
+- Übertritt, Formular wieder öffnen (#86, Auflage 139): Grund aus fester Auswahl statt Freitext; der Grund steht auf
+  der Seite des Kindes. Bisherige Freitext-Begründungen werden geleert.
+- Zeitzone der Anwendung ist Europe/Zurich (#89): Fristen enden um 00:00 Schweizer Zeit, Erinnerungen gehen um 07:10
+  Ortszeit. Eine Migration rechnet bestehende Zeitstempel von UTC um.
+- OpenAPI-Vertrag um die sechs Verwaltungsoperationen aus #18–#21 ergänzt, Bezeichnungen der Rechte nachgeführt (#88).
+- Sicherheitsprotokoll: handelnde Person bei den Übertritts-Ereignissen per Test belegt (#87).
 - Formulare exakt nach Vorlage (#65, U26, U27): Das Formular «Übertritt Primarstufe – dreiteilige Sekundarschule»
   der Sek Bülach und seine Rückseite (eigenes Dokument) entstehen jetzt als Einträge auf dem Scan der Vorlage statt als
   Nachbau. Unterschriftsfelder für Deepsign liegen auf den Linien des Formulars. Auf der Rückseite steht die Frist der
   Einteilungsgesuche aus der Einschulung. Lange Einträge werden verkleinert und nötigenfalls gekürzt, nie über das
   Feld hinaus. PDF-Erzeugung mit FPDI (MIT) und TCPDF (LGPL-3.0); dompdf entfernt.
+
+### Behoben
+
+- Gleichzeitiges Ändern auf dieselbe Lehrpersonen-Adresse gibt eine Meldung statt Fehler 500 (#90); weitere Tests zu
+  Fristsperre, Erinnerungen und Adressänderung (#90).
 
 ## [0.1.0] – 2026-12-07
 

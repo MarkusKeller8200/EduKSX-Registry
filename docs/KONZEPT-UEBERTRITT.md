@@ -217,7 +217,7 @@ anders vermerkt):
   Vorgabe für neue Einschulungen kommt mit den Einstellungen (#63) in die Administration.
 - **H1 Fristsperre (#21):** Frist je Kind = Frist ZE1; für Kinder mit «nicht einverstanden» im ZE1 die Frist ZE2,
   falls gesetzt; eine spätere Verlängerung der Klasse (`deadline_extended_until`) geht vor. Ende des Tages in der
-  Zeitzone der App (heute UTC, d. h. Sperre um 01:00/02:00 Schweizer Zeit). Nach Fristende: Formular und PDF lesbar
+  Zeitzone der App (seit #89 Europe/Zurich, Sperre um 00:00 Schweizer Zeit). Nach Fristende: Formular und PDF lesbar
   (F9 vorläufig «Lesen erlaubt», Auflage 142), Rückseite samt PDF gesperrt (Auflage 141). Verlängern mit
   `transition_rounds.write`, nach der Frist ZE1 und höchstens bis «Links gültig bis». Die Verwaltung sieht die Frist
   je Kind (ZE2 verrät die Uneinigkeit) nur mit `read_sensitive` nach dem Abschluss, sonst die Frist der Klasse.

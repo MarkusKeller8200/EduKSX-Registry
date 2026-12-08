@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- Test-Postfach im Testmodus auf dev: Mit `REGISTRY_TEST_MODE_MAIL_TO` gehen alle Mails (auch die Testmail im
+  Abschnitt «E-Mail-Versand») an ein echtes Postfach statt an die reservierte `.example`-Domain, die kein Mailserver
+  annimmt; so lässt sich eine Verbindung auf dev prüfen. Nur Adresse einer Tester:in aus den erlaubten Domains und nur
+  auf markierter Testinstanz, sonst wie bisher. Datenschutz-Auflagen 400, 401.
 - Anforderungsstufen bei Schulpflege, Rekurs, Schullaufbahn und Statistik (#124, Teil 2,
   [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 5): Führt die Einschulung Niveaufächer, verlangt der Entscheid der
   Schulpflege je Fach eine Stufe; ein Rekurs «Zuteilung geändert» erfasst neue Abteilung und Stufen (eine andere

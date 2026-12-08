@@ -80,8 +80,8 @@ final class InfoPagesTest extends TestCase
             $this->assertStringNotContainsString('Ortstest', (string) $response->getContent(), $url);
             $this->assertStringNotContainsString('Bülach', (string) $response->getContent(), $url);
         }
-        foreach (['index', 'eltern', 'lehrpersonen', 'primarschulverwaltung', 'verwaltung'] as $file) {
-            $this->assertStringNotContainsString('Bülach', (string) file_get_contents(resource_path('js/pages/info/'.$file.'.tsx')), $file);
+        foreach (['pages/info/index', 'pages/info/eltern', 'pages/info/lehrpersonen', 'pages/info/lehrpersonen-details', 'pages/info/primarschulverwaltung', 'pages/info/verwaltung', 'pages/uebertritt/leitfaden', 'components/teacher-guide'] as $file) {
+            $this->assertStringNotContainsString('Bülach', (string) file_get_contents(resource_path('js/'.$file.'.tsx')), $file);
         }
     }
 
@@ -103,5 +103,17 @@ final class InfoPagesTest extends TestCase
         $this->signIn('reader');
         $this->withoutVite()->get('/info/verwaltung')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('info/verwaltung'));
+    }
+
+    public function test_leitfaden_lehrpersonen_details_nur_angemeldet_mit_recht(): void
+    {
+        // #152: öffentlich nur Kurzform, Details nur angemeldet
+        $this->get('/info/lehrpersonen/details')->assertRedirect();
+
+        $this->signIn('reader');
+        $this->withoutVite()->get('/info/lehrpersonen/details')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('info/lehrpersonen-details')
+            ->hasAll(['school.name', 'school.email'])
+            ->missing('school.requests_address'));
     }
 }

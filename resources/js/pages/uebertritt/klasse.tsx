@@ -78,6 +78,15 @@ export default function TransitionClass({
                     : ''}{' '}
                 · {done} von {entering.length} abgeschlossen
             </p>
+            <p>
+                <Link
+                    href="/uebertritt/leitfaden"
+                    className="underline underline-offset-4"
+                >
+                    Leitfaden zum Übertritt
+                </Link>{' '}
+                mit Kriterien, Gesprächsvorbereitung, Terminen und Formularen.
+            </p>
             <section aria-labelledby="checklist-heading">
                 <h2 id="checklist-heading" className="text-lg font-semibold">
                     Checkliste

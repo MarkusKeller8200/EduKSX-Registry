@@ -121,6 +121,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
     Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
     Route::get('/info/verwaltung', fn () => Inertia::render('info/verwaltung'))->middleware('can:transition_rounds.read')->name('info.verwaltung');
+    Route::get('/info/lehrpersonen/details', fn () => Inertia::render('info/lehrpersonen-details', [
+        'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),
+    ]))->middleware('can:transition_rounds.read')->name('info.lehrpersonen.details');
 
     /*
     | Schulverwaltung einer Primarschulgemeinde (#111): Startseite und Upload der Liste der eigenen Gemeinde. Jeder
@@ -428,5 +431,9 @@ Route::middleware(TransitionHeaders::class)->prefix('uebertritt')->group(functio
         Route::put('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'update'])->name('uebertritt.special-needs.update');
         Route::get('/kinder/{student}/rueckseite.pdf', [SpecialNeedsController::class, 'pdf'])->name('uebertritt.special-needs.pdf');
         Route::get('/vorlagen/{template}', TemplateController::class)->name('uebertritt.vorlagen');
+        // Ausführlicher Leitfaden nur angemeldet (#152); Kontakt aus den Einstellungen, nie fest im Code
+        Route::get('/leitfaden', fn () => Inertia::render('uebertritt/leitfaden', [
+            'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),
+        ]))->name('uebertritt.leitfaden');
     });
 });

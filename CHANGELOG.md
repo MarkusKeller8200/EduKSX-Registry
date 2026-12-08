@@ -28,6 +28,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   bzw. `REGISTRY_SCHOOL_*`). Info-Seite Schulverwaltung Sekundarschule (nur angemeldet): Ziel, Beteiligte, zwölf
   Prozessschritte mit Aufgaben und Verweis «In Registry», Meilensteine, Datenkatalog, Formulare, Sonderfälle,
   Statusmodell, Datenschutz, offizielle Quellen; IDG/IDV verlinkt.
+- Info-Seite Lehrpersonen Primarschule (#152) zweistufig: öffentlich nur kurze Beschreibung und neun Schritte; der
+  ausführliche Leitfaden (Gesamtbeurteilung, Abteilungen und Stufen, Gespräche, Uneinigkeit, besondere Bedürfnisse,
+  Übergabe, Langgymnasium, Termine, Formulare, Datenschutz, Rechtsgrundlagen, Kontakt aus den Einstellungen) nur
+  angemeldet: für die KLP unter `/uebertritt/leitfaden` (Link auf der Klassenseite), für die Verwaltung unter
+  `/info/lehrpersonen/details`.
 
 ## [0.2.0] – 2026-12-08
 

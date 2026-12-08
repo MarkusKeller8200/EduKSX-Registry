@@ -294,4 +294,16 @@ final class TransitionAccessTest extends TestCase
         // AHV-Nummer nie im Protokoll
         $this->assertStringNotContainsString((string) TransitionStudent::query()->findOrFail($this->student->id)->social_security_number, $log);
     }
+
+    public function test_leitfaden_nur_nach_anmeldung(): void
+    {
+        // #152: Ausführlicher Leitfaden für die KLP nur mit Link und Code, Kontakt aus den Einstellungen
+        $this->get('/uebertritt/leitfaden')->assertRedirect();
+
+        $this->signInTeacher();
+        $this->withoutVite()->get('/uebertritt/leitfaden')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('uebertritt/leitfaden')
+            ->hasAll(['school.name', 'school.email'])
+            ->missing('school.requests_address'));
+    }
 }

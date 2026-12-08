@@ -97,7 +97,8 @@ class SettingsController extends Controller
                 continue;
             }
             // Absender nur aus den erlaubten Domains der Schule (REGISTRY_ALLOWED_EMAIL_DOMAINS, Auflage 186)
-            if ($key === 'mail.from_address' && ! self::allowedDomain((string) $value)) {
+            // ebenso die E-Mail der Schule im Formular: Funktionsadresse, keine persönliche Adresse
+            if (in_array($key, ['mail.from_address', 'school.email'], true) && ! self::allowedDomain((string) $value)) {
                 $errors[$key] = '«'.$definition->label.'»: nur Adressen der Domains '.implode(', ', self::domains()).'.';
 
                 continue;
@@ -144,7 +145,7 @@ class SettingsController extends Controller
     {
         return array_values(array_filter(
             array_keys($settings->definitions()),
-            fn (string $key): bool => in_array($settings->definition($key)->group, [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_MAIL], true),
+            fn (string $key): bool => in_array($settings->definition($key)->group, [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_MAIL, RegistrySettings::GROUP_SCHOOL], true),
         ));
     }
 }

@@ -40,7 +40,12 @@ final class TemplateDownloadTest extends TestCase
         $this->createClassWithStudents();
         $this->signInTeacher();
 
-        $this->get('/uebertritt/vorlagen/formular-sek-buelach')->assertOk();
+        $response = $this->get('/uebertritt/vorlagen/formular-sek-buelach')->assertOk();
+        // Formular mit den Angaben der Schule erzeugt, nie zwischengespeichert, Dateiname ohne Schule und Kind
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('filename="Uebertrittsformular.pdf"', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringStartsWith('%PDF', (string) $response->getContent());
     }
 
     public function test_word_vorlagen_ohne_personenbezogene_metadaten(): void

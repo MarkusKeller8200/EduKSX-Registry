@@ -12,9 +12,11 @@ use setasign\Fpdi\Tcpdf\Fpdi;
  * und zuletzt mit «…» gekürzt (#65). Das PDF ist hell (schwarze Schrift auf der Vorlage) und wird nie gespeichert.
  *
  * Feldarten: text (eine Zeile, unten bündig), area (mehrzeilig), check (Kreuz im Kästchen), cover (Vorlagentext
- * weiss abdecken und ersetzen, z. B. Datum der Einteilungsgesuche).
+ * weiss abdecken und durch eine Zeile ersetzen), coverarea (abdecken und mehrzeilig ersetzen), blank (nur abdecken)
+ * und image (Bilddatei, Wert = Pfad, ins Feld eingepasst). Platzhalter der Schule (Kopf, Hinweise) nutzen font
+ * «helvetica» (Metrik wie Arial der Vorlage) und style «B» für fett.
  *
- * @phpstan-type Field array{type: 'text'|'area'|'check'|'cover', x: float|int, y: float|int, w?: float|int, h?: float|int, size?: float|int, align?: 'L'|'C'|'R'}
+ * @phpstan-type Field array{type: 'text'|'area'|'check'|'cover'|'coverarea'|'blank'|'image', x: float|int, y: float|int, w?: float|int, h?: float|int, size?: float|int, align?: 'L'|'C'|'R', font?: string, style?: string}
  * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>}
  */
 final class OverlayPdf
@@ -54,24 +56,38 @@ final class OverlayPdf
      */
     public function render(array $layout, array $values): string
     {
-        $pdf = $this->document($layout);
-        foreach ($layout['fields'] as $key => $field) {
-            $value = $values[$key] ?? null;
-            if ($value === null || $value === false || $value === '') {
-                continue;
-            }
-            switch ($field['type']) {
-                case 'check':
-                    $this->check($pdf, $field);
-                    break;
-                case 'area':
-                    $this->area($pdf, $field, (string) $value);
-                    break;
-                case 'cover':
-                    $this->cover($pdf, $field, (string) $value);
-                    break;
-                default:
-                    $this->text($pdf, $field, (string) $value);
+        return $this->renderPages([[$layout, $values]]);
+    }
+
+    /**
+     * Mehrere Seiten in einem PDF (z. B. leere Vorlage mit Vorder- und Rückseite); Titel aus dem ersten Layout.
+     *
+     * @param  list<array{0: Layout, 1: array<string, string|bool|null>}>  $pages
+     */
+    public function renderPages(array $pages): string
+    {
+        if ($pages === []) {
+            throw new RuntimeException('Keine Seite.');
+        }
+        $pdf = $this->blank();
+        // Metadaten ohne Kindernamen (Auflage 20)
+        $pdf->SetTitle($pages[0][0]['title']);
+        foreach ($pages as [$layout, $values]) {
+            $this->page($pdf, $layout);
+            foreach ($layout['fields'] as $key => $field) {
+                $value = $values[$key] ?? null;
+                if ($value === null || $value === false || $value === '') {
+                    continue;
+                }
+                match ($field['type']) {
+                    'check' => $this->check($pdf, $field),
+                    'area' => $this->area($pdf, $field, (string) $value),
+                    'cover' => $this->cover($pdf, $field, (string) $value),
+                    'coverarea' => $this->coverArea($pdf, $field, (string) $value),
+                    'blank' => $this->whiteout($pdf, $field),
+                    'image' => $this->image($pdf, $field, (string) $value),
+                    default => $this->text($pdf, $field, (string) $value),
+                };
             }
         }
 
@@ -90,21 +106,23 @@ final class OverlayPdf
         $pdf = $this->measure();
         $max = (float) ($field['w'] ?? 0);
         $size = (float) ($field['size'] ?? self::SIZE);
+        $font = $field['font'] ?? self::FONT;
+        $style = $field['style'] ?? '';
         for (; $size > self::MIN_SIZE; $size -= 0.5) {
-            if (self::width($pdf, $text, $size) <= $max) {
+            if (self::width($pdf, $text, $size, $font, $style) <= $max) {
                 break;
             }
         }
-        $size = max($size, self::MIN_SIZE);
-        $width = self::width($pdf, $text, $size);
+        $size = max($size, min(self::MIN_SIZE, (float) ($field['size'] ?? self::SIZE)));
+        $width = self::width($pdf, $text, $size, $font, $style);
         $stretch = $width > $max && $width > 0 ? max(self::MIN_STRETCH, (int) floor($max / $width * 100)) : 100;
         if ($stretch === self::MIN_STRETCH && $width * $stretch / 100 > $max) {
             // auch bei schmalster Laufweite zu lang: kürzen
-            while ($text !== '' && self::width($pdf, $text.'…', $size) * $stretch / 100 > $max) {
+            while ($text !== '' && self::width($pdf, $text.'…', $size, $font, $style) * $stretch / 100 > $max) {
                 $text = mb_substr($text, 0, -1);
             }
             $text .= '…';
-            $width = self::width($pdf, $text, $size);
+            $width = self::width($pdf, $text, $size, $font, $style);
         }
 
         return ['size' => $size, 'stretch' => $stretch, 'text' => $text, 'width' => $width * $stretch / 100];
@@ -122,15 +140,17 @@ final class OverlayPdf
         $w = (float) ($field['w'] ?? 0);
         $h = (float) ($field['h'] ?? 0);
         $size = (float) ($field['size'] ?? self::SIZE);
+        $font = $field['font'] ?? self::FONT;
+        $style = $field['style'] ?? '';
         for (; $size >= self::MIN_AREA_SIZE; $size -= 0.5) {
-            $pdf->SetFont(self::FONT, '', $size);
+            $pdf->SetFont($font, $style, $size);
             $height = $pdf->getStringHeight($w, $text, false, false, null);
             if ($height <= $h) {
                 return ['size' => $size, 'text' => $text, 'height' => $height];
             }
         }
         $size = self::MIN_AREA_SIZE;
-        $pdf->SetFont(self::FONT, '', $size);
+        $pdf->SetFont($font, $style, $size);
         do {
             $text = rtrim(mb_substr($text, 0, max(0, mb_strlen($text) - 5)));
             $height = $pdf->getStringHeight($w, $text.'…', false, false, null);
@@ -140,12 +160,9 @@ final class OverlayPdf
     }
 
     /** @param  Layout  $layout */
-    private function document(array $layout): Fpdi
+    private function page(Fpdi $pdf, array $layout): void
     {
         $template = base_path($layout['template']);
-        $pdf = $this->blank();
-        // Metadaten ohne Kindernamen (Auflage 20)
-        $pdf->SetTitle($layout['title']);
         $pdf->setSourceFile($template);
         $page = $pdf->importPage($layout['page']);
         $size = $pdf->getTemplateSize($page);
@@ -156,8 +173,6 @@ final class OverlayPdf
         $pdf->useTemplate($page, 0, 0, $size['width'], $size['height']);
         $pdf->SetTextColor(0, 0, 0);
         $pdf->SetDrawColor(0, 0, 0);
-
-        return $pdf;
     }
 
     private function blank(): Fpdi
@@ -193,7 +208,7 @@ final class OverlayPdf
     {
         $fit = $this->fitLine($field, $text);
         $w = (float) ($field['w'] ?? 0);
-        $pdf->SetFont(self::FONT, '', $fit['size']);
+        $pdf->SetFont($field['font'] ?? self::FONT, $field['style'] ?? '', $fit['size']);
         $pdf->setFontStretching($fit['stretch']);
         $pdf->SetXY((float) $field['x'], (float) $field['y']);
         $pdf->Cell($w, (float) ($field['h'] ?? 4), $fit['text'], 0, 0, $field['align'] ?? 'L', false, '', 0, true, 'T', 'B');
@@ -204,7 +219,7 @@ final class OverlayPdf
     private function area(Fpdi $pdf, array $field, string $text): void
     {
         $fit = $this->fitArea($field, $text);
-        $pdf->SetFont(self::FONT, '', $fit['size']);
+        $pdf->SetFont($field['font'] ?? self::FONT, $field['style'] ?? '', $fit['size']);
         $h = (float) ($field['h'] ?? 0);
         $pdf->MultiCell((float) ($field['w'] ?? 0), $h, $fit['text'], 0, 'L', false, 1, (float) $field['x'], (float) $field['y'], true, 0, false, false, $h, 'T');
     }
@@ -212,15 +227,52 @@ final class OverlayPdf
     /** @param  Field  $field */
     private function cover(Fpdi $pdf, array $field, string $text): void
     {
-        $pdf->SetFillColor(255, 255, 255);
-        $pdf->Rect((float) $field['x'], (float) $field['y'], (float) ($field['w'] ?? 0), (float) ($field['h'] ?? 0), 'F');
+        $this->whiteout($pdf, $field);
         $this->text($pdf, $field, $text);
     }
 
-    /** Breite in mm. */
-    private static function width(Fpdi $pdf, string $text, float $size): float
+    /** @param  Field  $field */
+    private function coverArea(Fpdi $pdf, array $field, string $text): void
     {
-        return (float) $pdf->GetStringWidth($text, self::FONT, '', $size);
+        $this->whiteout($pdf, $field);
+        $this->area($pdf, $field, $text);
+    }
+
+    /** @param  Field  $field */
+    private function whiteout(Fpdi $pdf, array $field): void
+    {
+        $pdf->SetFillColor(255, 255, 255);
+        $pdf->Rect((float) $field['x'], (float) $field['y'], (float) ($field['w'] ?? 0), (float) ($field['h'] ?? 0), 'F');
+    }
+
+    /**
+     * Bild (PNG/JPEG) ins Feld eingepasst, Seitenverhältnis bleibt, Ausrichtung nach align (Vorgabe rechts).
+     *
+     * @param  Field  $field
+     */
+    private function image(Fpdi $pdf, array $field, string $path): void
+    {
+        $size = is_file($path) ? @getimagesize($path) : false;
+        if ($size === false || $size[0] <= 0 || $size[1] <= 0) {
+            return;
+        }
+        $w = (float) ($field['w'] ?? 0);
+        $h = (float) ($field['h'] ?? 0);
+        $scale = min($w / $size[0], $h / $size[1]);
+        $iw = $size[0] * $scale;
+        $ih = $size[1] * $scale;
+        $x = (float) $field['x'] + match ($field['align'] ?? 'R') {
+            'L' => 0.0,
+            'C' => ($w - $iw) / 2,
+            default => $w - $iw,
+        };
+        $pdf->Image($path, $x, (float) $field['y'], $iw, $ih);
+    }
+
+    /** Breite in mm. */
+    private static function width(Fpdi $pdf, string $text, float $size, string $font = self::FONT, string $style = ''): float
+    {
+        return (float) $pdf->GetStringWidth($text, $font, $style, $size);
     }
 
     /**

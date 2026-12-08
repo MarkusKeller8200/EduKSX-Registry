@@ -6,6 +6,7 @@ use App\Models\PlacementDecision;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
+use App\Support\RegistrySettings;
 use App\Transition\MeasureType;
 use App\Transition\ParentConsent;
 use App\Transition\Process\ConversationMode;
@@ -13,13 +14,15 @@ use App\Transition\RelationshipType;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 /**
  * Formulare exakt nach Vorlage (U26, U27, #65) als Dienst: Overlay auf die Vorlagen-PDF (OverlayPdf, Layouts in
  * resources/forms), liefert Bytes (für Download und für die digitale Signatur, U18 ff.), nie gespeichert.
  *
- * - Formular Sek Bülach (Stories F1, F2): Vorderseite des Scans; die Rückseite «Sonderpädagogische Massnahmen» (K4)
+ * - Formular Sek Bülach (Stories F1, F2): Vorderseite der Vorlage (Originaldatei SJ 27/28), Kopf und Hinweise mit
+ *   den Angaben der Schule aus den Einstellungen (Platzhalter, auch für andere Sekundarschulen); die Rückseite «Sonderpädagogische Massnahmen» (K4)
  *   ist ein eigenes Dokument (Auflage 45).
  * - VSA Zuteilungsentscheid 1 und 2: Vektor-PDF aus den VSA-Vorlagen; Anforderungsstufen I/II/III bleiben leer (U9).
  *
@@ -34,21 +37,21 @@ class FormPdf
 {
     /** @var array<string, array{label: string, page: int, x: int, y: int, width: int, height: int, stage: int}> */
     public const FORM_SIGNATURES = [
-        'teacher_ze1' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 1)', 'page' => 1, 'x' => 143, 'y' => 116, 'width' => 36, 'height' => 8, 'stage' => 1],
-        'teacher_conversation' => ['label' => 'Klassenlehrperson (Elterngespräch)', 'page' => 1, 'x' => 110, 'y' => 164, 'width' => 74, 'height' => 7, 'stage' => 1],
-        'parents_conversation' => ['label' => 'Eltern (Elterngespräch)', 'page' => 1, 'x' => 65, 'y' => 172, 'width' => 119, 'height' => 7, 'stage' => 1],
-        'teacher_ze2' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 2)', 'page' => 1, 'x' => 115, 'y' => 242, 'width' => 59, 'height' => 7, 'stage' => 2],
-        'secondary_teacher_ze2' => ['label' => 'Lehrperson(en) Sekundarschule', 'page' => 1, 'x' => 48, 'y' => 219, 'width' => 25, 'height' => 7, 'stage' => 2],
-        'school_head_ze2' => ['label' => 'Schulleitung Primarschule', 'page' => 1, 'x' => 110, 'y' => 219, 'width' => 64, 'height' => 7, 'stage' => 2],
-        'parents_ze2' => ['label' => 'Eltern (Zuteilungsentscheid 2)', 'page' => 1, 'x' => 127, 'y' => 268, 'width' => 48, 'height' => 7, 'stage' => 2],
+        'teacher_ze1' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 1)', 'page' => 1, 'x' => 147, 'y' => 116, 'width' => 38, 'height' => 8, 'stage' => 1],
+        'teacher_conversation' => ['label' => 'Klassenlehrperson (Elterngespräch)', 'page' => 1, 'x' => 113, 'y' => 166, 'width' => 76, 'height' => 7, 'stage' => 1],
+        'parents_conversation' => ['label' => 'Eltern (Elterngespräch)', 'page' => 1, 'x' => 66, 'y' => 174, 'width' => 123, 'height' => 7, 'stage' => 1],
+        'teacher_ze2' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 2)', 'page' => 1, 'x' => 117, 'y' => 247, 'width' => 62, 'height' => 7, 'stage' => 2],
+        'secondary_teacher_ze2' => ['label' => 'Lehrperson(en) Sekundarschule', 'page' => 1, 'x' => 48, 'y' => 222, 'width' => 26, 'height' => 7, 'stage' => 2],
+        'school_head_ze2' => ['label' => 'Schulleitung Primarschule', 'page' => 1, 'x' => 113, 'y' => 222, 'width' => 67, 'height' => 7, 'stage' => 2],
+        'parents_ze2' => ['label' => 'Eltern (Zuteilungsentscheid 2)', 'page' => 1, 'x' => 130, 'y' => 274, 'width' => 49, 'height' => 7, 'stage' => 2],
     ];
 
     /** @var array<string, array{label: string, page: int, x: int, y: int, width: int, height: int}> */
     public const SPECIAL_NEEDS_SIGNATURES = [
-        'teacher_special_needs' => ['label' => 'Lehrperson(en) 6. Klasse', 'page' => 1, 'x' => 86, 'y' => 170, 'width' => 40, 'height' => 7],
-        'parents_completeness' => ['label' => 'Eltern: Vollständigkeit bestätigt', 'page' => 1, 'x' => 86, 'y' => 187, 'width' => 40, 'height' => 7],
-        'teacher_remarks' => ['label' => 'Klassenlehrperson (Bemerkungen)', 'page' => 1, 'x' => 137, 'y' => 237, 'width' => 46, 'height' => 7],
-        'parents_records_access' => ['label' => 'Eltern: Kenntnisnahme Abklärungsakten', 'page' => 1, 'x' => 143, 'y' => 278, 'width' => 45, 'height' => 7],
+        'teacher_special_needs' => ['label' => 'Lehrperson(en) 6. Klasse', 'page' => 1, 'x' => 86, 'y' => 172, 'width' => 40, 'height' => 6],
+        'parents_completeness' => ['label' => 'Eltern: Vollständigkeit bestätigt', 'page' => 1, 'x' => 86, 'y' => 189, 'width' => 40, 'height' => 7],
+        'teacher_remarks' => ['label' => 'Klassenlehrperson (Bemerkungen)', 'page' => 1, 'x' => 137, 'y' => 242, 'width' => 48, 'height' => 7],
+        'parents_records_access' => ['label' => 'Eltern: Kenntnisnahme Abklärungsakten', 'page' => 1, 'x' => 144, 'y' => 284, 'width' => 45, 'height' => 7],
     ];
 
     /** Layout je Dokument (resources/forms/{name}.php). */
@@ -97,7 +100,7 @@ class FormPdf
             ])),
             // Hinweis auf die Rückseite, sobald die Klassenlehrperson sie ausgefüllt hat (Auflage 210)
             'special_needs_hint' => $student->form?->special_needs_completed_at !== null,
-        ];
+        ] + self::headerValues();
         if ($withPersonal) {
             $values += [
                 'nationality' => $student->nationality_code,
@@ -159,19 +162,121 @@ class FormPdf
         }
         $due = $student->transitionClass->round->placement_requests_due_on;
 
-        return $values + [
+        return $values + self::specialNeedsSchoolValues($due?->format('d.m.Y')) + [
             'disadvantage_compensation' => (bool) $form?->disadvantage_compensation,
             'disadvantage_compensation_note' => $form?->disadvantage_compensation_note,
             'special_attention' => (bool) $form?->special_attention,
             'special_attention_note' => $form?->special_attention_note,
             'special_needs_teacher_signed_on' => self::date($form?->special_needs_teacher_signed_on),
             'parents_confirmed_completeness_on' => self::date($form?->parents_confirmed_completeness_on),
-            // Frist der Einteilungsgesuche aus der Einschulung statt «Mitte März 2025» der Vorlage (U27)
+            // Frist der Einteilungsgesuche aus der Einschulung (U27); im PDF steht sie im Satz placement_requests
             'placement_requests_due' => $due !== null ? $due->format('d.m.Y') : null,
             'remarks' => trim((string) $form?->remarks) !== '',
             'remarks_note' => $form?->remarks,
             'remarks_place_date' => self::placeDate($form?->remarks_signed_place, $form?->remarks_signed_on),
             'records_access_date' => self::date($form?->records_access_acknowledged_on),
+        ];
+    }
+
+    /**
+     * Leere Vorlage (Vorder- und Rückseite) mit den Angaben der Schule, ohne Daten eines Kindes; zum Herunterladen
+     * als Hilfestellung (TemplateController). Die Frist der Einteilungsgesuche bleibt offen.
+     */
+    public function blankFormBytes(): string
+    {
+        return $this->overlay->renderPages([
+            [OverlayPdf::layout(self::LAYOUT_FORM), self::headerValues()],
+            [OverlayPdf::layout(self::LAYOUT_SPECIAL_NEEDS), self::specialNeedsSchoolValues(null)],
+        ]);
+    }
+
+    /**
+     * Kopf des Formulars aus den Angaben der Sekundarschule (Platzhalter, Entscheid 2026-12-08): Logo-Datei je Instanz
+     * (config registry.school.logo), ohne Logo der Name der Schule.
+     *
+     * @return array<string, string|bool|null>
+     */
+    public static function headerValues(): array
+    {
+        $school = RegistrySettings::school();
+        $logo = self::logo($school['name']);
+
+        return [
+            'header_blank' => true,
+            'header_logo' => $logo,
+            'header_name' => $logo === null ? $school['name'] : null,
+            'header_office' => $school['office'],
+            'header_street' => $school['street'],
+            'header_phone' => $school['phone'] !== '' ? 'Tel.  '.$school['phone'] : null,
+            'header_locality' => $school['locality'],
+            'header_email' => $school['email'],
+            'header_website' => $school['website'],
+        ];
+    }
+
+    /**
+     * Pfad des Logos oder null (dann steht der Name im Kopf). REGISTRY_FORM_LOGO gesetzt: diese Datei, leer = keines;
+     * nicht gesetzt: Logo der Sek Bülach nur, solange der Name der Schule die Vorgabe ist (keine fremden Logos bei
+     * anderen Schulen). Nur JPEG und PNG ohne Transparenz und Interlacing: Dafür braucht TCPDF weder GD noch Imagick
+     * und legt keine temporären Dateien an (Auflage 95); andere Dateien → Name statt Logo, mit Warnung im Log.
+     */
+    public static function logo(string $schoolName): ?string
+    {
+        $configured = config('registry.school.logo');
+        if ($configured === null) {
+            if ($schoolName !== (string) config('registry.school.name')) {
+                return null;
+            }
+            $configured = config('registry.school.default_logo');
+        }
+        $path = trim((string) $configured);
+        if ($path === '') {
+            return null;
+        }
+        $path = str_starts_with($path, '/') ? $path : base_path($path);
+        if (! self::supportedImage($path)) {
+            Log::warning('Logo für das Formular fehlt oder wird nicht unterstützt (JPEG oder PNG ohne Transparenz).');
+
+            return null;
+        }
+
+        return $path;
+    }
+
+    /** JPEG, oder PNG mit Farbtyp 0/2/3 ohne tRNS und ohne Interlacing. */
+    private static function supportedImage(string $path): bool
+    {
+        $info = is_file($path) ? @getimagesize($path) : false;
+        if ($info === false) {
+            return false;
+        }
+        if ($info[2] === IMAGETYPE_JPEG) {
+            return true;
+        }
+        if ($info[2] !== IMAGETYPE_PNG) {
+            return false;
+        }
+        $bytes = (string) file_get_contents($path);
+        $colorType = ord($bytes[25] ?? "\0");
+        $interlace = ord($bytes[28] ?? "\0");
+
+        return in_array($colorType, [0, 2, 3], true) && $interlace === 0 && ! str_contains($bytes, 'tRNS');
+    }
+
+    /**
+     * Rückseite: Hinweis und Einteilungsgesuche mit Name und Adresse der Schule und der Frist der Einschulung.
+     *
+     * @return array<string, string>
+     */
+    public static function specialNeedsSchoolValues(?string $due): array
+    {
+        $school = RegistrySettings::school();
+
+        return [
+            'special_needs_note' => '(Die '.$school['name'].' hat keine Kenntnis von in der Primarschule bereits hinterlegten Angaben)',
+            'placement_requests' => 'Sehr gut begründete Wünsche, die nicht hier aufgeführt sind, können '
+                .($due !== null ? 'bis spätestens '.$due.' ' : '')
+                .'schriftlich direkt an die '.$school['requests_address'].', gerichtet werden.',
         ];
     }
 

@@ -89,7 +89,7 @@ final class PrimaryStaffTest extends TestCase
     {
         $user = User::factory()->make(['email' => 'x@beispielhausen.example', 'role' => 'primary_office_admin']);
         try {
-            $user->save();
+            DB::transaction(fn () => $user->save());
             $this->fail('primary_office_admin ohne Gemeinde gespeichert');
         } catch (QueryException) {
             $this->addToAssertionCount(1);

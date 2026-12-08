@@ -734,7 +734,7 @@ final class SignatureTest extends TestCase
         $this->assertSame(86.0, $a->x);
         $this->assertSame(20.0, $a->width);
         $this->assertSame(106.0, $b->x);
-        $this->assertSame(1, $b->page);   // Rückseite ist eine Seite (Overlay auf den Scan, #65)
+        $this->assertSame(1, $b->page);   // Rückseite ist eine Seite (Overlay auf die Vorlage, #65)
     }
 
     /** Review PR #91: Zurückziehen während des Aufrufs bei Deepsign – das neue Dokument wird zurückgezogen und gelöscht. */

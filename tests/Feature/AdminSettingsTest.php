@@ -60,7 +60,7 @@ final class AdminSettingsTest extends TestCase
         $this->signIn('admin');
         $this->get('/admin/einstellungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/einstellungen/index')
-            ->has('groups', 2)
+            ->has('groups', 3)
             ->where('groups.0.settings.0.key', 'school_year.cutoff')
             ->where('groups.0.settings.0.source', 'default'));
 
@@ -164,6 +164,20 @@ final class AdminSettingsTest extends TestCase
         $event = DB::table('security_events')->where('action', 'settings.updated')->first();
         $this->assertNotNull($event);
         $this->assertStringContainsString('"mail_sender_changed":true', (string) $event->details);
+    }
+
+    public function test_angaben_der_schule_fuer_das_formular(): void
+    {
+        config(['registry.accounts.allowed_domains' => ['schule.example']]);
+        $this->signIn('admin');
+        $this->put('/admin/einstellungen', $this->values(['school.email' => 'person@fremd.example', 'school.name' => '']))
+            ->assertSessionHasErrors(['school.email', 'school.name']);
+        $this->put('/admin/einstellungen', $this->values([
+            'school.name' => 'Sekundarschule Musterhausen', 'school.email' => 'sek@schule.example', 'school.phone' => '', 'mail.from_address' => 'registry@schule.example',
+        ]))->assertSessionHasNoErrors();
+        $this->assertSame('Sekundarschule Musterhausen', app(Settings::class)->string('school.name'));
+        $this->assertSame('sek@schule.example', RegistrySettings::school()['email']);
+        $this->get('/admin/einstellungen')->assertInertia(fn ($page) => $page->where('groups.2.label', 'Sekundarschule (Formular)'));
     }
 
     public function test_fehlgeschlagene_auftraege_erneut_versuchen(): void

@@ -34,7 +34,7 @@
 | Administration › Einstellungen (Vorgaben neue Einschulung, Mail-Absender, Reiter System und Entwickler; Recht `developer.read`: `admin`, in Produktion niemand) | main (#100, Beta) | 0.2.0-beta.1 | KONZEPT-ADMIN § 4; #63 |
 | Administration › Statistik je Gemeinde und Einschulung, Kleinzahlregel mit sekundärer Unterdrückung (`SuppressionModel`), kein Export | main (#100, Beta) | 0.2.0-beta.1 | KONZEPT-ADMIN AD17, AD18; #64 |
 | Schullaufbahn: Übernahme aus der Einschulung mit Löschvorschlag der Übertrittsdaten, Ereignisse `registry.*` über Outbox an connect (`REGISTRY_EVENTS_TARGET_URL`), sonderpädagogische Massnahmen (verschlüsselt, Rechte `career_measures.*`) | main (#101, Beta) | 0.2.0-beta.1 | KONZEPT-REGISTRY; #81–#83 |
-| Formulare exakt nach Vorlage: Formular Sek Bülach und Rückseite als Overlay auf dem Scan (FPDI + TCPDF), VSA-Formulare ZE1/ZE2 als PDF; dompdf entfernt | main (#103, Beta) | 0.2.0-beta.1 | KONZEPT-UEBERTRITT U26, U27, U35; #65 |
+| Formulare exakt nach Vorlage: Formular Sek Bülach und Rückseite als Overlay auf der Vorlage (FPDI + TCPDF; seit 08.12.2026 Originaldatei SJ 27/28 statt Scan), VSA-Formulare ZE1/ZE2 als PDF; dompdf entfernt | main (#103, Beta) | 0.2.0-beta.1 | KONZEPT-UEBERTRITT U26, U27, U35; #65 |
 | Prozess VSA: Terminplan je Einschulung, Schulpflege Stufe 3 mit Rekurs, massgebende Zuteilung; Stand «nicht eintretend» mit Löschung K2–K4 (Recht `transition_students.mark_not_entering`), Liste «Escola-Entfernung offen» | main (#104, Beta) | 0.2.0-beta.1 | KONZEPT-UEBERTRITT § 9, U28–U31, U34; #66, #67 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |

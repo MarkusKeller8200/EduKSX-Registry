@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\AccountAdministration;
 use App\Http\Controllers\Controller;
 use App\Models\ImportRun;
+use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
+use App\Models\User;
 use App\Statistics\SmallCounts;
 use App\Support\Organization;
 use App\Transition\CurrentRound;
 use App\Transition\Import\ImportFields;
 use App\Transition\MunicipalityCounts;
+use EduKSX\Core\Auth\LocalLogin;
+use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +31,8 @@ use Inertia\Response;
  */
 class OrganizationController extends Controller
 {
+    public function __construct(private readonly AccountAdministration $accounts) {}
+
     public function index(): Response
     {
         $round = CurrentRound::find();
@@ -88,7 +95,7 @@ class OrganizationController extends Controller
                 'archived' => $municipality->archived_at !== null,
                 'sort_order' => $municipality->sort_order,
                 'lock_version' => $municipality->lock_version,
-                'can_delete' => ! $municipality->schools()->exists() && ! $municipality->importRuns()->exists(),
+                'can_delete' => ! $this->inUse($municipality),
             ],
             'profile' => $fields,
         ]);
@@ -113,6 +120,7 @@ class OrganizationController extends Controller
             'agreement_signed_on.required_if' => 'Bitte das Datum der Vereinbarung angeben.',
         ]);
         $agreement = (bool) $data['has_agreement'];
+        $archiving = (bool) $data['archived'] && $municipality->archived_at === null;
 
         $this->save($municipality, (int) $data['lock_version'], [
             'name' => trim((string) $data['name']),
@@ -125,6 +133,9 @@ class OrganizationController extends Controller
             'archived_at' => (bool) $data['archived'] ? ($municipality->archived_at ?? now()) : null,
             'sort_order' => (int) $data['sort_order'],
         ]);
+        if ($archiving) {
+            $this->disablePrimaryOffices($request, $municipality);
+        }
 
         return back()->with('status', 'Gemeinde gespeichert.');
     }
@@ -151,12 +162,33 @@ class OrganizationController extends Controller
 
     public function destroy(SendingMunicipality $municipality): RedirectResponse
     {
-        if ($municipality->schools()->exists() || $municipality->importRuns()->exists()) {
-            throw ValidationException::withMessages(['municipality' => 'Die Gemeinde hat Schulen oder Importe und lässt sich nicht löschen. Archivieren Sie sie stattdessen.']);
+        if ($this->inUse($municipality)) {
+            throw ValidationException::withMessages(['municipality' => 'Die Gemeinde hat Schulen, Importe, Lieferaufträge oder Konten der Schulverwaltung und lässt sich nicht löschen. Archivieren Sie sie stattdessen.']);
         }
         $municipality->delete();
 
         return redirect()->route('admin.primarschulgemeinden.index')->with('status', 'Gemeinde gelöscht.');
+    }
+
+    private function inUse(SendingMunicipality $municipality): bool
+    {
+        return $municipality->schools()->exists() || $municipality->importRuns()->exists()
+            || MunicipalityDelivery::query()->where('sending_municipality_id', $municipality->id)->exists()
+            || User::query()->where('sending_municipality_id', $municipality->id)->exists();
+    }
+
+    /** Archivieren sperrt die Konten der Schulverwaltung der Gemeinde (#111, Auflage 258). */
+    private function disablePrimaryOffices(Request $request, SendingMunicipality $municipality): void
+    {
+        $actor = $request->user();
+        $users = User::query()->where('sending_municipality_id', $municipality->id)->whereNull('disabled_at')->get();
+        foreach ($users as $user) {
+            $user->forceFill(['disabled_at' => now()])->save();
+            $this->accounts->endSessions($user);
+            LocalLogin::log('account.disabled', $user->organization_id, new Actor('user', $actor instanceof User ? $actor->id : $user->id), [
+                'user_id' => $user->id, 'via' => 'municipality_archived',
+            ]);
+        }
     }
 
     /** @param  array<string, mixed>  $values */

@@ -632,18 +632,22 @@ final class TransitionAssistantTest extends TestCase
 
     // ── Datenbank ───────────────────────────────────────────────────────────────────────────────────────────────
 
-    /** migrate → rollback --step=2 → migrate (SQLite); die beiden Migrationen von P1 sind die letzten. */
+    /** migrate → rollback → migrate (SQLite): P1 und alle späteren Migrationen (P2 #111 ff.) zurücknehmen und neu anlegen. */
     public function test_migrationen_lassen_sich_zuruecknehmen(): void
     {
-        $this->assertSame(
-            ['2026_12_09_010100_add_review_to_transition_forms', '2026_12_09_010200_create_transition_municipality_reviews'],
-            DB::table('migrations')->orderByDesc('id')->limit(2)->pluck('migration')->sort()->values()->all(),
-        );
-        $this->artisan('migrate:rollback', ['--step' => 2, '--force' => true])->assertSuccessful();
+        // spätere Pakete (P2 ff.) hängen Migrationen an: alles ab der ersten Migration von P1 zurücknehmen
+        $first = DB::table('migrations')->where('migration', '2026_12_09_010100_add_review_to_transition_forms')->value('id');
+        $this->assertNotNull($first);
+        $this->assertTrue(DB::table('migrations')->where('migration', '2026_12_09_010200_create_transition_municipality_reviews')->exists());
+        $steps = DB::table('migrations')->where('id', '>=', $first)->count();
+        $this->artisan('migrate:rollback', ['--step' => $steps, '--force' => true])->assertSuccessful();
         $this->assertFalse(Schema::hasTable('transition_municipality_reviews'));
         $this->assertFalse(Schema::hasColumn('transition_forms', 'reviewed_at'));
         $this->assertFalse(Schema::hasColumn('transition_forms', 'reviewed_by_id'));
+        $this->assertFalse(Schema::hasTable('municipality_deliveries'));
+        $this->assertFalse(Schema::hasColumn('users', 'sending_municipality_id'));
         $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+        $this->assertTrue(Schema::hasTable('municipality_deliveries'));
         $this->assertTrue(Schema::hasTable('transition_municipality_reviews'));
         $this->assertTrue(Schema::hasColumn('transition_municipality_reviews', 'classes_signature'));
         $this->assertTrue(Schema::hasColumn('transition_forms', 'reviewed_by_id'));

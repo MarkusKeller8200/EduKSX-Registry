@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\HomeRoute;
 use App\Testing\TestMode;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -20,9 +22,20 @@ class StepUpController extends Controller
 {
     private const ATTEMPTS = 5;
 
-    public function show(): Response
+    public function show(Request $request): Response
     {
-        return Inertia::render('admin/bestaetigen');
+        $admin = $this->isAdministration($request);
+
+        // ohne Administration (#111): Bestätigung ausserhalb von /admin, im Layout der Verwaltung
+        return Inertia::render('admin/bestaetigen', [
+            'action' => $admin ? route('admin.step-up.verify', [], false) : route('step-up.verify', [], false),
+            'layout' => $admin ? 'administration' : 'admin',
+        ]);
+    }
+
+    private function isAdministration(Request $request): bool
+    {
+        return $request->user() !== null && Gate::forUser($request->user())->allows('administration.access');
     }
 
     public function verify(Request $request, TwoFactor $twoFactor): RedirectResponse
@@ -48,6 +61,6 @@ class StepUpController extends Controller
         $request->session()->put(TwoFactor::SESSION_STEP_UP, now()->getTimestamp());
         LocalLogin::log('mfa.step_up', $user->organization_id, new Actor('user', $user->id));
 
-        return redirect()->intended(route('admin.benutzer.index'))->with('status', 'Bestätigt. Sie können die Aktion jetzt ausführen.');
+        return redirect()->intended($this->isAdministration($request) ? route('admin.benutzer.index') : HomeRoute::for($user))->with('status', 'Bestätigt. Sie können die Aktion jetzt ausführen.');
     }
 }

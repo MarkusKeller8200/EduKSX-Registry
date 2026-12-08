@@ -74,13 +74,13 @@ final class InfoPagesTest extends TestCase
     {
         // #152: Eltern, Lehrpersonen und Schulverwaltung Primar ohne Login; kein Orts- oder Schulname
         config(['registry.contact.office' => 'Schulverwaltung Ortstest', 'registry.school.name' => 'Sekundarschule Ortstest']);
-        foreach (['/info' => 'info/index', '/info/eltern' => 'info/eltern', '/info/lehrpersonen' => 'info/lehrpersonen'] as $url => $component) {
+        foreach (['/info' => 'info/index', '/info/eltern' => 'info/eltern', '/info/lehrpersonen' => 'info/lehrpersonen', '/info/schritte' => 'info/schritte'] as $url => $component) {
             $response = $this->withoutVite()->get($url)->assertOk();
             $response->assertInertia(fn (AssertableInertia $page) => $page->component($component)->where('auth', null));
             $this->assertStringNotContainsString('Ortstest', (string) $response->getContent(), $url);
             $this->assertStringNotContainsString('Bülach', (string) $response->getContent(), $url);
         }
-        foreach (['pages/info/index', 'pages/info/eltern', 'pages/info/lehrpersonen', 'pages/info/lehrpersonen-details', 'pages/info/primarschulverwaltung', 'pages/info/verwaltung', 'pages/uebertritt/leitfaden', 'components/teacher-guide'] as $file) {
+        foreach (['pages/info/index', 'pages/info/eltern', 'pages/info/lehrpersonen', 'pages/info/lehrpersonen-details', 'pages/info/primarschulverwaltung', 'pages/info/schritte', 'pages/info/verwaltung', 'pages/uebertritt/leitfaden', 'components/teacher-guide'] as $file) {
             $this->assertStringNotContainsString('Bülach', (string) file_get_contents(resource_path('js/'.$file.'.tsx')), $file);
         }
     }

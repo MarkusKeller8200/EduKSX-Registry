@@ -73,6 +73,7 @@ Route::get('/rechtliches', fn () => Inertia::render('rechtliches', [
 Route::get('/info', fn () => Inertia::render('info/index'))->name('info');
 Route::get('/info/eltern', fn () => Inertia::render('info/eltern'))->name('info.eltern');
 Route::get('/info/lehrpersonen', fn () => Inertia::render('info/lehrpersonen'))->name('info.lehrpersonen');
+Route::get('/info/schritte', fn () => Inertia::render('info/schritte'))->name('info.schritte');
 // Kontakt aus den Angaben der Schule (Einstellungen bzw. REGISTRY_SCHOOL_*), nie fest im Code; nur Funktionsangaben
 Route::get('/info/primarschulverwaltung', fn () => Inertia::render('info/primarschulverwaltung', [
     'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),

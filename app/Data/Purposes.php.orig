@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Data;
+
+/**
+ * Zweck, Rechtsgrundlage und Löschfrist je Tabelle (DB-Standard B2/B9, IDG Kanton Zürich). Die Fristen sind ein
+ * VORSCHLAG aus dem Datenmodell- und Architekturplan vom 2026-12-04 (ZU PRÜFEN, Konzept registry R9) – ein Lösch-Job
+ * folgt in Etappe 2; heute löscht nur registry:import-aufraeumen den Zwischenstand.
+ */
+final class Purposes
+{
+    private const LEGAL_BASIS = '§ 32 VSG, § 39 VSV';
+
+    private const TRANSITION = 'Übertrittsverfahren Primar → Sek und Grundlage der Klasseneinteilung';
+
+    /** @return array<string, array{purpose: string, legal_basis: string, retention: string, proposal: bool}> */
+    public static function all(): array
+    {
+        return [
+            'role_requests' => [
+                'purpose' => 'Vier-Augen-Vergabe von Administration und sensiblen Rollen mit Auftragsreferenz (U32, Auflagen 84, 85)',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit)',
+                'retention' => '1 Jahr nach Entscheid (Löschjob registry:rollenantraege-aufraeumen, täglich), mit dem Konto der Zielperson; antragstellende bzw. bestätigende Person bei Löschung ihres Kontos leer',
+                'proposal' => true,
+            ],
+            'users' => [
+                'purpose' => 'Anmeldung der Verwaltung Sek (Notfall- und Verwaltungskonten, Entscheid U6)',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit)',
+                'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person',
+                'proposal' => true,
+            ],
+            'transition_rounds' => [
+                'purpose' => self::TRANSITION,
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit den Übertrittsdaten der Einschulung (Archivpflicht ZU PRÜFEN)',
+                'proposal' => true,
+            ],
+            'sending_municipalities' => [
+                'purpose' => 'Abgebende Kreisgemeinden und Importprofil',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'solange die Gemeinde zum Schulkreis gehört',
+                'proposal' => true,
+            ],
+            'sending_schools' => [
+                'purpose' => 'Abgebende Schulen und Schulhäuser',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'solange die Schule zur Gemeinde gehört',
+                'proposal' => true,
+            ],
+            'transition_teachers' => [
+                'purpose' => 'Zugang und Kontakt der Primar-Klassenlehrpersonen',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => '3 Monate nach Abschluss der Einschulung',
+                'proposal' => true,
+            ],
+            'transition_classes' => [
+                'purpose' => self::TRANSITION,
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Einschulung',
+                'proposal' => true,
+            ],
+            'transition_class_teachers' => [
+                'purpose' => 'Klassenlehrpersonen je Klasse (Formular, Zugang)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Einschulung',
+                'proposal' => true,
+            ],
+            'transition_students' => [
+                'purpose' => self::TRANSITION.'; Personalien nach Formular Sek Bülach (U12, U13)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'K1: Übernahme in die Schullaufbahn, danach löschen; K2/K3 nach Übernahme in Connect bzw. 6 Monate nach Ende der Einschulung; K2–K4 sofort bei Nicht-Eintritt',
+                'proposal' => true,
+            ],
+            'transition_guardians' => [
+                'purpose' => 'Erziehungsberechtigte und Kontakte (Formular Sek Bülach)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'nach Übernahme in Connect bzw. 6 Monate nach Ende der Einschulung; sofort bei Nicht-Eintritt',
+                'proposal' => true,
+            ],
+            'transition_forms' => [
+                'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14)',
+                'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
+                'retention' => 'Rückseite (K4) nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; übrige Angaben mit der Einschulung; Grund des Wiederöffnens (reopen_reason_category, #86) spätestens mit K4; Rückseite, Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung sofort bei «nicht eintretend» (#67, U31)',
+                'proposal' => true,
+            ],
+            'transition_measures' => [
+                'purpose' => 'Sonderpädagogische Massnahmen der 6. Klasse (Rückseite, befristete Ausnahme U14)',
+                'legal_basis' => 'VSG §§ 33 ff., VSM (ZU PRÜFEN)',
+                'retention' => 'nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; keine Übernahme in die Schullaufbahn; sofort bei «nicht eintretend» (#67, U31)',
+                'proposal' => true,
+            ],
+            'import_runs' => [
+                'purpose' => 'Nachvollziehbarkeit der Importe (ohne Dateiinhalt)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Einschulung',
+                'proposal' => true,
+            ],
+            'import_rows' => [
+                'purpose' => 'Vorschau, Fehler und Dubletten eines Imports',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'bei Übernahme oder Verwerfen, spätestens nach 24 Stunden',
+                'proposal' => false,
+            ],
+            'access_links' => [
+                'purpose' => 'Zugang der Klassenlehrperson zu ihrer Klasse',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => '30 Tage nach Ablauf bzw. Widerruf',
+                'proposal' => true,
+            ],
+            'one_time_codes' => [
+                'purpose' => 'Zweiter Schritt beim Zugang (Einmalcode)',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit)',
+                'retention' => '24 Stunden',
+                'proposal' => true,
+            ],
+            'placement_decisions' => [
+                'purpose' => 'Zuteilungsentscheid 1 und 2 nach VSA-Vorlage; Stufe 3: Überweisung, Entscheid und Eröffnung der Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38), ohne Anhörung, Begründung und Akten',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'nach Archivpflicht (ZU PRÜFEN, R9); Löschfristen (#22) schliessen Stufe 3 und Rekurs ein; Gesprächsbemerkung und Adressen ZE2 sofort bei «nicht eintretend» (#67, U31)',
+                'proposal' => true,
+            ],
+            'learners' => [
+                'purpose' => 'Schullaufbahn der Lernenden (#32); Personalien nur zum Erkennen, bis connect sie liefert',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Schullaufbahn: Löschvorschlag nach dem Austritt, sobald die Rekursfrist abgelaufen ist und das folgende Schuljahr seit 30 Tagen läuft (R9; Archivpflicht ZU PRÜFEN, Umsetzung #22)',
+                'proposal' => true,
+            ],
+            'career_events' => [
+                'purpose' => 'Ereignisse der Schullaufbahn: Eintritt, Übertritt, Promotion, Repetition, Wechsel, Austritt (#32)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der lernenden Person (R9; Archivpflicht ZU PRÜFEN, Umsetzung #22)',
+                'proposal' => true,
+            ],
+            'career_measures' => [
+                'purpose' => 'Sonderpädagogische Massnahmen je Lernende mit Zeitraum (#83, Konzept registry §1)',
+                'legal_basis' => 'VSG §§ 33 ff., VSM (ZU PRÜFEN, Auflage 223)',
+                'retention' => 'mit der lernenden Person; Vorschlag 1 Jahr nach Ende der Massnahme bzw. nach dem Austritt (ZU PRÜFEN, Auflage 225, Umsetzung #22)',
+                'proposal' => true,
+            ],
+            'outbox_events' => [
+                'purpose' => 'Meldung von Änderungen der Schullaufbahn an connect als Ereignisse registry.* (#82), nur IDs',
+                'legal_basis' => self::LEGAL_BASIS.' (Abgleich mit connect, Auflage 226 ZU PRÜFEN)',
+                'retention' => 'zugestellt 30 Tage nach Zustellung, sonst 90 Tage nach Erfassung (Löschjob registry:ereignisse-aufraeumen, täglich)',
+                'proposal' => true,
+            ],
+            'email_dispatches' => [
+                'purpose' => 'Nachweis des Versands von Zugang, Code und Erinnerung (ohne Inhalt)',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit)',
+                'retention' => 'mit der Einschulung plus 30 Tage',
+                'proposal' => true,
+            ],
+            // Digitale Unterschrift über Deepsign (#16, U18–U23, Auflagen 147–166)
+            'signature_requests' => [
+                'purpose' => 'Auftrag und Nachweis der digitalen Unterschrift (Prüfsummen, Zeitpunkte, ohne Personendaten)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'proposal' => true,
+            ],
+            'signature_signees' => [
+                'purpose' => 'Unterzeichnende Personen je Auftrag (Rolle, Stand, ohne Adressen)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit dem Auftrag',
+                'proposal' => true,
+            ],
+            'signed_documents' => [
+                'purpose' => 'Signiertes Formular und signierte Rückseite bis zur Ablage im Escola-Dossier (verschlüsselt)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => '30 Tage nach Übertragung nach Escola, spätestens 6 Monate nach Ende der Einschulung; Rückseite spätestens 31. Oktober des ersten Sek-Jahres (vorläufig, Auflage 154); sofort bei «nicht eintretend» (#67, U31)',
+                'proposal' => true,
+            ],
+            'escola_transfers' => [
+                'purpose' => 'Nachweis der Übertragung signierter Dokumente ins Escola-Dossier und Rückgängigmachen (Escola-IDs, Stand, feste Fehlercodes, ohne Namen und Inhalte)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => '1 Jahr nach der Übertragung (Löschjob registry:escola-protokoll-aufraeumen, täglich); Verweis auf das Kind wird mit dem Kind geleert (vorläufig)',
+                'proposal' => true,
+            ],
+            // Assistent Übertritt (#112, Auflage 247)
+            'transition_municipality_reviews' => [
+                'purpose' => 'Bestätigung der Sek-Verwaltung, dass Klassen und Klassenlehrpersonen einer Gemeinde geprüft sind (Voraussetzung Sammelversand), nur IDs, Zeitpunkt und Prüfsumme des Klassenbestands',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Einschulung (#22)',
+                'proposal' => true,
+            ],
+        ];
+    }
+}

@@ -9,6 +9,8 @@ use App\Escola\EscolaClient;
 use App\Escola\FakeEscolaClient;
 use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
+use App\Models\PlacementWish;
+use App\Models\SecondTalkPlan;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Models\TransitionForm;
@@ -52,6 +54,8 @@ final class NotEnteringTest extends TestCase
         'MERKWERT-GESPRAECH', 'merkwert.sek@sek.example', 'merkwert.schulleitung@primar.example', 'MERKWERT-SIGNIERTES-PDF',
         // AHV-Nummer erfunden, mit falscher Prüfziffer (richtig wäre 7)
         '756.9999.4711.03', 'MERKWERT-WIEDEROEFFNEN', '+41 79 000 47 12',
+        // Planung zweites Gespräch und Einteilungswünsche (#114, #115, Auflage 267)
+        'MERKWERT-SEK-LEHRPERSON', 'merkwert.planung@example.org', 'MERKWERT-GESPRAECHSORT', 'MERKWERT-WUNSCH', 'MERKWERT-WUNSCHGRUND',
     ];
 
     private FakeSignatureService $signatureFake;
@@ -115,6 +119,12 @@ final class NotEnteringTest extends TestCase
             'school_head_name' => 'Erfundene Schulleitung', 'secondary_teacher_email' => 'merkwert.sek@sek.example',
             'school_head_email' => 'merkwert.schulleitung@primar.example',
         ]);
+        SecondTalkPlan::factory()->create([
+            'transition_student_id' => $this->student->id, 'secondary_teacher_name' => 'MERKWERT-SEK-LEHRPERSON',
+            'secondary_teacher_email' => 'merkwert.planung@example.org', 'place' => 'MERKWERT-GESPRAECHSORT',
+        ]);
+        PlacementWish::factory()->create(['transition_student_id' => $this->student->id, 'content' => 'MERKWERT-WUNSCH', 'outcome' => 'not_considered'])
+            ->forceFill(['outcome_reason' => 'MERKWERT-WUNSCHGRUND'])->save();
     }
 
     /** Formular signiert und abgelegt (wie nach #16), optional schon nach Escola übertragen. */
@@ -261,6 +271,9 @@ final class NotEnteringTest extends TestCase
         $this->assertSame(0, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
         // K4 und Weiteres
         $this->assertSame(0, TransitionMeasure::query()->where('transition_student_id', $student->id)->count());
+        // Planung zweites Gespräch und Einteilungswünsche (#114, #115, Auflage 267)
+        $this->assertSame(0, SecondTalkPlan::query()->where('transition_student_id', $student->id)->count());
+        $this->assertSame(0, PlacementWish::query()->where('transition_student_id', $student->id)->count());
         $form = TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail();
         foreach ([...NotEnteringService::FORM_COLUMNS, ...TransitionForm::SPECIAL_NEEDS_COLUMNS] as $column) {
             $this->assertNull($form->getAttribute($column), $column);
@@ -293,6 +306,8 @@ final class NotEnteringTest extends TestCase
         $this->assertSame($student->id, $details['student_id']);
         $this->assertSame(1, $details['guardians']);
         $this->assertSame(1, $details['signed_documents']);
+        $this->assertSame(1, $details['second_talk_plans']);
+        $this->assertSame(1, $details['wishes']);
         $this->assertStringNotContainsString('Bärtschi', (string) $event->details);
 
         // Stand für alle sichtbar, ohne Zuteilung; keine Personalien mehr in der Ansicht

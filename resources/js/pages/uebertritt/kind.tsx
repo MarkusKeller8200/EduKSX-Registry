@@ -92,6 +92,15 @@ type Props = FormData & {
         /** Rückfrage der Verwaltung (#113): Grund aus fester Auswahl, sonst null */
         query_reason: string | null;
     };
+    /** Planung des zweiten Gesprächs durch die Sekundarschule (#114), nur Hinweis */
+    second_talk: {
+        scheduled_at: string | null;
+        /** Datum (Y-m-d) und Zeit (H:i) in Europe/Zurich */
+        date: string | null;
+        time: string | null;
+        place: string | null;
+        secondary_teacher_name: string;
+    } | null;
     /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
     lock_version: number;
     missing: Record<string, string>;
@@ -593,10 +602,37 @@ export default function TransitionStudentForm(props: Props) {
             </section>
 
             {ze2Visible ? (
-                <section className="flex flex-col gap-4">
-                    <h2 className="text-lg font-semibold">
+                <section
+                    className="flex flex-col gap-4"
+                    aria-labelledby="ze2-heading"
+                >
+                    <h2 id="ze2-heading" className="text-lg font-semibold">
                         Elterngespräch bei Uneinigkeit und Zuteilungsentscheid 2
                     </h2>
+                    {props.second_talk ? (
+                        <Alert
+                            variant="info"
+                            title="Geplant durch die Sekundarschule"
+                        >
+                            <p>
+                                {`Termin: ${
+                                    props.second_talk.date
+                                        ? `${formatDate(props.second_talk.date)}${props.second_talk.time ? `, ${props.second_talk.time} Uhr` : ''}`
+                                        : 'noch offen'
+                                }`}
+                            </p>
+                            <p>{`Ort: ${props.second_talk.place ?? 'noch offen'}`}</p>
+                            <p>
+                                {`Lehrperson Sekundarschule: ${props.second_talk.secondary_teacher_name}`}
+                            </p>
+                            <p className="mt-1">
+                                Bitte laden Sie die Eltern zu diesem Termin ein.
+                                Name und E-Mail der Lehrperson Sekundarschule
+                                sind unten vorausgefüllt, wo die Felder leer
+                                waren; Ihre Eingaben bleiben unverändert.
+                            </p>
+                        </Alert>
+                    ) : null}
                     <div className="grid gap-4 sm:grid-cols-2">
                         {ze2.field(
                             'conversation_held_on',

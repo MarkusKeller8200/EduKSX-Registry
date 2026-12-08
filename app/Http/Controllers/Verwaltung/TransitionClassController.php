@@ -28,6 +28,8 @@ use App\Transition\Process\ConversationMode;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\Process\StudentStage;
+use App\Transition\Process\WishKind;
+use App\Transition\Process\WishOutcome;
 use App\Transition\ReadLog;
 use App\Transition\Reminders;
 use App\Transition\ReopenReason;
@@ -353,6 +355,11 @@ class TransitionClassController extends Controller
             'class_id' => $student->transition_class_id,
             // «nicht eintretend» (#67, U31): Stand, und für Berechtigte die Zahlen für den Dialog bzw. was noch offen ist
             'not_entering' => $this->notEnteringProps($user, $student, $notEntering),
+            // Einteilungswünsche (#115): nur mit placement_wishes.write, Grund nur mit read_sensitive (Auflage 266)
+            'wishes' => PlacementWishController::forStudent($user, $student),
+            'wish_kinds' => WishKind::options(),
+            'wish_outcomes' => WishOutcome::options(),
+            'wish_hint' => PlacementWishController::CONTENT_HINT,
         ]);
     }
 

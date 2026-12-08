@@ -421,6 +421,28 @@ final class RegistryDataClasses
                 'classes_signature' => self::I,
                 'lock_version' => self::I,
             ],
+            // Planung zweites Übertrittsgespräch (#114): Termin verrät die Uneinigkeit der Eltern (S)
+            'second_talk_plans' => $standard + [
+                'transition_student_id' => self::I,
+                'secondary_teacher_name' => self::P,
+                'secondary_teacher_email' => self::P,
+                'scheduled_at' => self::S,
+                'place' => self::P,
+                'notified_at' => self::I,
+                'notified_version' => self::I,
+                'lock_version' => self::I,
+            ],
+            // Ein-/Umteilungswünsche (#115): Wunsch kann Namen anderer Kinder enthalten, Grund S (Auflage 265)
+            'placement_wishes' => $standard + [
+                'transition_student_id' => self::I,
+                'kind' => self::P,
+                'content' => self::P,
+                'received_on' => self::P,
+                'outcome' => self::P,
+                'outcome_reason' => self::S,
+                'created_by_id' => self::I,
+                'lock_version' => self::I,
+            ],
         ];
     }
 }

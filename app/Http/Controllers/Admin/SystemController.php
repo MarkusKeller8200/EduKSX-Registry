@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\EmailDispatch;
+use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Transition\CurrentRound;
-use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Module;
 use EduKSX\Core\Platform\Health;
 use EduKSX\Core\Security\SecurityLog;
@@ -27,7 +27,8 @@ use Throwable;
  * - Sicherungen nur als Liste (Datum, Grösse, Status): kein Download, kein Wiederherstellen (AD13, Auflage 90). Die
  *   Sicherung selbst macht der Betrieb; die Registry liest nur die Dateiliste aus REGISTRY_BACKUP_PATH.
  * - Mail-Protokoll nur dienstlicher Empfänger, Zeit, Art, Status (AD11): kein Inhalt, kein Betreff, keine Fehlertexte;
- *   dazu der Versandweg (#107): Mailer aus MAIL_* bzw. Bezeichnung der Verbindung, nie Host oder Zugangsdaten.
+ *   dazu der Versandweg (#107): «Server-Einstellung» (MAIL_*), Bezeichnung der Verbindung bzw. «gelöschte
+ *   Verbindung» – nie Mailer-Namen, Host oder Zugangsdaten.
  * - Fehlgeschlagene Aufträge nur als Anzahl, nie Payload oder Fehlermeldung (können IDs und Stacktraces enthalten).
  */
 class SystemController extends Controller
@@ -125,7 +126,8 @@ class SystemController extends Controller
 
     /**
      * Letzte 50 Mails der aktuellen Einschulung (AD11, Auflage 187): dienstlicher Empfänger, Zeit, Art, Status und
-     * Versandweg (#107; bei Verbindungen des E-Mail-Versands deren Bezeichnung, «–» vor dem Versand).
+     * Versandweg (#107, `MailRouting::label`: «Server-Einstellung», Bezeichnung der Verbindung, «gelöschte Verbindung»,
+     * «–» vor dem Versand).
      *
      * @return list<array{recipient: string, at: string|null, type: string, status: string, mailer: string}>
      */
@@ -138,11 +140,7 @@ class SystemController extends Controller
 
         $labels = [];
         $mailer = function (?string $mailer) use (&$labels): string {
-            if ($mailer === null || $mailer === '') {
-                return '–';
-            }
-
-            return $labels[$mailer] ??= MailConnections::labelForMailer($mailer);
+            return $labels[(string) $mailer] ??= MailRouting::label($mailer);
         };
 
         return array_values(EmailDispatch::query()->where('transition_round_id', $round->id)->latest()->limit(50)->get()->map(fn (EmailDispatch $mail): array => [

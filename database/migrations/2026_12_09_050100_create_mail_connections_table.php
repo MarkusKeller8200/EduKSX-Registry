@@ -7,9 +7,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Herkunft: eduksx/core 0.7.0 (main 85aa338), `php artisan vendor:publish --tag=eduksx-mail-connection-migrations`,
- * Inhalt unverändert bis auf den Schutz unten (#107, #108). Besteht die Tabelle schon (z. B. aus einer früheren
- * Veröffentlichung), legt die Migration nichts an.
+ * Herkunft: eduksx/core v0.7.0, `php artisan vendor:publish --tag=eduksx-mail-connection-migrations` (#107, #108),
+ * Inhalt unverändert (Datei von Core: 2026_12_07_000100_create_mail_connections_table.php).
  *
  * eduksx/core: Verbindungen für den E-Mail-Versand (#85, #88). Hauptobjekt nach A3a (Plattform). Zugangsdaten
  * (Passwort, Client-Secret, Schlüssel) nur verschlüsselt mit APP_KEY in «credentials». Genau eine Verbindung ist
@@ -20,9 +19,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('mail_connections')) {
-            return;
-        }
         Schema::create('mail_connections', function (Blueprint $t) {
             $t->uuid('id')->primary();
             $t->string('name', 100);

@@ -130,7 +130,12 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 
 - **Ort:** Administration › Einstellungen, Abschnitt «E-Mail-Versand» unter dem Formular (eigene Anfragen, kein Teil
   des Formulars). Komponente `MailConnections` aus `@eduksx/ui` 0.9.0 mit `createCoreMailClient()`; der Wrapper
-  `resources/js/lib/mail-client.ts` führt bei 423 zur Bestätigungsseite (`admin.step-up`) und lädt bei 401/419 neu.
+  `resources/js/lib/mail-client.ts` ruft die Endpunkte ohne Schrägstrich am Pfadende auf (Apache leitet sonst mit
+  301 um, aus POST würde GET), führt bei 423 zur Bestätigungsseite (`admin.step-up`, Rückfall), lädt bei 401/419 neu
+  und lädt nach jeder erfolgreichen Änderung `groups` und `mail` der Seite nach (Absendersperre aktuell). Ist der
+  zweite Faktor nicht frisch (`mail.step_up_fresh`), steht über dem Abschnitt ein Hinweis mit Link auf
+  `/admin/einstellungen/zweiter-faktor` (Bestätigung, danach zurück zum Abschnitt). Vorschlag für den Empfänger der
+  Testmail ist die eigene Adresse.
 - **Server:** Controller `MailConnectionController` von eduksx/core (V2) unter registry-eigenen Routen
   `/admin/einstellungen/e-mail-verbindungen` (`admin.mail.*`, UUID-Parameter); `eduksx.mail.routes` bleibt aus, der
   Pfad von Core antwortet 404. Lesen mit `settings.write`, Ändern und Testmail zusätzlich `two-factor.fresh`, höchstens
@@ -140,19 +145,29 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
   Punkt, ohne Auflösung auf Loopback, private, link-local oder ULA-Adressen, nur Ports 25/465/587/2525
   (`App\Support\MailHostGuard`, beim Speichern und vor der Testmail); `security_events` `mail.connection_created`,
   `_updated`, `_deleted`, `_default_changed`, `_activation_changed`, `_tested`, `_rejected` nur mit ID, Anbieter und
-  Ergebnis; nach jeder erfolgreichen Änderung `queue:restart` (Core übernimmt Verbindungen einmal je Prozess).
-- **Absender:** Der Listener in `AppServiceProvider` setzt `mail.from_*` aus den Einstellungen nur ohne
-  Standard-Verbindung oder bei `EDUKSX_MAIL_ENVIRONMENT=true`; sonst gilt der Absender der Standard-Verbindung, die
-  beiden Felder der Einstellungen sind schreibgeschützt. Ohne Verbindung gilt MAIL_* wie bisher.
+  Ergebnis; nach jeder erfolgreichen Änderung und Testmail `queue:restart` (Core übernimmt Verbindungen einmal je
+  Prozess; die Testmail schaltet die Standard-Verbindung frei).
+  Anbieter «log» (ganze Mail ins Server-Log) nur in local, staging (dev) und testing (422, Auflage 290); Testmail bei
+  `EDUKSX_MAIL_ENVIRONMENT=true` 409.
+- **Versandweg (Review PR #129):** Eine Standard-Verbindung versendet erst, wenn sie geprüft ist (`verified_at`, jede
+  Änderung setzt es zurück). Bis dahin setzt `App\Support\MailRouting::enforce()` `mail.default` und `mail.from` nach
+  dem Übernehmen durch Core wieder auf die Werte aus MAIL_* (beim Auflösen von `mail.manager` und nach jeder Anfrage an
+  `admin.mail.*`). So stimmt der Hinweis der Komponente («Bis dahin werden keine E-Mails verschickt» – über die
+  Verbindungen) mit dem Verhalten überein; auf dev mit `MAIL_MAILER=log` wird tatsächlich nichts verschickt.
+- **Absender:** Der Listener in `AppServiceProvider` setzt `mail.from_*` aus den Einstellungen für Mails über die
+  Server-Einstellung (MAIL_*), nie für Mails über eine Verbindung (`eduksx-<id>`, auch Testmail). Die beiden Felder der
+  Einstellungen sind schreibgeschützt, solange registry über die geprüfte Standard-Verbindung versendet.
 - **Testmodus:** Umleitung an die reservierte Domain mit «[Test]» für jeden Mailer über `MessageSending` (nicht nur
   `Mail::alwaysTo`), Kopie und Blindkopie entfernt (Auflagen 114, 281).
 - **Daten:** Tabelle `mail_connections` aus Core (Migration `2026_12_09_050100`), Datenklassen in
-  `RegistryDataClasses` (Zugangsdaten S, Adressen/Benutzer/Signatur/Server P); Spalte `email_dispatches.mailer`
-  (`050200`) – das Mail-Protokoll der Systemseite zeigt den Versandweg (Bezeichnung der Verbindung bzw. MAIL_*-Mailer).
+  `RegistryDataClasses` (Zugangsdaten X wie Passwörter, Adressen/Benutzer/Signatur/Server P); Spalte
+  `email_dispatches.mailer` (`050200`, auch für die Mitteilungen zum zweiten Gespräch) – das Mail-Protokoll der
+  Systemseite zeigt den Versandweg («Server-Einstellung», Bezeichnung der Verbindung oder «gelöschte Verbindung»).
   Das Mail-Protokoll von Core (`mail_log`) wird nicht übernommen.
 - **Offen (Folge-Issues):** Core – Protokoll in MailConnections, getrennte Middleware Lesen/Ändern, Anbieter-Liste,
-  Prüfung interner Hosts im Transport (DNS-Rebinding); UI – Text «Bis dahin werden keine E-Mails verschickt» anpassbar
-  (registry zeigt einen eigenen Hinweis), CHANGELOG 0.7.0, Pfad ohne Schrägstrich, onChange; registry – `mail.from_*`
+  Prüfung interner Hosts im Transport (DNS-Rebinding), Testmail bei Sperre in Core abweisen, Zurücksetzen von
+  `mail.default` beim Löschen der Standard-Verbindung; UI – Text «Bis dahin werden keine E-Mails verschickt»
+  anpassbar, CHANGELOG 0.7.0, Pfad ohne Schrägstrich (registry: eigenes fetch im Wrapper), onChange; registry – `mail.from_*`
   aufräumen, Mailarten je Verbindung. Vor dem Echtbetrieb: Auflagen 286–289.
 
 ### Datenschutz und Sicherheit

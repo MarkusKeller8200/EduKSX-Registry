@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\EmailDispatch;
+use App\Support\MailRouting;
 use Illuminate\Contracts\Mail\Mailable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -38,7 +39,7 @@ final class SendTransitionMail implements ShouldBeEncrypted, ShouldQueue
         $sent = Mail::to($dispatch->recipient_email)->send($this->mailable);
         $dispatch->forceFill([
             'status' => 'sent',
-            'mailer' => Str::limit((string) config('mail.default'), 64, ''),
+            'mailer' => MailRouting::currentMailer(),
             'sent_at' => now(),
             'smtp_message_id' => $sent !== null ? Str::limit($sent->getMessageId(), 250, '') : null,
             'error_code' => null,

@@ -4,9 +4,13 @@ namespace App\Http\Middleware;
 
 use App\Access\AccountAdministration;
 use App\Support\MailHostGuard;
+use App\Support\MailRouting;
 use App\Support\Organization;
 use Closure;
+use EduKSX\Core\Http\Problem;
+use EduKSX\Core\Http\ProblemException;
 use EduKSX\Core\Mail\MailConnection;
+use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,14 +25,21 @@ use Throwable;
  *
  * - Vorher: Absender, Antwortadresse und Empfänger der Testmail nur aus den erlaubten Domains
  *   (registry.accounts.allowed_domains, leer = alle; Auflage 283); SMTP-Server ohne interne Adressen und nur mit den
- *   Ports 25, 465, 587, 2525 (`MailHostGuard`, Auflage 284) – beim Speichern und vor jeder Testmail. Verstösse: 422
- *   mit `message` und `errors` wie die Validierung von Laravel.
+ *   Ports 25, 465, 587, 2525 (`MailHostGuard`, Auflage 284) – beim Speichern und vor jeder Testmail; Anbieter «log»
+ *   nur in local, staging (dev) und testing (Auflage 290). Verstösse: 422 mit `message` und `errors` wie die
+ *   Validierung von Laravel. Testmail bei über die Umgebung gesperrtem Versand: 409.
+ * - Danach `MailRouting::refresh()`: Core übernimmt die Verbindungen nach jeder Änderung neu; eine ungeprüfte
+ *   Standard-Verbindung versendet trotzdem nicht.
  * - Nachher: Eintrag im Sicherheitsprotokoll `mail.connection_*` nur mit ID der Verbindung, Anbieter und Ergebnis –
  *   nie Adressen, Server, Benutzer oder Zugangsdaten (Auflage 282). Nach jeder erfolgreichen Änderung
- *   `queue:restart`, damit die Worker die Verbindungen neu übernehmen (Core übernimmt sie einmal je Prozess).
+ *   `queue:restart` (auch nach einer erfolgreichen Testmail, die die Standard-Verbindung freischaltet), damit die
+ *   Worker die Verbindungen neu übernehmen (Core übernimmt sie einmal je Prozess).
  */
 final class MailConnectionAudit
 {
+    /** Umgebungen, in denen der Anbieter «log» (ganze Mail ins Server-Log) erlaubt ist: lokal, dev (staging), Tests. */
+    public const LOG_ENVIRONMENTS = ['local', 'staging', 'testing'];
+
     /** Routenname → Aktion im Sicherheitsprotokoll. */
     private const ACTIONS = [
         'admin.mail.store' => 'created',
@@ -44,6 +55,10 @@ final class MailConnectionAudit
         $action = self::ACTIONS[(string) $request->route()?->getName()] ?? null;
         if ($action === null) {
             return $next($request);
+        }
+        // Testmail bei gesperrtem Versand (Umgebung): wie die Änderungen in Core abweisen (409), nichts senden
+        if ($action === 'tested' && MailConnections::locked()) {
+            return Problem::fromThrowable(ProblemException::common(409, 'conflict', 'Der Versand ist auf dem Server über die Umgebung eingestellt und hier gesperrt.'), $request);
         }
         $id = $request->route('connection');
         $existing = is_string($id) ? MailConnection::query()->find($id) : null;
@@ -63,6 +78,8 @@ final class MailConnectionAudit
         }
 
         $response = $next($request);
+        // Core übernimmt die Verbindungen nach jeder Änderung neu: ungeprüfte Standard-Verbindung nicht verwenden
+        MailRouting::refresh();
         $ok = $response->isSuccessful();
         if (! $ok && $action !== 'tested') {
             return $response;
@@ -85,7 +102,8 @@ final class MailConnectionAudit
         }
         SecurityLog::record('mail.connection_'.$action, Organization::id(), $details);
 
-        if ($ok && $action !== 'tested') {
+        // auch nach einer erfolgreichen Testmail: «geprüft» schaltet die Standard-Verbindung für den Versand frei
+        if ($ok) {
             $this->restartWorkers();
         }
 
@@ -110,6 +128,10 @@ final class MailConnectionAudit
             }
         }
         $provider = (string) ($request->input('provider') ?? $existing->provider ?? '');
+        // Anbieter «log» schreibt die ganze Mail ins Server-Log: nur in Entwicklung und Test (Auflage 290)
+        if ($provider === 'log' && ! app()->environment(self::LOG_ENVIRONMENTS)) {
+            $errors['provider'] = '«Nur Protokoll» ist nur in Entwicklung und Test erlaubt; die Mail stünde sonst vollständig im Server-Log.';
+        }
         if ($provider === 'smtp') {
             $this->checkServer($request->input('host'), $request->input('port'), $errors);
         }

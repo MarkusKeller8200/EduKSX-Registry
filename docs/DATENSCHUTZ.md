@@ -157,7 +157,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–269
+## 8. Register der Datenschutz-Auflagen 82–290
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -167,7 +167,7 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 157, 163, 164 (Wortlaut nachgetragen). Auflage 167: Review PR #91 (Wiederöffnen, Rückgängigmachen) vom 2026-12-06. Auflagen 215–229: Planprüfung Paket E
 (#81 Übernahme, #82 Outbox, #83 Massnahmen) vom 2026-12-07, Urteil «mit Auflagen». Auflagen 280–289: Planprüfung
 E-Mail-Versand (#107, #108) vom 2026-12-08, Urteil «mit Auflagen»; 280–285 vor dem Merge (Beta), 286–289 vor dem
-Echtbetrieb (#45).
+Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 
 | Nr. | Kurztext | Fundstelle / Umsetzung | Status |
 |---|---|---|---|
@@ -343,13 +343,14 @@ Echtbetrieb (#45).
 | 280 | E-Mail-Versand nur über die Routen von registry; Lesen und Ändern nur mit `settings.write`, Ändern und Testmail zusätzlich mit frischem zweitem Faktor; Pfad von Core (`/admin/mail-connections`) nicht erreichbar | `routes/web.php` (`admin.mail.*`, `two-factor.fresh`, `throttle:30,1` bzw. `5,1`), `config/eduksx.php` (`mail.routes` false); Tests `test_rechte`, `test_aendern_nur_mit_frischer_bestaetigung_lesen_ohne`, `test_endpunkte_von_core_sind_aus`, `test_testmail_hoechstens_fuenf_je_minute` | erfüllt (#107) |
 | 281 | Testmodus: Umleitung an die reservierte Domain mit «[Test]» für jeden Mailer (`MessageSending`), nicht nur `Mail::alwaysTo`; Auflage 114 nachführen | `TestMode::redirectMessage`, `AppServiceProvider`; Auflage 114; Test `test_testmodus_leitet_jeden_mailer_um` | erfüllt (#107) |
 | 282 | Sicherheitsprotokoll `mail.connection_*` ohne Adressen, Server, Benutzer und Zugangsdaten | `MailConnectionAudit` (nur ID der Verbindung, Anbieter, Ergebnis, Feldnamen bei Ablehnung); Test `test_anlegen_aendern_loeschen_mit_protokoll_ohne_adressen_und_geheimnisse` | erfüllt (#107) |
-| 283 | Absender, Antwortadresse und Empfänger der Testmail nur aus den erlaubten Domains; `mail.from_*` schreibgeschützt, solange eine Standard-Verbindung besteht | `MailConnectionAudit` (`registry.accounts.allowed_domains`, 422), `SettingsController`, `RegistrySettings::senderFromSettings`; Tests `test_nur_adressen_aus_erlaubten_domains`, `test_absender_der_standard_verbindung_ist_massgebend`. Leere Liste = alle Domains (wie bei den Konten): in Produktion `REGISTRY_ALLOWED_EMAIL_DOMAINS` setzen | erfüllt (#107) |
+| 283 | Absender, Antwortadresse und Empfänger der Testmail nur aus den erlaubten Domains; `mail.from_*` schreibgeschützt, solange registry über eine (geprüfte) Standard-Verbindung versendet | `MailConnectionAudit` (`registry.accounts.allowed_domains`, 422), `SettingsController`, `RegistrySettings::senderFromSettings`, `MailRouting` (ungeprüfte Standard-Verbindung versendet nicht, bis dahin MAIL_*); Tests `test_nur_adressen_aus_erlaubten_domains`, `test_absender_der_standard_verbindung_ist_massgebend`. Leere Liste = alle Domains (wie bei den Konten): in Produktion `REGISTRY_ALLOWED_EMAIL_DOMAINS` setzen | erfüllt (#107) |
 | 284 | SMTP-Server ohne interne bzw. private Adressen, nur Ports 25, 465, 587, 2525 | `App\Support\MailHostGuard` beim Speichern und vor jeder Testmail: keine IP-Adressen, keine Namen ohne Punkt bzw. `*.localhost`, keine Auflösung auf Loopback, privat, link-local, ULA, reserviert (`FILTER_FLAG_GLOBAL_RANGE`); Test `test_smtp_server_ohne_interne_adressen_und_nur_bekannte_ports`. Grenze: Prüfung nur zum Zeitpunkt der Anfrage (DNS-Rebinding) – Prüfung im Transport als Folge-Issue in eduksx/core vorgeschlagen | erfüllt (Grundprüfung, #107) |
-| 285 | `mail_connections` in den Datenklassen; keine Zugangsdaten in Protokoll, Historie, Antworten und Props; Mail-Protokoll von Core nicht übernommen | `RegistryDataClasses` (`credentials` S, Adressen, Benutzer, Signatur, Server P), `Purposes`; `eduksx.mail_log.enabled` false, keine Tabelle `mail_log`; Tests `test_anlegen_…_ohne_adressen_und_geheimnisse`, `test_kein_mail_protokoll_von_core`. Hinweis: Eine fehlgeschlagene Testmail schreibt die Fehlermeldung des Mailservers ins Server-Log (eduksx/core); sie kann Server oder Benutzernamen enthalten (keine Zugangsdaten) | erfüllt (#107); Server-Log ZU PRÜFEN – #45 |
+| 285 | `mail_connections` in den Datenklassen; keine Zugangsdaten in Protokoll, Historie, Antworten und Props; Mail-Protokoll von Core nicht übernommen | `RegistryDataClasses` (`credentials` X wie Passwörter, Adressen, Benutzer, Signatur, Server P), `Purposes`; `eduksx.mail_log.enabled` false, keine Tabelle `mail_log`; Tests `test_anlegen_…_ohne_adressen_und_geheimnisse`, `test_kein_mail_protokoll_von_core`. Hinweis: Eine fehlgeschlagene Testmail schreibt die Fehlermeldung des Mailservers ins Server-Log (eduksx/core); sie kann Server oder Benutzernamen enthalten (keine Zugangsdaten) | erfüllt (#107); Server-Log ZU PRÜFEN – #45 |
 | 286 | Umgehung U15: Wer Verbindungen ändert, kann Mails (z. B. Einmalcodes, Zugangslinks) umleiten. Vor dem Echtbetrieb Vier-Augen für Änderungen oder Mitteilung an Schulleitung bzw. alle Admins – alternativ `EDUKSX_MAIL_ENVIRONMENT=true` in Produktion (Versand nur über den Server) | #45; heute nur Sicherheitsprotokoll (Entscheid 2) | OFFEN – vor Echtbetrieb (blockierend) |
 | 287 | Anbieter, Standort und Bearbeiten im Auftrag (§ 25 IDV) je Verbindung klären (Microsoft 365, Google, Hostinger); Vorlage Hostinger prüfen | #45 | OFFEN – vor Echtbetrieb |
 | 288 | Microsoft 365: Application Access Policy (Mail.Send nur für das Absenderpostfach), Allowlist exakter Absenderadressen statt Domains, Kopien in «Gesendete Elemente» festlegen | #45 | OFFEN – vor Echtbetrieb (blockierend) |
 | 289 | OAuth-Token-Cache, Ablauf und Erneuerung der Secrets, Rotation von `APP_KEY` (Zugangsdaten verschlüsselt), Links in Signaturen | #45 | OFFEN – vor Echtbetrieb |
+| 290 | Anbieter «log» (schreibt die ganze Mail ins Server-Log) nur in Entwicklung und Test | `MailConnectionAudit::LOG_ENVIRONMENTS` (local, staging = dev, testing): Anlegen und Ändern sonst 422; Test `test_anbieter_log_nur_in_entwicklung_und_test` | erfüllt (#107) |
 
 ## Entscheide
 

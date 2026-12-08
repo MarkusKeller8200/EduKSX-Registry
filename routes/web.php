@@ -327,6 +327,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Einstellungen, System, Entwickler (#63, KONZEPT-ADMIN AD11–AD13) und Statistik (#64, AD17, AD18)
         Route::get('/einstellungen', [SettingsController::class, 'show'])->middleware('can:settings.write')->name('einstellungen');
         Route::put('/einstellungen', [SettingsController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.update');
+        // Vor Änderungen am E-Mail-Versand den zweiten Faktor bestätigen und zurück zum Abschnitt (#107, UI-Befund S1)
+        Route::get('/einstellungen/zweiter-faktor', [SettingsController::class, 'stepUp'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.step-up');
         // E-Mail-Versand (#107, #108): Endpunkte (JSON) von eduksx/core unter dem Pfad von registry, alles mit
         // settings.write; Änderungen und Testmail mit frischem zweiten Faktor und Grenzen je Konto (Auflage 280).
         // Domainprüfung, SMTP-Server, Sicherheitsprotokoll und queue:restart in MailConnectionAudit (Auflagen 282–284).

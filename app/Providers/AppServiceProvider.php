@@ -11,10 +11,12 @@ use App\Models\User;
 use App\Signature\ConnectorsSignatureService;
 use App\Signature\FakeSignatureService;
 use App\Signature\SignatureService;
+use App\Support\MailRouting;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use EduKSX\Core\Access\Abilities;
 use EduKSX\Core\Data\DataClasses;
+use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -37,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // E-Mail-Versand (#107): Mailer und Absender aus der Umgebung festhalten, bevor eduksx/core Verbindungen übernimmt
+        MailRouting::rememberServer();
+
         // Einstellungen der Administration (#63): Definitionen zum Baustein Settings von eduksx/core
         $this->app->afterResolving(Settings::class, fn (Settings $settings) => RegistrySettings::define($settings));
 
@@ -84,11 +89,17 @@ class AppServiceProvider extends ServiceProvider
         // erlaubt nur in den Umgebungen local, staging (dev) und testing, damit auch eine falsch benannte Produktion sperrt
         Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'developer.read' && ! app()->environment(self::DEVELOPER_ENVIRONMENTS) ? false : null);
 
+        // E-Mail-Versand (#107, #108): eine Standard-Verbindung versendet erst, wenn sie mit einer Testmail geprüft ist;
+        // bis dahin bleibt der Mailer aus MAIL_* massgebend (MailRouting). Nach dem Übernehmen durch eduksx/core – vor
+        // dem Testmodus unten, der mail.manager schon beim Start auflöst
+        $this->callAfterResolving('mail.manager', fn () => MailRouting::enforce());
+
         // Absender der Mails aus den Einstellungen (#63), nur wenn dort abweichend von MAIL_FROM_* gespeichert – und nur
-        // ohne Standard-Verbindung des E-Mail-Versands bzw. wenn dieser über die Umgebung gesperrt ist (#107, Auflage
-        // 283): sonst ist der Absender der Standard-Verbindung massgebend (Entscheid 3)
+        // für Mails über die Server-Einstellung (MAIL_*): Mails über eine Verbindung des E-Mail-Versands (`eduksx-<id>`,
+        // auch die Testmail) tragen den Absender der Verbindung (#107, Entscheid 3, Auflage 283)
         Event::listen(function (MessageSending $event): void {
-            if (! RegistrySettings::senderFromSettings()) {
+            $mailer = $event->data['mailer'] ?? null;
+            if (is_string($mailer) && str_starts_with($mailer, MailConnections::MAILER_PREFIX)) {
                 return;
             }
             $from = RegistrySettings::mailFrom();

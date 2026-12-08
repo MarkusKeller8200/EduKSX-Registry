@@ -182,13 +182,14 @@ final class RegistrySettings
     }
 
     /**
-     * Gilt der Absender aus den Einstellungen (`mail.from_*`)? Nur ohne Standard-Verbindung des E-Mail-Versands oder
-     * wenn dieser über die Umgebung gesperrt ist (#107, Entscheid 3, Auflage 283); sonst ist der Absender der
-     * Standard-Verbindung massgebend und die Felder sind schreibgeschützt.
+     * Gilt der Absender aus den Einstellungen (`mail.from_*`)? Ja, solange registry nicht über eine Standard-Verbindung
+     * des E-Mail-Versands versendet – also ohne geprüfte Standard-Verbindung oder wenn der Versand über die Umgebung
+     * gesperrt ist (#107, Entscheid 3, Auflage 283, `MailRouting`). Sonst ist der Absender der Standard-Verbindung
+     * massgebend und die Felder sind schreibgeschützt.
      */
     public static function senderFromSettings(): bool
     {
-        return MailConnections::locked() || self::defaultConnection() === null;
+        return MailConnections::locked() || MailRouting::activeConnection() === null;
     }
 
     /** Standard-Verbindung des E-Mail-Versands; null ohne Verbindung oder vor der Migration. */

@@ -7,6 +7,7 @@ use App\Models\EmailDispatch;
 use App\Models\SecondTalkPlan;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
+use App\Support\MailRouting;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Process\SecondTalkPlanning;
 use EduKSX\Core\Security\SecurityLog;
@@ -23,7 +24,8 @@ use Throwable;
  * (Auflage 263), Planung seit der Mitteilung unverändert (sonst «stale»: eine neuere Mitteilung folgt oder die Verwaltung
  * muss erneut mitteilen) – sonst wird nichts gesendet (Sicherheitsprotokoll second_talk.notice_skipped nur mit IDs).
  * Versandprotokoll email_dispatches (Auflagen 187, 263): nach dem Versand «sent», nach dem letzten Fehlversuch
- * «failed»; nur dienstliche Adresse, Zeit, Art und Status, ohne Bezug zum Kind.
+ * «failed»; nur dienstliche Adresse, Zeit, Art, Status und Versandweg (Mailer, #107; wie SendTransitionMail), ohne
+ * Bezug zum Kind.
  */
 final class SendSecondTalkNotice implements ShouldQueue
 {
@@ -115,6 +117,7 @@ final class SendSecondTalkNotice implements ShouldQueue
             'message_type' => 'second_talk_notice',
             'recipient_email' => $email,
             'status' => $status,
+            'mailer' => $status === 'sent' ? MailRouting::currentMailer() : null,
             'sent_at' => $status === 'sent' ? now() : null,
             'error_code' => $error,
         ])->save();

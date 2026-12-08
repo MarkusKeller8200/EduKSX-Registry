@@ -412,8 +412,9 @@ final class RegistryDataClasses
                 'error_code' => self::I,
                 'sent_at' => self::I,
             ],
-            // E-Mail-Versand (#107, Baustein von eduksx/core, Auflage 285): Zugangsdaten S (verschlüsselt, in der
-            // Historie nur «changed»), Adressen, Benutzer, Signatur und Server P; keine organization_id (Plattform)
+            // E-Mail-Versand (#107, Baustein von eduksx/core, Auflage 285): Zugangsdaten X wie Passwörter (verschlüsselt,
+            // nie ausgegeben, in der Historie nur «changed»), Adressen, Benutzer, Signatur und Server P; keine
+            // organization_id (Plattform)
             'mail_connections' => [
                 'id' => self::I,
                 'name' => self::I,
@@ -426,7 +427,7 @@ final class RegistryDataClasses
                 'username' => self::P,
                 'tenant_id' => self::I,
                 'client_id' => self::I,
-                'credentials' => self::S,
+                'credentials' => self::X,
                 'from_address' => self::P,
                 'from_name' => self::P,
                 'reply_to' => self::P,
@@ -437,6 +438,7 @@ final class RegistryDataClasses
                 'created_by_id' => self::I,
                 'updated_at' => self::I,
                 'updated_by_id' => self::I,
+                'lock_version' => self::I,
             ],
             // Prüfquittung Klassen und Lehrpersonen je Gemeinde (#112): nur IDs und Zeitpunkt
             'transition_municipality_reviews' => $standard + [

@@ -159,7 +159,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–342
+## 8. Register der Datenschutz-Auflagen 82–342 und 410–419
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -411,10 +411,11 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 412 | Rolle fest: nicht in `ROLES`/`STAFF_ROLES`, weder Rollenwechsel noch Antrag hin oder weg; zurücksetzen nur über den Testmodus | `AccountAdministration::changeRole`, `RoleRequests::request`; Test `test_alle_rollen_behaelt_ihre_rolle` | umgesetzt (#137) |
 | 413 | Keine Rechte der Primar-Verwaltung (an eine Gemeinde gebunden, `primary_deliveries.write`); Sicht KLP weiterhin nur über das Banner mit TOTP der Tester:in (113) | `User::STAFF_ROLES` | umgesetzt (#137) |
 | 414 | Bewusste Ausnahme von Rollentrennung und Vier-Augen-Prinzip (AD6–AD8, U15) nur auf dev mit erfundenen Daten; Abnahmen von Rechten und Sichten einer Rolle weiterhin mit der Einzel-Testperson dieser Rolle, nicht mit «Alle Rollen» | Testlisten, KONZEPT-ADMIN AD23 | organisatorisch |
-| 415 | Schnellwechsel («Seite behalten»): Ziel nur ein eigener Pfad (kein Host, kein `//`, kein `\`, keine Leerzeichen), nicht Testmodus oder Zugang der KLP, Route mit `auth` und allen `can:`-Rechten der Testperson; sonst Startseite der Rolle. Rechte prüfen weiter Route und Controller | `TestModeController::keepPage`; Tests `test_schnellwechsel_*` | umgesetzt (#137) |
+| 415 | Schnellwechsel («Seite behalten»): Ziel nur ein eigener Pfad aus druckbarem ASCII (kein Host, kein `//`, kein `\`, keine Leer- oder Steuerzeichen, keine Punkt-Segmente, kein kodiertes `.`, `/` oder `\`, keine Dateien wie `.pdf`/`.csv`); `ziel` wird weder protokolliert noch gespeichert; nicht Testmodus oder Zugang der KLP, Route mit `auth` und allen `can:`-Rechten der Testperson; sonst Startseite der Rolle. Rechte prüfen weiter Route und Controller | `TestModeController::keepPage`; Tests `test_schnellwechsel_*` | umgesetzt (#137) |
 | 416 | Rückverfolgbarkeit: Wechsel zur Super-Testperson wie jeder Wechsel im Sicherheitsprotokoll (`testmode.switch` mit Rolle `test_all`, nur IDs) | `TestModeController::switch` | umgesetzt (#137) |
 | 417 | Produktion: Checkliste 119 ergänzt um «keine Konten mit Rolle `test_all`» | #45 | OFFEN – vor Echtbetrieb |
 | 418 | Register und Entscheid AD23 (Ergänzung 08.12.2026) | dieses Register; KONZEPT-ADMIN AD23 | umgesetzt (#137) |
+| 419 | Tests: `test_all` ohne Rechte bei ausgeschaltetem Testmodus, in Produktion, auf fremdem Host, ohne Markierung «Testinstanz» und ohne Merkmal `is_test_persona`; Benutzerverwaltung zeigt die Rolle als fest | `TestModeTest` | umgesetzt (#137) |
 
 ## Entscheide
 

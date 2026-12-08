@@ -83,7 +83,13 @@ export default function UserShow({
                     {errors.account ?? errors.invitation ?? errors.request}
                 </Alert>
             ) : null}
-            {account.is_protected && !account.is_self ? (
+            {account.role === 'test_all' ? (
+                <Alert variant="info">
+                    Testperson «Alle Rollen» (nur Testmodus): Rolle, E-Mail,
+                    Passwort und zweiter Faktor sind fest; zurücksetzen über das
+                    Banner «Testmodus».
+                </Alert>
+            ) : account.is_protected && !account.is_self ? (
                 <Alert variant="info">
                     {account.protected_until && !escalating
                         ? `Geschütztes Konto bis ${account.protected_until} Uhr (Rolle mit erweiterten Rechten kürzlich entzogen): `
@@ -159,7 +165,7 @@ export default function UserShow({
                 </form>
             </section>
 
-            {!account.is_self ? (
+            {!account.is_self && !account.role_fixed ? (
                 <section
                     aria-labelledby="rolle"
                     className="flex flex-col gap-3"

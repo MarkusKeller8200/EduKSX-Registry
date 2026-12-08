@@ -196,7 +196,8 @@ class UserController extends Controller
             'role' => $user->role,
             // Primar-Verwaltung mit ihrer Gemeinde (#111); die Rolle ändert sich nur über die Einladung (Auflage 253)
             'role_label' => (User::ROLE_LABELS[$user->role] ?? $user->role).($user->isPrimaryOffice() && $user->municipality !== null ? ' – '.$user->municipality->name : ''),
-            'role_fixed' => $user->isPrimaryOffice(),
+            // Super-Testperson (Auflage 412): Rolle ebenfalls fest
+            'role_fixed' => $user->isPrimaryOffice() || $user->role === User::TEST_ALL,
             'two_factor' => $user->hasTwoFactor(),
             'disabled' => ! $user->isActive(),
             'last_login_on' => $user->last_login_on?->toDateString(),

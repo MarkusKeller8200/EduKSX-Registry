@@ -43,7 +43,7 @@ final class TestModeController extends Controller
         $target = $this->keepPage($request, $user);
 
         return redirect($target ?? HomeRoute::for($user))->with('status', 'Testmodus: Sie arbeiten jetzt als «'.$user->name.'»'
-            .($target === null && $request->filled('ziel') ? '; die bisherige Seite ist für diese Rolle nicht freigegeben' : '').'.');
+            .($target === null && $request->filled('ziel') && $request->input('ziel') !== '/' ? '; die bisherige Seite ist für diese Rolle nicht freigegeben' : '').'.');
     }
 
     /**
@@ -54,11 +54,16 @@ final class TestModeController extends Controller
     private function keepPage(Request $request, User $persona): ?string
     {
         $path = $request->input('ziel');
-        if (! is_string($path) || strlen($path) > 500 || preg_match('#^/(?![/\\\\])[^\\s\\\\]*\z#', $path) !== 1) {
+        // Nur druckbares ASCII ohne Backslash, ein führender «/» ohne zweiten (kein fremder Host), keine Punkt-Segmente
+        // und keine kodierten Punkte, Schräg- oder Backslashes (geprüfte Route = Ziel), keine Dateien (PDF, CSV …) als Ziel (Auflage 415)
+        if (! is_string($path) || strlen($path) > 500
+            || preg_match('#^/(?![/\\\\])[\\x21-\\x5b\\x5d-\\x7e]*\\z#', $path) !== 1
+            || preg_match('#%(2e|2f|5c)#i', $path) === 1) {
             return null;
         }
         $only = (string) parse_url($path, PHP_URL_PATH);
-        if (str_starts_with($only, '/testmodus') || str_starts_with($only, '/uebertritt')) {
+        if (preg_match('#(^|/)\\.\\.?(/|$)#', $only) === 1 || preg_match('#\\.[a-z0-9]{2,5}$#i', $only) === 1
+            || str_starts_with($only, '/testmodus') || str_starts_with($only, '/uebertritt')) {
             return null;
         }
         try {

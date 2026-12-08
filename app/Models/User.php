@@ -79,6 +79,9 @@ class User extends Authenticatable
         'test_all' => 'Alle Rollen Sek (nur Test)',
     ];
 
+    /** Ergebnis der Prüfung «Testmodus an» für die Rolle test_all, je Objekt (roleNames). */
+    private ?bool $testAllAllowed = null;
+
     /** @var list<string> */
     protected $fillable = ['name', 'email', 'password', 'role'];
 
@@ -144,7 +147,10 @@ class User extends Authenticatable
     {
         if ($this->role === self::TEST_ALL) {
             // Hart gesperrt (Auflage 410): nur Testperson und nur im eingeschalteten Testmodus (dev, Testinstanz)
-            return TestMode::isPersona($this) && TestMode::enabled() ? self::STAFF_ROLES : [];
+            // je Objekt (also je Anfrage bzw. Job) einmal geprüft: sonst je Gate-Prüfung eine Abfrage der Markierung
+            $this->testAllAllowed ??= TestMode::isPersona($this) && TestMode::enabled();
+
+            return $this->testAllAllowed ? self::STAFF_ROLES : [];
         }
 
         return in_array($this->role, self::ROLES, true) ? [$this->role] : [];

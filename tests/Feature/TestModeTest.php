@@ -301,13 +301,44 @@ final class TestModeTest extends TestCase
         // Primar-Verwaltung bleibt eine eigene Testperson (an eine Gemeinde gebunden)
         $this->assertFalse($gate->allows('primary_deliveries.write'));
 
-        // Testmodus aus bzw. Datenbank nicht markiert: keine Rechte (Auflage 410)
+        // Testmodus aus, Produktion, fremder Host bzw. Datenbank nicht markiert: keine Rechte (Auflagen 410, 419)
         config(['registry.test_mode.enabled' => false]);
-        $this->assertSame([], $all->roleNames());
-        config(['registry.test_mode.enabled' => true]);
+        $this->assertSame([], $all->fresh()?->roleNames());
+        config(['registry.test_mode.enabled' => true, 'app.url' => 'https://registry.sekbuelach.example']);
+        $this->assertSame([], $all->fresh()?->roleNames());
+        config(['app.url' => 'http://localhost']);
+        $this->app['env'] = 'production';
+        $this->assertSame([], $all->fresh()?->roleNames());
+        $this->app['env'] = 'testing';
+        $this->assertSame(User::STAFF_ROLES, $all->fresh()?->roleNames());
         TestMode::markInstance(false);
+        $fresh = $all->fresh();
+        $this->assertNotNull($fresh);
+        $this->assertSame([], $fresh->roleNames());
+        $this->assertFalse(Gate::forUser($fresh)->allows('transition_rounds.read'));
+    }
+
+    public function test_alle_rollen_ohne_merkmal_testperson_ohne_rechte(): void
+    {
+        $this->enable();
+        $all = $this->persona('alle');
+
+        // Merkmal entfernen verbietet die Datenbank (Auflage 411); ein Objekt ohne Merkmal hat keine Rechte
+        $all->is_test_persona = false;
         $this->assertSame([], $all->roleNames());
-        $this->assertFalse(Gate::forUser($all)->allows('transition_rounds.read'));
+        $this->expectException(QueryException::class);
+        $all->save();
+    }
+
+    public function test_alle_rollen_in_der_benutzerverwaltung_fest(): void
+    {
+        $this->enable();
+        $this->tester();
+        $admin = $this->persona('admin');
+        $all = $this->persona('alle');
+        $this->post('/testmodus/person/'.$admin->id);
+
+        $this->get('/admin/benutzer/'.$all->id)->assertInertia(fn ($page) => $page->where('account.role_fixed', true));
     }
 
     public function test_alle_rollen_im_banner_und_nach_dem_wechsel(): void
@@ -358,7 +389,7 @@ final class TestModeTest extends TestCase
         $head = $this->persona('schulleitung');
         $reader = $this->persona('lesen');
 
-        $this->post('/testmodus/person/'.$head->id, ['ziel' => '/admin'])->assertRedirect('/admin');
+        $this->post('/testmodus/person/'.$head->id, ['ziel' => '/admin?seite=2'])->assertRedirect('/admin?seite=2');
         $this->assertAuthenticatedAs($head);
 
         // Lesen darf die Administration nicht: Startseite der Rolle mit Hinweis
@@ -374,7 +405,7 @@ final class TestModeTest extends TestCase
         $this->tester();
         $head = $this->persona('schulleitung');
 
-        foreach (['//evil.example/admin', 'https://evil.example/admin', '/\\evil.example', '/testmodus/zuruecksetzen', '/uebertritt/klasse', '/', '/gibt-es-nicht', "/admin\n/x"] as $ziel) {
+        foreach (['//evil.example/admin', 'https://evil.example/admin', '/\\evil.example', '/testmodus/zuruecksetzen', '/uebertritt/klasse', '/', '/gibt-es-nicht', "/admin\n/x", "/ad\0min", "/ad\x7fmin", '/verwaltung/../admin', '/admin/%2e%2e/admin', '/admin/benutzer.csv'] as $ziel) {
             $this->post('/testmodus/person/'.$head->id, ['ziel' => $ziel])->assertRedirect('/verwaltung/einschulungen');
         }
     }

@@ -5,6 +5,7 @@ export type Account = {
     email: string;
     role: string;
     role_label: string;
+    role_fixed: boolean;
     two_factor: boolean;
     disabled: boolean;
     last_login_on: string | null;

@@ -43,6 +43,7 @@
 | ZE2-Gespräche planen und mitteilen (`second_talks.write`), Rekurse und Einteilungswünsche (`placement_wishes.write`, Wunsch und Grund verschlüsselt) | main (#117, Beta) | – | Auflagen 260–269; #114, #115 |
 | Escola-Sammellauf je Einschulung (eine Anmeldung, höchstens 15 Min., Probelauf und Sammelbestätigung), CSV-Export der eingeteilten Lernenden (`transition_students.export`, nur `admin`) | main (#121, Beta) | – | Auflagen 270–279; #116 |
 | E-Mail-Versand unter Administration › Einstellungen: Verbindungen (`MailConnections`), Testmail, Routen `admin.mail.*` (`settings.write`, Ändern und Testmail mit frischem zweitem Faktor), `MailConnectionAudit`, `MailHostGuard`, `MailRouting` (ungeprüfte Standard-Verbindung versendet nicht, MAIL_* gilt bis zur Testmail), Testmodus für jeden Mailer, Versandweg im Mail-Protokoll | main (#129, Beta) | – | KONZEPT-ADMIN AD24; Auflagen 280–290; #107, #108 |
+| Testmodus: Super-Testperson «Test Alle Rollen» (`test_all`, Rechte aller Sek-Rollen nur im eingeschalteten Testmodus, nur Testpersonen, Rolle fest) und Schnellwechsel «Seite behalten» im Banner | main (#138, Beta) | – | KONZEPT-ADMIN AD23; Auflagen 410–419; #137 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 

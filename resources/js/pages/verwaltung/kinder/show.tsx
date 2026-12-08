@@ -258,7 +258,12 @@ export default function AdminStudentShow(props: Props) {
         appeal_decided_on: board?.appeal_decided_on ?? '',
         appeal_outcome: board?.appeal_outcome ?? '',
         appeal_division: board?.appeal_division ?? '',
-        appeal_levels: { ...board?.appeal_levels } as Record<string, string>,
+        // bei «geändert» mit den Stufen der Schulpflege vorbelegen: nur Abweichendes wählen
+        appeal_levels: {
+            ...(Object.keys(board?.appeal_levels ?? {}).length > 0
+                ? board?.appeal_levels
+                : board?.levels),
+        } as Record<string, string>,
         appeal_reference: board?.appeal_reference ?? '',
     });
     const [markingNotEntering, setMarkingNotEntering] = useState(false);
@@ -1007,7 +1012,11 @@ export default function AdminStudentShow(props: Props) {
                         onChange={(v) => boardForm.setData('division', v)}
                     />
                     {/* Anforderungsstufe je Niveaufach (#124); ohne Niveaufächer nichts */}
-                    {(board?.school_model.subjects ?? []).map((subject) => (
+                    {/* erst mit Datum des Entscheids: ohne Entscheid verwirft der Server die Stufen */}
+                    {(boardForm.data.decided_on !== ''
+                        ? (board?.school_model.subjects ?? [])
+                        : []
+                    ).map((subject) => (
                         <ChoiceGroup
                             key={subject.value}
                             legend={`Anforderungsstufe ${subject.label}`}

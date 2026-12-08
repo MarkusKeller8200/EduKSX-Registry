@@ -84,6 +84,10 @@ final class BoardDecisionService
             }
             $outcome = $data['appeal_outcome'] !== null ? AppealOutcome::from((string) $data['appeal_outcome']) : null;
             $levels = ($data['appeal_levels'] ?? []) !== [] ? $data['appeal_levels'] : null;
+            if ($outcome === AppealOutcome::Changed && $levels !== null && ($decision->levels ?? []) === []) {
+                // Entscheid der Schulpflege vor #124 ohne Stufen: ohne Vergleichswert keine «Änderung» feststellbar
+                throw ValidationException::withMessages(['appeal_outcome' => 'Beim Entscheid der Schulpflege fehlen die Anforderungsstufen. Bitte zuerst dort die Stufen erfassen.']);
+            }
             if ($outcome === AppealOutcome::Changed && $data['appeal_division'] === $decision->division && self::sameLevels($levels, $decision->levels)) {
                 throw ValidationException::withMessages(['appeal_division' => $levels === null
                     ? 'Bei «Zuteilung geändert» bitte eine andere Abteilung als die der Schulpflege wählen.'

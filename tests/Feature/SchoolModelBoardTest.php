@@ -180,6 +180,24 @@ final class SchoolModelBoardTest extends TestCase
         $this->assertStringNotContainsString('Mathematik', $log);
     }
 
+    public function test_rekurs_geaendert_verlangt_stufen_beim_alten_entscheid_der_schulpflege(): void
+    {
+        $this->useLevels();
+        $this->disagreed($this->student);
+        $this->signIn('admin');
+        // Entscheid der Schulpflege vor #124 (ohne Stufen) direkt anlegen
+        PlacementDecision::factory()->create([
+            'transition_student_id' => $this->student->id, 'stage' => 3, 'status' => 'submitted', 'lock_version' => 1,
+            'referred_on' => $this->day(30), 'decided_on' => $this->day(20), 'division' => 'A',
+        ]);
+
+        $this->put($this->url('rekurs'), [
+            'lock_version' => $this->version(), 'appeal_filed_on' => $this->day(10), 'appeal_decided_on' => $this->day(2),
+            'appeal_outcome' => 'changed', 'appeal_division' => 'A', 'appeal_levels' => ['mathematics' => 'I', 'english' => 'II'],
+        ])->assertSessionHasErrors('appeal_outcome');
+        $this->assertNull(PlacementDecision::query()->where('stage', 3)->firstOrFail()->appeal_outcome);
+    }
+
     public function test_massgebende_zuteilung_mit_stufen_aus_derselben_quelle(): void
     {
         $student = TransitionStudent::query()->findOrFail($this->student->id);

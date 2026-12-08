@@ -159,7 +159,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–326
+## 8. Register der Datenschutz-Auflagen 82–327
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -390,6 +390,7 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 324 | Niveaus: Löschfrist der Stufen wie die Abteilung (R9), in DATENSCHUTZ § 2 festgehalten | § 2; Löschjob #22 | umgesetzt (Doku, #124); Umsetzung im Löschjob OFFEN – #22 |
 | 325 | Niveaus: Auskunft und Export einer Person (#23) umfassen auch `placement_decisions.appeal_levels` und `career_events.levels` (ergänzt 316; § 20 IDG) | #23 | OFFEN – vor Echtbetrieb (#45) |
 | 326 | Niveaus: Rechtsgrundlage der Niveau-Zuteilung (VSG/VSV) bestätigen (ergänzt 310); DSFA (#8) um Stufen bei Schulpflege, Rekurs, Schullaufbahn und Statistik ergänzen | #8, #45 | ZU PRÜFEN – #45 |
+| 327 | Niveaus: Kurztext der massgebenden Zuteilung mit Stufen (Klassenliste der Verwaltung, Liste Schulpflege/Rekurs der Einteilungswünsche) nur mit `placement_decisions.read_sensitive` und Leseprotokoll (`ReadLog`); Test ergänzen | #124 | OFFEN |
 
 ## Entscheide
 

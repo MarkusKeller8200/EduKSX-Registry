@@ -13,6 +13,11 @@ import {
 import { useState } from 'react';
 import { ChoiceGroup } from '@/components/choice-group';
 import {
+    type Option,
+    type Wish,
+    WishesSection,
+} from '@/components/placement-wishes';
+import {
     type SignatureSignee,
     SigneeList,
 } from '@/components/signature-status';
@@ -98,6 +103,11 @@ type Props = {
     signatures: Record<'form' | 'special_needs', Signature>;
     signature_downloads: { form: boolean; special_needs: boolean };
     not_entering: NotEntering;
+    /** Einteilungswünsche (#115): null ohne Recht «Wünsche erfassen» */
+    wishes: Wish[] | null;
+    wish_kinds: Option[];
+    wish_outcomes: Option[];
+    wish_hint: string;
 };
 
 /** «Kind tritt nicht in die Sek Bülach ein» (#67, U31); Zahlen vom Server, ohne Inhalte */
@@ -531,6 +541,18 @@ export default function AdminStudentShow(props: Props) {
                         </div>
                     ) : null}
                 </section>
+            ) : null}
+
+            {props.wishes !== null ? (
+                <WishesSection
+                    studentId={student.id}
+                    studentName={`${student.given_name} ${student.family_name}`}
+                    wishes={props.wishes}
+                    kinds={props.wish_kinds}
+                    outcomes={props.wish_outcomes}
+                    hint={props.wish_hint}
+                    readOnly={notEntering}
+                />
             ) : null}
 
             {student.special_needs !== undefined ? (

@@ -20,9 +20,11 @@
 | `placement_decisions.board_write` | Überweisung und Entscheid der Schulpflege erfassen | `registry:placement_decisions.write` | privileged |  |  | ✓ | ✓ |  |  |  | ✓ |
 | `placement_decisions.read` | Stand der Zuteilungsentscheide lesen | `registry:placement_decisions.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ |
 | `placement_decisions.read_sensitive` | Zuteilung, Elternerklärung und Bemerkungen lesen | `registry:placement_decisions.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  |  | ✓ |
+| `placement_wishes.write` | Ein- und Umteilungswünsche der Eltern erfassen, ändern und löschen | `registry:placement_wishes.write` | normal |  |  | ✓ | ✓ |  | ✓ |  | ✓ |
 | `primary_deliveries.write` | Liste der eigenen Primarschulgemeinde hochladen | `registry:primary_deliveries.write` | normal |  |  |  |  |  |  | ✓ | ✓ |
 | `primary_offices.invite` | Schulverwaltung einer Primarschulgemeinde einladen und erinnern | `registry:primary_offices.write` | normal |  | ✓ | ✓ |  |  | ✓ |  | ✓ |
 | `roles.confirm` | Rollenanträge bestätigen oder ablehnen (Vier-Augen) | `registry:roles.admin` | privileged |  |  | ✓ | ✓ |  |  |  | ✓ |
+| `second_talks.write` | Zweites Übertrittsgespräch planen und Lehrpersonen benachrichtigen | `registry:second_talks.write` | normal |  |  | ✓ | ✓ |  |  |  | ✓ |
 | `service_accounts.manage` | Servicekonten und Token verwalten | `registry:service_accounts.admin` | privileged |  |  | ✓ |  |  |  |  | ✓ |
 | `settings.write` | Einstellungen ändern | `registry:settings.write` | privileged |  |  | ✓ |  |  |  |  | ✓ |
 | `signature_requests.write` | Digitale Unterschrift zurückziehen, erneut senden oder auf Papier bestätigen | `registry:signature_requests.write` | normal |  | ✓ | ✓ |  |  | ✓ |  | ✓ |

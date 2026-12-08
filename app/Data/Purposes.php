@@ -188,6 +188,19 @@ final class Purposes
                 'retention' => 'mit der Einschulung (#22)',
                 'proposal' => true,
             ],
+            // Paket P3 (#114, #115, Datenschutz-Auflagen 260–269); Rechtsgrundlage ZU PRÜFEN (Auflage 260, #45)
+            'second_talk_plans' => [
+                'purpose' => 'Planung des zweiten Übertrittsgesprächs mit einer Lehrperson der Sekundarschule (Termin, Ort) und Mitteilung ohne Link an die Lehrpersonen (#114)',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
+                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'proposal' => true,
+            ],
+            'placement_wishes' => [
+                'purpose' => 'Ein- und Umteilungswünsche der Eltern als Grundlage der Klasseneinteilung (#115, #31)',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
+                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31); Vorschlag: nach der Klasseneinteilung (#31) und Ablauf der Rekursfrist (ZU PRÜFEN, Auflage 268, #22)',
+                'proposal' => true,
+            ],
         ];
     }
 }

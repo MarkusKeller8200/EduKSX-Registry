@@ -2,14 +2,17 @@
 
 namespace App\Transition\Assistant\Steps;
 
+use App\Models\TransitionStudent;
 use App\Transition\Assistant\BaseStep;
 use App\Transition\Assistant\RoundSnapshot;
 use App\Transition\Assistant\StepState;
+use App\Transition\Process\SecondTalkPlanning;
 use Illuminate\Support\Carbon;
 
 /**
- * Schritt 9: ZE2 mit Sek-LP planen – Planung folgt (#114). Heute nur die Zahl der ZE2-Fälle, und nur mit
- * placement_decisions.read_sensitive (Auflage 242); der Stand hängt nicht von Daten ab (immer «folgt»).
+ * Schritt 9: ZE2 mit Sek-LP planen (#114). Fälle = Kinder mit ZE1 «nicht einverstanden» (auch Entwurf), erledigt =
+ * Planung mitgeteilt und seither unverändert. Zahlen und Stand nur mit placement_decisions.read_sensitive (Auflagen
+ * 242, 261): ohne das Recht neutral «offen» ohne Zahl und ohne «überfällig».
  */
 final class PlanSecondDecision extends BaseStep
 {
@@ -35,23 +38,53 @@ final class PlanSecondDecision extends BaseStep
 
     public function state(RoundSnapshot $snapshot): StepState
     {
-        return StepState::Planned;
+        $counts = self::counts($snapshot);
+
+        return $counts === null ? StepState::Open : self::fromCounts($counts['notified'], $counts['cases']);
     }
 
     public function progress(RoundSnapshot $snapshot): ?string
     {
-        $counts = $snapshot->sensitiveCounts();
+        $counts = self::counts($snapshot);
 
-        return $counts === null ? null : $counts['ze2'].' ZE2-Fälle (Eltern im ZE1 nicht einverstanden)';
+        return $counts === null ? null
+            : $counts['cases'].' ZE2-Fälle (Eltern im ZE1 nicht einverstanden), '.$counts['planned'].' geplant, '.$counts['notified'].' mitgeteilt';
     }
 
     public function deadline(RoundSnapshot $snapshot): ?Carbon
     {
-        return $snapshot->round->second_submission_due_on;
+        // Frist nur mit read_sensitive: «überfällig» verriete sonst, dass es ZE2-Fälle gibt (Auflage 242)
+        return $snapshot->sensitive() ? $snapshot->round->second_submission_due_on : null;
     }
 
-    public function note(RoundSnapshot $snapshot): string
+    public function link(RoundSnapshot $snapshot): ?array
     {
-        return 'Die Planung mit den Sek-Lehrpersonen folgt (#114).';
+        return $snapshot->sensitive() && $snapshot->can('second_talks.write')
+            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'/ze2', 'label' => 'ZE2-Gespräche']
+            : null;
+    }
+
+    /**
+     * Fälle, geplante (mit Termin) und mitgeteilte (seither unverändert) Gespräche; null ohne read_sensitive.
+     *
+     * @return array{cases: int, planned: int, notified: int}|null
+     */
+    private static function counts(RoundSnapshot $snapshot): ?array
+    {
+        if (! $snapshot->sensitive()) {
+            return null;
+        }
+
+        return $snapshot->remember('second_talks', function () use ($snapshot): array {
+            $cases = SecondTalkPlanning::students($snapshot->round)->filter(fn (TransitionStudent $s): bool => SecondTalkPlanning::applies($s));
+            $planned = $cases->filter(fn (TransitionStudent $s): bool => $s->secondTalkPlan?->scheduled_at !== null);
+
+            return [
+                'cases' => $cases->count(),
+                'planned' => $planned->count(),
+                'notified' => $planned->filter(fn (TransitionStudent $s): bool => $s->secondTalkPlan?->notified_at !== null
+                    && ! $s->secondTalkPlan->changedSinceNotice())->count(),
+            ];
+        });
     }
 }

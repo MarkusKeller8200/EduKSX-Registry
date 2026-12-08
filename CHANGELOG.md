@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- Assistent Übertritt, Schritte 9 und 10 (#114, #115): «ZE2 mit Sek-Lehrpersonen planen» zeigt Fälle, geplante und
+  mitgeteilte Gespräche mit Link auf «ZE2-Gespräche» (nur mit «Zuteilung lesen»); «Rekurse und Wünsche auswerten» zeigt
+  Wünsche (offen/gesamt) und, mit «Zuteilung lesen», Schulpflege und Rekurse, mit Link auf die Übersicht.
 - Fusszeile auf allen Seiten (#93): `AppFooter` aus `@eduksx/ui` 0.6.0 (GUIDELINE §4.1) auf Startseite, Anmeldung,
   Verwaltung, Administration und im Zugang der Klassenlehrpersonen. Version (Link aufs CHANGELOG), Hilfe, Datenschutz,
   Rechtliches, Glossary (nur wenn eingebunden), Quellcode (AGPL-3.0) der laufenden Version (Commit des Images, sonst
@@ -98,6 +101,24 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   sieht je Gemeinde den Stand «geliefert»; die Mitteilung an `REGISTRY_OFFICE_EMAIL` enthält nur Zahlen, keine Namen.
   Archivieren einer Gemeinde sperrt ihre Konten. Testmodus: Testperson «Test Primarschulverwaltung». Migrationen
   `2026_12_09_020100` und `020200`.
+- Übertritt, ZE2-Gespräche planen (#114, Schritt 9): neue Seite «ZE2-Gespräche» je Einschulung mit allen Kindern,
+  deren Eltern dem ZE1 nicht zugestimmt haben (Formular in Arbeit als «Entwurf»). Je Kind Lehrperson der
+  Sekundarschule (nur Adressen der Schule), Termin und Ort; «Mitteilung senden» schickt eine E-Mail ohne Link an die
+  Lehrperson der Sekundarschule und die Klassenlehrpersonen (Kind nur mit Vorname und Initiale, ohne Abteilung), auch
+  für alle offenen auf einmal; nach Änderungen «geändert seit Mitteilung» und erneut sendbar (Text «Die Angaben … haben
+  sich geändert» nur bei tatsächlicher Änderung; ein inzwischen überholter Auftrag sendet nicht). Jede Mitteilung steht
+  im Mail-Protokoll der Administration (Art «Zweites Gespräch», versandt oder fehlgeschlagen, ohne Bezug zum Kind;
+  Migration `2026_12_09_030300`). Stimmen die Eltern dem ZE1 doch zu, entfällt die Planung. Im Formular der Klassenlehrperson Hinweis «Geplant durch die Sekundarschule» und
+  vorausgefüllte Lehrperson im ZE2, ohne eigene Eingaben zu überschreiben. Neues Recht `second_talks.write` (admin,
+  Schulleitung), Seite zusätzlich nur mit «Zuteilung lesen».
+- Übertritt, Rekurse und Einteilungswünsche (#115, Schritt 10): neue Seite «Rekurse und Wünsche» je Einschulung mit den
+  Fällen der Schulpflege und Rekursen (nur mit «Zuteilung lesen») und den Ein- und Umteilungswünschen der Eltern
+  (Schulhaus, Klasse, mit wem; Filter «Nur offene»/«Alle»), dazu Abschnitt «Einteilungswünsche» auf der Seite des
+  Kindes. Wünsche erfassen, ändern und löschen mit dem neuen Recht `placement_wishes.write` (admin, Schulleitung,
+  Sekretariat); Ergebnis (berücksichtigt / nicht berücksichtigt) und Grund nur mit «Zuteilung lesen». Wird der
+  Wunschtext später geändert, steht das Ergebnis wieder auf «offen» (Grund geleert). Löschen mit Prüfung auf
+  gleichzeitige Änderung (`lock_version`). Wunsch und Grund verschlüsselt. «Nicht eintretend» löscht Planung und Wünsche des Kindes. Migrationen `2026_12_09_030100` und
+  `030200`; neun weitere geplante API-Operationen im Vertrag.
 
 ### Geändert
 

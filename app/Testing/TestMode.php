@@ -2,6 +2,7 @@
 
 namespace App\Testing;
 
+use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\Organization;
 use EduKSX\Core\Auth\Totp;
@@ -52,6 +53,8 @@ final class TestMode
         ['key' => 'shp', 'name' => 'Test Sonderpädagogik', 'role' => 'special_needs'],
         ['key' => 'sekretariat', 'name' => 'Test Sekretariat', 'role' => 'secretariat'],
         ['key' => 'lesen', 'name' => 'Test Lesen', 'role' => 'reader'],
+        // Schulverwaltung Primarschule (#111): an die erste aktive Gemeinde gebunden; ohne Gemeinde keine Testperson
+        ['key' => 'primar', 'name' => 'Test Primarschulverwaltung', 'role' => 'primary_office'],
     ];
 
     /** Schlüssel der Markierung «Testinstanz» in der Tabelle settings (Auflage 116); nie über die Oberfläche. */
@@ -205,9 +208,14 @@ final class TestMode
     {
         $users = DB::transaction(function () use ($reset): array {
             $users = [];
+            $municipalityId = SendingMunicipality::query()->whereNull('archived_at')->orderBy('sort_order')->orderBy('name')->value('id');
             foreach (self::PERSONAS as $persona) {
                 $email = 'test.'.$persona['key'].'@'.self::PERSONA_DOMAIN;
                 $user = User::query()->where('email', $email)->first();
+                $primary = $persona['role'] === User::PRIMARY_OFFICE;
+                if ($primary && ! is_string($municipalityId) && $user === null) {
+                    continue;
+                }
                 $restore = $reset;
                 if ($user === null) {
                     $user = new User(['email' => $email]);
@@ -223,6 +231,7 @@ final class TestMode
                     $user->forceFill([
                         'name' => $persona['name'],
                         'role' => $persona['role'],
+                        'sending_municipality_id' => $primary ? ($user->sending_municipality_id ?? $municipalityId) : null,
                         'disabled_at' => null,
                         'role_changed_at' => null,
                         'protected_until' => null,

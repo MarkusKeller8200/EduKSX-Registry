@@ -91,6 +91,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Übertritt, Formulare prüfen (#113): Prüfstand je Kind «ungeprüft», «geprüft», «Rückfrage» mit Liste je Einschulung;
   die Rückfrage öffnet das Formular mit Grund aus fester Auswahl wieder (ohne E-Mail), die Klassenlehrperson sieht sie
   beim Kind. Wiederöffnen setzt eine Prüfung zurück. Die Liste kommt ins Leseprotokoll.
+- Schulverwaltung Primarschule (#111): neue Rolle `primary_office`, an genau eine Primarschulgemeinde gebunden, ohne
+  Zugriff auf Einschulungen, Klassen und Kinder der Sek. Die Sek lädt auf der Seite der Einschulung je Gemeinde ein,
+  erinnert und ändert die Frist (neues Recht `primary_offices.invite` für `editor`, damit auch `secretariat` und
+  `admin`; mit frischem zweitem Faktor über die neue Route `/bestaetigen`). Konten entstehen nur über diese Einladung
+  (Adresse in der Domain der Funktionsadresse der Gemeinde, keine Freemail), nicht in der Administration. Nach der
+  Anmeldung (Passwort und Authenticator-App) Startseite `/primar`: Liste der eigenen Gemeinde hochladen wie beim
+  Import (neues Recht `primary_deliveries.write`); erneutes Hochladen überschreibt bestehende Kinder nicht. Die Sek
+  sieht je Gemeinde den Stand «geliefert»; die Mitteilung an `REGISTRY_OFFICE_EMAIL` enthält nur Zahlen, keine Namen.
+  Archivieren einer Gemeinde sperrt ihre Konten. Testmodus: Testperson «Test Primarschulverwaltung». Migrationen
+  `2026_12_09_020100` und `020200`.
 - Übertritt, ZE2-Gespräche planen (#114, Schritt 9): neue Seite «ZE2-Gespräche» je Einschulung mit allen Kindern,
   deren Eltern dem ZE1 nicht zugestimmt haben (Formular in Arbeit als «Entwurf»). Je Kind Lehrperson der
   Sekundarschule (nur Adressen der Schule), Termin und Ort; «Mitteilung senden» schickt eine E-Mail ohne Link an die

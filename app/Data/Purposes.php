@@ -24,9 +24,9 @@ final class Purposes
                 'proposal' => true,
             ],
             'users' => [
-                'purpose' => 'Anmeldung der Verwaltung Sek (Notfall- und Verwaltungskonten, Entscheid U6)',
+                'purpose' => 'Anmeldung der Verwaltung Sek (Notfall- und Verwaltungskonten, Entscheid U6) und der Schulverwaltungen der Primarschulgemeinden für die Lieferung der Listen (#111, an eine Gemeinde gebunden)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person',
+                'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person; Konten der Primar-Verwaltung gesperrt mit der Archivierung der Gemeinde, Löschfrist OFFEN (Auflage 258, #22)',
                 'proposal' => true,
             ],
             'transition_rounds' => [
@@ -143,8 +143,15 @@ final class Purposes
                 'retention' => 'zugestellt 30 Tage nach Zustellung, sonst 90 Tage nach Erfassung (Löschjob registry:ereignisse-aufraeumen, täglich)',
                 'proposal' => true,
             ],
+            // Lieferaufträge an die Primarschulgemeinden (#111, Auflage 256)
+            'municipality_deliveries' => [
+                'purpose' => 'Einladung der Schulverwaltung einer Primarschulgemeinde zur Lieferung der Liste, Frist, Erinnerung und Stand «geliefert»',
+                'legal_basis' => '§ 32 VSG, § 39 VSV (Übertritt); Rechtsgrundlage der direkten Lieferung ZU PRÜFEN (Auflage 257)',
+                'retention' => 'mit der Einschulung',
+                'proposal' => true,
+            ],
             'email_dispatches' => [
-                'purpose' => 'Nachweis des Versands von Zugang, Code und Erinnerung (ohne Inhalt)',
+                'purpose' => 'Nachweis des Versands von Zugang, Code, Erinnerung und Lieferaufträgen an die Primarschulgemeinden (ohne Inhalt)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
                 'retention' => 'mit der Einschulung plus 30 Tage',
                 'proposal' => true,

@@ -39,6 +39,10 @@ final class RoleRequests
         if ($actor->is($target)) {
             $this->deny('role', 'Für das eigene Konto kann kein Antrag gestellt werden.');
         }
+        // Primar-Verwaltung (#111, Auflage 253): an eine Gemeinde gebunden, nie zu einer Rolle der Sek
+        if ($target->isPrimaryOffice()) {
+            $this->deny('role', 'Für ein Konto der Schulverwaltung einer Primarschulgemeinde ist kein Antrag möglich.');
+        }
         $this->denyTestMode($actor, $target);
         if ($target->role === $role) {
             $this->deny('role', 'Das Konto hat diese Rolle bereits.');

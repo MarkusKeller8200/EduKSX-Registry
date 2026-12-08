@@ -16,9 +16,10 @@ return new class extends Migration
 {
     private const NAME = 'email_dispatches_type_check';
 
-    private const BEFORE = '"message_type" in (\'access_link\', \'one_time_code\', \'reminder\')';
+    /** Stand nach P2 (2026_12_09_020200: Lieferungen der Primarschulgemeinden) */
+    private const BEFORE = '"message_type" in (\'access_link\', \'one_time_code\', \'reminder\', \'delivery_invitation\', \'delivery_reminder\', \'delivery_received\')';
 
-    private const AFTER = '"message_type" in (\'access_link\', \'one_time_code\', \'reminder\', \'second_talk_notice\')';
+    private const AFTER = '"message_type" in (\'access_link\', \'one_time_code\', \'reminder\', \'delivery_invitation\', \'delivery_reminder\', \'delivery_received\', \'second_talk_notice\')';
 
     public function up(): void
     {

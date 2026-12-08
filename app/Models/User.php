@@ -7,12 +7,15 @@ use Database\Factories\UserFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
 
 /**
  * Lokales Konto der Verwaltung Sek (Entscheid U6): Login mit Passwort und TOTP-Pflicht, angelegt per Befehl
  * registry:konto-anlegen. Eine Rolle je Konto (reader, editor, admin, school_head, special_needs, secretariat); geprüft wird immer das Recht (Gate).
+ * Dazu Konten der Schulverwaltung einer Primarschulgemeinde (primary_office, #111): nur über die Einladung der Sek
+ * angelegt, an genau eine Gemeinde gebunden (sending_municipality_id), nie per Rollenwechsel oder Antrag (Auflage 253).
  *
  * @property string $id
  * @property string $organization_id
@@ -27,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $last_login_on
  * @property Carbon|null $disabled_at
  * @property string|null $created_by_id
+ * @property string|null $sending_municipality_id
  * @property Carbon|null $role_changed_at
  * @property Carbon|null $protected_until
  * @property bool $is_test_persona
@@ -37,7 +41,13 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use BelongsToOrganization, HasFactory, HasUuids, RecordsDataChanges;
 
-    public const ROLES = ['reader', 'editor', 'admin', 'school_head', 'special_needs', 'secretariat'];
+    public const ROLES = ['reader', 'editor', 'admin', 'school_head', 'special_needs', 'secretariat', 'primary_office'];
+
+    /** Rolle der Schulverwaltung einer Primarschulgemeinde (#111): nur über die Einladung, an eine Gemeinde gebunden. */
+    public const PRIMARY_OFFICE = 'primary_office';
+
+    /** Rollen der Verwaltung Sek, die die Administration anlegen bzw. per Wechsel oder Antrag vergeben kann. */
+    public const STAFF_ROLES = ['reader', 'editor', 'admin', 'school_head', 'special_needs', 'secretariat'];
 
     /** Rollen mit Zugriff auf K3/K4: Vergabe nur Vier-Augen oder per Befehl mit Auftragsreferenz (U32, Auflage 84). */
     public const SENSITIVE_ROLES = ['school_head', 'special_needs', 'secretariat'];
@@ -56,6 +66,7 @@ class User extends Authenticatable
         'school_head' => 'Schulleitung Sek',
         'special_needs' => 'Sonderpädagogik',
         'secretariat' => 'Sekretariat / Fachabteilung Lernende',
+        'primary_office' => 'Schulverwaltung Primarschule',
     ];
 
     /** @var list<string> */
@@ -89,6 +100,17 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->disabled_at === null;
+    }
+
+    public function isPrimaryOffice(): bool
+    {
+        return $this->role === self::PRIMARY_OFFICE;
+    }
+
+    /** @return BelongsTo<SendingMunicipality, $this> */
+    public function municipality(): BelongsTo
+    {
+        return $this->belongsTo(SendingMunicipality::class, 'sending_municipality_id');
     }
 
     public function hasSensitiveRole(): bool

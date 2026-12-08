@@ -15,6 +15,7 @@ use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Transition\Assistant\Assistant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Cache;
@@ -587,6 +588,27 @@ final class EscolaBatchTest extends TestCase
         $this->assertSame(2, $done->notEntering);
         $this->assertTrue($done->isComplete());
         $this->assertSame('1 von 1 übertragen', $done->label());
+    }
+
+    public function test_schritt_12_im_assistenten(): void
+    {
+        $this->storedDocuments($this->student, transferred: true);
+        $this->link($this->student, 650);
+        $this->storedDocuments($this->second);
+        $this->link($this->second, 649);
+        $assistant = app(Assistant::class);
+
+        $admin = $this->signIn('admin');
+        $step = collect($assistant->steps($assistant->snapshot($this->round, $admin)))->firstWhere('key', 'escola_import');
+        $this->assertNotNull($step);
+        $this->assertSame('1 von 3 übertragen', $step['progress']);
+        $this->assertSame('running', $step['state']);
+        $this->assertSame('/verwaltung/escola/einschulungen/'.$this->round->id.'/sammellauf', $step['link']['href'] ?? null);
+
+        $reader = $this->signIn('reader');
+        $step = collect($assistant->steps($assistant->snapshot($this->round, $reader)))->firstWhere('key', 'escola_import');
+        $this->assertNull($step['link'] ?? null);
+        $this->assertSame('Durch die Administration.', $step['note']);
     }
 
     public function test_planstand_liegt_im_cache_nicht_in_der_sitzung(): void

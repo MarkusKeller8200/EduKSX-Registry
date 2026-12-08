@@ -49,7 +49,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U24 | Escola-Ablage | Vorder- **und** Rückseite ins Escola-Dossier; Rückseite nur in einen Ordner für SL Sek/SHP, Vorderseite in Ordner «Übertritt», beide nicht für Eltern/SuS sichtbar. Weicht bewusst von Auflage 72 ab → in der DSFA begründen, Löschfrist K4 in Escola klären | BESCHLOSSEN 2026-12-04 |
 | U25 | Escola-Anmeldung | eine berechtigte Person meldet sich (2FA) an und löst den Upload aus; Sitzung endet danach; kein Dauer-Cookie | BESCHLOSSEN 2026-12-04 |
 | U26 | Formular-Technik | **Overlay auf Vorlagen-PDF** mit FPDI (MIT) + TCPDF (LGPL-3.0): Vorlage als Hintergrund, Einträge an festen Koordinaten (`resources/forms/*.php`, Feld → mm, inkl. Unterschriftsfelder für Deepsign). Ersetzt dompdf (§ 5); dompdf wird nach der Umstellung entfernt. Verworfen: Nachbau mit dompdf (nicht exakt), docx + LibreOffice zur Laufzeit. Für das Formular Sek Bülach dient der vorhandene **Scan als Hintergrund** (Entscheid 2026-12-05, 21:10) | BESCHLOSSEN 2026-12-05; TCPDF (LGPL-3.0-or-later) vorerst so verwenden (2026-12-06, 22:39), Lizenz erneut in #45; **umgesetzt #65** (2026-12-07): `App\Transition\Form\OverlayPdf`, Layouts `resources/forms/*.php` mit Prüfsumme der Vorlage, dompdf entfernt |
-| U27 | Massgebende PDFs | alle drei massgebend: Formular Sek Bülach, VSA ZE1, VSA ZE2. Anforderungsstufen I/II/III auf ZE1/ZE2 leer. Formular Sek Bülach: **Scan als Hintergrund**, nicht auf die Originaldatei warten (Entscheid 2026-12-05, 21:10). Rückseite bleibt eigenes Dokument; Datum der Einteilungsgesuche aus der Runde | BESCHLOSSEN 2026-12-05 |
+| U27 | Massgebende PDFs | alle drei massgebend: Formular Sek Bülach, VSA ZE1, VSA ZE2. Anforderungsstufen I/II/III auf ZE1/ZE2 leer. Formular Sek Bülach: ~~Scan als Hintergrund~~ seit 2026-12-08 **Originaldatei SJ 27/28** (bereinigt) als Hintergrund; vorher Scan, nicht auf die Originaldatei warten (Entscheid 2026-12-05, 21:10). Rückseite bleibt eigenes Dokument; Datum der Einteilungsgesuche aus der Runde | BESCHLOSSEN 2026-12-05 |
 | U28 | Terminplan je Runde | Termine der Handreichung je Runde (§ 9): Infoveranstaltung, Gespräch voraussichtliche Zuteilung, Empfehlung, ZE1, Einteilungsgesuche, ZE2 (= alle Entscheide), Promotionssitzung Schulpflege, wirksam ab | BESCHLOSSEN 2026-12-06 (22:39); Umsetzung #66 |
 | U29 | Schulpflege | Überweisung und Entscheid der Schulpflege der Sekundarstufe abbilden: `placement_decisions.stage = 3` mit `referred_on`, `decided_on`, `notified_on`, `division` (verschlüsselt), `decision_reference`; **ohne** `hearing_on`, ohne Begründung und Akten. Erfassung durch `admin` und `school_head` über das eigene Recht `placement_decisions.board_write` (später einschränkbar, Auflage 91) | BESCHLOSSEN 2026-12-05 |
 | U30 | Stände | berechnet, keine Klartext-Statusspalte: Schulpflegeentscheid verlangt → an Schulpflege überwiesen → von Schulpflege entschieden → eröffnet; der Entscheid der Schulpflege (bzw. des Rekurses, U38) gilt als massgebende Zuteilung | BESCHLOSSEN 2026-12-06 (22:39); Umsetzung #66 |
@@ -93,7 +93,7 @@ Abteilung, Elternerklärung und Bemerkungen **verschlüsselt** (B6), keine abgel
 - PDF: **U26** umgesetzt (#65): Overlay auf die Vorlagen-PDF mit **setasign/fpdi** (MIT, freier Parser genügt:
   alle Vorlagen PDF 1.4) und **tecnickcom/tcpdf** (LGPL-3.0, Lizenz erneut in #45), Schrift DejaVu Sans. ZE1/ZE2
   einmalig per LibreOffice als Vektor-PDF (PDF/A-1b) erzeugt (`scripts/formulare_erzeugen.py`; Tabellenraster wie Word
-  aus den Zellbreiten), Formular Sek Bülach mit dem Scan als Hintergrund (Vorderseite = Formular, Seite 2 = Rückseite
+  aus den Zellbreiten), Formular Sek Bülach mit der Vorlage als Hintergrund (seit 2026-12-08 Originaldatei SJ 27/28 statt Scan; Vorderseite = Formular, Seite 2 = Rückseite
   als eigenes Dokument). Prüfsumme je Vorlage im Layout, Test `FormPdfTest`. Lange Einträge werden verkleinert, dann
   schmaler gesetzt, zuletzt mit «…» gekürzt – nie über das Feld hinaus. Die Frist der Einteilungsgesuche ersetzt
   «Mitte März 2025» der Vorlage. dompdf entfernt. Weiterhin: ungespeichert erzeugt (ausser signiertes PDF, U18),
@@ -380,6 +380,10 @@ Plan P4; Datenschutz-Auflagen 270–279 (DATENSCHUTZ § 8).
 - 2026-12-07: #67 «nicht eintretend» umgesetzt (U31); Korrespondenzweg im Formular-PDF (U35).
 - 2026-12-08: #116 Escola-Sammellauf je Einschulung und CSV-Export der eingeteilten Lernenden umgesetzt; Entscheide
   Exportformat (neutrales CSV) und Abteilung im Export; CMI, Export für `school_head` und `platform_id` OFFEN.
+- 2026-12-08: U27 – Markus liefert die Originaldatei des Formulars Sek Bülach SJ 27/28; sie ersetzt den Scan (bereinigt,
+  Koordinaten neu, #65). Inhalt unverändert, nur Adresse/E-Mail im Kopf neu. Entscheid Markus: Angaben der Schule
+  (Kopf mit Logo, Hinweis Rückseite, Adresse für Einteilungsgesuche) als Platzhalter aus den Einstellungen, Logo als
+  Datei je Instanz, damit andere Sekundarschulen das Formular nutzen können.
 
 ## Datenschutz-Erweiterung
 
@@ -404,3 +408,48 @@ Offen: Rechtsgrundlage je Kategorie (VSG §§ 32 ff., VSV § 39, VSM), AHV-Verwe
 - Herkunft je Feld aus `data_changes` (source import vs. actor access_link), keine Snapshot-Spalten.
 - Löschfristen: Rückseite nach Klasseneinteilung, spätestens 31.10. 1. Sek-Jahr, keine Übernahme in Schullaufbahn; Personalien/Eltern nach Übernahme in Connect bzw. 6 Monate nach Rundenende.
 - Blockierend: Ausnahme Nichtziel «Gesundheitsdaten», Neuentscheid U7 / Auflagen 17/18; danach DSFA Pflicht.
+
+## Umsetzungsnotizen Assistent (#110, #112, #113)
+
+Freigabe Paket P1 durch Markus am 2026-12-08; Plan P1 mit Entscheiden der Teamleitung E1–E9, Datenschutz-Auflagen
+240–248 (DATENSCHUTZ § 8). Keine neuen Rechte.
+
+- **Ablauf (#110, E1, E2):** `GET /verwaltung/einschulungen/{round}/ablauf` (`transition_rounds.read`). Zwölf Schritte
+  als einzelne Klassen in `app/Transition/Assistant/Steps/` (Interface `AssistantStep`, Basis `BaseStep`), gefunden per
+  Verzeichnis-Scan (`StepRegistry`; Schlüssel und Reihenfolge 10–120 eindeutig). Spätere Pakete legen nur Dateien an
+  bzw. ersetzen sie (z. B. Schritt 2 mit #111). Stand nur berechnet: offen, läuft, erledigt, folgt; Zusatz «überfällig»
+  bei Frist vorbei und nicht erledigt (nie bei «folgt»). Zahlen aus `RoundSnapshot` (feste Zahl gruppierter Abfragen,
+  `remember()`), keine Kindernamen (E8), «nicht eintretend» zählt nicht (E9). Schritte 9 und 10 immer «folgt»; Zahlen
+  zu ZE2 (Zuteilungsentscheid Stufe 2 vorhanden), Schulpflege und Rekurs nur mit `placement_decisions.read_sensitive`
+  (Auflage 242). Links nur mit dem Recht der Zielseite. Die Einschulung zeigt «Ablauf» als erste Schaltfläche und
+  «Nächster Schritt: …». Fristen: Schritt 6 Gespräch voraussichtliche Zuteilung, 7 Frist ZE1, 9 Frist ZE2, 10 Frist
+  Einteilungsgesuche.
+- **Checkliste KLP (#110, Auflage 248):** `Uebertritt\ClassController` liefert je Kind `checklist` (Gespräch, Formular,
+  Unterschrift, Abschluss, Rückfrage) nur als Ja/Nein (`TeacherChecklist`); Zusammenfassung über der Tabelle, Hinweis
+  mit Link bei Rückfrage. Keine neue Route.
+- **Prüfliste und Quittung (#112, E5, E6):** `GET …/pruefliste` (`placement_decisions.read`) je Gemeinde: Klassen ohne
+  Lehrperson, ungültige Adressen (nur lokal syntaktisch, Auflage 245) bzw. Domain nicht freigegeben, mögliche Doppelte
+  (gleiche Adresse nach `lower(trim(email))` in mehreren Gemeinden, gleiche Klassenbezeichnung); Namen und Adressen
+  der Lehrpersonen nur mit `invitations.write`, sonst nur Anzahl und Klassen. Quittung `POST/DELETE
+  …/gemeinden/{municipality}/pruefung` (`invitations.write`), Tabelle `transition_municipality_reviews` (Migration
+  `2026_12_09_010200`); «veraltet» berechnet, wenn danach ein Import der Gemeinde übernommen oder eine Lehrperson
+  geändert wurde oder wenn sich der Klassenbestand geändert hat (Klasse angelegt, umbenannt, verschoben, gelöscht,
+  Lehrperson zugeordnet oder entfernt): Die Quittung hält dafür `classes_signature` fest (SHA-256 über Klassen-IDs,
+  Klassennamen, Schulhaus und Lehrpersonen-IDs; `MunicipalityReviewService`). Abweichung zum Plan (Review P1): neue
+  Spalte statt Zeitvergleich, weil gelöschte Klassen und entfernte Zuordnungen keinen Zeitstempel hinterlassen.
+- **Sammelversand (#112, Auflage 244):** `POST …/einladungen` mit `expected` (`invitations.write`, throttle 5/min):
+  je Klasse und Lehrperson eine Einladung, nur gültig quittierte Gemeinden, ohne aktiven Link, mit gültiger Adresse;
+  Zahl wird in der Transaktion neu geprüft, bei Abweichung nichts gesendet. Bestehende Links bleiben gültig.
+  `InvitationService::pending()`/`issueMissing()`; Protokoll `invitation.sent` je Link und `invitation.bulk_sent`.
+  Abweichung zum Plan: «ohne aktiven Link» gilt je Klasse **und Lehrperson** (Stellenteilung), nicht je Klasse.
+- **Prüfstand (#113, E3, E4, E9):** `transition_forms.reviewed_at`/`reviewed_by_id` (Migration `2026_12_09_010100`),
+  Stand berechnet in `App\Transition\Form\ReviewState` («geprüft» ⇔ abgeschlossen und `reviewed_at` gesetzt,
+  «Rückfrage» ⇔ wieder geöffnet und nicht abgeschlossen). Wiederöffnen leert `reviewed_at`/`reviewed_by_id` in
+  derselben Transaktion (Abweichung zum Plan E4 nach Review P1: kein Vergleich `reviewed_at >= submitted_at`, der in
+  derselben Sekunde versagt). `POST /verwaltung/kinder/{student}/pruefung` (`result`
+  reviewed/unreviewed/query, `reason` aus `ReopenReason`; `transition_rounds.write`). Rückfrage = Wiederöffnen über den
+  gemeinsamen Dienst `FormReopener` mit allen Sperren (Auflage 241), keine Mail (Auflage 240); die KLP sieht den Grund
+  nur auf der Seite des Kindes ihrer Klasse. Liste `GET …/pruefstand` mit Filter. Hinweis: Jedes Wiederöffnen gilt als
+  «Rückfrage», bis das Formular erneut abgeschlossen ist. Die Liste schreibt das Leseprotokoll (`list`, nur Anzahl).
+- **OFFEN:** Soll «geprüft» nur mit `placement_decisions.read_sensitive` möglich sein (E6, Auflage 246)? Testliste
+  Auflage 120 und DSFA (Auflage 247).

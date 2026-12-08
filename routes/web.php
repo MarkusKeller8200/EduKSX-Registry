@@ -18,12 +18,15 @@ use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
+use App\Http\Controllers\Verwaltung\AssistantController;
 use App\Http\Controllers\Verwaltung\BoardDecisionController;
 use App\Http\Controllers\Verwaltung\CareerController;
 use App\Http\Controllers\Verwaltung\CareerMeasureController;
 use App\Http\Controllers\Verwaltung\CareerTakeoverController;
 use App\Http\Controllers\Verwaltung\EscolaBatchController;
+use App\Http\Controllers\Verwaltung\ClassReviewController;
 use App\Http\Controllers\Verwaltung\EscolaController;
+use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\PlacementExportController;
@@ -239,6 +242,19 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/einschulungen/{round}/export/einteilung.csv', PlacementExportController::class)
             ->middleware(['can:transition_students.export', 'can:placement_decisions.read_sensitive', 'two-factor.fresh', 'throttle:10,1'])
             ->whereUuid('round')->name('runden.export');
+        /*
+        | Assistent Übertritt (#110, #112, #113, Plan P1): Ablauf je Einschulung (nur Zahlen), Prüfliste Klassen und
+        | Lehrpersonen mit Quittung je Gemeinde und Sammelversand, Prüfstand der Formulare («geprüft» / «Rückfrage»).
+        */
+        Route::get('/einschulungen/{round}/ablauf', [AssistantController::class, 'show'])->middleware('can:transition_rounds.read')->name('runden.ablauf');
+        Route::get('/einschulungen/{round}/pruefliste', [ClassReviewController::class, 'index'])->middleware('can:placement_decisions.read')->name('runden.pruefliste');
+        Route::middleware('can:invitations.write')->group(function (): void {
+            Route::post('/einschulungen/{round}/gemeinden/{municipality}/pruefung', [ClassReviewController::class, 'store'])->middleware('throttle:20,1')->name('runden.gemeinde-pruefung.store');
+            Route::delete('/einschulungen/{round}/gemeinden/{municipality}/pruefung', [ClassReviewController::class, 'destroy'])->middleware('throttle:20,1')->name('runden.gemeinde-pruefung.destroy');
+            Route::post('/einschulungen/{round}/einladungen', [ClassReviewController::class, 'invite'])->middleware('throttle:5,1')->name('runden.einladungen');
+        });
+        Route::get('/einschulungen/{round}/pruefstand', [FormReviewController::class, 'index'])->middleware('can:placement_decisions.read')->name('runden.pruefstand');
+        Route::post('/kinder/{student}/pruefung', [FormReviewController::class, 'store'])->middleware(['can:transition_rounds.write', 'throttle:60,1'])->name('kinder.pruefung');
     });
 
     /*

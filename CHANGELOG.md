@@ -92,9 +92,33 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   `transition_students.export` (nur Administration), dazu «Zuteilung lesen» und frischer zweiter Faktor. Dateiname ohne
   Namen (z. B. `einteilung-sj-27-28.csv`), jeder Download wird protokolliert; ein Hinweis beim Download nennt den Umgang
   mit der Datei.
+- Übertritt, Assistent «Ablauf» je Einschulung (#110): zwölf Schritte mit berechnetem Stand (offen, läuft, erledigt,
+  folgt, überfällig), zuständiger Stelle, Frist aus dem Terminplan und Link auf die bestehende Funktion; nur Zahlen,
+  keine Kindernamen; Zahlen zu ZE2, Schulpflege und Rekurs nur mit `placement_decisions.read_sensitive`. Auf der
+  Einschulung «Ablauf» und «Nächster Schritt». Klassenlehrpersonen sehen eine Checkliste je Kind (Gespräch, Formular,
+  Unterschrift, Abschluss, Rückfrage).
+- Übertritt, Klassen und Klassenlehrpersonen prüfen (#112): Prüfliste je Gemeinde (Klassen ohne Lehrperson,
+  ungültige Adressen, mögliche Doppelte), Bestätigung «geprüft» je Gemeinde (zurücknehmbar, veraltet nach Import,
+  Adressänderung oder geändertem Klassenbestand: Klasse angelegt, umbenannt oder gelöscht, Lehrperson zugeordnet oder
+  entfernt) und Sammelversand der Einladungen an geprüfte Klassen ohne gültigen Link, mit Vorschau und Schutz gegen
+  Doppelauslösen. Namen und Adressen der Lehrpersonen sieht nur, wer Einladungen versenden darf.
+- Übertritt, Formulare prüfen (#113): Prüfstand je Kind «ungeprüft», «geprüft», «Rückfrage» mit Liste je Einschulung;
+  die Rückfrage öffnet das Formular mit Grund aus fester Auswahl wieder (ohne E-Mail), die Klassenlehrperson sieht sie
+  beim Kind. Wiederöffnen setzt eine Prüfung zurück. Die Liste kommt ins Leseprotokoll.
 
 ### Geändert
 
+- Formular Sek Bülach: neue Vorlage SJ 27/28 (Originaldatei der Sek statt Scan, ausfüllbar). Inhalt unverändert,
+  im Kopf neue Adresse (Trafostrasse 1) und E-Mail (lernende@sekbuelach.ch). Alle Felder, Kreuze und
+  Unterschriftsfelder (Deepsign) neu aus den Linien und Kästchen der Vektor-PDF gesetzt; Vorlage ohne Metadaten
+  und Dokument-JavaScript (`scripts/vorlage_bereinigen.py`).
+- Formular Sek Bülach für andere Sekundarschulen nutzbar: Kopf (Logo oder Name, Kontaktstelle, Adresse, Telefon,
+  E-Mail, Website), Hinweis der Rückseite und Adresse für Einteilungsgesuche kommen aus Administration ›
+  Einstellungen › «Sekundarschule (Formular)», das Logo als Datei je Instanz (`REGISTRY_FORM_LOGO`). Die veraltete
+  Adresse «Bahnhofstrasse 3» der Vorlage ist damit ersetzt (auch in `REGISTRY_CONTACT`). Die leere Vorlage zum
+  Herunterladen entsteht mit diesen Angaben und ist darum nicht mehr am Bildschirm ausfüllbar (zum Ausdrucken).
+  Ohne `REGISTRY_FORM_LOGO` erscheint das Logo der Sek Bülach nur, solange ihr Name eingestellt ist; Logos nur als
+  JPEG oder PNG ohne Transparenz. Die E-Mail der Schule muss zu einer erlaubten Domain gehören (Auflage 233).
 - Übertritt, Adresse der Klassenlehrperson ändern (#85, Auflage 137): nur noch mit `transition_rounds.admin` (bisher
   `invitations.write`). Die neue Adresse muss zu einer erlaubten Domain gehören (`REGISTRY_TEACHER_EMAIL_DOMAINS`,
   Funktionsadresse der Primarschulgemeinde oder bisherige Domain). Die bisherige Adresse und – falls
@@ -114,6 +138,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Feld hinaus. PDF-Erzeugung mit FPDI (MIT) und TCPDF (LGPL-3.0); dompdf entfernt.
 - Escola (#116): Beenden des Sammellaufs und Abmelden bei Escola gehen auch ohne frischen zweiten Faktor, damit eine
   Anmeldung nie offen bleibt; Recht und Schutz vor fremden Anfragen bleiben.
+- Übertritt, Formular wieder öffnen: Sperren (nicht eintretend, Schulpflege, abgeschlossene Einschulung) und Ersetzen
+  der Unterschriften in einem gemeinsamen Dienst für «Wieder öffnen» und die Rückfrage (#113, Auflage 241).
 
 ### Behoben
 

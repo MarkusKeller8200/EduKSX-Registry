@@ -183,6 +183,9 @@ final class RegistryDataClasses
                 'reopen_reason_category' => self::I,
                 // Gespräch voraussichtliche Zuteilung je Kind (#66, U34)
                 'preliminary_talk_on' => self::S,
+                // Prüfstand der Sek-Verwaltung (#113): nur Zeitpunkt und prüfende Person
+                'reviewed_at' => self::I,
+                'reviewed_by_id' => self::I,
                 'lock_version' => self::I,
             ],
             'transition_measures' => $standard + [
@@ -394,6 +397,16 @@ final class RegistryDataClasses
                 'smtp_message_id' => self::I,
                 'error_code' => self::I,
                 'sent_at' => self::I,
+            ],
+            // Prüfquittung Klassen und Lehrpersonen je Gemeinde (#112): nur IDs und Zeitpunkt
+            'transition_municipality_reviews' => $standard + [
+                'transition_round_id' => self::I,
+                'sending_municipality_id' => self::I,
+                'reviewed_at' => self::I,
+                'reviewed_by_id' => self::I,
+                // Prüfsumme über Klassen-IDs, Klassennamen und Lehrpersonen-IDs (keine Personendaten im Klartext)
+                'classes_signature' => self::I,
+                'lock_version' => self::I,
             ],
         ];
     }

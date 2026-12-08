@@ -147,7 +147,8 @@ final class TransitionRoundTest extends TestCase
             $this->get('/verwaltung/einschulungen/'.$round->id)->assertOk();
             DB::disableQueryLog();
 
-            return array_map(fn (array $query): string => (string) $query['query'], DB::getQueryLog());
+            // Platzhalterlisten von Eager Loading («in (?, ?, …)») wachsen mit den Daten, nicht die Zahl der Abfragen
+            return array_map(fn (array $query): string => (string) preg_replace('/in \\(\\?(, \\?)*\\)/', 'in (…)', (string) $query['query']), DB::getQueryLog());
         };
 
         $build(2, 1);

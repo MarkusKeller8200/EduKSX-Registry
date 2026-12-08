@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
+use App\Models\User;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
 use App\Transition\Access\InvitationService;
+use App\Transition\Assistant\Assistant;
 use App\Transition\Export\PlacementExport;
 use App\Transition\MunicipalityCounts;
 use App\Transition\Process\RoundSchedule;
@@ -65,8 +67,9 @@ class TransitionRoundController extends Controller
         return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung angelegt.');
     }
 
-    public function show(TransitionRound $round): Response
+    public function show(Request $request, TransitionRound $round, Assistant $assistant): Response
     {
+        $user = $request->user();
         // feste Zahl Abfragen, unabhängig von der Zahl der Gemeinden und Klassen (#26)
         ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round);
         $municipalities = SendingMunicipality::query()->orderBy('name')->get()->map(fn (SendingMunicipality $municipality): array => [
@@ -103,6 +106,8 @@ class TransitionRoundController extends Controller
             'export' => Gate::allows('transition_students.export') && Gate::allows('placement_decisions.read_sensitive')
                 ? PlacementExport::count($round)
                 : null,
+            // Assistent (#110): «Nächster Schritt: …» (nur die Bezeichnung)
+            'next_step' => $user instanceof User ? $assistant->next($assistant->snapshot($round, $user)) : null,
         ]);
     }
 

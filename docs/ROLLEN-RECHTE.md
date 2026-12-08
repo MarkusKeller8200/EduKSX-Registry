@@ -8,10 +8,10 @@
 | `administration.access` | Administration öffnen (Übersicht) | `registry:administration.admin` | privileged |  |  | ✓ | ✓ |  |  | ✓ |
 | `career_events.admin` | Ereignisse der Schullaufbahn löschen | `registry:career_events.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `career_events.read` | Schullaufbahn lesen (ohne Abteilung und Bemerkungen) | `registry:career_events.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `career_events.read_sensitive` | Abteilung und Bemerkungen der Schullaufbahn lesen | `registry:career_events.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  | ✓ |
+| `career_events.read_sensitive` | Abteilung und Bemerkungen der Schullaufbahn lesen | `registry:career_events.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  | – |
 | `career_events.write` | Schullaufbahn erfassen und korrigieren | `registry:career_events.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
-| `career_measures.read` | Sonderpädagogische Massnahmen der Schullaufbahn lesen | `registry:career_measures.read` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  | ✓ |
-| `career_measures.write` | Sonderpädagogische Massnahmen der Schullaufbahn erfassen | `registry:career_measures.write` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  | ✓ |
+| `career_measures.read` | Sonderpädagogische Massnahmen der Schullaufbahn lesen | `registry:career_measures.read` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  | – |
+| `career_measures.write` | Sonderpädagogische Massnahmen der Schullaufbahn erfassen | `registry:career_measures.write` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  | – |
 | `developer.read` | Technische Angaben ansehen (Entwickler, nicht in Produktion) | `registry:developer.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `escola_transfers.write` | Signierte Dokumente ins Escola-Dossier übertragen | `registry:escola_transfers.write` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `imports.write` | Schülerlisten importieren | `registry:imports.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
@@ -19,22 +19,24 @@
 | `organizations.write` | Primarschulgemeinden pflegen | `registry:organizations.write` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `placement_decisions.board_write` | Überweisung und Entscheid der Schulpflege erfassen | `registry:placement_decisions.write` | privileged |  |  | ✓ | ✓ |  |  | ✓ |
 | `placement_decisions.read` | Stand der Zuteilungsentscheide lesen | `registry:placement_decisions.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `placement_decisions.read_sensitive` | Zuteilung, Elternerklärung und Bemerkungen lesen | `registry:placement_decisions.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  | ✓ |
+| `placement_decisions.read_sensitive` | Zuteilung, Elternerklärung und Bemerkungen lesen | `registry:placement_decisions.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  | – |
 | `roles.confirm` | Rollenanträge bestätigen oder ablehnen (Vier-Augen) | `registry:roles.admin` | privileged |  |  | ✓ | ✓ |  |  | ✓ |
 | `service_accounts.manage` | Servicekonten und Token verwalten | `registry:service_accounts.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `settings.write` | Einstellungen ändern | `registry:settings.write` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `signature_requests.write` | Digitale Unterschrift zurückziehen, erneut senden oder auf Papier bestätigen | `registry:signature_requests.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
 | `statistics.read` | Statistik lesen (Aggregate, Kleinzahlregel) | `registry:statistics.admin` | privileged |  |  | ✓ | ✓ |  |  | ✓ |
-| `statistics.read_sensitive` | Statistik mit Verteilung der Abteilungen lesen | `registry:statistics.admin` | privileged, besonders schützenswert |  |  | ✓ | ✓ |  |  | ✓ |
+| `statistics.read_sensitive` | Statistik mit Verteilung der Abteilungen lesen | `registry:statistics.admin` | privileged, besonders schützenswert |  |  | ✓ | ✓ |  |  | – |
 | `system.read` | Systemzustand und Sicherungen ansehen | `registry:system.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `system.write` | System bedienen (Warteschlange, Wartung) | `registry:system.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `transition_rounds.admin` | Einschulungen abschliessen, wieder öffnen und löschen, E-Mail-Adresse einer Klassenlehrperson ändern | `registry:transition_rounds.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
 | `transition_rounds.read` | Einschulungen lesen | `registry:transition_rounds.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `transition_rounds.write` | Einschulungen anlegen und bearbeiten, Frist einer Klasse verlängern, Formular wieder öffnen | `registry:transition_rounds.write` | normal |  | ✓ | ✓ |  |  | ✓ | ✓ |
 | `transition_students.mark_not_entering` | Kind als nicht eintretend markieren (löscht K2–K4 endgültig) | `registry:transition_students.write` | privileged |  |  | ✓ | ✓ |  |  | ✓ |
-| `transition_students.read_ahv` | AHV-Nummer lesen (K3) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  |  |  | ✓ | ✓ |
+| `transition_students.read_ahv` | AHV-Nummer lesen (K3) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  |  |  | ✓ | – |
 | `transition_students.read_personal` | Erweiterte Personalien und Eltern lesen (K2) | `registry:transition_students.read` | normal |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `transition_students.read_special_needs` | Sonderpädagogische Massnahmen lesen (K4) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  | ✓ |
+| `transition_students.read_special_needs` | Sonderpädagogische Massnahmen lesen (K4) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  | – |
 | `users.manage` | Benutzer und Rollen verwalten | `registry:users.admin` | privileged |  |  | ✓ |  |  |  | ✓ |
 
 Schutzklassen: `normal`; `privileged` verlangt den zweiten Faktor; `system` nur Super-Admin.
+Super-Admin: alle Rechte ausser besonders schützenswerten (–); dafür braucht auch er eine Rolle (RO3) oder den
+protokollierten Notfallzugriff: je Organisation höchstens 60 Minuten, mit Step-up und Grund, Meldung an die Admins (#66).

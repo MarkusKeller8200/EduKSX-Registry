@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b572f2dbfdf0a7d95ef9751d79f05771",
+    "content-hash": "569ff2a8ace7e6b4b4ddf307b3c637d3",
     "packages": [
         {
             "name": "brick/math",
@@ -446,16 +446,16 @@
         },
         {
             "name": "eduksx/core",
-            "version": "v0.4.0",
+            "version": "dev-main",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MarkusKeller8200/EduKSX-Core",
-                "reference": "9a6ba8d6892ee9f6bb77b6b6c206f04bd9fbc987"
+                "reference": "85aa338785773922255df61e877d3b4c0c8c7990"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/9a6ba8d6892ee9f6bb77b6b6c206f04bd9fbc987",
-                "reference": "9a6ba8d6892ee9f6bb77b6b6c206f04bd9fbc987",
+                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/85aa338785773922255df61e877d3b4c0c8c7990",
+                "reference": "85aa338785773922255df61e877d3b4c0c8c7990",
                 "shasum": ""
             },
             "require": {
@@ -464,10 +464,18 @@
                 "php": "^8.5"
             },
             "require-dev": {
+                "larastan/larastan": "^3.0",
                 "laravel/pint": "^1.20",
                 "orchestra/testbench": "^11.0",
-                "phpunit/phpunit": "^12.0"
+                "phpat/phpat": "^0.12.5",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^12.0 || ^13.0"
             },
+            "default-branch": true,
+            "bin": [
+                "bin/eduksx-coverage",
+                "bin/eduksx-msi"
+            ],
             "type": "library",
             "extra": {
                 "laravel": {
@@ -478,7 +486,7 @@
                 "eduksx": {
                     "module": "core",
                     "standards": {
-                        "db": "1.2.1",
+                        "db": "1.5",
                         "api": "1.1.1"
                     }
                 }
@@ -500,11 +508,38 @@
                 "lint": [
                     "@php vendor/bin/pint --test"
                 ],
+                "analyse": [
+                    "@php vendor/bin/phpstan analyse --no-progress --memory-limit=1G"
+                ],
+                "test:coverage": [
+                    "@php bin/eduksx-coverage --run --min=80 --path=src --bereiche=tests/bausteine.php --testsuite=unit,feature,vertrag,integration"
+                ],
+                "test:integration": [
+                    "@php vendor/bin/phpunit --testsuite integration"
+                ],
+                "test:extern": [
+                    "@php vendor/bin/phpunit --testsuite extern"
+                ],
+                "test:mutation": [
+                    "infection --threads=max --log-verbosity=all",
+                    "@php bin/eduksx-msi build/infection.json --bereiche=tests/bausteine.php"
+                ],
+                "test:alles": [
+                    "bash tests/dienste/testplattform.sh test"
+                ],
+                "dienste:start": [
+                    "bash tests/dienste/zertifikate.sh",
+                    "docker compose -f compose.test.yaml up -d --wait postgres mailpit mailpit-tls wiremock"
+                ],
+                "dienste:stopp": [
+                    "docker compose -f compose.test.yaml --profile php --profile ui down"
+                ],
                 "ci:check": [
                     "python3 .github/blueprint/release.py check",
                     "@spec:check",
                     "@lint",
-                    "@test"
+                    "@analyse",
+                    "@test:coverage"
                 ],
                 "spec:check": [
                     "@php bin/spec.php check"
@@ -519,7 +554,7 @@
                 }
             ],
             "description": "Gemeinsame Bausteine der EduKSX-Plattform für Laravel-Module (Fehler, Sicherheit, Datenbank, Listen, Prüfungen, Steckbrief, Ereignisse, Historie).",
-            "time": "2026-11-26T01:16:37+00:00"
+            "time": "2026-12-08T08:48:34+00:00"
         },
         {
             "name": "egulias/email-validator",
@@ -9561,9 +9596,18 @@
             "time": "2024-10-20T05:08:20+00:00"
         }
     ],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "eduksx/core",
+            "version": "dev-main",
+            "alias": "0.7.0",
+            "alias_normalized": "0.7.0.0"
+        }
+    ],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "eduksx/core": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {

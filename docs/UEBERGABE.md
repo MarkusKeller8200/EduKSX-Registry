@@ -1,8 +1,8 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-08 (E-Mail-Versand)** – PR #129 E-Mail-Versand unter Administration › Einstellungen (#107, #108)
-in `main` gemergt; davor Assistent Übertritt (P1–P4, #110–#116) und Vorlage Formular Sek Bülach (PR #109);
-Version 0.2.0-beta.1.
+Stand: **2026-12-08 (Vorabversion 0.2.0-beta.2)** – Release-PR 0.2.0-beta.2 mit allem seit beta.1: Assistent
+Übertritt (P1–P4), Formular Sek Bülach SJ 27/28, E-Mail-Versand, Mehrere Sekundarschulen (T1) und Abteilungen/Niveaus
+je Schule (T2, PRs #133–#135), Test-Postfach im Testmodus (PR #136). DEV wird bei jedem Push auf `main` ausgerollt.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
@@ -54,8 +54,14 @@ Neu gibt es die Testperson «Test Primarschulverwaltung» (Rolle `primary_office
   - PR #121 (P4): Escola-Sammellauf je Einschulung und CSV-Export der eingeteilten Lernenden (#116).
 - PR #109: Formular Sek Bülach mit neuer Vorlage SJ 27/28; Kopfangaben aus Administration › Einstellungen ›
   «Sekundarschule (Formular)».
-- Version 0.2.0-beta.1 (`VERSION`); CHANGELOG «Unveröffentlicht» ist nachgeführt. Release 0.2.0-beta.2 ist Sache des
-  Release-Threads (nur nach Freigabe).
+- Version 0.2.0-beta.2 (`VERSION`, Release-PR 08.12.2026); CHANGELOG «Unveröffentlicht» bleibt bis zur finalen
+  0.2.0 stehen (wie bei beta.1). Tag und Vorab-Release legt `release.yml` nach dem Merge an.
+- Seit beta.1 neu in `main` (nicht schon oben): Mandanten T1 (PR #122, `REGISTRY_TENANTS`) und T2 Teil 1–3 (PRs #133,
+  #134, #135; Abteilungen und Niveaufächer, Stufen, Sek-Formular und Rückseite je Schule wählbar, Migrationen
+  `2026_12_10_02xxxx`), Test-Postfach im Testmodus (PR #136, `REGISTRY_TEST_MODE_MAIL_TO`, Auflagen 400, 401).
+- **dev-`.env` für das Test-Postfach** (DEPLOY.md): `REGISTRY_TEST_MODE_MAIL_TO` (Adresse auch in
+  `REGISTRY_TEST_MODE_TESTERS`) und `REGISTRY_ALLOWED_EMAIL_DOMAINS` (nicht leer, Domain der Adresse) setzen, danach
+  `docker compose up -d --remove-orphans`.
 - Neue Rolle und Rechte (ROLLEN-RECHTE.md):
   - Rolle `primary_office`: an genau eine Primarschulgemeinde gebunden, erbt nicht `reader`; Konten nur über die
     Einladung der Sek, nicht in der Administration.
@@ -110,7 +116,7 @@ P3 260–269, P4 270–279. Offen, alle vor dem Echtbetrieb in #45:
   #189, EduKSX-Core #117, registry #131 (Triage).
 - #31 Klasseneinteilung (Schritt 11 im Assistenten, «folgt»): nicht freigegeben, Story und Plan fehlen. Bis dahin
   bleiben Schulhaus und Klasse Sek im Export leer; die Löschfrist der Wünsche hängt daran (Auflage 268).
-- Release 0.2.0-beta.2: Release-Thread, nur nach ausdrücklicher Freigabe.
+- Beta-Test 0.2.0-beta.2 durch Markus (testet alles zusammen); danach finale 0.2.0 nur nach Freigabe.
 - #105 Namenskollision der Factories in Tests (Triage).
 - EduKSX-Connectors PR #80 (`apis/deepsign`) noch nicht gemergt – Voraussetzung für den Treiber `connectors`.
 - ZU PRÜFEN am Testkonto: Deepsign Z3, Z5, Z7, Zwischenspeicher nach Webhook; Escola Ordnernamen und
@@ -131,6 +137,11 @@ P3 260–269, P4 270–279. Offen, alle vor dem Echtbetrieb in #45:
 
 Neueste oben. Je Sitzung: Datum und Zeit, Thema, umgesetzte Issues, Entscheide (mit Datum), Offenes. Ältere Sitzungen
 gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
+
+### Sitzung 2026-12-08 – Vorabversion 0.2.0-beta.2
+
+- Auf Wunsch von Markus («Stand auf das Testsystem deployen», 15:05) nach PR #136: `release.py set 0.2.0-beta.2`,
+  Release-PR, Tag über `release.yml`. Letztes Deploy auf DEV vor dem Release: `a45be58` (image → deploy-dev grün).
 
 ### Sitzung 2026-12-08 – E-Mail-Versand (#107, #108)
 

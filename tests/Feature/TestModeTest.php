@@ -129,7 +129,8 @@ final class TestModeTest extends TestCase
 
         $this->get('/verwaltung/einschulungen')->assertInertia(fn ($page) => $page
             ->where('testMode.tester', $tester->name)
-            ->has('testMode.personas', count(TestMode::PERSONAS)));
+            // ohne Primarschulgemeinde keine Testperson der Primar-Verwaltung (#111)
+            ->has('testMode.personas', count(TestMode::PERSONAS) - 1));
 
         $this->post('/testmodus/person/'.$persona->id)->assertRedirect('/verwaltung/einschulungen');
         $this->assertAuthenticatedAs($persona);

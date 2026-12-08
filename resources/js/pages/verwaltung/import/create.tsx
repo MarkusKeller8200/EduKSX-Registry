@@ -1,11 +1,15 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Alert, Button, Field, Input, NativeSelect } from '@eduksx/ui';
 import type { FormEvent } from 'react';
-import AdminLayout from '@/layouts/admin-layout';
+import ImportFrame, { type ImportLayout } from '@/components/import-frame';
 
 type Props = {
     round: { id: string; name: string; closed: boolean };
     municipalities: { id: string; name: string }[];
+    /** Primar-Verwaltung (#111): Gemeinde fest, keine Auswahl */
+    fixedMunicipality: string | null;
+    urls: { store: string; back: string };
+    layout: ImportLayout;
     maxKilobytes: number;
     maxRows: number;
 };
@@ -14,6 +18,9 @@ type Props = {
 export default function ImportCreate({
     round,
     municipalities,
+    fixedMunicipality,
+    urls,
+    layout,
     maxKilobytes,
     maxRows,
 }: Props) {
@@ -27,27 +34,26 @@ export default function ImportCreate({
         file: null,
     });
 
+    const title = layout === 'primary' ? 'Liste hochladen' : 'Liste einlesen';
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post(`/verwaltung/einschulungen/${round.id}/import`, {
+        form.post(urls.store, {
             forceFormData: true,
         });
     };
 
     return (
-        <AdminLayout>
-            <Head title="Liste einlesen" />
+        <ImportFrame layout={layout}>
+            <Head title={title} />
             <p className="text-sm">
-                <Link
-                    href={`/verwaltung/einschulungen/${round.id}`}
-                    className="underline underline-offset-4"
-                >
-                    {round.name}
+                <Link href={urls.back} className="underline underline-offset-4">
+                    {layout === 'primary'
+                        ? 'Listen für die Sekundarschule'
+                        : round.name}
                 </Link>
             </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Liste einlesen
-            </h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
             {round.closed ? (
                 <Alert variant="warning">
                     Die Einschulung ist abgeschlossen. Ein Import ist nicht mehr
@@ -58,36 +64,49 @@ export default function ImportCreate({
                 Excel-Datei (.xlsx, erstes Tabellenblatt) oder CSV-Datei
                 (Trennzeichen ; oder ,), bis {maxKilobytes / 1024} MB und{' '}
                 {maxRows} Zeilen. Die Datei wird nur gelesen und nicht
-                gespeichert. Übernommen werden nur Name, Vorname, Jahrgang,
-                Klasse, Schulhaus und die Angaben zur Klassenlehrperson.
+                gespeichert. Übernommen werden nur die zugeordneten Spalten:
+                Angaben zum Kind (Name, Vorname, Geburtsdatum, Klasse,
+                Schulhaus, bei Bedarf Personalien), zu den
+                Erziehungsberechtigten und zur Klassenlehrperson (Name und
+                E-Mail).
             </Alert>
             <form
                 onSubmit={submit}
                 className="flex max-w-xl flex-col gap-4"
                 noValidate
             >
-                <Field
-                    label="Gemeinde"
-                    error={form.errors.sending_municipality_id}
-                >
-                    <NativeSelect
-                        value={form.data.sending_municipality_id}
-                        placeholder="Neue Gemeinde erfassen"
-                        onChange={(e) =>
-                            form.setData(
-                                'sending_municipality_id',
-                                e.target.value,
-                            )
-                        }
+                {fixedMunicipality !== null ? (
+                    <p>
+                        Einschulung: {round.name}
+                        <br />
+                        Gemeinde: {fixedMunicipality}
+                    </p>
+                ) : null}
+                {fixedMunicipality === null ? (
+                    <Field
+                        label="Gemeinde"
+                        error={form.errors.sending_municipality_id}
                     >
-                        {municipalities.map((m) => (
-                            <option key={m.id} value={m.id}>
-                                {m.name}
-                            </option>
-                        ))}
-                    </NativeSelect>
-                </Field>
-                {form.data.sending_municipality_id === '' ? (
+                        <NativeSelect
+                            value={form.data.sending_municipality_id}
+                            placeholder="Neue Gemeinde erfassen"
+                            onChange={(e) =>
+                                form.setData(
+                                    'sending_municipality_id',
+                                    e.target.value,
+                                )
+                            }
+                        >
+                            {municipalities.map((m) => (
+                                <option key={m.id} value={m.id}>
+                                    {m.name}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                ) : null}
+                {fixedMunicipality === null &&
+                form.data.sending_municipality_id === '' ? (
                     <Field
                         label="Name der neuen Gemeinde"
                         error={form.errors.new_municipality_name}
@@ -124,6 +143,6 @@ export default function ImportCreate({
                     </Button>
                 </div>
             </form>
-        </AdminLayout>
+        </ImportFrame>
     );
 }

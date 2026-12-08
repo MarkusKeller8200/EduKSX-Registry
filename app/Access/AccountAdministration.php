@@ -5,8 +5,10 @@ namespace App\Access;
 use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
 use App\Mail\RoleRequestMail;
+use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Testing\TestMode;
+use App\Transition\Access\TeacherEmailDomains;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +40,9 @@ final class AccountAdministration
         if (in_array($role, User::ESCALATING_ROLES, true)) {
             $this->deny('role', 'Diese Rolle wird nach dem Anlegen über einen Antrag mit zweiter Bestätigung vergeben.');
         }
+        if (! in_array($role, User::STAFF_ROLES, true)) {
+            $this->deny('role', 'Konten der Schulverwaltung einer Primarschulgemeinde entstehen über die Einladung auf der Seite der Einschulung.');
+        }
         $email = Str::lower(trim($email));
         $this->denyForeignDomain($email);
         $this->denyTestMode($actor, null, 'create', $email);
@@ -53,6 +58,86 @@ final class AccountAdministration
         $this->sendInvitation($user);
 
         return $user;
+    }
+
+    /**
+     * Konto der Schulverwaltung einer Primarschulgemeinde (#111, Entscheid Markus 2026-12-08, Auflage 253): nur über
+     * die Einladung der Sek. Adresse nur in der Domain (oder einer Subdomain) der Funktionsadresse der Gemeinde, nie bei
+     * einer Freemail-Domain. Besteht ein aktives Konto derselben Gemeinde mit dieser Adresse, wird es verwendet; ein
+     * Konto einer anderen Gemeinde oder der Sek mit dieser Adresse wird abgelehnt. Gibt das Konto zurück und ob es neu
+     * ist; die Einladungsmail versendet der Aufrufer (MunicipalityDeliveries), damit sie den Lieferauftrag nennt.
+     *
+     * @return array{0: User, 1: bool}
+     */
+    public function primaryOffice(User $actor, SendingMunicipality $municipality, string $name, string $email): array
+    {
+        $email = Str::lower(trim($email));
+        $this->denyTestMode($actor, null, 'create', $email);
+        if ($municipality->archived_at !== null) {
+            $this->deny('email', 'Die Gemeinde ist archiviert.');
+        }
+        if (self::primaryDomain($municipality) === null) {
+            $this->deny('email', 'Bitte zuerst eine Funktionsadresse der Gemeinde (keine Freemail-Adresse) in der Administration › Primarschulgemeinden erfassen.');
+        }
+        if (! self::isAllowedPrimaryEmail($municipality, $email)) {
+            $this->deny('email', 'Bitte eine Adresse der Schule bzw. Gemeinde verwenden (Domain der Funktionsadresse der Gemeinde, keine private Adresse).');
+        }
+        $existing = User::query()->whereRaw('lower(email) = ?', [$email])->first();
+        if ($existing instanceof User) {
+            if (! $existing->isPrimaryOffice() || $existing->sending_municipality_id !== $municipality->id) {
+                $this->deny('email', 'Diese Adresse gehört zu einem anderen Konto. Bitte eine andere Adresse verwenden.');
+            }
+            if (! $existing->isActive()) {
+                $this->deny('email', 'Das Konto mit dieser Adresse ist gesperrt. Es lässt sich in der Administration entsperren.');
+            }
+
+            return [$existing, false];
+        }
+        $user = new User;
+        $user->forceFill([
+            'name' => $name,
+            'email' => $email,
+            'password' => self::unusablePassword(),
+            'role' => User::PRIMARY_OFFICE,
+            'sending_municipality_id' => $municipality->id,
+            'created_by_id' => $actor->id,
+        ])->save();
+        LocalLogin::log('account.created', $user->organization_id, self::actor($actor), [
+            'user_id' => $user->id, 'role' => User::PRIMARY_OFFICE, 'municipality_id' => $municipality->id, 'via' => 'delivery_invitation',
+        ]);
+
+        return [$user, true];
+    }
+
+    /** Freemail-Domains: nie Funktionsadresse einer Gemeinde und nie Adresse einer Primar-Verwaltung (Auflagen 170, 253). */
+    public const FREEMAIL_DOMAINS = [
+        'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'hotmail.ch', 'live.com', 'msn.com', 'yahoo.com',
+        'yahoo.de', 'icloud.com', 'me.com', 'gmx.ch', 'gmx.net', 'gmx.de', 'web.de', 'bluewin.ch', 'hispeed.ch',
+        'sunrise.ch', 'proton.me', 'protonmail.com', 'protonmail.ch', 'yahoo.ch', 'outlook.de', 'outlook.ch', 'gmx.at',
+        't-online.de', 'bluemail.ch', 'swissonline.ch', 'aol.com', 'mail.ch',
+    ];
+
+    /** Adresse in der Domain (oder Subdomain) der Funktionsadresse der Gemeinde; ohne Funktionsadresse nie. */
+    public static function isAllowedPrimaryEmail(SendingMunicipality $municipality, string $email): bool
+    {
+        $allowed = self::primaryDomain($municipality);
+        $domain = TeacherEmailDomains::domain($email);
+        if ($allowed === null || $domain === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            return false;
+        }
+
+        return $domain === $allowed || str_ends_with($domain, '.'.$allowed);
+    }
+
+    /** Domain der Funktionsadresse, wenn sie keine Freemail-Domain ist. */
+    public static function primaryDomain(SendingMunicipality $municipality): ?string
+    {
+        $domain = $municipality->contact_email !== null ? TeacherEmailDomains::domain($municipality->contact_email) : '';
+        if ($domain === '' || in_array($domain, self::FREEMAIL_DOMAINS, true)) {
+            return null;
+        }
+
+        return $domain;
     }
 
     /** Einladung erneut senden: nur solange sich die Person noch nie angemeldet hat, nicht bei geschützten Konten. */
@@ -80,7 +165,14 @@ final class AccountAdministration
                 $this->deny('email', 'Die eigene E-Mail-Adresse ändert eine andere Person der Administration.');
             }
             $this->denyProtected($target, 'Bei diesem Konto ändert die Administration die E-Mail-Adresse nicht.', 'email');
-            $this->denyForeignDomain($email);
+            if ($target->isPrimaryOffice()) {
+                // Primar-Verwaltung (#111, Auflage 253): nur Adressen der eigenen Gemeinde
+                if ($target->municipality === null || ! self::isAllowedPrimaryEmail($target->municipality, $email)) {
+                    $this->deny('email', 'Bitte eine Adresse in der Domain der Funktionsadresse der Gemeinde verwenden.');
+                }
+            } else {
+                $this->denyForeignDomain($email);
+            }
         }
         $target->forceFill(['name' => $name, 'email' => $email])->save();
         if ($email !== $previous) {
@@ -101,6 +193,10 @@ final class AccountAdministration
         $this->denySelf($actor, $target, 'role', 'Die eigene Rolle ändert eine andere Person der Administration.');
         if (in_array($role, User::ESCALATING_ROLES, true)) {
             $this->deny('role', 'Diese Rolle wird über einen Antrag mit zweiter Bestätigung vergeben.');
+        }
+        // Primar-Verwaltung (#111, Auflage 253): weder hin noch weg – an eine Gemeinde gebunden, nur über die Einladung
+        if ($role === User::PRIMARY_OFFICE || $target->isPrimaryOffice()) {
+            $this->deny('role', 'Die Rolle der Schulverwaltung einer Primarschulgemeinde ändert sich nicht; das Konto entsteht über die Einladung auf der Seite der Einschulung.');
         }
         $previous = $target->role;
         if ($previous === $role) {
@@ -226,8 +322,18 @@ final class AccountAdministration
 
     private function sendInvitation(User $user): void
     {
+        Mail::to($user->email)->queue(self::invitationMail($user));
+    }
+
+    /** Einladungsmail mit Link zum Setzen des Passworts; für die Primar-Verwaltung mit Gemeinde und Lieferauftrag (#111). */
+    public static function invitationMail(User $user, ?string $roundName = null, ?string $dueOn = null): AccountInvitationMail
+    {
         $validUntil = now()->addHours(self::invitationHours())->timezone('Europe/Zurich')->format('d.m.Y, H:i');
-        Mail::to($user->email)->queue(new AccountInvitationMail($user->name, self::passwordLink($user), $validUntil.' Uhr'));
+
+        return new AccountInvitationMail(
+            $user->name, self::passwordLink($user), $validUntil.' Uhr',
+            $user->isPrimaryOffice() ? $user->municipality?->name : null, $roundName, $dueOn,
+        );
     }
 
     private static function invitationHours(): int

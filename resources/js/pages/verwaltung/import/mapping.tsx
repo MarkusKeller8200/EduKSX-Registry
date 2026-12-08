@@ -1,9 +1,19 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { Alert, Button, Field, NativeSelect } from '@eduksx/ui';
 import type { FormEvent } from 'react';
-import AdminLayout from '@/layouts/admin-layout';
+import ImportFrame, { type ImportLayout } from '@/components/import-frame';
+
+type ImportUrls = {
+    mapping: string;
+    preview: string;
+    errors: string;
+    apply: string;
+    discard: string;
+};
 
 type Props = {
+    urls: ImportUrls;
+    layout: ImportLayout;
     run: {
         id: string;
         round: { id: string; name: string };
@@ -19,6 +29,8 @@ type Props = {
 
 /** V4 Import – Spalten zuordnen: je Zielfeld eine Spalte der Datei (Vorschlag aus Profil bzw. Spaltennamen). */
 export default function ImportMapping({
+    urls,
+    layout,
     run,
     columns,
     droppedColumns,
@@ -50,11 +62,11 @@ export default function ImportMapping({
 
             return { map };
         });
-        form.post(`/verwaltung/importe/${run.id}/zuordnung`);
+        form.post(urls.mapping);
     };
 
     return (
-        <AdminLayout>
+        <ImportFrame layout={layout}>
             <Head title="Spalten zuordnen" />
             <h1 className="text-2xl font-semibold tracking-tight">
                 Spalten zuordnen
@@ -122,16 +134,12 @@ export default function ImportMapping({
                     </Button>
                     <Button
                         variant="outline"
-                        onClick={() =>
-                            router.post(
-                                `/verwaltung/importe/${run.id}/verwerfen`,
-                            )
-                        }
+                        onClick={() => router.post(urls.discard)}
                     >
                         Abbrechen
                     </Button>
                 </div>
             </form>
-        </AdminLayout>
+        </ImportFrame>
     );
 }

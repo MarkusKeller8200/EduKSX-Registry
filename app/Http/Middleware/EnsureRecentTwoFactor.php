@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Auth\TwoFactor;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -29,7 +30,10 @@ final class EnsureRecentTwoFactor
             return response()->json(['message' => 'Bitte mit dem zweiten Faktor bestätigen.'], 423);
         }
 
-        return redirect()->route('admin.step-up')
+        // Verwaltung ohne Administration (z. B. editor beim Einladen der Primar-Verwaltung, #111, Auflage 252)
+        $route = $request->user() !== null && Gate::forUser($request->user())->allows('administration.access') ? 'admin.step-up' : 'step-up';
+
+        return redirect()->route($route)
             ->with('status', 'Bitte bestätigen Sie diese Aktion mit dem Code aus der Authenticator-App und wiederholen Sie sie danach.');
     }
 }

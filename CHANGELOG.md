@@ -16,6 +16,28 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Assistent Übertritt, Schritte 9 und 10 (#114, #115): «ZE2 mit Sek-Lehrpersonen planen» zeigt Fälle, geplante und
   mitgeteilte Gespräche mit Link auf «ZE2-Gespräche» (nur mit «Zuteilung lesen»); «Rekurse und Wünsche auswerten» zeigt
   Wünsche (offen/gesamt) und, mit «Zuteilung lesen», Schulpflege und Rekurse, mit Link auf die Übersicht.
+- E-Mail-Versand unter Administration › Einstellungen (#107, #108): Abschnitt «E-Mail-Versand» mit der Komponente
+  `MailConnections` aus `@eduksx/ui` 0.9.0 und dem Baustein von eduksx/core – mehrere Verbindungen (SMTP, Microsoft 365
+  über Graph, Google Workspace über die Gmail-API, «Nur Protokoll»), genau eine Standard-Verbindung, weitere aktiv
+  oder inaktiv, Signatur, Antwortadresse und Testmail mit «geprüft am»; Zugangsdaten verschlüsselt und nie in Antworten.
+  Endpunkte (JSON) unter `/admin/einstellungen/e-mail-verbindungen` (Routen `admin.mail.*`, Recht `settings.write`),
+  Änderungen und Testmail nur mit frischem zweitem Faktor (sonst Bestätigungsseite) und höchstens 30 bzw. 5 je
+  Minute; der Pfad von Core (`/admin/mail-connections`) bleibt aus. Absender, Antwortadresse und Empfänger der Testmail
+  nur aus `REGISTRY_ALLOWED_EMAIL_DOMAINS`; SMTP-Server ohne IP-Adressen, Namen ohne Punkt und interne Adressen, nur
+  Ports 25, 465, 587, 2525 – beim Speichern und vor jeder Testmail. Sicherheitsprotokoll `mail.connection_*` ohne
+  Adressen, Server und Zugangsdaten; nach jeder Änderung `queue:restart`. Eine Standard-Verbindung versendet erst,
+  wenn sie mit einer Testmail geprüft ist; bis dahin (und ohne Verbindung) bleibt die Server-Einstellung (MAIL_*) mit
+  dem Absender der Einstellungen massgebend. Versendet registry über die geprüfte Standard-Verbindung, gilt deren
+  Absender; «Absendername» und «Absenderadresse» der Einstellungen sind dann schreibgeschützt. Anbieter «Nur
+  Protokoll» nur in local, staging (dev) und testing (Auflage 290); Testmail bei gesperrtem Versand 409. Hinweis zum
+  zweiten Faktor mit Link zur Bestätigung über dem Abschnitt, wenn die Bestätigung nicht mehr frisch ist; Vorschlag
+  für den Empfänger der Testmail ist die eigene Adresse. `EDUKSX_MAIL_ENVIRONMENT=true` sperrt die Verwaltung (dev),
+  `EDUKSX_MAIL_SMTP_CA_FILE` für eine eigene Zertifizierungsstelle. Migrationen `2026_12_09_050100` (Tabelle
+  `mail_connections`, aus eduksx/core v0.7.0) und `050200` (Spalte `email_dispatches.mailer`): das Mail-Protokoll der
+  Systemseite zeigt neu den Versandweg («Server-Einstellung», Bezeichnung der Verbindung oder «gelöschte
+  Verbindung»), auch für die Mitteilungen zum zweiten Übertrittsgespräch.
+- Testmodus (Auflage 114, 281): Die Umleitung an `postfach@testpersonen.registry.example` mit «[Test]» gilt jetzt für
+  jeden Mailer (auch die Verbindungen des E-Mail-Versands und die Testmail), Kopie und Blindkopie entfallen.
 - Fusszeile auf allen Seiten (#93): `AppFooter` aus `@eduksx/ui` 0.6.0 (GUIDELINE §4.1) auf Startseite, Anmeldung,
   Verwaltung, Administration und im Zugang der Klassenlehrpersonen. Version (Link aufs CHANGELOG), Hilfe, Datenschutz,
   Rechtliches, Glossary (nur wenn eingebunden), Quellcode (AGPL-3.0) der laufenden Version (Commit des Images, sonst
@@ -148,6 +170,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Abhängigkeiten (#107): eduksx/core 0.4.0 → 0.7.0 (`^0.7.0`, Release eduksx/core v0.7.0), `@eduksx/ui` 0.6.0 →
+  0.9.0. Rollen-Rechte-Matrix neu erzeugt: die Spalte
+  «Super-Admin» zeigt besonders schützenswerte Rechte als «–». Nicht übernommen aus Core: Rollenanträge, Mail-Protokoll
+  (`mail_log`, `eduksx.mail_log.enabled` aus), Step-up und erlaubte Domains – registry nutzt weiter die eigenen.
 - Formular Sek Bülach: neue Vorlage SJ 27/28 (Originaldatei der Sek statt Scan, ausfüllbar). Inhalt unverändert,
   im Kopf neue Adresse (Trafostrasse 1) und E-Mail (lernende@sekbuelach.ch). Alle Felder, Kreuze und
   Unterschriftsfelder (Deepsign) neu aus den Linien und Kästchen der Vektor-PDF gesetzt; Vorlage ohne Metadaten

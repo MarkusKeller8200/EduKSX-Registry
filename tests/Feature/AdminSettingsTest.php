@@ -62,7 +62,11 @@ final class AdminSettingsTest extends TestCase
             ->component('admin/einstellungen/index')
             ->has('groups', 3)
             ->where('groups.0.settings.0.key', 'school_year.cutoff')
-            ->where('groups.0.settings.0.source', 'default'));
+            ->where('groups.0.settings.0.source', 'default')
+            // E-Mail-Versand (#107): ohne Standard-Verbindung gilt der Absender der Einstellungen
+            ->where('groups.1.settings.1.key', 'mail.from_address')
+            ->where('groups.1.settings.1.locked', false)
+            ->where('mail.endpoint', '/admin/einstellungen/e-mail-verbindungen'));
 
         $this->put('/admin/einstellungen', $this->values([
             'rounds.submission_due' => '04-10',
@@ -130,6 +134,7 @@ final class AdminSettingsTest extends TestCase
             ->has('backups.items', 2)
             ->where('mails.0.recipient', 'klp@schule.example')
             ->where('mails.0.status', 'versandt')
+            ->where('mails.0.mailer', '–')
             ->where('canWrite', true));
         $this->assertStringNotContainsString('geheim-host-db', json_encode($response->viewData('page'), JSON_THROW_ON_ERROR));
         $this->get('/admin/system/sicherungen/1')->assertNotFound();

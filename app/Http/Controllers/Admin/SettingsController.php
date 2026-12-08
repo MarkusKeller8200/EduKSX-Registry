@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\AccountAdministration;
+use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
+use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
+use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Settings\SettingSource;
@@ -20,6 +24,11 @@ use InvalidArgumentException;
  * Schuljahr, Standardfristen, Erinnerung) und Absender der Mails. Recht `settings.write`. Werte über den Baustein
  * Settings (Historie `data_changes`), jede Änderung zusätzlich im Sicherheitsprotokoll (`settings.updated`, nur die
  * Schlüssel). Keine Personendaten.
+ *
+ * Darunter der Abschnitt «E-Mail-Versand» (#107, #108): Verbindungen über den Baustein von eduksx/core, eigene
+ * Endpunkte (JSON, `admin.mail.*`). Versendet registry über eine geprüfte Standard-Verbindung (`MailRouting`), ist
+ * deren Absender massgebend; `mail.from_*` sind dann schreibgeschützt (Entscheid 3, Auflage 283; Entfernen in einer
+ * Folgeversion). Bis dahin gelten Server-Einstellung (MAIL_*) und Absender aus den Einstellungen.
  */
 class SettingsController extends Controller
 {
@@ -29,12 +38,35 @@ class SettingsController extends Controller
         'environment' => 'aus der Umgebung (gesperrt)',
     ];
 
-    public function show(Settings $settings): Response
+    /** Schlüssel, die eine Standard-Verbindung des E-Mail-Versands ersetzt. */
+    private const MAIL_SENDER_KEYS = ['mail.from_address', 'mail.from_name'];
+
+    public function show(Request $request, Settings $settings): Response
     {
+        $connection = RegistrySettings::senderFromSettings() ? null : MailRouting::activeConnection();
         $groups = [];
         foreach ($this->keys($settings) as $key) {
             $definition = $settings->definition($key);
             $source = $settings->source($key);
+            if ($connection !== null && in_array($key, self::MAIL_SENDER_KEYS, true)) {
+                $groups[$definition->group][] = [
+                    'key' => $key,
+                    'label' => $definition->label,
+                    'type' => $definition->type,
+                    'hint' => 'Massgebend ist der Absender der geprüften Standard-Verbindung «'.$connection->name.'»; ändern im Abschnitt «E-Mail-Versand».',
+                    'unit' => $definition->unit,
+                    'min' => $definition->min,
+                    'max' => $definition->max,
+                    'required' => false,
+                    'value' => $key === 'mail.from_address' ? $connection->from_address : (string) ($connection->from_name ?? config('app.name')),
+                    'default' => $definition->defaultValue(),
+                    'source' => 'connection',
+                    'source_label' => 'aus der Standard-Verbindung (schreibgeschützt)',
+                    'locked' => true,
+                ];
+
+                continue;
+            }
             $groups[$definition->group][] = [
                 'key' => $key,
                 'label' => $definition->label,
@@ -57,7 +89,30 @@ class SettingsController extends Controller
             $result[] = ['label' => $label, 'settings' => $items];
         }
 
-        return Inertia::render('admin/einstellungen/index', ['groups' => $result]);
+        return Inertia::render('admin/einstellungen/index', [
+            'groups' => $result,
+            // E-Mail-Versand (#107): Pfad, Sperre, Frische des zweiten Faktors (wie EnsureRecentTwoFactor), erlaubte Domains
+            // und die eigene Adresse als Vorschlag für die Testmail; die Verbindungen lädt die Seite selbst (ohne
+            // Zugangsdaten)
+            'mail' => [
+                'endpoint' => route('admin.mail.index', absolute: false),
+                'locked' => MailConnections::locked(),
+                'step_up_fresh' => TwoFactor::isFresh($request, max(1, (int) config('registry.accounts.step_up_minutes', 10))),
+                'step_up_url' => route('admin.einstellungen.step-up', absolute: false),
+                'allowed_domains' => AccountAdministration::allowedDomains(),
+                'test_recipient' => (string) $request->user()?->email,
+                'sender_group' => RegistrySettings::GROUP_MAIL,
+            ],
+        ]);
+    }
+
+    /**
+     * Zweiten Faktor vor Änderungen am E-Mail-Versand bestätigen: Die Route trägt `two-factor.fresh`; ist die Bestätigung
+     * nicht frisch, führt die Middleware zur Bestätigungsseite und danach hierher zurück. Dann weiter zum Abschnitt.
+     */
+    public function stepUp(): RedirectResponse
+    {
+        return redirect()->to(route('admin.einstellungen', absolute: false).'#e-mail-versand');
     }
 
     public function update(Request $request, Settings $settings): RedirectResponse
@@ -69,8 +124,13 @@ class SettingsController extends Controller
 
         $values = [];
         $errors = [];
+        $senderLocked = ! RegistrySettings::senderFromSettings();
         foreach ($this->keys($settings) as $key) {
             if (! array_key_exists($key, $input) || $settings->locked($key) !== null) {
+                continue;
+            }
+            // Absender der Standard-Verbindung massgebend (Auflage 283): Felder schreibgeschützt, Eingaben übergangen
+            if ($senderLocked && in_array($key, self::MAIL_SENDER_KEYS, true)) {
                 continue;
             }
             $definition = $settings->definition($key);

@@ -12,11 +12,13 @@ use App\Signature\ConnectorsSignatureService;
 use App\Signature\FakeSignatureService;
 use App\Signature\SignatureService;
 use App\Support\JobOrganization;
+use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use EduKSX\Core\Access\Abilities;
 use EduKSX\Core\Data\DataClasses;
+use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -44,6 +46,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // E-Mail-Versand (#107): Mailer und Absender aus der Umgebung festhalten, bevor eduksx/core Verbindungen übernimmt
+        MailRouting::rememberServer();
+
         // Einstellungen der Administration (#63): Definitionen zum Baustein Settings von eduksx/core
         $this->app->afterResolving(Settings::class, fn (Settings $settings) => RegistrySettings::define($settings));
 
@@ -104,8 +109,19 @@ class AppServiceProvider extends ServiceProvider
         // erlaubt nur in den Umgebungen local, staging (dev) und testing, damit auch eine falsch benannte Produktion sperrt
         Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'developer.read' && ! app()->environment(self::DEVELOPER_ENVIRONMENTS) ? false : null);
 
-        // Absender der Mails aus den Einstellungen (#63), nur wenn dort abweichend von MAIL_FROM_* gespeichert
+        // E-Mail-Versand (#107, #108): eine Standard-Verbindung versendet erst, wenn sie mit einer Testmail geprüft ist;
+        // bis dahin bleibt der Mailer aus MAIL_* massgebend (MailRouting). Nach dem Übernehmen durch eduksx/core – vor
+        // dem Testmodus unten, der mail.manager schon beim Start auflöst
+        $this->callAfterResolving('mail.manager', fn () => MailRouting::enforce());
+
+        // Absender der Mails aus den Einstellungen (#63), nur wenn dort abweichend von MAIL_FROM_* gespeichert – und nur
+        // für Mails über die Server-Einstellung (MAIL_*): Mails über eine Verbindung des E-Mail-Versands (`eduksx-<id>`,
+        // auch die Testmail) tragen den Absender der Verbindung (#107, Entscheid 3, Auflage 283)
         Event::listen(function (MessageSending $event): void {
+            $mailer = $event->data['mailer'] ?? null;
+            if (is_string($mailer) && str_starts_with($mailer, MailConnections::MAILER_PREFIX)) {
+                return;
+            }
             $from = RegistrySettings::mailFrom();
             if ($from !== null) {
                 $event->message->from(new Address($from['address'], $from['name']));
@@ -114,17 +130,20 @@ class AppServiceProvider extends ServiceProvider
 
         // Testmodus (KONZEPT-ADMIN AD23, nur dev): nie in Produktion (Auflage 115); Mails nur an die reservierte
         // Domain und mit «[Test]» im Betreff (Auflage 114) – schon mit gesetztem Schalter, auch ohne Markierung der
-        // Datenbank als Testinstanz (Auflage 116; beim Start ohne Datenbankzugriff)
+        // Datenbank als Testinstanz (Auflage 116; beim Start ohne Datenbankzugriff). Die Umleitung gilt für jeden
+        // Mailer (Auflage 281): `Mail::alwaysTo` wirkt nur auf den Standard-Mailer beim Start, die Verbindungen des
+        // E-Mail-Versands (`eduksx-<id>`, auch die Testmail über eine inaktive Verbindung) laufen über eigene Mailer –
+        // deshalb ersetzt der Listener Empfänger, Kopie und Blindkopie jeder Nachricht.
+        // Der Listener prüft den Schalter bei jeder Mail (Konfiguration kann sich im Prozess ändern, z. B. in Tests).
         TestMode::assertNotInProduction();
         if (TestMode::configured()) {
-            Mail::alwaysTo('postfach@'.TestMode::PERSONA_DOMAIN);
-            Event::listen(function (MessageSending $event): void {
-                $subject = (string) $event->message->getSubject();
-                if (! str_starts_with($subject, '[Test] ')) {
-                    $event->message->subject('[Test] '.$subject);
-                }
-            });
+            Mail::alwaysTo(TestMode::MAIL_RECIPIENT);
         }
+        Event::listen(function (MessageSending $event): void {
+            if (TestMode::configured()) {
+                TestMode::redirectMessage($event->message);
+            }
+        });
     }
 
     /** Schlüssel der Escola-Grenzen: Konto, sonst IP-Adresse. */

@@ -186,7 +186,8 @@ class ImportController extends Controller
                 'duplicates_in_file' => $rows->where('duplicate_kind', 'in_file')->count(),
                 'existing' => $rows->where('duplicate_kind', 'existing')->count(),
                 'differences' => $rows->filter(fn (ImportRow $row): bool => ($row->difference_codes ?? []) !== [])->count(),
-                'missing' => $preparer->missingCount($run),
+                // Primar-Verwaltung: kein Abgleich mit Kindern, die die Sek schon erfasst hat (Hinweis Datenschutz H1, #111)
+                'missing' => $this->layout() === 'primary' ? 0 : $preparer->missingCount($run),
                 'warnings' => $rows->filter(fn (ImportRow $row): bool => ($row->warning_codes ?? []) !== [])->count(),
             ],
             // Allowlist (Auflage 51): verworfene Spalten nur mit Namen, nie mit Werten

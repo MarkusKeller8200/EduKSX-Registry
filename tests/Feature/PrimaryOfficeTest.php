@@ -16,6 +16,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\HomeRoute;
+use App\Testing\TestMode;
 use App\Transition\Import\ImportFields;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,7 +56,7 @@ final class PrimaryOfficeTest extends TestCase
     private function primaryOffice(?SendingMunicipality $municipality = null, string $email = 'p.meier@beispielhausen.example'): User
     {
         $user = User::factory()->withTwoFactor()->make(['email' => $email, 'role' => 'primary_office']);
-        $user->forceFill(['sending_municipality_id' => ($municipality ?? $this->municipality)->id])->save();
+        $user->forceFill(['sending_municipality_id' => ($municipality ?? $this->municipality)->id, 'last_login_on' => today()])->save();
 
         return $user;
     }
@@ -421,5 +422,38 @@ final class PrimaryOfficeTest extends TestCase
         $this->assertNotNull($user->refresh()->disabled_at);
         // Löschen nicht möglich, solange ein Konto an der Gemeinde hängt
         $this->delete('/admin/primarschulgemeinden/'.$this->municipality->id)->assertSessionHasErrors('municipality');
+    }
+
+    public function test_ohne_erste_anmeldung_erhaelt_die_person_wieder_den_link_zum_passwort(): void
+    {
+        $user = $this->primaryOffice();
+        $user->forceFill(['last_login_on' => null])->save();
+        $this->signIn('editor');
+
+        $this->invite($this->municipality)->assertSessionHasNoErrors();
+        Mail::assertSent(AccountInvitationMail::class, fn (AccountInvitationMail $mail): bool => $mail->hasTo($user->email));
+        Mail::assertNotSent(DeliveryInvitationMail::class);
+
+        $user->forceFill(['last_login_on' => today()])->save();
+        $this->invite($this->municipality)->assertSessionHasNoErrors();
+        Mail::assertSent(DeliveryInvitationMail::class);
+    }
+
+    public function test_administration_aendert_adresse_nur_in_der_domain_der_gemeinde(): void
+    {
+        $user = $this->primaryOffice();
+        $this->signIn('admin');
+
+        $this->put('/admin/benutzer/'.$user->id, ['name' => $user->name, 'email' => 'p.meier@gmail.com'])->assertSessionHasErrors('email');
+        $this->put('/admin/benutzer/'.$user->id, ['name' => $user->name, 'email' => 'p.meier@musterdorf.example'])->assertSessionHasErrors('email');
+        $this->put('/admin/benutzer/'.$user->id, ['name' => $user->name, 'email' => 'petra.meier@beispielhausen.example'])->assertSessionHasNoErrors();
+        $this->assertSame('petra.meier@beispielhausen.example', $user->refresh()->email);
+    }
+
+    public function test_testperson_der_primar_verwaltung_an_der_ersten_gemeinde(): void
+    {
+        $persona = collect(TestMode::personas())->firstWhere('role', 'primary_office');
+        $this->assertInstanceOf(User::class, $persona);
+        $this->assertNotNull($persona->sending_municipality_id);
     }
 }

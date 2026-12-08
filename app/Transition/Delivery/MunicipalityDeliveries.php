@@ -17,6 +17,7 @@ use App\Transition\RoundStatus;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Mail\Mailable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -39,6 +40,16 @@ final class MunicipalityDeliveries
             $this->deny('due_on', 'Die Frist liegt in der Vergangenheit.');
         }
 
+        try {
+            return $this->createInvitation($actor, $round, $municipality, $name, $email, $dueOn);
+        } catch (UniqueConstraintViolationException) {
+            // gleichzeitige Einladung (z. B. Doppelklick)
+            $this->deny('delivery', 'Die Einladung wurde gerade schon gesendet. Bitte die Seite neu laden.');
+        }
+    }
+
+    private function createInvitation(User $actor, TransitionRound $round, SendingMunicipality $municipality, string $name, string $email, Carbon $dueOn): MunicipalityDelivery
+    {
         return DB::transaction(function () use ($actor, $round, $municipality, $name, $email, $dueOn): MunicipalityDelivery {
             [$user, $created] = $this->accounts->primaryOffice($actor, $municipality, $name, $email);
             $delivery = MunicipalityDelivery::query()->where('transition_round_id', $round->id)
@@ -52,7 +63,8 @@ final class MunicipalityDeliveries
                 'last_reminded_at' => null,
             ])->save();
 
-            $mail = $created
+            // ohne erste Anmeldung (z. B. Link abgelaufen): wieder mit Link zum Setzen des Passworts
+            $mail = $created || $user->last_login_on === null
                 ? AccountAdministration::invitationMail($user, $round->name, $dueOn->format('d.m.Y'))
                 : new DeliveryInvitationMail($user->name, $municipality->name, $round->name, $dueOn->format('d.m.Y'), route('primar.index'));
             $this->send($round, 'delivery_invitation', $user->email, $mail);
@@ -81,9 +93,9 @@ final class MunicipalityDeliveries
         }
         DB::transaction(function () use ($actor, $delivery, $round, $user): void {
             $delivery->forceFill(['last_reminded_at' => now()])->save();
-            $this->send($round, 'delivery_reminder', $user->email, new DeliveryInvitationMail(
-                $user->name, $delivery->municipality->name, $round->name, $delivery->due_on->format('d.m.Y'), route('primar.index'), reminder: true,
-            ));
+            $this->send($round, 'delivery_reminder', $user->email, $user->last_login_on === null
+                ? AccountAdministration::invitationMail($user, $round->name, $delivery->due_on->format('d.m.Y'))
+                : new DeliveryInvitationMail($user->name, $delivery->municipality->name, $round->name, $delivery->due_on->format('d.m.Y'), route('primar.index'), reminder: true));
             SecurityLog::record('delivery.reminded', $round->organization_id, [
                 'delivery_id' => $delivery->id, 'user_id' => $user->id,
             ], actor: new Actor('user', $actor->id));

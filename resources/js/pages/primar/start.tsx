@@ -51,8 +51,8 @@ export default function PrimaryStart({
             )}
             {deliveries.some((d) => d.overdue) ? (
                 <Alert variant="warning">
-                    Die Frist ist abgelaufen. Sie können die Liste trotzdem
-                    hochladen.
+                    Bei mindestens einem Auftrag ist die Frist abgelaufen. Sie
+                    können die Liste trotzdem hochladen.
                 </Alert>
             ) : null}
             <Table scrollLabel="Ihre Einschulungen">

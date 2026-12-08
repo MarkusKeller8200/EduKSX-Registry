@@ -42,13 +42,17 @@ function status(m: DeliveryMunicipality): string {
     if (m.delivery.delivered_on !== null) {
         return `Geliefert am ${formatDate(m.delivery.delivered_on)}`;
     }
-    if (m.delivery.overdue) {
-        return 'Frist überschritten';
-    }
     const who =
         m.delivery.invited_name !== null ? ` (${m.delivery.invited_name})` : '';
+    const reminded =
+        m.delivery.last_reminded_on !== null
+            ? `, zuletzt erinnert am ${formatDate(m.delivery.last_reminded_on)}`
+            : '';
+    const invited = `eingeladen am ${formatDate(m.delivery.invited_on)}${who}${reminded}`;
 
-    return `Eingeladen am ${formatDate(m.delivery.invited_on)}${who}`;
+    return m.delivery.overdue
+        ? `Frist überschritten, ${invited}`
+        : invited.charAt(0).toUpperCase() + invited.slice(1);
 }
 
 /**
@@ -73,6 +77,7 @@ export default function MunicipalityDeliveries({
     );
     const invite = useForm({ name: '', email: '', due_on: defaultDue });
     const due = useForm({ due_on: '' });
+    const today = new Date().toLocaleDateString('sv-SE');
     const visible = municipalities.filter(
         (m) => !m.archived || m.delivery !== null || m.students_count > 0,
     );
@@ -124,7 +129,10 @@ export default function MunicipalityDeliveries({
                                               null ? (
                                                 <span className="text-sm">
                                                     Funktionsadresse der
-                                                    Gemeinde fehlt
+                                                    Gemeinde fehlt – in der
+                                                    Administration unter
+                                                    Primarschulgemeinden
+                                                    ergänzen
                                                 </span>
                                             ) : (
                                                 <Button
@@ -240,6 +248,7 @@ export default function MunicipalityDeliveries({
                     <Field label="Frist" error={invite.errors.due_on} required>
                         <Input
                             type="date"
+                            min={today}
                             value={invite.data.due_on}
                             onChange={(e) =>
                                 invite.setData('due_on', e.target.value)
@@ -282,6 +291,7 @@ export default function MunicipalityDeliveries({
                 <Field label="Frist" error={due.errors.due_on} required>
                     <Input
                         type="date"
+                        min={today}
                         value={due.data.due_on}
                         onChange={(e) => due.setData('due_on', e.target.value)}
                     />

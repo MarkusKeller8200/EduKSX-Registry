@@ -76,6 +76,9 @@ final class AccountAdministration
         if ($municipality->archived_at !== null) {
             $this->deny('email', 'Die Gemeinde ist archiviert.');
         }
+        if (self::primaryDomain($municipality) === null) {
+            $this->deny('email', 'Bitte zuerst eine Funktionsadresse der Gemeinde (keine Freemail-Adresse) in der Administration › Primarschulgemeinden erfassen.');
+        }
         if (! self::isAllowedPrimaryEmail($municipality, $email)) {
             $this->deny('email', 'Bitte eine Adresse der Schule bzw. Gemeinde verwenden (Domain der Funktionsadresse der Gemeinde, keine private Adresse).');
         }
@@ -110,7 +113,8 @@ final class AccountAdministration
     public const FREEMAIL_DOMAINS = [
         'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'hotmail.ch', 'live.com', 'msn.com', 'yahoo.com',
         'yahoo.de', 'icloud.com', 'me.com', 'gmx.ch', 'gmx.net', 'gmx.de', 'web.de', 'bluewin.ch', 'hispeed.ch',
-        'sunrise.ch', 'proton.me', 'protonmail.com', 'protonmail.ch',
+        'sunrise.ch', 'proton.me', 'protonmail.com', 'protonmail.ch', 'yahoo.ch', 'outlook.de', 'outlook.ch', 'gmx.at',
+        't-online.de', 'bluemail.ch', 'swissonline.ch', 'aol.com', 'mail.ch',
     ];
 
     /** Adresse in der Domain (oder Subdomain) der Funktionsadresse der Gemeinde; ohne Funktionsadresse nie. */
@@ -161,7 +165,14 @@ final class AccountAdministration
                 $this->deny('email', 'Die eigene E-Mail-Adresse ändert eine andere Person der Administration.');
             }
             $this->denyProtected($target, 'Bei diesem Konto ändert die Administration die E-Mail-Adresse nicht.', 'email');
-            $this->denyForeignDomain($email);
+            if ($target->isPrimaryOffice()) {
+                // Primar-Verwaltung (#111, Auflage 253): nur Adressen der eigenen Gemeinde
+                if ($target->municipality === null || ! self::isAllowedPrimaryEmail($target->municipality, $email)) {
+                    $this->deny('email', 'Bitte eine Adresse in der Domain der Funktionsadresse der Gemeinde verwenden.');
+                }
+            } else {
+                $this->denyForeignDomain($email);
+            }
         }
         $target->forceFill(['name' => $name, 'email' => $email])->save();
         if ($email !== $previous) {

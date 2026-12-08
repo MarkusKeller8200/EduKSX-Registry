@@ -4,4 +4,5 @@ Die Primarschulgemeinde {!! $municipality !!} hat für «{!! $roundName !!}» am
 
 Bitte prüfen Sie Klassen und Klassenlehrpersonen: {!! $link !!}
 
+Freundliche Grüsse
 {!! $school !!}

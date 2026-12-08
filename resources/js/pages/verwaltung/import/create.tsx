@@ -34,6 +34,8 @@ export default function ImportCreate({
         file: null,
     });
 
+    const title = layout === 'primary' ? 'Liste hochladen' : 'Liste einlesen';
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
         form.post(urls.store, {
@@ -43,15 +45,15 @@ export default function ImportCreate({
 
     return (
         <ImportFrame layout={layout}>
-            <Head title="Liste einlesen" />
+            <Head title={title} />
             <p className="text-sm">
                 <Link href={urls.back} className="underline underline-offset-4">
-                    {layout === 'primary' ? 'Übersicht' : round.name}
+                    {layout === 'primary'
+                        ? 'Listen für die Sekundarschule'
+                        : round.name}
                 </Link>
             </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Liste einlesen
-            </h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
             {round.closed ? (
                 <Alert variant="warning">
                     Die Einschulung ist abgeschlossen. Ein Import ist nicht mehr
@@ -62,8 +64,11 @@ export default function ImportCreate({
                 Excel-Datei (.xlsx, erstes Tabellenblatt) oder CSV-Datei
                 (Trennzeichen ; oder ,), bis {maxKilobytes / 1024} MB und{' '}
                 {maxRows} Zeilen. Die Datei wird nur gelesen und nicht
-                gespeichert. Übernommen werden nur Name, Vorname, Jahrgang,
-                Klasse, Schulhaus und die Angaben zur Klassenlehrperson.
+                gespeichert. Übernommen werden nur die zugeordneten Spalten:
+                Angaben zum Kind (Name, Vorname, Geburtsdatum, Klasse,
+                Schulhaus, bei Bedarf Personalien), zu den
+                Erziehungsberechtigten und zur Klassenlehrperson (Name und
+                E-Mail).
             </Alert>
             <form
                 onSubmit={submit}

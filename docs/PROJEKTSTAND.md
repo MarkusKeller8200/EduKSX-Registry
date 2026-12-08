@@ -1,10 +1,10 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-07 (Mittag): Version **0.2.0-beta.1** (Vorabversion, Release-PR). Meilenstein 0.2.0 gemergt: Fusszeile
-> und Icon, Hilfe/Rechtliches, Übertritt-Nacharbeit mit Zeitzone Europe/Zurich, Einstellungen und Statistik,
-> Schullaufbahn (Übernahme, Outbox, Massnahmen), Formulare exakt (FPDI+TCPDF), Prozess VSA und «nicht eintretend».
-> Deepsign/Escola weiter mit Treiber `fake` (Treiber `connectors` wartet auf EduKSX-Connectors PR #80). Als Nächstes:
-> Klasseneinteilung (#31). Älteres: PROJEKTSTAND-ARCHIV.md.
+> Stand 2026-12-08 (Vormittag): Version **0.2.0-beta.1**. Neu in `main`: Assistent Übertritt (P1–P4, #110–#116:
+> Ablauf je Einschulung, Prüfliste und Prüfstand, Rolle Schulverwaltung Primar, ZE2-Planung, Rekurse und Wünsche,
+> Escola-Sammellauf, CSV-Export) und neue Vorlage Formular Sek Bülach (PR #109); Issues auf `_3 Beta-Test`.
+> Deepsign/Escola weiter mit Treiber `fake` (Treiber `connectors` wartet auf EduKSX-Connectors PR #80). Klasseneinteilung
+> (#31) nicht freigegeben; Release 0.2.0-beta.2 im Release-Thread. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 
@@ -36,22 +36,34 @@
 | Schullaufbahn: Übernahme aus der Einschulung mit Löschvorschlag der Übertrittsdaten, Ereignisse `registry.*` über Outbox an connect (`REGISTRY_EVENTS_TARGET_URL`), sonderpädagogische Massnahmen (verschlüsselt, Rechte `career_measures.*`) | main (#101, Beta) | 0.2.0-beta.1 | KONZEPT-REGISTRY; #81–#83 |
 | Formulare exakt nach Vorlage: Formular Sek Bülach und Rückseite als Overlay auf der Vorlage (FPDI + TCPDF; seit 08.12.2026 Originaldatei SJ 27/28 statt Scan), VSA-Formulare ZE1/ZE2 als PDF; dompdf entfernt | main (#103, Beta) | 0.2.0-beta.1 | KONZEPT-UEBERTRITT U26, U27, U35; #65 |
 | Prozess VSA: Terminplan je Einschulung, Schulpflege Stufe 3 mit Rekurs, massgebende Zuteilung; Stand «nicht eintretend» mit Löschung K2–K4 (Recht `transition_students.mark_not_entering`), Liste «Escola-Entfernung offen» | main (#104, Beta) | 0.2.0-beta.1 | KONZEPT-UEBERTRITT § 9, U28–U31, U34; #66, #67 |
+| Formular Sek Bülach mit neuer Vorlage SJ 27/28 (Originaldatei), Kopfangaben aus Einstellungen › «Sekundarschule (Formular)», Logo je Instanz (`REGISTRY_FORM_LOGO`) | main (#109, Beta) | – | Auflage 233 |
+| Assistent Übertritt P1: Seite «Ablauf» je Einschulung (zwölf Schritte, berechneter Stand, nur Zahlen), Checkliste der KLP, Prüfliste und Bestätigung je Gemeinde mit Sammelversand der Einladungen, Prüfstand der Formulare mit Rückfrage | main (#119, Beta) | – | Auflagen 240–248; #110, #112, #113 |
+| Schulverwaltung Primar: Rolle `primary_office` (eine Gemeinde), Einladung durch die Sek (`primary_offices.invite`, Route `/bestaetigen`), Upload der eigenen Liste unter `/primar` (`primary_deliveries.write`), Stand «geliefert» | main (#118, Beta) | – | Auflagen 250–259; #111 |
+| ZE2-Gespräche planen und mitteilen (`second_talks.write`), Rekurse und Einteilungswünsche (`placement_wishes.write`, Wunsch und Grund verschlüsselt) | main (#117, Beta) | – | Auflagen 260–269; #114, #115 |
+| Escola-Sammellauf je Einschulung (eine Anmeldung, höchstens 15 Min., Probelauf und Sammelbestätigung), CSV-Export der eingeteilten Lernenden (`transition_students.export`, nur `admin`) | main (#121, Beta) | – | Auflagen 270–279; #116 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 
 ## Offen bzw. geplant
 
-- Klasseneinteilung (#31): Story und Plan fehlen; nach Prozess VSA (#66, #67) jetzt möglich.
+- Klasseneinteilung (#31, Schritt 11 im Assistenten): nicht freigegeben, Story und Plan fehlen. Bis dahin bleiben
+  Schulhaus und Klasse Sek im Export leer.
+- Release 0.2.0-beta.2: Release-Thread, nur nach Freigabe.
+- Offene Entscheide Assistent: Bedeutung «geprüft» ohne `placement_decisions.read_sensitive` (Auflage 246) und
+  Abgrenzung Grund der Rückfrage (240) bei Markus; Exportformat CMI bzw. Escola-Vorlage, Export für `school_head`
+  und `platform_id` OFFEN; Quelle der Sek-Lehrpersonen für die ZE2-Planung (connect) ZU PRÜFEN.
 - Tests: Namenskollision der Factories (#105, Triage).
 - Administration (KONZEPT-ADMIN § 4): Servicekonten; Rezertifizierung sensibler Rollen (Auflage 84).
 - Vor dem Echtbetrieb: abschliessende Prüfung aller Einwände (Beta-Regel, #45), darunter die offenen
-  Datenschutz-Auflagen aus 0.2.0 (168, 170–173, 180–189, 197–204, 210–214, 219–229, 230–232; DATENSCHUTZ.md § 8).
+  Datenschutz-Auflagen aus 0.2.0 (168, 170–173, 180–189, 197–204, 210–214, 219–229, 230–232) und aus dem Assistenten
+  (233 Nutzungsrecht Logo/Formular; 240–248 im Register noch OFFEN; 257–259; 260, 268, 269; 270, 274, 276, 277;
+  DATENSCHUTZ.md § 8).
 - Deepsign/Escola (#16, #17): EduKSX-Connectors PR #80 (`apis/deepsign`) mergen; ZU PRÜFEN am Testkonto (Deepsign
   Z3, Z5, Z7, Zwischenspeicher nach Webhook; Escola Ordnernamen und Sichtbarkeitsfelder); Connectors-Issues
   (Namensfilter Escola-Suche, Endpunkt-Filter je Key, ggf. mehrere Positionen je unterzeichnende Person); Restlücke
   harter Abbruch zwischen Deepsign-Anlage und Speichern; Abweichung E4 in #45.
-- Löschfristen mit Job (#22, inkl. Stufe 3, Massnahmen, nicht übernommene Kinder), Export bzw. Auskunft einer
-  Person (#23).
+- Löschfristen mit Job (#22, inkl. Stufe 3, Massnahmen, nicht übernommene Kinder, Prüfstand und Quittungen,
+  Primar-Konten, ZE2-Planung und Wünsche), Export bzw. Auskunft einer Person (#23).
 - Vor Echtbetrieb: DSFA und Vorabkontrolle, Vereinbarungen mit den Primarschulgemeinden, Entra-OIDC mit MFA (#28),
   Mailkonto, Hosting CH, Pentest (Konzept §6, §7 Etappe 3).
 

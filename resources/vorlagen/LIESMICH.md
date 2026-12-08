@@ -8,7 +8,7 @@ Klassenlehrperson (`/uebertritt/vorlagen/{schluessel}`), Allowlist in `App\Http\
 |---|---|---|
 | `zuteilungsentscheid-1` | `uebertritt_ps_sek_antrag_1.docx` | Volksschulamt Kanton Zürich, Zuteilungsentscheid 1 (Frühjahr 2017) |
 | `zuteilungsentscheid-2` | `uebertritt_ps_sek_antrag_2.docx` | Volksschulamt Kanton Zürich, Zuteilungsentscheid 2 (Frühjahr 2017) |
-| `formular-sek-buelach` | `uebertrittsformular_sek_buelach.pdf` | Sekundarschule Bülach, leeres Formular (Scan; Originaldatei folgt) |
+| `formular-sek-buelach` | `uebertrittsformular_sek_buelach.pdf` | Sekundarschule Bülach, leeres Formular SJ 27/28 (Originaldatei, ausfüllbar; ohne Metadaten) |
 
 Die Word-Dateien sind bereinigt: ohne Autor:innen, ohne OneOffixx-Teile (Namen, E-Mail, Telefon) und ohne lokalen
 Vorlagenpfad; der sichtbare Inhalt ist unverändert (Textvergleich nach PDF-Export). Werkzeug: `scripts/docx_bereinigen.py`.

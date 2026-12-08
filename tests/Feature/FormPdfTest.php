@@ -42,6 +42,15 @@ final class FormPdfTest extends TestCase
         }
     }
 
+    public function test_vorlage_sek_buelach_ohne_metadaten_und_javascript(): void
+    {
+        // Auflage 83: Originaldatei SJ 27/28 bereinigt (scripts/vorlage_bereinigen.py)
+        $bytes = (string) file_get_contents(base_path(OverlayPdf::layout('sek-buelach-formular')['template']));
+        foreach (['/Author', '/Keywords', '/Creator', '/Producer', 'xpacket', '/JavaScript', '/OpenAction', '/ObjStm'] as $needle) {
+            $this->assertStringNotContainsString($needle, $bytes, $needle);
+        }
+    }
+
     public function test_felder_liegen_auf_der_seite_und_ze_ohne_anforderungsstufen(): void
     {
         foreach (self::LAYOUTS as $name) {

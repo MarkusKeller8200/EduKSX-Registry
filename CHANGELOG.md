@@ -78,6 +78,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Formular Sek Bülach: neue Vorlage SJ 27/28 (Originaldatei der Sek statt Scan, ausfüllbar). Inhalt unverändert,
+  im Kopf neue Adresse (Trafostrasse 1) und E-Mail (lernende@sekbuelach.ch). Alle Felder, Kreuze und
+  Unterschriftsfelder (Deepsign) neu aus den Linien und Kästchen der Vektor-PDF gesetzt; Vorlage ohne Metadaten
+  und Dokument-JavaScript (`scripts/vorlage_bereinigen.py`).
 - Übertritt, Adresse der Klassenlehrperson ändern (#85, Auflage 137): nur noch mit `transition_rounds.admin` (bisher
   `invitations.write`). Die neue Adresse muss zu einer erlaubten Domain gehören (`REGISTRY_TEACHER_EMAIL_DOMAINS`,
   Funktionsadresse der Primarschulgemeinde oder bisherige Domain). Die bisherige Adresse und – falls

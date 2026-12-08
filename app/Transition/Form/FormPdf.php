@@ -19,7 +19,7 @@ use InvalidArgumentException;
  * Formulare exakt nach Vorlage (U26, U27, #65) als Dienst: Overlay auf die Vorlagen-PDF (OverlayPdf, Layouts in
  * resources/forms), liefert Bytes (für Download und für die digitale Signatur, U18 ff.), nie gespeichert.
  *
- * - Formular Sek Bülach (Stories F1, F2): Vorderseite des Scans; die Rückseite «Sonderpädagogische Massnahmen» (K4)
+ * - Formular Sek Bülach (Stories F1, F2): Vorderseite der Vorlage (Originaldatei SJ 27/28); die Rückseite «Sonderpädagogische Massnahmen» (K4)
  *   ist ein eigenes Dokument (Auflage 45).
  * - VSA Zuteilungsentscheid 1 und 2: Vektor-PDF aus den VSA-Vorlagen; Anforderungsstufen I/II/III bleiben leer (U9).
  *
@@ -34,21 +34,21 @@ class FormPdf
 {
     /** @var array<string, array{label: string, page: int, x: int, y: int, width: int, height: int, stage: int}> */
     public const FORM_SIGNATURES = [
-        'teacher_ze1' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 1)', 'page' => 1, 'x' => 143, 'y' => 116, 'width' => 36, 'height' => 8, 'stage' => 1],
-        'teacher_conversation' => ['label' => 'Klassenlehrperson (Elterngespräch)', 'page' => 1, 'x' => 110, 'y' => 164, 'width' => 74, 'height' => 7, 'stage' => 1],
-        'parents_conversation' => ['label' => 'Eltern (Elterngespräch)', 'page' => 1, 'x' => 65, 'y' => 172, 'width' => 119, 'height' => 7, 'stage' => 1],
-        'teacher_ze2' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 2)', 'page' => 1, 'x' => 115, 'y' => 242, 'width' => 59, 'height' => 7, 'stage' => 2],
-        'secondary_teacher_ze2' => ['label' => 'Lehrperson(en) Sekundarschule', 'page' => 1, 'x' => 48, 'y' => 219, 'width' => 25, 'height' => 7, 'stage' => 2],
-        'school_head_ze2' => ['label' => 'Schulleitung Primarschule', 'page' => 1, 'x' => 110, 'y' => 219, 'width' => 64, 'height' => 7, 'stage' => 2],
-        'parents_ze2' => ['label' => 'Eltern (Zuteilungsentscheid 2)', 'page' => 1, 'x' => 127, 'y' => 268, 'width' => 48, 'height' => 7, 'stage' => 2],
+        'teacher_ze1' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 1)', 'page' => 1, 'x' => 147, 'y' => 116, 'width' => 38, 'height' => 8, 'stage' => 1],
+        'teacher_conversation' => ['label' => 'Klassenlehrperson (Elterngespräch)', 'page' => 1, 'x' => 113, 'y' => 166, 'width' => 76, 'height' => 7, 'stage' => 1],
+        'parents_conversation' => ['label' => 'Eltern (Elterngespräch)', 'page' => 1, 'x' => 66, 'y' => 174, 'width' => 123, 'height' => 7, 'stage' => 1],
+        'teacher_ze2' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 2)', 'page' => 1, 'x' => 117, 'y' => 247, 'width' => 62, 'height' => 7, 'stage' => 2],
+        'secondary_teacher_ze2' => ['label' => 'Lehrperson(en) Sekundarschule', 'page' => 1, 'x' => 48, 'y' => 222, 'width' => 26, 'height' => 7, 'stage' => 2],
+        'school_head_ze2' => ['label' => 'Schulleitung Primarschule', 'page' => 1, 'x' => 113, 'y' => 222, 'width' => 67, 'height' => 7, 'stage' => 2],
+        'parents_ze2' => ['label' => 'Eltern (Zuteilungsentscheid 2)', 'page' => 1, 'x' => 130, 'y' => 274, 'width' => 49, 'height' => 7, 'stage' => 2],
     ];
 
     /** @var array<string, array{label: string, page: int, x: int, y: int, width: int, height: int}> */
     public const SPECIAL_NEEDS_SIGNATURES = [
-        'teacher_special_needs' => ['label' => 'Lehrperson(en) 6. Klasse', 'page' => 1, 'x' => 86, 'y' => 170, 'width' => 40, 'height' => 7],
-        'parents_completeness' => ['label' => 'Eltern: Vollständigkeit bestätigt', 'page' => 1, 'x' => 86, 'y' => 187, 'width' => 40, 'height' => 7],
-        'teacher_remarks' => ['label' => 'Klassenlehrperson (Bemerkungen)', 'page' => 1, 'x' => 137, 'y' => 237, 'width' => 46, 'height' => 7],
-        'parents_records_access' => ['label' => 'Eltern: Kenntnisnahme Abklärungsakten', 'page' => 1, 'x' => 143, 'y' => 278, 'width' => 45, 'height' => 7],
+        'teacher_special_needs' => ['label' => 'Lehrperson(en) 6. Klasse', 'page' => 1, 'x' => 86, 'y' => 172, 'width' => 40, 'height' => 6],
+        'parents_completeness' => ['label' => 'Eltern: Vollständigkeit bestätigt', 'page' => 1, 'x' => 86, 'y' => 189, 'width' => 40, 'height' => 7],
+        'teacher_remarks' => ['label' => 'Klassenlehrperson (Bemerkungen)', 'page' => 1, 'x' => 137, 'y' => 242, 'width' => 48, 'height' => 7],
+        'parents_records_access' => ['label' => 'Eltern: Kenntnisnahme Abklärungsakten', 'page' => 1, 'x' => 144, 'y' => 284, 'width' => 45, 'height' => 7],
     ];
 
     /** Layout je Dokument (resources/forms/{name}.php). */

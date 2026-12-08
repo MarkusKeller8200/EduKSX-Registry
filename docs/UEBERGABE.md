@@ -1,8 +1,9 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-08 (Vorabversion 0.2.0-beta.2)** – Release-PR 0.2.0-beta.2 mit allem seit beta.1: Assistent
-Übertritt (P1–P4), Formular Sek Bülach SJ 27/28, E-Mail-Versand, Mehrere Sekundarschulen (T1) und Abteilungen/Niveaus
-je Schule (T2, PRs #133–#135), Test-Postfach im Testmodus (PR #136). DEV wird bei jedem Push auf `main` ausgerollt.
+Stand: **2026-12-08 (Vorabversion 0.2.0-beta.3)** – seit beta.1: Assistent Übertritt (P1–P4), Formular Sek Bülach
+SJ 27/28, E-Mail-Versand, Mehrere Sekundarschulen (T1) und Abteilungen/Niveaus je Schule (T2, PRs #133–#135),
+Test-Postfach (PR #136), Vorlage «eine Schule, eine Instanz» (T3, PR #139), Super-Testperson und Schnellwechsel
+(PR #138). DEV wird bei jedem Push auf `main` ausgerollt.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
@@ -56,7 +57,7 @@ im Banner «Seite behalten» (Schnellwechsel); Migration `2026_12_09_070100`, Au
   - PR #121 (P4): Escola-Sammellauf je Einschulung und CSV-Export der eingeteilten Lernenden (#116).
 - PR #109: Formular Sek Bülach mit neuer Vorlage SJ 27/28; Kopfangaben aus Administration › Einstellungen ›
   «Sekundarschule (Formular)».
-- Version 0.2.0-beta.2 (`VERSION`, Release-PR 08.12.2026); CHANGELOG «Unveröffentlicht» bleibt bis zur finalen
+- Version 0.2.0-beta.3 (`VERSION`, 08.12.2026; beta.2 = `130b811` ohne #138/#139); CHANGELOG «Unveröffentlicht» bleibt bis zur finalen
   0.2.0 stehen (wie bei beta.1). Tag und Vorab-Release legt `release.yml` nach dem Merge an.
 - Seit beta.1 neu in `main` (nicht schon oben): Mandanten T1 (PR #122, `REGISTRY_TENANTS`) und T2 Teil 1–3 (PRs #133,
   #134, #135; Abteilungen und Niveaufächer, Stufen, Sek-Formular und Rückseite je Schule wählbar, Migrationen
@@ -64,6 +65,9 @@ im Banner «Seite behalten» (Schnellwechsel); Migration `2026_12_09_070100`, Au
 - **dev-`.env` für das Test-Postfach** (DEPLOY.md): `REGISTRY_TEST_MODE_MAIL_TO` (Adresse auch in
   `REGISTRY_TEST_MODE_TESTERS`) und `REGISTRY_ALLOWED_EMAIL_DOMAINS` (nicht leer, Domain der Adresse) setzen, danach
   `docker compose up -d --remove-orphans`.
+- PR #139 ändert `docker/server/registry-deploy.sh` (Instanz gegen Ordner, fremde Adresse abgelehnt). Auf dev wirkt das
+  erst nach Neuinstallation nach `/usr/local/bin/registry-deploy` (DEPLOY.md, «Einmalig auf dem Server», Schritt 2);
+  das alte Skript rollt dev weiter aus, nötig wird das neue erst für eine zweite Instanz.
 - Neue Rolle und Rechte (ROLLEN-RECHTE.md):
   - Rolle `primary_office`: an genau eine Primarschulgemeinde gebunden, erbt nicht `reader`; Konten nur über die
     Einladung der Sek, nicht in der Administration.
@@ -118,7 +122,7 @@ P3 260–269, P4 270–279. Offen, alle vor dem Echtbetrieb in #45:
   #189, EduKSX-Core #117, registry #131 (Triage).
 - #31 Klasseneinteilung (Schritt 11 im Assistenten, «folgt»): nicht freigegeben, Story und Plan fehlen. Bis dahin
   bleiben Schulhaus und Klasse Sek im Export leer; die Löschfrist der Wünsche hängt daran (Auflage 268).
-- Beta-Test 0.2.0-beta.2 durch Markus (testet alles zusammen); danach finale 0.2.0 nur nach Freigabe.
+- Beta-Test 0.2.0-beta.3 durch Markus (testet alles zusammen); danach finale 0.2.0 nur nach Freigabe.
 - #105 Namenskollision der Factories in Tests (Triage).
 - EduKSX-Connectors PR #80 (`apis/deepsign`) noch nicht gemergt – Voraussetzung für den Treiber `connectors`.
 - ZU PRÜFEN am Testkonto: Deepsign Z3, Z5, Z7, Zwischenspeicher nach Webhook; Escola Ordnernamen und
@@ -140,7 +144,9 @@ P3 260–269, P4 270–279. Offen, alle vor dem Echtbetrieb in #45:
 Neueste oben. Je Sitzung: Datum und Zeit, Thema, umgesetzte Issues, Entscheide (mit Datum), Offenes. Ältere Sitzungen
 gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
 
-### Sitzung 2026-12-08 – Vorabversion 0.2.0-beta.2
+### Sitzung 2026-12-08 – Vorabversionen 0.2.0-beta.2 und beta.3
+
+- beta.3 direkt nach beta.2, weil PR #139 und #138 nach dem Tag von beta.2 gemergt wurden.
 
 - Auf Wunsch von Markus («Stand auf das Testsystem deployen», 15:05) nach PR #136: `release.py set 0.2.0-beta.2`,
   Release-PR, Tag über `release.yml`. Letztes Deploy auf DEV vor dem Release: `a45be58` (image → deploy-dev grün).

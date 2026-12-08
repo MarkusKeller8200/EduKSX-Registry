@@ -174,6 +174,13 @@ final class Purposes
                 'retention' => '1 Jahr nach der Übertragung (Löschjob registry:escola-protokoll-aufraeumen, täglich); Verweis auf das Kind wird mit dem Kind geleert (vorläufig)',
                 'proposal' => true,
             ],
+            // Assistent Übertritt (#112, Auflage 247)
+            'transition_municipality_reviews' => [
+                'purpose' => 'Bestätigung der Sek-Verwaltung, dass Klassen und Klassenlehrpersonen einer Gemeinde geprüft sind (Voraussetzung Sammelversand), nur IDs, Zeitpunkt und Prüfsumme des Klassenbestands',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Einschulung (#22)',
+                'proposal' => true,
+            ],
             // Paket P3 (#114, #115, Datenschutz-Auflagen 260–269); Rechtsgrundlage ZU PRÜFEN (Auflage 260, #45)
             'second_talk_plans' => [
                 'purpose' => 'Planung des zweiten Übertrittsgesprächs mit einer Lehrperson der Sekundarschule (Termin, Ort) und Mitteilung ohne Link an die Lehrpersonen (#114)',

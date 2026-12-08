@@ -15,11 +15,13 @@ use App\Transition\Division;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\ProcessFields;
+use App\Transition\Form\ReviewState;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\ReadLog;
 use App\Transition\RelationshipType;
+use App\Transition\ReopenReason;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -67,6 +69,10 @@ class StudentController extends Controller
                 'locked_message' => Deadline::passed($deadline) ? Deadline::lockedMessage($deadline) : null,
                 // Terminplan (#66): Gespräch voraussichtliche Zuteilung bis
                 'preliminary_talk_due_on' => $student->transitionClass->round->preliminary_talk_due_on?->toDateString(),
+                // Rückfrage der Sek-Verwaltung (#113, Auflage 240): nur hier, für die eigene Klasse, Grund als festes Label
+                'query_reason' => ReviewState::of($form) === ReviewState::Query
+                    ? (ReopenReason::tryFrom((string) $form?->reopen_reason_category)?->label() ?? 'Rückfrage der Verwaltung')
+                    : null,
             ],
             'lock_version' => TransitionFormService::version($student),
             'personal' => [

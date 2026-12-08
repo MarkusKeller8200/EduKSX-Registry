@@ -20,7 +20,8 @@ use App\Transition\Access\InvitationService;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Deadline;
 use App\Transition\Form\FormPdf;
-use App\Transition\Form\TransitionFormService;
+use App\Transition\Form\FormReopener;
+use App\Transition\Form\ReviewState;
 use App\Transition\Process\AppealOutcome;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\ConversationMode;
@@ -43,7 +44,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -240,7 +240,7 @@ class TransitionClassController extends Controller
      * Digitale Unterschriften des Kindes (#16) werden vorher zurückgezogen bzw. ersetzt, damit nach dem erneuten
      * Abschluss neu gesendet werden kann; nach Escola übertragene Dokumente bleiben dort unverändert (Hinweis).
      */
-    public function reopen(Request $request, TransitionStudent $student, TransitionFormService $forms, SignatureWorkflow $signatures): RedirectResponse
+    public function reopen(Request $request, TransitionStudent $student, FormReopener $reopener): RedirectResponse
     {
         RoundLock::assertWritable($student->transitionClass->round, 'reason');
         $data = $request->validate([
@@ -249,39 +249,8 @@ class TransitionClassController extends Controller
             'reason.required' => 'Bitte einen Grund auswählen.',
             'reason.enum' => 'Bitte einen Grund aus der Liste auswählen.',
         ]);
-        $reason = ReopenReason::from((string) $data['reason']);
-        // «nicht eintretend» (#67, U31): kein Formular mehr zu bearbeiten
-        if ($student->not_entering_at !== null) {
-            throw ValidationException::withMessages(['reason' => self::NOT_ENTERING]);
-        }
-        // Voraussetzung von reopen vor dem Ersetzen der Unterschriften prüfen
-        if ($student->form?->submitted_at === null) {
-            throw ValidationException::withMessages(['reason' => 'Das Formular ist nicht abgeschlossen.']);
-        }
-        $user = $this->user($request);
-        // Stufe 3 erfasst (#66, Plan P8): nicht wieder öffnen. Ohne read_sensitive ohne Hinweis auf die Schulpflege, weil
-        // er die Uneinigkeit der Eltern verriete (Auflagen 14, 26, 196)
-        if (BoardDecisionService::exists($student)) {
-            throw ValidationException::withMessages(['reason' => Gate::forUser($user)->allows('placement_decisions.read_sensitive')
-                ? TransitionFormService::REOPEN_BOARD
-                : 'Dieses Formular lässt sich nicht mehr wieder öffnen. Bitte wenden Sie sich an die Schulleitung.']);
-        }
-        try {
-            // lokale Änderungen gemeinsam: scheitert das Wiederöffnen, bleiben auch die Unterschriften unverändert
-            // (ein bereits bei Deepsign zurückgezogener Auftrag wird beim nächsten Abgleich als beendet erkannt)
-            $superseded = DB::transaction(function () use ($student, $forms, $signatures, $user, $reason): array {
-                $superseded = $signatures->supersede($student, $user);
-                $forms->reopen($student, $reason);
-
-                return $superseded;
-            });
-        } catch (SignatureException) {
-            throw ValidationException::withMessages(['reason' => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Das Formular bleibt abgeschlossen. Bitte später erneut versuchen.']);
-        } catch (StaleModel) {
-            throw ValidationException::withMessages(['reason' => 'Formular oder Unterschrift wurden gerade geändert. Das Formular bleibt abgeschlossen. Bitte die Seite neu laden und erneut versuchen.']);
-        } catch (InvalidArgumentException $e) {
-            throw ValidationException::withMessages(['reason' => $e->getMessage()]);
-        }
+        // Sperren und Ersetzen der Unterschriften gemeinsam mit der Rückfrage des Prüfstands (#113, Auflage 241)
+        $superseded = $reopener->reopen($student, ReopenReason::from((string) $data['reason']), $this->user($request));
         $message = 'Formular wieder geöffnet. Die Klassenlehrperson kann es über ihren Link wieder bearbeiten.';
         if ($superseded['superseded'] > 0) {
             $message .= ' Die bisherigen digitalen Unterschriften gelten nicht mehr; nach dem erneuten Abschluss wird neu zur Unterschrift gesendet.';
@@ -371,6 +340,12 @@ class TransitionClassController extends Controller
             // Grund nur mit read_sensitive: «Elternentscheid geändert» verrät die Elternerklärung (Auflagen 14, 26, 171)
             'reopen_reason' => $sensitive ? ReopenReason::tryFrom((string) $student->form?->reopen_reason_category)?->label() : null,
             'reopen_reasons' => ReopenReason::options(),
+            // Prüfstand der Sek-Verwaltung (#113, E4): berechnet; setzen mit transition_rounds.write
+            'review' => [
+                'state' => ReviewState::of($student->form)->value,
+                'state_label' => ReviewState::of($student->form)->label(),
+                'reviewed_at' => ReviewState::of($student->form) === ReviewState::Reviewed ? $student->form?->reviewed_at?->toIso8601String() : null,
+            ],
             'round_closed' => $student->transitionClass->round->isClosed(),
             // Frist je Kind verrät die Elternerklärung (ZE2 bei Uneinigkeit): nur mit read_sensitive nach Abschluss,
             // sonst die Frist der Klasse (Auflagen 14, 26)

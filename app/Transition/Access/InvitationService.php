@@ -13,6 +13,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Assistant\MunicipalityReviewService;
 use App\Transition\ClassStatus;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Security\SecurityLog;
@@ -75,6 +76,85 @@ final class InvitationService
         SecurityLog::record('invitation.sent', Organization::id(), ['access_link_id' => $link->id, 'class_id' => $class->id]);
 
         return $link;
+    }
+
+    /**
+     * Vorschau des Sammelversands (#112, Plan P1 E6, Auflage 244): je Klasse und Lehrperson eine Einladung, wenn die
+     * Gemeinde gültig (nicht veraltet) quittiert ist, noch kein aktiver Link besteht und die Adresse syntaktisch gültig
+     * ist (nur lokal geprüft, kein DNS, Auflage 245). Empfänger nur aus der Datenbank. Übersprungenes nur als Zahl.
+     *
+     * @return array{send: list<array{class: TransitionClass, teacher: TransitionTeacher}>, skipped: array{active_link: int, invalid_email: int, not_reviewed: int, no_teacher: int}}
+     */
+    public function pending(TransitionRound $round): array
+    {
+        $valid = array_flip(app(MunicipalityReviewService::class)->validMunicipalityIds($round));
+        $classes = TransitionClass::query()->where('transition_round_id', $round->id)
+            ->with(['school', 'teachers'])->orderBy('name')->get();
+        $active = AccessLink::query()->whereIn('transition_class_id', $classes->pluck('id'))
+            ->whereNull('revoked_at')->where('expires_at', '>', now())->get(['transition_class_id', 'transition_teacher_id'])
+            ->map(fn (AccessLink $l): string => $l->transition_class_id.'|'.$l->transition_teacher_id)->flip();
+        $send = [];
+        $skipped = ['active_link' => 0, 'invalid_email' => 0, 'not_reviewed' => 0, 'no_teacher' => 0];
+        foreach ($classes as $class) {
+            if (! isset($valid[$class->school->sending_municipality_id])) {
+                $skipped['not_reviewed']++;
+
+                continue;
+            }
+            if ($class->teachers->isEmpty()) {
+                $skipped['no_teacher']++;
+
+                continue;
+            }
+            foreach ($class->teachers as $teacher) {
+                if ($active->has($class->id.'|'.$teacher->id)) {
+                    $skipped['active_link']++;
+                } elseif (! self::syntacticallyValid($teacher->email)) {
+                    $skipped['invalid_email']++;
+                } else {
+                    $send[] = ['class' => $class, 'teacher' => $teacher];
+                }
+            }
+        }
+
+        return ['send' => $send, 'skipped' => $skipped];
+    }
+
+    /**
+     * Sammelversand (#112): sendet alle Einladungen der Vorschau, wenn ihre Zahl noch `$expected` entspricht. Alles in
+     * einer Transaktion; weicht die Zahl ab (Doppelklick, Änderung seit der Vorschau), wird nichts gesendet
+     * (Auflage 244). Bestehende Links bleiben gültig. Protokoll invitation.sent je Link und invitation.bulk_sent.
+     *
+     * @throws InvalidArgumentException
+     */
+    public function issueMissing(TransitionRound $round, int $expected): int
+    {
+        return DB::transaction(function () use ($round, $expected): int {
+            /** @var TransitionRound $locked */
+            $locked = TransitionRound::query()->lockForUpdate()->findOrFail($round->id);
+            if ($locked->status !== RoundStatus::Open) {
+                throw new InvalidArgumentException('Zugänge können erst versendet werden, wenn die Einschulung offen ist.');
+            }
+            $send = $this->pending($locked)['send'];
+            if ($send === []) {
+                throw new InvalidArgumentException('Es sind keine Einladungen offen.');
+            }
+            if (count($send) !== $expected) {
+                throw new InvalidArgumentException('Die Zahl der Einladungen hat sich seit der Vorschau geändert. Es wurde nichts versendet; bitte die Seite neu laden.');
+            }
+            foreach ($send as ['class' => $class, 'teacher' => $teacher]) {
+                $this->issue($class, $teacher);
+            }
+            SecurityLog::record('invitation.bulk_sent', Organization::id(), ['round_id' => $locked->id, 'count' => count($send)]);
+
+            return count($send);
+        });
+    }
+
+    /** E-Mail-Adresse nur lokal und syntaktisch prüfen (kein DNS/MX, Auflage 245). */
+    public static function syntacticallyValid(?string $email): bool
+    {
+        return $email !== null && filter_var(trim($email), FILTER_VALIDATE_EMAIL) !== false;
     }
 
     public function revoke(AccessLink $link): void

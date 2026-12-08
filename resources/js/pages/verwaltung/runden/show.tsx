@@ -79,10 +79,12 @@ export default function RoundShow({
     round,
     municipalities,
     imports,
+    next_step: nextStep,
 }: {
     round: Round;
     municipalities: Municipality[];
     imports: ImportRun[];
+    next_step: string | null;
 }) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['transition_rounds.write'] === true;
@@ -148,6 +150,12 @@ export default function RoundShow({
                     {round.name}
                 </h1>
                 <div className="flex flex-wrap gap-2">
+                    <Link
+                        href={`/verwaltung/einschulungen/${round.id}/ablauf`}
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        Ablauf
+                    </Link>
                     {canImport && round.status !== 'closed' ? (
                         <Link
                             href={`/verwaltung/einschulungen/${round.id}/import`}
@@ -204,6 +212,17 @@ export default function RoundShow({
                     ) : null}
                 </div>
             </div>
+            {nextStep ? (
+                <p>
+                    Nächster Schritt: {nextStep} –{' '}
+                    <Link
+                        href={`/verwaltung/einschulungen/${round.id}/ablauf`}
+                        className="underline underline-offset-4"
+                    >
+                        zum Ablauf
+                    </Link>
+                </p>
+            ) : null}
             {closed ? (
                 <Alert variant="info">
                     Die Einschulung ist abgeschlossen

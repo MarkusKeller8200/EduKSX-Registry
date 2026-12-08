@@ -73,6 +73,8 @@ type Props = {
         | {
               stage: number;
               division: string | null;
+              /** Anforderungsstufen als Kurztext (#124), leer ohne Niveaus */
+              levels: string;
               parent_consent: string | null;
               conversation_held_on: string | null;
               by_correspondence: boolean;
@@ -384,7 +386,8 @@ export default function AdminStudentShow(props: Props) {
                           <div key={d.stage} className="contents">
                               <dt className="font-medium">ZE{d.stage}</dt>
                               <dd>
-                                  Abteilung {d.division ?? '–'}, Eltern{' '}
+                                  Abteilung {d.division ?? '–'}
+                                  {d.levels ? ` (${d.levels})` : ''}, Eltern{' '}
                                   {d.parent_consent
                                       ? CONSENT[d.parent_consent]
                                       : '–'}

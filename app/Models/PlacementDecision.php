@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int $stage
  * @property string $status
  * @property string|null $division
+ * @property array<string, string>|null $levels Anforderungsstufe je Niveaufach, z. B. ['mathematics' => 'II'] (#124)
  * @property string|null $decided_place
  * @property string|null $conversation_place
  * @property string|null $parents_declared_place
@@ -56,7 +57,7 @@ class PlacementDecision extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'transition_student_id', 'stage', 'status', 'division', 'decided_place', 'conversation_held_on', 'conversation_place',
+        'transition_student_id', 'stage', 'status', 'division', 'levels', 'decided_place', 'conversation_held_on', 'conversation_place',
         'conversation_remark', 'parent_consent', 'parents_declared_on', 'parents_declared_place', 'decided_on',
         'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email', 'conversation_mode',
     ];
@@ -70,6 +71,8 @@ class PlacementDecision extends Model
         return [
             'stage' => 'integer',
             'division' => 'encrypted',
+            // Anforderungsstufen je Niveaufach (#124), verschlüsselt wie die Abteilung
+            'levels' => 'encrypted:array',
             'conversation_held_on' => 'date',
             'conversation_remark' => 'encrypted',
             'parent_consent' => 'encrypted',

@@ -43,6 +43,8 @@ type Guardian = {
 
 type Decision = {
     division: string;
+    /** Anforderungsstufe je Niveaufach (#124), z. B. { mathematics: 'II' } */
+    levels: Record<string, string>;
     decided_place: string;
     decided_on: string;
     conversation_held_on: string;
@@ -77,7 +79,11 @@ type FormData = {
     };
 };
 
+type Option = { value: string; label: string };
+
 type Props = FormData & {
+    /** Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer, Stufen */
+    school_model: { divisions: Option[]; subjects: Option[]; levels: Option[] };
     student: {
         id: string;
         class: string;
@@ -123,12 +129,6 @@ type SignatureDocument = {
     active: boolean;
     signees: SignatureSignee[];
 };
-
-const DIVISIONS = [
-    { value: 'A', label: 'A' },
-    { value: 'B', label: 'B' },
-    { value: 'C', label: 'C' },
-];
 
 const RELATIONSHIPS = [
     { value: 'mother', label: 'Mutter' },
@@ -249,7 +249,11 @@ export default function TransitionStudentForm(props: Props) {
 
     const decision = (stage: 'ze1' | 'ze2') => {
         const d = form.data[stage];
-        const field = (key: keyof Decision, label: string, type = 'text') => (
+        const field = (
+            key: Exclude<keyof Decision, 'levels'>,
+            label: string,
+            type = 'text',
+        ) => (
             <Field label={label} error={errors[`${stage}.${key}`]}>
                 <Input
                     type={type}
@@ -260,7 +264,27 @@ export default function TransitionStudentForm(props: Props) {
             </Field>
         );
 
-        return { d, field };
+        // Anforderungsstufen je Niveaufach (#124); ohne Niveaufächer nichts
+        const levels = (legendSuffix = '') =>
+            props.school_model.subjects.map((subject) => (
+                <ChoiceGroup
+                    key={subject.value}
+                    legend={`Anforderungsstufe ${subject.label}${legendSuffix}`}
+                    name={`${stage}-level-${subject.value}`}
+                    value={d.levels[subject.value] ?? ''}
+                    options={props.school_model.levels}
+                    disabled={readOnly}
+                    error={errors[`${stage}.levels.${subject.value}`]}
+                    onChange={(v) =>
+                        set(stage, 'levels', {
+                            ...d.levels,
+                            [subject.value]: v,
+                        })
+                    }
+                />
+            ));
+
+        return { d, field, levels };
     };
 
     const ze1 = decision('ze1');
@@ -486,11 +510,12 @@ export default function TransitionStudentForm(props: Props) {
                     legend="Abteilung"
                     name="ze1-division"
                     value={ze1.d.division}
-                    options={DIVISIONS}
+                    options={props.school_model.divisions}
                     disabled={readOnly}
                     error={errors['ze1.division']}
                     onChange={(v) => set('ze1', 'division', v)}
                 />
+                {ze1.levels()}
                 <fieldset className="flex flex-col gap-2">
                     <legend className="mb-1 text-sm font-medium">
                         Das Kind ist angemeldet für
@@ -719,11 +744,12 @@ export default function TransitionStudentForm(props: Props) {
                         legend="Antrag auf Abteilung"
                         name="ze2-division"
                         value={ze2.d.division}
-                        options={DIVISIONS}
+                        options={props.school_model.divisions}
                         disabled={readOnly}
                         error={errors['ze2.division']}
                         onChange={(v) => set('ze2', 'division', v)}
                     />
+                    {ze2.levels(' (Antrag)')}
                     <ChoiceGroup
                         legend="Erklärung der Eltern zum Zuteilungsentscheid 2"
                         name="ze2-consent"

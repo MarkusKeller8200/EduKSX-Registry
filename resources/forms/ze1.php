@@ -1,7 +1,7 @@
 <?php
 
 /*
- * VSA-Formular «Übertritt Primarstufe – Sekundarstufe (Zuteilungsentscheid 1)», Vektor-PDF aus scripts/formulare_erzeugen.py (U26, U27). Anforderungsstufen I/II/III bleiben leer (U9).
+ * VSA-Formular «Übertritt Primarstufe – Sekundarstufe (Zuteilungsentscheid 1)», Vektor-PDF aus scripts/formulare_erzeugen.py (U26, U27). Anforderungsstufen I/II/III nur bei Niveaufächern im Sek-Modell (#124), sonst leer (U9).
  * Koordinaten in Millimetern ab der linken oberen Ecke (A4), vermessen an der Vorlage (Linien und Kästchen).
  * Prüfsumme der Vorlage: Test FormPdfTest; Felder und Werte: App\Transition\Form\FormPdf.
  */
@@ -23,6 +23,19 @@ return [
         'class' => ['type' => 'text', 'x' => 187.4, 'y' => 82.9, 'w' => 11.6, 'h' => 4.2, 'align' => 'C'],
         'division_a' => ['type' => 'check', 'x' => 29.2, 'y' => 108.5, 'size' => 3.3],
         'division_b' => ['type' => 'check', 'x' => 29.2, 'y' => 113.8, 'size' => 3.3],
+        // Anforderungsstufen I/II/III je Fach (#124), nur wenn die Schule Niveaufächer führt (sonst leer, U9)
+        'level_mathematics_i' => ['type' => 'check', 'x' => 141.5, 'y' => 108.5, 'size' => 3.3],
+        'level_mathematics_ii' => ['type' => 'check', 'x' => 161.4, 'y' => 108.5, 'size' => 3.3],
+        'level_mathematics_iii' => ['type' => 'check', 'x' => 181.3, 'y' => 108.5, 'size' => 3.3],
+        'level_german_i' => ['type' => 'check', 'x' => 141.5, 'y' => 113.7, 'size' => 3.3],
+        'level_german_ii' => ['type' => 'check', 'x' => 161.4, 'y' => 113.7, 'size' => 3.3],
+        'level_german_iii' => ['type' => 'check', 'x' => 181.3, 'y' => 113.7, 'size' => 3.3],
+        'level_french_i' => ['type' => 'check', 'x' => 141.5, 'y' => 119.0, 'size' => 3.3],
+        'level_french_ii' => ['type' => 'check', 'x' => 161.4, 'y' => 119.0, 'size' => 3.3],
+        'level_french_iii' => ['type' => 'check', 'x' => 181.3, 'y' => 119.0, 'size' => 3.3],
+        'level_english_i' => ['type' => 'check', 'x' => 141.5, 'y' => 124.3, 'size' => 3.3],
+        'level_english_ii' => ['type' => 'check', 'x' => 161.4, 'y' => 124.3, 'size' => 3.3],
+        'level_english_iii' => ['type' => 'check', 'x' => 181.3, 'y' => 124.3, 'size' => 3.3],
         'division_c' => ['type' => 'check', 'x' => 29.2, 'y' => 119.0, 'size' => 3.3],
         'decided_on' => ['type' => 'text', 'x' => 44.9, 'y' => 135.0, 'w' => 28.4, 'h' => 4.2],
         'conversation_on' => ['type' => 'text', 'x' => 128.5, 'y' => 147.9, 'w' => 70.5, 'h' => 4.2],

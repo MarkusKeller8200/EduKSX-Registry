@@ -208,3 +208,9 @@ Datenbank (Plan nach Prüfung `database-designer`, EMPFOHLEN):
   ausserhalb der Produktion) teilen sich die Schulen die Einstellungen. Nach Prüfung (reviewer, privacy-reviewer):
   Zeitplan je Schule, Job-Kontext auch nach Ausnahme, Jobs mit eigener `organizationId` im Mandanten des Datensatzes,
   gemeinsame Datenbank nur in local/testing/staging, `SESSION_DOMAIN` leer; Auflagen 312–315.
+- 2026-12-08: T2 Teil 1 (#124): Niveaufächer und Stufen fest nach den VSA-Formularen (Mathematik, Deutsch,
+  Französisch, Englisch; I–III), Abteilungen A/B/C oder A/B. Statt Untertabellen (§ 8) drei Spalten in
+  `transition_rounds` mit CHECK (feste Auswahl) und `placement_decisions.levels` (verschlüsselte Liste, wie
+  `division`). Einschulungen, die vor #124 bestanden, bleiben bei A/B/C ohne Niveaus (keine Änderung des Modells einer
+  bestehenden Einschulung). Schulpflege und Rekurs wählen nur geführte Abteilungen. Auflagen 316–319. Teil 2:
+  Stufen bei Schulpflege und Rekurs, Schullaufbahn, Statistik, Sek-Formular wählbar (M6).

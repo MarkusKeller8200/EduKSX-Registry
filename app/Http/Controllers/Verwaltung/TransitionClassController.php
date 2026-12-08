@@ -35,6 +35,7 @@ use App\Transition\Reminders;
 use App\Transition\ReopenReason;
 use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
+use App\Transition\SchoolModel;
 use App\Transition\StudentView;
 use Closure;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -310,6 +311,8 @@ class TransitionClassController extends Controller
             $decisions = $student->placementDecisions->whereIn('stage', [1, 2])->sortBy('stage')->map(fn (PlacementDecision $d): array => [
                 'stage' => $d->stage,
                 'division' => $d->division,
+                // Anforderungsstufen (#124) als Kurztext, z. B. «Mathematik II, Englisch I»; leer ohne Niveaus
+                'levels' => SchoolModel::describe($d->levels),
                 'parent_consent' => $d->parent_consent,
                 'conversation_held_on' => $d->conversation_held_on?->toDateString(),
                 'by_correspondence' => $d->conversation_mode === ConversationMode::Correspondence->value,

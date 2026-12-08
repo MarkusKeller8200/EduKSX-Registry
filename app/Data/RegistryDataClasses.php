@@ -87,6 +87,10 @@ final class RegistryDataClasses
                 'lock_version' => self::I,
                 'deleted_at' => self::I,
                 'career_transferred_at' => self::I,
+                // Sek-Modell der Einschulung (#124)
+                'divisions' => self::I,
+                'level_subjects' => self::I,
+                'levels' => self::I,
             ],
             'sending_municipalities' => $standard + [
                 'name' => self::I,
@@ -266,6 +270,8 @@ final class RegistryDataClasses
                 // Stand des Formulars, nicht abgeleitet aus der Zuteilung (Auflage 12)
                 'status' => self::I,
                 'division' => self::S,
+                // Anforderungsstufen (#124): wie die Abteilung besonders schützenswert
+                'levels' => self::S,
                 'decided_place' => self::P,
                 'conversation_held_on' => self::S,
                 'conversation_place' => self::P,

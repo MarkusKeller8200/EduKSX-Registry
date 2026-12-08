@@ -7,6 +7,8 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Support\RegistrySettings;
+use App\Transition\Level;
+use App\Transition\LevelSubject;
 use App\Transition\MeasureType;
 use App\Transition\ParentConsent;
 use App\Transition\Process\ConversationMode;
@@ -311,7 +313,7 @@ class FormPdf
             return $values;
         }
 
-        return $values + self::divisions('division', $decision, '') + self::consent('', $decision) + [
+        return $values + self::divisions('division', $decision, '') + self::levels($decision) + self::consent('', $decision) + [
             'decided_on' => self::date($decision->decided_on),
             'conversation_on' => self::conversationOn($decision),
             'conversation_remark' => $decision->conversation_remark,
@@ -408,6 +410,23 @@ class FormPdf
         }
 
         return $slots;
+    }
+
+    /**
+     * Kreuze der Anforderungsstufen (#124): level_<fach>_<i|ii|iii>; ohne Stufen alle leer.
+     *
+     * @return array<string, bool>
+     */
+    private static function levels(PlacementDecision $decision): array
+    {
+        $values = [];
+        foreach (LevelSubject::cases() as $subject) {
+            foreach (Level::cases() as $level) {
+                $values['level_'.$subject->value.'_'.strtolower($level->value)] = ($decision->levels[$subject->value] ?? null) === $level->value;
+            }
+        }
+
+        return $values;
     }
 
     /** @return array<string, bool> */

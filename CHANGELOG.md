@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- Abteilungen und Niveaufächer je Schule (#124, Teil 1, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 5):
+  Administration › Einstellungen › «Abteilungen und Niveaus» legt fest, ob die Schule A/B/C oder A/B führt, welche
+  Niveaufächer (Mathematik, Deutsch, Französisch, Englisch) und welche Stufen (I–III oder I–II). Jede neue Einschulung
+  übernimmt davon eine Kopie. Die Klassenlehrperson wählt im ZE1 und ZE2 nur die geführten Abteilungen und je
+  Niveaufach eine Stufe (verschlüsselt gespeichert); ZE1/ZE2 kreuzen die Stufen an, die Verwaltung sieht sie beim Kind.
+  Ohne Niveaufächer bleibt alles wie bisher (Sek Bülach, U9).
 - Mehrere Sekundarschulen (#120, #123, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md)): Die Schule (Mandant) folgt
   aus der Domain (`REGISTRY_TENANTS`), unbekannte Domains erhalten 404; Aufträge in der Warteschlange laufen in der
   Schule, die sie eingereiht hat, Links darin zeigen auf deren Domain. E-Mail-Adressen sind je Schule eindeutig, ein

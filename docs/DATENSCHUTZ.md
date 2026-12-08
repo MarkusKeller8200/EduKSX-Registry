@@ -377,6 +377,10 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 313 | Mandanten: eine gemeinsame Test-Datenbank enthält ausschliesslich erfundene Daten | README, `.env.example` | umgesetzt (Doku, #123) |
 | 314 | Mandanten: mit `REGISTRY_TENANTS` ist `SESSION_DOMAIN` leer (Cookie nur für den eigenen Host; ergänzt 301) | `assertValidConfiguration`, `TenantTest::test_sitzungs_cookie_nur_fuer_die_eigene_domain` | umgesetzt (#123) |
 | 315 | Mandanten: Jobs aus Webhooks und Zeitplan laufen im Mandanten des Datensatzes bzw. je Schule; Einstellungen, fehlgeschlagene Jobs und Logs spätestens mit #127 je Schule (ergänzt 304) | Job-Middleware `InOrganization` (Signatur- und Mail-Jobs), `routes/console.php` (`Organization::eachTenant`) | teilweise (#123): Jobs und Zeitplan umgesetzt; Einstellungen, `failed_jobs`, Logs mit #127 |
+| 316 | Niveaus: Auskunft und Export einer Person (#23) umfassen die Anforderungsstufen ZE1/ZE2 (ergänzt 129, 199; § 20 IDG) | `placement_decisions.levels`; #124 | OFFEN – vor Echtbetrieb (#45) |
+| 317 | Niveaus: «nicht eintretend» (#67) behält Abteilung und Stufen bis zur ordentlichen Löschfrist (R9) wie bisher die Abteilung; Restfrage wie 203 bewusst entscheiden (§ 8 IDG) | `NotEnteringService::DECISION_COLUMNS`; #124 | OFFEN – #45 |
+| 318 | Niveaus: Tests für Leseprotokoll und `read_sensitive` bei der Anzeige der Stufen, `data_changes` ohne Wert für `levels`, Mandantentest für das Sek-Modell (ergänzt 309; § 7 IDG) | `SchoolModelTest`; #124 | teilweise: Verschlüsselung und Prüfung gegen das Modell getestet; Leseprotokoll über bestehendes `ReadLog::placementDecisions` |
+| 319 | Niveaus: Statistik, Escola, Übernahme in die Schullaufbahn (`TransitionTakeover`) und Klasseneinteilung (#31) nutzen die Stufen erst nach eigener Prüfung; Statistik nur zusammengefasst mit Kleinzahlregel (§ 9 IDG) | #124 Teil 2 | OFFEN |
 
 ## Entscheide
 

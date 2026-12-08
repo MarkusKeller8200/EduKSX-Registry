@@ -21,6 +21,7 @@ use App\Transition\Process\RoundSchedule;
 use App\Transition\Reminders;
 use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
+use App\Transition\SchoolModel;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -65,7 +66,8 @@ class TransitionRoundController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $round = TransitionRound::query()->create($data + ['status' => RoundStatus::Draft->value]);
+        // Sek-Modell der Schule als Kopie (#124, M4): spätere Änderungen der Vorgabe wirken nicht auf diese Einschulung
+        $round = TransitionRound::query()->create($data + SchoolModel::fromSettings()->roundAttributes() + ['status' => RoundStatus::Draft->value]);
 
         return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung angelegt.');
     }

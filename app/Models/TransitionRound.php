@@ -18,6 +18,9 @@ use Illuminate\Support\Carbon;
 /**
  * Einschulung je Schuljahr, z. B. «Einschulung SJ 27/28» (Story B1). Alle Übertrittsdaten hängen an der Einschulung und werden mit ihr gelöscht.
  *
+ * @property string $divisions geführte Abteilungen, z. B. «A,B,C» (#124)
+ * @property string $level_subjects Niveaufächer, z. B. «mathematics,english»; leer = keine Niveaus
+ * @property string $levels Stufen, «I,II,III» oder «I,II»
  * @property string $id
  * @property string $organization_id
  * @property string $name
@@ -47,10 +50,12 @@ class TransitionRound extends Model
 
     /** @var list<string> */
     protected $fillable = ['name', 'school_year_start', 'submission_due_on', 'second_submission_due_on', 'links_valid_until_on', 'placement_requests_due_on', 'reminder_days_before', 'status',
-        'info_event_on', 'preliminary_talk_due_on', 'assessment_due_on', 'board_meeting_on', 'effective_on'];
+        'info_event_on', 'preliminary_talk_due_on', 'assessment_due_on', 'board_meeting_on', 'effective_on',
+        // Sek-Modell der Einschulung (#124, M4): Kopie der Vorgabe beim Anlegen
+        'divisions', 'level_subjects', 'levels'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['status' => 'draft', 'lock_version' => 0];
+    protected $attributes = ['status' => 'draft', 'lock_version' => 0, 'divisions' => 'A,B,C', 'level_subjects' => '', 'levels' => 'I,II,III'];
 
     /** @return array<string, string> */
     protected function casts(): array

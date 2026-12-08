@@ -31,7 +31,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U6 | Login Verwaltung Sek | Etappe 1–2: lokales Login mit TOTP-Pflicht (Bausteine eduksx/core, Masken wie Glossary); vor Echtbetrieb OIDC mit Entra ID der Sek, MFA-Pflicht; Ident später als weiterer Anbieter | BESCHLOSSEN 2026-12-04 |
 | U7 | Datensparsamkeit | ~~nur Name, Vorname, Jahrgang~~ – ersetzt durch U13; weiterhin **kein Geschlecht** | ERSETZT 2026-12-04 |
 | U8 | ZE1/ZE2 | eine Tabelle mit `stage` 1/2 | EMPFOHLEN |
-| U9 | Abteilungen | nur Abteilung A/B/C, **keine Anforderungsstufen** (Angebot Sek Bülach); auf den PDFs ZE1/ZE2 bleiben die Anforderungsstufen I/II/III leer (U27) | BESCHLOSSEN 2026-12-04, präzisiert 2026-12-05 |
+| U9 | Abteilungen | nur Abteilung A/B/C, **keine Anforderungsstufen** (Angebot Sek Bülach); auf den PDFs ZE1/ZE2 bleiben die Anforderungsstufen I/II/III leer (U27). Seit #124 je Schule einstellbar (Sek-Modell, KONZEPT-MANDANTEN § 5); für Bülach unverändert | BESCHLOSSEN 2026-12-04, präzisiert 2026-12-05 |
 | U10 | Wer erfasst ZE2 | die Primar-KLP über ihren Zugang; Namen von Schulleitung und Sek-Lehrperson als Text | BESCHLOSSEN 2026-12-04 |
 | U11 | API | Vertrag (OpenAPI) beschreibt alle Verwaltungsoperationen; API-Routen erst mit Ident (Ausnahmeregister) | EMPFOHLEN |
 | U12 | Formulare | Erfasst werden alle Daten **beider** Formulare: VSA ZE1/ZE2 und Formular «Übertritt Primarstufe – dreiteilige Sekundarschule» der Sek Bülach (Personalien, Eltern, Gymnasium/Privatschule, Elterngespräche, ZE1/ZE2, Rückseite). PDF nach Formular Sek Bülach. Feldliste: [UEBERTRITT-FORMULAR.md](UEBERTRITT-FORMULAR.md) | BESCHLOSSEN 2026-12-04 |

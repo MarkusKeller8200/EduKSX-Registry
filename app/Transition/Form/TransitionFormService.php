@@ -12,6 +12,7 @@ use App\Transition\ClassStatus;
 use App\Transition\ParentConsent;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\ReopenReason;
+use App\Transition\SchoolModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -136,14 +137,23 @@ final class TransitionFormService
             ProcessFields::applyForm($form, $data);
             $form->save();
 
-            $fields = ['division', 'decided_place', 'decided_on', 'conversation_held_on', 'conversation_place', 'conversation_remark', 'parent_consent', 'parents_declared_place', 'parents_declared_on'];
+            // Anforderungsstufen nur der geführten Fächer (#124); ohne Niveaufächer bleibt levels leer
+            $model = SchoolModel::fromRound($student->transitionClass->round);
+            foreach (['ze1', 'ze2'] as $stage) {
+                if (is_array($data[$stage] ?? null) && array_key_exists('levels', $data[$stage])) {
+                    $levels = $model->cleanLevels(is_array($data[$stage]['levels']) ? $data[$stage]['levels'] : null);
+                    $data[$stage]['levels'] = $levels === [] ? null : $levels;
+                }
+            }
+            $ze1 = (array) ($data['ze1'] ?? []);
+            $ze2 = (array) ($data['ze2'] ?? []);
+
+            $fields = ['division', 'levels', 'decided_place', 'decided_on', 'conversation_held_on', 'conversation_place', 'conversation_remark', 'parent_consent', 'parents_declared_place', 'parents_declared_on'];
             $first = $this->decision($student, 1);
             $first->fill(array_intersect_key($ze1, array_flip($fields)));
             ProcessFields::applyFirst($first, $ze1);
             $first->save();
 
-            /** @var array<string, mixed> $ze2 */
-            $ze2 = (array) ($data['ze2'] ?? []);
             if ($first->parent_consent === ParentConsent::Disagreed->value) {
                 $this->decision($student, 2)->fill(array_intersect_key($ze2, array_flip([...$fields, 'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email'])))->save();
             } else {
@@ -167,8 +177,14 @@ final class TransitionFormService
         if ($student->personal_data_reviewed_at === null) {
             $missing['personal.reviewed'] = 'Bitte die Personalien prüfen und bestätigen.';
         }
+        $model = SchoolModel::fromRound($student->transitionClass->round);
         if ($first?->division === null) {
-            $missing['ze1.division'] = 'Bitte die Abteilung wählen (A, B oder C).';
+            $missing['ze1.division'] = 'Bitte die Abteilung wählen ('.$model->divisionList().').';
+        }
+        foreach ($model->subjects as $subject) {
+            if (($first?->levels[$subject->value] ?? null) === null) {
+                $missing['ze1.levels.'.$subject->value] = 'Bitte die Anforderungsstufe in '.$subject->label().' wählen.';
+            }
         }
         if ($first?->conversation_held_on === null && ! ProcessFields::byCorrespondence($first)) {
             $missing['ze1.conversation_held_on'] = 'Bitte das Datum des Elterngesprächs eintragen.';
@@ -182,6 +198,11 @@ final class TransitionFormService
             }
             if ($second?->division === null) {
                 $missing['ze2.division'] = 'Bitte die Abteilung des Antrags (ZE2) wählen.';
+            }
+            foreach ($model->subjects as $subject) {
+                if (($second?->levels[$subject->value] ?? null) === null) {
+                    $missing['ze2.levels.'.$subject->value] = 'Bitte die Anforderungsstufe in '.$subject->label().' (ZE2) wählen.';
+                }
             }
             if ($second?->parent_consent === null) {
                 $missing['ze2.parent_consent'] = 'Bitte die Erklärung der Eltern zum ZE2 wählen.';

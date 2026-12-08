@@ -1,7 +1,7 @@
 <?php
 
 /*
- * VSA-Formular «Übertritt Primarstufe – Sekundarstufe (Zuteilungsentscheid 2)», Vektor-PDF aus scripts/formulare_erzeugen.py (U26, U27). Anforderungsstufen I/II/III bleiben leer (U9).
+ * VSA-Formular «Übertritt Primarstufe – Sekundarstufe (Zuteilungsentscheid 2)», Vektor-PDF aus scripts/formulare_erzeugen.py (U26, U27). Anforderungsstufen I/II/III nur bei Niveaufächern im Sek-Modell (#124), sonst leer (U9).
  * Koordinaten in Millimetern ab der linken oberen Ecke (A4), vermessen an der Vorlage (Linien und Kästchen).
  * Prüfsumme der Vorlage: Test FormPdfTest; Felder und Werte: App\Transition\Form\FormPdf.
  */
@@ -24,6 +24,19 @@ return [
         'conversation_on' => ['type' => 'text', 'x' => 124.4, 'y' => 97.9, 'w' => 25.1, 'h' => 4.2],
         'division_a' => ['type' => 'check', 'x' => 26.7, 'y' => 116.3, 'size' => 3.3],
         'division_b' => ['type' => 'check', 'x' => 26.7, 'y' => 121.7, 'size' => 3.3],
+        // Anforderungsstufen I/II/III je Fach (#124), nur wenn die Schule Niveaufächer führt (sonst leer, U9)
+        'level_mathematics_i' => ['type' => 'check', 'x' => 139.0, 'y' => 116.3, 'size' => 3.3],
+        'level_mathematics_ii' => ['type' => 'check', 'x' => 158.9, 'y' => 116.3, 'size' => 3.3],
+        'level_mathematics_iii' => ['type' => 'check', 'x' => 178.8, 'y' => 116.3, 'size' => 3.3],
+        'level_german_i' => ['type' => 'check', 'x' => 139.0, 'y' => 121.6, 'size' => 3.3],
+        'level_german_ii' => ['type' => 'check', 'x' => 158.9, 'y' => 121.6, 'size' => 3.3],
+        'level_german_iii' => ['type' => 'check', 'x' => 178.8, 'y' => 121.6, 'size' => 3.3],
+        'level_french_i' => ['type' => 'check', 'x' => 139.0, 'y' => 126.9, 'size' => 3.3],
+        'level_french_ii' => ['type' => 'check', 'x' => 158.9, 'y' => 126.9, 'size' => 3.3],
+        'level_french_iii' => ['type' => 'check', 'x' => 178.8, 'y' => 126.9, 'size' => 3.3],
+        'level_english_i' => ['type' => 'check', 'x' => 139.0, 'y' => 132.2, 'size' => 3.3],
+        'level_english_ii' => ['type' => 'check', 'x' => 158.9, 'y' => 132.2, 'size' => 3.3],
+        'level_english_iii' => ['type' => 'check', 'x' => 178.8, 'y' => 132.2, 'size' => 3.3],
         'division_c' => ['type' => 'check', 'x' => 26.7, 'y' => 126.9, 'size' => 3.3],
         'conversation_remark' => ['type' => 'text', 'x' => 42.4, 'y' => 137.5, 'w' => 154.1, 'h' => 4.2],
         'decided_on' => ['type' => 'text', 'x' => 42.4, 'y' => 142.8, 'w' => 28.3, 'h' => 4.2],

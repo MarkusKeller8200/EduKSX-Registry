@@ -47,6 +47,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $appeal_decided_on Rekurs entschieden
  * @property string|null $appeal_outcome confirmed oder changed, verschlüsselt (Auflage 196)
  * @property string|null $appeal_division neue Abteilung bei «changed», verschlüsselt (Auflage 196)
+ * @property array<string, string>|null $appeal_levels neue Anforderungsstufen bei «changed» (#124), verschlüsselt
  * @property string|null $appeal_reference Geschäftsnummer des Rekurses, verschlüsselt (Auflage 195)
  * @property int $lock_version
  */
@@ -89,6 +90,8 @@ class PlacementDecision extends Model
             'appeal_decided_on' => 'date',
             'appeal_outcome' => 'encrypted',
             'appeal_division' => 'encrypted',
+            // neue Anforderungsstufen je Niveaufach bei «geändert» (#124)
+            'appeal_levels' => 'encrypted:array',
             'appeal_reference' => 'encrypted',
             'lock_version' => 'integer',
         ];

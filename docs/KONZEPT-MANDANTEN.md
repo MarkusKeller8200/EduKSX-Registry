@@ -214,3 +214,11 @@ Datenbank (Plan nach Prüfung `database-designer`, EMPFOHLEN):
   `division`). Einschulungen, die vor #124 bestanden, bleiben bei A/B/C ohne Niveaus (keine Änderung des Modells einer
   bestehenden Einschulung). Schulpflege und Rekurs wählen nur geführte Abteilungen. Auflagen 316–319. Teil 2:
   Stufen bei Schulpflege und Rekurs, Schullaufbahn, Statistik, Sek-Formular wählbar (M6).
+- 2026-12-08: T2 Teil 2 (#124): Stufen bei Schulpflege (Spalte `levels` der Stufe 3) und Rekurs
+  (`placement_decisions.appeal_levels`), «geändert» verlangt eine andere Abteilung oder mindestens eine andere Stufe.
+  `EffectivePlacement` liefert die Stufen aus derselben Quelle wie die Abteilung; die Übernahme schreibt sie in
+  `career_events.levels` (verschlüsselt, Anzeige nur mit `career_events.read_sensitive`, beim Bearbeiten unverändert).
+  Statistik «Stufen je Niveaufach» nur als Total der Sek aus der massgebenden Zuteilung (Auflage 321 statt «jüngster
+  Entscheid» wie bei den Abteilungen), Kleinzahlregel über das gemeinsame `SuppressionModel`. Ohne Stufen bleiben
+  CSV-Export, Escola, Outbox und Klasseneinteilung (#31). Migration `2026_12_10_020200`, Auflagen 320–326. Offen:
+  Sek-Formular wählbar (M6, Teil 3).

@@ -14,7 +14,7 @@ use Inertia\Response;
 
 /**
  * Administration › Statistik (#64, KONZEPT-ADMIN AD17, AD18, Auflage 88; Kleinzahlregel #55): Recht `statistics.read`
- * (admin, school_head), Verteilung der Abteilungen nur mit `statistics.read_sensitive`. Nur Aggregate je Gemeinde und
+ * (admin, school_head), Verteilung der Abteilungen und der Anforderungsstufen (#124) nur mit `statistics.read_sensitive`. Nur Aggregate je Gemeinde und
  * Einschulung, keine Namen, kein K2–K4; Werte unter der Schwelle verlassen den Server nie. Kein Export (AD18), kein
  * Leseprotokoll nötig, weil keine Einzelangaben gezeigt werden.
  */

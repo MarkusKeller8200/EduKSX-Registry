@@ -15,6 +15,7 @@ use App\Outbox\Outbox;
 use App\Support\SchoolYear;
 use App\Transition\Division;
 use App\Transition\MeasureType;
+use App\Transition\SchoolModel;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +33,8 @@ use Inertia\Response;
  * Schullaufbahn (#32): Lernende mit ihren Ereignissen (Eintritt, Übertritt, Promotion, Repetition, Wechsel, Austritt)
  * erfassen und anzeigen. Lesen mit career_events.read, erfassen und korrigieren mit career_events.write, löschen mit
  * career_events.admin. Abteilung und Bemerkung nur mit career_events.read_sensitive (lesen und schreiben), mit
- * Leseprotokoll; ohne dieses Recht bleiben sie beim Speichern unverändert.
+ * Leseprotokoll; ohne dieses Recht bleiben sie beim Speichern unverändert. Anforderungsstufen (#124) kommen nur aus der
+ * Übernahme der Einschulung, Anzeige nur mit read_sensitive; beim Bearbeiten bleiben sie unverändert.
  */
 class CareerController extends Controller
 {
@@ -290,6 +292,13 @@ class CareerController extends Controller
                 // ohne Recht auf die Abteilung nicht stillschweigend löschen (Datenrichtigkeit)
                 : 'Zu diesem Ereignis ist eine Abteilung erfasst. Stufe oder Austritt kann nur die Schulleitung bzw. Administration ändern.';
         }
+        // Anforderungsstufen (#124): hier nicht erfassbar, bleiben unverändert; nicht stillschweigend löschen
+        $levels = $existing?->levels;
+        if ($levels !== null && $levels !== [] && $level !== SchoolLevel::Secondary) {
+            $errors['school_level'] ??= $sensitive
+                ? 'Zu diesem Ereignis sind Anforderungsstufen der Sekundarstufe erfasst. Die Stufe muss Sekundarstufe bleiben.'
+                : 'Zu diesem Ereignis sind Angaben der Sekundarstufe erfasst. Stufe oder Austritt kann nur die Schulleitung bzw. Administration ändern.';
+        }
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
@@ -304,6 +313,7 @@ class CareerController extends Controller
             'school_level' => $level?->value,
             'grade' => $grade,
             'division' => $division,
+            'levels' => $levels,
             'origin_school' => $this->text($data['origin_school'] ?? null),
             'destination_school' => $this->text($data['destination_school'] ?? null),
             'note' => $sensitive ? ($note !== '' ? $note : null) : $existing?->note,
@@ -409,6 +419,8 @@ class CareerController extends Controller
             'lock_version' => $event->lock_version,
         ] + ($sensitive ? [
             'division' => $event->division,
+            // Anforderungsstufen (#124) als Kurztext, z. B. «Mathematik II, Englisch I»; leer ohne Niveaus
+            'levels' => SchoolModel::describe($event->levels),
             'note' => $event->note,
         ] : []);
     }

@@ -18,8 +18,9 @@ use Illuminate\Support\Facades\DB;
  * Übernahme einer abgeschlossenen Einschulung in die Schullaufbahn (#81) und Löschvorschlag der Übertrittsdaten danach
  * (Purposes transition_students «K1: Übernahme in die Schullaufbahn, danach löschen», Konzept registry R9).
  *
- * Übernommen werden nur K1 (Name, Vorname, Geburtsdatum, Referenz platform_id), die Abteilung des massgebenden
- * Entscheids (ZE2, sonst ZE1) und der Name der abgebenden Schule (Auflage 218). Nie K2–K4 (AHV-Nummer, Nationalität,
+ * Übernommen werden nur K1 (Name, Vorname, Geburtsdatum, Referenz platform_id), die Abteilung und die
+ * Anforderungsstufen (#124) der massgebenden Zuteilung (EffectivePlacement) und der Name der abgebenden Schule
+ * (Auflage 218). Nie K2–K4 (AHV-Nummer, Nationalität,
  * Adresse, Eltern, Rückseite). Kinder ohne Abteilung im massgebenden Entscheid (z. B. Gymnasium, offen) bleiben aussen
  * vor. Dubletten: zuerst die bestehende Verknüpfung, dann platform_id, dann Name, Vorname und Geburtsdatum; Treffer über
  * den Namen werden gezählt und je Paar im Sicherheitsprotokoll festgehalten (Auflage 219, nur IDs).
@@ -55,13 +56,13 @@ final class TransitionTakeover
 
                 continue;
             }
-            $division = self::division($student);
-            if ($division === null) {
+            $placement = EffectivePlacement::of($student);
+            if ($placement === null) {
                 $counts['without_division']++;
 
                 continue;
             }
-            DB::transaction(function () use ($student, $division, $entryDate, $userId, &$counts): void {
+            DB::transaction(function () use ($student, $placement, $entryDate, $userId, &$counts): void {
                 // gleichzeitige Übernahme derselben Einschulung: Kind sperren und erneut prüfen
                 $fresh = TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->first();
                 if ($fresh === null || $fresh->career_transferred_at !== null || $fresh->not_entering_at !== null) {
@@ -85,7 +86,9 @@ final class TransitionTakeover
                     'school_year_start' => SchoolYear::of(Carbon::parse($entryDate, 'Europe/Zurich')),
                     'school_level' => SchoolLevel::Secondary->value,
                     'grade' => 1,
-                    'division' => $division,
+                    'division' => $placement->division->value,
+                    // Anforderungsstufen je Niveaufach (#124); ohne Niveaus leer
+                    'levels' => $placement->levels !== [] ? $placement->levels : null,
                     'origin_school' => $student->transitionClass->school->name,
                     'recorded_by_id' => $userId,
                 ];

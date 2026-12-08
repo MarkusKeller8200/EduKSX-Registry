@@ -6,8 +6,11 @@ use App\Models\PlacementDecision;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionForm;
 use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
 use App\Transition\Division;
 use App\Transition\MunicipalityCounts;
+use App\Transition\Process\EffectivePlacement;
+use App\Transition\SchoolModel;
 
 /**
  * Statistik einer Einschulung (#64, KONZEPT-ADMIN AD17, AD18; #55; Auflage 88): nur Aggregate, keine Namen, kein K3/K4
@@ -15,13 +18,15 @@ use App\Transition\MunicipalityCounts;
  * Zuteilungsentscheide, Formular und Anmeldungen Gymnasium/Privatschule nur als Total der Sek je Einschulung. Alle
  * Kennzahlen laufen durch ein gemeinsames {@see SuppressionModel}; Rohwerte unter der Schwelle verlassen den Server nie.
  * Die Verteilung A/B/C wird immer mitgerechnet (gleiches Muster für alle), aber nur mit `statistics.read_sensitive`
- * ausgeliefert.
+ * ausgeliefert. Führt die Einschulung Niveaufächer (#124), kommt mit `statistics.read_sensitive` die Tabelle «Stufen je
+ * Niveaufach» dazu: nur Total der Sek (keine Gemeinde, keine Kreuzung mit der Abteilung), Quelle die massgebende
+ * Zuteilung (EffectivePlacement: Rekurs → Schulpflege → ZE2 → ZE1, Auflage 321), Kleinzahlregel über dasselbe Modell.
  *
  * @phpstan-import-type StatValue from SmallCounts
  *
- * @phpstan-type StatTable array{key: string, caption: string, columns: list<array{key: string, label: string}>,
+ * @phpstan-type StatTable array{key: string, caption: string, row_header: string, columns: list<array{key: string, label: string}>,
  *     rows: list<array{label: string, cells: array<string, StatValue>, total: StatValue|null}>,
- *     totals: array<string, StatValue>, grand_total: StatValue|null}
+ *     totals: array<string, StatValue>|null, grand_total: StatValue|null}
  */
 final class RoundStatistics
 {
@@ -44,7 +49,8 @@ final class RoundStatistics
     {
         $municipalities = SendingMunicipality::query()->orderBy('sort_order')->orderBy('name')->get();
         ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round);
-        $raw = self::rawCounts($round);
+        $schoolModel = SchoolModel::fromRound($round);
+        $raw = self::rawCounts($round, $schoolModel);
 
         $ids = array_values($municipalities->pluck('id')->map(fn (mixed $id): string => (string) $id)->all());
         $model = new SuppressionModel;
@@ -83,6 +89,15 @@ final class RoundStatistics
         }
         $model->line(['division.A.total', 'division.B.total', 'division.C.total'], ['round.decided']);
 
+        // Stufen je Niveaufach (#124, Auflagen 321, 322): je Fach Stufen + ohne = Kinder total; nur Total der Sek
+        $levelColumns = [...$schoolModel->levelValues(), 'none'];
+        foreach ($schoolModel->subjectValues() as $subject) {
+            foreach ($levelColumns as $column) {
+                $model->add("levels.$subject.$column", $raw['levels'][$subject][$column] ?? 0);
+            }
+            $model->line(array_map(fn (string $column): string => "levels.$subject.$column", $levelColumns), ['students.total']);
+        }
+
         $values = $model->solve();
         $names = $municipalities->pluck('name', 'id')->all();
 
@@ -94,6 +109,9 @@ final class RoundStatistics
             }
             $columns['none'] = 'Noch ohne Abteilung';
             $tables[] = self::table('division', 'Verteilung der Abteilungen je Gemeinde (Anzahl Kinder)', $columns, $ids, $names, $values, fn (string $column, string $id): string => "division.$column.$id", true);
+            if ($schoolModel->hasLevels()) {
+                $tables[] = self::levelTable($schoolModel, $levelColumns, $values);
+            }
         }
 
         $roundTotals = [];
@@ -112,9 +130,9 @@ final class RoundStatistics
     /**
      * Rohzahlen; verlassen diese Klasse nie.
      *
-     * @return array{division: array<string, array<string, int>>, round: array<string, int>}
+     * @return array{division: array<string, array<string, int>>, round: array<string, int>, levels: array<string, array<string, int>>}
      */
-    private static function rawCounts(TransitionRound $round): array
+    private static function rawCounts(TransitionRound $round, SchoolModel $schoolModel): array
     {
         $division = [];
         $totals = [];
@@ -169,7 +187,66 @@ final class RoundStatistics
 
         $totals['not_entering'] = $round->students()->notEntering()->count();
 
-        return ['division' => $division, 'round' => $totals];
+        return ['division' => $division, 'round' => $totals, 'levels' => self::rawLevels($schoolModel, array_keys($municipalityOf))];
+    }
+
+    /**
+     * Stufen je Niveaufach aus der massgebenden Zuteilung (#124, Auflage 321); Kinder ohne massgebende Stufe in «none».
+     *
+     * @param  list<int|string>  $studentIds  eintretende Kinder der Einschulung
+     * @return array<string, array<string, int>>
+     */
+    private static function rawLevels(SchoolModel $schoolModel, array $studentIds): array
+    {
+        if (! $schoolModel->hasLevels()) {
+            return [];
+        }
+        $counts = [];
+        TransitionStudent::query()->whereIn('id', $studentIds)->with(['placementDecisions', 'form'])->get()
+            ->each(function (TransitionStudent $student) use ($schoolModel, &$counts): void {
+                $levels = EffectivePlacement::of($student)->levels ?? [];
+                foreach ($schoolModel->subjectValues() as $subject) {
+                    $value = $levels[$subject] ?? null;
+                    $column = is_string($value) && in_array($value, $schoolModel->levelValues(), true) ? $value : 'none';
+                    $counts[$subject][$column] = ($counts[$subject][$column] ?? 0) + 1;
+                }
+            });
+
+        return $counts;
+    }
+
+    /**
+     * Tabelle «Stufen je Niveaufach»: Zeilen = Fächer, Spalten = Stufen + ohne, Zeilentotal = Kinder total (kein
+     * Spaltentotal: Fächer lassen sich nicht zusammenzählen).
+     *
+     * @param  list<string>  $levelColumns
+     * @param  array<string, StatValue>  $values
+     * @return StatTable
+     */
+    private static function levelTable(SchoolModel $schoolModel, array $levelColumns, array $values): array
+    {
+        $columns = [];
+        foreach ($levelColumns as $column) {
+            $columns[] = ['key' => $column, 'label' => $column === 'none' ? 'Ohne massgebende Stufe' : 'Stufe '.$column];
+        }
+        $rows = [];
+        foreach ($schoolModel->subjects as $subject) {
+            $cells = [];
+            foreach ($levelColumns as $column) {
+                $cells[$column] = $values["levels.{$subject->value}.$column"];
+            }
+            $rows[] = ['label' => $subject->label(), 'cells' => $cells, 'total' => $values['students.total']];
+        }
+
+        return [
+            'key' => 'levels',
+            'caption' => 'Stufen je Niveaufach (Total Sek, Anzahl Kinder)',
+            'row_header' => 'Niveaufach',
+            'columns' => $columns,
+            'rows' => $rows,
+            'totals' => null,
+            'grand_total' => null,
+        ];
     }
 
     /**
@@ -206,6 +283,7 @@ final class RoundStatistics
         return [
             'key' => $tableKey,
             'caption' => $caption,
+            'row_header' => 'Gemeinde',
             'columns' => $columnList,
             'rows' => $rows,
             'totals' => $totals,

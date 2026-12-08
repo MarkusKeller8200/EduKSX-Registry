@@ -15,7 +15,8 @@ use Illuminate\Validation\Rule;
  * Schulpflege der Sekundarstufe und Rekurs (#66, U29, U38): Überweisung, Entscheid, Eröffnung bzw. Rekurs erfassen.
  * Recht placement_decisions.board_write (admin, school_head), frischer zweiter Faktor; nur wenn die Eltern dem ZE2
  * nicht zugestimmt haben, auch nach Abschluss der Einschulung. Keine Felder für Begründung, Akten oder Anhörung.
- * Geschäftsnummern verschlüsselt und ohne Namen (Auflage 195).
+ * Geschäftsnummern verschlüsselt und ohne Namen (Auflage 195). Führt die Einschulung Niveaufächer (Sek-Modell, #124),
+ * verlangen Entscheid und Rekurs «geändert» eine Anforderungsstufe je Fach; ohne Niveaufächer sind Stufen verboten.
  */
 class BoardDecisionController extends Controller
 {
@@ -24,15 +25,16 @@ class BoardDecisionController extends Controller
 
     public function board(Request $request, TransitionStudent $student, BoardDecisionService $service): RedirectResponse
     {
+        $model = SchoolModel::fromRound($student->transitionClass->round);
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
             'referred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'decided_on' => ['bail', 'nullable', 'required_with:division', 'date_format:Y-m-d', 'after_or_equal:referred_on', 'before_or_equal:today'],
             // nur Abteilungen, die die Einschulung führt (Sek-Modell, #124)
-            'division' => ['nullable', 'required_with:decided_on', Rule::in(SchoolModel::fromRound($student->transitionClass->round)->divisionValues())],
+            'division' => ['nullable', 'required_with:decided_on', Rule::in($model->divisionValues())],
             'decision_reference' => self::REFERENCE,
             'notified_on' => ['bail', 'nullable', 'date_format:Y-m-d', 'prohibited_if:decided_on,null', 'after_or_equal:decided_on', 'before_or_equal:today'],
-        ], [
+        ] + self::levelRules($model, 'levels', 'required_with:decided_on'), [
             'referred_on.required' => 'Bitte das Datum der Überweisung eintragen.',
             'decided_on.required_with' => 'Bitte das Datum des Entscheids eintragen.',
             'decided_on.after_or_equal' => 'Der Entscheid liegt nach der Überweisung.',
@@ -41,22 +43,24 @@ class BoardDecisionController extends Controller
             'notified_on.prohibited_if' => 'Eröffnet werden kann erst ein erfasster Entscheid.',
             'notified_on.after_or_equal' => 'Die Eröffnung liegt nach dem Entscheid.',
             '*.before_or_equal' => 'Das Datum darf nicht in der Zukunft liegen.',
-        ]);
-        $service->recordBoard($student, $this->nullable($data, ['referred_on', 'decided_on', 'division', 'decision_reference', 'notified_on']), (int) $data['lock_version']);
+        ] + self::levelMessages($model, 'levels', 'required_with'));
+        $service->recordBoard($student, $this->nullable($data, ['referred_on', 'decided_on', 'division', 'decision_reference', 'notified_on'])
+            + ['levels' => $this->levels($model, $data['levels'] ?? null)], (int) $data['lock_version']);
 
         return back()->with('status', 'Angaben der Schulpflege gespeichert.');
     }
 
     public function appeal(Request $request, TransitionStudent $student, BoardDecisionService $service): RedirectResponse
     {
+        $model = SchoolModel::fromRound($student->transitionClass->round);
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
             'appeal_filed_on' => ['nullable', 'required_with:appeal_decided_on,appeal_outcome,appeal_reference', 'date_format:Y-m-d', 'before_or_equal:today'],
             'appeal_decided_on' => ['bail', 'nullable', 'required_with:appeal_outcome', 'date_format:Y-m-d', 'after_or_equal:appeal_filed_on', 'before_or_equal:today'],
             'appeal_outcome' => ['nullable', 'required_with:appeal_decided_on', Rule::enum(AppealOutcome::class)],
-            'appeal_division' => ['nullable', 'required_if:appeal_outcome,'.AppealOutcome::Changed->value, Rule::in(SchoolModel::fromRound($student->transitionClass->round)->divisionValues())],
+            'appeal_division' => ['nullable', 'required_if:appeal_outcome,'.AppealOutcome::Changed->value, Rule::in($model->divisionValues())],
             'appeal_reference' => self::REFERENCE,
-        ], [
+        ] + self::levelRules($model, 'appeal_levels', 'required_if:appeal_outcome,'.AppealOutcome::Changed->value), [
             'appeal_filed_on.required_with' => 'Bitte das Datum eintragen, an dem der Rekurs eingereicht wurde.',
             'appeal_decided_on.required_with' => 'Bitte das Datum des Rekursentscheids eintragen.',
             'appeal_decided_on.after_or_equal' => 'Der Rekursentscheid liegt nach der Einreichung.',
@@ -64,10 +68,53 @@ class BoardDecisionController extends Controller
             'appeal_division.required_if' => 'Bitte die neue Abteilung wählen.',
             'appeal_reference.regex' => 'Bitte nur die Geschäftsnummer eintragen (Buchstaben, Ziffern, Punkt, Schrägstrich, Bindestrich), ohne Namen.',
             '*.before_or_equal' => 'Das Datum darf nicht in der Zukunft liegen.',
-        ]);
-        $service->recordAppeal($student, $this->nullable($data, ['appeal_filed_on', 'appeal_decided_on', 'appeal_outcome', 'appeal_division', 'appeal_reference']), (int) $data['lock_version']);
+        ] + self::levelMessages($model, 'appeal_levels', 'required_if'));
+        $service->recordAppeal($student, $this->nullable($data, ['appeal_filed_on', 'appeal_decided_on', 'appeal_outcome', 'appeal_division', 'appeal_reference'])
+            + ['appeal_levels' => $this->levels($model, $data['appeal_levels'] ?? null)], (int) $data['lock_version']);
 
         return back()->with('status', 'Angaben zum Rekurs gespeichert.');
+    }
+
+    /**
+     * Anforderungsstufe je Niveaufach (#124) wie im Formular der KLP: nur geführte Fächer und Stufen des Modells; ohne
+     * Niveaufächer verboten.
+     *
+     * @return array<string, mixed>
+     */
+    private static function levelRules(SchoolModel $model, string $field, string $required): array
+    {
+        if (! $model->hasLevels()) {
+            return [$field => ['prohibited']];
+        }
+        $rules = [$field => ['nullable', 'array:'.implode(',', $model->subjectValues())]];
+        foreach ($model->subjectValues() as $subject) {
+            $rules["$field.$subject"] = ['nullable', $required, Rule::in($model->levelValues())];
+        }
+
+        return $rules;
+    }
+
+    /** @return array<string, string> */
+    private static function levelMessages(SchoolModel $model, string $field, string $rule): array
+    {
+        $messages = [$field.'.prohibited' => 'Diese Einschulung führt keine Niveaufächer.'];
+        foreach ($model->subjects as $subject) {
+            $messages["$field.{$subject->value}.$rule"] = 'Bitte die Anforderungsstufe '.$subject->label().' wählen.';
+        }
+
+        return $messages;
+    }
+
+    /**
+     * Bereinigte Stufen; leer → null.
+     *
+     * @return array<string, string>|null
+     */
+    private function levels(SchoolModel $model, mixed $levels): ?array
+    {
+        $clean = $model->cleanLevels(is_array($levels) ? $levels : null);
+
+        return $clean !== [] ? $clean : null;
     }
 
     /**

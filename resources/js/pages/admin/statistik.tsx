@@ -30,13 +30,16 @@ type Round = {
 type StatTable = {
     key: string;
     caption: string;
+    /** Kopf der Zeilen, z. B. «Gemeinde» oder «Niveaufach» (#124) */
+    row_header: string;
     columns: { key: string; label: string }[];
     rows: {
         label: string;
         cells: Record<string, StatValue>;
         total: StatValue | null;
     }[];
-    totals: Record<string, StatValue>;
+    /** null: kein Spaltentotal (Stufen je Niveaufach lassen sich nicht zusammenzählen) */
+    totals: Record<string, StatValue> | null;
     grand_total: StatValue | null;
 };
 
@@ -133,9 +136,9 @@ export default function AdminStatistics({
 
                     {!sensitive ? (
                         <p className="text-sm text-muted-foreground">
-                            Die Verteilung der Abteilungen A, B und C sehen nur
-                            Personen mit dem Recht «Statistik mit Verteilung der
-                            Abteilungen lesen».
+                            Die Verteilung der Abteilungen und der
+                            Anforderungsstufen sehen nur Personen mit dem Recht
+                            «Statistik mit Verteilung der Abteilungen lesen».
                         </p>
                     ) : null}
                     <p className="text-sm text-muted-foreground">
@@ -148,7 +151,8 @@ export default function AdminStatistics({
 }
 
 function StatisticsTable({ table }: { table: StatTable }) {
-    const hasRowTotal = table.grand_total !== null;
+    const hasRowTotal = table.rows.some((row) => row.total !== null);
+    const totals = table.totals;
     const colSpan = table.columns.length + 1 + (hasRowTotal ? 1 : 0);
 
     return (
@@ -157,7 +161,7 @@ function StatisticsTable({ table }: { table: StatTable }) {
                 <TableCaption>{table.caption}</TableCaption>
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Gemeinde</TableHead>
+                        <TableHead>{table.row_header}</TableHead>
                         {table.columns.map((column) => (
                             <TableHead key={column.key} numeric>
                                 {column.label}
@@ -193,21 +197,25 @@ function StatisticsTable({ table }: { table: StatTable }) {
                         ))
                     )}
                 </TableBody>
-                <TableFooter>
-                    <TableRow>
-                        <TableHead scope="row">Total</TableHead>
-                        {table.columns.map((column) => (
-                            <TableCell key={column.key} numeric>
-                                <StatCount value={table.totals[column.key]} />
-                            </TableCell>
-                        ))}
-                        {hasRowTotal && table.grand_total !== null ? (
-                            <TableCell numeric>
-                                <StatCount value={table.grand_total} />
-                            </TableCell>
-                        ) : null}
-                    </TableRow>
-                </TableFooter>
+                {totals !== null ? (
+                    <TableFooter>
+                        <TableRow>
+                            <TableHead scope="row">Total</TableHead>
+                            {table.columns.map((column) => (
+                                <TableCell key={column.key} numeric>
+                                    <StatCount value={totals[column.key]} />
+                                </TableCell>
+                            ))}
+                            {hasRowTotal ? (
+                                <TableCell numeric>
+                                    {table.grand_total !== null ? (
+                                        <StatCount value={table.grand_total} />
+                                    ) : null}
+                                </TableCell>
+                            ) : null}
+                        </TableRow>
+                    </TableFooter>
+                ) : null}
             </Table>
             <StatCountLegend />
         </div>

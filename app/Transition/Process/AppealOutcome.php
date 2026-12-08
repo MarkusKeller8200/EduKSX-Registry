@@ -15,7 +15,8 @@ enum AppealOutcome: string
     {
         return match ($this) {
             self::Confirmed => 'Entscheid der Schulpflege bestätigt',
-            self::Changed => 'Abteilung geändert',
+            // Abteilung oder Anforderungsstufen (#124)
+            self::Changed => 'Zuteilung geändert',
         };
     }
 }

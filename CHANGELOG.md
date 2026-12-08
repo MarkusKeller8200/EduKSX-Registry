@@ -23,6 +23,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Sekundarschule (nur angemeldet, Recht `transition_rounds.read`). Elternseite mit Text der Schule in sieben Schritten,
   Ablaufdiagramm (mit Textalternative) und rechtlichen Grundlagen (§§ VSG/VSV verlinkt auf die Zürcher
   Gesetzessammlung, Hinweis 30. April nach § 34 Abs. 2 VSV). Ohne Orts- und Schulnamen.
+- Info-Seite Schulverwaltung Primarschule (#152): Ablauf in zehn Schritten, Termine, Daten, Sonderfälle, Formulare,
+  Datenschutz, Rechtsgrundlagen, Hinweis «Zum geschützten Bereich»; Kontakt aus den Angaben der Schule (Einstellungen
+  bzw. `REGISTRY_SCHOOL_*`). Info-Seite Schulverwaltung Sekundarschule (nur angemeldet): Ziel, Beteiligte, zwölf
+  Prozessschritte mit Aufgaben und Verweis «In Registry», Meilensteine, Datenkatalog, Formulare, Sonderfälle,
+  Statusmodell, Datenschutz, offizielle Quellen; IDG/IDV verlinkt.
 
 ## [0.2.0] – 2026-12-08
 

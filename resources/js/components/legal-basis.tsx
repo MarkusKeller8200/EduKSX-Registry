@@ -17,6 +17,11 @@ export const VSG_URL =
     'https://www.zh.ch/de/politik-staat/gesetze-beschluesse/gesetzessammlung/zhlex-ls/erlass-412_100-2005_02_07-2006_08_21-126.html';
 export const VSV_URL =
     'https://www.zh.ch/de/politik-staat/gesetze-beschluesse/gesetzessammlung/zhlex-ls/erlass-412_101-2006_06_28-2006_08_21-134.html';
+/** IDG Nachtrag 125, IDV Nachtrag 108 (geprüft 08.12.2026) */
+export const IDG_URL =
+    'https://www.zh.ch/de/politik-staat/gesetze-beschluesse/gesetzessammlung/zhlex-ls/erlass-170_4-2007_02_12-2008_10_01-125.html';
+export const IDV_URL =
+    'https://www.zh.ch/de/politik-staat/gesetze-beschluesse/gesetzessammlung/zhlex-ls/erlass-170_41-2008_05_28-2008_10_01-108.html';
 
 const ROWS: { paragraph: string; law: 'VSG' | 'VSV'; content: string }[] = [
     { paragraph: '§ 7', law: 'VSG', content: 'Organisation der Sekundarstufe' },
@@ -68,7 +73,31 @@ const LAW_NAMES = {
     VSV: 'Volksschulverordnung',
 } as const;
 
-export default function LegalBasis() {
+/** Zusätzliche Zeilen für die Schulverwaltung (Datenschutz, lokale Grundlagen). */
+const ADMIN_ROWS: { label: string; href: string | null; content: string }[] = [
+    {
+        label: 'IDG',
+        href: IDG_URL,
+        content: 'Information und Datenschutz (Gesetz)',
+    },
+    {
+        label: 'IDV',
+        href: IDV_URL,
+        content: 'Information und Datenschutz (Verordnung)',
+    },
+    {
+        label: 'Lokale Organisationsgrundlagen',
+        href: null,
+        content: 'Zuständigkeiten und Kompetenzen',
+    },
+];
+
+export default function LegalBasis({
+    withAdministration = false,
+}: {
+    /** Zeilen IDG, IDV und lokale Grundlagen (Seite der Schulverwaltung) */
+    withAdministration?: boolean;
+}) {
     return (
         <div className="flex flex-col gap-4">
             <Table scrollLabel="Rechtliche Grundlagen">
@@ -99,6 +128,32 @@ export default function LegalBasis() {
                             <TableCell>{row.content}</TableCell>
                         </TableRow>
                     ))}
+                    {withAdministration
+                        ? ADMIN_ROWS.map((row) => (
+                              <TableRow key={row.label}>
+                                  <TableCell>
+                                      {row.href !== null ? (
+                                          <a
+                                              href={row.href}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="text-link underline underline-offset-2"
+                                          >
+                                              {row.label}
+                                              <span className="sr-only">
+                                                  {' '}
+                                                  (Kanton Zürich, öffnet in
+                                                  neuem Fenster)
+                                              </span>
+                                          </a>
+                                      ) : (
+                                          row.label
+                                      )}
+                                  </TableCell>
+                                  <TableCell>{row.content}</TableCell>
+                              </TableRow>
+                          ))
+                        : null}
                 </TableBody>
             </Table>
             <Alert

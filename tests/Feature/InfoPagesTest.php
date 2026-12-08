@@ -74,7 +74,7 @@ final class InfoPagesTest extends TestCase
     {
         // #152: Eltern, Lehrpersonen und Schulverwaltung Primar ohne Login; kein Orts- oder Schulname
         config(['registry.contact.office' => 'Schulverwaltung Ortstest', 'registry.school.name' => 'Sekundarschule Ortstest']);
-        foreach (['/info' => 'info/index', '/info/eltern' => 'info/eltern', '/info/lehrpersonen' => 'info/lehrpersonen', '/info/primarschulverwaltung' => 'info/primarschulverwaltung'] as $url => $component) {
+        foreach (['/info' => 'info/index', '/info/eltern' => 'info/eltern', '/info/lehrpersonen' => 'info/lehrpersonen'] as $url => $component) {
             $response = $this->withoutVite()->get($url)->assertOk();
             $response->assertInertia(fn (AssertableInertia $page) => $page->component($component)->where('auth', null));
             $this->assertStringNotContainsString('Ortstest', (string) $response->getContent(), $url);
@@ -83,6 +83,17 @@ final class InfoPagesTest extends TestCase
         foreach (['index', 'eltern', 'lehrpersonen', 'primarschulverwaltung', 'verwaltung'] as $file) {
             $this->assertStringNotContainsString('Bülach', (string) file_get_contents(resource_path('js/pages/info/'.$file.'.tsx')), $file);
         }
+    }
+
+    public function test_info_primarschulverwaltung_mit_kontakt_aus_einstellungen(): void
+    {
+        // Kontakt kommt aus den Angaben der Schule (Einstellungen/REGISTRY_SCHOOL_*), nicht aus dem Code
+        $this->withoutVite()->get('/info/primarschulverwaltung')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('info/primarschulverwaltung')
+            ->where('auth', null)
+            ->where('loginUrl', '/anmelden')
+            ->hasAll(['school.name', 'school.office', 'school.street', 'school.locality', 'school.phone', 'school.email', 'school.website'])
+            ->missing('school.requests_address'));
     }
 
     public function test_info_verwaltung_nur_angemeldet_mit_recht(): void

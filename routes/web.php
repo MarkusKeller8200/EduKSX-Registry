@@ -42,7 +42,9 @@ use App\Http\Controllers\Verwaltung\TransitionRoundController;
 use App\Http\Middleware\EnsureTransitionAccess;
 use App\Http\Middleware\MailConnectionAudit;
 use App\Http\Middleware\TransitionHeaders;
+use App\Support\RegistrySettings;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -71,7 +73,11 @@ Route::get('/rechtliches', fn () => Inertia::render('rechtliches', [
 Route::get('/info', fn () => Inertia::render('info/index'))->name('info');
 Route::get('/info/eltern', fn () => Inertia::render('info/eltern'))->name('info.eltern');
 Route::get('/info/lehrpersonen', fn () => Inertia::render('info/lehrpersonen'))->name('info.lehrpersonen');
-Route::get('/info/primarschulverwaltung', fn () => Inertia::render('info/primarschulverwaltung'))->name('info.primarschulverwaltung');
+// Kontakt aus den Angaben der Schule (Einstellungen bzw. REGISTRY_SCHOOL_*), nie fest im Code; nur Funktionsangaben
+Route::get('/info/primarschulverwaltung', fn () => Inertia::render('info/primarschulverwaltung', [
+    'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),
+    'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
+]))->name('info.primarschulverwaltung');
 
 // API-Beschreibung für den Steckbrief (manifest.urls.openapi); öffentlich, ohne Personendaten
 Route::get('/openapi/registry-v1.json', fn () => response(File::get(base_path('openapi/registry-v1.json')), 200, [

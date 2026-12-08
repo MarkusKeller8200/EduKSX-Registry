@@ -69,4 +69,28 @@ final class InfoPagesTest extends TestCase
             }
         }
     }
+
+    public function test_info_seiten_ohne_anmeldung_lesbar(): void
+    {
+        // #152: Eltern, Lehrpersonen und Schulverwaltung Primar ohne Login; kein Orts- oder Schulname
+        config(['registry.contact.office' => 'Schulverwaltung Ortstest', 'registry.school.name' => 'Sekundarschule Ortstest']);
+        foreach (['/info' => 'info/index', '/info/eltern' => 'info/eltern', '/info/lehrpersonen' => 'info/lehrpersonen', '/info/primarschulverwaltung' => 'info/primarschulverwaltung'] as $url => $component) {
+            $response = $this->withoutVite()->get($url)->assertOk();
+            $response->assertInertia(fn (AssertableInertia $page) => $page->component($component)->where('auth', null));
+            $this->assertStringNotContainsString('Ortstest', (string) $response->getContent(), $url);
+            $this->assertStringNotContainsString('Bülach', (string) $response->getContent(), $url);
+        }
+        foreach (['index', 'eltern', 'lehrpersonen', 'primarschulverwaltung', 'verwaltung'] as $file) {
+            $this->assertStringNotContainsString('Bülach', (string) file_get_contents(resource_path('js/pages/info/'.$file.'.tsx')), $file);
+        }
+    }
+
+    public function test_info_verwaltung_nur_angemeldet_mit_recht(): void
+    {
+        $this->get('/info/verwaltung')->assertRedirect();
+
+        $this->signIn('reader');
+        $this->withoutVite()->get('/info/verwaltung')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('info/verwaltung'));
+    }
 }

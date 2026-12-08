@@ -130,8 +130,8 @@ export default function Start({ loginUrl }: Props) {
                             und nach den Vorgaben des Volksschulamts (VSA) des
                             Kantons Zürich.
                         </Lead>
-                        {!auth && loginUrl !== null ? (
-                            <p className="pt-2">
+                        <p className="flex flex-wrap gap-3 pt-2">
+                            {!auth && loginUrl !== null ? (
                                 <Link
                                     href={loginUrl}
                                     className={buttonClasses({
@@ -140,8 +140,16 @@ export default function Start({ loginUrl }: Props) {
                                 >
                                     Anmelden
                                 </Link>
-                            </p>
-                        ) : null}
+                            ) : null}
+                            <Link
+                                href="/info"
+                                className={buttonClasses({
+                                    variant: 'outline',
+                                })}
+                            >
+                                Informationen zum Übertritt
+                            </Link>
+                        </p>
                     </div>
                 </section>
 

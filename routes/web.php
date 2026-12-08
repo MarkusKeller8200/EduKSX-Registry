@@ -66,6 +66,13 @@ Route::get('/rechtliches', fn () => Inertia::render('rechtliches', [
     'thirdPartyUrl' => rtrim((string) config('registry.footer.repository'), '/').'/blob/main/docs/LIZENZEN.md',
 ]))->name('rechtliches');
 
+// Info-Seiten je Gruppe (#152): Eltern, Lehrpersonen und Schulverwaltung Primar öffentlich, ohne Personendaten und
+// ohne Orts- oder Schulnamen; die Seite der Schulverwaltung Sekundarschule nur angemeldet (unten).
+Route::get('/info', fn () => Inertia::render('info/index'))->name('info');
+Route::get('/info/eltern', fn () => Inertia::render('info/eltern'))->name('info.eltern');
+Route::get('/info/lehrpersonen', fn () => Inertia::render('info/lehrpersonen'))->name('info.lehrpersonen');
+Route::get('/info/primarschulverwaltung', fn () => Inertia::render('info/primarschulverwaltung'))->name('info.primarschulverwaltung');
+
 // API-Beschreibung für den Steckbrief (manifest.urls.openapi); öffentlich, ohne Personendaten
 Route::get('/openapi/registry-v1.json', fn () => response(File::get(base_path('openapi/registry-v1.json')), 200, [
     'Content-Type' => 'application/json',
@@ -107,6 +114,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
     Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+    Route::get('/info/verwaltung', fn () => Inertia::render('info/verwaltung'))->middleware('can:transition_rounds.read')->name('info.verwaltung');
 
     /*
     | Schulverwaltung einer Primarschulgemeinde (#111): Startseite und Upload der Liste der eigenen Gemeinde. Jeder

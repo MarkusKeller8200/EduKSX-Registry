@@ -33,6 +33,12 @@ final class RegistrySettings
     /** Sek-Modell der Schule (KONZEPT-MANDANTEN § 5, M4, #124): Vorgabe für neue Einschulungen. */
     public const GROUP_MODEL = 'Abteilungen und Niveaus';
 
+    /** Formular der Sekundarschule verwenden (#124, M6). */
+    public const SCHOOL_FORM = 'school_form.enabled';
+
+    /** Rückseite «Sonderpädagogische Massnahmen» (K4) verwenden (#124, M6, Entscheid B), unabhängig vom Formular. */
+    public const SPECIAL_NEEDS_PAGE = 'special_needs.enabled';
+
     /** Schalter je Niveaufach: school_model.level_<fach>. */
     public const LEVEL_SUBJECT_PREFIX = 'school_model.level_';
 
@@ -105,6 +111,18 @@ final class RegistrySettings
             'school.email' => ['E-Mail', 'Funktionsadresse im Kopf (nur erlaubte Domains), keine persönliche Adresse; leer = ohne.', 'email'],
             'school.website' => ['Website', 'Im Kopf, ohne https://; leer = ohne.', 'text'],
         ];
+        // Sek-Formular wählbar (#124, M6): Vorgabe aus REGISTRY_SCHOOL_FORM (config/registry.php), ohne Sperre wie der Stichtag
+        $settings->define(self::SCHOOL_FORM, [
+            'type' => 'bool', 'label' => 'Formular der Sekundarschule verwenden', 'group' => self::GROUP_SCHOOL,
+            'default' => fn (): bool => (bool) config('registry.school.form', true),
+            'hint' => 'An: Übertrittsformular der Schule mit Gymnasium/Privatschule und Bemerkungen; digital unterschrieben wird das Formular. Aus: nur Zuteilungsentscheid 1 und 2 (VSA); digital unterschrieben werden die Zuteilungsentscheide. Gilt für neue Einschulungen; laufende Einschulungen behalten ihren Stand. Vorgabe aus REGISTRY_SCHOOL_FORM.',
+        ]);
+        // Rückseite K4 wählbar (#124, M6, Entscheid B), unabhängig vom Formular: Vorgabe aus REGISTRY_SPECIAL_NEEDS_PAGE
+        $settings->define(self::SPECIAL_NEEDS_PAGE, [
+            'type' => 'bool', 'label' => 'Rückseite «Sonderpädagogische Massnahmen» verwenden', 'group' => self::GROUP_SCHOOL,
+            'default' => fn (): bool => (bool) config('registry.school.special_needs_page', true),
+            'hint' => 'An: Die Klassenlehrperson füllt die Rückseite aus; sie wird als eigenes Dokument von Klassenlehrperson und Eltern unterschrieben. Aus: keine Rückseite und keine sonderpädagogischen Angaben im Übertritt. Gilt für neue Einschulungen; laufende Einschulungen behalten ihren Stand. Vorgabe aus REGISTRY_SPECIAL_NEEDS_PAGE.',
+        ]);
         foreach ($school as $key => [$label, $hint, $type]) {
             $settings->define($key, [
                 'type' => $type, 'label' => $label, 'max' => 100, 'group' => self::GROUP_SCHOOL, 'hint' => $hint,

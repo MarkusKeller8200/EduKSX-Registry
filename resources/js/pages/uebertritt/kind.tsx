@@ -63,8 +63,9 @@ type FormData = {
     ze1: Decision & {
         /** in_person oder correspondence (#66, U35) */
         conversation_mode: string;
-        is_registered_gymnasium: boolean;
-        is_registered_private_school: boolean;
+        /** nur mit dem Formular der Sekundarschule (#124, M6) */
+        is_registered_gymnasium?: boolean;
+        is_registered_private_school?: boolean;
     };
     ze2: Decision & {
         secondary_teacher_name: string;
@@ -81,9 +82,18 @@ type FormData = {
 
 type Option = { value: string; label: string };
 
-type Props = FormData & {
+type Props = Omit<FormData, 'remarks'> & {
+    /** ohne Formular der Sekundarschule null (#124, M6) */
+    remarks: FormData['remarks'] | null;
     /** Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer, Stufen */
     school_model: { divisions: Option[]; subjects: Option[]; levels: Option[] };
+    /**
+     * Formular der Sekundarschule (#124, M6); ohne: nur ZE1/ZE2, kein Gymnasium/Privatschule, keine Bemerkungen und
+     * kein PDF des Formulars; digital unterschrieben werden dann die Zuteilungsentscheide
+     */
+    school_form: boolean;
+    /** Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B), unabhängig vom Formular */
+    special_needs_page: boolean;
     student: {
         id: string;
         class: string;
@@ -130,11 +140,59 @@ type SignatureDocument = {
     signees: SignatureSignee[];
 };
 
+const EMPTY_REMARKS: FormData['remarks'] = {
+    remarks: '',
+    remarks_signed_place: '',
+    remarks_signed_on: '',
+};
+
 const RELATIONSHIPS = [
     { value: 'mother', label: 'Mutter' },
     { value: 'father', label: 'Vater' },
     { value: 'guardian', label: 'Erziehungsberechtigte Person' },
 ];
+
+/** Aufzählung «A», «A und B», «A, B und C». */
+function joinLabels(labels: string[]): string {
+    if (labels.length < 2) {
+        return labels.join('');
+    }
+    return `${labels.slice(0, -1).join(', ')} und ${labels[labels.length - 1]}`;
+}
+
+/**
+ * Einleitung zur digitalen Unterschrift je Variante (#124, M6): Formular der Sekundarschule oder Zuteilungsentscheide
+ * (ohne Formular bei Nichteinigung ZE1 und ZE2 als zwei Dokumente), mit oder ohne Rückseite.
+ */
+function signatureIntro(
+    schoolForm: boolean,
+    specialNeedsPage: boolean,
+    secondDecision: boolean,
+): string {
+    const documents = schoolForm
+        ? ['das Formular']
+        : secondDecision
+          ? ['der Zuteilungsentscheid 1', 'der Zuteilungsentscheid 2']
+          : ['der Zuteilungsentscheid 1'];
+    if (specialNeedsPage) {
+        documents.push('die Rückseite');
+    }
+    const verb = documents.length > 1 ? 'werden' : 'wird';
+    const separate = documents.length > 1 ? ', je als eigenes Dokument' : '';
+    const notes = [
+        `Über Deepsign unterschrieben ${verb} ${joinLabels(documents)}${separate}.`,
+    ];
+    if (!schoolForm && secondDecision) {
+        notes.push(
+            'Den Zuteilungsentscheid 2 unterschreiben zusätzlich die Lehrperson der Sekundarschule und die Schulleitung.',
+        );
+    }
+    if (specialNeedsPage) {
+        notes.push('Die Rückseite unterschreiben nur Sie und die Eltern.');
+    }
+    notes.push('Alle erhalten die Einladung per E-Mail von Deepsign.');
+    return notes.join(' ');
+}
 
 /**
  * L4 Formular je Kind nach Formular Sek Bülach (Stories D1–D3, E1–E2): Personalien prüfen, Eltern, ZE1 mit
@@ -156,8 +214,10 @@ export default function TransitionStudentForm(props: Props) {
         preliminary_talk_on: props.preliminary_talk_on,
         ze1: props.ze1,
         ze2: props.ze2,
-        remarks: props.remarks,
+        remarks: props.remarks ?? EMPTY_REMARKS,
     });
+    const schoolForm = props.school_form;
+    const specialNeedsPage = props.special_needs_page;
     const errors = form.errors as Record<string, string | undefined>;
     // Fehler vom Abschliessen (router.post) stehen in den Seiten-Props, nicht im Formular
     const pageErrors = usePage<{ errors: Record<string, string | undefined> }>()
@@ -187,10 +247,19 @@ export default function TransitionStudentForm(props: Props) {
         });
 
     const save = () => {
-        form.transform((data) => ({
-            ...data,
-            lock_version: props.lock_version,
-        }));
+        // ohne Formular der Sekundarschule keine Bemerkungen und kein Gymnasium/Privatschule senden (#124)
+        form.transform(({ remarks, ...data }) => {
+            if (schoolForm) {
+                return { ...data, remarks, lock_version: props.lock_version };
+            }
+            const {
+                is_registered_gymnasium: _gymnasium,
+                is_registered_private_school: _privateSchool,
+                ...ze1
+            } = data.ze1;
+
+            return { ...data, ze1, lock_version: props.lock_version };
+        });
         form.put(`/uebertritt/kinder/${student.id}`, { preserveScroll: true });
     };
     const submit = () =>
@@ -516,35 +585,42 @@ export default function TransitionStudentForm(props: Props) {
                     onChange={(v) => set('ze1', 'division', v)}
                 />
                 {ze1.levels()}
-                <fieldset className="flex flex-col gap-2">
-                    <legend className="mb-1 text-sm font-medium">
-                        Das Kind ist angemeldet für
-                    </legend>
-                    <Checkbox
-                        label="Gymnasium"
-                        checked={form.data.ze1.is_registered_gymnasium}
-                        disabled={readOnly}
-                        onChange={(e) =>
-                            set(
-                                'ze1',
-                                'is_registered_gymnasium',
-                                e.target.checked,
-                            )
-                        }
-                    />
-                    <Checkbox
-                        label="Privatschule"
-                        checked={form.data.ze1.is_registered_private_school}
-                        disabled={readOnly}
-                        onChange={(e) =>
-                            set(
-                                'ze1',
-                                'is_registered_private_school',
-                                e.target.checked,
-                            )
-                        }
-                    />
-                </fieldset>
+                {schoolForm ? (
+                    <fieldset className="flex flex-col gap-2">
+                        <legend className="mb-1 text-sm font-medium">
+                            Das Kind ist angemeldet für
+                        </legend>
+                        <Checkbox
+                            label="Gymnasium"
+                            checked={
+                                form.data.ze1.is_registered_gymnasium ?? false
+                            }
+                            disabled={readOnly}
+                            onChange={(e) =>
+                                set(
+                                    'ze1',
+                                    'is_registered_gymnasium',
+                                    e.target.checked,
+                                )
+                            }
+                        />
+                        <Checkbox
+                            label="Privatschule"
+                            checked={
+                                form.data.ze1.is_registered_private_school ??
+                                false
+                            }
+                            disabled={readOnly}
+                            onChange={(e) =>
+                                set(
+                                    'ze1',
+                                    'is_registered_private_school',
+                                    e.target.checked,
+                                )
+                            }
+                        />
+                    </fieldset>
+                ) : null}
                 <div className="grid gap-4 sm:grid-cols-2">
                     {ze1.field('decided_place', 'Ort')}
                     {ze1.field('decided_on', 'Datum', 'date')}
@@ -775,56 +851,64 @@ export default function TransitionStudentForm(props: Props) {
                 </section>
             ) : null}
 
-            <section className="flex flex-col gap-4">
-                <h2 className="text-lg font-semibold">Bemerkungen</h2>
-                <Field
-                    label="Bemerkungen"
-                    hint="Höchstens 500 Zeichen. Keine Gesundheitsangaben; sonderpädagogische Massnahmen gehören auf die Rückseite."
-                    error={errors['remarks.remarks']}
-                >
-                    <Textarea
-                        maxLength={500}
-                        disabled={readOnly}
-                        value={form.data.remarks.remarks}
-                        onChange={(e) =>
-                            set('remarks', 'remarks', e.target.value)
+            {schoolForm ? (
+                <section className="flex flex-col gap-4">
+                    <h2 className="text-lg font-semibold">Bemerkungen</h2>
+                    <Field
+                        label="Bemerkungen"
+                        hint={
+                            specialNeedsPage
+                                ? 'Höchstens 500 Zeichen. Keine Gesundheitsangaben; sonderpädagogische Massnahmen gehören auf die Rückseite.'
+                                : 'Höchstens 500 Zeichen. Keine Gesundheitsangaben und keine sonderpädagogischen Massnahmen.'
                         }
-                    />
-                </Field>
-                <div className="grid gap-4 sm:grid-cols-2">
-                    {text('remarks', 'remarks_signed_place', 'Ort', {
-                        max: 100,
-                    })}
-                    {text('remarks', 'remarks_signed_on', 'Datum', {
-                        type: 'date',
-                    })}
-                </div>
-            </section>
+                        error={errors['remarks.remarks']}
+                    >
+                        <Textarea
+                            maxLength={500}
+                            disabled={readOnly}
+                            value={form.data.remarks.remarks}
+                            onChange={(e) =>
+                                set('remarks', 'remarks', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {text('remarks', 'remarks_signed_place', 'Ort', {
+                            max: 100,
+                        })}
+                        {text('remarks', 'remarks_signed_on', 'Datum', {
+                            type: 'date',
+                        })}
+                    </div>
+                </section>
+            ) : null}
 
-            <section className="flex flex-col gap-2">
-                <h2 className="text-lg font-semibold">
-                    Rückseite: Sonderpädagogische Massnahmen
-                </h2>
-                {readOnly ? (
-                    <p>
-                        {student.submitted
-                            ? 'Nach dem Abschluss ist die Rückseite für Sie nicht mehr einsehbar.'
-                            : 'Nach Ablauf der Frist ist die Rückseite für Sie nicht mehr einsehbar.'}
-                    </p>
-                ) : (
-                    <p>
-                        {student.special_needs_completed
-                            ? 'Ausgefüllt.'
-                            : 'Noch nicht ausgefüllt.'}{' '}
-                        <Link
-                            href={`/uebertritt/kinder/${student.id}/rueckseite`}
-                            className="underline underline-offset-4"
-                        >
-                            Rückseite öffnen
-                        </Link>
-                    </p>
-                )}
-            </section>
+            {specialNeedsPage ? (
+                <section className="flex flex-col gap-2">
+                    <h2 className="text-lg font-semibold">
+                        Rückseite: Sonderpädagogische Massnahmen
+                    </h2>
+                    {readOnly ? (
+                        <p>
+                            {student.submitted
+                                ? 'Nach dem Abschluss ist die Rückseite für Sie nicht mehr einsehbar.'
+                                : 'Nach Ablauf der Frist ist die Rückseite für Sie nicht mehr einsehbar.'}
+                        </p>
+                    ) : (
+                        <p>
+                            {student.special_needs_completed
+                                ? 'Ausgefüllt.'
+                                : 'Noch nicht ausgefüllt.'}{' '}
+                            <Link
+                                href={`/uebertritt/kinder/${student.id}/rueckseite`}
+                                className="underline underline-offset-4"
+                            >
+                                Rückseite öffnen
+                            </Link>
+                        </p>
+                    )}
+                </section>
+            ) : null}
 
             {props.signature.available ? (
                 <section
@@ -838,10 +922,13 @@ export default function TransitionStudentForm(props: Props) {
                         Digitale Unterschrift
                     </h2>
                     <p className="text-sm">
-                        Formular und Rückseite werden getrennt über Deepsign
-                        unterschrieben. Die Rückseite unterschreiben nur Sie und
-                        die Eltern. Alle erhalten die Einladung per E-Mail von
-                        Deepsign.
+                        {signatureIntro(
+                            schoolForm,
+                            specialNeedsPage,
+                            props.signature.documents.some(
+                                (d) => d.kind === 'ze2',
+                            ),
+                        )}
                     </p>
                     {props.signature.test_mode ? (
                         <Alert variant="info">
@@ -862,7 +949,8 @@ export default function TransitionStudentForm(props: Props) {
                         >
                             <h3 className="font-medium">
                                 {doc.label}
-                                {doc.includes_second_stage
+                                {doc.kind === 'form' &&
+                                doc.includes_second_stage
                                     ? ' (mit Zuteilungsentscheid 2)'
                                     : ''}
                             </h3>
@@ -936,14 +1024,16 @@ export default function TransitionStudentForm(props: Props) {
                         </Button>
                     </>
                 ) : null}
-                <a
-                    href={`/uebertritt/kinder/${student.id}/formular.pdf`}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className={buttonClasses({ variant: 'outline' })}
-                >
-                    PDF Formular Sek Bülach
-                </a>
+                {schoolForm ? (
+                    <a
+                        href={`/uebertritt/kinder/${student.id}/formular.pdf`}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        PDF Formular der Sekundarschule
+                    </a>
+                ) : null}
                 <a
                     href={`/uebertritt/kinder/${student.id}/zuteilungsentscheid-1.pdf`}
                     target="_blank"
@@ -967,7 +1057,11 @@ export default function TransitionStudentForm(props: Props) {
                 open={confirming}
                 onOpenChange={setConfirming}
                 title="Formular abschliessen?"
-                description="Bitte zuerst speichern. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen, und die Rückseite ist für Sie nicht mehr einsehbar."
+                description={
+                    specialNeedsPage
+                        ? 'Bitte zuerst speichern. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen, und die Rückseite ist für Sie nicht mehr einsehbar.'
+                        : 'Bitte zuerst speichern. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen.'
+                }
                 confirmLabel="Abschliessen"
                 onConfirm={submit}
             />
@@ -975,7 +1069,7 @@ export default function TransitionStudentForm(props: Props) {
                 open={sending}
                 onOpenChange={setSending}
                 title="Zur Unterschrift senden?"
-                description={`Deepsign schickt die Einladungen für: ${sendable.map((d) => d.label).join(' und ')}. Ein laufender Versand lässt sich nur über die Verwaltung zurückziehen.`}
+                description={`Deepsign schickt die Einladungen für: ${joinLabels(sendable.map((d) => d.label))}. Ein laufender Versand lässt sich nur über die Verwaltung zurückziehen.`}
                 confirmLabel="Senden"
                 onConfirm={sendForSignature}
             />

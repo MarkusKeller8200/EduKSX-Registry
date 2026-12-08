@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\RegistrySettings;
 use App\Transition\Form\FormPdf;
+use EduKSX\Core\Settings\Settings;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -12,7 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Nur für angemeldete Verwaltung bzw. Klassenlehrpersonen mit gültigem Zugang (Datenschutz-Auflage 82): Die Dateien
  * liegen ausserhalb von public/ in resources/vorlagen/, Metadaten bereinigt (Auflage 83). Feste Allowlist, kein Pfad
  * aus der Anfrage. Das Formular der Sekundarschule entsteht mit den Angaben der Schule aus den Einstellungen
- * (Kopf, Hinweise; FormPdf::blankFormBytes), ohne Daten eines Kindes.
+ * (Kopf, Hinweise; FormPdf::blankFormBytes), ohne Daten eines Kindes; nur, solange die Schule das Formular verwendet
+ * (Einstellung «Formular der Sekundarschule verwenden», #124, M6), sonst 404.
  */
 final class TemplateController
 {
@@ -26,6 +29,8 @@ final class TemplateController
     public function __invoke(string $template, FormPdf $forms): BinaryFileResponse|Response
     {
         $entry = self::FILES[$template] ?? abort(404);
+        // Vorlage des Sek-Formulars nur, wenn die Schule es verwendet (#124, M6; aktuelle Einstellung, Auflage 332)
+        abort_if($template === 'formular-sek-buelach' && ! app(Settings::class)->bool(RegistrySettings::SCHOOL_FORM), 404);
         $path = resource_path('vorlagen/'.$entry['file']);
         abort_unless(is_file($path), 404);
         if ($template === 'formular-sek-buelach') {

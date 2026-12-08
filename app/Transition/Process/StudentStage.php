@@ -82,7 +82,7 @@ enum StudentStage: string
             self::BoardNotified => 'Entscheid der Schulpflege eröffnet',
             self::AppealPending => 'Rekurs hängig',
             self::AppealDecided => 'Rekurs entschieden',
-            self::NotEntering => 'Tritt nicht in die Sek Bülach ein',
+            self::NotEntering => 'Tritt nicht in die Sekundarschule ein',
         };
     }
 

@@ -14,6 +14,7 @@ use App\Transition\MeasureType;
 use App\Transition\ReadLog;
 use App\Transition\Recommendation;
 use App\Transition\RecordsAccessStatus;
+use App\Transition\SchoolModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -110,11 +111,13 @@ class SpecialNeedsController extends Controller
 
     /**
      * Eigene Klasse, Formular nicht abgeschlossen, Frist nicht abgelaufen (H1, auch das PDF: Auflage 141), frischer
-     * Code – sonst Step-up bzw. Hinweis.
+     * Code – sonst Step-up bzw. Hinweis. Verwendet die Einschulung keine Rückseite (#124, M6, Entscheid B): 404.
      */
     private function guard(Request $request, TransitionStudent $student): ?RedirectResponse
     {
         StudentController::authorizeStudent($request, $student);
+        // Rückseite K4 nur, wenn die Einschulung sie verwendet (#124, M6, Entscheid B); 404 ohne Hinweis (Auflage 332)
+        abort_unless(SchoolModel::specialNeedsPageFor($student), 404);
         if ($student->form?->submitted_at !== null) {
             return redirect('/uebertritt/kinder/'.$student->id)
                 ->with('status', 'Das Formular ist abgeschlossen. Die Rückseite ist nicht mehr einsehbar.');

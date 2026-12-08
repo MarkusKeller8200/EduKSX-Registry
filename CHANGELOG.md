@@ -8,6 +8,22 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- Sek-Formular und Rückseite je Schule wählbar (#124, Teil 3, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 5,
+  M6): Administration › Einstellungen › «Sekundarschule (Formular)» › «Formular der Sekundarschule verwenden»
+  (Vorgabe aus `REGISTRY_SCHOOL_FORM`) und unabhängig davon «Rückseite «Sonderpädagogische Massnahmen» verwenden»
+  (Vorgabe aus `REGISTRY_SPECIAL_NEEDS_PAGE`), beide ohne Wert an. Jede neue Einschulung übernimmt davon eine Kopie;
+  laufende Einschulungen behalten ihren Stand. Ohne Formular arbeiten Klassenlehrperson und Verwaltung nur mit ZE1/ZE2
+  (VSA): ohne Gymnasium/Privatschule, Bemerkungen, PDF des Formulars und leere Vorlage (404), die Statistik zeigt
+  Gymnasium und Privatschule nicht. Digital über Deepsign unterschrieben wird dann der Zuteilungsentscheid 1
+  (Klassenlehrperson und Eltern) und bei Nichteinigung der Zuteilungsentscheid 2 als zweiter, eigener Auftrag
+  (Klassenlehrperson, Eltern, Lehrperson Sekundarschule und Schulleitung, je auf ihrer Linie; neue Unterschriftsfelder
+  in den Layouts `ze1`/`ze2`). Die Verwaltung sieht, zieht zurück, sendet erneut und lädt den ZE2 je für sich herunter;
+  Escola legt ihn als `Uebertritt-ZE2-signiert.pdf` ab; ein laufender bzw. abgelegter ZE2-Auftrag bleibt in der
+  Verwaltung sichtbar, auch wenn der ZE2 später kein eigenes Dokument mehr wäre (Auflage 342). Mit Formular der
+  Sekundarschule bleibt es bei einem Dokument. Ohne Rückseite
+  entfallen Rückseite, deren Unterschrift und die Papierbestätigung. Titel bei Deepsign mit dem Namen der Schule aus
+  den Einstellungen. Abschluss, Prüfung (#113), Assistent, ZE1/ZE2-PDF, Export und Escola bleiben. Migrationen
+  `2026_12_10_020300` und `2026_12_10_020400`, Datenschutz-Auflagen 328–341.
 - Anforderungsstufen bei Schulpflege, Rekurs, Schullaufbahn und Statistik (#124, Teil 2,
   [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 5): Führt die Einschulung Niveaufächer, verlangt der Entscheid der
   Schulpflege je Fach eine Stufe; ein Rekurs «Zuteilung geändert» erfasst neue Abteilung und Stufen (eine andere

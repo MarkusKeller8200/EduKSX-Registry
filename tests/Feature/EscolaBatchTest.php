@@ -83,7 +83,7 @@ final class EscolaBatchTest extends TestCase
 
     private function storedDocuments(TransitionStudent $student, bool $transferred = false): void
     {
-        foreach (SignatureRequest::KINDS as $kind) {
+        foreach ([SignatureRequest::KIND_FORM, SignatureRequest::KIND_SPECIAL_NEEDS] as $kind) {
             $pdf = "%PDF-1.4\n% erfundenes signiertes Testdokument {$kind}\n%%EOF\n";
             $request = new SignatureRequest;
             $request->forceFill([

@@ -53,7 +53,7 @@ class ClassController extends Controller
                         'given_name' => $student->given_name,
                         'born_on' => $student->born_on->toDateString(),
                         'status' => 'not_entering',
-                        'status_label' => 'Tritt nicht in die Sek Bülach ein – keine Erfassung nötig',
+                        'status_label' => 'Tritt nicht in die Sekundarschule ein – keine Erfassung nötig',
                         'due_on' => null,
                         'locked' => false,
                         'checklist' => null,

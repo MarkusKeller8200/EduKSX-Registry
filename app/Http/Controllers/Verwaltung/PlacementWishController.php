@@ -256,7 +256,7 @@ class PlacementWishController extends Controller
     private function assertEntering(TransitionStudent $student): void
     {
         if ($student->not_entering_at !== null) {
-            throw ValidationException::withMessages(['wish' => 'Das Kind tritt nicht in die Sek Bülach ein. Wünsche lassen sich nicht mehr erfassen.']);
+            throw ValidationException::withMessages(['wish' => 'Das Kind tritt nicht in die Sekundarschule ein. Wünsche lassen sich nicht mehr erfassen.']);
         }
     }
 

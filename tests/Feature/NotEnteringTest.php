@@ -313,7 +313,7 @@ final class NotEnteringTest extends TestCase
         // Stand für alle sichtbar, ohne Zuteilung; keine Personalien mehr in der Ansicht
         $this->get('/verwaltung/kinder/'.$student->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('status', StudentStage::NotEntering->value)
-            ->where('status_label', 'Tritt nicht in die Sek Bülach ein')
+            ->where('status_label', 'Tritt nicht in die Sekundarschule ein')
             ->where('placement', null)
             ->where('not_entering.can_mark', false)
             ->where('student.personal.guardians', []));
@@ -466,7 +466,7 @@ final class NotEnteringTest extends TestCase
         $this->get('/uebertritt/klasse')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('students.0.family_name', 'Bärtschi')
             ->where('students.0.status', 'not_entering')
-            ->where('students.0.status_label', 'Tritt nicht in die Sek Bülach ein – keine Erfassung nötig'));
+            ->where('students.0.status_label', 'Tritt nicht in die Sekundarschule ein – keine Erfassung nötig'));
         $url = '/uebertritt/kinder/'.$this->student->id;
         $this->get($url)->assertNotFound();
         $this->get($url.'/formular.pdf')->assertNotFound();

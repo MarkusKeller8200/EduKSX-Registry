@@ -38,7 +38,7 @@ final class RoundStatistics
         'gymnasium' => 'Gymnasium angemeldet',
         'private_school' => 'Privatschule angemeldet',
         // #67 (U31): eigene Zahl, Kleinzahlregel wie alle Zellen (Datenschutz-Auflage 201)
-        'not_entering' => 'Treten nicht in die Sek Bülach ein',
+        'not_entering' => 'Treten nicht in die Sekundarschule ein',
     ];
 
     /**
@@ -84,7 +84,8 @@ final class RoundStatistics
         }
 
         // Totale der Sek: mit Entscheid ≈ A + B + C (Entscheide ohne Abteilung machen die Gleichung nur unschärfer)
-        foreach (array_keys(self::ROUND_TOTALS) as $key) {
+        $roundTotalLabels = self::roundTotals($schoolModel);
+        foreach (array_keys($roundTotalLabels) as $key) {
             $model->add("round.$key", $raw['round'][$key] ?? 0);
         }
         $model->line(['division.A.total', 'division.B.total', 'division.C.total'], ['round.decided']);
@@ -115,7 +116,7 @@ final class RoundStatistics
         }
 
         $roundTotals = [];
-        foreach (self::ROUND_TOTALS as $key => $label) {
+        foreach ($roundTotalLabels as $key => $label) {
             $roundTotals[] = ['key' => $key, 'label' => $label, 'value' => $values["round.$key"]];
         }
 
@@ -125,6 +126,16 @@ final class RoundStatistics
             'classes_count' => array_sum($classes),
             'students_total' => $values['students.total'],
         ];
+    }
+
+    /**
+     * Totale der Sek; ohne Formular der Sekundarschule (#124, M6, Auflage 328) ohne Gymnasium und Privatschule.
+     *
+     * @return array<string, string>
+     */
+    public static function roundTotals(SchoolModel $schoolModel): array
+    {
+        return $schoolModel->schoolForm ? self::ROUND_TOTALS : array_diff_key(self::ROUND_TOTALS, ['gymnasium' => true, 'private_school' => true]);
     }
 
     /**
@@ -169,15 +180,18 @@ final class RoundStatistics
             }
         }
 
+        // Gymnasium/Privatschule nur mit dem Formular der Sekundarschule (#124, M6): sonst gar nicht lesen
+        $schoolForm = $schoolModel->schoolForm;
         TransitionForm::query()
             ->whereIn('transition_student_id', array_keys($municipalityOf))
-            ->get(['id', 'organization_id', 'transition_student_id', 'submitted_at', 'is_registered_gymnasium', 'is_registered_private_school'])
-            ->each(function (TransitionForm $form) use (&$totals): void {
-                $flags = [
-                    'completed' => $form->submitted_at !== null,
+            ->get($schoolForm
+                ? ['id', 'organization_id', 'transition_student_id', 'submitted_at', 'is_registered_gymnasium', 'is_registered_private_school']
+                : ['id', 'organization_id', 'transition_student_id', 'submitted_at'])
+            ->each(function (TransitionForm $form) use (&$totals, $schoolForm): void {
+                $flags = ['completed' => $form->submitted_at !== null] + ($schoolForm ? [
                     'gymnasium' => (bool) $form->is_registered_gymnasium,
                     'private_school' => (bool) $form->is_registered_private_school,
-                ];
+                ] : []);
                 foreach ($flags as $key => $set) {
                     if ($set) {
                         $totals[$key] = ($totals[$key] ?? 0) + 1;

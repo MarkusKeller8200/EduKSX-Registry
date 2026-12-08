@@ -33,6 +33,9 @@ use InvalidArgumentException;
  * Unterschriftsfelder stehen an festen Positionen (Millimeter ab der linken oberen Ecke der A4-Seite) über den Linien
  * der Vorlage, damit sie an einen Signaturdienst übergeben werden können: FORM_SIGNATURES und SPECIAL_NEEDS_SIGNATURES.
  * Die Linien «Klassenlehrperson» und «Eltern» beim Elterngespräch bei Uneinigkeit bleiben für Papier frei.
+ * Ohne eigenes Formular der Schule (#124, M6, Entscheid A) unterschreibt Deepsign die VSA-Zuteilungsentscheide als
+ * eigene Dokumente (placementDecisionBytes, ZE2 nur bei Nichteinigung, Entscheid 08.12.2026 14:32); deren Felder stehen
+ * in den Layouts ze1/ze2 (placementDecisionSignatures).
  * Nicht final: ein Test prüft mit einer Unterklasse, dass der Signaturversand ohne AHV-Nummer erzeugt (Auflage 148).
  */
 class FormPdf
@@ -280,6 +283,24 @@ class FormPdf
                 .($due !== null ? 'bis spätestens '.$due.' ' : '')
                 .'schriftlich direkt an die '.$school['requests_address'].', gerichtet werden.',
         ];
+    }
+
+    /**
+     * Unterschriftsfelder eines Zuteilungsentscheids (Layout ze1 bzw. ze2, Schlüssel «signatures») für die digitale
+     * Unterschrift ohne eigenes Formular der Schule (#124, M6): Jeder Zuteilungsentscheid ist ein eigenes, einseitiges
+     * Dokument (placementDecisionBytes, ohne AHV-Nummer, Auflage 335), die Felder stehen daher auf Seite 1.
+     *
+     * @return array<string, array{label: string, page: int, x: float|int, y: float|int, width: float|int, height: float|int, stage: int}>
+     */
+    public static function placementDecisionSignatures(int $stage): array
+    {
+        $name = self::LAYOUT_PLACEMENT_DECISION[$stage] ?? throw new InvalidArgumentException("Zuteilungsentscheid {$stage} gibt es nicht.");
+        $fields = [];
+        foreach (OverlayPdf::layout($name)['signatures'] ?? [] as $key => $field) {
+            $fields[$key] = $field + ['page' => 1, 'stage' => $stage];
+        }
+
+        return $fields;
     }
 
     /** VSA-Formular Zuteilungsentscheid 1 oder 2 als PDF-Bytes. */

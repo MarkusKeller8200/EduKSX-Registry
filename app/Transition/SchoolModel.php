@@ -3,6 +3,7 @@
 namespace App\Transition;
 
 use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
 use EduKSX\Core\Settings\Settings;
 
@@ -11,6 +12,12 @@ use EduKSX\Core\Settings\Settings;
  * ihren Anforderungsstufen. Vorgabe in Administration › Einstellungen › «Abteilungen und Niveaus»; jede Einschulung
  * übernimmt beim Anlegen eine Kopie (transition_rounds.divisions, level_subjects, levels), damit spätere Änderungen
  * laufende Zuteilungen nicht verändern. Ohne Niveaufächer (Sek Bülach, U9) bleibt alles wie bisher.
+ *
+ * Dazu, ob die Schule das Formular der Sekundarschule verwendet (Entscheid M6, Einstellung «Formular der
+ * Sekundarschule verwenden», Kopie in transition_rounds.school_form). Ohne Formular (nur ZE1/ZE2) entfallen
+ * Gymnasium/Privatschule, Bemerkungen und das PDF des Formulars; digital unterschrieben werden dann ZE1 (bei
+ * Nichteinigung mit ZE2) über Deepsign (Entscheid A). Unabhängig davon die Rückseite «Sonderpädagogische Massnahmen»
+ * (K4, Entscheid B, Einstellung «Rückseite … verwenden», Kopie in transition_rounds.special_needs_page).
  */
 final readonly class SchoolModel
 {
@@ -25,7 +32,7 @@ final readonly class SchoolModel
      * @param  list<LevelSubject>  $subjects
      * @param  list<Level>  $levels
      */
-    public function __construct(public array $divisions, public array $subjects, public array $levels) {}
+    public function __construct(public array $divisions, public array $subjects, public array $levels, public bool $schoolForm = true, public bool $specialNeedsPage = true) {}
 
     public static function default(): self
     {
@@ -45,16 +52,30 @@ final readonly class SchoolModel
             $settings->string('school_model.divisions'),
             implode(',', array_map(fn (LevelSubject $s): string => $s->value, $subjects)),
             $settings->string('school_model.levels'),
+            $settings->bool(RegistrySettings::SCHOOL_FORM),
+            $settings->bool(RegistrySettings::SPECIAL_NEEDS_PAGE),
         );
     }
 
     /** Eingefrorene Kopie der Einschulung. */
     public static function fromRound(TransitionRound $round): self
     {
-        return self::fromStrings((string) $round->divisions, (string) $round->level_subjects, (string) $round->levels);
+        return self::fromStrings((string) $round->divisions, (string) $round->level_subjects, (string) $round->levels, $round->school_form, $round->special_needs_page);
     }
 
-    public static function fromStrings(string $divisions, string $subjects, string $levels): self
+    /** Verwendet die Einschulung des Kindes das Formular der Sekundarschule (M6)? */
+    public static function schoolFormFor(TransitionStudent $student): bool
+    {
+        return $student->transitionClass->round->school_form;
+    }
+
+    /** Verwendet die Einschulung des Kindes die Rückseite «Sonderpädagogische Massnahmen» (K4, M6 Entscheid B)? */
+    public static function specialNeedsPageFor(TransitionStudent $student): bool
+    {
+        return $student->transitionClass->round->special_needs_page;
+    }
+
+    public static function fromStrings(string $divisions, string $subjects, string $levels, bool $schoolForm = true, bool $specialNeedsPage = true): self
     {
         $split = fn (string $v): array => array_values(array_filter(array_map('trim', explode(',', $v))));
         $d = array_values(array_filter(array_map(fn (string $v): ?Division => Division::tryFrom($v), $split($divisions))));
@@ -63,16 +84,18 @@ final readonly class SchoolModel
         // Reihenfolge der Fächer wie auf den Formularen
         usort($s, fn (LevelSubject $a, LevelSubject $b): int => array_search($a, LevelSubject::cases(), true) <=> array_search($b, LevelSubject::cases(), true));
 
-        return new self($d !== [] ? $d : [Division::A, Division::B, Division::C], $s, $l !== [] ? $l : [Level::I, Level::II, Level::III]);
+        return new self($d !== [] ? $d : [Division::A, Division::B, Division::C], $s, $l !== [] ? $l : [Level::I, Level::II, Level::III], $schoolForm, $specialNeedsPage);
     }
 
-    /** @return array{divisions: string, level_subjects: string, levels: string} */
+    /** @return array{divisions: string, level_subjects: string, levels: string, school_form: bool, special_needs_page: bool} */
     public function roundAttributes(): array
     {
         return [
             'divisions' => implode(',', array_map(fn (Division $d): string => $d->value, $this->divisions)),
             'level_subjects' => implode(',', array_map(fn (LevelSubject $s): string => $s->value, $this->subjects)),
             'levels' => implode(',', array_map(fn (Level $l): string => $l->value, $this->levels)),
+            'school_form' => $this->schoolForm,
+            'special_needs_page' => $this->specialNeedsPage,
         ];
     }
 

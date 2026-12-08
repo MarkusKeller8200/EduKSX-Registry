@@ -21,6 +21,8 @@ use Illuminate\Support\Carbon;
  * @property string $divisions geführte Abteilungen, z. B. «A,B,C» (#124)
  * @property string $level_subjects Niveaufächer, z. B. «mathematics,english»; leer = keine Niveaus
  * @property string $levels Stufen, «I,II,III» oder «I,II»
+ * @property bool $school_form Formular der Sekundarschule (#124, M6); false = nur ZE1/ZE2
+ * @property bool $special_needs_page Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B)
  * @property string $id
  * @property string $organization_id
  * @property string $name
@@ -52,16 +54,18 @@ class TransitionRound extends Model
     protected $fillable = ['name', 'school_year_start', 'submission_due_on', 'second_submission_due_on', 'links_valid_until_on', 'placement_requests_due_on', 'reminder_days_before', 'status',
         'info_event_on', 'preliminary_talk_due_on', 'assessment_due_on', 'board_meeting_on', 'effective_on',
         // Sek-Modell der Einschulung (#124, M4): Kopie der Vorgabe beim Anlegen
-        'divisions', 'level_subjects', 'levels'];
+        'divisions', 'level_subjects', 'levels', 'school_form', 'special_needs_page'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['status' => 'draft', 'lock_version' => 0, 'divisions' => 'A,B,C', 'level_subjects' => '', 'levels' => 'I,II,III'];
+    protected $attributes = ['status' => 'draft', 'lock_version' => 0, 'divisions' => 'A,B,C', 'level_subjects' => '', 'levels' => 'I,II,III', 'school_form' => true, 'special_needs_page' => true];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
         return [
             'school_year_start' => 'integer',
+            'school_form' => 'boolean',
+            'special_needs_page' => 'boolean',
             'submission_due_on' => 'date',
             'second_submission_due_on' => 'date',
             'links_valid_until_on' => 'date',

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Uebertritt;
 
 use App\Http\Controllers\Controller;
 use App\Models\PlacementDecision;
-use App\Models\SignatureRequest;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Signature\SignatureWorkflow;
@@ -51,6 +50,7 @@ class StudentController extends Controller
         $plan = SecondTalkPlanning::applies($student) ? $student->secondTalkPlan : null;
         $form = $student->form;
         $deadline = Deadline::forStudent($student);
+        $model = SchoolModel::fromRound($student->transitionClass->round);
         if ($student->social_security_number !== null) {
             ReadLog::socialSecurityNumbers('detail', [$student->id], $student->transition_round_id);
         }
@@ -76,7 +76,12 @@ class StudentController extends Controller
             ],
             'lock_version' => TransitionFormService::version($student),
             // Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer und Stufen für die Auswahl
-            'school_model' => SchoolModel::fromRound($student->transitionClass->round)->props(),
+            'school_model' => $model->props(),
+            // Formular der Sekundarschule (#124, M6): ohne Formular kein Gymnasium/Privatschule, keine Bemerkungen und
+            // kein PDF des Formulars (Auflage 328: Werte gar nicht senden); unterschrieben werden dann ZE1/ZE2
+            'school_form' => $model->schoolForm,
+            // Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B), unabhängig vom Formular
+            'special_needs_page' => $model->specialNeedsPage,
             'personal' => [
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
@@ -96,11 +101,10 @@ class StudentController extends Controller
             ],
             // Prozess nach VSA (#66): Gespräch voraussichtliche Zuteilung (U34), Korrespondenzweg beim ZE1 (U35)
             'preliminary_talk_on' => $form?->preliminary_talk_on?->toDateString() ?? '',
-            'ze1' => $this->decisionProps($first) + [
-                'conversation_mode' => $first->conversation_mode ?? '',
+            'ze1' => $this->decisionProps($first) + ['conversation_mode' => $first->conversation_mode ?? ''] + ($model->schoolForm ? [
                 'is_registered_gymnasium' => (bool) $form?->is_registered_gymnasium,
                 'is_registered_private_school' => (bool) $form?->is_registered_private_school,
-            ],
+            ] : []),
             'ze2' => $this->decisionProps($second) + [
                 // vorausgefüllt aus der Planung, nur wenn noch leer: Eingaben der KLP werden nie überschrieben (#114)
                 'secondary_teacher_name' => self::filled($second?->secondary_teacher_name, $plan?->secondary_teacher_name),
@@ -117,11 +121,11 @@ class StudentController extends Controller
                 'place' => $plan->place,
                 'secondary_teacher_name' => $plan->secondary_teacher_name,
             ],
-            'remarks' => [
+            'remarks' => $model->schoolForm ? [
                 'remarks' => $form->remarks ?? '',
                 'remarks_signed_place' => $form->remarks_signed_place ?? '',
                 'remarks_signed_on' => $form?->remarks_signed_on?->toDateString() ?? '',
-            ],
+            ] : null,
             'missing' => $this->forms->missing($student),
             'signature' => $this->signatureProps($request, $student),
         ]);
@@ -158,13 +162,15 @@ class StudentController extends Controller
             throw ValidationException::withMessages(['lock_version' => $conflict->getMessage()]);
         }
 
-        // weiter zur Unterschrift (#16): Empfänger:innen prüfen und versenden
+        // weiter zur Unterschrift (#16): Empfänger:innen prüfen und versenden (ohne Sek-Formular die ZE, #124 Entscheid A)
         return redirect('/uebertritt/kinder/'.$student->id)->with('status', 'Formular abgeschlossen. Prüfen Sie die Empfänger:innen und senden Sie es zur Unterschrift.');
     }
 
     public function pdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse
     {
         $this->authorizeStudent($request, $student);
+        // ohne Formular der Sekundarschule (#124, M6) gibt es kein PDF davon; 404 ohne Hinweis (Auflage 332)
+        abort_unless(SchoolModel::schoolFormFor($student), 404);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
         if ($student->social_security_number !== null) {
             ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
@@ -199,13 +205,14 @@ class StudentController extends Controller
         $submitted = $student->form?->submitted_at !== null;
         $plan = $submitted ? $this->signatures->plan($student, TransitionSession::link($request)->teacher) : [];
         $status = SignatureWorkflow::summary($student);
+        $schoolForm = SchoolModel::schoolFormFor($student);
 
         return [
             'available' => $submitted,
             'test_mode' => ! app()->environment('production'),
             'documents' => array_map(fn (string $kind): array => [
                 'kind' => $kind,
-                'label' => SignatureWorkflow::KIND_LABELS[$kind],
+                'label' => SignatureWorkflow::kindLabel($kind, $schoolForm),
                 'recipients' => array_map(fn (array $r): array => [
                     'role_label' => $r['role_label'],
                     'name' => $r['name'],
@@ -218,7 +225,7 @@ class StudentController extends Controller
                 'failure' => $status[$kind]['failure'],
                 'active' => $status[$kind]['active'],
                 'signees' => $status[$kind]['signees'],
-            ], SignatureRequest::KINDS),
+            ], SignatureWorkflow::kinds($student)),
         ];
     }
 
@@ -285,19 +292,21 @@ class StudentController extends Controller
             'guardians.*.email' => ['nullable', 'email', 'max:254'],
             'guardians.*.mobile_phone' => ['nullable', 'string', 'max:40'],
             'ze1' => ['nullable', 'array'],
-            'ze1.is_registered_gymnasium' => ['boolean'],
-            'ze1.is_registered_private_school' => ['boolean'],
+            // nur auf dem Formular der Sekundarschule (#124, M6)
+            'ze1.is_registered_gymnasium' => $model->schoolForm ? ['boolean'] : ['prohibited'],
+            'ze1.is_registered_private_school' => $model->schoolForm ? ['boolean'] : ['prohibited'],
             'ze2' => ['nullable', 'array'],
             'ze2.secondary_teacher_name' => ['nullable', 'string', 'max:200'],
             'ze2.school_head_name' => ['nullable', 'string', 'max:200'],
             // ZE2 über Deepsign (E3): Adressen für die Einladung zur Unterschrift
             'ze2.secondary_teacher_email' => ['nullable', 'email', 'max:254'],
             'ze2.school_head_email' => ['nullable', 'email', 'max:254'],
+        ] + ($model->schoolForm ? [
             'remarks' => ['nullable', 'array'],
             'remarks.remarks' => ['nullable', 'string', 'max:500'],
             'remarks.remarks_signed_place' => ['nullable', 'string', 'max:100'],
             'remarks.remarks_signed_on' => ['nullable', 'date_format:Y-m-d'],
-        ] + $decision('ze1') + $decision('ze2') + ProcessFields::rules();
+        ] : ['remarks' => ['prohibited']]) + $decision('ze1') + $decision('ze2') + ProcessFields::rules();
     }
 
     /** Eigener Wert der Klassenlehrperson, sonst der Vorschlag aus der Planung (#114). */

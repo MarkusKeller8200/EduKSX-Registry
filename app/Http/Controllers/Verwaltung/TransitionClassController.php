@@ -63,7 +63,7 @@ class TransitionClassController extends Controller
     private const EMAIL_TAKEN = 'Diese Adresse gehört in dieser Einschulung schon zu einer anderen Lehrperson.';
 
     /** Absage für Kinder «nicht eintretend» (#67, U31). */
-    public const NOT_ENTERING = 'Das Kind tritt nicht in die Sek Bülach ein. Das Formular lässt sich nicht mehr bearbeiten.';
+    public const NOT_ENTERING = 'Das Kind tritt nicht in die Sekundarschule ein. Das Formular lässt sich nicht mehr bearbeiten.';
 
     public function index(TransitionRound $round): Response
     {
@@ -129,9 +129,12 @@ class TransitionClassController extends Controller
 
         return Inertia::render('verwaltung/klassen/show', [
             'class' => ['id' => $class->id, 'name' => $class->name, 'school' => $class->school->name, 'round_id' => $class->transition_round_id],
+            // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) keine Spalte «Rückseite auf Papier»
+            'special_needs_page' => $class->round->special_needs_page,
             // Spalte «Zuteilung» (massgebende Abteilung mit Quelle, #66) nur mit read_sensitive
             'with_placement' => $withResult,
-            'students' => $students->map(function (TransitionStudent $student) use ($withResult): array {
+            'students' => $students->map(function (TransitionStudent $student) use ($withResult, $class): array {
+                $student->setRelation('transitionClass', $class);
                 // Stand nach U30 (#66): ohne read_sensitive neutral, auch kein «Rekurs hängig» (Auflage 196)
                 $stage = StudentStage::of($student, $withResult);
 
@@ -298,8 +301,9 @@ class TransitionClassController extends Controller
     public function student(Request $request, TransitionStudent $student, NotEnteringService $notEntering): Response
     {
         $user = $this->user($request);
-        $student->load(['transitionClass', 'form', 'placementDecisions', 'signatureRequests.signees']);
+        $student->load(['transitionClass.round', 'form', 'placementDecisions', 'signatureRequests.signees']);
         $sensitive = Gate::forUser($user)->allows('placement_decisions.read_sensitive');
+        $schoolForm = SchoolModel::schoolFormFor($student);
         $stage = StudentStage::of($student, $sensitive);
         $decisions = null;
         $deadline = $sensitive && $student->form?->submitted_at !== null
@@ -328,8 +332,12 @@ class TransitionClassController extends Controller
             'preliminary_talk_on' => $decisions !== null ? $student->form->preliminary_talk_on?->toDateString() : null,
             'board' => $decisions !== null && $stage->needsBoard() ? $this->boardProps($student) : null,
             'placement' => $decisions !== null ? EffectivePlacement::of($student)?->label() : null,
-            'gymnasium' => $decisions !== null ? (bool) $student->form->is_registered_gymnasium : null,
-            'private_school' => $decisions !== null ? (bool) $student->form->is_registered_private_school : null,
+            // nur auf dem Formular der Sekundarschule (#124, M6, Auflage 328)
+            'gymnasium' => $decisions !== null && $schoolForm ? (bool) $student->form->is_registered_gymnasium : null,
+            'private_school' => $decisions !== null && $schoolForm ? (bool) $student->form->is_registered_private_school : null,
+            'school_form' => $schoolForm,
+            // Rückseite K4 der Einschulung (#124, M6, Entscheid B)
+            'special_needs_page' => SchoolModel::specialNeedsPageFor($student),
             'special_needs_completed' => $student->form?->special_needs_completed_at !== null,
             'paper_confirmed' => $student->form?->paper_signature_confirmed_at !== null,
             'submitted' => $student->form?->submitted_at !== null,
@@ -337,7 +345,8 @@ class TransitionClassController extends Controller
             'signatures' => SignatureWorkflow::summary($student),
             'signature_downloads' => [
                 'form' => Gate::forUser($user)->allows('placement_decisions.read_sensitive'),
-                'special_needs' => Gate::forUser($user)->allows('transition_students.read_special_needs'),
+                'ze2' => Gate::forUser($user)->allows('placement_decisions.read_sensitive'),
+                'special_needs' => Gate::forUser($user)->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsPageFor($student),
             ],
             'reopened_at' => $student->form?->reopened_at?->toIso8601String(),
             // Grund nur mit read_sensitive: «Elternentscheid geändert» verrät die Elternerklärung (Auflagen 14, 26, 171)
@@ -367,7 +376,7 @@ class TransitionClassController extends Controller
     }
 
     /**
-     * Abschnitt «Kind tritt nicht in die Sek Bülach ein» (#67): Rückruf-Zahlen vom Server (nur Mengen). Ohne Recht nur
+     * Abschnitt «Kind tritt nicht in die Sekundarschule ein» (#67): Rückruf-Zahlen vom Server (nur Mengen). Ohne Recht nur
      * der Zeitpunkt, wenn das Kind schon markiert ist.
      *
      * @return array{at: string|null, can_mark: bool, preview: array{signatures_running: int, signed_documents: int, escola_files: int}|null, escola_open: int, deepsign_open: int}
@@ -396,6 +405,8 @@ class TransitionClassController extends Controller
      */
     public function confirmPaper(Request $request, TransitionStudent $student, SignatureWorkflow $workflow): RedirectResponse
     {
+        // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) nichts zu bestätigen; 404 ohne Hinweis (Auflage 332)
+        abort_unless(SchoolModel::specialNeedsPageFor($student), 404);
         RoundLock::assertWritable($student->transitionClass->round, 'form');
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die unterschriebene Rückseite auf Papier vorliegt.']);
         if ($student->not_entering_at !== null) {
@@ -431,8 +442,9 @@ class TransitionClassController extends Controller
 
     public function formPdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse
     {
-        // Entwürfe sieht die Sek nicht (Auflage 26); «nicht eintretend» (#67): kein Formular mehr
-        if ($student->form?->submitted_at === null || $student->not_entering_at !== null) {
+        // Entwürfe sieht die Sek nicht (Auflage 26); «nicht eintretend» (#67): kein Formular mehr; ohne Formular der
+        // Sekundarschule (#124, M6) kein PDF davon
+        if ($student->form?->submitted_at === null || $student->not_entering_at !== null || ! SchoolModel::schoolFormFor($student)) {
             abort(404);
         }
         $user = $this->user($request);
@@ -502,8 +514,8 @@ class TransitionClassController extends Controller
     public function specialNeedsPdf(TransitionStudent $student, FormPdf $pdf): HttpResponse
     {
         $form = $student->form;
-        // sichtbar nach digitaler Unterschrift (abgelegt) oder bestätigtem Papier (#16)
-        if ($form === null || $student->not_entering_at !== null || $form->special_needs_completed_at === null || $form->submitted_at === null || ! SignatureWorkflow::specialNeedsSigned($student)) {
+        // sichtbar nach digitaler Unterschrift (abgelegt) oder bestätigtem Papier (#16); nur mit Rückseite (#124, Entscheid B)
+        if ($form === null || ! SchoolModel::specialNeedsPageFor($student) || $student->not_entering_at !== null || $form->special_needs_completed_at === null || $form->submitted_at === null || ! SignatureWorkflow::specialNeedsSigned($student)) {
             abort(404);
         }
         ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);

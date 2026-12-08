@@ -41,7 +41,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $platform_id
  * @property string|null $learner_id Person der Schullaufbahn nach der Übernahme (#81)
  * @property Carbon|null $career_transferred_at
- * @property Carbon|null $not_entering_at tritt nicht in die Sek Bülach ein (#67, U31), ohne Grund
+ * @property Carbon|null $not_entering_at tritt nicht in die Sekundarschule ein (#67, U31), ohne Grund
  * @property int $lock_version
  * @property int|null $escola_student_id
  * @property Carbon|null $escola_link_confirmed_at
@@ -97,7 +97,7 @@ class TransitionStudent extends Model
     }
 
     /**
-     * Nur Kinder, die in die Sek Bülach eintreten (#67, U31): ohne Stand «nicht eintretend». Für Erinnerungen, offene
+     * Nur Kinder, die in die Sekundarschule eintreten (#67, U31): ohne Stand «nicht eintretend». Für Erinnerungen, offene
      * Zählungen, Klassenabschluss, Statistik und Übernahme in die Schullaufbahn.
      *
      * @param  Builder<TransitionStudent>  $query

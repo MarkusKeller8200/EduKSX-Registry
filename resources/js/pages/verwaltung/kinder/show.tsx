@@ -86,6 +86,10 @@ type Props = {
     placement: string | null;
     gymnasium: boolean | null;
     private_school: boolean | null;
+    /** Formular der Sekundarschule (#124, M6); ohne: kein Gymnasium/Privatschule und kein PDF Formular */
+    school_form: boolean;
+    /** Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B); ohne: keine Rückseite und keine Papierbestätigung */
+    special_needs_page: boolean;
     special_needs_completed: boolean;
     paper_confirmed: boolean;
     submitted: boolean;
@@ -102,8 +106,14 @@ type Props = {
     due_on: string;
     deadline_passed: boolean;
     class_id: string;
-    signatures: Record<'form' | 'special_needs', Signature>;
-    signature_downloads: { form: boolean; special_needs: boolean };
+    /** Rückseite nur, wenn die Einschulung sie verwendet (#124, Auflage 338) */
+    // ze2: Zuteilungsentscheid 2 als eigenes Dokument (ohne Formular der Sekundarschule, bei Nichteinigung, #124)
+    signatures: { form: Signature; ze2?: Signature; special_needs?: Signature };
+    signature_downloads: {
+        form: boolean;
+        ze2: boolean;
+        special_needs: boolean;
+    };
     not_entering: NotEntering;
     /** Einteilungswünsche (#115): null ohne Recht «Wünsche erfassen» */
     wishes: Wish[] | null;
@@ -112,7 +122,7 @@ type Props = {
     wish_hint: string;
 };
 
-/** «Kind tritt nicht in die Sek Bülach ein» (#67, U31); Zahlen vom Server, ohne Inhalte */
+/** «Kind tritt nicht in die Sekundarschule ein» (#67, U31); Zahlen vom Server, ohne Inhalte */
 type NotEntering = {
     at: string | null;
     can_mark: boolean;
@@ -154,7 +164,7 @@ type Board = {
 };
 
 type Signature = {
-    kind: 'form' | 'special_needs';
+    kind: 'form' | 'ze2' | 'special_needs';
     label: string;
     status: string | null;
     status_label: string;
@@ -170,6 +180,7 @@ type Signature = {
 /** Pfadteil je Dokument (Routen der Verwaltung) */
 const KIND_PATH: Record<Signature['kind'], string> = {
     form: 'formular',
+    ze2: 'zuteilungsentscheid-2',
     special_needs: 'rueckseite',
 };
 
@@ -190,10 +201,11 @@ export default function AdminStudentShow(props: Props) {
         auth?.can['signature_requests.write'] === true && !notEntering;
     const canConfirm =
         canManage &&
+        props.special_needs_page &&
         props.submitted &&
         props.special_needs_completed &&
         !props.paper_confirmed &&
-        !props.signatures.special_needs.stored &&
+        props.signatures.special_needs?.stored !== true &&
         !props.round_closed;
     const [confirmingPaper, setConfirmingPaper] = useState(false);
     const [pending, setPending] = useState<{
@@ -282,7 +294,7 @@ export default function AdminStudentShow(props: Props) {
         new Promise<void>((resolve, reject) => {
             if (!notEnteringConfirmed) {
                 showNotEnteringError(
-                    'Bitte bestätigen, dass das Kind nicht in die Sek Bülach eintritt.',
+                    'Bitte bestätigen, dass das Kind nicht in die Sekundarschule eintritt.',
                 );
                 reject(new Error('nicht bestätigt'));
 
@@ -428,7 +440,10 @@ export default function AdminStudentShow(props: Props) {
             </dl>
 
             {notEntering ? (
-                <Alert variant="info" title="Tritt nicht in die Sek Bülach ein">
+                <Alert
+                    variant="info"
+                    title="Tritt nicht in die Sekundarschule ein"
+                >
                     Seit {formatDate(props.not_entering.at)}. Erweiterte
                     Personalien, Eltern, AHV-Nummer, Rückseite, Bemerkungen und
                     signierte Dokumente sind gelöscht. Name, Vorname,
@@ -650,8 +665,11 @@ export default function AdminStudentShow(props: Props) {
                             {errors.signature}
                         </Alert>
                     ) : null}
-                    {(['form', 'special_needs'] as const).map((kind) => {
+                    {(['form', 'ze2', 'special_needs'] as const).map((kind) => {
                         const sig = props.signatures[kind];
+                        if (sig === undefined) {
+                            return null;
+                        }
                         const download =
                             sig.stored && props.signature_downloads[kind];
 
@@ -736,7 +754,7 @@ export default function AdminStudentShow(props: Props) {
             ) : null}
 
             <div className="flex flex-wrap gap-2">
-                {props.decisions && !notEntering ? (
+                {props.decisions && !notEntering && props.school_form ? (
                     <a
                         href={`/verwaltung/kinder/${student.id}/formular.pdf`}
                         target="_blank"
@@ -829,7 +847,7 @@ export default function AdminStudentShow(props: Props) {
                         id="not-entering-heading"
                         className="text-lg font-semibold"
                     >
-                        Kind tritt nicht in die Sek Bülach ein
+                        Kind tritt nicht in die Sekundarschule ein
                     </h2>
                     <p className="text-sm">
                         Zum Beispiel bei Wegzug. Die erweiterten Personalien,
@@ -878,7 +896,11 @@ export default function AdminStudentShow(props: Props) {
                                 Nationalität, Erstsprache) und AHV-Nummer
                             </li>
                             <li>Angaben der Eltern</li>
-                            <li>Rückseite «Sonderpädagogische Massnahmen»</li>
+                            {props.special_needs_page ? (
+                                <li>
+                                    Rückseite «Sonderpädagogische Massnahmen»
+                                </li>
+                            ) : null}
                             <li>
                                 Bemerkungen, Gesprächsbemerkung, Grund des
                                 Wiederöffnens, Gespräch voraussichtliche
@@ -923,13 +945,15 @@ export default function AdminStudentShow(props: Props) {
                             unter Escola.
                         </p>
                     ) : null}
-                    <p>
-                        Eine Anmeldung fürs Gymnasium oder an eine Privatschule
-                        ist noch kein Nicht-Eintritt.
-                    </p>
+                    {props.school_form ? (
+                        <p>
+                            Eine Anmeldung fürs Gymnasium oder an eine
+                            Privatschule ist noch kein Nicht-Eintritt.
+                        </p>
+                    ) : null}
                     <Checkbox
                         id="not-entering-confirm"
-                        label="Ich bestätige: Das Kind tritt nicht in die Sek Bülach ein. Die Angaben werden endgültig gelöscht."
+                        label="Ich bestätige: Das Kind tritt nicht in die Sekundarschule ein. Die Angaben werden endgültig gelöscht."
                         checked={notEnteringConfirmed}
                         error={notEnteringError ?? undefined}
                         onChange={(e) => {

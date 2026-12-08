@@ -16,8 +16,10 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Support\Organization;
+use App\Support\RegistrySettings;
 use App\Transition\Form\FormPdf;
 use App\Transition\ParentConsent;
+use App\Transition\SchoolModel;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\QueryException;
@@ -31,8 +33,11 @@ use Throwable;
  *
  * 1. Die Klassenlehrperson schliesst das Formular ab, sieht die Empfänger:innen (nur eigene Klasse) und löst den
  *    Versand aus (initiate). Je Kind zwei Dokumente: Formular (ZE1, bei Nichteinigung mit ZE2) und Rückseite (K4, nur
- *    Klassenlehrperson und Eltern, U22). Jede erziehungsberechtigte Person mit E-Mail unterschreibt selbst; alle
- *    parallel (gleiche Reihenfolge).
+ *    Klassenlehrperson und Eltern, U22). Ohne eigenes Formular der Schule (#124, M6, Entscheid A und Entscheid
+ *    08.12.2026 14:32) ist das Dokument «form» nur der VSA-Zuteilungsentscheid 1 (Klassenlehrperson und Eltern); bei
+ *    Nichteinigung folgt der Zuteilungsentscheid 2 als eigenes Dokument «ze2» (Klassenlehrperson, Eltern, Lehrperson
+ *    Sekundarschule, Schulleitung). Die Rückseite nur, wenn die Einschulung sie verwendet (Entscheid B, Auflage 338).
+ *    Jede erziehungsberechtigte Person mit E-Mail unterschreibt selbst; alle parallel (gleiche Reihenfolge).
  * 2. Der Job SendSignatureRequest (nur IDs) übernimmt den Auftrag atomar (prepared → sending), erzeugt das PDF jedes
  *    Mal neu (ohne AHV-Nummer, Auflage 148), liest die Adressen frisch, ersetzt sie ausserhalb Produktion durch die
  *    Test-Empfänger:in (Auflage 149) und übergibt alles dem SignatureService. Nichts davon wird gespeichert.
@@ -68,11 +73,18 @@ final class SignatureWorkflow
         'internal_error' => 'Interner Fehler beim Erzeugen des Dokuments.',
     ];
 
-    /** Absage bei «nicht eintretend» (#67, U31). */
-    public const NOT_ENTERING = 'Das Kind tritt nicht in die Sek Bülach ein – es wird nichts mehr zur Unterschrift gesendet.';
+    /** Absage bei «nicht eintretend» (#67, U31); ohne Namen der Schule (Auflage 336). */
+    public const NOT_ENTERING = 'Das Kind tritt nicht in die Sekundarschule ein – es wird nichts mehr zur Unterschrift gesendet.';
+
+    /** Absage für ein Dokument, das die Einschulung nicht verwendet (Rückseite aus, #124, Auflage 338). */
+    public const NOT_USED = 'Dieses Dokument wird in dieser Einschulung nicht verwendet.';
+
+    /** Absage für den Zuteilungsentscheid 2 ohne Nichteinigung bzw. mit Formular der Sekundarschule (#124). */
+    public const NOT_NEEDED = 'Ein eigener Zuteilungsentscheid 2 ist nur ohne Formular der Sekundarschule und bei Nichteinigung nötig.';
 
     public const KIND_LABELS = [
         SignatureRequest::KIND_FORM => 'Formular',
+        SignatureRequest::KIND_SECOND_DECISION => 'Zuteilungsentscheid 2',
         SignatureRequest::KIND_SPECIAL_NEEDS => 'Rückseite',
     ];
 
@@ -82,6 +94,67 @@ final class SignatureWorkflow
     ) {}
 
     /**
+     * Dokumente der Unterschrift für ein Kind: Formular bzw. Zuteilungsentscheid 1; ohne Formular der Sekundarschule bei
+     * Nichteinigung der Zuteilungsentscheid 2 als eigenes Dokument (#124, Entscheid 08.12.2026 14:32); die Rückseite nur,
+     * wenn die Einschulung sie verwendet (#124, M6, Entscheid B, Auflage 338).
+     *
+     * @return list<string>
+     */
+    public static function kinds(TransitionStudent $student): array
+    {
+        $kinds = [SignatureRequest::KIND_FORM];
+        if (self::separateSecondDecision($student)) {
+            $kinds[] = SignatureRequest::KIND_SECOND_DECISION;
+        }
+        if (SchoolModel::specialNeedsPageFor($student)) {
+            $kinds[] = SignatureRequest::KIND_SPECIAL_NEEDS;
+        }
+
+        return $kinds;
+    }
+
+    /** Ohne Formular der Sekundarschule und bei Nichteinigung im ZE1: Zuteilungsentscheid 2 als eigenes Dokument. */
+    public static function separateSecondDecision(TransitionStudent $student): bool
+    {
+        return ! SchoolModel::schoolFormFor($student)
+            && $student->placementDecisions->firstWhere('stage', 1)?->parent_consent === ParentConsent::Disagreed->value;
+    }
+
+    /** Bezeichnung des Dokuments; ohne Formular der Sekundarschule ist «form» der Zuteilungsentscheid 1 (#124, M6). */
+    public static function kindLabel(string $kind, bool $schoolForm = true): string
+    {
+        return $kind === SignatureRequest::KIND_FORM && ! $schoolForm ? 'Zuteilungsentscheid 1' : self::KIND_LABELS[$kind];
+    }
+
+    /**
+     * Bezeichnungen aufzählen: «A», «A und B», «A, B und C».
+     *
+     * @param  list<string>  $labels
+     */
+    public static function joinLabels(array $labels): string
+    {
+        $last = array_pop($labels);
+
+        return $labels === [] ? (string) $last : implode(', ', $labels).' und '.$last;
+    }
+
+    /**
+     * Titel bei Deepsign: Name der Schule aus den Einstellungen (wie der Kopf des Formulars, Auflage 336), ohne Namen
+     * des Kindes (Auflage 20); die Referenz ist zufällig.
+     */
+    public static function documentTitle(string $kind, bool $schoolForm, string $reference): string
+    {
+        $school = RegistrySettings::school()['name'];
+
+        return match (true) {
+            $kind === SignatureRequest::KIND_SPECIAL_NEEDS => 'Übertritt '.$school.', Beilage – Ref. '.$reference,
+            $kind === SignatureRequest::KIND_SECOND_DECISION => 'Zuteilungsentscheid 2 Übertritt '.$school.' – Ref. '.$reference,
+            $schoolForm => 'Übertrittsformular '.$school.' – Ref. '.$reference,
+            default => 'Zuteilungsentscheid 1 Übertritt '.$school.' – Ref. '.$reference,
+        };
+    }
+
+    /**
      * Empfänger:innen und Hindernisse je Dokument (für die Klassenlehrperson vor dem Versand). Nur Namen und Adressen
      * des eigenen Kindes; der Aufrufer prüft die Klasse (BOLA, Auflage 162).
      *
@@ -89,12 +162,21 @@ final class SignatureWorkflow
      */
     public function plan(TransitionStudent $student, ?TransitionTeacher $teacher): array
     {
-        $student->loadMissing(['form', 'guardians', 'placementDecisions']);
+        $student->loadMissing(['form', 'guardians', 'placementDecisions', 'transitionClass.round']);
+        $schoolForm = SchoolModel::schoolFormFor($student);
         $plan = [];
-        foreach (SignatureRequest::KINDS as $kind) {
-            $second = $kind === SignatureRequest::KIND_FORM ? $this->secondStage($student) : null;
+        foreach (self::kinds($student) as $kind) {
+            // ZE2-Unterzeichnende: im Formular der Sekundarschule bzw. im eigenen Dokument «ze2», nie im ZE1 allein
+            $second = match ($kind) {
+                SignatureRequest::KIND_FORM => $schoolForm ? $this->secondStage($student) : null,
+                SignatureRequest::KIND_SECOND_DECISION => $this->secondStage($student),
+                default => null,
+            };
             $recipients = [];
             $problems = [];
+            if ($kind === SignatureRequest::KIND_SECOND_DECISION && $second === null) {
+                $problems[] = 'Der Zuteilungsentscheid 2 ist noch nicht erfasst.';
+            }
             // «nicht eintretend» (#67, U31): nichts mehr versenden
             if ($student->not_entering_at !== null) {
                 $problems[] = self::NOT_ENTERING;
@@ -131,8 +213,8 @@ final class SignatureWorkflow
             }
             $plan[$kind] = [
                 'kind' => $kind,
-                'label' => self::KIND_LABELS[$kind],
-                'includes_second_stage' => $second !== null,
+                'label' => self::kindLabel($kind, $schoolForm),
+                'includes_second_stage' => $second !== null || $kind === SignatureRequest::KIND_SECOND_DECISION,
                 'recipients' => $recipients,
                 'problems' => $problems,
             ];
@@ -155,7 +237,14 @@ final class SignatureWorkflow
         $problems = [];
         DB::transaction(function () use ($student, $kinds, $initiator, $teacher, $plan, &$created, &$problems): void {
             foreach ($kinds as $kind) {
-                $entry = $plan[$kind];
+                $entry = $plan[$kind] ?? null;
+                if ($entry === null) {
+                    // Rückseite, die die Einschulung nicht verwendet (Auflage 338), bzw. ZE2 ohne Nichteinigung oder mit
+                    // Formular der Sekundarschule: serverseitig nie versenden
+                    $problems[$kind] = [$kind === SignatureRequest::KIND_SECOND_DECISION ? self::NOT_NEEDED : self::NOT_USED];
+
+                    continue;
+                }
                 if ($entry['problems'] !== []) {
                     $problems[$kind] = $entry['problems'];
 
@@ -209,11 +298,23 @@ final class SignatureWorkflow
 
             return;
         }
-        $student = $request->student()->with(['form', 'guardians', 'placementDecisions'])->firstOrFail();
+        $student = $request->student()->with(['form', 'guardians', 'placementDecisions', 'transitionClass.round'])->firstOrFail();
+        // Formular der Sekundarschule oder VSA-Zuteilungsentscheide (#124, M6, Entscheid A); eingefrorene Kopie der Einschulung
+        $schoolForm = SchoolModel::schoolFormFor($student);
+        if ($request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! SchoolModel::specialNeedsPageFor($student)) {
+            $this->fail($request, 'internal_error');   // Auflage 338: keine Rückseite ohne Rückseite in der Einschulung
+
+            return;
+        }
+        if ($request->document_kind === SignatureRequest::KIND_SECOND_DECISION && ! self::separateSecondDecision($student)) {
+            $this->fail($request, 'internal_error');   // Auflage 335: ZE2 nur ohne Formular und bei Nichteinigung
+
+            return;
+        }
         $signees = $request->signees()->with(['teacher', 'guardian'])->get();
         $second = $request->includes_second_stage ? $this->secondStage($student) : null;
         $fields = $signees->map(fn (SignatureSignee $s): string => $s->signature_field)->values()->all();
-        $positions = SignatureFields::positions($request->document_kind, $fields, $request->includes_second_stage);
+        $positions = SignatureFields::positions($request->document_kind, $fields, $request->includes_second_stage, $schoolForm);
         $inputs = [];
         foreach ($signees->values() as $index => $signee) {
             $email = $this->emailFor($signee, $second);
@@ -228,15 +329,17 @@ final class SignatureWorkflow
             $inputs[] = new SigneeInput($email, $signee->signing_order, $positions[$index]);
         }
 
-        // PDF jedes Mal neu, ohne AHV-Nummer (Auflage 148); nur im Arbeitsspeicher
-        $bytes = $request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS
-            ? $this->pdf->specialNeedsBytes($student)
-            : $this->pdf->formBytes($student, false, true);
+        // PDF jedes Mal neu, ohne AHV-Nummer (Auflage 148); nur im Arbeitsspeicher. Ohne Formular der Sekundarschule
+        // ZE1 und (nur bei Nichteinigung) ZE2 je als eigenes Dokument (Auflage 335)
+        $bytes = match (true) {
+            $request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS => $this->pdf->specialNeedsBytes($student),
+            $request->document_kind === SignatureRequest::KIND_SECOND_DECISION => $this->pdf->placementDecisionBytes($student, 2),
+            $schoolForm => $this->pdf->formBytes($student, false, true),
+            default => $this->pdf->placementDecisionBytes($student, 1),
+        };
         $token = bin2hex(random_bytes(32));
         $reference = strtoupper(bin2hex(random_bytes(4)));
-        $title = $request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS
-            ? 'Übertritt Sek Bülach, Beilage – Ref. '.$reference
-            : 'Übertrittsformular Sek Bülach – Ref. '.$reference;
+        $title = self::documentTitle($request->document_kind, $schoolForm, $reference);
         $webhookUrl = url('/webhooks/deepsign/'.$token);
         $webhook = str_starts_with($webhookUrl, 'https://') && (string) config('registry.signature.webhook_secret') !== '' ? $webhookUrl : null;
 
@@ -648,15 +751,26 @@ final class SignatureWorkflow
     /**
      * Stand je Dokument (letzter Auftrag) für Oberflächen; ohne Adressen und Inhalte.
      *
-     * @return array{form: array{kind: string, label: string, status: string|null, status_label: string, failure: string|null, sent_at: string|null, completed_at: string|null, stored: bool, active: bool, withdrawable: bool, signees: list<array{role: string, role_label: string, signed: bool, declined: bool}>}, special_needs: array{kind: string, label: string, status: string|null, status_label: string, failure: string|null, sent_at: string|null, completed_at: string|null, stored: bool, active: bool, withdrawable: bool, signees: list<array{role: string, role_label: string, signed: bool, declined: bool}>}}
+     * Schlüssel wie kinds(): form, bei eigenem ZE2 ze2 (auch bei noch aktivem bzw. abgelegtem ZE2-Auftrag), mit Rückseite
+     * special_needs.
+     *
+     * @return array<string, array{kind: string, label: string, status: string|null, status_label: string, failure: string|null, sent_at: string|null, completed_at: string|null, stored: bool, active: bool, withdrawable: bool, signees: list<array{role: string, role_label: string, signed: bool, declined: bool}>}>
      */
     public static function summary(TransitionStudent $student): array
     {
         $requests = $student->relationLoaded('signatureRequests')
             ? $student->signatureRequests
             : $student->signatureRequests()->with('signees')->get();
+        $schoolForm = SchoolModel::schoolFormFor($student);
+        $kinds = self::kinds($student);
+        // laufender bzw. abgelegter ZE2-Auftrag bleibt sichtbar (zurückziehen, herunterladen), auch wenn der ZE2 nach
+        // einer Änderung (Einigung im ZE1, Formular der Sekundarschule) kein eigenes Dokument mehr wäre
+        if (! in_array(SignatureRequest::KIND_SECOND_DECISION, $kinds, true)
+            && $requests->contains(fn (SignatureRequest $r): bool => $r->document_kind === SignatureRequest::KIND_SECOND_DECISION && $r->isActive())) {
+            array_splice($kinds, 1, 0, [SignatureRequest::KIND_SECOND_DECISION]);
+        }
         $out = [];
-        foreach (SignatureRequest::KINDS as $kind) {
+        foreach ($kinds as $kind) {
             /** @var SignatureRequest|null $request */
             // aktiver Auftrag zuerst, sonst der neueste (UUIDv7: id ordnet bei gleicher Sekunde)
             $request = $requests->where('document_kind', $kind)
@@ -664,7 +778,7 @@ final class SignatureWorkflow
                 ->first();
             $out[$kind] = [
                 'kind' => $kind,
-                'label' => self::KIND_LABELS[$kind],
+                'label' => self::kindLabel($kind, $schoolForm),
                 'status' => $request?->status,
                 'status_label' => $request !== null ? self::STATUS_LABELS[$request->status] : 'Noch nicht versendet',
                 'failure' => $request?->failure_code !== null ? (self::FAILURE_LABELS[$request->failure_code] ?? 'Fehler bei der Anbindung (Code '.$request->failure_code.').') : null,
@@ -732,6 +846,7 @@ final class SignatureWorkflow
     {
         $kind = $request->document_kind;
         $second = $request->includes_second_stage;
+        $schoolForm = SchoolModel::schoolFormFor($student);
         $rows = [];
         if ($teacher !== null) {
             $rows[] = ['role' => 'teacher', 'transition_teacher_id' => $teacher->id];
@@ -746,7 +861,7 @@ final class SignatureWorkflow
             $rows[] = ['role' => 'school_head'];
         }
         foreach ($rows as $row) {
-            $field = SignatureFields::field($kind, $row['role'], $second);
+            $field = SignatureFields::field($kind, $row['role'], $second, $schoolForm);
             if ($field === null) {
                 continue;
             }

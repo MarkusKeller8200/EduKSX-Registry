@@ -8,6 +8,18 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- Sek-Formular und Rückseite je Schule wählbar (#124, Teil 3, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 5,
+  M6): Administration › Einstellungen › «Sekundarschule (Formular)» › «Formular der Sekundarschule verwenden»
+  (Vorgabe aus `REGISTRY_SCHOOL_FORM`) und unabhängig davon «Rückseite «Sonderpädagogische Massnahmen» verwenden»
+  (Vorgabe aus `REGISTRY_SPECIAL_NEEDS_PAGE`), beide ohne Wert an. Jede neue Einschulung übernimmt davon eine Kopie;
+  laufende Einschulungen behalten ihren Stand. Ohne Formular arbeiten Klassenlehrperson und Verwaltung nur mit ZE1/ZE2
+  (VSA): ohne Gymnasium/Privatschule, Bemerkungen, PDF des Formulars und leere Vorlage (404), die Statistik zeigt
+  Gymnasium und Privatschule nicht. Digital über Deepsign unterschrieben wird dann der Zuteilungsentscheid 1, bei
+  Nichteinigung mit den Seiten des ZE2 im selben PDF (Klassenlehrperson und Eltern, auf dem ZE2 zusätzlich
+  Schulleitung und Lehrperson Sekundarschule; neue Unterschriftsfelder in den Layouts `ze1`/`ze2`). Ohne Rückseite
+  entfallen Rückseite, deren Unterschrift und die Papierbestätigung. Titel bei Deepsign mit dem Namen der Schule aus
+  den Einstellungen. Abschluss, Prüfung (#113), Assistent, ZE1/ZE2-PDF, Export und Escola bleiben. Migration
+  `2026_12_10_020300`, Datenschutz-Auflagen 328–341.
 - Anforderungsstufen bei Schulpflege, Rekurs, Schullaufbahn und Statistik (#124, Teil 2,
   [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 5): Führt die Einschulung Niveaufächer, verlangt der Entscheid der
   Schulpflege je Fach eine Stufe; ein Rekurs «Zuteilung geändert» erfasst neue Abteilung und Stufen (eine andere

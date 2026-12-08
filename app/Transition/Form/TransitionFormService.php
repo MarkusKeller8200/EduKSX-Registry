@@ -128,12 +128,15 @@ final class TransitionFormService
                 }
             }
 
-            /** @var array<string, mixed> $ze1 */
-            $ze1 = (array) ($data['ze1'] ?? []);
-            $form->fill(array_intersect_key($ze1, array_flip(['is_registered_gymnasium', 'is_registered_private_school'])));
-            /** @var array<string, mixed> $remarks */
-            $remarks = (array) ($data['remarks'] ?? []);
-            $form->fill(array_intersect_key($remarks, array_flip(['remarks', 'remarks_signed_place', 'remarks_signed_on'])));
+            // Gymnasium/Privatschule und Bemerkungen gibt es nur auf dem Formular der Sekundarschule (#124, M6)
+            if (SchoolModel::schoolFormFor($student)) {
+                /** @var array<string, mixed> $ze1 */
+                $ze1 = (array) ($data['ze1'] ?? []);
+                $form->fill(array_intersect_key($ze1, array_flip(['is_registered_gymnasium', 'is_registered_private_school'])));
+                /** @var array<string, mixed> $remarks */
+                $remarks = (array) ($data['remarks'] ?? []);
+                $form->fill(array_intersect_key($remarks, array_flip(['remarks', 'remarks_signed_place', 'remarks_signed_on'])));
+            }
             ProcessFields::applyForm($form, $data);
             $form->save();
 
@@ -208,7 +211,8 @@ final class TransitionFormService
                 $missing['ze2.parent_consent'] = 'Bitte die Erklärung der Eltern zum ZE2 wählen.';
             }
         }
-        if ($form?->special_needs_completed_at === null) {
+        // Rückseite K4 nur, wenn die Einschulung sie verwendet (#124, M6, Entscheid B: eigene Einstellung)
+        if ($model->specialNeedsPage && $form?->special_needs_completed_at === null) {
             $missing['special_needs'] = 'Bitte die Rückseite «Sonderpädagogische Massnahmen» ausfüllen und abschliessen (auch wenn keine Massnahmen bestehen).';
         }
 

@@ -34,12 +34,15 @@ export default function ClassShow({
     class: klass,
     students,
     with_placement: withPlacement,
+    special_needs_page: specialNeedsPage,
 }: {
     class: { id: string; name: string; school: string; round_id: string };
     students: Student[];
     with_placement: boolean;
+    /** Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B); ohne: keine Spalte «Rückseite auf Papier» */
+    special_needs_page: boolean;
 }) {
-    const columns = withPlacement ? 5 : 4;
+    const columns = 3 + (withPlacement ? 1 : 0) + (specialNeedsPage ? 1 : 0);
 
     return (
         <AdminLayout>
@@ -65,7 +68,9 @@ export default function ClassShow({
                             <TableHead>Zuteilung</TableHead>
                         ) : null}
                         <TableHead>Unterschrift</TableHead>
-                        <TableHead>Rückseite auf Papier</TableHead>
+                        {specialNeedsPage ? (
+                            <TableHead>Rückseite auf Papier</TableHead>
+                        ) : null}
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -95,9 +100,11 @@ export default function ClassShow({
                                         ))}
                                     </ul>
                                 </TableCell>
-                                <TableCell>
-                                    {s.paper_confirmed ? 'bestätigt' : '–'}
-                                </TableCell>
+                                {specialNeedsPage ? (
+                                    <TableCell>
+                                        {s.paper_confirmed ? 'bestätigt' : '–'}
+                                    </TableCell>
+                                ) : null}
                             </TableRow>
                         ))
                     )}

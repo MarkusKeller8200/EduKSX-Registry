@@ -17,7 +17,8 @@ use setasign\Fpdi\Tcpdf\Fpdi;
  * «helvetica» (Metrik wie Arial der Vorlage) und style «B» für fett.
  *
  * @phpstan-type Field array{type: 'text'|'area'|'check'|'cover'|'coverarea'|'blank'|'image', x: float|int, y: float|int, w?: float|int, h?: float|int, size?: float|int, align?: 'L'|'C'|'R', font?: string, style?: string}
- * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>}
+ * @phpstan-type Signature array{label: string, x: float|int, y: float|int, width: float|int, height: float|int}
+ * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>, signatures?: array<string, Signature>}
  */
 final class OverlayPdf
 {

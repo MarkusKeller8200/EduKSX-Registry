@@ -33,6 +33,8 @@ use InvalidArgumentException;
  * Unterschriftsfelder stehen an festen Positionen (Millimeter ab der linken oberen Ecke der A4-Seite) über den Linien
  * der Vorlage, damit sie an einen Signaturdienst übergeben werden können: FORM_SIGNATURES und SPECIAL_NEEDS_SIGNATURES.
  * Die Linien «Klassenlehrperson» und «Eltern» beim Elterngespräch bei Uneinigkeit bleiben für Papier frei.
+ * Ohne eigenes Formular der Schule (#124, M6, Entscheid A) unterschreibt Deepsign die VSA-Zuteilungsentscheide
+ * (placementDecisionsBytes); deren Felder stehen in den Layouts ze1/ze2 (placementDecisionSignatures).
  * Nicht final: ein Test prüft mit einer Unterklasse, dass der Signaturversand ohne AHV-Nummer erzeugt (Auflage 148).
  */
 class FormPdf
@@ -280,6 +282,44 @@ class FormPdf
                 .($due !== null ? 'bis spätestens '.$due.' ' : '')
                 .'schriftlich direkt an die '.$school['requests_address'].', gerichtet werden.',
         ];
+    }
+
+    /**
+     * Zuteilungsentscheide für die digitale Unterschrift ohne eigenes Formular der Schule (#124, M6, Entscheid A): ZE1,
+     * bei Nichteinigung zusätzlich die Seite des ZE2 im selben PDF. Ohne AHV-Nummer (die VSA-Formulare haben keine,
+     * Auflage 335).
+     */
+    public function placementDecisionsBytes(TransitionStudent $student, bool $withSecondStage): string
+    {
+        $pages = [];
+        foreach (self::LAYOUT_PLACEMENT_DECISION as $stage => $name) {
+            if ($stage === 1 || $withSecondStage) {
+                $pages[] = [OverlayPdf::layout($name), $this->placementDecisionValues($student, $stage)];
+            }
+        }
+
+        return $this->overlay->renderPages($pages);
+    }
+
+    /**
+     * Unterschriftsfelder der Zuteilungsentscheide (Layouts ze1/ze2, Schlüssel «signatures»); Seite = Stufe im PDF
+     * von placementDecisionsBytes, die Felder des ZE2 nur bei Nichteinigung.
+     *
+     * @return array<string, array{label: string, page: int, x: float|int, y: float|int, width: float|int, height: float|int, stage: int}>
+     */
+    public static function placementDecisionSignatures(bool $withSecondStage): array
+    {
+        $fields = [];
+        foreach (self::LAYOUT_PLACEMENT_DECISION as $stage => $name) {
+            if ($stage === 2 && ! $withSecondStage) {
+                continue;
+            }
+            foreach (OverlayPdf::layout($name)['signatures'] ?? [] as $key => $field) {
+                $fields[$key] = $field + ['page' => $stage, 'stage' => $stage];
+            }
+        }
+
+        return $fields;
     }
 
     /** VSA-Formular Zuteilungsentscheid 1 oder 2 als PDF-Bytes. */

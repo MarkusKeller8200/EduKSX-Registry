@@ -12,6 +12,7 @@ use App\Signature\SignatureWorkflow;
 use App\Transition\Form\FormPdf;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
+use App\Transition\SchoolModel;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,7 +50,7 @@ class SignatureController extends Controller
             throw ValidationException::withMessages(['signature' => self::STALE]);
         }
 
-        return back()->with('status', SignatureWorkflow::KIND_LABELS[$documentKind].': Unterschrift zurückgezogen.');
+        return back()->with('status', SignatureWorkflow::kindLabel($documentKind, SchoolModel::schoolFormFor($student)).': Unterschrift zurückgezogen.');
     }
 
     public function resend(Request $request, TransitionStudent $student, string $kind, SignatureWorkflow $workflow): RedirectResponse
@@ -68,10 +69,10 @@ class SignatureController extends Controller
             throw ValidationException::withMessages(['signature' => self::STALE]);
         }
         if ($result['created'] === []) {
-            throw ValidationException::withMessages(['signature' => SignatureWorkflow::KIND_LABELS[$documentKind].': '.implode(' ', $result['problems'][$documentKind] ?? [])]);
+            throw ValidationException::withMessages(['signature' => SignatureWorkflow::kindLabel($documentKind, SchoolModel::schoolFormFor($student)).': '.implode(' ', $result['problems'][$documentKind] ?? [])]);
         }
 
-        return back()->with('status', SignatureWorkflow::KIND_LABELS[$documentKind].': erneut zur Unterschrift gesendet.');
+        return back()->with('status', SignatureWorkflow::kindLabel($documentKind, SchoolModel::schoolFormFor($student)).': erneut zur Unterschrift gesendet.');
     }
 
     public function form(TransitionStudent $student): Response

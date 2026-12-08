@@ -21,7 +21,7 @@ class NotEnteringController extends Controller
     public function store(Request $request, TransitionStudent $student, NotEnteringService $service): RedirectResponse
     {
         $request->validate(['confirm' => ['accepted']], [
-            'confirm.accepted' => 'Bitte bestätigen, dass das Kind nicht in die Sek Bülach eintritt und die Angaben endgültig gelöscht werden.',
+            'confirm.accepted' => 'Bitte bestätigen, dass das Kind nicht in die Sekundarschule eintritt und die Angaben endgültig gelöscht werden.',
         ]);
         if ($student->not_entering_at !== null) {
             return back()->with('status', 'Das Kind ist bereits als nicht eintretend markiert.');

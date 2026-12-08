@@ -44,4 +44,15 @@ return [
         'disagreed' => ['type' => 'check', 'x' => 25.4, 'y' => 171.2, 'size' => 3.3],
         'parents_declared_on' => ['type' => 'text', 'x' => 51.5, 'y' => 184.9, 'w' => 58.5, 'h' => 4.2],
     ],
+    /*
+     * Unterschriftsfelder für Deepsign ohne eigenes Formular der Schule (#124, M6, Entscheid A), nur bei Nichteinigung:
+     * zwischen den Linien «Unterschrift Klassenlehrperson» (y 147.5), «Schulleitung» (y 152.8) und
+     * «Sekundarlehrperson» (y 158.1) sowie über «Unterschrift(en) Eltern / Erziehungsberechtigte» (y 194.9).
+     */
+    'signatures' => [
+        'ze2_teacher' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 2)', 'x' => 130.7, 'y' => 142.5, 'width' => 66.3, 'height' => 5.0],
+        'ze2_school_head' => ['label' => 'Schulleitung Primarschule', 'x' => 130.7, 'y' => 147.8, 'width' => 66.3, 'height' => 5.0],
+        'ze2_secondary_teacher' => ['label' => 'Lehrperson Sekundarschule', 'x' => 130.7, 'y' => 153.1, 'width' => 66.3, 'height' => 5.0],
+        'ze2_parents' => ['label' => 'Eltern (Zuteilungsentscheid 2)', 'x' => 110.5, 'y' => 188.0, 'width' => 88.3, 'height' => 6.9],
+    ],
 ];

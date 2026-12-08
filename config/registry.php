@@ -84,8 +84,15 @@ return [
     | Logo: Datei je Instanz (REGISTRY_FORM_LOGO; JPEG oder PNG ohne Transparenz und nicht interlaced, ausserhalb von
     | public/, ohne Metadaten). Leer = kein Logo, dann steht der Name der Schule im Kopf. Nicht gesetzt = Logo der Sek
     | Bülach, aber nur solange der Name der Schule in den Einstellungen «Sekundarschule Bülach» ist.
+    | form: Vorgabe der Einstellung «Formular der Sekundarschule verwenden» (#124, M6; REGISTRY_SCHOOL_FORM). Vorgabe
+    | true, damit die Sek Bülach unverändert bleibt; neue Schulen setzen false (Deployment-Vorlage #126, Auflage 331).
+    | special_needs_page: Vorgabe der Einstellung «Rückseite Sonderpädagogische Massnahmen verwenden» (#124, M6,
+    | Entscheid B; REGISTRY_SPECIAL_NEEDS_PAGE), unabhängig vom Formular. Vorgabe true nur für die Sek Bülach; neue
+    | Schulen über die Deployment-Vorlage #126 (Auflage 339).
     */
     'school' => [
+        'form' => (bool) env('REGISTRY_SCHOOL_FORM', true),
+        'special_needs_page' => (bool) env('REGISTRY_SPECIAL_NEEDS_PAGE', true),
         'name' => 'Sekundarschule Bülach',
         'office' => 'Schulverwaltung',
         'street' => 'Trafostrasse 1',

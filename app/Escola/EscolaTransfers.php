@@ -45,7 +45,7 @@ final class EscolaTransfers
     ];
 
     public const KIND_LABELS = [
-        SignatureRequest::KIND_FORM => 'Übertrittsformular (signiert)',
+        SignatureRequest::KIND_FORM => 'Übertrittsformular bzw. Zuteilungsentscheid (signiert)',
         SignatureRequest::KIND_SPECIAL_NEEDS => 'Rückseite «Sonderpädagogische Massnahmen» (signiert)',
     ];
 
@@ -320,7 +320,7 @@ final class EscolaTransfers
     }
 
     /** Absage für Kinder «nicht eintretend» (#67, U31): keine neue Zuordnung, keine neue Übertragung. */
-    public const NOT_ENTERING = 'Das Kind tritt nicht in die Sek Bülach ein – es wird nichts mehr nach Escola übertragen.';
+    public const NOT_ENTERING = 'Das Kind tritt nicht in die Sekundarschule ein – es wird nichts mehr nach Escola übertragen.';
 
     /** @throws InvalidArgumentException */
     private static function assertEntering(TransitionStudent $student): void

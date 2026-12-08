@@ -18,5 +18,10 @@ Nicht öffentlich: Die PDFs entstehen nur über `App\Transition\Form\FormPdf` (A
   übernimmt nur den Seiteninhalt. Koordinaten aus den Linien und Kästchen der Vektor-PDF (z. B. mit `pdfplumber`).
 - Koordinaten in Millimetern ab der linken oberen Ecke. `text`: eine Zeile, unten bündig über der Linie; `area`:
   mehrzeilig; `check`: Kreuz im Kästchen (`size` = Kantenlänge); `cover`: Vorlagentext weiss abdecken und ersetzen.
+- Platzhalter der Schule (Entscheid 2026-12-08): Kopf (`header_*`: Logo oder Name, Kontaktstelle, Adresse, Telefon,
+  E-Mail, Website), Hinweis der Rückseite (`special_needs_note`) und Einteilungsgesuche (`placement_requests`) decken
+  den Text der Vorlage ab und setzen die Angaben aus Administration › Einstellungen › «Sekundarschule (Formular)»
+  (`App\Support\RegistrySettings::school`). Logo: Datei je Instanz (`REGISTRY_FORM_LOGO`, Vorgabe
+  `resources/vorlagen/logo_sek_buelach.png`, aus der Vorlage). Feldarten zusätzlich `coverarea`, `blank`, `image`.
 - Unterschriftsfelder für Deepsign stehen in `FormPdf::FORM_SIGNATURES` und `SPECIAL_NEEDS_SIGNATURES`.
 - Anforderungsstufen I/II/III der VSA-Formulare haben bewusst kein Feld (U9).

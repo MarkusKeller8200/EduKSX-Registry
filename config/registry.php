@@ -58,7 +58,24 @@ return [
     */
     'contact' => [
         'school' => 'Sekundarschule Bülach',
-        'office' => (string) env('REGISTRY_CONTACT', 'Schulverwaltung Sekundarschule Bülach, Bahnhofstrasse 3, 8180 Bülach'),
+        'office' => (string) env('REGISTRY_CONTACT', 'Schulverwaltung Sekundarschule Bülach, Trafostrasse 1, 8180 Bülach'),
+    ],
+
+    /*
+    | Angaben der Sekundarschule im Übertrittsformular (Kopf, Hinweis Rückseite, Einteilungsgesuche): Vorgaben für
+    | Administration › Einstellungen › «Sekundarschule (Formular)» (App\Support\RegistrySettings). Das Logo ist eine
+    | Datei je Instanz (PNG oder JPEG, ausserhalb von public/); REGISTRY_FORM_LOGO leer = kein Logo, dann steht der
+    | Name der Schule im Kopf. Vorgaben: Sekundarschule Bülach, Vorlage SJ 27/28.
+    */
+    'school' => [
+        'name' => 'Sekundarschule Bülach',
+        'office' => 'Schulverwaltung',
+        'street' => 'Trafostrasse 1',
+        'locality' => '8180 Bülach',
+        'phone' => '044 864 32 00',
+        'email' => 'lernende@sekbuelach.ch',
+        'website' => 'www.sekbuelach.ch',
+        'logo' => (string) env('REGISTRY_FORM_LOGO', 'resources/vorlagen/logo_sek_buelach.png'),
     ],
 
     /*

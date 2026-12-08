@@ -13,13 +13,28 @@ use Throwable;
  * Konfiguration als Closure kommen und `php artisan optimize` keine Closures zwischenspeichert.
  *
  * Einstellbar (Entscheid Markus 2026-12-06): Schuljahr (Stichtag) und Standardfristen einer neuen Einschulung, die
- * vorgeschlagene Erinnerung (Ergänzung #20) sowie Absendername und -adresse der Mails. Keine Personendaten.
+ * vorgeschlagene Erinnerung (Ergänzung #20) sowie Absendername und -adresse der Mails. Dazu (Entscheid Markus
+ * 2026-12-08) die Angaben der Sekundarschule im Übertrittsformular, damit es auch andere Schulen nutzen können.
+ * Keine Personendaten (nur Funktionsadressen der Schule).
  */
 final class RegistrySettings
 {
     public const GROUP_ROUND = 'Neue Einschulung';
 
     public const GROUP_MAIL = 'Absender der E-Mails';
+
+    public const GROUP_SCHOOL = 'Sekundarschule (Formular)';
+
+    /** Angaben der Sekundarschule im Übertrittsformular: Schlüssel der Einstellung → Vorgabe in config/registry.php. */
+    public const SCHOOL = [
+        'school.name' => 'name',
+        'school.office' => 'office',
+        'school.street' => 'street',
+        'school.locality' => 'locality',
+        'school.phone' => 'phone',
+        'school.email' => 'email',
+        'school.website' => 'website',
+    ];
 
     /** Fristen einer neuen Einschulung: Feld der Einschulung → Schlüssel der Einstellung. */
     public const DEADLINES = [
@@ -70,12 +85,60 @@ final class RegistrySettings
             'default' => fn (): string => (string) config('mail.from.address'),
             'group' => self::GROUP_MAIL, 'hint' => 'Funktionsadresse der Schule (nur erlaubte Domains); Vorgabe aus MAIL_FROM_ADDRESS. Der Mailserver muss sie zulassen.',
         ]);
+        $school = [
+            'school.name' => ['Name der Schule', 'Im Kopf (ohne Logo), im Hinweis der Rückseite und bei den Einteilungsgesuchen.', 'text'],
+            'school.office' => ['Bezeichnung Kontaktstelle', 'Erste Zeile im Kopf, z. B. «Schulverwaltung».', 'text'],
+            'school.street' => ['Strasse und Nummer', 'Kopf und Adresse für Einteilungsgesuche.', 'text'],
+            'school.locality' => ['PLZ und Ort', 'Kopf und Adresse für Einteilungsgesuche.', 'text'],
+            'school.phone' => ['Telefon', 'Im Kopf; leer = ohne.', 'text'],
+            'school.email' => ['E-Mail', 'Funktionsadresse im Kopf; leer = ohne.', 'email'],
+            'school.website' => ['Website', 'Im Kopf, ohne https://; leer = ohne.', 'text'],
+        ];
+        foreach ($school as $key => [$label, $hint, $type]) {
+            $settings->define($key, [
+                'type' => $type, 'label' => $label, 'max' => 100, 'group' => self::GROUP_SCHOOL, 'hint' => $hint,
+                'default' => fn (): string => (string) config('registry.school.'.self::SCHOOL[$key]),
+            ]);
+        }
+        $settings->define('school.requests_address', [
+            'type' => 'text', 'label' => 'Adresse für Einteilungsgesuche', 'max' => 150, 'default' => '',
+            'group' => self::GROUP_SCHOOL, 'hint' => 'Leer = Name, Strasse und PLZ Ort der Schule.',
+        ]);
+    }
+
+    /**
+     * Angaben der Sekundarschule für das Formular (Platzhalter); bei unlesbaren Einstellungen die Vorgaben.
+     *
+     * @return array{name: string, office: string, street: string, locality: string, phone: string, email: string, website: string, requests_address: string}
+     */
+    public static function school(): array
+    {
+        $values = [];
+        try {
+            $settings = app(Settings::class);
+            foreach (self::SCHOOL as $key => $field) {
+                $values[$field] = trim($settings->string($key));
+            }
+            $requests = trim($settings->string('school.requests_address'));
+        } catch (Throwable $e) {
+            Log::warning('Angaben der Schule aus den Einstellungen nicht lesbar.', ['exception' => $e::class]);
+            foreach (self::SCHOOL as $field) {
+                $values[$field] = (string) config('registry.school.'.$field);
+            }
+            $requests = '';
+        }
+        $values['requests_address'] = $requests !== ''
+            ? $requests
+            : implode(', ', array_filter([$values['name'], $values['street'], $values['locality']]));
+
+        /** @var array{name: string, office: string, street: string, locality: string, phone: string, email: string, website: string, requests_address: string} */
+        return $values;
     }
 
     /** Pflichtfelder ohne «leer»: Stichtag, ZE1, Gültigkeit der Zugänge und Absenderadresse. */
     public static function required(string $key): bool
     {
-        return in_array($key, ['school_year.cutoff', 'rounds.submission_due', 'rounds.links_valid_until', 'mail.from_address'], true);
+        return in_array($key, ['school_year.cutoff', 'rounds.submission_due', 'rounds.links_valid_until', 'mail.from_address', 'school.name', 'school.street', 'school.locality'], true);
     }
 
     /** Gültiger Kalendertag MM-TT (29. Februar erlaubt). */

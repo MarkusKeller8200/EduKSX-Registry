@@ -76,8 +76,10 @@ return [
         'special_attention_note' => ['type' => 'area', 'x' => 21.2, 'y' => 149.7, 'w' => 162.3, 'h' => 18],
         'special_needs_teacher_signed_on' => ['type' => 'text', 'x' => 143.2, 'y' => 173.7, 'w' => 32.9, 'h' => 4.2, 'align' => 'C'],
         'parents_confirmed_completeness_on' => ['type' => 'text', 'x' => 142.8, 'y' => 191.7, 'w' => 32.9, 'h' => 4.2, 'align' => 'C'],
-        // «bis spätestens Mitte März 2025» → Frist der Einteilungsgesuche aus der Einschulung (U27)
-        'placement_requests_due' => ['type' => 'cover', 'x' => 147.7, 'y' => 203.1, 'w' => 27.4, 'h' => 4, 'size' => 9.5],
+        // Hinweis und Einteilungsgesuche mit den Angaben der Schule (Platzhalter) und der Frist der Einschulung statt
+        // «Sekundarschule Bülach», «Bahnhofstrasse 3» und «Mitte März 2025» der Vorlage (U27)
+        'special_needs_note' => ['type' => 'cover', 'x' => 19.5, 'y' => 169.0, 'w' => 165, 'h' => 3.7, 'size' => 8, 'font' => 'helvetica'],
+        'placement_requests' => ['type' => 'coverarea', 'x' => 15.9, 'y' => 203.0, 'w' => 171.6, 'h' => 8.6, 'size' => 10, 'font' => 'helvetica'],
         'remarks' => ['type' => 'check', 'x' => 14.7, 'y' => 219.7, 'size' => 3],
         'remarks_note' => ['type' => 'area', 'x' => 21.2, 'y' => 220.3, 'w' => 162.3, 'h' => 18.6],
         'remarks_place_date' => ['type' => 'text', 'x' => 40.8, 'y' => 244.9, 'w' => 51.9, 'h' => 4.2],

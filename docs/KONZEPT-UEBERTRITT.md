@@ -349,7 +349,9 @@ Freigabe #67 durch Markus am 2026-12-07; Plan Paket C (Entscheide P5, P6, P9, P1
 - 2026-12-07: #66 Prozess nach VSA umgesetzt (U28–U30, U34, U35, U38); § 9 Frist ZE2 auf den Code-Namen korrigiert (P11).
 - 2026-12-07: #67 «nicht eintretend» umgesetzt (U31); Korrespondenzweg im Formular-PDF (U35).
 - 2026-12-08: U27 – Markus liefert die Originaldatei des Formulars Sek Bülach SJ 27/28; sie ersetzt den Scan (bereinigt,
-  Koordinaten neu, #65). Inhalt unverändert, nur Adresse/E-Mail im Kopf neu.
+  Koordinaten neu, #65). Inhalt unverändert, nur Adresse/E-Mail im Kopf neu. Entscheid Markus: Angaben der Schule
+  (Kopf mit Logo, Hinweis Rückseite, Adresse für Einteilungsgesuche) als Platzhalter aus den Einstellungen, Logo als
+  Datei je Instanz, damit andere Sekundarschulen das Formular nutzen können.
 
 ## Datenschutz-Erweiterung
 

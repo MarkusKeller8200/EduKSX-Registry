@@ -12,6 +12,17 @@ return [
     'page' => 1,
     'title' => 'Übertritt Primarstufe – dreiteilige Sekundarschule',
     'fields' => [
+        // Kopf der Sekundarschule (Platzhalter, App\Support\RegistrySettings::school): Vorlage abdecken, Logo oder Name,
+        // Kontaktstelle, Adresse, Telefon, E-Mail, Website; Schrift wie die Vorlage (Arial ≈ helvetica 7 pt)
+        'header_blank' => ['type' => 'blank', 'x' => 14, 'y' => 4, 'w' => 182, 'h' => 20.3],
+        'header_logo' => ['type' => 'image', 'x' => 90, 'y' => 5, 'w' => 100, 'h' => 9.7, 'align' => 'R'],
+        'header_name' => ['type' => 'text', 'x' => 90, 'y' => 6.5, 'w' => 100, 'h' => 6, 'size' => 14, 'font' => 'helvetica', 'style' => 'B', 'align' => 'R'],
+        'header_office' => ['type' => 'text', 'x' => 15, 'y' => 17.1, 'w' => 33, 'h' => 2.9, 'size' => 7, 'font' => 'helvetica'],
+        'header_street' => ['type' => 'text', 'x' => 15, 'y' => 20.1, 'w' => 33, 'h' => 2.9, 'size' => 7, 'font' => 'helvetica'],
+        'header_phone' => ['type' => 'text', 'x' => 49.8, 'y' => 17.1, 'w' => 38, 'h' => 2.9, 'size' => 7, 'font' => 'helvetica'],
+        'header_locality' => ['type' => 'text', 'x' => 49.8, 'y' => 20.1, 'w' => 38, 'h' => 2.9, 'size' => 7, 'font' => 'helvetica'],
+        'header_email' => ['type' => 'text', 'x' => 90.2, 'y' => 17.1, 'w' => 60, 'h' => 2.9, 'size' => 7, 'font' => 'helvetica'],
+        'header_website' => ['type' => 'text', 'x' => 90.2, 'y' => 20.1, 'w' => 60, 'h' => 2.9, 'size' => 7, 'font' => 'helvetica'],
         // Personalien (K1; K2 nur mit transition_students.read_personal, AHV nur mit read_ahv)
         'family_name' => ['type' => 'text', 'x' => 39.4, 'y' => 45.5, 'w' => 60.2, 'h' => 4.2],
         'given_name' => ['type' => 'text', 'x' => 127.7, 'y' => 45.5, 'w' => 62.3, 'h' => 4.2],

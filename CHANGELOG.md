@@ -82,6 +82,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   im Kopf neue Adresse (Trafostrasse 1) und E-Mail (lernende@sekbuelach.ch). Alle Felder, Kreuze und
   Unterschriftsfelder (Deepsign) neu aus den Linien und Kästchen der Vektor-PDF gesetzt; Vorlage ohne Metadaten
   und Dokument-JavaScript (`scripts/vorlage_bereinigen.py`).
+- Formular Sek Bülach für andere Sekundarschulen nutzbar: Kopf (Logo oder Name, Kontaktstelle, Adresse, Telefon,
+  E-Mail, Website), Hinweis der Rückseite und Adresse für Einteilungsgesuche kommen aus Administration ›
+  Einstellungen › «Sekundarschule (Formular)», das Logo als Datei je Instanz (`REGISTRY_FORM_LOGO`). Die veraltete
+  Adresse «Bahnhofstrasse 3» der Vorlage ist damit ersetzt (auch in `REGISTRY_CONTACT`). Die leere Vorlage zum
+  Herunterladen entsteht mit diesen Angaben.
 - Übertritt, Adresse der Klassenlehrperson ändern (#85, Auflage 137): nur noch mit `transition_rounds.admin` (bisher
   `invitations.write`). Die neue Adresse muss zu einer erlaubten Domain gehören (`REGISTRY_TEACHER_EMAIL_DOMAINS`,
   Funktionsadresse der Primarschulgemeinde oder bisherige Domain). Die bisherige Adresse und – falls

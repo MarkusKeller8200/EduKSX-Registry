@@ -6,6 +6,7 @@ use App\Models\PlacementDecision;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
+use App\Support\RegistrySettings;
 use App\Transition\MeasureType;
 use App\Transition\ParentConsent;
 use App\Transition\Process\ConversationMode;
@@ -19,7 +20,8 @@ use InvalidArgumentException;
  * Formulare exakt nach Vorlage (U26, U27, #65) als Dienst: Overlay auf die Vorlagen-PDF (OverlayPdf, Layouts in
  * resources/forms), liefert Bytes (für Download und für die digitale Signatur, U18 ff.), nie gespeichert.
  *
- * - Formular Sek Bülach (Stories F1, F2): Vorderseite der Vorlage (Originaldatei SJ 27/28); die Rückseite «Sonderpädagogische Massnahmen» (K4)
+ * - Formular Sek Bülach (Stories F1, F2): Vorderseite der Vorlage (Originaldatei SJ 27/28), Kopf und Hinweise mit
+ *   den Angaben der Schule aus den Einstellungen (Platzhalter, auch für andere Sekundarschulen); die Rückseite «Sonderpädagogische Massnahmen» (K4)
  *   ist ein eigenes Dokument (Auflage 45).
  * - VSA Zuteilungsentscheid 1 und 2: Vektor-PDF aus den VSA-Vorlagen; Anforderungsstufen I/II/III bleiben leer (U9).
  *
@@ -97,7 +99,7 @@ class FormPdf
             ])),
             // Hinweis auf die Rückseite, sobald die Klassenlehrperson sie ausgefüllt hat (Auflage 210)
             'special_needs_hint' => $student->form?->special_needs_completed_at !== null,
-        ];
+        ] + self::headerValues();
         if ($withPersonal) {
             $values += [
                 'nationality' => $student->nationality_code,
@@ -159,7 +161,7 @@ class FormPdf
         }
         $due = $student->transitionClass->round->placement_requests_due_on;
 
-        return $values + [
+        return $values + self::specialNeedsSchoolValues($due?->format('d.m.Y')) + [
             'disadvantage_compensation' => (bool) $form?->disadvantage_compensation,
             'disadvantage_compensation_note' => $form?->disadvantage_compensation_note,
             'special_attention' => (bool) $form?->special_attention,
@@ -172,6 +174,63 @@ class FormPdf
             'remarks_note' => $form?->remarks,
             'remarks_place_date' => self::placeDate($form?->remarks_signed_place, $form?->remarks_signed_on),
             'records_access_date' => self::date($form?->records_access_acknowledged_on),
+        ];
+    }
+
+    /**
+     * Leere Vorlage (Vorder- und Rückseite) mit den Angaben der Schule, ohne Daten eines Kindes; zum Herunterladen
+     * als Hilfestellung (TemplateController). Die Frist der Einteilungsgesuche bleibt offen.
+     */
+    public function blankFormBytes(): string
+    {
+        return $this->overlay->renderPages([
+            [OverlayPdf::layout(self::LAYOUT_FORM), self::headerValues()],
+            [OverlayPdf::layout(self::LAYOUT_SPECIAL_NEEDS), self::specialNeedsSchoolValues(null)],
+        ]);
+    }
+
+    /**
+     * Kopf des Formulars aus den Angaben der Sekundarschule (Platzhalter, Entscheid 2026-12-08): Logo-Datei je Instanz
+     * (config registry.school.logo), ohne Logo der Name der Schule.
+     *
+     * @return array<string, string|bool|null>
+     */
+    public static function headerValues(): array
+    {
+        $school = RegistrySettings::school();
+        $logo = trim((string) config('registry.school.logo'));
+        $logo = $logo === '' ? null : (str_starts_with($logo, '/') ? $logo : base_path($logo));
+        if ($logo !== null && ! is_file($logo)) {
+            $logo = null;
+        }
+
+        return [
+            'header_blank' => true,
+            'header_logo' => $logo,
+            'header_name' => $logo === null ? $school['name'] : null,
+            'header_office' => $school['office'],
+            'header_street' => $school['street'],
+            'header_phone' => $school['phone'] !== '' ? 'Tel.  '.$school['phone'] : null,
+            'header_locality' => $school['locality'],
+            'header_email' => $school['email'],
+            'header_website' => $school['website'],
+        ];
+    }
+
+    /**
+     * Rückseite: Hinweis und Einteilungsgesuche mit Name und Adresse der Schule und der Frist der Einschulung.
+     *
+     * @return array<string, string>
+     */
+    public static function specialNeedsSchoolValues(?string $due): array
+    {
+        $school = RegistrySettings::school();
+
+        return [
+            'special_needs_note' => '(Die '.$school['name'].' hat keine Kenntnis von in der Primarschule bereits hinterlegten Angaben)',
+            'placement_requests' => 'Sehr gut begründete Wünsche, die nicht hier aufgeführt sind, können '
+                .($due !== null ? 'bis spätestens '.$due.' ' : '')
+                .'schriftlich direkt an die '.$school['requests_address'].', gerichtet werden.',
         ];
     }
 

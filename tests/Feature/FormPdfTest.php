@@ -9,6 +9,7 @@ use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\OverlayPdf;
+use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -78,7 +79,10 @@ final class FormPdfTest extends TestCase
         $this->assertGreaterThanOrEqual(500, mb_strlen($text));
         foreach (self::LAYOUTS as $name) {
             foreach (OverlayPdf::layout($name)['fields'] as $key => $field) {
-                if ($field['type'] === 'area') {
+                if (in_array($field['type'], ['blank', 'image'], true)) {
+                    continue;
+                }
+                if (in_array($field['type'], ['area', 'coverarea'], true)) {
                     $fit = $overlay->fitArea($field, $text);
                     $this->assertLessThanOrEqual($field['h'] ?? 0, $fit['height'], "{$name}.{$key}");
                     $fit = $overlay->fitArea($field, str_repeat($text, 3));
@@ -138,10 +142,42 @@ final class FormPdfTest extends TestCase
         $values = app(FormPdf::class)->specialNeedsValues($student->refresh());
 
         $this->assertSame('15.03.2027', $values['placement_requests_due']);
+        $this->assertSame('Sehr gut begründete Wünsche, die nicht hier aufgeführt sind, können bis spätestens 15.03.2027 schriftlich direkt an die Sekundarschule Bülach, Trafostrasse 1, 8180 Bülach, gerichtet werden.', $values['placement_requests']);
         $this->assertTrue($values['other_therapy']);
         $this->assertTrue($values['other_therapy_suspend']);
         $this->assertSame('Reittherapie · Erfundene Fachperson', $values['other_therapy_person']);
         $this->assertTrue($values['disadvantage_compensation']);
+    }
+
+    public function test_angaben_der_schule_aus_den_einstellungen(): void
+    {
+        // Platzhalter (Entscheid 2026-12-08): andere Sekundarschule, ohne Logo → Name im Kopf
+        app(Settings::class)->set([
+            'school.name' => 'Sekundarschule Musterhausen', 'school.street' => 'Musterweg 7', 'school.locality' => '9999 Musterhausen',
+            'school.phone' => '', 'school.email' => 'sek@musterhausen.example', 'school.website' => 'www.musterhausen.example',
+        ]);
+        config(['registry.school.logo' => '']);
+
+        $header = FormPdf::headerValues();
+        $this->assertNull($header['header_logo']);
+        $this->assertSame('Sekundarschule Musterhausen', $header['header_name']);
+        $this->assertSame('Musterweg 7', $header['header_street']);
+        $this->assertNull($header['header_phone']);
+        $this->assertSame('sek@musterhausen.example', $header['header_email']);
+        $back = FormPdf::specialNeedsSchoolValues(null);
+        $this->assertStringContainsString('(Die Sekundarschule Musterhausen hat keine Kenntnis', $back['special_needs_note']);
+        $this->assertSame('Sehr gut begründete Wünsche, die nicht hier aufgeführt sind, können schriftlich direkt an die Sekundarschule Musterhausen, Musterweg 7, 9999 Musterhausen, gerichtet werden.', $back['placement_requests']);
+
+        app(Settings::class)->set(['school.requests_address' => 'Schulverwaltung Musterhausen, Postfach, 9999 Musterhausen']);
+        $this->assertStringContainsString('an die Schulverwaltung Musterhausen, Postfach, 9999 Musterhausen, gerichtet', FormPdf::specialNeedsSchoolValues('15.03.2028')['placement_requests']);
+
+        // Vorgabe: Logo der Instanz statt Name; leere Vorlage hat zwei Seiten und keine Formularfelder
+        config(['registry.school.logo' => 'resources/vorlagen/logo_sek_buelach.png']);
+        $this->assertFileExists((string) FormPdf::headerValues()['header_logo']);
+        $this->assertNull(FormPdf::headerValues()['header_name']);
+        $bytes = app(FormPdf::class)->blankFormBytes();
+        $this->assertSame(2, preg_match_all('#/Type\s*/Page\b#', $bytes));
+        $this->assertStringNotContainsString('/AcroForm', $bytes);
     }
 
     public function test_ze_formulare_verwaltung_nur_abgeschlossen_und_mit_recht(): void

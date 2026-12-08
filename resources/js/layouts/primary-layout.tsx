@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Alert, AppHeader, Button, cn, useViewWidth } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
@@ -10,7 +10,8 @@ import type { SharedProps } from '@/types/shared';
 
 /**
  * Schlankes Layout für die Schulverwaltung einer Primarschulgemeinde (#111): ohne Bereichsnavigation der Verwaltung
- * Sek, Startseite /primar, Ansicht, Farbschema und «Abmelden» (wie TransitionLayout).
+ * Sek, Startseite /primar, Link «Gemeinde» (#159: Angaben der Gemeinde und Personen), Ansicht, Farbschema und
+ * «Abmelden» (wie TransitionLayout).
  */
 export default function PrimaryLayout({ children }: { children: ReactNode }) {
     const page = usePage<SharedProps>();
@@ -20,6 +21,17 @@ export default function PrimaryLayout({ children }: { children: ReactNode }) {
     return (
         <div className="flex min-h-screen flex-col">
             <AppHeader product="Registry" homeUrl="/primar">
+                <Link
+                    href="/primar/gemeinde"
+                    aria-current={
+                        page.url.startsWith('/primar/gemeinde')
+                            ? 'page'
+                            : undefined
+                    }
+                    className="text-sm underline-offset-4 hover:underline aria-[current=page]:font-semibold aria-[current=page]:underline"
+                >
+                    Gemeinde
+                </Link>
                 <ViewWidthTabs
                     value={view}
                     onChange={setView}

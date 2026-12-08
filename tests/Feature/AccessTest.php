@@ -111,7 +111,7 @@ final class AccessTest extends TestCase
     {
         $this->get('/.well-known/eduksx-module.json')
             ->assertOk()
-            ->assertJsonPath('roles', ['reader', 'editor', 'admin', 'school_head', 'special_needs', 'secretariat', 'primary_office'])
+            ->assertJsonPath('roles', ['reader', 'editor', 'admin', 'school_head', 'special_needs', 'secretariat', 'primary_office', 'primary_office_admin'])
             ->assertJsonFragment(['name' => 'placement_decisions.read_sensitive', 'scope_action' => 'read', 'sensitive' => true]);
     }
 }

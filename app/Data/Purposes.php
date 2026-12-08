@@ -29,6 +29,13 @@ final class Purposes
                 'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person; Konten der Primar-Verwaltung gesperrt mit der Archivierung der Gemeinde, Löschfrist OFFEN (Auflage 258, #22)',
                 'proposal' => true,
             ],
+            // Personen der Primar-Verwaltung (#159 Teil A, Auflagen 430–436)
+            'primary_office_profiles' => [
+                'purpose' => 'Personen der Schulverwaltung einer Primarschulgemeinde: Name, Funktion, Ansprechperson und Telefon für die Zusammenarbeit mit der Sek; Bestätigung neuer Personen durch die Sek',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit); § 32 VSG, § 39 VSV (Übertritt)',
+                'retention' => 'mit dem Konto; unbestätigte Personen nach 30 Tagen (Löschjob registry:primar-personen-aufraeumen, täglich)',
+                'proposal' => true,
+            ],
             'transition_rounds' => [
                 'purpose' => self::TRANSITION,
                 'legal_basis' => self::LEGAL_BASIS,

@@ -42,6 +42,24 @@ final class RegistryDataClasses
                 'is_test_persona' => self::I,
                 'sending_municipality_id' => self::I,
             ],
+            // Personen der Schulverwaltung einer Primarschulgemeinde (#159 Teil A): Personendaten Mitarbeitende wie
+            // users.name; Notiz ohne Angaben zu Kindern, Gesundheit oder Beurteilungen (Auflage 431)
+            'primary_office_profiles' => [
+                'user_id' => self::I,
+                'organization_id' => self::I,
+                'given_name' => self::P,
+                'family_name' => self::P,
+                'function_title' => self::P,
+                'contact_for' => self::P,
+                'phone_direct' => self::P,
+                'note' => self::P,
+                'requested_by_id' => self::I,
+                'confirmed_at' => self::I,
+                'confirmed_by_id' => self::I,
+                'lock_version' => self::I,
+                'created_at' => self::I,
+                'updated_at' => self::I,
+            ],
             // Lieferaufträge an die Primarschulgemeinden (#111): nur IDs, Frist und Zeitpunkte
             'municipality_deliveries' => $standard + [
                 'transition_round_id' => self::I,

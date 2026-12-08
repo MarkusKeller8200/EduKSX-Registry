@@ -1,6 +1,7 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
+    AlertDialog,
     Badge,
     Button,
     Dialog,
@@ -23,8 +24,18 @@ import { formatDate, type SharedProps } from '@/types/shared';
 type Account = {
     id: string;
     name: string;
-    status: 'active' | 'invited' | 'disabled';
+    status: 'active' | 'invited' | 'disabled' | 'pending';
+    admin: boolean;
+    // nur bei «wartet auf Bestätigung» (Identität prüfen, Auflage 430)
+    email?: string;
+    function_title?: string | null;
 };
+
+type AccountAction = {
+    kind: 'confirm' | 'reject' | 'grant' | 'revoke';
+    account: Account;
+    municipality: string;
+} | null;
 
 type Municipality = {
     id: string;
@@ -36,6 +47,7 @@ type Municipality = {
     invite_domain: string | null;
     accounts: Account[];
     open: boolean;
+    will_be_admin: boolean;
     invited_on: string | null;
     delivered_on: string | null;
 };
@@ -44,6 +56,37 @@ const STATUS: Record<Account['status'], string> = {
     active: 'aktiv',
     invited: 'eingeladen, noch nicht angemeldet',
     disabled: 'gesperrt',
+    pending: 'wartet auf Bestätigung',
+};
+
+const ACTION_TEXT: Record<
+    NonNullable<AccountAction>['kind'],
+    { title: string; description: string; label: string }
+> = {
+    confirm: {
+        title: 'Person bestätigen?',
+        description:
+            'Das Konto wird entsperrt und die Person erhält eine Einladung mit Link zum Setzen des Passworts.',
+        label: 'Bestätigen',
+    },
+    reject: {
+        title: 'Person ablehnen?',
+        description:
+            'Konto und Angaben werden gelöscht. Die Person hat sich nie angemeldet.',
+        label: 'Ablehnen',
+    },
+    grant: {
+        title: 'Admin setzen?',
+        description:
+            'Die Person kann danach in ihrer Gemeinde Personen erfassen, bearbeiten und Passwörter zurücksetzen. Neue Personen bestätigt weiterhin die Sekundarschule.',
+        label: 'Admin setzen',
+    },
+    revoke: {
+        title: 'Admin entziehen?',
+        description:
+            'Die Person kann die Personen ihrer Gemeinde danach nur noch ansehen.',
+        label: 'Admin entziehen',
+    },
 };
 
 /**
@@ -52,6 +95,8 @@ const STATUS: Record<Account['status'], string> = {
  * (Rolle «Schulverwaltung Primarschule»). Aktive Gemeinden ohne aktives oder eingeladenes Konto sind «offen».
  * Einladen über die Einladung aus P2 (#111) für die laufende Einschulung; Betreff und Text kommen aus der Vorlage in
  * Administration › Einstellungen und lassen sich vor dem Versand ändern. Den Link setzt Registry selbst ein ({zugang}).
+ * Personen der Primar-Verwaltung (#159): wartende bestätigen oder ablehnen (mit E-Mail und Funktion), «Admin» setzen
+ * und entziehen; der Einladungsdialog zeigt «wird Admin», solange die Gemeinde keinen aktiven Admin hat.
  */
 export default function PrimaryOffices({
     round,
@@ -66,10 +111,34 @@ export default function PrimaryOffices({
     values: { schule: string; kontakt: string };
     limits: { subject: number; text: number };
 }) {
-    const { auth } = usePage<SharedProps>().props;
+    const { auth, errors } = usePage<
+        SharedProps & { errors: Record<string, string | undefined> }
+    >().props;
     const canInvite = auth?.can['primary_offices.invite'] === true;
     const [inviting, setInviting] = useState<Municipality | null>(null);
     const [creating, setCreating] = useState(false);
+    const [action, setAction] = useState<AccountAction>(null);
+    const runAction = () => {
+        if (action === null) {
+            return;
+        }
+        const base = `/verwaltung/schulen/konten/${action.account.id}`;
+        const options = {
+            preserveScroll: true,
+            onFinish: () => setAction(null),
+        };
+        if (action.kind === 'confirm') {
+            router.post(`${base}/bestaetigen`, {}, options);
+        } else if (action.kind === 'reject') {
+            router.post(`${base}/ablehnen`, {}, options);
+        } else {
+            router.put(
+                `${base}/admin`,
+                { admin: action.kind === 'grant' },
+                options,
+            );
+        }
+    };
     const create = useForm({ name: '' });
     const form = useForm({
         name: '',
@@ -148,6 +217,9 @@ export default function PrimaryOffices({
                         : `${open} Gemeinden haben noch kein Konto der Schulverwaltung.`}
                 </Alert>
             ) : null}
+            {errors.account !== undefined && action === null ? (
+                <Alert variant="destructive">{errors.account}</Alert>
+            ) : null}
             <Table scrollLabel="Schulverwaltungen">
                 <TableCaption>
                     {round !== null
@@ -213,11 +285,104 @@ export default function PrimaryOffices({
                                             Kein Konto
                                         </span>
                                     ) : (
-                                        <ul>
+                                        <ul className="flex flex-col gap-2">
                                             {m.accounts.map((a) => (
                                                 <li key={a.id}>
-                                                    {a.name} ({STATUS[a.status]}
-                                                    )
+                                                    <span className="flex flex-wrap items-center gap-2">
+                                                        {a.name} (
+                                                        {STATUS[a.status]})
+                                                        {a.admin ? (
+                                                            <Badge variant="secondary">
+                                                                Admin
+                                                            </Badge>
+                                                        ) : null}
+                                                    </span>
+                                                    {a.status === 'pending' ? (
+                                                        <span className="flex flex-col text-sm text-muted-foreground">
+                                                            <span>
+                                                                {a.email}
+                                                            </span>
+                                                            {a.function_title ? (
+                                                                <span>
+                                                                    {
+                                                                        a.function_title
+                                                                    }
+                                                                </span>
+                                                            ) : null}
+                                                        </span>
+                                                    ) : null}
+                                                    {canInvite ? (
+                                                        <span className="mt-1 flex flex-wrap gap-2">
+                                                            {a.status ===
+                                                            'pending' ? (
+                                                                <>
+                                                                    <Button
+                                                                        variant="outline"
+                                                                        aria-label={`${a.name} bestätigen`}
+                                                                        onClick={() =>
+                                                                            setAction(
+                                                                                {
+                                                                                    kind: 'confirm',
+                                                                                    account:
+                                                                                        a,
+                                                                                    municipality:
+                                                                                        m.name,
+                                                                                },
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        Bestätigen
+                                                                        …
+                                                                    </Button>
+                                                                    <Button
+                                                                        variant="outline"
+                                                                        aria-label={`${a.name} ablehnen`}
+                                                                        onClick={() =>
+                                                                            setAction(
+                                                                                {
+                                                                                    kind: 'reject',
+                                                                                    account:
+                                                                                        a,
+                                                                                    municipality:
+                                                                                        m.name,
+                                                                                },
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        Ablehnen
+                                                                        …
+                                                                    </Button>
+                                                                </>
+                                                            ) : a.status !==
+                                                              'disabled' ? (
+                                                                <Button
+                                                                    variant="outline"
+                                                                    aria-label={
+                                                                        a.admin
+                                                                            ? `${a.name}: Admin entziehen`
+                                                                            : `${a.name}: Admin setzen`
+                                                                    }
+                                                                    onClick={() =>
+                                                                        setAction(
+                                                                            {
+                                                                                kind: a.admin
+                                                                                    ? 'revoke'
+                                                                                    : 'grant',
+                                                                                account:
+                                                                                    a,
+                                                                                municipality:
+                                                                                    m.name,
+                                                                            },
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    {a.admin
+                                                                        ? 'Admin entziehen …'
+                                                                        : 'Admin setzen …'}
+                                                                </Button>
+                                                            ) : null}
+                                                        </span>
+                                                    ) : null}
                                                 </li>
                                             ))}
                                         </ul>
@@ -332,6 +497,14 @@ export default function PrimaryOffices({
                 }
             >
                 <div className="flex flex-col gap-4">
+                    {inviting?.will_be_admin ? (
+                        <Alert variant="info">
+                            Die Gemeinde hat noch keine Person mit Admin. Wird
+                            ein neues Konto angelegt, wird diese Person Admin:
+                            Sie kann in ihrer Gemeinde weitere Personen
+                            erfassen; diese bestätigen Sie hier.
+                        </Alert>
+                    ) : null}
                     <Field label="Name" error={form.errors.name} required>
                         <Input
                             autoComplete="name"
@@ -401,6 +574,22 @@ export default function PrimaryOffices({
                     ) : null}
                 </div>
             </Dialog>
+
+            <AlertDialog
+                open={action !== null}
+                onOpenChange={(value) => (value ? null : setAction(null))}
+                title={action !== null ? ACTION_TEXT[action.kind].title : ''}
+                description={
+                    action !== null
+                        ? `${action.account.name} (${action.municipality}): ${ACTION_TEXT[action.kind].description}`
+                        : ''
+                }
+                confirmLabel={
+                    action !== null ? ACTION_TEXT[action.kind].label : ''
+                }
+                tone={action?.kind === 'reject' ? 'destructive' : 'default'}
+                onConfirm={runAction}
+            />
         </AdminLayout>
     );
 }

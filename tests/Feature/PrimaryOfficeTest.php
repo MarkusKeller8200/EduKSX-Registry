@@ -119,7 +119,8 @@ final class PrimaryOfficeTest extends TestCase
         $this->invite($this->municipality)->assertRedirect()->assertSessionHasNoErrors();
 
         $user = User::query()->where('email', 'p.meier@beispielhausen.example')->firstOrFail();
-        $this->assertSame('primary_office', $user->role);
+        // erste Person ohne aktiven Admin der Gemeinde wird Admin (#159 Teil A)
+        $this->assertSame('primary_office_admin', $user->role);
         $this->assertSame($this->municipality->id, $user->sending_municipality_id);
         $delivery = MunicipalityDelivery::query()->firstOrFail();
         $this->assertSame($user->id, $delivery->invited_user_id);

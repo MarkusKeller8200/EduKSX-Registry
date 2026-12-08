@@ -5,6 +5,7 @@ namespace App\Access;
 use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
 use App\Mail\RoleRequestMail;
+use App\Models\PrimaryOfficeProfile;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Testing\TestMode;
@@ -87,23 +88,35 @@ final class AccountAdministration
             if (! $existing->isPrimaryOffice() || $existing->sending_municipality_id !== $municipality->id) {
                 $this->deny('email', 'Diese Adresse gehört zu einem anderen Konto. Bitte eine andere Adresse verwenden.');
             }
+            if (PrimaryStaff::isPending($existing)) {
+                $this->deny('email', 'Diese Person wartet auf Bestätigung. Bitte zuerst in der Liste der Gemeinde bestätigen.');
+            }
             if (! $existing->isActive()) {
                 $this->deny('email', 'Das Konto mit dieser Adresse ist gesperrt. Es lässt sich in der Administration entsperren.');
             }
 
             return [$existing, false];
         }
+        // erste Person ohne aktiven Admin der Gemeinde wird Admin (#159 Teil A); die Sek lädt ein, also bestätigt
+        $role = PrimaryStaff::hasActiveAdmin($municipality) ? User::PRIMARY_OFFICE : User::PRIMARY_OFFICE_ADMIN;
         $user = new User;
         $user->forceFill([
             'name' => $name,
             'email' => $email,
             'password' => self::unusablePassword(),
-            'role' => User::PRIMARY_OFFICE,
+            'role' => $role,
             'sending_municipality_id' => $municipality->id,
             'created_by_id' => $actor->id,
         ])->save();
+        $profile = new PrimaryOfficeProfile;
+        $profile->forceFill([
+            'user_id' => $user->id,
+            'requested_by_id' => $actor->id,
+            'confirmed_at' => now(),
+            'confirmed_by_id' => $actor->id,
+        ])->save();
         LocalLogin::log('account.created', $user->organization_id, self::actor($actor), [
-            'user_id' => $user->id, 'role' => User::PRIMARY_OFFICE, 'municipality_id' => $municipality->id, 'via' => 'delivery_invitation',
+            'user_id' => $user->id, 'role' => $role, 'municipality_id' => $municipality->id, 'via' => 'delivery_invitation',
         ]);
 
         return [$user, true];
@@ -151,6 +164,9 @@ final class AccountAdministration
         $this->denyTestMode($actor, $target, 'invitation');
         $this->denySelf($actor, $target);
         $this->denyProtected($target, 'Bei diesem Konto kann die Administration kein Passwort zurücksetzen.');
+        if (PrimaryStaff::isPending($target)) {
+            $this->deny('invitation', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulen erfassen).');
+        }
         if ($target->last_login_on !== null) {
             $this->deny('invitation', 'Die Person hat sich schon angemeldet; die Einladung lässt sich nicht erneut senden.');
         }
@@ -200,7 +216,7 @@ final class AccountAdministration
             $this->deny('role', 'Diese Rolle wird über einen Antrag mit zweiter Bestätigung vergeben.');
         }
         // Primar-Verwaltung (#111, Auflage 253): weder hin noch weg – an eine Gemeinde gebunden, nur über die Einladung
-        if ($role === User::PRIMARY_OFFICE || $target->isPrimaryOffice()) {
+        if (in_array($role, User::PRIMARY_OFFICE_ROLES, true) || $target->isPrimaryOffice()) {
             $this->deny('role', 'Die Rolle der Schulverwaltung einer Primarschulgemeinde ändert sich nicht; das Konto entsteht über die Einladung auf der Seite der Einschulung.');
         }
         // Super-Testperson (Auflage 412): Rolle fest, weder hin noch weg; zurücksetzen nur über den Testmodus
@@ -254,6 +270,10 @@ final class AccountAdministration
         $this->denySelf($actor, $target);
         if ($target->isActive()) {
             return;
+        }
+        // wartet auf Bestätigung (#159 Teil A): entsperren nur über «Bestätigen» auf Schulen erfassen
+        if (PrimaryStaff::isPending($target)) {
+            $this->deny('account', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulen erfassen).');
         }
         $target->forceFill(['disabled_at' => null])->save();
         LocalLogin::log('account.enabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
@@ -350,8 +370,14 @@ final class AccountAdministration
         return max(1, (int) config('registry.accounts.invitation_hours', 72));
     }
 
+    /** Gültig bis (Text für Mails) eines jetzt erstellten Links aus passwordLink. */
+    public static function linkValidUntil(): string
+    {
+        return now()->addHours(self::invitationHours())->timezone('Europe/Zurich')->format('d.m.Y, H:i').' Uhr';
+    }
+
     /** Zufälliges Passwort, das niemand kennt: Anmelden erst nach dem Setzen über den Link. */
-    private static function unusablePassword(): string
+    public static function unusablePassword(): string
     {
         return Str::password(64);
     }

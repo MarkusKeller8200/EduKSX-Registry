@@ -174,9 +174,9 @@ final class AdminStatisticsTest extends TestCase
         // Auflagen 120, 121, 183: Live-Werte sind nur begründet, solange jede Rolle mit statistics.read die Einzeldaten sieht
         $roles = (array) config('eduksx.access.roles');
         foreach (array_keys($roles) as $role) {
-            // primary_office nur mit Gemeinde (#111)
+            // Rollen der Primar-Verwaltung nur mit Gemeinde (#111, #159)
             $user = User::factory()->role((string) $role)->make();
-            if ($role === User::PRIMARY_OFFICE) {
+            if (in_array($role, User::PRIMARY_OFFICE_ROLES, true)) {
                 $user->forceFill(['sending_municipality_id' => SendingMunicipality::factory()->create()->id]);
             }
             $user->save();

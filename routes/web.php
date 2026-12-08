@@ -13,6 +13,7 @@ use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
+use App\Http\Controllers\Primar\MunicipalityController as PrimaryMunicipalityController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TestModeController;
 use App\Http\Controllers\Uebertritt\AccessController;
@@ -141,6 +142,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/importe/{run}/fehler.csv', [DeliveryImportController::class, 'errors'])->whereUuid('run')->name('import.errors');
         Route::post('/importe/{run}/uebernehmen', [DeliveryImportController::class, 'apply'])->whereUuid('run')->name('import.apply');
         Route::post('/importe/{run}/verwerfen', [DeliveryImportController::class, 'discard'])->whereUuid('run')->name('import.discard');
+        // Gemeinde und Personen (#159 Teil A): lesen alle der Gemeinde; erfassen nur Primar-Admin mit frischem 2. Faktor
+        Route::get('/gemeinde', [PrimaryMunicipalityController::class, 'index'])->name('gemeinde');
+        Route::middleware(['can:primary_staff.manage', 'two-factor.fresh', 'throttle:20,1'])->prefix('gemeinde/personen')->name('gemeinde.')->group(function (): void {
+            Route::post('/', [PrimaryMunicipalityController::class, 'store'])->name('store');
+            Route::put('/{person}', [PrimaryMunicipalityController::class, 'update'])->whereUuid('person')->name('update');
+            Route::post('/{person}/passwort', [PrimaryMunicipalityController::class, 'resetPassword'])->whereUuid('person')->name('password');
+        });
     });
 
     /*
@@ -180,6 +188,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/{municipality}', [OrganizationController::class, 'show'])->whereUuid('municipality')->name('show');
             Route::get('/{municipality}/importprofil', [OrganizationController::class, 'profilePage'])->whereUuid('municipality')->name('profile.show');
             Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->whereUuid('municipality')->name('profile');
+            // Personen der Primar-Verwaltung (#159 Teil A): bestätigen, ablehnen, Admin – Kontoänderung (Auflage 432)
+            Route::middleware(['can:primary_offices.invite', 'two-factor.fresh', 'throttle:20,1'])->prefix('konten/{user}')->whereUuid('user')->name('konten.')->group(function (): void {
+                Route::post('/bestaetigen', [PrimaryOfficeController::class, 'confirm'])->name('confirm');
+                Route::post('/ablehnen', [PrimaryOfficeController::class, 'reject'])->name('reject');
+                Route::put('/admin', [PrimaryOfficeController::class, 'admin'])->name('admin');
+            });
             // Domain bestimmt, wer ein Konto erhält; Archivieren sperrt Konten: frischer zweiter Faktor (Auflage 423)
             Route::middleware('two-factor.fresh')->group(function (): void {
                 Route::post('/', [OrganizationController::class, 'store'])->name('store');

@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Http\Controllers\Primar;
+
+use App\Access\PrimaryStaff;
+use App\Http\Controllers\Controller;
+use App\Models\PrimaryOfficeProfile;
+use App\Models\User;
+use App\Transition\Delivery\MunicipalityDeliveries;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Seite «Gemeinde» der Schulverwaltung einer Primarschulgemeinde (#159 Teil A): Angaben der Gemeinde nur lesend und
+ * die Personen der eigenen Gemeinde mit Stand. Primar-Admin (primary_staff.manage, frischer zweiter Faktor an der
+ * Route): neue Person, bearbeiten ohne E-Mail, Passwort zurücksetzen. Die Gemeinde kommt immer aus dem eigenen Konto
+ * (MunicipalityDeliveries::municipalityOf), nie aus der Anfrage; fremde Personen ergeben 404 (Auflage 432).
+ * Telefon direkt, «Ansprechperson für» und Notiz sieht nur die eigene Gemeinde (Auflage 430).
+ */
+class MunicipalityController extends Controller
+{
+    public function __construct(private readonly PrimaryStaff $staff) {}
+
+    public function index(Request $request): Response
+    {
+        $user = $this->user($request);
+        $municipality = MunicipalityDeliveries::municipalityOf($user);
+        $people = $municipality === null ? collect() : User::query()->whereIn('role', User::PRIMARY_OFFICE_ROLES)
+            ->where('sending_municipality_id', $municipality->id)->with('primaryProfile')->orderBy('name')->get();
+
+        return Inertia::render('primar/gemeinde', [
+            'municipality' => $municipality === null ? null : [
+                'name' => $municipality->name,
+                'domain' => $municipality->domain,
+                'contact_email' => $municipality->contact_email,
+                'contact_phone' => $municipality->contact_phone,
+            ],
+            'people' => $people->map(function (User $person) use ($user): array {
+                $profile = $person->primaryProfile;
+
+                return [
+                    'id' => $person->id,
+                    'name' => $person->name,
+                    'email' => $person->email,
+                    'given_name' => $profile?->given_name,
+                    'family_name' => $profile?->family_name,
+                    'function_title' => $profile?->function_title,
+                    'contact_for' => $profile?->contact_for,
+                    'phone_direct' => $profile?->phone_direct,
+                    'note' => $profile?->note,
+                    'lock_version' => $profile?->lock_version,
+                    'admin' => $person->isPrimaryOfficeAdmin(),
+                    'status' => self::status($person),
+                    'self' => $person->is($user),
+                ];
+            })->values()->all(),
+            'can_manage' => $municipality !== null && $user->isPrimaryOfficeAdmin(),
+            'pending_days' => PrimaryStaff::PENDING_DAYS,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request, true);
+        $this->staff->create($this->user($request), $data);
+
+        return back()->with('status', 'Person erfasst. Sie wartet auf die Bestätigung durch die Sekundarschule.');
+    }
+
+    public function update(Request $request, string $person): RedirectResponse
+    {
+        $actor = $this->user($request);
+        $data = $this->validated($request, false);
+        $this->staff->update($actor, $this->person($actor, $person), $data, $request->input('lock_version'));
+
+        return back()->with('status', 'Angaben gespeichert.');
+    }
+
+    public function resetPassword(Request $request, string $person): RedirectResponse
+    {
+        $actor = $this->user($request);
+        $target = $this->person($actor, $person);
+        $this->staff->resetPassword($actor, $target);
+
+        return back()->with('status', 'Passwort zurückgesetzt. '.$target->name.' erhält einen Link per E-Mail.');
+    }
+
+    /** Status je Person wie auf «Schulen erfassen». */
+    public static function status(User $person): string
+    {
+        if (PrimaryStaff::isPending($person)) {
+            return 'pending';
+        }
+        if (! $person->isActive()) {
+            return 'disabled';
+        }
+
+        return $person->last_login_on === null ? 'invited' : 'active';
+    }
+
+    /** Person der eigenen Gemeinde, sonst 404 (BOLA, Auflage 432). */
+    private function person(User $actor, string $id): User
+    {
+        $municipality = $this->staff->municipalityOfAdmin($actor);
+
+        return User::query()->whereIn('role', User::PRIMARY_OFFICE_ROLES)
+            ->where('sending_municipality_id', $municipality->id)->whereKey($id)->firstOrFail();
+    }
+
+    /** @return array<string, string|null> */
+    private function validated(Request $request, bool $withEmail): array
+    {
+        $rules = [
+            'given_name' => ['required', 'string', 'max:60'],
+            'family_name' => ['required', 'string', 'max:59'],
+            'function_title' => ['nullable', 'string', 'max:80'],
+            'contact_for' => ['nullable', 'string', 'max:200'],
+            'phone_direct' => ['nullable', 'string', 'max:40', 'regex:/^[0-9 +()\/.\-]{3,40}$/'],
+            'note' => ['nullable', 'string', 'max:200'],
+        ];
+        if ($withEmail) {
+            $rules['email'] = ['required', 'string', 'email:rfc', 'max:254'];
+        }
+        /** @var array<string, string|null> $data */
+        $data = $request->validate($rules, [
+            'given_name.required' => 'Bitte den Vornamen angeben.',
+            'family_name.required' => 'Bitte den Namen angeben.',
+            'email.required' => 'Bitte die E-Mail-Adresse angeben.',
+            'email.email' => 'Bitte eine gültige E-Mail-Adresse angeben.',
+            'phone_direct.regex' => 'Bitte nur Ziffern, Leerzeichen und + ( ) / . - verwenden.',
+            'note.max' => 'Die Notiz ist zu lang (höchstens 200 Zeichen).',
+        ]);
+        $length = mb_strlen(trim((string) ($data['given_name'] ?? ''))) + mb_strlen(trim((string) ($data['family_name'] ?? '')));
+        if ($length > 119) {
+            throw ValidationException::withMessages(['family_name' => 'Vorname und Name zusammen höchstens 119 Zeichen.']);
+        }
+
+        return array_intersect_key($data, array_flip([...PrimaryOfficeProfile::EDITABLE, 'email']));
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(403);
+        }
+
+        return $user;
+    }
+}

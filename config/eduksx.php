@@ -105,6 +105,9 @@ return [
             // Kontoänderung und verlangt einen frischen zweiten Faktor (Route, Auflage 252)
             'primary_offices.invite' => ['scope_action' => 'write', 'label' => 'Schulverwaltung einer Primarschulgemeinde einladen und erinnern'],
             'primary_deliveries.write' => ['scope_action' => 'write', 'label' => 'Liste der eigenen Primarschulgemeinde hochladen'],
+            // Personen der eigenen Primarschulgemeinde (#159 Teil A): neue Person (wartet auf Bestätigung der Sek),
+            // bearbeiten ohne E-Mail, Passwort zurücksetzen; frischer zweiter Faktor an der Route (Auflagen 432, 433)
+            'primary_staff.manage' => ['scope_action' => 'write', 'label' => 'Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen'],
             // ZE2-Gespräche planen (#114): Seite verlangt zusätzlich placement_decisions.read_sensitive (Auflage 261)
             'second_talks.write' => ['scope_action' => 'write', 'label' => 'Zweites Übertrittsgespräch planen und Lehrpersonen benachrichtigen'],
             // Ein-/Umteilungswünsche (#115): Ergebnis und Grund nur mit placement_decisions.read_sensitive (Auflage 266)
@@ -142,6 +145,8 @@ return [
             // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die
             // eigene Startseite /primar und den Upload der eigenen Gemeinde (Auflage 250)
             'primary_office' => ['primary_deliveries.write'],
+            // Schulverwaltung Primarschule – Admin (#159 Teil A): vergibt und entzieht nur die Schulverwaltung Sek
+            'primary_office_admin' => ['primary_office', 'primary_staff.manage'],
         ],
     ],
 
@@ -199,6 +204,8 @@ return [
             'measure_type', 'detail', 'provider_name', 'recommendation',
             // Schullaufbahn (#32)
             'note', 'origin_school', 'destination_school',
+            // Personen der Primar-Verwaltung (#159, Auflage 431)
+            'phone_direct', 'function_title', 'contact_for',
         ],
         'package' => [
             'public_key' => env('EDUKSX_SUPPORT_PUBLIC_KEY'),

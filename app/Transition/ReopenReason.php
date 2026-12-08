@@ -5,7 +5,9 @@ namespace App\Transition;
 /**
  * Grund für das Wiederöffnen eines abgeschlossenen Formulars durch die Verwaltung (D4, #19, #86, Auflage 139): feste
  * Auswahl statt Freitext, damit keine Gesundheits- oder sonderpädagogischen Angaben in der Begründung landen. Neutral
- * benannt (kein Hinweis auf die Rückseite K4, Auflage 171); lesbar nur mit placement_decisions.read_sensitive.
+ * benannt (kein Hinweis auf die Rückseite K4, Auflage 171). In der Verwaltung lesbar nur mit
+ * placement_decisions.read_sensitive (ohne dieses Recht kein Grund, Auflage 171); die Klassenlehrperson der eigenen
+ * Klasse sieht den Grund bei jedem Wiederöffnen auf der Seite des Kindes, auch ohne Rückfrage (Auflage 240, OFFEN).
  */
 enum ReopenReason: string
 {

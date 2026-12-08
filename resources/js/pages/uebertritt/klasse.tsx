@@ -24,12 +24,23 @@ type Student = {
     /** null bei «nicht eintretend» (#67) */
     due_on: string | null;
     locked: boolean;
+    /** Checkliste (#110): nur Ja/Nein; null bei «nicht eintretend» */
+    checklist: {
+        conversation: boolean;
+        form: boolean;
+        signature: boolean;
+        submitted: boolean;
+        query: boolean;
+    } | null;
 };
+
+type ChecklistKey = 'conversation' | 'form' | 'signature' | 'submitted';
 
 /** L3 Klassenliste: Kinder der eigenen Klasse mit Stand, Frist, Fortschritt (Stories D1, D4). */
 export default function TransitionClass({
     class: klass,
     students,
+    checklist_items: checklistItems,
 }: {
     class: {
         name: string;
@@ -42,6 +53,7 @@ export default function TransitionClass({
         submitted: boolean;
     };
     students: Student[];
+    checklist_items: Record<ChecklistKey, string>;
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     // «nicht eintretend» (#67) zählt weder als offen noch als abgeschlossen
@@ -49,6 +61,8 @@ export default function TransitionClass({
     const done = entering.filter(
         (s) => s.status !== 'open' && s.status !== 'draft',
     ).length;
+    const keys = Object.keys(checklistItems) as ChecklistKey[];
+    const queries = entering.filter((s) => s.checklist?.query === true);
 
     return (
         <TransitionLayout signedIn>
@@ -64,6 +78,45 @@ export default function TransitionClass({
                     : ''}{' '}
                 · {done} von {entering.length} abgeschlossen
             </p>
+            <section aria-labelledby="checklist-heading">
+                <h2 id="checklist-heading" className="text-lg font-semibold">
+                    Checkliste
+                </h2>
+                <ul className="list-disc pl-5">
+                    {keys.map((key) => (
+                        <li key={key}>
+                            {checklistItems[key]}:{' '}
+                            {
+                                entering.filter(
+                                    (s) => s.checklist?.[key] === true,
+                                ).length
+                            }{' '}
+                            von {entering.length} erledigt
+                        </li>
+                    ))}
+                </ul>
+            </section>
+            {queries.length > 0 ? (
+                <Alert variant="warning" title="Rückfrage der Verwaltung">
+                    Die Verwaltung hat eine Rückfrage zu{' '}
+                    {queries.length === 1
+                        ? 'einem Kind'
+                        : `${queries.length} Kindern`}
+                    :{' '}
+                    {queries.map((s, i) => (
+                        <span key={s.id}>
+                            {i > 0 ? ', ' : ''}
+                            <Link
+                                href={`/uebertritt/kinder/${s.id}`}
+                                className="underline underline-offset-4"
+                            >
+                                {s.given_name} {s.family_name}
+                            </Link>
+                        </span>
+                    ))}
+                    .
+                </Alert>
+            ) : null}
             {students.some((s) => s.locked) ? (
                 <Alert variant="warning" title="Frist abgelaufen">
                     Offene Formulare sind nur noch lesbar. Für Änderungen oder
@@ -84,6 +137,7 @@ export default function TransitionClass({
                         <TableHead>Vorname</TableHead>
                         <TableHead>Geburtsdatum</TableHead>
                         <TableHead>Stand</TableHead>
+                        <TableHead>Checkliste</TableHead>
                         <TableHead>
                             <span className="sr-only">Aktion</span>
                         </TableHead>
@@ -91,7 +145,7 @@ export default function TransitionClass({
                 </TableHeader>
                 <TableBody>
                     {students.length === 0 ? (
-                        <TableEmpty colSpan={5}>
+                        <TableEmpty colSpan={6}>
                             Für Ihre Klasse sind keine Kinder erfasst. Bitte
                             melden Sie sich bei der Verwaltung.
                         </TableEmpty>
@@ -106,12 +160,37 @@ export default function TransitionClass({
                                     {s.locked ? ' – Frist abgelaufen' : ''}
                                 </TableCell>
                                 <TableCell>
+                                    {s.checklist === null ? (
+                                        'entfällt'
+                                    ) : (
+                                        <ul className="text-sm">
+                                            {keys.map((key) => (
+                                                <li key={key}>
+                                                    {checklistItems[key]}:{' '}
+                                                    {s.checklist?.[key]
+                                                        ? 'erledigt'
+                                                        : 'offen'}
+                                                </li>
+                                            ))}
+                                            {s.checklist.query ? (
+                                                <li className="font-semibold">
+                                                    Rückfrage der Verwaltung
+                                                </li>
+                                            ) : null}
+                                        </ul>
+                                    )}
+                                </TableCell>
+                                <TableCell>
                                     {s.status === 'not_entering' ? null : (
                                         <Link
                                             href={`/uebertritt/kinder/${s.id}`}
                                             className="underline underline-offset-4"
                                         >
                                             Öffnen
+                                            <span className="sr-only">
+                                                {' '}
+                                                {s.given_name} {s.family_name}
+                                            </span>
                                         </Link>
                                     )}
                                 </TableCell>

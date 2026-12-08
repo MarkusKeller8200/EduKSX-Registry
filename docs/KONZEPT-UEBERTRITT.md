@@ -376,3 +376,48 @@ Offen: Rechtsgrundlage je Kategorie (VSG §§ 32 ff., VSV § 39, VSM), AHV-Verwe
 - Herkunft je Feld aus `data_changes` (source import vs. actor access_link), keine Snapshot-Spalten.
 - Löschfristen: Rückseite nach Klasseneinteilung, spätestens 31.10. 1. Sek-Jahr, keine Übernahme in Schullaufbahn; Personalien/Eltern nach Übernahme in Connect bzw. 6 Monate nach Rundenende.
 - Blockierend: Ausnahme Nichtziel «Gesundheitsdaten», Neuentscheid U7 / Auflagen 17/18; danach DSFA Pflicht.
+
+## Umsetzungsnotizen Assistent (#110, #112, #113)
+
+Freigabe Paket P1 durch Markus am 2026-12-08; Plan P1 mit Entscheiden der Teamleitung E1–E9, Datenschutz-Auflagen
+240–248 (DATENSCHUTZ § 8). Keine neuen Rechte.
+
+- **Ablauf (#110, E1, E2):** `GET /verwaltung/einschulungen/{round}/ablauf` (`transition_rounds.read`). Zwölf Schritte
+  als einzelne Klassen in `app/Transition/Assistant/Steps/` (Interface `AssistantStep`, Basis `BaseStep`), gefunden per
+  Verzeichnis-Scan (`StepRegistry`; Schlüssel und Reihenfolge 10–120 eindeutig). Spätere Pakete legen nur Dateien an
+  bzw. ersetzen sie (z. B. Schritt 2 mit #111). Stand nur berechnet: offen, läuft, erledigt, folgt; Zusatz «überfällig»
+  bei Frist vorbei und nicht erledigt (nie bei «folgt»). Zahlen aus `RoundSnapshot` (feste Zahl gruppierter Abfragen,
+  `remember()`), keine Kindernamen (E8), «nicht eintretend» zählt nicht (E9). Schritte 9 und 10 immer «folgt»; Zahlen
+  zu ZE2 (Zuteilungsentscheid Stufe 2 vorhanden), Schulpflege und Rekurs nur mit `placement_decisions.read_sensitive`
+  (Auflage 242). Links nur mit dem Recht der Zielseite. Die Einschulung zeigt «Ablauf» als erste Schaltfläche und
+  «Nächster Schritt: …». Fristen: Schritt 6 Gespräch voraussichtliche Zuteilung, 7 Frist ZE1, 9 Frist ZE2, 10 Frist
+  Einteilungsgesuche.
+- **Checkliste KLP (#110, Auflage 248):** `Uebertritt\ClassController` liefert je Kind `checklist` (Gespräch, Formular,
+  Unterschrift, Abschluss, Rückfrage) nur als Ja/Nein (`TeacherChecklist`); Zusammenfassung über der Tabelle, Hinweis
+  mit Link bei Rückfrage. Keine neue Route.
+- **Prüfliste und Quittung (#112, E5, E6):** `GET …/pruefliste` (`placement_decisions.read`) je Gemeinde: Klassen ohne
+  Lehrperson, ungültige Adressen (nur lokal syntaktisch, Auflage 245) bzw. Domain nicht freigegeben, mögliche Doppelte
+  (gleiche Adresse nach `lower(trim(email))` in mehreren Gemeinden, gleiche Klassenbezeichnung); Namen und Adressen
+  der Lehrpersonen nur mit `invitations.write`, sonst nur Anzahl und Klassen. Quittung `POST/DELETE
+  …/gemeinden/{municipality}/pruefung` (`invitations.write`), Tabelle `transition_municipality_reviews` (Migration
+  `2026_12_09_010200`); «veraltet» berechnet, wenn danach ein Import der Gemeinde übernommen oder eine Lehrperson
+  geändert wurde oder wenn sich der Klassenbestand geändert hat (Klasse angelegt, umbenannt, verschoben, gelöscht,
+  Lehrperson zugeordnet oder entfernt): Die Quittung hält dafür `classes_signature` fest (SHA-256 über Klassen-IDs,
+  Klassennamen, Schulhaus und Lehrpersonen-IDs; `MunicipalityReviewService`). Abweichung zum Plan (Review P1): neue
+  Spalte statt Zeitvergleich, weil gelöschte Klassen und entfernte Zuordnungen keinen Zeitstempel hinterlassen.
+- **Sammelversand (#112, Auflage 244):** `POST …/einladungen` mit `expected` (`invitations.write`, throttle 5/min):
+  je Klasse und Lehrperson eine Einladung, nur gültig quittierte Gemeinden, ohne aktiven Link, mit gültiger Adresse;
+  Zahl wird in der Transaktion neu geprüft, bei Abweichung nichts gesendet. Bestehende Links bleiben gültig.
+  `InvitationService::pending()`/`issueMissing()`; Protokoll `invitation.sent` je Link und `invitation.bulk_sent`.
+  Abweichung zum Plan: «ohne aktiven Link» gilt je Klasse **und Lehrperson** (Stellenteilung), nicht je Klasse.
+- **Prüfstand (#113, E3, E4, E9):** `transition_forms.reviewed_at`/`reviewed_by_id` (Migration `2026_12_09_010100`),
+  Stand berechnet in `App\Transition\Form\ReviewState` («geprüft» ⇔ abgeschlossen und `reviewed_at` gesetzt,
+  «Rückfrage» ⇔ wieder geöffnet und nicht abgeschlossen). Wiederöffnen leert `reviewed_at`/`reviewed_by_id` in
+  derselben Transaktion (Abweichung zum Plan E4 nach Review P1: kein Vergleich `reviewed_at >= submitted_at`, der in
+  derselben Sekunde versagt). `POST /verwaltung/kinder/{student}/pruefung` (`result`
+  reviewed/unreviewed/query, `reason` aus `ReopenReason`; `transition_rounds.write`). Rückfrage = Wiederöffnen über den
+  gemeinsamen Dienst `FormReopener` mit allen Sperren (Auflage 241), keine Mail (Auflage 240); die KLP sieht den Grund
+  nur auf der Seite des Kindes ihrer Klasse. Liste `GET …/pruefstand` mit Filter. Hinweis: Jedes Wiederöffnen gilt als
+  «Rückfrage», bis das Formular erneut abgeschlossen ist. Die Liste schreibt das Leseprotokoll (`list`, nur Anzahl).
+- **OFFEN:** Soll «geprüft» nur mit `placement_decisions.read_sensitive` möglich sein (E6, Auflage 246)? Testliste
+  Auflage 120 und DSFA (Auflage 247).

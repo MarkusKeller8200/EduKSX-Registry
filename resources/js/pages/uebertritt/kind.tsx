@@ -89,6 +89,8 @@ type Props = FormData & {
         locked_message: string | null;
         /** Terminplan: Gespräch voraussichtliche Zuteilung bis (#66) */
         preliminary_talk_due_on: string | null;
+        /** Rückfrage der Verwaltung (#113): Grund aus fester Auswahl, sonst null */
+        query_reason: string | null;
     };
     /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
     lock_version: number;
@@ -286,6 +288,13 @@ export default function TransitionStudentForm(props: Props) {
                     >
                         Seite neu laden
                     </Button>
+                </Alert>
+            ) : null}
+            {student.query_reason ? (
+                <Alert variant="warning" title="Rückfrage der Verwaltung">
+                    Die Verwaltung hat das Formular wieder geöffnet. Grund:{' '}
+                    {student.query_reason}. Bitte ergänzen oder korrigieren Sie
+                    die Angaben und schliessen Sie das Formular erneut ab.
                 </Alert>
             ) : null}
             {student.submitted ? (

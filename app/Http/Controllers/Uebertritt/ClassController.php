@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Uebertritt;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\ClassStatus;
 use App\Transition\Deadline;
 use App\Transition\Form\TransitionFormService;
@@ -20,11 +21,11 @@ use Inertia\Response;
  */
 class ClassController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, TransitionFormService $forms): Response
     {
         $link = TransitionSession::link($request);
         $class = $link->transitionClass;
-        $students = $class->students()->with(['form', 'placementDecisions'])->orderBy('family_name')->orderBy('given_name')->get();
+        $students = $class->students()->with(['form', 'placementDecisions', 'signatureRequests'])->orderBy('family_name')->orderBy('given_name')->get();
         // Stand inkl. Elternerklärung: Leseprotokoll (Auflage 14); Kinder «nicht eintretend» ohne Stand (#67)
         ReadLog::placementDecisions('list', $students->whereNull('not_entering_at')->pluck('id')->values()->all(), $class->transition_round_id);
         $deadline = Deadline::forClass($class);
@@ -40,7 +41,9 @@ class ClassController extends Controller
                 'contact' => (string) config('registry.contact.office'),
                 'submitted' => $class->status === ClassStatus::Submitted,
             ],
-            'students' => $students->map(function (TransitionStudent $student) use ($class): array {
+            // Checkliste der eigenen Klasse (#110, Auflage 248): nur Ja/Nein je Kind, Zusammenfassung über der Tabelle
+            'checklist_items' => TeacherChecklist::ITEMS,
+            'students' => $students->map(function (TransitionStudent $student) use ($class, $forms): array {
                 $student->setRelation('transitionClass', $class);
                 // «nicht eintretend» (#67, U31): Zeile ohne Link, keine Erfassung nötig
                 if ($student->not_entering_at !== null) {
@@ -53,6 +56,7 @@ class ClassController extends Controller
                         'status_label' => 'Tritt nicht in die Sek Bülach ein – keine Erfassung nötig',
                         'due_on' => null,
                         'locked' => false,
+                        'checklist' => null,
                     ];
                 }
                 $status = TransitionFormService::status($student);
@@ -67,6 +71,7 @@ class ClassController extends Controller
                     'status_label' => TransitionFormService::statusLabel($status),
                     'due_on' => $deadline->toDateString(),
                     'locked' => in_array($status, ['open', 'draft'], true) && Deadline::passed($deadline),
+                    'checklist' => TeacherChecklist::of($student, $forms),
                 ];
             })->values()->all(),
         ]);

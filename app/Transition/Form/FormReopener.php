@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Transition\Form;
+
+use App\Http\Controllers\Verwaltung\TransitionClassController;
+use App\Models\TransitionStudent;
+use App\Models\User;
+use App\Signature\SignatureException;
+use App\Signature\SignatureWorkflow;
+use App\Transition\Process\BoardDecisionService;
+use App\Transition\ReopenReason;
+use App\Transition\RoundLock;
+use EduKSX\Core\Eloquent\StaleModel;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+
+/**
+ * Formular wieder öffnen mit allen Sperren (D4, #19, #86): gemeinsam für «Wieder öffnen» und die Rückfrage des
+ * Prüfstands (#113, Datenschutz-Auflage 241). Sperren: Einschulung abgeschlossen, «nicht eintretend» (#67), nicht
+ * abgeschlossen, Schulpflege befasst (Stufe 3, #66; ohne read_sensitive mit neutraler Meldung, Auflagen 14, 26, 196).
+ * Laufende digitale Unterschriften werden in derselben Transaktion ersetzt (SignatureWorkflow::supersede); ebenso
+ * wird eine Prüfung der Sek-Verwaltung geleert (reviewed_at, reviewed_by_id; Prüfstand #113).
+ * Fehler als ValidationException auf dem genannten Feld.
+ */
+final class FormReopener
+{
+    public const BOARD_NEUTRAL = 'Dieses Formular lässt sich nicht mehr wieder öffnen. Bitte wenden Sie sich an die Schulleitung.';
+
+    public function __construct(
+        private readonly TransitionFormService $forms,
+        private readonly SignatureWorkflow $signatures,
+    ) {}
+
+    /**
+     * @return array{superseded: int, transferred: int}
+     *
+     * @throws ValidationException
+     */
+    public function reopen(TransitionStudent $student, ReopenReason $reason, User $user, string $field = 'reason'): array
+    {
+        RoundLock::assertWritable($student->transitionClass->round, $field);
+        // «nicht eintretend» (#67, U31): kein Formular mehr zu bearbeiten
+        if ($student->not_entering_at !== null) {
+            throw ValidationException::withMessages([$field => TransitionClassController::NOT_ENTERING]);
+        }
+        // Voraussetzung von reopen vor dem Ersetzen der Unterschriften prüfen
+        if ($student->form?->submitted_at === null) {
+            throw ValidationException::withMessages([$field => 'Das Formular ist nicht abgeschlossen.']);
+        }
+        // Stufe 3 erfasst (#66, Plan P8): nicht wieder öffnen. Ohne read_sensitive ohne Hinweis auf die Schulpflege, weil
+        // er die Uneinigkeit der Eltern verriete (Auflagen 14, 26, 196)
+        if (BoardDecisionService::exists($student)) {
+            throw ValidationException::withMessages([$field => Gate::forUser($user)->allows('placement_decisions.read_sensitive')
+                ? TransitionFormService::REOPEN_BOARD
+                : self::BOARD_NEUTRAL]);
+        }
+        try {
+            // lokale Änderungen gemeinsam: scheitert das Wiederöffnen, bleiben auch die Unterschriften unverändert
+            // (ein bereits bei Deepsign zurückgezogener Auftrag wird beim nächsten Abgleich als beendet erkannt)
+            $superseded = DB::transaction(function () use ($student, $user, $reason): array {
+                $superseded = $this->signatures->supersede($student, $user);
+                $this->forms->reopen($student, $reason);
+
+                return $superseded;
+            });
+        } catch (SignatureException) {
+            throw ValidationException::withMessages([$field => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Das Formular bleibt abgeschlossen. Bitte später erneut versuchen.']);
+        } catch (StaleModel) {
+            throw ValidationException::withMessages([$field => 'Formular oder Unterschrift wurden gerade geändert. Das Formular bleibt abgeschlossen. Bitte die Seite neu laden und erneut versuchen.']);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages([$field => $e->getMessage()]);
+        }
+
+        return $superseded;
+    }
+}

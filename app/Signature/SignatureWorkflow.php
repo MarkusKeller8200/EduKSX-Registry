@@ -751,7 +751,8 @@ final class SignatureWorkflow
     /**
      * Stand je Dokument (letzter Auftrag) für Oberflächen; ohne Adressen und Inhalte.
      *
-     * Schlüssel wie kinds(): form, bei eigenem ZE2 ze2, mit Rückseite special_needs.
+     * Schlüssel wie kinds(): form, bei eigenem ZE2 ze2 (auch bei noch aktivem bzw. abgelegtem ZE2-Auftrag), mit Rückseite
+     * special_needs.
      *
      * @return array<string, array{kind: string, label: string, status: string|null, status_label: string, failure: string|null, sent_at: string|null, completed_at: string|null, stored: bool, active: bool, withdrawable: bool, signees: list<array{role: string, role_label: string, signed: bool, declined: bool}>}>
      */
@@ -761,8 +762,15 @@ final class SignatureWorkflow
             ? $student->signatureRequests
             : $student->signatureRequests()->with('signees')->get();
         $schoolForm = SchoolModel::schoolFormFor($student);
+        $kinds = self::kinds($student);
+        // laufender bzw. abgelegter ZE2-Auftrag bleibt sichtbar (zurückziehen, herunterladen), auch wenn der ZE2 nach
+        // einer Änderung (Einigung im ZE1, Formular der Sekundarschule) kein eigenes Dokument mehr wäre
+        if (! in_array(SignatureRequest::KIND_SECOND_DECISION, $kinds, true)
+            && $requests->contains(fn (SignatureRequest $r): bool => $r->document_kind === SignatureRequest::KIND_SECOND_DECISION && $r->isActive())) {
+            array_splice($kinds, 1, 0, [SignatureRequest::KIND_SECOND_DECISION]);
+        }
         $out = [];
-        foreach (self::kinds($student) as $kind) {
+        foreach ($kinds as $kind) {
             /** @var SignatureRequest|null $request */
             // aktiver Auftrag zuerst, sonst der neueste (UUIDv7: id ordnet bei gleicher Sekunde)
             $request = $requests->where('document_kind', $kind)

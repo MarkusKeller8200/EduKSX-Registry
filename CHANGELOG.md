@@ -18,8 +18,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   (Klassenlehrperson und Eltern) und bei Nichteinigung der Zuteilungsentscheid 2 als zweiter, eigener Auftrag
   (Klassenlehrperson, Eltern, Lehrperson Sekundarschule und Schulleitung, je auf ihrer Linie; neue Unterschriftsfelder
   in den Layouts `ze1`/`ze2`). Die Verwaltung sieht, zieht zurück, sendet erneut und lädt den ZE2 je für sich herunter;
-  Escola legt ihn als `Uebertritt-ZE2-signiert.pdf` ab. Mit Formular der Sekundarschule bleibt es bei einem Dokument.
-  Ohne Rückseite
+  Escola legt ihn als `Uebertritt-ZE2-signiert.pdf` ab; ein laufender bzw. abgelegter ZE2-Auftrag bleibt in der
+  Verwaltung sichtbar, auch wenn der ZE2 später kein eigenes Dokument mehr wäre (Auflage 342). Mit Formular der
+  Sekundarschule bleibt es bei einem Dokument. Ohne Rückseite
   entfallen Rückseite, deren Unterschrift und die Papierbestätigung. Titel bei Deepsign mit dem Namen der Schule aus
   den Einstellungen. Abschluss, Prüfung (#113), Assistent, ZE1/ZE2-PDF, Export und Escola bleiben. Migrationen
   `2026_12_10_020300` und `2026_12_10_020400`, Datenschutz-Auflagen 328–341.

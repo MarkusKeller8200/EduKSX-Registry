@@ -159,7 +159,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–341
+## 8. Register der Datenschutz-Auflagen 82–342
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -405,6 +405,7 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 339 | Rückseite: Code-Vorgabe `true` (`REGISTRY_SPECIAL_NEEDS_PAGE`) nur für die Sek Bülach; neue Mandanten über die Deployment-Vorlage (#126) | `config/registry.php`, `.env.example`; #126 | ZU PRÜFEN – #126 |
 | 340 | Elterninformation und Texte je Variante (Formular an/aus × Rückseite an/aus) prüfen und dokumentieren | Doku, Elterninformation | OFFEN |
 | 341 | Tests für alle vier Kombinationen (Formular an/aus × Rückseite an/aus) | `SchoolFormSettingTest::combinations` (Klassenlehrperson, Verwaltung, digitale Unterschrift) | umgesetzt (#124) |
+| 342 | Route für den signierten ZE2, Escola sowie recall/supersede für ze2 getestet | `SchoolFormSettingTest` (Download mit Recht, Leseprotokoll, neutralem 404 und BOLA; zurückziehen/erneut senden; recall; Wiederöffnen; Stand), `EscolaTransferTest::test_ze2_in_den_ordner_des_formulars` | umgesetzt (#124) |
 
 ## Entscheide
 

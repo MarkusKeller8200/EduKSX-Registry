@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\DeleteRemoteDocument;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
+use App\Models\SignedDocument;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
@@ -20,6 +22,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\TransitionFixtures;
@@ -37,6 +40,8 @@ use Tests\TestCase;
 final class SchoolFormSettingTest extends TestCase
 {
     use RefreshDatabase, TransitionFixtures;
+
+    private const OTHER_ORGANIZATION = '01937a00-0000-7000-8000-0000000000b2';
 
     private FakeSignatureService $fake;
 
@@ -606,5 +611,183 @@ final class SchoolFormSettingTest extends TestCase
         $this->submitted(guardian: false);
         $this->signIn('admin');
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/export/einteilung.csv')->assertOk();
+    }
+
+    /** Ohne Formular, Nichteinigung: ZE1 und ZE2 gesendet, ZE2 (und ZE1) unterschrieben und abgelegt. */
+    private function storedSecondDecision(): SignatureRequest
+    {
+        $this->configure(false, false);
+        $student = $this->submitted(secondStage: true);
+        $this->signInTeacher();
+        $this->post('/uebertritt/kinder/'.$student->id.'/unterschrift')->assertSessionHasNoErrors();
+        foreach (SignatureRequest::query()->get() as $request) {
+            $this->fake->sign((string) $request->provider_document_id);
+        }
+        $this->travel(16)->minutes();
+        $this->artisan('registry:signaturen-abgleichen')->assertSuccessful();
+        $second = SignatureRequest::query()->where('document_kind', 'ze2')->firstOrFail();
+        $this->assertSame('stored', $second->status);
+        $this->assertTrue(SignedDocument::query()->where('signature_request_id', $second->id)->exists());
+
+        return $second;
+    }
+
+    /** Leseprotokoll eines PDF-Downloads (placement_decisions.read, Kontext pdf) für dieses Kind. */
+    private function pdfReadLogged(): bool
+    {
+        foreach (DB::table('security_events')->where('action', 'placement_decisions.read')->pluck('details') as $details) {
+            $data = json_decode((string) $details, true);
+            if (is_array($data) && ($data['context'] ?? null) === 'pdf' && ($data['student_id'] ?? null) === $this->student->id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Auflage 342: signierter ZE2 nur mit placement_decisions.read_sensitive, mit Leseprotokoll und no-store; neutraler
+     * 404 ohne abgelegtes Dokument; kein Zugriff auf Kinder anderer Klassen ohne Dokument oder anderer Mandanten (BOLA).
+     */
+    public function test_signierter_ze2_herunterladen_mit_recht_protokoll_und_bola(): void
+    {
+        $this->configure(false, false);
+        $student = $this->submitted(secondStage: true);
+        $this->signInTeacher();
+        $this->post('/uebertritt/kinder/'.$student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $url = '/verwaltung/kinder/'.$student->id.'/unterschrift/signiert-zuteilungsentscheid-2.pdf';
+
+        // Auftrag läuft noch: neutraler 404, kein Leseprotokoll
+        $this->signIn('admin');
+        $this->get($url)->assertNotFound();
+        $this->assertFalse($this->pdfReadLogged());
+
+        $second = SignatureRequest::query()->where('document_kind', 'ze2')->firstOrFail();
+        $this->fake->sign((string) $second->provider_document_id);
+        $this->travel(16)->minutes();
+        $this->artisan('registry:signaturen-abgleichen')->assertSuccessful();
+        $this->assertSame('stored', $second->refresh()->status);
+
+        foreach (['reader', 'special_needs'] as $role) {
+            $this->signIn($role);
+            $this->get($url)->assertForbidden();
+        }
+        $this->assertFalse($this->pdfReadLogged());
+
+        $this->signIn('admin');
+        $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertSame(FakeSignatureService::signedPdf((string) $second->provider_document_id), $response->getContent());
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('uebertritt-zuteilungsentscheid-2-signiert.pdf', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringNotContainsString('rtschi', (string) $response->headers->get('Content-Disposition'));
+        $this->assertTrue($this->pdfReadLogged());
+
+        // Kind einer anderen Klasse ohne Dokument, unbekannte ID: neutraler 404
+        $this->get('/verwaltung/kinder/'.$this->foreignStudent->id.'/unterschrift/signiert-zuteilungsentscheid-2.pdf')->assertNotFound();
+        $this->get('/verwaltung/kinder/01937a00-0000-7000-8000-00000000dead/unterschrift/signiert-zuteilungsentscheid-2.pdf')->assertNotFound();
+
+        // anderer Mandant: weder herunterladen noch zurückziehen oder erneut senden
+        config(['registry.organization_id' => self::OTHER_ORGANIZATION]);
+        $this->signIn('admin');
+        $this->get($url)->assertNotFound();
+        $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/zuteilungsentscheid-2/zurueckziehen')->assertNotFound();
+        $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/zuteilungsentscheid-2/erneut-senden')->assertNotFound();
+        $this->assertSame('stored', $second->refresh()->status);
+    }
+
+    /** Auflage 342: ZE2-Auftrag über die Verwaltung zurückziehen und erneut senden, nur mit signature_requests.write. */
+    public function test_ze2_zurueckziehen_und_erneut_senden(): void
+    {
+        $this->configure(false, false);
+        $student = $this->submitted(secondStage: true);
+        $this->signInTeacher();
+        $this->post('/uebertritt/kinder/'.$student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $first = SignatureRequest::query()->where('document_kind', 'ze2')->firstOrFail();
+        $base = '/verwaltung/kinder/'.$student->id.'/unterschrift/zuteilungsentscheid-2';
+
+        $this->signIn('reader');
+        $this->post($base.'/zurueckziehen')->assertForbidden();
+        $this->post($base.'/erneut-senden')->assertForbidden();
+        $this->assertSame('sent', $first->refresh()->status);
+
+        $this->signIn('editor');
+        $this->post($base.'/zurueckziehen')->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'Zuteilungsentscheid 2: Unterschrift zurückgezogen.');
+        $this->assertSame('withdrawn', $first->refresh()->status);
+        $this->assertContains('withdraw:'.$first->provider_document_id, $this->fake->calls);
+        // der ZE1 bleibt unberührt
+        $this->assertSame('sent', SignatureRequest::query()->where('document_kind', 'form')->value('status'));
+
+        $this->post($base.'/erneut-senden')->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'Zuteilungsentscheid 2: erneut zur Unterschrift gesendet.');
+        $second = SignatureRequest::query()->where('document_kind', 'ze2')->whereIn('status', SignatureRequest::ACTIVE)->firstOrFail();
+        $this->assertNotSame($first->id, $second->id);
+        $this->assertSame('sent', $second->status);
+        $this->assertTrue($second->includes_second_stage);
+        $this->assertEqualsCanonicalizing(['ze2_teacher', 'ze2_parents', 'ze2_secondary_teacher', 'ze2_school_head'], $second->signees()->pluck('signature_field')->all());
+        $this->assertSame($this->teacher->id, $second->signees()->where('role', 'teacher')->value('transition_teacher_id'));
+    }
+
+    /** Auflage 342, U31 (#67): recall löscht den abgelegten ZE2 sofort und stösst die Löschung beim Dienst an. */
+    public function test_recall_loescht_abgelegten_ze2(): void
+    {
+        $second = $this->storedSecondDecision();
+        // Löschen beim Dienst nach dem Abholen noch nicht bestätigt
+        $second->forceFill(['remote_deleted_at' => null])->save();
+        Queue::fake([DeleteRemoteDocument::class]);
+
+        $counts = app(SignatureWorkflow::class)->recall(TransitionStudent::query()->findOrFail($this->student->id));
+
+        $this->assertSame(2, $counts['documents']);
+        $this->assertFalse(SignedDocument::query()->where('signature_request_id', $second->id)->exists());
+        $this->assertSame('withdrawn', $second->refresh()->status);
+        $this->assertNotNull($second->next_poll_at);
+        Queue::assertPushed(DeleteRemoteDocument::class, fn (DeleteRemoteDocument $job): bool => $job->requestId === $second->id);
+        $this->assertSame(0, SignatureRequest::query()->whereIn('status', SignatureRequest::ACTIVE)->count());
+    }
+
+    /** Auflage 342, D4 (#19): Wiederöffnen ersetzt den abgelegten ZE2, löscht das PDF und stösst die Löschung an. */
+    public function test_wiederoeffnen_ersetzt_abgelegten_ze2(): void
+    {
+        $second = $this->storedSecondDecision();
+        $second->forceFill(['remote_deleted_at' => null])->save();
+        Queue::fake([DeleteRemoteDocument::class]);
+
+        $this->signIn('editor');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'incorrect_data'])->assertSessionHasNoErrors();
+
+        $this->assertSame('superseded', $second->refresh()->status);
+        $this->assertNotNull($second->signed_sha256);
+        $this->assertFalse(SignedDocument::query()->where('signature_request_id', $second->id)->exists());
+        Queue::assertPushed(DeleteRemoteDocument::class, fn (DeleteRemoteDocument $job): bool => $job->requestId === $second->id);
+        $this->assertTrue(DB::table('security_events')->where('action', 'signatures.superseded')->exists());
+        $this->signIn('admin');
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/unterschrift/signiert-zuteilungsentscheid-2.pdf')->assertNotFound();
+    }
+
+    /** Abgelegter bzw. laufender ZE2 bleibt im Stand sichtbar, auch wenn er kein eigenes Dokument mehr wäre. */
+    public function test_stand_zeigt_ze2_auftrag_auch_ohne_eigenes_dokument(): void
+    {
+        $second = $this->storedSecondDecision();
+        // nachträglich Einigung im ZE1: kein eigener ZE2 mehr nötig
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 1)->firstOrFail()->forceFill(['parent_consent' => 'agreed'])->save();
+        $student = TransitionStudent::query()->findOrFail($this->student->id);
+        $this->assertSame(['form'], SignatureWorkflow::kinds($student));
+        $summary = SignatureWorkflow::summary($student);
+        $this->assertSame(['form', 'ze2'], array_keys($summary));
+        $this->assertTrue($summary['ze2']['stored']);
+        $this->assertSame('Zuteilungsentscheid 2', $summary['ze2']['label']);
+
+        $this->signIn('admin');
+        $this->get('/verwaltung/kinder/'.$student->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('signatures.ze2.stored', true)
+            ->where('signature_downloads.ze2', true));
+        $this->get('/verwaltung/kinder/'.$student->id.'/unterschrift/signiert-zuteilungsentscheid-2.pdf')->assertOk();
+
+        // laufender Auftrag ebenso; beendeter (zurückgezogener) nicht mehr
+        $second->forceFill(['status' => 'sent'])->save();
+        $this->assertTrue(SignatureWorkflow::summary($student->refresh())['ze2']['withdrawable']);
+        $second->forceFill(['status' => 'withdrawn', 'withdrawn_at' => now()])->save();
+        $this->assertSame(['form'], array_keys(SignatureWorkflow::summary($student->refresh())));
     }
 }

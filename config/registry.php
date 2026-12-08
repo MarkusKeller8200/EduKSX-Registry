@@ -280,5 +280,9 @@ return [
             fn (string $email): string => strtolower(trim($email)),
             explode(',', (string) env('REGISTRY_TEST_MODE_TESTERS', '')),
         ), fn (string $email): bool => $email !== '')),
+        // Test-Postfach: alle Mails im Testmodus gehen hierhin statt an die reservierte Domain (Auflage 400). Nur eine
+        // Adresse aus REGISTRY_TEST_MODE_TESTERS und REGISTRY_ALLOWED_EMAIL_DOMAINS, nur auf einer markierten
+        // Testinstanz; sonst gilt weiter die reservierte Domain (TestMode::mailRecipient).
+        'mail_to' => (string) env('REGISTRY_TEST_MODE_MAIL_TO', ''),
     ],
 ];

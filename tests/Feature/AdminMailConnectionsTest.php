@@ -290,6 +290,56 @@ final class AdminMailConnectionsTest extends TestCase
         $this->assertFalse(MailConnection::query()->findOrFail($inactive)->is_active, 'Verbindung bleibt inaktiv');
     }
 
+    /**
+     * Auflage 400: Test-Postfach aus REGISTRY_TEST_MODE_MAIL_TO nur für eine Tester:in aus den erlaubten Domains (Liste
+     * nicht leer) und nur auf markierter Testinstanz; die Testmail kommt dort an.
+     */
+    public function test_testmodus_sendet_an_test_postfach(): void
+    {
+        $this->signIn('admin');
+        $connection = $this->create($this->logOnly('Standard'));
+        $mailbox = 'test.postfach@schule.example';
+        config([
+            'registry.test_mode.enabled' => true,
+            'app.url' => 'http://localhost',
+            'registry.accounts.allowed_domains' => ['schule.example'],
+            'registry.test_mode.testers' => [$mailbox],
+        ]);
+        TestMode::markInstance(true);
+
+        // ungültig, fremde Domain, Domain der Testpersonen, keine Tester:in: weiter die reservierte Domain
+        foreach (['', 'kein-mail', 'jemand@fremd.example', 'x@'.TestMode::PERSONA_DOMAIN, 'andere@schule.example'] as $value) {
+            config(['registry.test_mode.mail_to' => $value]);
+            $this->assertSame(TestMode::MAIL_RECIPIENT, TestMode::mailRecipient(), $value);
+        }
+        // leere Liste erlaubter Domains: kein Test-Postfach
+        config(['registry.test_mode.mail_to' => $mailbox, 'registry.accounts.allowed_domains' => []]);
+        $this->assertSame(TestMode::MAIL_RECIPIENT, TestMode::mailRecipient());
+        config(['registry.accounts.allowed_domains' => ['schule.example']]);
+        // ohne Markierung als Testinstanz: kein Test-Postfach
+        TestMode::markInstance(false);
+        $this->assertSame(TestMode::MAIL_RECIPIENT, TestMode::mailRecipient());
+        TestMode::markInstance(true);
+
+        config(['registry.test_mode.mail_to' => ' Test.Postfach@Schule.example ']);
+        $this->assertSame($mailbox, TestMode::mailRecipient());
+
+        /** @var list<Email> $sent */
+        $sent = [];
+        Event::listen(MessageSent::class, function (MessageSent $event) use (&$sent): void {
+            $message = $event->sent->getOriginalMessage();
+            if ($message instanceof Email) {
+                $sent[] = $message;
+            }
+        });
+        $this->postJson(self::BASE.'/'.$connection.'/test', ['to' => 'empfang@schule.example'])->assertOk();
+
+        $this->assertCount(1, $sent);
+        $this->assertSame([$mailbox], array_map(fn ($a) => $a->getAddress(), $sent[0]->getTo()));
+        $this->assertStringStartsWith('[Test] ', (string) $sent[0]->getSubject());
+        $this->assertNotNull(MailConnection::query()->findOrFail($connection)->verified_at, 'Verbindung geprüft');
+    }
+
     /** @return \ArrayObject<int, array{mailer: string, message: Email}> versandte Mails mit Mailer */
     private function recordSent(): \ArrayObject
     {

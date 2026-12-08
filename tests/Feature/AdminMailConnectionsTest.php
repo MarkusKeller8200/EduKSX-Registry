@@ -420,6 +420,17 @@ final class AdminMailConnectionsTest extends TestCase
         }
     }
 
+    public function test_log_verbindung_in_produktion_nie_aktiv(): void
+    {
+        $this->signIn('admin');
+        $id = $this->create($this->logOnly());
+        MailConnection::query()->whereKey($id)->update(['verified_at' => now()]);
+        $this->assertSame($id, MailRouting::activeConnection()?->id);
+
+        $this->app->detectEnvironment(fn (): string => 'production');
+        $this->assertNull(MailRouting::activeConnection());
+    }
+
     public function test_hinweis_zweiter_faktor_vor_dem_dialog(): void
     {
         $user = $this->signIn('admin');

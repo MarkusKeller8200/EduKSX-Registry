@@ -97,9 +97,12 @@ export default function SettingsIndex({
                     >
                         <ul className="list-disc pl-5">
                             <li>
-                                Ohne geprüfte Standard-Verbindung gilt die
-                                Server-Einstellung (MAIL_*) mit dem Absender aus
-                                «{mail.sender_group}».
+                                Die Meldung «Versand noch nicht eingerichtet»
+                                betrifft nur die Verbindungen. Bis eine
+                                Standard-Verbindung geprüft ist, verschickt die
+                                Registry weiter über die Server-Einstellung
+                                (MAIL_*) mit dem Absender aus{' '}
+                                <span>«{mail.sender_group}»</span>.
                             </li>
                             <li>
                                 Erst eine erfolgreiche Testmail schaltet die

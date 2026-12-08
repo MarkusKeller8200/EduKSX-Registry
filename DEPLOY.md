@@ -91,6 +91,7 @@ stellt jede Minute zu (`registry:ereignisse-zustellen`) und räumt täglich auf 
 
 - Mails gehen auf dev **nicht** hinaus (`MAIL_MAILER=log`). Einladungslink und Einmalcode der Lehrperson stehen im
   Protokoll des Workers: `cd /docker/registry && docker compose logs --tail=100 worker`.
+- Produktion: `MAIL_MAILER` nie `log` (schreibt ganze Mails mit Zugangslinks und Codes ins Server-Log, Auflage 290).
 - E-Mail-Versand (#107, #108): Auf dev bleibt `EDUKSX_MAIL_ENVIRONMENT=true` – Administration › Einstellungen zeigt
   «Über die Umgebung eingestellt», Verbindungen lassen sich nicht anlegen. Zum Ausprobieren der Verwaltung kurz
   `EDUKSX_MAIL_ENVIRONMENT=false` setzen (nur mit gesetztem Testmodus oder einer Verbindung «Nur Protokoll»; jede

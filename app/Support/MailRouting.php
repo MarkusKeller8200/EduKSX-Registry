@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Http\Middleware\MailConnectionAudit;
 use EduKSX\Core\Mail\MailConnection;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Support\Facades\Config;
@@ -12,9 +13,11 @@ use Throwable;
  * Welcher Weg versendet die Mails von registry (#107, #108)? Der Baustein E-Mail-Versand von eduksx/core macht die
  * Standard-Verbindung zu `mail.default` (mit ihrem Absender), sobald sie besteht – auch ungeprüft. registry verwendet
  * sie erst, wenn sie mit einer Testmail geprüft ist (`verified_at`, Entscheid nach Review PR #129): Bis dahin bleibt
- * der Mailer aus der Umgebung (MAIL_*, «Server-Einstellung») mit dem Absender aus den Einstellungen massgebend. So
- * stimmt der Hinweis der Komponente `MailConnections` («Bis dahin werden keine E-Mails verschickt» über die
- * Verbindungen) mit dem Verhalten überein, und eine falsch eingegebene Verbindung versendet nichts.
+ * der Mailer aus der Umgebung (MAIL_*, «Server-Einstellung») mit dem Absender aus den Einstellungen massgebend. Eine
+ * falsch eingegebene Verbindung versendet so nichts. Der feste Satz der Komponente `MailConnections` («Bis dahin werden
+ * keine E-Mails verschickt») gilt nur für die Verbindungen; die Seite ordnet ihn im eigenen Hinweis ein (Folge-Issue
+ * EduKSX-UI: Text per Prop). Eine Verbindung mit Anbieter `log` gilt ausserhalb von Entwicklung und Test nie als
+ * aktiv (Auflage 290).
  *
  * Eingriff: nach jedem Übernehmen der Verbindungen durch Core – beim Auflösen von `mail.manager` (AppServiceProvider)
  * und nach jeder Anfrage an die Endpunkte des E-Mail-Versands (MailConnectionAudit, `refresh()`), weil Core dort mit
@@ -54,7 +57,15 @@ final class MailRouting
         }
         $connection = RegistrySettings::defaultConnection();
 
-        return $connection !== null && $connection->is_active && $connection->verified() ? $connection : null;
+        if ($connection === null || ! $connection->is_active || ! $connection->verified()) {
+            return null;
+        }
+        // Auflage 290: «log» schreibt die ganze Mail ins Server-Log – ausserhalb von Entwicklung und Test nie verwenden
+        if ($connection->provider === 'log' && ! app()->environment(MailConnectionAudit::LOG_ENVIRONMENTS)) {
+            return null;
+        }
+
+        return $connection;
     }
 
     /** Ohne geprüfte Standard-Verbindung: `mail.default` und Absender wieder aus der Umgebung. */

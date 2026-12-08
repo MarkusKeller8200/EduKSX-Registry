@@ -229,6 +229,8 @@ final class SecondTalkPlanTest extends TestCase
             $mail->assertSeeInText('Zoë B.');
             $mail->assertSeeInText('Klasse: 6a');
             $mail->assertSeeInText('14:30 Uhr');
+            // Wochentag deutsch (Locale am Termin)
+            $mail->assertSeeInText(now()->addDays(10)->locale('de')->isoFormat('dddd, DD.MM.YYYY'));
             $mail->assertSeeInText('Schulhaus Mettmenriet, Zimmer 12');
             $mail->assertSeeInText('Erfundene Sek-Lehrperson');
             $mail->assertSeeInText('Für das zweite Übertrittsgespräch ist folgender Termin geplant');

@@ -12,7 +12,6 @@ use App\Transition\Process\SecondTalkPlanning;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Throwable;
@@ -68,8 +67,8 @@ final class SendSecondTalkNotice implements ShouldQueue
 
             return;
         }
-        $at = $plan->scheduled_at;
-        $scheduled = ($at instanceof Carbon ? $at->copy() : Carbon::parse($at))->locale('de');
+        $scheduled = $plan->scheduled_at->copy();
+        $scheduled->locale('de');
         Mail::to($email)->send(new SecondTalkNoticeMail(
             trim($student->given_name).' '.mb_substr(trim($student->family_name), 0, 1).'.',
             $student->transitionClass->name,

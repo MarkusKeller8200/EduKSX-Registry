@@ -221,9 +221,11 @@ export default function InfoSchritte() {
             lead="Vom Eröffnen des Übertrittsjahrs bis zum Import der Daten: wer welchen Schritt macht und was dazugehört."
         >
             <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+                {/* Bedingte Schritte 5–7 (mit `condition`) eingerückt, mit gestrichelter Linie (Wunsch Markus) */}
                 <Stepper
                     label="Schritte in EduKSX-Registry"
                     orientation="vertical"
+                    className="[&>li:nth-child(n+5):nth-child(-n+7)]:ml-6 [&>li:nth-child(n+5):nth-child(-n+7)]:border-l-2 [&>li:nth-child(n+5):nth-child(-n+7)]:border-dashed [&>li:nth-child(n+5):nth-child(-n+7)]:border-border [&>li:nth-child(n+5):nth-child(-n+7)]:pl-4"
                     current={current}
                     steps={STEPS.map((s) => ({
                         id: s.id,

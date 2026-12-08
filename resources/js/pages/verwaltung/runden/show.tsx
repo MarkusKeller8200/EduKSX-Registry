@@ -28,6 +28,7 @@ import MunicipalityDeliveries, {
     type DeliveryMunicipality,
 } from '@/components/municipality-deliveries';
 import AdminLayout from '@/layouts/admin-layout';
+import { kinder } from '@/lib/kinder';
 import { formatDate, type SharedProps } from '@/types/shared';
 
 type Round = {
@@ -63,6 +64,25 @@ type ImportRun = {
     created_count: number;
 };
 
+/** Export der eingeteilten Lernenden (#116): nur Zahlen, nur mit Recht */
+type ExportCounts = {
+    exportable: number;
+    not_entering: number;
+    without_placement: number;
+};
+
+const EXPORT_COLUMNS = [
+    'Escola-ID',
+    'Nachname',
+    'Vorname',
+    'Geburtsdatum',
+    'Abteilung',
+    'Primarschule',
+    'Klasse Primar',
+    'Schulhaus Sek',
+    'Klasse Sek',
+];
+
 const IMPORT_STATUS: Record<string, string> = {
     mapping: 'Spalten zuordnen',
     preview: 'Vorschau',
@@ -78,11 +98,13 @@ export default function RoundShow({
     round,
     municipalities,
     imports,
+    export: exportCounts,
     next_step: nextStep,
 }: {
     round: Round;
     municipalities: Municipality[];
     imports: ImportRun[];
+    export: ExportCounts | null;
     next_step: string | null;
 }) {
     const { auth } = usePage<SharedProps>().props;
@@ -363,6 +385,79 @@ export default function RoundShow({
                     )}
                 </TableBody>
             </Table>
+
+            {exportCounts !== null ? (
+                <section
+                    className="flex flex-col gap-3"
+                    aria-labelledby="export-heading"
+                >
+                    <h2 id="export-heading" className="text-lg font-semibold">
+                        Export der eingeteilten Lernenden (CSV)
+                    </h2>
+                    {exportCounts.exportable === 0 ? (
+                        <p>
+                            Noch kein Kind hat eine massgebende Abteilung. Der
+                            Export ist möglich, sobald Abteilungen festgelegt
+                            sind.
+                        </p>
+                    ) : (
+                        <p>
+                            Für den Import in Escola. Die Datei enthält{' '}
+                            {kinder(exportCounts.exportable)} der Einschulung «
+                            {round.name}» mit massgebender Abteilung. Nicht
+                            enthalten: Kinder «nicht eintretend» (
+                            {exportCounts.not_entering}) und Kinder ohne
+                            massgebende Abteilung (
+                            {exportCounts.without_placement}).
+                        </p>
+                    )}
+                    <Alert variant="info">
+                        Die Spalten Schulhaus und Klasse sind leer, weil die
+                        Klasseneinteilung der Sekundarschule noch nicht erfasst
+                        ist.
+                    </Alert>
+                    <div className="text-sm">
+                        <p id="export-columns">Spalten:</p>
+                        <ul
+                            aria-labelledby="export-columns"
+                            className="list-disc pl-5"
+                        >
+                            {EXPORT_COLUMNS.map((column) => (
+                                <li key={column}>{column}</li>
+                            ))}
+                        </ul>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        Die Datei zeigt den aktuellen Stand; die Abteilung kann
+                        sich durch Schulpflege oder Rekurs noch ändern.
+                    </p>
+                    {exportCounts.exportable > 0 ? (
+                        <>
+                            <p
+                                id="export-privacy"
+                                className="text-sm text-muted-foreground"
+                            >
+                                Die Datei enthält Personendaten. Nur auf
+                                schuleigenen Geräten bzw. Ablagen speichern,
+                                nicht per E-Mail versenden und nach dem Import
+                                löschen. Der Download wird protokolliert.
+                            </p>
+                            <div>
+                                <a
+                                    href={`/verwaltung/einschulungen/${round.id}/export/einteilung.csv`}
+                                    download
+                                    aria-describedby="export-privacy"
+                                    className={buttonClasses({
+                                        variant: 'outline',
+                                    })}
+                                >
+                                    Export herunterladen (CSV)
+                                </a>
+                            </div>
+                        </>
+                    ) : null}
+                </section>
+            ) : null}
 
             <Dialog
                 open={editing}

@@ -30,6 +30,15 @@ final class TwoFactor
         return $at > 0 && now()->getTimestamp() - $at <= $minutes * 60;
     }
 
+    /** Zeitpunkt (Unix), bis zu dem die Bestätigung frisch bleibt; 0 = keine Bestätigung (Sammellauf #116, Auflage 278). */
+    public static function freshUntil(Request $request, int $minutes): int
+    {
+        $session = $request->session();
+        $at = max((int) $session->get(self::SESSION_CONFIRMED, 0), (int) $session->get(self::SESSION_STEP_UP, 0));
+
+        return $at > 0 ? $at + $minutes * 60 : 0;
+    }
+
     /** Sitzung: Passwort richtig, zweiter Schritt offen (Konto-ID und Zeitpunkt). */
     public const SESSION_PENDING_ID = 'login.id';
 

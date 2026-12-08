@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Transition\Export;
+
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Support\SchoolYear;
+use App\Transition\Process\EffectivePlacement;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
+
+/**
+ * Export der eingeteilten Lernenden einer Einschulung (#116, Plan P4, Entscheid 08.12.2026: neutrales CSV, Escola-Vorlage
+ * später, kein CMI). Nur Kinder, die eintreten und eine massgebende Abteilung haben (EffectivePlacement). Spalten fest:
+ * Escola-ID (nur mit bestätigter Zuordnung), Name, Vorname, Geburtsdatum, Abteilung, Primarschule und Klasse der
+ * Primar; Schulhaus und Klasse der Sek bleiben leer, bis die Klasseneinteilung (#31) erfasst ist. Keine AHV-Nummer,
+ * keine Rückseite, keine Quelle der Zuteilung. Liest verschlüsselte Zuteilungen: nur mit
+ * placement_decisions.read_sensitive und mit Leseprotokoll (Controller).
+ */
+final class PlacementExport
+{
+    public const COLUMNS = [
+        'Escola-ID', 'Nachname', 'Vorname', 'Geburtsdatum', 'Abteilung', 'Primarschule', 'Klasse Primar',
+        'Schulhaus Sek', 'Klasse Sek',
+    ];
+
+    /**
+     * Zeilen des Exports, sortiert nach Abteilung, Nachname, Vorname.
+     *
+     * @return list<array{student: TransitionStudent, row: list<string>}>
+     */
+    public static function rows(TransitionRound $round): array
+    {
+        $rows = [];
+        foreach (self::students($round) as $student) {
+            // «nicht eintretend» (#67) hat keine massgebende Abteilung
+            $placement = $student->not_entering_at === null ? EffectivePlacement::of($student) : null;
+            if ($placement === null) {
+                continue;
+            }
+            $rows[] = [
+                'student' => $student,
+                'sort' => [$placement->division->value, self::sortKey($student->family_name), self::sortKey($student->given_name), $student->id],
+                'row' => [
+                    $student->escola_link_confirmed_at !== null && $student->escola_student_id !== null ? (string) $student->escola_student_id : '',
+                    $student->family_name,
+                    $student->given_name,
+                    $student->born_on->format('Y-m-d'),
+                    $placement->division->value,
+                    $student->transitionClass->school->name,
+                    $student->transitionClass->name,
+                    '',
+                    '',
+                ],
+            ];
+        }
+        usort($rows, fn (array $a, array $b): int => $a['sort'] <=> $b['sort']);
+
+        return array_map(fn (array $r): array => ['student' => $r['student'], 'row' => $r['row']], $rows);
+    }
+
+    /**
+     * Zahlen für die Anzeige: exportierbar, «nicht eintretend», eintretend ohne massgebende Abteilung.
+     *
+     * @return array{exportable: int, not_entering: int, without_placement: int}
+     */
+    public static function count(TransitionRound $round): array
+    {
+        $counts = ['exportable' => 0, 'not_entering' => 0, 'without_placement' => 0];
+        foreach (self::students($round) as $student) {
+            if ($student->not_entering_at !== null) {
+                $counts['not_entering']++;
+            } elseif (EffectivePlacement::of($student) === null) {
+                $counts['without_placement']++;
+            } else {
+                $counts['exportable']++;
+            }
+        }
+
+        return $counts;
+    }
+
+    /** Dateiname ohne Namen, z. B. «einteilung-sj-27-28.csv». */
+    public static function fileName(TransitionRound $round): string
+    {
+        return 'einteilung-'.Str::slug(str_replace(['/', "\u{00A0}"], ['-', ' '], SchoolYear::format($round->school_year_start))).'.csv';
+    }
+
+    /** @return Collection<int, TransitionStudent> */
+    private static function students(TransitionRound $round): Collection
+    {
+        return TransitionStudent::query()
+            ->whereHas('transitionClass', fn (Builder $q) => $q->where('transition_round_id', $round->id))
+            ->with(['transitionClass.school', 'placementDecisions', 'form'])
+            ->get();
+    }
+
+    private static function sortKey(string $value): string
+    {
+        return Str::lower(Str::ascii($value));
+    }
+}

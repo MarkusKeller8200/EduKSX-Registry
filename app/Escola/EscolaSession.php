@@ -21,10 +21,18 @@ use Illuminate\Support\Str;
  *   bei Escola ab, auch wenn die Person den Browser geschlossen hat.
  *
  * Abmelden bei Escola: nach der Übertragung, beim Abmelden (Escola oder Registry), bei Fehlern und bei Ablauf.
+ * Sammellauf (#116, Auflage 270): eine Anmeldung je Lauf, die Frist bleibt hart (15 Minuten ab Anmeldung, nie
+ * verlängert); end() löscht auch den Planstand des Laufs (EscolaBatch) und gibt seine Sperre frei.
  */
 final class EscolaSession
 {
     public const SESSION_KEY = 'escola.session';
+
+    /** Feste Gründe beim Abmelden (Sicherheitsprotokoll), dazu die des Sammellaufs (#116). */
+    public const REASONS = [
+        'user', 'replaced', 'expired', 'invalid', 'error', 'transferred', 'undone',
+        'batch_finished', 'batch_aborted', 'batch_error',
+    ];
 
     private const CACHE_PREFIX = 'escola-session:';
 
@@ -109,9 +117,17 @@ final class EscolaSession
         ];
     }
 
+    /** Ablauf der laufenden Anmeldung (Unix) oder null (Sammellauf #116, Auflage 278). */
+    public function expiresAt(Request $request): ?int
+    {
+        return $this->state($request)['expires_at'] ?? null;
+    }
+
     /** Bei Escola abmelden und alles vergessen (Grund nur als fester Code ins Sicherheitsprotokoll). */
     public function end(Request $request, string $reason): void
     {
+        // Sammellauf (#116, Auflage 270): Planstand löschen und Sperre der Einschulung freigeben, auch ohne Anmeldung
+        EscolaBatch::forget($request, $reason);
         $state = $request->hasSession() ? $request->session()->get(self::SESSION_KEY) : null;
         if (! is_array($state)) {
             return;

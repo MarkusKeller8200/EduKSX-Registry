@@ -15,7 +15,7 @@ class SendingMunicipalityFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => 'Primarschule '.fake()->city().' '.fake()->numberBetween(10, 99),
+            'name' => 'Primarschule '.fake()->city().' '.fake()->unique()->numberBetween(10, 99999),
         ];
     }
 }

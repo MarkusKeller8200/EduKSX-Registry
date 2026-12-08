@@ -1,16 +1,16 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-07 (Mittag)** – Meilenstein 0.2.0 in sieben PRs gemergt, Vorabversion 0.2.0-beta.1 im Release-PR.
+Stand: **2026-12-08 (Vormittag)** – Assistent Übertritt (P1–P4, #110–#116) und neue Vorlage Formular Sek Bülach
+(PR #109) in `main` gemergt; Version 0.2.0-beta.1.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
-## Start nächster Chat (Übergabe 2026-12-07, Mittag)
+## Start nächster Chat (Übergabe 2026-12-08, Vormittag)
 
 **Zuerst lesen:** CLAUDE.md → AGENTS.md (inkl. «Projektregeln»: Beta) → dieser Abschnitt → PROJEKTSTAND.md →
-KONZEPT-ADMIN.md (§ 4) → KONZEPT-UEBERTRITT.md (U26–U35, § 9 Prozess VSA) → KONZEPT-REGISTRY.md (Schullaufbahn) →
-DATENSCHUTZ.md § 8 (Auflagen 168–232). Vorheriger Abschnitt «Start nächster Chat» (2026-12-06, spätabends):
-PROJEKTSTAND-ARCHIV.md.
+KONZEPT-UEBERTRITT.md (§ 9 Prozess VSA, Assistent) → ROLLEN-RECHTE.md → DATENSCHUTZ.md § 8 (Auflagen 233,
+240–279). Vorheriger Abschnitt «Start nächster Chat» (2026-12-07, Mittag): PROJEKTSTAND-ARCHIV.md.
 
 **Beta-Regel (Entscheid 2026-12-05):** Die Registry ist eine Beta. Freigegebene PRs werden nach grüner CI und Review
 gemergt, auch wenn Datenschutz-Auflagen offen sind. Alle Einwände – insbesondere des Datenschutzes – werden in einer
@@ -18,57 +18,72 @@ abschliessenden Prüfung vor dem Echtbetrieb erneut aufgenommen (Issue #45).
 
 **Testmodus auf dev (#53, Auflage 116):** Nach dem Deploy auf dev mit `REGISTRY_TEST_MODE=true` einmal
 `php artisan registry:testinstanz` ausführen (Datenbank als «Testinstanz» markieren), sonst bleibt der Testmodus aus.
+Neu gibt es die Testperson «Test Primarschulverwaltung» (Rolle `primary_office`, #111).
 
-**Stand Code und CI**
-- Meilenstein 0.2.0 in Paketen umgesetzt und in `main` gemergt; alle Issues auf `_3 Beta-Test`:
-  - PR #96 Fusszeile und Icon (#93, #73).
-  - PR #99 Seiten «Hilfe» und «Rechtliches» (#97, #98).
-  - PR #102 (Paket A) Übertritt-Nacharbeit (#85–#90): Adressänderung KLP nur mit `transition_rounds.admin` und
-    Domain-Allowlist, Wiederöffnen mit Grund aus fester Auswahl, Akteur in Sicherheitsereignissen per Test belegt,
-    OpenAPI-Vertrag nachgeführt, Zeitzone Europe/Zurich (Migration rechnet bestehende Zeitstempel von UTC um), Tests.
-  - PR #100 (Paket B) Administration › Einstellungen und Statistik (#63, #64).
-  - PR #101 (Paket E) Schullaufbahn: Übernahme aus der Einschulung (#81), Outbox `registry.*` an connect (#82),
-    sonderpädagogische Massnahmen (#83, Rechte `career_measures.read`/`.write`).
-  - PR #103 (Paket D) Formulare exakt nach Vorlage mit FPDI/TCPDF, VSA-Formulare ZE1/ZE2 als PDF (#65); dompdf entfernt.
-  - PR #104 (Paket C) Prozess VSA (#66: Terminplan, Schulpflege Stufe 3, Rekurs) und «nicht eintretend» (#67, neues
-    Recht `transition_students.mark_not_entering`).
-- Release: Vorabversion **0.2.0-beta.1** im Release-PR (CHANGELOG per `release.py`). DEV wird beim Push auf `main`
-  über den Workflow «image» → deploy-dev aktualisiert.
-- Neue `.env`-Schlüssel (siehe `.env.example`, DEPLOY.md):
-  - `REGISTRY_TEACHER_EMAIL_DOMAINS`, `REGISTRY_OFFICE_EMAIL` (Paket A; in Produktion setzen, Auflage 173).
-  - `REGISTRY_BACKUP_PATH` (Paket B, optional; leer = keine Anzeige der Sicherungen).
-  - `REGISTRY_EVENTS_TARGET_URL` und `REGISTRY_EVENTS_SIGNING_KEYS` (Paket E; nur https, Schlüssel ≥ 32 Zeichen;
-    ohne Werte sendet registry nichts, die Ereignisse bleiben in der Outbox und werden nach 90 Tagen gelöscht).
-  - `REGISTRY_ISSUES_URL` (#93, optional; Ziel «Fehler melden», leer = Link entfällt, Auflage 168).
-  - `REGISTRY_BUILD` setzt das Container-Image (Commit für den Quellcode-Link), nicht von Hand.
-- Neue Befehle im Scheduler: `registry:ereignisse-zustellen` (jede Minute), `registry:ereignisse-aufraeumen` (täglich).
-- Neue Migrationen: `2026_12_08_010100` (Zeitzone, rechnet bestehende Zeitstempel um – vor dem Deploy Sicherung
-  prüfen), `010200` (Begründung Wiederöffnen als Kategorie), Paket B ohne Migration, `030100`–`030400` (Prozess VSA), `030500`
-  («nicht eintretend»), `050100` (Outbox und Massnahmen Schullaufbahn).
+**Stand Code und CI** (`main` = 6bc2b43)
+- Assistent Übertritt in vier Paketen gemergt (Sammel-Issue #110); alle Issues #110–#116 auf `_3 Beta-Test`:
+  - PR #119 (P1): Seite «Ablauf» je Einschulung mit zwölf Schritten und Checkliste der KLP (#110), Prüfliste und
+    Bestätigung «geprüft» je Gemeinde mit Sammelversand der Einladungen (#112), Prüfstand der Formulare mit Rückfrage
+    (#113).
+  - PR #118 (P2): Rolle Schulverwaltung Primar `primary_office`, Einladung je Gemeinde durch die Sek, eigener Upload
+    unter `/primar` (#111).
+  - PR #117 (P3): ZE2-Gespräche mit Sek-Lehrperson planen und mitteilen (#114), Rekurse und Einteilungswünsche
+    auswerten (#115).
+  - PR #121 (P4): Escola-Sammellauf je Einschulung und CSV-Export der eingeteilten Lernenden (#116).
+- PR #109: Formular Sek Bülach mit neuer Vorlage SJ 27/28; Kopfangaben aus Administration › Einstellungen ›
+  «Sekundarschule (Formular)».
+- Version 0.2.0-beta.1 (`VERSION`); CHANGELOG «Unveröffentlicht» ist nachgeführt. Release 0.2.0-beta.2 ist Sache des
+  Release-Threads (nur nach Freigabe).
+- Neue Rolle und Rechte (ROLLEN-RECHTE.md):
+  - Rolle `primary_office`: an genau eine Primarschulgemeinde gebunden, erbt nicht `reader`; Konten nur über die
+    Einladung der Sek, nicht in der Administration.
+  - `primary_offices.invite` (`editor`, damit auch `secretariat` und `admin`; frischer zweiter Faktor über die neue
+    Route `/bestaetigen`), `primary_deliveries.write` (`primary_office`), `second_talks.write` (`admin`,
+    `school_head`), `placement_wishes.write` (`admin`, `school_head`, `secretariat`), `transition_students.export`
+    (nur `admin`, dazu `placement_decisions.read_sensitive` und frischer zweiter Faktor).
+- Neue Migrationen (vor dem Deploy Sicherung prüfen):
+  - P1: `2026_12_09_010100` (Prüfstand im Formular), `010200` (`transition_municipality_reviews`).
+  - P2: `020100` (Rolle `primary_office`), `020200` (`municipality_deliveries`).
+  - P3: `030100` (`second_talk_plans`), `030200` (`placement_wishes`), `030300` (Mitteilung ZE2 im Mail-Protokoll).
+  - P4: `040100` (`escola_transfers.batch_id`).
+- `.env`: neu nur `REGISTRY_FORM_LOGO` (PR #109, optional; Logo im Formularkopf, JPEG oder PNG ohne Transparenz);
+  Vorgabe `REGISTRY_CONTACT` neu mit Trafostrasse 1. P1–P4 ohne neue Schlüssel; die Mitteilung «geliefert» der
+  Primar-Verwaltung geht an `REGISTRY_OFFICE_EMAIL`, ZE2-Mitteilungen nur an Adressen aus
+  `REGISTRY_TEACHER_EMAIL_DOMAINS`.
+- Keine neuen Befehle im Scheduler.
 
-**Entscheide 2026-12-07** (Projektverantwortliche:r)
-- Recht `developer.read` (Administration › Entwickler): `admin`, in Produktion für niemanden (#63).
+**Entscheide 2026-12-08** (Projektverantwortliche:r)
+- Assistent Übertritt P1–P4 freigegeben («Du kannst loslegen»).
+- P2: lokale Konten der Primar-Verwaltungen mit Rolle `primary_office`, Einladung durch die Sek (Abweichung von
+  U6/W6/AD6, Auflage 256).
+- P4: Export als neutrales CSV (UTF-8 mit BOM, `;`), CMI nicht umsetzen, Escola-Vorlage später; Abteilung im Export,
+  Recht `transition_students.export` nur `admin` (Auflage 274).
 
-**Datenschutz-Auflagen 0.2.0** (Register DATENSCHUTZ.md § 8, Nummernblöcke je Paket): 168 (#96), A 170–179,
-B 180–189, C 190–209, D 210–214, E 215–229, F 230–234; im Register stehen 168, 170–173, 180–204, 210–232. Offen,
-alle vor dem Echtbetrieb in #45:
-- 168 Ziel «Fehler melden» je Umgebung, Datenschutzerklärung mit externen Zielen.
-- A: 170 Freemail-Domains als Funktionsadresse ausschliessen, 172 Mitteilung zur Adressänderung über das
-  Versandprotokoll, 173 Warnung bei leeren Adress-Schlüsseln in Produktion.
-- B: 180 Rückrechnung über Intervallwissen, 182 Attributoffenlegung bei der Abteilungsverteilung, 184 Modell für Rolle
-  ohne `read_sensitive`, 187 Löschbefehl Mail-Protokoll, 188 Sicherungen im Betrieb belegen, 189 Jobs prüfen beim
-  erneuten Versuch den Zustand (ZU PRÜFEN).
-- C: 197 U34 gegen Auflage 94, 198 Löschfristen inkl. Stufe 3 (#22), 199 Auskunft (#23), 200 keine gelöschten Angaben
-  aus Sicherungen, 202 Rechtsgrundlage Schulpflege/Rekurs (ZU PRÜFEN), 204 Aufbewahrung ZE bei «nicht eintretend»
-  (ZU PRÜFEN, #22).
-- D: 210 Bedeutung des Hinweis-Kreuzes mit der Sek Bülach, 211 keine stillschweigend gekürzten Einträge in PDFs,
-  212 Weitergabe der ZE-PDFs, 213 Test ohne Temp-Dateien, 214 Sichtabnahme der Formulare, Nutzungsrecht VSA/Logo.
-- E: 219 Verknüpfung lösbar machen, 223 Rechtsgrundlage Massnahmen, 224 DSFA ergänzen, 225 Löschfrist Massnahmen,
-  226 Zweck und Empfang bei connect, 228 Frist nicht übernommener Kinder, 229 Selbstvergabe `special_needs`.
-- F: 230 Umstellung auf Datenschutzerklärung, 231 externe Ziele, 232 Impressum und Nutzungsbedingungen in Kraft setzen.
+**Offene Entscheide** (bei Markus)
+- P1: Auflage 246 – Bedeutung «geprüft» ohne `placement_decisions.read_sensitive` (Sekretariat prüft ohne
+  Zuteilung); Auflage 240 – Abgrenzung zu 171 (Verwaltung ohne `read_sensitive` sieht den Grund der Rückfrage nicht).
+- P3: Quelle der Sek-Lehrpersonen für die ZE2-Planung (connect) ZU PRÜFEN; vorerst von Hand.
+- P4: Format für CMI bzw. Escola-Vorlage OFFEN (vorerst neutrales CSV); Export auch für `school_head` OFFEN;
+  `platform_id` im Export OFFEN.
 
-**Offen**
-- #31 Klasseneinteilung: Story und Plan fehlen; nach Paket C jetzt möglich.
+**Datenschutz-Auflagen Assistent** (Register DATENSCHUTZ.md § 8): 233 (PR #109), P1 240–248, P2 250–259,
+P3 260–269, P4 270–279. Offen, alle vor dem Echtbetrieb in #45:
+- 233 Nutzungsrecht an Logo und Formular.
+- P1: 240–248 stehen im Register noch auf OFFEN (Umsetzung und Tests dort genannt; Status nach Prüfung nachführen);
+  246 und 240 Entscheid Markus; 247 Löschen mit #22, DSFA.
+- P2: 257 Verantwortlichkeit und Rechtsgrundlage der Lieferung, Vereinbarung je Gemeinde; 258 Kontolebenszyklus
+  (Sperre nach Abschluss bzw. Inaktivität, Löschfrist, Rezertifizierung; #22); 259 DSFA, Vorabkontrolle.
+- P3: 260 Rechtsgrundlage ZE2-Planung und Wünsche (ZU PRÜFEN); 268 Löschfristen, Sicherungen, Auskunft (#22, #23);
+  269 DSFA.
+- P4: 270 Abweichung zu 156 (ZU PRÜFEN); 274 Rechtsgrundlage Abteilung im Export (ZU PRÜFEN); 276 Frist und
+  Ablagestelle der Exportdatei; 277 DSFA.
+- Die offenen Auflagen aus 0.2.0 (168–232) gelten unverändert (Liste: PROJEKTSTAND-ARCHIV.md, Abschnitt
+  2026-12-07).
+
+**Offen / nächste Schritte**
+- #31 Klasseneinteilung (Schritt 11 im Assistenten, «folgt»): nicht freigegeben, Story und Plan fehlen. Bis dahin
+  bleiben Schulhaus und Klasse Sek im Export leer; die Löschfrist der Wünsche hängt daran (Auflage 268).
+- Release 0.2.0-beta.2: Release-Thread, nur nach ausdrücklicher Freigabe.
 - #105 Namenskollision der Factories in Tests (Triage).
 - EduKSX-Connectors PR #80 (`apis/deepsign`) noch nicht gemergt – Voraussetzung für den Treiber `connectors`.
 - ZU PRÜFEN am Testkonto: Deepsign Z3, Z5, Z7, Zwischenspeicher nach Webhook; Escola Ordnernamen und
@@ -89,6 +104,15 @@ alle vor dem Echtbetrieb in #45:
 
 Neueste oben. Je Sitzung: Datum und Zeit, Thema, umgesetzte Issues, Entscheide (mit Datum), Offenes. Ältere Sitzungen
 gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
+
+### Sitzung 2026-12-08 (Vormittag) – Assistent Übertritt (P1–P4)
+
+- Freigabe Markus 08.12.2026; vier Pakete in eigenen Threads, gemergt in der Reihenfolge P1 (PR #119), P2 (#118),
+  P3 (#117), P4 (#121); dazu PR #109 (neue Vorlage Formular Sek Bülach). Issues #110–#116 auf `_3 Beta-Test`.
+- Entscheide 2026-12-08: Konten `primary_office`; Export als neutrales CSV mit Abteilung, nur `admin`.
+- Datenschutz-Auflagen 233, 240–248, 250–279 im Register; offene Punkte in #45.
+- Offen: Entscheide 246/240 (Markus), Exportformat CMI/Escola, `school_head`-Export, `platform_id`; #31 nicht
+  freigegeben.
 
 ### Sitzung 2026-12-07 (Vormittag bis Mittag) – Meilenstein 0.2.0
 
@@ -162,6 +186,11 @@ gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
 Beschlüsse mit Datum, damit sie nicht erneut diskutiert werden («Entscheid JJJJ-MM-TT: …»). Dauerhafte Regeln
 gehören zusätzlich in AGENTS.md.
 
+- Entscheid 2026-12-08 (#110–#116): Assistent Übertritt in den Paketen P1–P4 freigegeben (Markus).
+- Entscheid 2026-12-08 (#111): Primar-Verwaltungen erhalten ein eigenes Konto mit Rolle `primary_office`, an genau
+  eine Primarschulgemeinde gebunden, Einladung durch die Sek, zweiter Faktor (Abweichung U6/W6/AD6, Auflage 256).
+- Entscheid 2026-12-08 (#116): Export als neutrales CSV (UTF-8 mit BOM, `;`), CMI nicht umsetzen, Escola-Vorlage
+  später; Abteilung im Export, Recht `transition_students.export` nur `admin` (Auflage 274).
 - Entscheid 2026-12-07 (#63): Recht `developer.read` erhält `admin`; in Produktion hat es niemand (Markus).
 - Entscheid 2026-12-06 (#16, #17): E1 Deepsign über EduKSX-Connectors (`apis/deepsign`) mit austauschbarer
   Schnittstelle, Modul `sign` später; E2 KLP sendet beim Abschluss; E3 ZE2 – Sek-Lehrperson und Schulleitung Primar

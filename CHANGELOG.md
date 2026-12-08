@@ -12,6 +12,27 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   geht, und «Was Registry kann» (Übertritt nach VSA, Formulare, Einschulungen, Schullaufbahn, Assistent, mehrere
   Schulen) für alle Besucher:innen; «So kommen Sie hinein» je Gruppe vor der Anmeldung. Ohne Orts- und Schulnamen
   (Mandanten, #120), deshalb ohne Kontaktadresse – Kontakt steht auf «Hilfe».
+- Startseite: Abschnitt «Ablauf des Übertritts» (#150) mit den fünf Schritten von der Information der Eltern bis zum
+  Entscheid der Schulpflege und dem Eintritt in die Sekundarschule, je mit allgemeinem Zeitraum (keine Termine einer
+  Einschulung).
+
+### Neu
+
+- Info-Seiten zum Übertritt (#152): Knopf «Informationen zum Übertritt» auf der Startseite, Übersicht `/info` und je
+  eine Seite für Eltern, Lehrpersonen Primarschule, Schulverwaltung Primarschule (alle öffentlich) und Schulverwaltung
+  Sekundarschule (nur angemeldet, Recht `transition_rounds.read`). Elternseite mit Text der Schule in sieben Schritten,
+  Ablaufdiagramm (mit Textalternative) und rechtlichen Grundlagen (§§ VSG/VSV verlinkt auf die Zürcher
+  Gesetzessammlung, Hinweis 30. April nach § 34 Abs. 2 VSV). Ohne Orts- und Schulnamen.
+- Info-Seite Schulverwaltung Primarschule (#152): Ablauf in zehn Schritten, Termine, Daten, Sonderfälle, Formulare,
+  Datenschutz, Rechtsgrundlagen, Hinweis «Zum geschützten Bereich»; Kontakt aus den Angaben der Schule (Einstellungen
+  bzw. `REGISTRY_SCHOOL_*`). Info-Seite Schulverwaltung Sekundarschule (nur angemeldet): Ziel, Beteiligte, zwölf
+  Prozessschritte mit Aufgaben und Verweis «In Registry», Meilensteine, Datenkatalog, Formulare, Sonderfälle,
+  Statusmodell, Datenschutz, offizielle Quellen; IDG/IDV verlinkt.
+- Info-Seite Lehrpersonen Primarschule (#152) zweistufig: öffentlich nur kurze Beschreibung und neun Schritte; der
+  ausführliche Leitfaden (Gesamtbeurteilung, Abteilungen und Stufen, Gespräche, Uneinigkeit, besondere Bedürfnisse,
+  Übergabe, Langgymnasium, Termine, Formulare, Datenschutz, Rechtsgrundlagen, Kontakt aus den Einstellungen) nur
+  angemeldet: für die KLP unter `/uebertritt/leitfaden` (Link auf der Klassenseite), für die Verwaltung unter
+  `/info/lehrpersonen/details`.
 
 ## [0.2.0] – 2026-12-08
 

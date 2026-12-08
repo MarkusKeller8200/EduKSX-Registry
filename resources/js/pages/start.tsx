@@ -18,6 +18,7 @@ import {
 import AppearanceTabs from '@/components/appearance-tabs';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
+import TransitionTimeline from '@/components/transition-timeline';
 import ViewWidthTabs from '@/components/view-width-tabs';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import type { SharedProps } from '@/types/shared';
@@ -129,8 +130,8 @@ export default function Start({ loginUrl }: Props) {
                             und nach den Vorgaben des Volksschulamts (VSA) des
                             Kantons Zürich.
                         </Lead>
-                        {!auth && loginUrl !== null ? (
-                            <p className="pt-2">
+                        <p className="flex flex-wrap gap-3 pt-2">
+                            {!auth && loginUrl !== null ? (
                                 <Link
                                     href={loginUrl}
                                     className={buttonClasses({
@@ -139,8 +140,16 @@ export default function Start({ loginUrl }: Props) {
                                 >
                                     Anmelden
                                 </Link>
-                            </p>
-                        ) : null}
+                            ) : null}
+                            <Link
+                                href="/info"
+                                className={buttonClasses({
+                                    variant: 'outline',
+                                })}
+                            >
+                                Informationen zum Übertritt
+                            </Link>
+                        </p>
                     </div>
                 </section>
 
@@ -223,6 +232,20 @@ export default function Start({ loginUrl }: Props) {
                             </li>
                         ))}
                     </ul>
+                </section>
+
+                <section
+                    aria-labelledby="ablauf"
+                    className="flex flex-col gap-3"
+                >
+                    <h2 id="ablauf" className="text-lg font-semibold">
+                        Ablauf des Übertritts
+                    </h2>
+                    <p className="max-w-prose text-muted-foreground">
+                        Vom ersten Elternabend bis zum Eintritt in die
+                        Sekundarschule, nach den Vorgaben des VSA.
+                    </p>
+                    <TransitionTimeline />
                 </section>
 
                 {auth ? null : (

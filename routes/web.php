@@ -42,7 +42,9 @@ use App\Http\Controllers\Verwaltung\TransitionRoundController;
 use App\Http\Middleware\EnsureTransitionAccess;
 use App\Http\Middleware\MailConnectionAudit;
 use App\Http\Middleware\TransitionHeaders;
+use App\Support\RegistrySettings;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -65,6 +67,17 @@ Route::get('/rechtliches', fn () => Inertia::render('rechtliches', [
     'licenseUrl' => rtrim((string) config('registry.footer.repository'), '/').'/blob/main/LICENSE',
     'thirdPartyUrl' => rtrim((string) config('registry.footer.repository'), '/').'/blob/main/docs/LIZENZEN.md',
 ]))->name('rechtliches');
+
+// Info-Seiten je Gruppe (#152): Eltern, Lehrpersonen und Schulverwaltung Primar öffentlich, ohne Personendaten und
+// ohne Orts- oder Schulnamen; die Seite der Schulverwaltung Sekundarschule nur angemeldet (unten).
+Route::get('/info', fn () => Inertia::render('info/index'))->name('info');
+Route::get('/info/eltern', fn () => Inertia::render('info/eltern'))->name('info.eltern');
+Route::get('/info/lehrpersonen', fn () => Inertia::render('info/lehrpersonen'))->name('info.lehrpersonen');
+// Kontakt aus den Angaben der Schule (Einstellungen bzw. REGISTRY_SCHOOL_*), nie fest im Code; nur Funktionsangaben
+Route::get('/info/primarschulverwaltung', fn () => Inertia::render('info/primarschulverwaltung', [
+    'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),
+    'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
+]))->name('info.primarschulverwaltung');
 
 // API-Beschreibung für den Steckbrief (manifest.urls.openapi); öffentlich, ohne Personendaten
 Route::get('/openapi/registry-v1.json', fn () => response(File::get(base_path('openapi/registry-v1.json')), 200, [
@@ -107,6 +120,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
     Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+    Route::get('/info/verwaltung', fn () => Inertia::render('info/verwaltung'))->middleware('can:transition_rounds.read')->name('info.verwaltung');
+    Route::get('/info/lehrpersonen/details', fn () => Inertia::render('info/lehrpersonen-details', [
+        'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),
+    ]))->middleware('can:transition_rounds.read')->name('info.lehrpersonen.details');
 
     /*
     | Schulverwaltung einer Primarschulgemeinde (#111): Startseite und Upload der Liste der eigenen Gemeinde. Jeder
@@ -414,5 +431,9 @@ Route::middleware(TransitionHeaders::class)->prefix('uebertritt')->group(functio
         Route::put('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'update'])->name('uebertritt.special-needs.update');
         Route::get('/kinder/{student}/rueckseite.pdf', [SpecialNeedsController::class, 'pdf'])->name('uebertritt.special-needs.pdf');
         Route::get('/vorlagen/{template}', TemplateController::class)->name('uebertritt.vorlagen');
+        // Ausführlicher Leitfaden nur angemeldet (#152); Kontakt aus den Einstellungen, nie fest im Code
+        Route::get('/leitfaden', fn () => Inertia::render('uebertritt/leitfaden', [
+            'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),
+        ]))->name('uebertritt.leitfaden');
     });
 });

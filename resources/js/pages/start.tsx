@@ -4,6 +4,11 @@ import {
     AppHeader,
     BrandWordmark,
     Button,
+    Card,
+    CardContent,
+    CardHeader,
+    EduksxIcon,
+    Lead,
     Tile,
     TileGrid,
     buttonClasses,
@@ -20,17 +25,47 @@ import type { SharedProps } from '@/types/shared';
 type Props = {
     /** Anmeldung der Verwaltung; null, wenn das lokale Login ausgeschaltet ist */
     loginUrl: string | null;
-    /** Funktionsadresse der Schulverwaltung (keine Person) */
-    contact: string;
 };
 
 /**
- * Startseite = Wegweiser (#15, KONZEPT-ADMIN AD22). Öffentlich erreichbar, deshalb **keine Zahlen, Termine oder Namen**
- * – auch nicht der aktuellen Einschulung; Zahlen stehen in der Übersicht /admin. Nicht angemeldet: Weg zur Anmeldung
+ * Was Registry kann (#148). Bewusst ohne Orts- oder Schulnamen: Registry ist mandantenfähig (#120) und für weitere
+ * Sekundarschulen gedacht.
+ */
+const FEATURES: { title: string; text: string }[] = [
+    {
+        title: 'Übertritt nach VSA',
+        text: 'Der Ablauf folgt den Vorgaben des Volksschulamts zu Beurteilung und Schullaufbahnentscheiden: Zuteilungsentscheid, bei Bedarf zweites Gespräch und Entscheid der Schulpflege.',
+    },
+    {
+        title: 'Formulare',
+        text: 'Übertrittsformular der Sekundarschule sowie die VSA-Formulare ZE1 und ZE2: vorausgefüllt, online geprüft, als PDF erzeugt und digital unterschrieben.',
+    },
+    {
+        title: 'Einschulungen',
+        text: 'Je Schuljahr eine Einschulung: Listen der Primarschulgemeinden übernehmen, Klassenlehrpersonen einladen und den Stand je Kind im Blick behalten.',
+    },
+    {
+        title: 'Schullaufbahn',
+        text: 'Nach dem Übertritt geht es weiter: Eintritt, Promotion, Wechsel von Abteilung oder Niveau und Austritt werden nachvollziehbar festgehalten.',
+    },
+    {
+        title: 'Assistent',
+        text: 'Ein Assistent führt die Verwaltung Schritt für Schritt durch den Übertritt, von den Listen bis zur Übertragung ins Schulverwaltungsprogramm.',
+    },
+    {
+        title: 'Mehrere Schulen',
+        text: 'Jede Sekundarschule arbeitet mit eigenen Daten, Einstellungen, Abteilungen und Niveaus. Registry lässt sich für weitere Schulen einrichten.',
+    },
+];
+
+/**
+ * Startseite = Eröffnungsbildschirm und Wegweiser (#15, #148, KONZEPT-ADMIN AD22). Öffentlich erreichbar, deshalb **keine
+ * Zahlen, Termine oder Namen** – auch nicht der aktuellen Einschulung und kein Orts- oder Schulname (Mandanten, #120);
+ * Zahlen stehen in der Übersicht /admin, der Kontakt auf /hilfe. Beschreibung «Was Registry kann» für alle. Nicht angemeldet: Weg zur Anmeldung
  * der Verwaltung und Hinweis für Klassenlehrpersonen (Zugang nur über den persönlichen Link). Angemeldet: Kacheln
  * «Verwaltung» und – nur mit Recht – «Administration»; keine automatische Weiterleitung.
  */
-export default function Start({ loginUrl, contact }: Props) {
+export default function Start({ loginUrl }: Props) {
     const page = usePage<SharedProps>();
     const { auth } = page.props;
     const [view, setView] = useViewWidth();
@@ -67,15 +102,47 @@ export default function Start({ loginUrl, contact }: Props) {
                     pageWidthClass(view, page.component),
                 )}
             >
-                <h1>
-                    <BrandWordmark brand="education" suffix="Registry" />
-                </h1>
-                <p>
-                    Die Registry begleitet den Übertritt von der Primarschule in
-                    die Sekundarschule Bülach: Schülerlisten der Kreisgemeinden,
-                    Übertrittsformulare und Zuteilung, dazu die Schullaufbahn
-                    der Lernenden. Die Klasseneinteilung folgt.
-                </p>
+                <section
+                    aria-labelledby="registry-titel"
+                    className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6"
+                >
+                    <EduksxIcon
+                        name="registry"
+                        variant="tile"
+                        size={72}
+                        className="shrink-0"
+                    />
+                    <div className="flex max-w-prose flex-col gap-2">
+                        <h1
+                            id="registry-titel"
+                            className="text-3xl font-semibold tracking-tight"
+                        >
+                            <BrandWordmark
+                                brand="education"
+                                suffix="Registry"
+                            />
+                        </h1>
+                        <Lead>
+                            Registry begleitet Lernende beim Übertritt von der
+                            Primarschule in die Sekundarschule und führt danach
+                            ihre Schullaufbahn weiter: digital, nachvollziehbar
+                            und nach den Vorgaben des Volksschulamts (VSA) des
+                            Kantons Zürich.
+                        </Lead>
+                        {!auth && loginUrl !== null ? (
+                            <p className="pt-2">
+                                <Link
+                                    href={loginUrl}
+                                    className={buttonClasses({
+                                        variant: 'default',
+                                    })}
+                                >
+                                    Anmelden
+                                </Link>
+                            </p>
+                        ) : null}
+                    </div>
+                </section>
 
                 {auth ? (
                     <section
@@ -132,64 +199,83 @@ export default function Start({ loginUrl, contact }: Props) {
                             </Alert>
                         )}
                     </section>
-                ) : (
-                    <>
-                        <section
-                            aria-labelledby="verwaltung"
-                            className="flex flex-col gap-3"
-                        >
-                            <h2
-                                id="verwaltung"
-                                className="text-lg font-semibold"
-                            >
-                                Verwaltung der Sekundarschule
-                            </h2>
-                            {loginUrl !== null ? (
-                                <p>
-                                    <Link
-                                        href={loginUrl}
-                                        className={buttonClasses({
-                                            variant: 'default',
-                                        })}
-                                    >
-                                        Anmelden (Verwaltung)
-                                    </Link>
-                                </p>
-                            ) : (
-                                <p>
-                                    Die Anmeldung der Verwaltung ist zurzeit
-                                    nicht eingeschaltet.
-                                </p>
-                            )}
-                        </section>
-                        <section
-                            aria-labelledby="klassenlehrpersonen"
-                            className="flex flex-col gap-3"
-                        >
-                            <h2
-                                id="klassenlehrpersonen"
-                                className="text-lg font-semibold"
-                            >
-                                Klassenlehrpersonen der Primarschule
-                            </h2>
-                            <p>
-                                Sie brauchen kein Konto. Öffnen Sie den
-                                persönlichen Link aus der E-Mail der
-                                Sekundarschule; danach erhalten Sie einen Code
-                                per E-Mail.
-                            </p>
-                        </section>
-                    </>
-                )}
+                ) : null}
+
                 <section
-                    aria-labelledby="kontakt"
+                    aria-labelledby="funktionen"
                     className="flex flex-col gap-3"
                 >
-                    <h2 id="kontakt" className="text-lg font-semibold">
-                        Kontakt
+                    <h2 id="funktionen" className="text-lg font-semibold">
+                        Was Registry kann
                     </h2>
-                    <p>{contact}</p>
+                    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {FEATURES.map((feature) => (
+                            <li key={feature.title} className="flex">
+                                <Card className="flex-1">
+                                    <CardHeader
+                                        level={3}
+                                        title={feature.title}
+                                    />
+                                    <CardContent>
+                                        <p>{feature.text}</p>
+                                    </CardContent>
+                                </Card>
+                            </li>
+                        ))}
+                    </ul>
                 </section>
+
+                {auth ? null : (
+                    <section
+                        aria-labelledby="zugang"
+                        className="flex flex-col gap-3"
+                    >
+                        <h2 id="zugang" className="text-lg font-semibold">
+                            So kommen Sie hinein
+                        </h2>
+                        <dl className="flex max-w-prose flex-col gap-4">
+                            <div className="flex flex-col gap-1">
+                                <dt className="font-semibold">
+                                    Verwaltung der Sekundarschule
+                                </dt>
+                                <dd>
+                                    {loginUrl !== null
+                                        ? 'Melden Sie sich mit Ihrem persönlichen Konto und dem zweiten Faktor an.'
+                                        : 'Die Anmeldung der Verwaltung ist zurzeit nicht eingeschaltet.'}
+                                </dd>
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <dt className="font-semibold">
+                                    Klassenlehrpersonen der Primarschule
+                                </dt>
+                                <dd>
+                                    Sie brauchen kein Konto. Öffnen Sie den
+                                    persönlichen Link aus der E-Mail der
+                                    Sekundarschule; danach erhalten Sie einen
+                                    Code per E-Mail.
+                                </dd>
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <dt className="font-semibold">
+                                    Schulverwaltungen der Primarschulgemeinden
+                                </dt>
+                                <dd>
+                                    Sie erhalten eine Einladung der
+                                    Sekundarschule und melden sich danach wie
+                                    die Verwaltung an.
+                                </dd>
+                            </div>
+                        </dl>
+                    </section>
+                )}
+
+                <p className="max-w-prose text-muted-foreground">
+                    Fragen zur Bedienung und Kontakt:{' '}
+                    <Link href="/hilfe" className="underline">
+                        Hilfe
+                    </Link>
+                    .
+                </p>
             </main>
             <RegistryFooter />
         </div>

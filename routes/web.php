@@ -50,9 +50,9 @@ use Inertia\Inertia;
 // Startseite = Wegweiser (#15, KONZEPT-ADMIN AD22): öffentlich, ohne Zahlen, Termine und Namen; Kacheln je nach Recht
 // kommen aus den gemeinsamen Angaben (auth.can).
 // Version, Datenschutz und Glossary stehen in der Fusszeile aller Seiten (#93, gemeinsame Angabe «footer»).
+// Eröffnungsbildschirm (#148): ohne Orts- und Schulnamen, deshalb ohne Kontaktadresse (die steht auf /hilfe).
 Route::get('/', fn () => Inertia::render('start', [
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
-    'contact' => (string) config('registry.contact.office'),
 ]))->name('start');
 
 // Hilfe und Rechtliches (#97, #98): Pflichtlinks der Fusszeile (GUIDELINE §4.1); öffentlich, ohne Personendaten

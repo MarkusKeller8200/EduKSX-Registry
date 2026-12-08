@@ -6,6 +6,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Startseite als Eröffnungsbildschirm (#148): Icon und Wortmarke aus `@eduksx/ui`, ein Satz, worum es bei Registry
+  geht, und «Was Registry kann» (Übertritt nach VSA, Formulare, Einschulungen, Schullaufbahn, Assistent, mehrere
+  Schulen) für alle Besucher:innen; «So kommen Sie hinein» je Gruppe vor der Anmeldung. Ohne Orts- und Schulnamen
+  (Mandanten, #120), deshalb ohne Kontaktadresse – Kontakt steht auf «Hilfe».
+
 ## [0.2.0] – 2026-12-08
 
 ### Neu

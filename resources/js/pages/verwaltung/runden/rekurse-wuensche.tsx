@@ -1,7 +1,6 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
-    AlertDialog,
     Button,
     Field,
     NativeSelect,
@@ -19,6 +18,7 @@ import { ChoiceGroup } from '@/components/choice-group';
 import {
     type Option,
     type Wish,
+    WishDeleteDialog,
     WishDialog,
     WishOutcomeDialog,
 } from '@/components/placement-wishes';
@@ -51,7 +51,8 @@ const FILTERS = [
 /**
  * Rekurse und Ein-/Umteilungswünsche (#115, Schritt 10): Abschnitt Schulpflege/Rekurs nur mit «Zuteilung lesen»
  * (board_cases vom Server, sonst null); Wünsche erfassen, ändern, löschen; Ergebnis und Grund nur mit «Zuteilung
- * lesen» (Auflage 266).
+ * lesen» (Auflage 266). Wie im Backend auch nach Abschluss der Einschulung bearbeitbar (Wünsche und Rekurse kommen bis
+ * zur Klasseneinteilung); Kinder «nicht eintretend» erscheinen nicht (gleich wie die Kinderseite).
  */
 export default function AppealsWishes({
     round,
@@ -82,6 +83,7 @@ export default function AppealsWishes({
     const [deciding, setDeciding] = useState<WishRow | null>(null);
     const [deleting, setDeleting] = useState<WishRow | null>(null);
     const pick = useForm({ student_id: '' });
+    const [pickError, setPickError] = useState<string | null>(null);
     const shown =
         filter === 'open' ? wishes.filter((w) => w.outcome === 'open') : wishes;
     const columns = sensitive ? 7 : 6;
@@ -192,6 +194,7 @@ export default function AppealsWishes({
                         variant="outline"
                         onClick={() => {
                             pick.setData('student_id', '');
+                            setPickError(null);
                             setCreating(true);
                         }}
                     >
@@ -259,6 +262,7 @@ export default function AppealsWishes({
                                             <Button
                                                 variant="outline"
                                                 size="sm"
+                                                aria-label={`Wunsch «${w.kind_label}» für ${w.student} ändern`}
                                                 onClick={() => setEditing(w)}
                                             >
                                                 Ändern
@@ -267,6 +271,7 @@ export default function AppealsWishes({
                                                 <Button
                                                     variant="outline"
                                                     size="sm"
+                                                    aria-label={`Ergebnis für Wunsch «${w.kind_label}» von ${w.student} setzen`}
                                                     onClick={() =>
                                                         setDeciding(w)
                                                     }
@@ -277,6 +282,7 @@ export default function AppealsWishes({
                                             <Button
                                                 variant="outline"
                                                 size="sm"
+                                                aria-label={`Wunsch «${w.kind_label}» für ${w.student} löschen`}
                                                 onClick={() => setDeleting(w)}
                                             >
                                                 Löschen
@@ -303,14 +309,18 @@ export default function AppealsWishes({
                     kinds={kinds}
                     hint={content_hint}
                     onClose={() => setCreating(false)}
+                    onMissingTarget={() =>
+                        setPickError('Zuerst das Kind wählen.')
+                    }
                 >
-                    <Field label="Kind" required>
+                    <Field label="Kind" required error={pickError ?? undefined}>
                         <NativeSelect
                             placeholder="Bitte wählen"
                             value={pick.data.student_id}
-                            onChange={(e) =>
-                                pick.setData('student_id', e.target.value)
-                            }
+                            onChange={(e) => {
+                                pick.setData('student_id', e.target.value);
+                                setPickError(null);
+                            }}
                         >
                             {students.map((s) => (
                                 <option key={s.id} value={s.id}>
@@ -339,21 +349,10 @@ export default function AppealsWishes({
                     onClose={() => setDeciding(null)}
                 />
             ) : null}
-            <AlertDialog
-                open={deleting !== null}
-                onOpenChange={(open) => (open ? null : setDeleting(null))}
-                title="Wunsch löschen?"
-                description="Der Wunsch wird endgültig gelöscht."
-                confirmLabel="Löschen"
-                tone="destructive"
-                onConfirm={() => {
-                    if (deleting) {
-                        router.delete(`/verwaltung/wuensche/${deleting.id}`, {
-                            preserveScroll: true,
-                        });
-                    }
-                    setDeleting(null);
-                }}
+            <WishDeleteDialog
+                wish={deleting}
+                childName={deleting?.student ?? ''}
+                onClose={() => setDeleting(null)}
             />
         </AdminLayout>
     );

@@ -2197,7 +2197,7 @@
                     "Stand"
                 ],
                 "summary": "Einteilungswunsch löschen",
-                "description": "Wunsch endgültig löschen. Sicherheitsprotokoll `placement_wish.deleted` nur mit IDs.",
+                "description": "Wunsch endgültig löschen; optimistisches Sperren über `lock_version` (Stand beim Lesen). Nicht für Kinder «nicht eintretend». Sicherheitsprotokoll `placement_wish.deleted` nur mit IDs.",
                 "security": [
                     {
                         "oidc": []
@@ -2211,6 +2211,16 @@
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/WishId"
+                    },
+                    {
+                        "name": "lock_version",
+                        "in": "query",
+                        "required": true,
+                        "description": "Stand des Wunsches beim Lesen; abweichend → 422 (veraltet).",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
                     }
                 ],
                 "responses": {

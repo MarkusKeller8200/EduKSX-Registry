@@ -171,6 +171,6 @@ class TransitionStudent extends Model
      */
     public function placementWishes(): HasMany
     {
-        return $this->hasMany(PlacementWish::class)->orderBy('created_at');
+        return $this->hasMany(PlacementWish::class)->orderBy('created_at')->orderBy('id');
     }
 }

@@ -41,7 +41,7 @@ class PlacementWish extends Model
     public const MAX_LENGTH = 500;
 
     /** @var list<string> */
-    protected $fillable = ['transition_student_id', 'kind', 'content', 'received_on', 'created_by_id'];
+    protected $fillable = ['transition_student_id', 'kind', 'content', 'received_on'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['outcome' => 'open', 'lock_version' => 0];

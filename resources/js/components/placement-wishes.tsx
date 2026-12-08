@@ -53,6 +53,7 @@ export function WishDialog({
     kinds,
     hint,
     onClose,
+    onMissingTarget,
     children,
 }: {
     title: string;
@@ -63,6 +64,8 @@ export function WishDialog({
     kinds: Option[];
     hint: string;
     onClose: () => void;
+    /** Speichern ohne gewähltes Kind (url null): Hinweis am Feld zeigen */
+    onMissingTarget?: () => void;
     children?: ReactNode;
 }) {
     const form = useForm({
@@ -85,9 +88,10 @@ export function WishDialog({
                     </Button>
                     <Button
                         loading={form.processing}
-                        disabled={url === null}
                         onClick={() => {
                             if (url === null) {
+                                onMissingTarget?.();
+
                                 return;
                             }
                             form.submit(method, url, {
@@ -224,9 +228,52 @@ export function WishOutcomeDialog({
     );
 }
 
+/** Wunsch löschen mit Stand (lock_version), Fehler (veraltet, «nicht eintretend») über onError. */
+export function WishDeleteDialog({
+    wish,
+    childName,
+    onClose,
+    onError,
+}: {
+    wish: Wish | null;
+    childName: string;
+    onClose: () => void;
+    onError?: (message: string) => void;
+}) {
+    return (
+        <AlertDialog
+            open={wish !== null}
+            onOpenChange={(open) => (open ? null : onClose())}
+            title="Wunsch löschen?"
+            description={`Der Wunsch für ${childName} wird endgültig gelöscht.`}
+            confirmLabel="Löschen"
+            tone="destructive"
+            onConfirm={() => {
+                if (wish) {
+                    router.delete(
+                        `/verwaltung/wuensche/${wish.id}?lock_version=${wish.lock_version}`,
+                        {
+                            preserveScroll: true,
+                            onError: (errors) => {
+                                const message =
+                                    errors.lock_version ?? errors.wish;
+                                if (message) {
+                                    onError?.(message);
+                                }
+                            },
+                        },
+                    );
+                }
+                onClose();
+            }}
+        />
+    );
+}
+
 /** Abschnitt «Einteilungswünsche» auf der Kinderseite (#115), Aufbau wie der Block Schulpflege. */
 export function WishesSection({
     studentId,
+    studentName,
     wishes,
     kinds,
     outcomes,
@@ -234,6 +281,8 @@ export function WishesSection({
     readOnly,
 }: {
     studentId: string;
+    /** Name des Kindes für Knopfbeschriftungen und den Löschdialog */
+    studentName: string;
     wishes: Wish[];
     kinds: Option[];
     outcomes: Option[];
@@ -246,6 +295,7 @@ export function WishesSection({
     const [editing, setEditing] = useState<Wish | null>(null);
     const [deciding, setDeciding] = useState<Wish | null>(null);
     const [deleting, setDeleting] = useState<Wish | null>(null);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
 
     return (
         <section
@@ -255,6 +305,11 @@ export function WishesSection({
             <h2 id="wishes-heading" className="text-lg font-semibold">
                 Einteilungswünsche
             </h2>
+            {deleteError ? (
+                <Alert variant="destructive" announce>
+                    {deleteError}
+                </Alert>
+            ) : null}
             {wishes.length === 0 ? (
                 <p className="text-sm">Keine Wünsche erfasst.</p>
             ) : (
@@ -289,6 +344,7 @@ export function WishesSection({
                                     <Button
                                         variant="outline"
                                         size="sm"
+                                        aria-label={`Wunsch «${w.kind_label}» für ${studentName} ändern`}
                                         onClick={() => setEditing(w)}
                                     >
                                         Ändern
@@ -297,6 +353,7 @@ export function WishesSection({
                                         <Button
                                             variant="outline"
                                             size="sm"
+                                            aria-label={`Ergebnis für Wunsch «${w.kind_label}» von ${studentName} setzen`}
                                             onClick={() => setDeciding(w)}
                                         >
                                             Ergebnis setzen
@@ -305,7 +362,11 @@ export function WishesSection({
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={() => setDeleting(w)}
+                                        aria-label={`Wunsch «${w.kind_label}» für ${studentName} löschen`}
+                                        onClick={() => {
+                                            setDeleteError(null);
+                                            setDeleting(w);
+                                        }}
                                     >
                                         Löschen
                                     </Button>
@@ -351,21 +412,11 @@ export function WishesSection({
                     onClose={() => setDeciding(null)}
                 />
             ) : null}
-            <AlertDialog
-                open={deleting !== null}
-                onOpenChange={(open) => (open ? null : setDeleting(null))}
-                title="Wunsch löschen?"
-                description="Der Wunsch wird endgültig gelöscht."
-                confirmLabel="Löschen"
-                tone="destructive"
-                onConfirm={() => {
-                    if (deleting) {
-                        router.delete(`/verwaltung/wuensche/${deleting.id}`, {
-                            preserveScroll: true,
-                        });
-                    }
-                    setDeleting(null);
-                }}
+            <WishDeleteDialog
+                wish={deleting}
+                childName={studentName}
+                onClose={() => setDeleting(null)}
+                onError={setDeleteError}
             />
         </section>
     );

@@ -1,7 +1,7 @@
 Guten Tag
 
 @if ($changed)
-Die Angaben zum zweiten Übertrittsgespräch haben sich geändert. Geänderte Angaben:
+Die Angaben zum zweiten Übertrittsgespräch haben sich geändert. Aktuelle Angaben:
 @else
 Für das zweite Übertrittsgespräch ist folgender Termin geplant:
 @endif

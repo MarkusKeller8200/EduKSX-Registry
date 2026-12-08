@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\PlacementWish;
 use App\Models\SecondTalkPlan;
+use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * Paket P3 (#114, #115): CHECK-Regeln, zusammengesetzte Fremdschlüssel und Rückbau der Migrationen
- * 2026_12_09_030100 (second_talk_plans) und 030200 (placement_wishes). Nur erfundene Daten.
+ * 2026_12_09_030100 (second_talk_plans), 030200 (placement_wishes) und 030300 (email_dispatches). Nur erfundene Daten.
  */
 final class PlacementPlanningSchemaTest extends TestCase
 {
@@ -27,6 +29,8 @@ final class PlacementPlanningSchemaTest extends TestCase
     private const PLANS_MIGRATION = 'database/migrations/2026_12_09_030100_create_second_talk_plans.php';
 
     private const WISHES_MIGRATION = 'database/migrations/2026_12_09_030200_create_placement_wishes.php';
+
+    private const DISPATCH_MIGRATION = 'database/migrations/2026_12_09_030300_add_second_talk_notice_to_email_dispatches.php';
 
     /** @param  array<string, mixed>  $values */
     private function insert(string $table, array $values, ?TransitionStudent $student = null): void
@@ -137,5 +141,54 @@ final class PlacementPlanningSchemaTest extends TestCase
         $wishes->up();
         $this->assertTrue(Schema::hasTable('second_talk_plans'));
         $this->assertTrue(Schema::hasTable('placement_wishes'));
+    }
+
+    public function test_loeschen_des_kontos_leert_erfasst_von(): void
+    {
+        $user = User::factory()->create();
+        $wish = PlacementWish::factory()->create();
+        $wish->forceFill(['created_by_id' => $user->id])->save();
+        $this->assertFalse($wish->isFillable('created_by_id'));
+
+        $user->delete();
+        $this->assertNull(DB::table('placement_wishes')->where('id', $wish->id)->value('created_by_id'));
+        $this->assertSame(1, DB::table('placement_wishes')->count());
+    }
+
+    public function test_versandprotokoll_erlaubt_mitteilung_zweites_gespraech_und_rueckbau(): void
+    {
+        $round = TransitionRound::factory()->create();
+        $row = fn (string $type): array => [
+            'id' => (string) Str::uuid7(), 'organization_id' => $round->organization_id, 'transition_round_id' => $round->id,
+            'message_type' => $type, 'recipient_email' => 'klp.beispiel@example.org', 'status' => 'sent',
+        ];
+        DB::table('email_dispatches')->insert($row('second_talk_notice'));
+        try {
+            DB::transaction(fn () => DB::table('email_dispatches')->insert($row('newsletter')));
+            $this->fail('CHECK message_type hat nicht gegriffen');
+        } catch (QueryException) {
+            $this->addToAssertionCount(1);
+        }
+
+        /** @var Migration $migration */
+        $migration = require base_path(self::DISPATCH_MIGRATION);
+        try {
+            $migration->down();
+            $this->fail('Rückbau trotz bestehender Einträge');
+        } catch (RuntimeException) {
+            $this->addToAssertionCount(1);
+        }
+        DB::table('email_dispatches')->where('message_type', 'second_talk_notice')->delete();
+        $migration->down();
+        try {
+            DB::transaction(fn () => DB::table('email_dispatches')->insert($row('second_talk_notice')));
+            $this->fail('Nach dem Rückbau noch erlaubt');
+        } catch (QueryException) {
+            $this->addToAssertionCount(1);
+        }
+        DB::table('email_dispatches')->insert($row('reminder'));
+        $migration->up();
+        DB::table('email_dispatches')->insert($row('second_talk_notice'));
+        $this->assertSame(2, DB::table('email_dispatches')->count());
     }
 }

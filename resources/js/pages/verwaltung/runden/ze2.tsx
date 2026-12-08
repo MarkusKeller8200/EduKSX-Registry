@@ -55,7 +55,10 @@ const SECOND_STAGE: Record<Row['second_stage'], string> = {
 };
 
 function noticeState(plan: Plan | null): string {
-    if (!plan?.notified_at) {
+    if (!plan) {
+        return '–';
+    }
+    if (!plan.notified_at) {
         return 'Nicht versendet';
     }
     const sent = `Versendet am ${formatDate(plan.notified_at)}`;
@@ -70,7 +73,9 @@ function appointment(plan: Plan | null): string {
         return '–';
     }
     const when = plan.date
-        ? `${formatDate(plan.date)}, ${plan.time ?? ''} Uhr`
+        ? plan.time
+            ? `${formatDate(plan.date)}, ${plan.time} Uhr`
+            : formatDate(plan.date)
         : 'Termin offen';
 
     return plan.place ? `${when}, ${plan.place}` : when;
@@ -338,6 +343,7 @@ export default function SecondTalks({
                                             <Button
                                                 variant="outline"
                                                 size="sm"
+                                                aria-label={`Zweites Gespräch für ${row.name} ${row.plan ? 'ändern' : 'planen'}`}
                                                 onClick={() => setEditing(row)}
                                             >
                                                 {row.plan ? 'Ändern' : 'Planen'}
@@ -346,6 +352,7 @@ export default function SecondTalks({
                                                 <Button
                                                     variant="outline"
                                                     size="sm"
+                                                    aria-label={`Mitteilung für ${row.name} ${row.plan.notified_at ? 'erneut senden' : 'senden'}`}
                                                     onClick={() =>
                                                         setNotifying(row)
                                                     }

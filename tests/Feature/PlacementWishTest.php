@@ -30,6 +30,8 @@ final class PlacementWishTest extends TestCase
 
     private const REASON = 'Erfundener Grund: Klasse bereits voll';
 
+    private const OTHER_ORGANIZATION = '01937a00-0000-7000-8000-0000000000b2';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -102,7 +104,7 @@ final class PlacementWishTest extends TestCase
         $this->assertSame(self::REASON, $wish->outcome_reason);
 
         $this->signIn('secretariat');
-        $this->delete('/verwaltung/wuensche/'.$wish->id)->assertSessionHasNoErrors();
+        $this->delete('/verwaltung/wuensche/'.$wish->id, ['lock_version' => 2])->assertSessionHasNoErrors();
         $this->assertNull(PlacementWish::query()->find($wish->id));
     }
 
@@ -187,6 +189,72 @@ final class PlacementWishTest extends TestCase
         $this->put('/verwaltung/wuensche/'.$wish->id, ['kind' => 'class', 'content' => 'Zweites Fenster', 'lock_version' => 0])
             ->assertSessionHasErrors(['lock_version' => PlacementWishController::STALE]);
         $this->assertSame('Erstes Fenster', $wish->refresh()->content);
+    }
+
+    public function test_loeschen_mit_locking_und_nicht_fuer_kind_nicht_eintretend(): void
+    {
+        $wish = $this->wish();
+        $this->signIn('admin');
+        $url = '/verwaltung/wuensche/'.$wish->id;
+        $this->delete($url)->assertSessionHasErrors('lock_version');
+        $this->put($url, ['kind' => 'class', 'content' => 'Anderes Fenster', 'lock_version' => 0])->assertSessionHasNoErrors();
+        // veralteter Stand: nicht gelöscht
+        $this->delete($url, ['lock_version' => 0])->assertSessionHasErrors(['lock_version' => PlacementWishController::STALE]);
+        $this->assertNotNull(PlacementWish::query()->find($wish->id));
+
+        // «nicht eintretend»: kein Löschen über die Oberfläche (Wünsche löscht NotEnteringService)
+        $this->student->forceFill(['not_entering_at' => now()])->save();
+        $this->delete($url, ['lock_version' => 1])->assertSessionHasErrors('wish');
+        $this->assertNotNull(PlacementWish::query()->find($wish->id));
+
+        $this->student->forceFill(['not_entering_at' => null])->save();
+        $this->delete($url, ['lock_version' => 1])->assertSessionHasNoErrors();
+        $this->assertNull(PlacementWish::query()->find($wish->id));
+        $this->assertTrue(DB::table('security_events')->where('action', 'placement_wish.deleted')->exists());
+    }
+
+    public function test_geaenderter_wunschtext_setzt_ergebnis_zurueck(): void
+    {
+        $wish = $this->wish(['outcome' => 'considered']);
+        $wish->forceFill(['outcome_reason' => self::REASON])->save();
+        $version = $wish->refresh()->lock_version;
+        $this->signIn('secretariat');
+        $url = '/verwaltung/wuensche/'.$wish->id;
+
+        // gleicher Text, nur Eingangsdatum: Ergebnis bleibt
+        $this->put($url, ['kind' => 'school_house', 'content' => self::WISH, 'received_on' => now()->toDateString(), 'lock_version' => $version])
+            ->assertSessionHasNoErrors();
+        $wish->refresh();
+        $this->assertSame('considered', $wish->outcome);
+        $this->assertSame(self::REASON, $wish->outcome_reason);
+
+        // neuer Text: Ergebnis «offen», Grund leer
+        $this->put($url, ['kind' => 'school_house', 'content' => 'Erfundener neuer Wunsch', 'lock_version' => $wish->lock_version])
+            ->assertSessionHasNoErrors();
+        $wish->refresh();
+        $this->assertSame('open', $wish->outcome);
+        $this->assertNull($wish->outcome_reason);
+        $this->assertSame('Erfundener neuer Wunsch', $wish->content);
+    }
+
+    public function test_wunsch_einer_anderen_organisation_nicht_erreichbar(): void
+    {
+        $wish = $this->wish();
+        $this->signIn('admin');
+        config(['registry.organization_id' => self::OTHER_ORGANIZATION]);
+
+        $url = '/verwaltung/wuensche/'.$wish->id;
+        $this->put($url, ['kind' => 'class', 'content' => 'Fremd', 'lock_version' => 0])->assertNotFound();
+        $this->put($url.'/ergebnis', ['outcome' => 'considered', 'lock_version' => 0])->assertNotFound();
+        $this->delete($url, ['lock_version' => 0])->assertNotFound();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/wuensche', ['kind' => 'class', 'content' => 'Fremd'])->assertNotFound();
+        $this->get($this->pageUrl())->assertNotFound();
+
+        config(['registry.organization_id' => $wish->organization_id]);
+        $wish->refresh();
+        $this->assertSame(self::WISH, $wish->content);
+        $this->assertSame(0, $wish->lock_version);
+        $this->assertSame(1, PlacementWish::query()->count());
     }
 
     public function test_kein_wunsch_fuer_kind_nicht_eintretend(): void

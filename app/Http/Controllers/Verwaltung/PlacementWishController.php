@@ -98,7 +98,7 @@ class PlacementWishController extends Controller
             'kind' => $data['kind'],
             'content' => trim((string) $data['content']),
             'received_on' => $data['received_on'] ?? null,
-        ]);
+        ], resetOutcomeOnNewContent: true);
         $this->log('placement_wish.updated', $wish, $student);
 
         return back()->with('status', 'Wunsch geändert.');
@@ -128,10 +128,25 @@ class PlacementWishController extends Controller
         return back()->with('status', 'Ergebnis gespeichert.');
     }
 
-    public function destroy(PlacementWish $wish): RedirectResponse
+    public function destroy(Request $request, PlacementWish $wish): RedirectResponse
     {
         $student = $wish->student;
-        $wish->delete();
+        $this->assertEntering($student);
+        $data = $request->validate(['lock_version' => ['required', 'integer', 'min:0']]);
+        $version = (int) $data['lock_version'];
+        try {
+            DB::transaction(function () use ($wish, $version): void {
+                /** @var PlacementWish|null $fresh */
+                $fresh = PlacementWish::query()->whereKey($wish->id)->lockForUpdate()->first();
+                if ($fresh === null) {
+                    throw ValidationException::withMessages(['lock_version' => self::STALE]);
+                }
+                $fresh->assertLockVersion($version);
+                $fresh->delete();
+            });
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['lock_version' => self::STALE]);
+        }
         $this->log('placement_wish.deleted', $wish, $student);
 
         return back()->with('status', 'Wunsch gelöscht.');
@@ -215,14 +230,21 @@ class PlacementWishController extends Controller
         ];
     }
 
-    /** @param  array<string, mixed>  $values */
-    private function write(PlacementWish $wish, int $version, array $values): void
+    /**
+     * @param  array<string, mixed>  $values
+     * @param  bool  $resetOutcomeOnNewContent  geänderter Wunschtext setzt ein gesetztes Ergebnis auf «offen» zurück und
+     *                                          leert den Grund (das Ergebnis galt dem alten Wunsch)
+     */
+    private function write(PlacementWish $wish, int $version, array $values, bool $resetOutcomeOnNewContent = false): void
     {
         try {
-            DB::transaction(function () use ($wish, $version, $values): void {
+            DB::transaction(function () use ($wish, $version, $values, $resetOutcomeOnNewContent): void {
                 /** @var PlacementWish $fresh */
                 $fresh = PlacementWish::query()->whereKey($wish->id)->lockForUpdate()->firstOrFail();
                 $fresh->assertLockVersion($version);
+                if ($resetOutcomeOnNewContent && $fresh->outcome !== WishOutcome::Open->value && $fresh->content !== ($values['content'] ?? $fresh->content)) {
+                    $values += ['outcome' => WishOutcome::Open->value, 'outcome_reason' => null];
+                }
                 $fresh->forceFill($values)->save();
                 $wish->setRawAttributes($fresh->getAttributes(), true);
             });

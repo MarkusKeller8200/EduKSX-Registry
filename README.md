@@ -79,7 +79,7 @@ Escola-Dossier stehen danach unter `/verwaltung/escola` in der Liste «Escola-En
 ZE2-Gespräche und Einteilungswünsche (#114, #115): Unter «ZE2-Gespräche» einer Einschulung planen Administration und
 Schulleitung (Recht `second_talks.write` und «Zuteilung lesen») das zweite Übertrittsgespräch mit einer Lehrperson der
 Sekundarschule und senden die Mitteilung ohne Link an sie und die Klassenlehrpersonen; Adressen nur aus
-`REGISTRY_TEACHER_EMAIL_DOMAINS`. Unter «Rekurse und Wünsche» erfassen Administration, Schulleitung und Sekretariat
+`REGISTRY_TEACHER_EMAIL_DOMAINS`; Versand und Fehlversand stehen im Mail-Protokoll der Administration. Unter «Rekurse und Wünsche» erfassen Administration, Schulleitung und Sekretariat
 (Recht `placement_wishes.write`) die Ein- und Umteilungswünsche der Eltern; Ergebnis, Grund und Fälle der Schulpflege
 nur mit «Zuteilung lesen».
 

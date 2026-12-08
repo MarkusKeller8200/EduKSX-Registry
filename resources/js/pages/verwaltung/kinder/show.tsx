@@ -521,6 +521,7 @@ export default function AdminStudentShow(props: Props) {
             {props.wishes !== null ? (
                 <WishesSection
                     studentId={student.id}
+                    studentName={`${student.given_name} ${student.family_name}`}
                     wishes={props.wishes}
                     kinds={props.wish_kinds}
                     outcomes={props.wish_outcomes}

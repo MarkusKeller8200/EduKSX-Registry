@@ -103,6 +103,9 @@ class StudentController extends Controller
             // Hinweis «Geplant durch die Sekundarschule»: Termin, Ort, Lehrperson (#114)
             'second_talk' => $plan === null ? null : [
                 'scheduled_at' => $plan->scheduled_at?->toIso8601String(),
+                // Datum und Zeit getrennt in Europe/Zurich, unabhängig von der Zeitzone des Browsers
+                'date' => $plan->scheduled_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
+                'time' => $plan->scheduled_at?->copy()->setTimezone('Europe/Zurich')->format('H:i'),
                 'place' => $plan->place,
                 'secondary_teacher_name' => $plan->secondary_teacher_name,
             ],

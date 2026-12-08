@@ -346,7 +346,11 @@ Freigabe #114 und #115 durch Markus am 2026-12-08 (Paket P3); Datenschutz-Auflag
   änderbar, keine Mitteilung). Mitteilung je Empfänger:in als Auftrag `SendSecondTalkNotice`, der vor dem Versand den
   Zustand prüft (Auflage 262); Sek-LP nur aus `REGISTRY_TEACHER_EMAIL_DOMAINS`, KLP wie `TeacherEmailDomains`.
   «Mitteilungen senden (N)» erfasst geplante Gespräche mit Termin ohne bisherige Mitteilung; nach Änderungen einzeln
-  «Erneut senden» («Geänderte Angaben»).
+  «Erneut senden» (Text «Die Angaben … haben sich geändert. Aktuelle Angaben:» nur, wenn sich seit der letzten
+  Mitteilung etwas geändert hat). Der Auftrag trägt den Stand (`lock_version`) der Mitteilung und sendet nicht, wenn
+  die Planung inzwischen geändert wurde. Versand und Fehlversand stehen im Mail-Protokoll `email_dispatches` (Art
+  `second_talk_notice`, ohne Bezug zum Kind, Migration `2026_12_09_030300`); die Liste zeigt «Versendet am» als
+  Zeitpunkt des Auslösens.
 - **KLP-Formular:** Hinweis «Geplant durch die Sekundarschule» (Termin, Ort, Lehrperson); Name und Adresse der Sek-LP
   im ZE2 nur vorausgefüllt, wenn das Feld leer ist.
 - **Rekurse und Wünsche:** `/verwaltung/einschulungen/{round}/rekurse-wuensche` und Abschnitt «Einteilungswünsche» auf
@@ -355,9 +359,10 @@ Freigabe #114 und #115 durch Markus am 2026-12-08 (Paket P3); Datenschutz-Auflag
 - API: neun weitere geplante Operationen (`listSecondTalks`, `planSecondTalk`, `notifySecondTalk`,
   `notifyPendingSecondTalks`, `listAppealsAndWishes`, `createPlacementWish`, `updatePlacementWish`,
   `setPlacementWishOutcome`, `deletePlacementWish`).
-- Offen: Schritt im Assistenten (nach Merge P1), Liste der Sek-LP aus connect (ZU PRÜFEN), Eintrag im
-  Versandprotokoll `email_dispatches` (Auflage 263, Teil Mail-Protokoll), Löschfristen und Auskunft (Auflage 268),
-  DSFA (Auflage 269).
+- Wünsche: geänderter Wunschtext setzt ein gesetztes Ergebnis auf «offen» zurück (Grund geleert); Löschen mit
+  `lock_version`, nicht für Kinder «nicht eintretend».
+- Offen: Schritt im Assistenten (nach Merge P1), Liste der Sek-LP aus connect (ZU PRÜFEN), Bereinigung
+  `failed_jobs` (Auflage 263, #45), Löschfristen und Auskunft (Auflage 268), DSFA (Auflage 269).
 
 ## Verlauf
 

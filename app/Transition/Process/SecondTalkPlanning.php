@@ -71,6 +71,8 @@ final class SecondTalkPlanning
             ->where(fn (Builder $q) => $q->whereHas('placementDecisions', fn (Builder $d) => $d->where('stage', 1))->orWhereHas('secondTalkPlan'))
             ->with(['transitionClass.school', 'transitionClass.teachers', 'form', 'placementDecisions', 'secondTalkPlan'])
             ->orderBy('family_name')->orderBy('given_name')->get();
+        // Runde ist bekannt: nicht je Kind nachladen (notifyPending, RoundLock)
+        $students->each(fn (TransitionStudent $s) => $s->transitionClass->setRelation('round', $round));
 
         return $students->filter(fn (TransitionStudent $s): bool => self::applies($s) || $s->secondTalkPlan !== null)->values();
     }
@@ -191,14 +193,17 @@ final class SecondTalkPlanning
                 if ($recipients === []) {
                     throw ValidationException::withMessages(['plan' => 'Keine Adresse aus einer erlaubten Domain. Bitte die Administration informieren.']);
                 }
-                $changed = $plan->notified_at !== null;
+                $repeated = $plan->notified_at !== null;
+                // «Angaben geändert» nur, wenn seit der letzten Mitteilung etwas geändert wurde
+                $changed = $repeated && $plan->changedSinceNotice();
                 // Stand der Mitteilung = Stand nach diesem Speichern (jede Änderung erhöht lock_version)
                 $plan->forceFill(['notified_at' => now(), 'notified_version' => $plan->lock_version + 1])->save();
                 foreach ($recipients as $recipient) {
-                    SendSecondTalkNotice::dispatch($plan->id, $plan->organization_id, $recipient, $changed)->afterCommit();
+                    // Auftrag sendet nur, wenn die Planung beim Ausführen noch diesen Stand hat
+                    SendSecondTalkNotice::dispatch($plan->id, $plan->organization_id, $recipient, $changed, $plan->lock_version)->afterCommit();
                 }
 
-                return ['plan_id' => $plan->id, 'recipients' => count($recipients), 'skipped' => $skipped, 'repeated' => $changed];
+                return ['plan_id' => $plan->id, 'recipients' => count($recipients), 'skipped' => $skipped, 'repeated' => $repeated];
             });
         } catch (StaleModel) {
             throw ValidationException::withMessages(['lock_version' => self::STALE]);

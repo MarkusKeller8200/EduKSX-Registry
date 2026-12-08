@@ -266,12 +266,107 @@ final class SecondTalkPlanTest extends TestCase
         Mail::fake();
         $this->post($this->planUrl().'/mitteilung')->assertSessionHasNoErrors();
         Mail::assertSent(SecondTalkNoticeMail::class, function (SecondTalkNoticeMail $mail): bool {
-            $mail->assertSeeInText('Geänderte Angaben:');
+            $mail->assertSeeInText('Die Angaben zum zweiten Übertrittsgespräch haben sich geändert. Aktuelle Angaben:');
             $mail->assertSeeInText('16:00 Uhr');
 
             return $mail->changed;
         });
         $this->assertFalse($this->plan()->changedSinceNotice());
+    }
+
+    public function test_erneuter_versand_ohne_aenderung_meldet_keine_aenderung(): void
+    {
+        $this->firstDecision($this->student);
+        $this->signIn('admin');
+        $this->put($this->planUrl(), $this->planData())->assertSessionHasNoErrors();
+        $this->post($this->planUrl().'/mitteilung')->assertSessionHasNoErrors();
+        Mail::fake();
+        $this->post($this->planUrl().'/mitteilung')->assertSessionHasNoErrors();
+        Mail::assertSent(SecondTalkNoticeMail::class, function (SecondTalkNoticeMail $mail): bool {
+            $mail->assertSeeInText('Für das zweite Übertrittsgespräch ist folgender Termin geplant');
+            $mail->assertDontSeeInText('geändert');
+
+            return ! $mail->changed;
+        });
+    }
+
+    public function test_veralteter_auftrag_sendet_nicht(): void
+    {
+        $this->firstDecision($this->student);
+        $this->signIn('admin');
+        $this->put($this->planUrl(), $this->planData())->assertSessionHasNoErrors();
+        $plan = $this->plan();
+        $notified = $plan->lock_version;
+        // nach dem Auslösen geändert, ohne neue Mitteilung: alter Auftrag sendet nichts (nur IDs im Protokoll)
+        $this->put($this->planUrl(), $this->planData($plan->lock_version, ['time' => '16:00']))->assertSessionHasNoErrors();
+        (new SendSecondTalkNotice($plan->id, $plan->organization_id, SendSecondTalkNotice::SECONDARY, false, $notified))->handle();
+        Mail::assertNothingSent();
+        $event = DB::table('security_events')->where('action', 'second_talk.notice_skipped')->first();
+        $this->assertNotNull($event);
+        $this->assertStringContainsString('"reason":"stale"', (string) $event->details);
+        $this->assertStringNotContainsString(self::SEK_EMAIL, (string) $event->details);
+        $this->assertSame(0, DB::table('email_dispatches')->count());
+
+        // aktueller Stand: wird gesendet
+        (new SendSecondTalkNotice($plan->id, $plan->organization_id, SendSecondTalkNotice::SECONDARY, false, $this->plan()->lock_version))->handle();
+        Mail::assertSent(SecondTalkNoticeMail::class, 1);
+    }
+
+    public function test_versandprotokoll_versendet_und_fehlgeschlagen(): void
+    {
+        $this->firstDecision($this->student);
+        $this->signIn('admin');
+        $this->put($this->planUrl(), $this->planData())->assertSessionHasNoErrors();
+        $this->post($this->planUrl().'/mitteilung')->assertSessionHasNoErrors();
+
+        $rows = DB::table('email_dispatches')->where('message_type', 'second_talk_notice')->orderBy('recipient_email')->get();
+        $this->assertCount(2, $rows);
+        $this->assertSame(['klp.6a@example.org', self::SEK_EMAIL], $rows->pluck('recipient_email')->all());
+        foreach ($rows as $row) {
+            $this->assertSame('sent', $row->status);
+            $this->assertNotNull($row->sent_at);
+            $this->assertNull($row->access_link_id);
+            $this->assertSame($this->round->id, $row->transition_round_id);
+        }
+        // kein Bezug zum Kind
+        $dump = json_encode($rows, JSON_UNESCAPED_UNICODE);
+        foreach ([$this->student->id, $this->plan()->id, 'Zoë', 'Bärtschi'] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, (string) $dump);
+        }
+
+        // letzter Fehlversuch: Eintrag «failed»
+        $plan = $this->plan();
+        (new SendSecondTalkNotice($plan->id, $plan->organization_id, SendSecondTalkNotice::SECONDARY, false, $plan->lock_version))
+            ->failed(new \RuntimeException('SMTP nicht erreichbar'));
+        $failed = DB::table('email_dispatches')->where('status', 'failed')->first();
+        $this->assertNotNull($failed);
+        $this->assertSame('second_talk_notice', $failed->message_type);
+        $this->assertSame(self::SEK_EMAIL, $failed->recipient_email);
+        $this->assertSame('RuntimeException', $failed->error_code);
+        $this->assertNull($failed->sent_at);
+
+        // Systemseite zeigt die Art lesbar
+        $this->get('/admin/system')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('mails', fn ($mails): bool => collect($mails)->contains('type', 'Zweites Gespräch')));
+    }
+
+    public function test_planung_einer_anderen_organisation_nicht_erreichbar(): void
+    {
+        $this->firstDecision($this->student);
+        $this->signIn('admin');
+        $this->put($this->planUrl(), $this->planData())->assertSessionHasNoErrors();
+        $plan = $this->plan();
+        config(['registry.organization_id' => '01937a00-0000-7000-8000-0000000000b2']);
+
+        $this->put($this->planUrl(), $this->planData($plan->lock_version, ['place' => 'Fremd']))->assertNotFound();
+        $this->post($this->planUrl().'/mitteilung')->assertNotFound();
+        $this->get($this->listUrl())->assertNotFound();
+        $this->post($this->listUrl().'/mitteilungen')->assertNotFound();
+
+        config(['registry.organization_id' => $plan->organization_id]);
+        $this->assertSame('Schulhaus Mettmenriet, Zimmer 12', $this->plan()->place);
+        $this->assertNull($this->plan()->notified_at);
+        Mail::assertNothingSent();
     }
 
     public function test_alle_offenen_mitteilungen_senden(): void
@@ -344,7 +439,9 @@ final class SecondTalkPlanTest extends TestCase
             ->where('ze2.secondary_teacher_email', self::SEK_EMAIL)
             ->where('second_talk.place', 'Schulhaus Mettmenriet, Zimmer 12')
             ->where('second_talk.secondary_teacher_name', 'Erfundene Sek-Lehrperson')
-            ->where('second_talk.scheduled_at', fn (string $at): bool => str_contains($at, 'T14:30:00')));
+            ->where('second_talk.scheduled_at', fn (string $at): bool => str_contains($at, 'T14:30:00'))
+            ->where('second_talk.date', now()->addDays(10)->toDateString())
+            ->where('second_talk.time', '14:30'));
 
         // eigene Eingaben der KLP bleiben
         PlacementDecision::factory()->create([

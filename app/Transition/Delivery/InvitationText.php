@@ -36,7 +36,11 @@ Freundliche Grüsse
 {schule}
 TXT;
 
-    /** Vorlage aus den Einstellungen: [Betreff, Text]. */
+    /**
+     * Vorlage aus den Einstellungen: [Betreff, Text].
+     *
+     * @return array{0: string, 1: string}
+     */
     public static function template(): array
     {
         return RegistrySettings::invitationTemplate();
@@ -66,7 +70,11 @@ TXT;
         return trim($first.$access.implode('', $parts));
     }
 
-    /** Betreff: eine Zeile, Platzhalter ersetzt, ohne Zugang. */
+    /**
+     * Betreff: eine Zeile, Platzhalter ersetzt, ohne Zugang.
+     *
+     * @param  array<string, string>  $values
+     */
     public static function subject(string $subject, array $values): string
     {
         $subject = trim((string) preg_replace('/\s+/', ' ', $subject));

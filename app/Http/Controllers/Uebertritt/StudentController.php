@@ -15,10 +15,13 @@ use App\Transition\Division;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\ProcessFields;
+use App\Transition\Form\ReviewState;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
+use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\ReadLog;
 use App\Transition\RelationshipType;
+use App\Transition\ReopenReason;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -41,9 +44,11 @@ class StudentController extends Controller
     public function show(Request $request, TransitionStudent $student): Response
     {
         $this->authorizeStudent($request, $student);
-        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school', 'transitionClass.round']);
+        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school', 'transitionClass.round', 'secondTalkPlan']);
         $first = $student->placementDecisions->firstWhere('stage', 1);
         $second = $student->placementDecisions->firstWhere('stage', 2);
+        // Planung der Sekundarschule (#114, Auflage 264): nur dieses Kind der eigenen Klasse, solange sie gilt
+        $plan = SecondTalkPlanning::applies($student) ? $student->secondTalkPlan : null;
         $form = $student->form;
         $deadline = Deadline::forStudent($student);
         if ($student->social_security_number !== null) {
@@ -64,6 +69,10 @@ class StudentController extends Controller
                 'locked_message' => Deadline::passed($deadline) ? Deadline::lockedMessage($deadline) : null,
                 // Terminplan (#66): Gespräch voraussichtliche Zuteilung bis
                 'preliminary_talk_due_on' => $student->transitionClass->round->preliminary_talk_due_on?->toDateString(),
+                // Rückfrage der Sek-Verwaltung (#113, Auflage 240): nur hier, für die eigene Klasse, Grund als festes Label
+                'query_reason' => ReviewState::of($form) === ReviewState::Query
+                    ? (ReopenReason::tryFrom((string) $form?->reopen_reason_category)?->label() ?? 'Rückfrage der Verwaltung')
+                    : null,
             ],
             'lock_version' => TransitionFormService::version($student),
             'personal' => [
@@ -91,10 +100,20 @@ class StudentController extends Controller
                 'is_registered_private_school' => (bool) $form?->is_registered_private_school,
             ],
             'ze2' => $this->decisionProps($second) + [
-                'secondary_teacher_name' => $second->secondary_teacher_name ?? '',
+                // vorausgefüllt aus der Planung, nur wenn noch leer: Eingaben der KLP werden nie überschrieben (#114)
+                'secondary_teacher_name' => self::filled($second?->secondary_teacher_name, $plan?->secondary_teacher_name),
                 'school_head_name' => $second->school_head_name ?? '',
-                'secondary_teacher_email' => $second->secondary_teacher_email ?? '',
+                'secondary_teacher_email' => self::filled($second?->secondary_teacher_email, $plan?->secondary_teacher_email),
                 'school_head_email' => $second->school_head_email ?? '',
+            ],
+            // Hinweis «Geplant durch die Sekundarschule»: Termin, Ort, Lehrperson (#114)
+            'second_talk' => $plan === null ? null : [
+                'scheduled_at' => $plan->scheduled_at?->toIso8601String(),
+                // Datum und Zeit getrennt in Europe/Zurich, unabhängig von der Zeitzone des Browsers
+                'date' => $plan->scheduled_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
+                'time' => $plan->scheduled_at?->copy()->setTimezone('Europe/Zurich')->format('H:i'),
+                'place' => $plan->place,
+                'secondary_teacher_name' => $plan->secondary_teacher_name,
             ],
             'remarks' => [
                 'remarks' => $form->remarks ?? '',
@@ -274,6 +293,12 @@ class StudentController extends Controller
             'remarks.remarks_signed_place' => ['nullable', 'string', 'max:100'],
             'remarks.remarks_signed_on' => ['nullable', 'date_format:Y-m-d'],
         ] + $decision('ze1') + $decision('ze2') + ProcessFields::rules();
+    }
+
+    /** Eigener Wert der Klassenlehrperson, sonst der Vorschlag aus der Planung (#114). */
+    private static function filled(?string $own, ?string $planned): string
+    {
+        return trim((string) $own) !== '' ? (string) $own : (string) $planned;
     }
 
     /** @return array<string, string> */

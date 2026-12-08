@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\HomeRoute;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Data\Actor;
@@ -104,10 +105,13 @@ class TwoFactorController extends Controller
     {
         $codes = $request->session()->get('recovery_codes');
         if (! is_array($codes) || $codes === []) {
-            return redirect()->route('verwaltung.runden.index');
+            return redirect(HomeRoute::for($request->user() instanceof User ? $request->user() : null));
         }
 
-        return Inertia::render('auth/recovery-codes', ['codes' => array_values(array_filter($codes, 'is_string'))]);
+        return Inertia::render('auth/recovery-codes', [
+            'codes' => array_values(array_filter($codes, 'is_string')),
+            'next' => HomeRoute::for($request->user() instanceof User ? $request->user() : null),
+        ]);
     }
 
     private function throttle(Request $request, User $user): void
@@ -145,7 +149,7 @@ class TwoFactorController extends Controller
         $user->forceFill(['last_login_on' => today()])->save();
         LocalLogin::log('login.succeeded', $user->organization_id, new Actor('user', $user->id));
 
-        return redirect()->intended(route('verwaltung.runden.index'));
+        return redirect()->intended(HomeRoute::for($user));
     }
 
     private function throttleKey(Request $request, User $user): string

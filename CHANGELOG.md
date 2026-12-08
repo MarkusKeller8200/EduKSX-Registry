@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- Assistent Übertritt, Schritte 9 und 10 (#114, #115): «ZE2 mit Sek-Lehrpersonen planen» zeigt Fälle, geplante und
+  mitgeteilte Gespräche mit Link auf «ZE2-Gespräche» (nur mit «Zuteilung lesen»); «Rekurse und Wünsche auswerten» zeigt
+  Wünsche (offen/gesamt) und, mit «Zuteilung lesen», Schulpflege und Rekurse, mit Link auf die Übersicht.
 - E-Mail-Versand unter Administration › Einstellungen (#107, #108): Abschnitt «E-Mail-Versand» mit der Komponente
   `MailConnections` aus `@eduksx/ui` 0.9.0 und dem Baustein von eduksx/core – mehrere Verbindungen (SMTP, Microsoft 365
   über Graph, Google Workspace über die Gmail-API, «Nur Protokoll»), genau eine Standard-Verbindung, weitere aktiv
@@ -92,6 +95,47 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - VSA-Formulare Zuteilungsentscheid 1 und 2 als PDF (#65): Verwaltung › Kind (abgeschlossen, Recht
   `placement_decisions.read_sensitive`) und Klassenlehrperson › Kind; Anforderungsstufen bleiben leer (U9). Vorlagen
   einmalig aus den VSA-Word-Dateien erzeugt (`scripts/formulare_erzeugen.py`, Vorlagen als PDF/A-1b; die erzeugten PDFs sind kein PDF/A).
+- Übertritt, Assistent «Ablauf» je Einschulung (#110): zwölf Schritte mit berechnetem Stand (offen, läuft, erledigt,
+  folgt, überfällig), zuständiger Stelle, Frist aus dem Terminplan und Link auf die bestehende Funktion; nur Zahlen,
+  keine Kindernamen; Zahlen zu ZE2, Schulpflege und Rekurs nur mit `placement_decisions.read_sensitive`. Auf der
+  Einschulung «Ablauf» und «Nächster Schritt». Klassenlehrpersonen sehen eine Checkliste je Kind (Gespräch, Formular,
+  Unterschrift, Abschluss, Rückfrage).
+- Übertritt, Klassen und Klassenlehrpersonen prüfen (#112): Prüfliste je Gemeinde (Klassen ohne Lehrperson,
+  ungültige Adressen, mögliche Doppelte), Bestätigung «geprüft» je Gemeinde (zurücknehmbar, veraltet nach Import,
+  Adressänderung oder geändertem Klassenbestand: Klasse angelegt, umbenannt oder gelöscht, Lehrperson zugeordnet oder
+  entfernt) und Sammelversand der Einladungen an geprüfte Klassen ohne gültigen Link, mit Vorschau und Schutz gegen
+  Doppelauslösen. Namen und Adressen der Lehrpersonen sieht nur, wer Einladungen versenden darf.
+- Übertritt, Formulare prüfen (#113): Prüfstand je Kind «ungeprüft», «geprüft», «Rückfrage» mit Liste je Einschulung;
+  die Rückfrage öffnet das Formular mit Grund aus fester Auswahl wieder (ohne E-Mail), die Klassenlehrperson sieht sie
+  beim Kind. Wiederöffnen setzt eine Prüfung zurück. Die Liste kommt ins Leseprotokoll.
+- Schulverwaltung Primarschule (#111): neue Rolle `primary_office`, an genau eine Primarschulgemeinde gebunden, ohne
+  Zugriff auf Einschulungen, Klassen und Kinder der Sek. Die Sek lädt auf der Seite der Einschulung je Gemeinde ein,
+  erinnert und ändert die Frist (neues Recht `primary_offices.invite` für `editor`, damit auch `secretariat` und
+  `admin`; mit frischem zweitem Faktor über die neue Route `/bestaetigen`). Konten entstehen nur über diese Einladung
+  (Adresse in der Domain der Funktionsadresse der Gemeinde, keine Freemail), nicht in der Administration. Nach der
+  Anmeldung (Passwort und Authenticator-App) Startseite `/primar`: Liste der eigenen Gemeinde hochladen wie beim
+  Import (neues Recht `primary_deliveries.write`); erneutes Hochladen überschreibt bestehende Kinder nicht. Die Sek
+  sieht je Gemeinde den Stand «geliefert»; die Mitteilung an `REGISTRY_OFFICE_EMAIL` enthält nur Zahlen, keine Namen.
+  Archivieren einer Gemeinde sperrt ihre Konten. Testmodus: Testperson «Test Primarschulverwaltung». Migrationen
+  `2026_12_09_020100` und `020200`.
+- Übertritt, ZE2-Gespräche planen (#114, Schritt 9): neue Seite «ZE2-Gespräche» je Einschulung mit allen Kindern,
+  deren Eltern dem ZE1 nicht zugestimmt haben (Formular in Arbeit als «Entwurf»). Je Kind Lehrperson der
+  Sekundarschule (nur Adressen der Schule), Termin und Ort; «Mitteilung senden» schickt eine E-Mail ohne Link an die
+  Lehrperson der Sekundarschule und die Klassenlehrpersonen (Kind nur mit Vorname und Initiale, ohne Abteilung), auch
+  für alle offenen auf einmal; nach Änderungen «geändert seit Mitteilung» und erneut sendbar (Text «Die Angaben … haben
+  sich geändert» nur bei tatsächlicher Änderung; ein inzwischen überholter Auftrag sendet nicht). Jede Mitteilung steht
+  im Mail-Protokoll der Administration (Art «Zweites Gespräch», versandt oder fehlgeschlagen, ohne Bezug zum Kind;
+  Migration `2026_12_09_030300`). Stimmen die Eltern dem ZE1 doch zu, entfällt die Planung. Im Formular der Klassenlehrperson Hinweis «Geplant durch die Sekundarschule» und
+  vorausgefüllte Lehrperson im ZE2, ohne eigene Eingaben zu überschreiben. Neues Recht `second_talks.write` (admin,
+  Schulleitung), Seite zusätzlich nur mit «Zuteilung lesen».
+- Übertritt, Rekurse und Einteilungswünsche (#115, Schritt 10): neue Seite «Rekurse und Wünsche» je Einschulung mit den
+  Fällen der Schulpflege und Rekursen (nur mit «Zuteilung lesen») und den Ein- und Umteilungswünschen der Eltern
+  (Schulhaus, Klasse, mit wem; Filter «Nur offene»/«Alle»), dazu Abschnitt «Einteilungswünsche» auf der Seite des
+  Kindes. Wünsche erfassen, ändern und löschen mit dem neuen Recht `placement_wishes.write` (admin, Schulleitung,
+  Sekretariat); Ergebnis (berücksichtigt / nicht berücksichtigt) und Grund nur mit «Zuteilung lesen». Wird der
+  Wunschtext später geändert, steht das Ergebnis wieder auf «offen» (Grund geleert). Löschen mit Prüfung auf
+  gleichzeitige Änderung (`lock_version`). Wunsch und Grund verschlüsselt. «Nicht eintretend» löscht Planung und Wünsche des Kindes. Migrationen `2026_12_09_030100` und
+  `030200`; neun weitere geplante API-Operationen im Vertrag.
 
 ### Geändert
 
@@ -128,6 +172,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Nachbau. Unterschriftsfelder für Deepsign liegen auf den Linien des Formulars. Auf der Rückseite steht die Frist der
   Einteilungsgesuche aus der Einschulung. Lange Einträge werden verkleinert und nötigenfalls gekürzt, nie über das
   Feld hinaus. PDF-Erzeugung mit FPDI (MIT) und TCPDF (LGPL-3.0); dompdf entfernt.
+- Übertritt, Formular wieder öffnen: Sperren (nicht eintretend, Schulpflege, abgeschlossene Einschulung) und Ersetzen
+  der Unterschriften in einem gemeinsamen Dienst für «Wieder öffnen» und die Rückfrage (#113, Auflage 241).
 
 ### Behoben
 

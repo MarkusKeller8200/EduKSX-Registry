@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "569ff2a8ace7e6b4b4ddf307b3c637d3",
+    "content-hash": "4d2231a03d667281a90d6044b226557b",
     "packages": [
         {
             "name": "brick/math",
@@ -446,16 +446,16 @@
         },
         {
             "name": "eduksx/core",
-            "version": "dev-main",
+            "version": "v0.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MarkusKeller8200/EduKSX-Core",
-                "reference": "85aa338785773922255df61e877d3b4c0c8c7990"
+                "reference": "7da8818d4b2f1439bd9e8350bbb2b1cc64566510"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/85aa338785773922255df61e877d3b4c0c8c7990",
-                "reference": "85aa338785773922255df61e877d3b4c0c8c7990",
+                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/7da8818d4b2f1439bd9e8350bbb2b1cc64566510",
+                "reference": "7da8818d4b2f1439bd9e8350bbb2b1cc64566510",
                 "shasum": ""
             },
             "require": {
@@ -471,7 +471,6 @@
                 "phpstan/phpstan": "^2.1",
                 "phpunit/phpunit": "^12.0 || ^13.0"
             },
-            "default-branch": true,
             "bin": [
                 "bin/eduksx-coverage",
                 "bin/eduksx-msi"
@@ -9596,18 +9595,9 @@
             "time": "2024-10-20T05:08:20+00:00"
         }
     ],
-    "aliases": [
-        {
-            "package": "eduksx/core",
-            "version": "dev-main",
-            "alias": "0.7.0",
-            "alias_normalized": "0.7.0.0"
-        }
-    ],
+    "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "eduksx/core": 20
-    },
+    "stability-flags": {},
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {

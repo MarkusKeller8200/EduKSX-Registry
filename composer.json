@@ -13,7 +13,7 @@
     ],
     "require": {
         "php": "^8.5",
-        "eduksx/core": "dev-main#85aa338785773922255df61e877d3b4c0c8c7990 as 0.7.0",
+        "eduksx/core": "^0.7.0",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",

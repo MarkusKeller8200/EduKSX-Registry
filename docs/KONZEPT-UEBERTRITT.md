@@ -61,6 +61,9 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U36 | Begriff | «Runde» bzw. «Übertrittsrunde» heisst **«Einschulung»**, Anzeige z. B. «Einschulung SJ 27/28»; Adresse `/verwaltung/einschulungen` (alte `/verwaltung/runden/…` leitet weiter). Interne Namen im Code (`TransitionRound`, `transition_rounds.*`) bleiben | BESCHLOSSEN 2026-12-05 (22:04) |
 | U37 | Glossary | Abkürzungen auf **allen Seiten** mit dem Script zur Einbindung von glossary.eduksx.ch hervorheben (Erklärbox, Link ins Glossary): feste Version mit SRI-Hash, `async`, Bereich `main`; ab Glossary-Einbindung 1.2.0 (EduKSX-Glossary #620) eine Zeile ohne eigenen JavaScript-Code: markiert ohne Umbau des Texts (kein Konflikt mit React), Tastatur über den Knopf «Begriffe auf dieser Seite»; dev nutzt bis zum Glossary-Release glossary-dev.markussx.ch; abschaltbar mit `GLOSSARY_EMBED_ENABLED=false` (in Produktion ohne Einstellung aus). Gewählt statt Kern im eigenen Bundle mit Index über Registry; Folge: Browser verbinden sich mit dem Glossary-Server (DATENSCHUTZ §4) | BESCHLOSSEN 2026-12-05 (22:20) – Datenschutz mit Auflagen 99–106 (DATENSCHUTZ § 8), Rest in #45 |
 | U38 | Rekurs | Rekurs gegen den Entscheid der Schulpflege wird **abgebildet** (bisher nicht vorgesehen): eingereicht am, entschieden am, Ergebnis (bestätigt / geändert mit Abteilung), Geschäftsnummer; ohne Begründung und Akten; Felder im Plan zu #66 (database-designer, privacy-reviewer) | BESCHLOSSEN 2026-12-06 (22:39) |
+| U39 | Schulverwaltung Primarschule | eigenes Konto mit Rolle `primary_office`, an genau eine Primarschulgemeinde gebunden; Einladung durch die Sek auf der Seite der Einschulung, 2FA-Pflicht; lädt die Liste der eigenen Gemeinde selbst hoch. **Abweichung zu U6/W6:** lokale Konten auch für Primar-Verwaltungen bis Ident/OIDC; diese Konten legt auch `editor` über die Einladung an (KONZEPT-ADMIN AD8) | BESCHLOSSEN 2026-12-08 (Entscheid Markus); umgesetzt #111, Auflagen 250–259 |
+| U40 | ZE2-Gespräch planen (Schritt 9) | Die Schulverwaltung Sek teilt je Kind mit ZE1 «nicht einverstanden» eine Lehrperson der Sekundarschule, Termin und Ort zu (`second_talk_plans`, Recht `second_talks.write` für `admin` und `school_head`, Seite zusätzlich nur mit `placement_decisions.read_sensitive`); Mitteilung ohne Link an Sek-LP und Primar-KLP (Kind nur «Vorname N.», kein «ZE2», keine Abteilung); ZE2 im KLP-Formular mit Name und Adresse der Sek-LP vorausgefüllt, nur wenn leer. Liste der Sek-LP vorerst von Hand (**ZU PRÜFEN:** Quelle connect); Rechtsgrundlage (**ZU PRÜFEN**, Auflage 260) | BESCHLOSSEN 2026-12-08 (Freigabe #114); umgesetzt Paket P3 |
+| U41 | Rekurse und Einteilungswünsche (Schritt 10) | Übersicht je Einschulung: Schulpflege/Rekurs (nur `placement_decisions.read_sensitive`) und Ein-/Umteilungswünsche der Eltern (Schulhaus, Klasse, mit wem; Ergebnis offen / berücksichtigt / nicht berücksichtigt mit Grund) als Grundlage der Klasseneinteilung (#31); `placement_wishes`, Recht `placement_wishes.write` für `admin`, `school_head`, `secretariat`; Ergebnis und Grund nur mit `read_sensitive`. Rechtsgrundlage (**ZU PRÜFEN**, Auflage 260) | BESCHLOSSEN 2026-12-08 (Freigabe #115); umgesetzt Paket P3 |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -330,6 +333,38 @@ Freigabe #67 durch Markus am 2026-12-07; Plan Paket C (Entscheide P5, P6, P9, P1
   Import-Zwischenstand (höchstens 24 Stunden) wird nicht vorzeitig gelöscht, Wiederherstellung aus Sicherungen
   (Auflage 200, Betriebshandbuch).
 
+## Umsetzungsnotizen ZE2-Planung und Einteilungswünsche (#114, #115)
+
+Freigabe #114 und #115 durch Markus am 2026-12-08 (Paket P3); Datenschutz-Auflagen 260–269 (DATENSCHUTZ § 8).
+
+- **Datenmodell:** `second_talk_plans` (eine Zeile je Kind, Sek-LP Name, Adresse verschlüsselt, `scheduled_at`, `place`,
+  `notified_at`/`notified_version` für «geändert seit Mitteilung», Migration `2026_12_09_030100`) und
+  `placement_wishes` (Art, Wunsch und Grund verschlüsselt, Ergebnis im Klartext, Migration `2026_12_09_030200`); beide
+  mit zusammengesetztem Fremdschlüssel auf das Kind («cascade»), gelöscht mit der Einschulung und sofort bei «nicht
+  eintretend» (`NotEnteringService`, Auflage 267).
+- **ZE2-Gespräche (`App\Transition\Process\SecondTalkPlanning`):** Liste `/verwaltung/einschulungen/{round}/ze2` mit
+  Leseprotokoll; Formular in Arbeit als «Entwurf». Stimmen die Eltern dem ZE1 später zu, «entfällt» die Planung (nicht
+  änderbar, keine Mitteilung). Mitteilung je Empfänger:in als Auftrag `SendSecondTalkNotice`, der vor dem Versand den
+  Zustand prüft (Auflage 262); Sek-LP nur aus `REGISTRY_TEACHER_EMAIL_DOMAINS`, KLP wie `TeacherEmailDomains`.
+  «Mitteilungen senden (N)» erfasst geplante Gespräche mit Termin ohne bisherige Mitteilung; nach Änderungen einzeln
+  «Erneut senden» (Text «Die Angaben … haben sich geändert. Aktuelle Angaben:» nur, wenn sich seit der letzten
+  Mitteilung etwas geändert hat). Der Auftrag trägt den Stand (`lock_version`) der Mitteilung und sendet nicht, wenn
+  die Planung inzwischen geändert wurde. Versand und Fehlversand stehen im Mail-Protokoll `email_dispatches` (Art
+  `second_talk_notice`, ohne Bezug zum Kind, Migration `2026_12_09_030300`); die Liste zeigt «Versendet am» als
+  Zeitpunkt des Auslösens.
+- **KLP-Formular:** Hinweis «Geplant durch die Sekundarschule» (Termin, Ort, Lehrperson); Name und Adresse der Sek-LP
+  im ZE2 nur vorausgefüllt, wenn das Feld leer ist.
+- **Rekurse und Wünsche:** `/verwaltung/einschulungen/{round}/rekurse-wuensche` und Abschnitt «Einteilungswünsche» auf
+  der Seite des Kindes; erfassen, ändern, löschen mit `placement_wishes.write`, Ergebnis und Grund nur mit
+  `read_sensitive` (Auflage 266). Auch nach Abschluss der Einschulung (bis zur Klasseneinteilung #31).
+- API: neun weitere geplante Operationen (`listSecondTalks`, `planSecondTalk`, `notifySecondTalk`,
+  `notifyPendingSecondTalks`, `listAppealsAndWishes`, `createPlacementWish`, `updatePlacementWish`,
+  `setPlacementWishOutcome`, `deletePlacementWish`).
+- Wünsche: geänderter Wunschtext setzt ein gesetztes Ergebnis auf «offen» zurück (Grund geleert); Löschen mit
+  `lock_version`, nicht für Kinder «nicht eintretend».
+- Offen: Schritt im Assistenten (nach Merge P1), Liste der Sek-LP aus connect (ZU PRÜFEN), Bereinigung
+  `failed_jobs` (Auflage 263, #45), Löschfristen und Auskunft (Auflage 268), DSFA (Auflage 269).
+
 ## Verlauf
 
 - 2026-12-04: Entwurf aus Auftrag, VSA-Formularen und Teamplanung.
@@ -376,3 +411,49 @@ Offen: Rechtsgrundlage je Kategorie (VSG §§ 32 ff., VSV § 39, VSM), AHV-Verwe
 - Herkunft je Feld aus `data_changes` (source import vs. actor access_link), keine Snapshot-Spalten.
 - Löschfristen: Rückseite nach Klasseneinteilung, spätestens 31.10. 1. Sek-Jahr, keine Übernahme in Schullaufbahn; Personalien/Eltern nach Übernahme in Connect bzw. 6 Monate nach Rundenende.
 - Blockierend: Ausnahme Nichtziel «Gesundheitsdaten», Neuentscheid U7 / Auflagen 17/18; danach DSFA Pflicht.
+
+## Umsetzungsnotizen Assistent (#110, #112, #113)
+
+Freigabe Paket P1 durch Markus am 2026-12-08; Plan P1 mit Entscheiden der Teamleitung E1–E9, Datenschutz-Auflagen
+240–248 (DATENSCHUTZ § 8). Keine neuen Rechte.
+
+- **Ablauf (#110, E1, E2):** `GET /verwaltung/einschulungen/{round}/ablauf` (`transition_rounds.read`). Zwölf Schritte
+  als einzelne Klassen in `app/Transition/Assistant/Steps/` (Interface `AssistantStep`, Basis `BaseStep`), gefunden per
+  Verzeichnis-Scan (`StepRegistry`; Schlüssel und Reihenfolge 10–120 eindeutig). Spätere Pakete legen nur Dateien an
+  bzw. ersetzen sie (z. B. Schritt 2 mit #111). Stand nur berechnet: offen, läuft, erledigt, folgt; Zusatz «überfällig»
+  bei Frist vorbei und nicht erledigt (nie bei «folgt»). Zahlen aus `RoundSnapshot` (feste Zahl gruppierter Abfragen,
+  `remember()`), keine Kindernamen (E8), «nicht eintretend» zählt nicht (E9). Schritt 9 (P3, #114): Stand aus ZE2-Fällen
+  (ZE1 «nicht einverstanden») und mitgeteilten Planungen, Zahlen, Frist und Link nur mit `placement_decisions.read_sensitive`,
+  sonst neutral «offen» (Auflagen 242, 261). Schritt 10 (P3, #115): Stand aus den Wünschen (Ergebnis gesetzt), Zahl der
+  Wünsche mit `placement_wishes.write`, Schulpflege und Rekurs nur mit `placement_decisions.read_sensitive` (Auflagen 242, 266). Links nur mit dem Recht der Zielseite. Die Einschulung zeigt «Ablauf» als erste Schaltfläche und
+  «Nächster Schritt: …». Fristen: Schritt 6 Gespräch voraussichtliche Zuteilung, 7 Frist ZE1, 9 Frist ZE2, 10 Frist
+  Einteilungsgesuche.
+- **Checkliste KLP (#110, Auflage 248):** `Uebertritt\ClassController` liefert je Kind `checklist` (Gespräch, Formular,
+  Unterschrift, Abschluss, Rückfrage) nur als Ja/Nein (`TeacherChecklist`); Zusammenfassung über der Tabelle, Hinweis
+  mit Link bei Rückfrage. Keine neue Route.
+- **Prüfliste und Quittung (#112, E5, E6):** `GET …/pruefliste` (`placement_decisions.read`) je Gemeinde: Klassen ohne
+  Lehrperson, ungültige Adressen (nur lokal syntaktisch, Auflage 245) bzw. Domain nicht freigegeben, mögliche Doppelte
+  (gleiche Adresse nach `lower(trim(email))` in mehreren Gemeinden, gleiche Klassenbezeichnung); Namen und Adressen
+  der Lehrpersonen nur mit `invitations.write`, sonst nur Anzahl und Klassen. Quittung `POST/DELETE
+  …/gemeinden/{municipality}/pruefung` (`invitations.write`), Tabelle `transition_municipality_reviews` (Migration
+  `2026_12_09_010200`); «veraltet» berechnet, wenn danach ein Import der Gemeinde übernommen oder eine Lehrperson
+  geändert wurde oder wenn sich der Klassenbestand geändert hat (Klasse angelegt, umbenannt, verschoben, gelöscht,
+  Lehrperson zugeordnet oder entfernt): Die Quittung hält dafür `classes_signature` fest (SHA-256 über Klassen-IDs,
+  Klassennamen, Schulhaus und Lehrpersonen-IDs; `MunicipalityReviewService`). Abweichung zum Plan (Review P1): neue
+  Spalte statt Zeitvergleich, weil gelöschte Klassen und entfernte Zuordnungen keinen Zeitstempel hinterlassen.
+- **Sammelversand (#112, Auflage 244):** `POST …/einladungen` mit `expected` (`invitations.write`, throttle 5/min):
+  je Klasse und Lehrperson eine Einladung, nur gültig quittierte Gemeinden, ohne aktiven Link, mit gültiger Adresse;
+  Zahl wird in der Transaktion neu geprüft, bei Abweichung nichts gesendet. Bestehende Links bleiben gültig.
+  `InvitationService::pending()`/`issueMissing()`; Protokoll `invitation.sent` je Link und `invitation.bulk_sent`.
+  Abweichung zum Plan: «ohne aktiven Link» gilt je Klasse **und Lehrperson** (Stellenteilung), nicht je Klasse.
+- **Prüfstand (#113, E3, E4, E9):** `transition_forms.reviewed_at`/`reviewed_by_id` (Migration `2026_12_09_010100`),
+  Stand berechnet in `App\Transition\Form\ReviewState` («geprüft» ⇔ abgeschlossen und `reviewed_at` gesetzt,
+  «Rückfrage» ⇔ wieder geöffnet und nicht abgeschlossen). Wiederöffnen leert `reviewed_at`/`reviewed_by_id` in
+  derselben Transaktion (Abweichung zum Plan E4 nach Review P1: kein Vergleich `reviewed_at >= submitted_at`, der in
+  derselben Sekunde versagt). `POST /verwaltung/kinder/{student}/pruefung` (`result`
+  reviewed/unreviewed/query, `reason` aus `ReopenReason`; `transition_rounds.write`). Rückfrage = Wiederöffnen über den
+  gemeinsamen Dienst `FormReopener` mit allen Sperren (Auflage 241), keine Mail (Auflage 240); die KLP sieht den Grund
+  nur auf der Seite des Kindes ihrer Klasse. Liste `GET …/pruefstand` mit Filter. Hinweis: Jedes Wiederöffnen gilt als
+  «Rückfrage», bis das Formular erneut abgeschlossen ist. Die Liste schreibt das Leseprotokoll (`list`, nur Anzahl).
+- **OFFEN:** Soll «geprüft» nur mit `placement_decisions.read_sensitive` möglich sein (E6, Auflage 246)? Testliste
+  Auflage 120 und DSFA (Auflage 247).

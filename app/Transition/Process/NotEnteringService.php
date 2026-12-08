@@ -5,6 +5,8 @@ namespace App\Transition\Process;
 use App\Escola\EscolaTransfers;
 use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
+use App\Models\PlacementWish;
+use App\Models\SecondTalkPlan;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Models\TransitionForm;
@@ -23,7 +25,8 @@ use InvalidArgumentException;
  *
  * - Löscht sofort und endgültig K2 (erweiterte Personalien, Erziehungsberechtigte), K3 (AHV-Nummer) und K4 (Rückseite,
  *   Massnahmen), dazu Bemerkungen, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, Gesprächsbemerkung
- *   und Adressen ZE2 sowie die signierten PDFs. K1 (Name, Vorname, Geburtsdatum, Klasse) bleibt bis zur ordentlichen
+ *   und Adressen ZE2 sowie die signierten PDFs, die Planung des zweiten Gesprächs und die Einteilungswünsche (#114,
+ *   #115, Auflage 267). K1 (Name, Vorname, Geburtsdatum, Klasse) bleibt bis zur ordentlichen
  *   Löschfrist (#22). Kein Grund gespeichert; die Angaben «angemeldet am Gymnasium/an einer Privatschule» werden
  *   zurückgesetzt, weil ihr Zweck entfällt und sie sonst faktisch den Grund nennen (Auflage 203).
  * - Markieren ist auch in einer abgeschlossenen Einschulung erlaubt (wie die Erfassung der Schulpflege, Plan P7):
@@ -77,7 +80,7 @@ final class NotEnteringService
     /**
      * Kind als «nicht eintretend» markieren und K2–K4 löschen.
      *
-     * @return array{already: bool, guardians: int, measures: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     * @return array{already: bool, guardians: int, measures: int, second_talk_plans: int, wishes: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
      * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
@@ -111,6 +114,19 @@ final class NotEnteringService
                 $measures++;
             }
 
+            // Planung zweites Gespräch und Einteilungswünsche (#114, #115, Auflage 267); einzeln, damit die Historie
+            // «deleted» ohne Werte festhält
+            $plans = 0;
+            foreach (SecondTalkPlan::query()->where('transition_student_id', $fresh->id)->get() as $plan) {
+                $plan->delete();
+                $plans++;
+            }
+            $wishes = 0;
+            foreach (PlacementWish::query()->where('transition_student_id', $fresh->id)->get() as $wish) {
+                $wish->delete();
+                $wishes++;
+            }
+
             $form = TransitionForm::query()->where('transition_student_id', $fresh->id)->first();
             if ($form !== null) {
                 // Anmeldung Gymnasium/Privatschule: Zweck entfallen, sonst faktisch Grund des Nicht-Eintritts (Auflage 203)
@@ -133,6 +149,8 @@ final class NotEnteringService
                 'already' => $already,
                 'guardians' => $guardians,
                 'measures' => $measures,
+                'second_talk_plans' => $plans,
+                'wishes' => $wishes,
                 'signatures_withdrawn' => $recall['withdrawn'],
                 'signatures_not_withdrawn' => $recall['not_withdrawn'],
                 'signed_documents' => $recall['documents'],

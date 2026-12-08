@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountAdministration;
 use App\Http\Controllers\Controller;
 use App\Models\ImportRun;
+use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
+use App\Models\User;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
 use App\Transition\Access\InvitationService;
+use App\Transition\Assistant\Assistant;
+use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\MunicipalityCounts;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\Reminders;
@@ -64,16 +69,35 @@ class TransitionRoundController extends Controller
         return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung angelegt.');
     }
 
-    public function show(TransitionRound $round): Response
+    public function show(Request $request, TransitionRound $round, Assistant $assistant): Response
     {
+        $user = $request->user();
         // feste Zahl Abfragen, unabhängig von der Zahl der Gemeinden und Klassen (#26)
         ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round);
-        $municipalities = SendingMunicipality::query()->orderBy('name')->get()->map(fn (SendingMunicipality $municipality): array => [
-            'id' => $municipality->id,
-            'name' => $municipality->name,
-            'classes_count' => $classes[$municipality->id] ?? 0,
-            'students_count' => $students[$municipality->id] ?? 0,
-        ])->values()->all();
+        // Lieferaufträge der Primarschulgemeinden (#111): Stand je Gemeinde, eine Abfrage
+        $deliveries = MunicipalityDelivery::query()->where('transition_round_id', $round->id)->with('invitedUser')->get()
+            ->keyBy('sending_municipality_id');
+        $municipalities = SendingMunicipality::query()->orderBy('name')->get()->map(function (SendingMunicipality $municipality) use ($classes, $students, $deliveries): array {
+            $delivery = $deliveries->get($municipality->id);
+
+            return [
+                'id' => $municipality->id,
+                'name' => $municipality->name,
+                'classes_count' => $classes[$municipality->id] ?? 0,
+                'students_count' => $students[$municipality->id] ?? 0,
+                'archived' => $municipality->archived_at !== null,
+                'invite_domain' => AccountAdministration::primaryDomain($municipality),
+                'delivery' => $delivery instanceof MunicipalityDelivery ? [
+                    'id' => $delivery->id,
+                    'due_on' => $delivery->due_on->toDateString(),
+                    'invited_on' => $delivery->invited_at->toDateString(),
+                    'invited_name' => $delivery->invitedUser?->name,
+                    'last_reminded_on' => $delivery->last_reminded_at?->toDateString(),
+                    'delivered_on' => $delivery->delivered_at?->toDateString(),
+                    'overdue' => $delivery->isOverdue(),
+                ] : null,
+            ];
+        })->values()->all();
 
         $imports = $round->importRuns()->with('municipality')->latest()->limit(20)->get()->map(fn (ImportRun $run): array => [
             'id' => $run->id,
@@ -95,9 +119,12 @@ class TransitionRoundController extends Controller
                 // Terminplan nach Handreichung VSA (#66, U28) mit Hinweisen zur Reihenfolge (nicht blockierend)
                 'schedule' => RoundSchedule::dates($round),
                 'schedule_hints' => RoundSchedule::hints($round),
+                'delivery_default_due' => MunicipalityDeliveries::defaultDue($round)->toDateString(),
             ],
             'municipalities' => $municipalities,
             'imports' => $imports,
+            // Assistent (#110): «Nächster Schritt: …» (nur die Bezeichnung)
+            'next_step' => $user instanceof User ? $assistant->next($assistant->snapshot($round, $user)) : null,
         ]);
     }
 

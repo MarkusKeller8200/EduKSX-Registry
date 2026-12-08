@@ -24,6 +24,9 @@ import {
     ScheduleFields,
     type ScheduleFormData,
 } from '@/components/round-form';
+import MunicipalityDeliveries, {
+    type DeliveryMunicipality,
+} from '@/components/municipality-deliveries';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -44,14 +47,10 @@ type Round = {
     closed_at: string | null;
     schedule: Record<keyof ScheduleFormData, string | null>;
     schedule_hints: string[];
+    delivery_default_due: string;
 };
 
-type Municipality = {
-    id: string;
-    name: string;
-    classes_count: number;
-    students_count: number;
-};
+type Municipality = DeliveryMunicipality;
 
 type ImportRun = {
     id: string;
@@ -79,16 +78,24 @@ export default function RoundShow({
     round,
     municipalities,
     imports,
+    next_step: nextStep,
 }: {
     round: Round;
     municipalities: Municipality[];
     imports: ImportRun[];
+    next_step: string | null;
 }) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['transition_rounds.write'] === true;
     const canAdmin = auth?.can['transition_rounds.admin'] === true;
     const canImport = auth?.can['imports.write'] === true;
     const canRemind = auth?.can['invitations.write'] === true;
+    const canInvite = auth?.can['primary_offices.invite'] === true;
+    // ZE2-Gespräche (#114) und Rekurse/Wünsche (#115): Links nur mit Recht
+    const canSecondTalks =
+        auth?.can['second_talks.write'] === true &&
+        auth?.can['placement_decisions.read_sensitive'] === true;
+    const canWishes = auth?.can['placement_wishes.write'] === true;
     const closed = round.status === 'closed';
     const [editing, setEditing] = useState(false);
     const [closing, setClosing] = useState(false);
@@ -143,6 +150,12 @@ export default function RoundShow({
                     {round.name}
                 </h1>
                 <div className="flex flex-wrap gap-2">
+                    <Link
+                        href={`/verwaltung/einschulungen/${round.id}/ablauf`}
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        Ablauf
+                    </Link>
                     {canImport && round.status !== 'closed' ? (
                         <Link
                             href={`/verwaltung/einschulungen/${round.id}/import`}
@@ -157,6 +170,22 @@ export default function RoundShow({
                     >
                         Klassen und Zugänge
                     </Link>
+                    {canSecondTalks ? (
+                        <Link
+                            href={`/verwaltung/einschulungen/${round.id}/ze2`}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            ZE2-Gespräche
+                        </Link>
+                    ) : null}
+                    {canWishes ? (
+                        <Link
+                            href={`/verwaltung/einschulungen/${round.id}/rekurse-wuensche`}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Rekurse und Wünsche
+                        </Link>
+                    ) : null}
                     {canRemind && round.status === 'open' ? (
                         <Button
                             variant="outline"
@@ -183,6 +212,17 @@ export default function RoundShow({
                     ) : null}
                 </div>
             </div>
+            {nextStep ? (
+                <p>
+                    Nächster Schritt: {nextStep} –{' '}
+                    <Link
+                        href={`/verwaltung/einschulungen/${round.id}/ablauf`}
+                        className="underline underline-offset-4"
+                    >
+                        zum Ablauf
+                    </Link>
+                </p>
+            ) : null}
             {closed ? (
                 <Alert variant="info">
                     Die Einschulung ist abgeschlossen
@@ -264,33 +304,12 @@ export default function RoundShow({
                 </dl>
             </section>
 
-            <Table scrollLabel="Stand je Gemeinde">
-                <TableCaption>Stand je Gemeinde</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Gemeinde</TableHead>
-                        <TableHead numeric>Klassen</TableHead>
-                        <TableHead numeric>Kinder</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {municipalities.length === 0 ? (
-                        <TableEmpty colSpan={3}>
-                            Noch keine Gemeinde. Lesen Sie die erste Liste ein.
-                        </TableEmpty>
-                    ) : (
-                        municipalities.map((m) => (
-                            <TableRow key={m.id}>
-                                <TableCell>{m.name}</TableCell>
-                                <TableCell numeric>{m.classes_count}</TableCell>
-                                <TableCell numeric>
-                                    {m.students_count}
-                                </TableCell>
-                            </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+            <MunicipalityDeliveries
+                roundId={round.id}
+                municipalities={municipalities}
+                defaultDue={round.delivery_default_due}
+                canInvite={canInvite && !closed}
+            />
 
             <Table scrollLabel="Importe">
                 <TableCaption>Importe dieser Einschulung</TableCaption>

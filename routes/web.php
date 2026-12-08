@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\Primar\DeliveryImportController;
+use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TestModeController;
 use App\Http\Controllers\Uebertritt\AccessController;
@@ -18,14 +20,20 @@ use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
+use App\Http\Controllers\Verwaltung\AssistantController;
 use App\Http\Controllers\Verwaltung\BoardDecisionController;
 use App\Http\Controllers\Verwaltung\CareerController;
 use App\Http\Controllers\Verwaltung\CareerMeasureController;
 use App\Http\Controllers\Verwaltung\CareerTakeoverController;
+use App\Http\Controllers\Verwaltung\ClassReviewController;
+use App\Http\Controllers\Verwaltung\DeliveryController;
 use App\Http\Controllers\Verwaltung\EscolaController;
+use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
+use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
+use App\Http\Controllers\Verwaltung\SecondTalkController;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
@@ -94,6 +102,25 @@ Route::middleware(['test-mode', 'auth', 'two-factor', 'throttle:30,1'])->prefix(
 Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::post('/abmelden', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/anmelden/zwei-faktor/codes', [TwoFactorController::class, 'codes'])->name('two-factor.codes');
+    // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
+    Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
+    Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+
+    /*
+    | Schulverwaltung einer Primarschulgemeinde (#111): Startseite und Upload der Liste der eigenen Gemeinde. Jeder
+    | Schritt prüft den Lauf (eigene Gemeinde, Lieferauftrag, Einschulung offen; sonst 404, Auflage 250).
+    */
+    Route::prefix('primar')->name('primar.')->middleware('can:primary_deliveries.write')->group(function (): void {
+        Route::get('/', PrimaryHomeController::class)->name('index');
+        Route::get('/einschulungen/{round}/liste', [DeliveryImportController::class, 'createDelivery'])->whereUuid('round')->name('import.create');
+        Route::post('/einschulungen/{round}/liste', [DeliveryImportController::class, 'storeDelivery'])->whereUuid('round')->middleware('throttle:20,1')->name('import.store');
+        Route::get('/importe/{run}/zuordnung', [DeliveryImportController::class, 'mapping'])->whereUuid('run')->name('import.mapping');
+        Route::post('/importe/{run}/zuordnung', [DeliveryImportController::class, 'saveMapping'])->whereUuid('run')->name('import.mapping.save');
+        Route::get('/importe/{run}/vorschau', [DeliveryImportController::class, 'preview'])->whereUuid('run')->name('import.preview');
+        Route::get('/importe/{run}/fehler.csv', [DeliveryImportController::class, 'errors'])->whereUuid('run')->name('import.errors');
+        Route::post('/importe/{run}/uebernehmen', [DeliveryImportController::class, 'apply'])->whereUuid('run')->name('import.apply');
+        Route::post('/importe/{run}/verwerfen', [DeliveryImportController::class, 'discard'])->whereUuid('run')->name('import.discard');
+    });
 
     /*
     | Verwaltung Übertritt (Stories B1, A1–A3). Rechte nach config/eduksx.php (access); geprüft wird das Recht.
@@ -124,6 +151,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/importe/{run}/fehler.csv', [ImportController::class, 'errors'])->name('import.errors');
             Route::post('/importe/{run}/uebernehmen', [ImportController::class, 'apply'])->name('import.apply');
             Route::post('/importe/{run}/verwerfen', [ImportController::class, 'discard'])->name('import.discard');
+        });
+        // Lieferung der Listen durch die Primarschulgemeinden (#111): einladen, erinnern, Frist – Kontoänderung (AD8)
+        Route::middleware(['can:primary_offices.invite', 'two-factor.fresh'])->group(function (): void {
+            Route::post('/einschulungen/{round}/gemeinden/{municipality}/einladung', [DeliveryController::class, 'invite'])->whereUuid(['round', 'municipality'])->middleware('throttle:20,1')->name('lieferungen.invite');
+            Route::post('/lieferungen/{delivery}/erinnerung', [DeliveryController::class, 'remind'])->whereUuid('delivery')->middleware('throttle:20,1')->name('lieferungen.remind');
+            Route::put('/lieferungen/{delivery}/frist', [DeliveryController::class, 'due'])->whereUuid('delivery')->name('lieferungen.due');
         });
 
         // Klassen, Einladungen und Stand (Stories C1, C3, G1)
@@ -212,6 +245,43 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/schullaufbahn/{learner}/massnahmen', [CareerMeasureController::class, 'store'])->whereUuid('learner')->name('schullaufbahn.measures.store');
             Route::put('/schullaufbahn/{learner}/massnahmen/{measure}', [CareerMeasureController::class, 'update'])->whereUuid(['learner', 'measure'])->name('schullaufbahn.measures.update');
             Route::delete('/schullaufbahn/{learner}/massnahmen/{measure}', [CareerMeasureController::class, 'destroy'])->whereUuid(['learner', 'measure'])->name('schullaufbahn.measures.destroy');
+        });
+
+        /*
+        | Assistent Übertritt (#110, #112, #113, Plan P1): Ablauf je Einschulung (nur Zahlen), Prüfliste Klassen und
+        | Lehrpersonen mit Quittung je Gemeinde und Sammelversand, Prüfstand der Formulare («geprüft» / «Rückfrage»).
+        */
+        Route::get('/einschulungen/{round}/ablauf', [AssistantController::class, 'show'])->middleware('can:transition_rounds.read')->name('runden.ablauf');
+        Route::get('/einschulungen/{round}/pruefliste', [ClassReviewController::class, 'index'])->middleware('can:placement_decisions.read')->name('runden.pruefliste');
+        Route::middleware('can:invitations.write')->group(function (): void {
+            Route::post('/einschulungen/{round}/gemeinden/{municipality}/pruefung', [ClassReviewController::class, 'store'])->middleware('throttle:20,1')->name('runden.gemeinde-pruefung.store');
+            Route::delete('/einschulungen/{round}/gemeinden/{municipality}/pruefung', [ClassReviewController::class, 'destroy'])->middleware('throttle:20,1')->name('runden.gemeinde-pruefung.destroy');
+            Route::post('/einschulungen/{round}/einladungen', [ClassReviewController::class, 'invite'])->middleware('throttle:5,1')->name('runden.einladungen');
+        });
+        Route::get('/einschulungen/{round}/pruefstand', [FormReviewController::class, 'index'])->middleware('can:placement_decisions.read')->name('runden.pruefstand');
+        Route::post('/kinder/{student}/pruefung', [FormReviewController::class, 'store'])->middleware(['can:transition_rounds.write', 'throttle:60,1'])->name('kinder.pruefung');
+        /*
+        | ZE2-Gespräche planen (#114, Schritt 9): Liste verrät die Elternerklärung, deshalb zusätzlich read_sensitive
+        | (Auflagen 196, 261); Mitteilungen ohne Link, gedrosselt.
+        */
+        Route::middleware(['can:second_talks.write', 'can:placement_decisions.read_sensitive'])->group(function (): void {
+            Route::get('/einschulungen/{round}/ze2', [SecondTalkController::class, 'index'])->whereUuid('round')->name('runden.second_talks');
+            Route::put('/kinder/{student}/ze2-planung', [SecondTalkController::class, 'update'])->whereUuid('student')->name('kinder.second_talk');
+            Route::post('/kinder/{student}/ze2-planung/mitteilung', [SecondTalkController::class, 'notify'])->whereUuid('student')->middleware('throttle:20,1')->name('kinder.second_talk.notify');
+            Route::post('/einschulungen/{round}/ze2/mitteilungen', [SecondTalkController::class, 'notifyAll'])->whereUuid('round')->middleware('throttle:10,1')->name('runden.second_talks.notify');
+        });
+        /*
+        | Rekurse und Ein-/Umteilungswünsche (#115, Schritt 10). Für die Seite genügt placement_wishes.write (auch
+        | Sekretariat): Ohne read_sensitive enthält sie nur Wünsche, Art, Eingang und Ergebnis ohne Grund; der Abschnitt
+        | Schulpflege/Rekurs (verrät Elternerklärung und Abteilung) wird im Controller erst mit read_sensitive geladen
+        | (mit Leseprotokoll). Ergebnis setzen und Grund nur mit read_sensitive (Auflagen 196, 266).
+        */
+        Route::middleware('can:placement_wishes.write')->group(function (): void {
+            Route::get('/einschulungen/{round}/rekurse-wuensche', [PlacementWishController::class, 'index'])->whereUuid('round')->name('runden.appeals_wishes');
+            Route::post('/kinder/{student}/wuensche', [PlacementWishController::class, 'store'])->whereUuid('student')->name('kinder.wishes.store');
+            Route::put('/wuensche/{wish}', [PlacementWishController::class, 'update'])->whereUuid('wish')->name('wuensche.update');
+            Route::put('/wuensche/{wish}/ergebnis', [PlacementWishController::class, 'outcome'])->whereUuid('wish')->middleware('can:placement_decisions.read_sensitive')->name('wuensche.outcome');
+            Route::delete('/wuensche/{wish}', [PlacementWishController::class, 'destroy'])->whereUuid('wish')->name('wuensche.destroy');
         });
     });
 

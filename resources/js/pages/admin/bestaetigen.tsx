@@ -1,19 +1,27 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Button, Field, Input } from '@eduksx/ui';
 import type { FormEvent } from 'react';
+import AdminLayout from '@/layouts/admin-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 
 /** Frische Bestätigung mit dem zweiten Faktor vor heiklen Aktionen (Auflage 85). */
-export default function StepUp() {
+export default function StepUp({
+    action,
+    layout,
+}: {
+    action: string;
+    layout: 'administration' | 'admin';
+}) {
+    const Layout = layout === 'admin' ? AdminLayout : AdministrationLayout;
     const form = useForm({ code: '' });
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post('/admin/bestaetigen', { onFinish: () => form.reset('code') });
+        form.post(action, { onFinish: () => form.reset('code') });
     };
 
     return (
-        <AdministrationLayout>
+        <Layout>
             <Head title="Mit zweitem Faktor bestätigen" />
             <h1 className="text-2xl font-semibold tracking-tight">
                 Mit zweitem Faktor bestätigen
@@ -43,6 +51,6 @@ export default function StepUp() {
                     </Button>
                 </div>
             </form>
-        </AdministrationLayout>
+        </Layout>
     );
 }

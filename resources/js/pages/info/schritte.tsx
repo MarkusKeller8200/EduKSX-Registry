@@ -91,48 +91,15 @@ const STEPS: Step[] = [
     },
     {
         id: 'gespraech-1',
-        title: 'Erstes Übertrittsgespräch',
+        title: 'Erstes Übertrittsgespräch (ZE1)',
         roles: ['primar-lp'],
         tasks: [
             'Gespräch terminieren',
             'Gespräch vorbereiten',
             'Gespräch dokumentieren',
-            'Zuteilungsentscheid 1 erstellen',
+            'Zuteilungsentscheid 1 (ZE1) erstellen',
             'Zustimmung der Beteiligten erfassen',
             'Einigkeit oder Uneinigkeit festhalten',
-        ],
-    },
-    {
-        id: 'gespraech-2',
-        title: 'Zweites Übertrittsgespräch',
-        roles: ['primar-lp', 'sek-lp', 'sl'],
-        condition:
-            'Optional: nur wenn die Eltern den Zuteilungsentscheid 1 nicht annehmen',
-        tasks: [
-            'Sekundarlehrperson anfordern',
-            'Beteiligte koordinieren',
-            'Gespräch terminieren',
-            'Gespräch dokumentieren',
-            'Zuteilungsentscheid 2 erstellen',
-            'Einigkeit oder Uneinigkeit festhalten',
-        ],
-    },
-    {
-        id: 'behoerde',
-        title: 'Behördliches Entscheidungsverfahren',
-        roles: ['sek-sv', 'sek-sp'],
-        condition:
-            'Optional: nur wenn die Eltern den Zuteilungsentscheid 1 nicht annehmen',
-        tasks: [
-            'Strittigen Fall überweisen',
-            'Entscheidungsgrundlagen zusammenstellen',
-            'Akten auf Vollständigkeit prüfen',
-            'Rechtliches Gehör gewähren',
-            'Schulpflegeentscheid erfassen',
-            'Entscheid zustellen',
-            'Rechtsmittelfrist überwachen',
-            'Rekursverfahren dokumentieren',
-            'Rechtskraft dokumentieren',
         ],
     },
     {
@@ -152,6 +119,39 @@ const STEPS: Step[] = [
             'Wegzug',
             'Verspäteter Übertritt',
             'Rücktritt aus dem Gymnasium',
+        ],
+    },
+    {
+        id: 'gespraech-2',
+        title: 'Zweites Übertrittsgespräch (ZE2)',
+        roles: ['primar-lp', 'sek-lp', 'sl'],
+        condition:
+            'Optional: nur wenn die Eltern den Zuteilungsentscheid 1 (ZE1) nicht annehmen',
+        tasks: [
+            'Sekundarlehrperson anfordern',
+            'Beteiligte koordinieren',
+            'Gespräch terminieren',
+            'Gespräch dokumentieren',
+            'Zuteilungsentscheid 2 (ZE2) erstellen',
+            'Einigkeit oder Uneinigkeit festhalten',
+        ],
+    },
+    {
+        id: 'behoerde',
+        title: 'Behördliches Entscheidungsverfahren',
+        roles: ['sek-sv', 'sek-sp'],
+        condition:
+            'Optional: nur wenn die Eltern den Zuteilungsentscheid 1 (ZE1) nicht annehmen',
+        tasks: [
+            'Strittigen Fall überweisen',
+            'Entscheidungsgrundlagen zusammenstellen',
+            'Akten auf Vollständigkeit prüfen',
+            'Rechtliches Gehör gewähren',
+            'Schulpflegeentscheid erfassen',
+            'Entscheid zustellen',
+            'Rechtsmittelfrist überwachen',
+            'Rekursverfahren dokumentieren',
+            'Rechtskraft dokumentieren',
         ],
     },
     {
@@ -189,7 +189,7 @@ const STEPS: Step[] = [
             'Datenübertragung in die Schulverwaltungsanwendung',
             'Importlisten erstellen',
             'Daten der Schülerinnen und Schüler sowie der Eltern importieren',
-            'Zuteilungsentscheid 1 (bzw. 2) und Formular Sonderpädagogik hochladen',
+            'ZE1 (bzw. ZE2) und Formular Sonderpädagogik hochladen',
         ],
     },
     {
@@ -221,7 +221,7 @@ export default function InfoSchritte() {
             lead="Vom Eröffnen des Übertrittsjahrs bis zum Import der Daten: wer welchen Schritt macht und was dazugehört."
         >
             <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-                {/* Bedingte Schritte 5–7 (mit `condition`) eingerückt, mit gestrichelter Linie (Wunsch Markus) */}
+                {/* Bedingte Schritte 5–7 (mit `condition`: Sonderfälle, ZE2, Schulpflege) eingerückt, mit gestrichelter Linie (Wunsch Markus) */}
                 <Stepper
                     label="Schritte in EduKSX-Registry"
                     orientation="vertical"
@@ -321,7 +321,7 @@ export default function InfoSchritte() {
                 </Card>
             </div>
 
-            <InfoSection id="rollen" title="Rollen">
+            <InfoSection id="rollen" title="Rollen und Abkürzungen">
                 <p className="text-muted-foreground">
                     Die Kürzel in der Übersicht bedeuten:
                 </p>
@@ -332,6 +332,10 @@ export default function InfoSchritte() {
                             <dd>{role.long}</dd>
                         </div>
                     ))}
+                    <dt className="font-semibold">ZE1</dt>
+                    <dd>Zuteilungsentscheid 1 (nach dem ersten Gespräch)</dd>
+                    <dt className="font-semibold">ZE2</dt>
+                    <dd>Zuteilungsentscheid 2 (nach dem zweiten Gespräch)</dd>
                 </dl>
             </InfoSection>
         </InfoLayout>

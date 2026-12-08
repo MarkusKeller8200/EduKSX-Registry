@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- Mehrere Sekundarschulen (#120, #123, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md)): Die Schule (Mandant) folgt
+  aus der Domain (`REGISTRY_TENANTS`), unbekannte Domains erhalten 404; Aufträge in der Warteschlange laufen in der
+  Schule, die sie eingereiht hat, Links darin zeigen auf deren Domain. E-Mail-Adressen sind je Schule eindeutig, ein
+  Konto gilt nur in seiner Schule. Ohne `REGISTRY_TENANTS` bleibt alles wie bisher (eine Schule je Instanz). Mehrere
+  Schulen in derselben Datenbank sind in Produktion gesperrt.
 - Assistent Übertritt, Schritte 9 und 10 (#114, #115): «ZE2 mit Sek-Lehrpersonen planen» zeigt Fälle, geplante und
   mitgeteilte Gespräche mit Link auf «ZE2-Gespräche» (nur mit «Zuteilung lesen»); «Rekurse und Wünsche auswerten» zeigt
   Wünsche (offen/gesamt) und, mit «Zuteilung lesen», Schulpflege und Rekurse, mit Link auf die Übersicht.

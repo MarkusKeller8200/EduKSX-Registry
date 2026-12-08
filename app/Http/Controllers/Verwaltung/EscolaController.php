@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Escola\DryRunMarker;
 use App\Escola\EscolaAllowlist;
 use App\Escola\EscolaClient;
 use App\Escola\EscolaException;
+use App\Escola\EscolaRoundProgress;
 use App\Escola\EscolaSession;
 use App\Escola\EscolaStudent;
 use App\Escola\EscolaTransfers;
@@ -12,6 +14,7 @@ use App\Http\Controllers\Controller;
 use App\Models\EscolaTransfer;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
+use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -37,6 +40,7 @@ class EscolaController extends Controller
         private readonly EscolaClient $client,
         private readonly EscolaSession $session,
         private readonly EscolaTransfers $transfers,
+        private readonly DryRunMarker $marker,
     ) {}
 
     public function index(Request $request): Response
@@ -63,6 +67,13 @@ class EscolaController extends Controller
                 ];
             })->values()->all(),
             'removals' => $this->pendingRemovals(),
+            // Sammellauf je Einschulung (#116): Link und Stand (nur Zahlen)
+            'rounds' => TransitionRound::query()->orderByDesc('school_year_start')->limit(10)->get()
+                ->map(fn (TransitionRound $round): array => [
+                    'id' => $round->id,
+                    'name' => $round->name,
+                    'progress' => EscolaRoundProgress::forRound($round)->label(),
+                ])->values()->all(),
         ]);
     }
 
@@ -212,7 +223,7 @@ class EscolaController extends Controller
 
             throw ValidationException::withMessages(['link' => self::message($e)]);
         }
-        $request->session()->forget(EscolaTransfers::SESSION_DRY_RUNS.'.'.$student->id);
+        $this->marker->forget($request, $student);
 
         return redirect()->route('verwaltung.escola.student', $student)->with('status', 'Zuordnung zu Escola bestätigt.');
     }
@@ -230,11 +241,7 @@ class EscolaController extends Controller
             throw ValidationException::withMessages(['transfer' => $e->getMessage()]);
         }
         if ($result['ok']) {
-            $request->session()->put(EscolaTransfers::SESSION_DRY_RUNS.'.'.$student->id, [
-                'escola_student_id' => $student->escola_student_id,
-                'documents' => $this->pendingDocumentIds($student),
-                'at' => now()->getTimestamp(),
-            ]);
+            $this->marker->put($request, $student);
         } else {
             $this->session->end($request, 'error');
         }
@@ -249,12 +256,7 @@ class EscolaController extends Controller
         if ($token === null) {
             return $this->needsLogin();
         }
-        $marker = $request->session()->get(EscolaTransfers::SESSION_DRY_RUNS.'.'.$student->id);
-        $fresh = is_array($marker)
-            && ($marker['escola_student_id'] ?? null) === $student->escola_student_id
-            && ($marker['documents'] ?? null) === $this->pendingDocumentIds($student)
-            && now()->getTimestamp() - (int) ($marker['at'] ?? 0) <= EscolaSession::minutes() * 60;
-        if (! $fresh) {
+        if (! $this->marker->isFresh($request, $student)) {
             throw ValidationException::withMessages(['transfer' => 'Bitte zuerst den Probelauf ausführen.']);
         }
         // Doppelklick bzw. zweite Person: je Kind höchstens eine Übertragung gleichzeitig
@@ -269,7 +271,7 @@ class EscolaController extends Controller
         } finally {
             $lock->release();
             // Nach der Übertragung (auch bei Fehlern) bei Escola abmelden (Auflage 156)
-            $request->session()->forget(EscolaTransfers::SESSION_DRY_RUNS.'.'.$student->id);
+            $this->marker->forget($request, $student);
             $this->session->end($request, 'transferred');
         }
         if (! $result['ok']) {
@@ -355,30 +357,31 @@ class EscolaController extends Controller
             'candidates' => $candidates !== null ? array_map(fn (EscolaStudent $c): array => $c->toArray(), $candidates) : null,
             'searched' => $searched,
             'plan' => $plan,
-            'dry_run_ready' => is_array($request->session()->get(EscolaTransfers::SESSION_DRY_RUNS.'.'.$student->id)),
+            'dry_run_ready' => $this->marker->has($request, $student),
         ]);
     }
 
     /** @return array{driver: string, folders: bool, allowlist: list<int>|null, session_minutes: int} */
     private function setup(): array
     {
+        return self::setupFor($this->client);
+    }
+
+    /**
+     * Einrichtung für die Oberfläche (auch Sammellauf, #116): Treiber, Zielordner, Allowlist, Dauer der Anmeldung.
+     *
+     * @return array{driver: string, folders: bool, allowlist: list<int>|null, session_minutes: int}
+     */
+    public static function setupFor(EscolaClient $client): array
+    {
         $allowlist = EscolaAllowlist::fromConfig();
 
         return [
-            'driver' => $this->client->provider(),
+            'driver' => $client->provider(),
             'folders' => trim((string) config('registry.escola.folder_transition')) !== '' && trim((string) config('registry.escola.folder_special_needs')) !== '',
             'allowlist' => $allowlist->enforced ? $allowlist->ids : null,
             'session_minutes' => EscolaSession::minutes(),
         ];
-    }
-
-    /** @return list<string> IDs der noch nicht übertragenen Dokumente */
-    private function pendingDocumentIds(TransitionStudent $student): array
-    {
-        return array_values(array_map(
-            fn (SignedDocument $d): string => $d->id,
-            array_filter($this->transfers->documents($student), fn (SignedDocument $d): bool => $d->transferred_at === null),
-        ));
     }
 
     private function pendingToken(Request $request): string

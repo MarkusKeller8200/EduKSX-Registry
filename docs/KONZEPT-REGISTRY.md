@@ -55,7 +55,8 @@ Kanton Zürich. Es arbeitet mit den Stammdaten, die `connect` führt (Personen, 
 - **Vertrag zuerst:** `openapi/registry-v1.json` (API D3), erst dann Routen unter `/api/v1/…`.
 - **Plattform:** Steckbrief und `/health` aus `eduksx/core` (S5); Ereignisse von Ident (`ident.user.deleted`,
   `ident.user.disabled`) über S4.
-- **Datenschutz:** heikle Felder standardmässig nicht in Export, Suche und Schnittstellen (W5); Leseprotokoll (B11);
+- **Datenschutz:** heikle Felder standardmässig nicht in Export, Suche und Schnittstellen (W5; Ausnahme: Export der
+  eingeteilten Lernenden mit Abteilung, #116, Entscheid 08.12.2026, Auflage 274); Leseprotokoll (B11);
   Verzeichnis der Bearbeitungen aus den Vorlagen der Architektur (`docs/vorlagen/`).
 - **Tests:** Konformitätstest (Core), Mandantentest mit zwei Organisationen (DB B1), Export «alle Daten einer
   Person» (DB B8); SQLite und PostgreSQL in der CI.

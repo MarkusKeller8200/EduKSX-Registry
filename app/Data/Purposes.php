@@ -24,9 +24,9 @@ final class Purposes
                 'proposal' => true,
             ],
             'users' => [
-                'purpose' => 'Anmeldung der Verwaltung Sek (Notfall- und Verwaltungskonten, Entscheid U6)',
+                'purpose' => 'Anmeldung der Verwaltung Sek (Notfall- und Verwaltungskonten, Entscheid U6) und der Schulverwaltungen der Primarschulgemeinden für die Lieferung der Listen (#111, an eine Gemeinde gebunden)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person',
+                'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person; Konten der Primar-Verwaltung gesperrt mit der Archivierung der Gemeinde, Löschfrist OFFEN (Auflage 258, #22)',
                 'proposal' => true,
             ],
             'transition_rounds' => [
@@ -143,8 +143,15 @@ final class Purposes
                 'retention' => 'zugestellt 30 Tage nach Zustellung, sonst 90 Tage nach Erfassung (Löschjob registry:ereignisse-aufraeumen, täglich)',
                 'proposal' => true,
             ],
+            // Lieferaufträge an die Primarschulgemeinden (#111, Auflage 256)
+            'municipality_deliveries' => [
+                'purpose' => 'Einladung der Schulverwaltung einer Primarschulgemeinde zur Lieferung der Liste, Frist, Erinnerung und Stand «geliefert»',
+                'legal_basis' => '§ 32 VSG, § 39 VSV (Übertritt); Rechtsgrundlage der direkten Lieferung ZU PRÜFEN (Auflage 257)',
+                'retention' => 'mit der Einschulung',
+                'proposal' => true,
+            ],
             'email_dispatches' => [
-                'purpose' => 'Nachweis des Versands von Zugang, Code und Erinnerung (ohne Inhalt)',
+                'purpose' => 'Nachweis des Versands von Zugang, Code, Erinnerung und Lieferaufträgen an die Primarschulgemeinden (ohne Inhalt)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
                 'retention' => 'mit der Einschulung plus 30 Tage',
                 'proposal' => true,
@@ -172,6 +179,26 @@ final class Purposes
                 'purpose' => 'Nachweis der Übertragung signierter Dokumente ins Escola-Dossier und Rückgängigmachen (Escola-IDs, Stand, feste Fehlercodes, ohne Namen und Inhalte)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => '1 Jahr nach der Übertragung (Löschjob registry:escola-protokoll-aufraeumen, täglich); Verweis auf das Kind wird mit dem Kind geleert (vorläufig)',
+                'proposal' => true,
+            ],
+            // Assistent Übertritt (#112, Auflage 247)
+            'transition_municipality_reviews' => [
+                'purpose' => 'Bestätigung der Sek-Verwaltung, dass Klassen und Klassenlehrpersonen einer Gemeinde geprüft sind (Voraussetzung Sammelversand), nur IDs, Zeitpunkt und Prüfsumme des Klassenbestands',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Einschulung (#22)',
+                'proposal' => true,
+            ],
+            // Paket P3 (#114, #115, Datenschutz-Auflagen 260–269); Rechtsgrundlage ZU PRÜFEN (Auflage 260, #45)
+            'second_talk_plans' => [
+                'purpose' => 'Planung des zweiten Übertrittsgesprächs mit einer Lehrperson der Sekundarschule (Termin, Ort) und Mitteilung ohne Link an die Lehrpersonen (#114)',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
+                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'proposal' => true,
+            ],
+            'placement_wishes' => [
+                'purpose' => 'Ein- und Umteilungswünsche der Eltern als Grundlage der Klasseneinteilung (#115, #31)',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
+                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31); Vorschlag: nach der Klasseneinteilung (#31) und Ablauf der Rekursfrist (ZU PRÜFEN, Auflage 268, #22)',
                 'proposal' => true,
             ],
         ];

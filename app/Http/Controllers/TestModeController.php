@@ -6,6 +6,7 @@ use App\Auth\TwoFactor;
 use App\Models\AccessLink;
 use App\Models\TransitionClass;
 use App\Models\User;
+use App\Support\HomeRoute;
 use App\Support\Organization;
 use App\Testing\TestMode;
 use App\Transition\Access\AccessToken;
@@ -36,7 +37,7 @@ final class TestModeController extends Controller
         $this->loginAs($request, $user, $tester);
         SecurityLog::record('testmode.switch', $tester->organization_id, ['tester_id' => $tester->id, 'persona_id' => $user->id, 'role' => $user->role], null, new Actor('user', $tester->id));
 
-        return redirect('/verwaltung/einschulungen')->with('status', 'Testmodus: Sie arbeiten jetzt als «'.$user->name.'».');
+        return redirect(HomeRoute::for($user))->with('status', 'Testmodus: Sie arbeiten jetzt als «'.$user->name.'».');
     }
 
     public function back(Request $request): RedirectResponse

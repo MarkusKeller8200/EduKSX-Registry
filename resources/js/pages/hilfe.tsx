@@ -31,6 +31,11 @@ export default function Hilfe({ contact, loginUrl }: Props) {
                         </a>
                     </li>
                     <li>
+                        <a href="#primarschulverwaltung" className={link}>
+                            Schulverwaltung der Primarschulgemeinde
+                        </a>
+                    </li>
+                    <li>
                         <a href="#verwaltung" className={link}>
                             Verwaltung der Sekundarschule
                         </a>
@@ -99,6 +104,38 @@ export default function Hilfe({ contact, loginUrl }: Props) {
                     Formular ändern, wenden Sie sich an die Verwaltung der
                     Sekundarschule (Kontakt unten).
                 </p>
+            </InfoSection>
+
+            <InfoSection
+                id="primarschulverwaltung"
+                title="Schulverwaltung der Primarschulgemeinde"
+            >
+                <p>
+                    Die Sekundarschule lädt Sie per E-Mail ein, die Liste der 6.
+                    Klassen Ihrer Gemeinde selbst hochzuladen. Ihr Konto ist
+                    persönlich und gilt nur für Ihre Gemeinde.
+                </p>
+                <ol className={list}>
+                    <li>
+                        Öffnen Sie den Link aus der Einladung und setzen Sie Ihr
+                        Passwort.
+                    </li>
+                    <li>
+                        Richten Sie den zweiten Faktor mit einer
+                        Authenticator-App ein. Bei jeder Anmeldung geben Sie den
+                        Einmalcode aus der App ein.
+                    </li>
+                    <li>
+                        Nach der Anmeldung sehen Sie die Übersicht mit Frist und
+                        Stand für Ihre Gemeinde.
+                    </li>
+                    <li>
+                        Wählen Sie «Liste hochladen»: Datei wählen (Excel oder
+                        CSV), Spalten zuordnen, Vorschau prüfen, übernehmen. Die
+                        Sekundarschule sieht danach, dass Ihre Liste geliefert
+                        ist.
+                    </li>
+                </ol>
             </InfoSection>
 
             <InfoSection id="verwaltung" title="Verwaltung der Sekundarschule">

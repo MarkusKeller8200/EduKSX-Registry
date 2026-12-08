@@ -85,7 +85,9 @@ final class EscolaTransfers
      */
     public function documents(TransitionStudent $student): array
     {
+        // neueste abgelegte Anfrage je Art (firstWhere unten nimmt die erste)
         $requests = SignatureRequest::query()->where('transition_student_id', $student->id)->where('status', 'stored')
+            ->orderByDesc('created_at')->orderByDesc('id')
             ->get(['id', 'organization_id', 'document_kind', 'transition_student_id']);
         $documents = [];
         foreach (SignatureRequest::KINDS as $kind) {
@@ -173,13 +175,14 @@ final class EscolaTransfers
 
     /**
      * Probelauf ($dryRun) bzw. Übertragung aller noch nicht übertragenen Dokumente. Bricht beim ersten Fehler ab
-     * (Auflage 159); jeder Versuch steht in escola_transfers.
+     * (Auflage 159); jeder Versuch steht in escola_transfers, im Sammellauf (#116) mit $batchId. «partial»: bei der
+     * Übertragung ist ein Dokument übertragen und ein späteres gescheitert (Auflage 272).
      *
-     * @return array{ok: bool, error: string|null, items: list<array{kind: string, label: string, folder: string|null, file_name: string, size: int, status: string, error: string|null}>}
+     * @return array{ok: bool, partial: bool, error: string|null, items: list<array{kind: string, label: string, folder: string|null, file_name: string, size: int, status: string, error: string|null}>}
      *
      * @throws InvalidArgumentException ohne Zuordnung oder ohne Dokumente
      */
-    public function run(string $token, TransitionStudent $student, User $user, bool $dryRun): array
+    public function run(string $token, TransitionStudent $student, User $user, bool $dryRun, ?string $batchId = null): array
     {
         self::assertEntering($student);
         $escolaId = $student->escola_student_id;
@@ -201,34 +204,45 @@ final class EscolaTransfers
                 }
                 $upload = $this->client->upload($token, $escolaId, $folder->id, $fileName, $this->pdf($document), $dryRun);
                 try {
-                    DB::transaction(function () use ($student, $document, $kind, $escolaId, $upload, $dryRun, $user): void {
-                        $this->record($student, $document, $kind, $escolaId, $dryRun, $user, 'succeeded', null, $upload->fileId);
+                    DB::transaction(function () use ($student, $document, $kind, $escolaId, $upload, $dryRun, $user, $batchId): void {
+                        $this->record($student, $document, $kind, $escolaId, $dryRun, $user, 'succeeded', null, $upload->fileId, $batchId);
                         if (! $dryRun) {
                             $this->workflow->markTransferred($document);
                         }
                     });
                 } catch (Throwable $e) {
-                    $this->compensate($token, $student, $document, $kind, $escolaId, $dryRun, $user, $upload->fileId);
+                    $this->compensate($token, $student, $document, $kind, $escolaId, $dryRun, $user, $upload->fileId, $batchId);
 
                     throw $e;
                 }
                 $items[] = $this->item($kind, $folder, $fileName, $upload->size, 'succeeded', null);
             } catch (EscolaException $e) {
-                $this->record($student, $document, $kind, $escolaId, $dryRun, $user, 'failed', $e->code(), null);
+                $this->record($student, $document, $kind, $escolaId, $dryRun, $user, 'failed', $e->code(), null, $batchId);
                 $items[] = $this->item($kind, $folder, $fileName, (int) $document->size_bytes, 'failed', $e->code());
+                $partial = ! $dryRun && array_filter($items, fn (array $i): bool => $i['status'] === 'succeeded') !== [];
+                if ($partial) {
+                    SecurityLog::record('escola.transferred', Organization::id(), array_filter([
+                        'student_id' => $student->id,
+                        'escola_student_id' => $escolaId,
+                        'kinds' => array_values(array_map(fn (array $i): string => $i['kind'], array_filter($items, fn (array $i): bool => $i['status'] === 'succeeded'))),
+                        'batch_id' => $batchId,
+                        'partial' => true,
+                    ], fn (mixed $v): bool => $v !== null));
+                }
 
-                return ['ok' => false, 'error' => $e->code(), 'items' => $items];
+                return ['ok' => false, 'partial' => $partial, 'error' => $e->code(), 'items' => $items];
             }
         }
         if (! $dryRun) {
-            SecurityLog::record('escola.transferred', Organization::id(), [
+            SecurityLog::record('escola.transferred', Organization::id(), array_filter([
                 'student_id' => $student->id,
                 'escola_student_id' => $escolaId,
                 'kinds' => array_keys($documents),
-            ]);
+                'batch_id' => $batchId,
+            ], fn (mixed $v): bool => $v !== null));
         }
 
-        return ['ok' => true, 'error' => null, 'items' => $items];
+        return ['ok' => true, 'partial' => false, 'error' => null, 'items' => $items];
     }
 
     /**
@@ -280,7 +294,7 @@ final class EscolaTransfers
      * Upload gelungen, Vermerk in registry gescheitert: Datei in Escola wieder löschen. Gelingt das nicht, bleibt ein
      * Eintrag «failed» (not_recorded) mit escola_file_id, damit die Datei im Dossier auffindbar ist.
      */
-    private function compensate(string $token, TransitionStudent $student, SignedDocument $document, string $kind, int $escolaId, bool $dryRun, User $user, ?int $fileId): void
+    private function compensate(string $token, TransitionStudent $student, SignedDocument $document, string $kind, int $escolaId, bool $dryRun, User $user, ?int $fileId, ?string $batchId = null): void
     {
         if ($dryRun || $fileId === null) {
             return;
@@ -293,7 +307,7 @@ final class EscolaTransfers
             // Datei bleibt in Escola: unten mit ID protokollieren
         }
         try {
-            $this->record($student, $document, $kind, $escolaId, false, $user, 'failed', 'not_recorded', $fileId);
+            $this->record($student, $document, $kind, $escolaId, false, $user, 'failed', 'not_recorded', $fileId, $batchId);
         } catch (Throwable) {
             // Datenbank nicht verfügbar: nur das Sicherheitsprotokoll bleibt (unten, ohne Inhalte)
         }
@@ -405,9 +419,10 @@ final class EscolaTransfers
         }
     }
 
-    private function record(TransitionStudent $student, SignedDocument $document, string $kind, int $escolaId, bool $dryRun, User $user, string $status, ?string $error, ?int $fileId): void
+    private function record(TransitionStudent $student, SignedDocument $document, string $kind, int $escolaId, bool $dryRun, User $user, string $status, ?string $error, ?int $fileId, ?string $batchId = null): void
     {
         EscolaTransfer::query()->create([
+            'batch_id' => $batchId,
             'transition_student_id' => $student->id,
             'signed_document_id' => $document->id,
             'document_kind' => $kind,

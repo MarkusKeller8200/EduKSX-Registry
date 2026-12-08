@@ -82,6 +82,13 @@ zweiter Faktor) markieren auf der Seite des Kindes, dass es nicht in die Sek Bü
 endgültig K2–K4 samt signierten Dokumenten und bricht laufende Unterschriften bei Deepsign ab; Dateien im
 Escola-Dossier stehen danach unter `/verwaltung/escola` in der Liste «Escola-Entfernung offen».
 
+ZE2-Gespräche und Einteilungswünsche (#114, #115): Unter «ZE2-Gespräche» einer Einschulung planen Administration und
+Schulleitung (Recht `second_talks.write` und «Zuteilung lesen») das zweite Übertrittsgespräch mit einer Lehrperson der
+Sekundarschule und senden die Mitteilung ohne Link an sie und die Klassenlehrpersonen; Adressen nur aus
+`REGISTRY_TEACHER_EMAIL_DOMAINS`; Versand und Fehlversand stehen im Mail-Protokoll der Administration. Unter «Rekurse und Wünsche» erfassen Administration, Schulleitung und Sekretariat
+(Recht `placement_wishes.write`) die Ein- und Umteilungswünsche der Eltern; Ergebnis, Grund und Fälle der Schulpflege
+nur mit «Zuteilung lesen».
+
 ## Lizenz
 
 AGPL-3.0-or-later, siehe [LICENSE](LICENSE). Genutzte EduKSX-Repos, Frameworks, Bibliotheken, Dienste und Vorlagen mit

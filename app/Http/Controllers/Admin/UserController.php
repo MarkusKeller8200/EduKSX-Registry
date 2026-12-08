@@ -27,7 +27,7 @@ class UserController extends Controller
 
     public function index(Request $request): Response
     {
-        $users = User::query()->orderBy('name')->get()->map(fn (User $user): array => $this->row($user))->values()->all();
+        $users = User::query()->with('municipality')->orderBy('name')->get()->map(fn (User $user): array => $this->row($user))->values()->all();
         $open = RoleRequest::query()->with(['target', 'requester'])->where('status', 'pending')
             ->where('expires_at', '>', now())->orderBy('expires_at')->get()
             ->map(fn (RoleRequest $roleRequest): array => $this->requestProps($roleRequest, $request->user()))
@@ -65,7 +65,7 @@ class UserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:254', Rule::unique('users', 'email')->where('organization_id', Organization::id())],
-            'role' => ['required', Rule::in(array_diff(User::ROLES, User::ESCALATING_ROLES))],
+            'role' => ['required', Rule::in(array_diff(User::STAFF_ROLES, User::ESCALATING_ROLES))],
         ], [
             'email.unique' => 'Für diese E-Mail-Adresse besteht schon ein Konto.',
             'role.in' => 'Diese Rolle wird nach dem Anlegen über einen Antrag mit zweiter Bestätigung vergeben.',
@@ -113,7 +113,7 @@ class UserController extends Controller
 
     public function role(Request $request, User $user): RedirectResponse
     {
-        $data = $request->validate(['role' => ['required', Rule::in(User::ROLES)]]);
+        $data = $request->validate(['role' => ['required', Rule::in(User::STAFF_ROLES)]]);
         $this->accounts->changeRole($this->actor($request), $user, (string) $data['role']);
 
         return back()->with('status', 'Rolle geändert.');
@@ -194,7 +194,9 @@ class UserController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'role' => $user->role,
-            'role_label' => User::ROLE_LABELS[$user->role] ?? $user->role,
+            // Primar-Verwaltung mit ihrer Gemeinde (#111); die Rolle ändert sich nur über die Einladung (Auflage 253)
+            'role_label' => (User::ROLE_LABELS[$user->role] ?? $user->role).($user->isPrimaryOffice() && $user->municipality !== null ? ' – '.$user->municipality->name : ''),
+            'role_fixed' => $user->isPrimaryOffice(),
             'two_factor' => $user->hasTwoFactor(),
             'disabled' => ! $user->isActive(),
             'last_login_on' => $user->last_login_on?->toDateString(),
@@ -235,7 +237,7 @@ class UserController extends Controller
     {
         return array_map(
             fn (string $role): array => ['value' => $role, 'label' => User::ROLE_LABELS[$role]],
-            array_values(array_diff(User::ROLES, User::ESCALATING_ROLES)),
+            array_values(array_diff(User::STAFF_ROLES, User::ESCALATING_ROLES)),
         );
     }
 }

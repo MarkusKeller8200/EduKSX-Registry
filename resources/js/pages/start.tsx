@@ -37,6 +37,7 @@ export default function Start({ loginUrl, contact }: Props) {
     const canWork = auth?.can['transition_rounds.read'] === true;
     const canAdmin = auth?.can['administration.access'] === true;
     const canCareer = auth?.can['career_events.read'] === true;
+    const canDeliver = auth?.can['primary_deliveries.write'] === true;
 
     return (
         <div className="flex min-h-screen flex-col">
@@ -87,7 +88,7 @@ export default function Start({ loginUrl, contact }: Props) {
                         >
                             Ihre Arbeitsbereiche
                         </h2>
-                        {canWork || canAdmin || canCareer ? (
+                        {canWork || canAdmin || canCareer || canDeliver ? (
                             <TileGrid label="Arbeitsbereiche">
                                 {canWork ? (
                                     <Tile
@@ -96,6 +97,15 @@ export default function Start({ loginUrl, contact }: Props) {
                                     >
                                         Einschulungen, Import der Schülerlisten,
                                         Klassen und Stand je Kind.
+                                    </Tile>
+                                ) : null}
+                                {canDeliver ? (
+                                    <Tile
+                                        title="Listen für die Sekundarschule"
+                                        href="/primar"
+                                    >
+                                        Liste der 6. Klassen Ihrer
+                                        Primarschulgemeinde hochladen.
                                     </Tile>
                                 ) : null}
                                 {canCareer ? (

@@ -34,6 +34,7 @@ class SystemController extends Controller
         'access_link' => 'Zugang',
         'one_time_code' => 'Einmalcode',
         'reminder' => 'Erinnerung',
+        'second_talk_notice' => 'Zweites Gespräch',
     ];
 
     private const MAIL_STATUS = [

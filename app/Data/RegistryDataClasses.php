@@ -40,6 +40,21 @@ final class RegistryDataClasses
                 'role_changed_at' => self::I,
                 'protected_until' => self::I,
                 'is_test_persona' => self::I,
+                'sending_municipality_id' => self::I,
+            ],
+            // Lieferaufträge an die Primarschulgemeinden (#111): nur IDs, Frist und Zeitpunkte
+            'municipality_deliveries' => $standard + [
+                'transition_round_id' => self::I,
+                'sending_municipality_id' => self::I,
+                'due_on' => self::I,
+                'invited_at' => self::I,
+                'invited_by_id' => self::I,
+                'invited_user_id' => self::I,
+                'last_reminded_at' => self::I,
+                'delivered_at' => self::I,
+                'delivered_by_id' => self::I,
+                'import_run_id' => self::I,
+                'lock_version' => self::I,
             ],
             'role_requests' => $standard + [
                 'target_user_id' => self::I,
@@ -183,6 +198,9 @@ final class RegistryDataClasses
                 'reopen_reason_category' => self::I,
                 // Gespräch voraussichtliche Zuteilung je Kind (#66, U34)
                 'preliminary_talk_on' => self::S,
+                // Prüfstand der Sek-Verwaltung (#113): nur Zeitpunkt und prüfende Person
+                'reviewed_at' => self::I,
+                'reviewed_by_id' => self::I,
                 'lock_version' => self::I,
             ],
             'transition_measures' => $standard + [
@@ -337,6 +355,8 @@ final class RegistryDataClasses
                 'performed_at' => self::I,
                 'undone_at' => self::I,
                 'undone_by_id' => self::I,
+                // Sammellauf (#116): Kennung des Laufs, ohne Personenbezug
+                'batch_id' => self::I,
             ],
             // Schullaufbahn (#32): Personalien nur zum Erkennen bis zur Synchronisation mit connect
             'learners' => $standard + [
@@ -392,6 +412,38 @@ final class RegistryDataClasses
                 'smtp_message_id' => self::I,
                 'error_code' => self::I,
                 'sent_at' => self::I,
+            ],
+            // Prüfquittung Klassen und Lehrpersonen je Gemeinde (#112): nur IDs und Zeitpunkt
+            'transition_municipality_reviews' => $standard + [
+                'transition_round_id' => self::I,
+                'sending_municipality_id' => self::I,
+                'reviewed_at' => self::I,
+                'reviewed_by_id' => self::I,
+                // Prüfsumme über Klassen-IDs, Klassennamen und Lehrpersonen-IDs (keine Personendaten im Klartext)
+                'classes_signature' => self::I,
+                'lock_version' => self::I,
+            ],
+            // Planung zweites Übertrittsgespräch (#114): Termin verrät die Uneinigkeit der Eltern (S)
+            'second_talk_plans' => $standard + [
+                'transition_student_id' => self::I,
+                'secondary_teacher_name' => self::P,
+                'secondary_teacher_email' => self::P,
+                'scheduled_at' => self::S,
+                'place' => self::P,
+                'notified_at' => self::I,
+                'notified_version' => self::I,
+                'lock_version' => self::I,
+            ],
+            // Ein-/Umteilungswünsche (#115): Wunsch kann Namen anderer Kinder enthalten, Grund S (Auflage 265)
+            'placement_wishes' => $standard + [
+                'transition_student_id' => self::I,
+                'kind' => self::P,
+                'content' => self::P,
+                'received_on' => self::P,
+                'outcome' => self::P,
+                'outcome_reason' => self::S,
+                'created_by_id' => self::I,
+                'lock_version' => self::I,
             ],
         ];
     }

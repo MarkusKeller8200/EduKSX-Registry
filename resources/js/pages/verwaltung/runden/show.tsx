@@ -24,7 +24,11 @@ import {
     ScheduleFields,
     type ScheduleFormData,
 } from '@/components/round-form';
+import MunicipalityDeliveries, {
+    type DeliveryMunicipality,
+} from '@/components/municipality-deliveries';
 import AdminLayout from '@/layouts/admin-layout';
+import { kinder } from '@/lib/kinder';
 import { formatDate, type SharedProps } from '@/types/shared';
 
 type Round = {
@@ -44,14 +48,10 @@ type Round = {
     closed_at: string | null;
     schedule: Record<keyof ScheduleFormData, string | null>;
     schedule_hints: string[];
+    delivery_default_due: string;
 };
 
-type Municipality = {
-    id: string;
-    name: string;
-    classes_count: number;
-    students_count: number;
-};
+type Municipality = DeliveryMunicipality;
 
 type ImportRun = {
     id: string;
@@ -63,6 +63,25 @@ type ImportRun = {
     duplicate_count: number;
     created_count: number;
 };
+
+/** Export der eingeteilten Lernenden (#116): nur Zahlen, nur mit Recht */
+type ExportCounts = {
+    exportable: number;
+    not_entering: number;
+    without_placement: number;
+};
+
+const EXPORT_COLUMNS = [
+    'Escola-ID',
+    'Nachname',
+    'Vorname',
+    'Geburtsdatum',
+    'Abteilung',
+    'Primarschule',
+    'Klasse Primar',
+    'Schulhaus Sek',
+    'Klasse Sek',
+];
 
 const IMPORT_STATUS: Record<string, string> = {
     mapping: 'Spalten zuordnen',
@@ -79,16 +98,26 @@ export default function RoundShow({
     round,
     municipalities,
     imports,
+    export: exportCounts,
+    next_step: nextStep,
 }: {
     round: Round;
     municipalities: Municipality[];
     imports: ImportRun[];
+    export: ExportCounts | null;
+    next_step: string | null;
 }) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['transition_rounds.write'] === true;
     const canAdmin = auth?.can['transition_rounds.admin'] === true;
     const canImport = auth?.can['imports.write'] === true;
     const canRemind = auth?.can['invitations.write'] === true;
+    const canInvite = auth?.can['primary_offices.invite'] === true;
+    // ZE2-Gespräche (#114) und Rekurse/Wünsche (#115): Links nur mit Recht
+    const canSecondTalks =
+        auth?.can['second_talks.write'] === true &&
+        auth?.can['placement_decisions.read_sensitive'] === true;
+    const canWishes = auth?.can['placement_wishes.write'] === true;
     const closed = round.status === 'closed';
     const [editing, setEditing] = useState(false);
     const [closing, setClosing] = useState(false);
@@ -143,6 +172,12 @@ export default function RoundShow({
                     {round.name}
                 </h1>
                 <div className="flex flex-wrap gap-2">
+                    <Link
+                        href={`/verwaltung/einschulungen/${round.id}/ablauf`}
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        Ablauf
+                    </Link>
                     {canImport && round.status !== 'closed' ? (
                         <Link
                             href={`/verwaltung/einschulungen/${round.id}/import`}
@@ -157,6 +192,22 @@ export default function RoundShow({
                     >
                         Klassen und Zugänge
                     </Link>
+                    {canSecondTalks ? (
+                        <Link
+                            href={`/verwaltung/einschulungen/${round.id}/ze2`}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            ZE2-Gespräche
+                        </Link>
+                    ) : null}
+                    {canWishes ? (
+                        <Link
+                            href={`/verwaltung/einschulungen/${round.id}/rekurse-wuensche`}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Rekurse und Wünsche
+                        </Link>
+                    ) : null}
                     {canRemind && round.status === 'open' ? (
                         <Button
                             variant="outline"
@@ -183,6 +234,17 @@ export default function RoundShow({
                     ) : null}
                 </div>
             </div>
+            {nextStep ? (
+                <p>
+                    Nächster Schritt: {nextStep} –{' '}
+                    <Link
+                        href={`/verwaltung/einschulungen/${round.id}/ablauf`}
+                        className="underline underline-offset-4"
+                    >
+                        zum Ablauf
+                    </Link>
+                </p>
+            ) : null}
             {closed ? (
                 <Alert variant="info">
                     Die Einschulung ist abgeschlossen
@@ -264,33 +326,12 @@ export default function RoundShow({
                 </dl>
             </section>
 
-            <Table scrollLabel="Stand je Gemeinde">
-                <TableCaption>Stand je Gemeinde</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Gemeinde</TableHead>
-                        <TableHead numeric>Klassen</TableHead>
-                        <TableHead numeric>Kinder</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {municipalities.length === 0 ? (
-                        <TableEmpty colSpan={3}>
-                            Noch keine Gemeinde. Lesen Sie die erste Liste ein.
-                        </TableEmpty>
-                    ) : (
-                        municipalities.map((m) => (
-                            <TableRow key={m.id}>
-                                <TableCell>{m.name}</TableCell>
-                                <TableCell numeric>{m.classes_count}</TableCell>
-                                <TableCell numeric>
-                                    {m.students_count}
-                                </TableCell>
-                            </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+            <MunicipalityDeliveries
+                roundId={round.id}
+                municipalities={municipalities}
+                defaultDue={round.delivery_default_due}
+                canInvite={canInvite && !closed}
+            />
 
             <Table scrollLabel="Importe">
                 <TableCaption>Importe dieser Einschulung</TableCaption>
@@ -344,6 +385,79 @@ export default function RoundShow({
                     )}
                 </TableBody>
             </Table>
+
+            {exportCounts !== null ? (
+                <section
+                    className="flex flex-col gap-3"
+                    aria-labelledby="export-heading"
+                >
+                    <h2 id="export-heading" className="text-lg font-semibold">
+                        Export der eingeteilten Lernenden (CSV)
+                    </h2>
+                    {exportCounts.exportable === 0 ? (
+                        <p>
+                            Noch kein Kind hat eine massgebende Abteilung. Der
+                            Export ist möglich, sobald Abteilungen festgelegt
+                            sind.
+                        </p>
+                    ) : (
+                        <p>
+                            Für den Import in Escola. Die Datei enthält{' '}
+                            {kinder(exportCounts.exportable)} der Einschulung «
+                            {round.name}» mit massgebender Abteilung. Nicht
+                            enthalten: Kinder «nicht eintretend» (
+                            {exportCounts.not_entering}) und Kinder ohne
+                            massgebende Abteilung (
+                            {exportCounts.without_placement}).
+                        </p>
+                    )}
+                    <Alert variant="info">
+                        Die Spalten Schulhaus und Klasse sind leer, weil die
+                        Klasseneinteilung der Sekundarschule noch nicht erfasst
+                        ist.
+                    </Alert>
+                    <div className="text-sm">
+                        <p id="export-columns">Spalten:</p>
+                        <ul
+                            aria-labelledby="export-columns"
+                            className="list-disc pl-5"
+                        >
+                            {EXPORT_COLUMNS.map((column) => (
+                                <li key={column}>{column}</li>
+                            ))}
+                        </ul>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        Die Datei zeigt den aktuellen Stand; die Abteilung kann
+                        sich durch Schulpflege oder Rekurs noch ändern.
+                    </p>
+                    {exportCounts.exportable > 0 ? (
+                        <>
+                            <p
+                                id="export-privacy"
+                                className="text-sm text-muted-foreground"
+                            >
+                                Die Datei enthält Personendaten. Nur auf
+                                schuleigenen Geräten bzw. Ablagen speichern,
+                                nicht per E-Mail versenden und nach dem Import
+                                löschen. Der Download wird protokolliert.
+                            </p>
+                            <div>
+                                <a
+                                    href={`/verwaltung/einschulungen/${round.id}/export/einteilung.csv`}
+                                    download
+                                    aria-describedby="export-privacy"
+                                    className={buttonClasses({
+                                        variant: 'outline',
+                                    })}
+                                >
+                                    Export herunterladen (CSV)
+                                </a>
+                            </div>
+                        </>
+                    ) : null}
+                </section>
+            ) : null}
 
             <Dialog
                 open={editing}

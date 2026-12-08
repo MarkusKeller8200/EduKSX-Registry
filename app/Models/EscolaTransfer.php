@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $performed_at
  * @property Carbon|null $undone_at
  * @property string|null $undone_by_id
+ * @property string|null $batch_id Sammellauf je Einschulung (#116), sonst null
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TransitionStudent|null $student
@@ -46,7 +47,7 @@ class EscolaTransfer extends Model
     /** @var list<string> */
     protected $fillable = [
         'transition_student_id', 'signed_document_id', 'document_kind', 'escola_student_id', 'escola_file_id', 'dry_run',
-        'status', 'error_code', 'performed_by_id', 'performed_at',
+        'status', 'error_code', 'performed_by_id', 'performed_at', 'batch_id',
     ];
 
     /** @return array<string, string> */

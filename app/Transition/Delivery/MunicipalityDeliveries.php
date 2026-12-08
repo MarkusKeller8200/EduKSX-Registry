@@ -1,0 +1,195 @@
+<?php
+
+namespace App\Transition\Delivery;
+
+use App\Access\AccountAdministration;
+use App\Jobs\SendTransitionMail;
+use App\Mail\DeliveryInvitationMail;
+use App\Mail\DeliveryReceivedMail;
+use App\Models\EmailDispatch;
+use App\Models\ImportRun;
+use App\Models\MunicipalityDelivery;
+use App\Models\SendingMunicipality;
+use App\Models\TransitionRound;
+use App\Models\User;
+use App\Transition\MunicipalityCounts;
+use App\Transition\RoundStatus;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Contracts\Mail\Mailable;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Lieferung der Listen durch die Primarschulgemeinden (#111, Schritte 2 und 3 des Assistenten #110):
+ * - Sek lädt je Einschulung und Gemeinde eine Person ein (neues Konto primary_office oder bestehendes Konto derselben
+ *   Gemeinde), mit Frist; Erinnern höchstens einmal je Tag und nur an die eingeladene Person (Auflage 254);
+ * - nach dem Übernehmen eines Imports der Primar-Verwaltung: «geliefert» und Mitteilung ohne Namen an die Sek.
+ * Alle Mails über Warteschlange und Versandprotokoll (email_dispatches), Sicherheitsereignisse nur mit IDs (Auflage 255).
+ */
+final class MunicipalityDeliveries
+{
+    public function __construct(private readonly AccountAdministration $accounts) {}
+
+    public function invite(User $actor, TransitionRound $round, SendingMunicipality $municipality, string $name, string $email, Carbon $dueOn): MunicipalityDelivery
+    {
+        $this->denyClosed($round);
+        if ($dueOn->copy()->endOfDay()->isPast()) {
+            $this->deny('due_on', 'Die Frist liegt in der Vergangenheit.');
+        }
+
+        try {
+            return $this->createInvitation($actor, $round, $municipality, $name, $email, $dueOn);
+        } catch (UniqueConstraintViolationException) {
+            // gleichzeitige Einladung (z. B. Doppelklick)
+            $this->deny('delivery', 'Die Einladung wurde gerade schon gesendet. Bitte die Seite neu laden.');
+        }
+    }
+
+    private function createInvitation(User $actor, TransitionRound $round, SendingMunicipality $municipality, string $name, string $email, Carbon $dueOn): MunicipalityDelivery
+    {
+        return DB::transaction(function () use ($actor, $round, $municipality, $name, $email, $dueOn): MunicipalityDelivery {
+            [$user, $created] = $this->accounts->primaryOffice($actor, $municipality, $name, $email);
+            $delivery = MunicipalityDelivery::query()->where('transition_round_id', $round->id)
+                ->where('sending_municipality_id', $municipality->id)->lockForUpdate()->first()
+                ?? new MunicipalityDelivery(['transition_round_id' => $round->id, 'sending_municipality_id' => $municipality->id]);
+            $delivery->forceFill([
+                'due_on' => $dueOn->toDateString(),
+                'invited_at' => now(),
+                'invited_by_id' => $actor->id,
+                'invited_user_id' => $user->id,
+                'last_reminded_at' => null,
+            ])->save();
+
+            // ohne erste Anmeldung (z. B. Link abgelaufen): wieder mit Link zum Setzen des Passworts
+            $mail = $created || $user->last_login_on === null
+                ? AccountAdministration::invitationMail($user, $round->name, $dueOn->format('d.m.Y'))
+                : new DeliveryInvitationMail($user->name, $municipality->name, $round->name, $dueOn->format('d.m.Y'), route('primar.index'));
+            $this->send($round, 'delivery_invitation', $user->email, $mail);
+            SecurityLog::record('delivery.invited', $round->organization_id, [
+                'delivery_id' => $delivery->id, 'round_id' => $round->id, 'municipality_id' => $municipality->id,
+                'user_id' => $user->id, 'account_created' => $created,
+            ], actor: new Actor('user', $actor->id));
+
+            return $delivery;
+        });
+    }
+
+    public function remind(User $actor, MunicipalityDelivery $delivery): void
+    {
+        $round = $delivery->round;
+        $this->denyClosed($round);
+        if ($delivery->delivered_at !== null) {
+            $this->deny('delivery', 'Die Liste ist schon geliefert.');
+        }
+        $user = $delivery->invitedUser;
+        if (! $user instanceof User || ! $user->isActive() || $user->sending_municipality_id !== $delivery->sending_municipality_id) {
+            $this->deny('delivery', 'Die eingeladene Person hat kein aktives Konto mehr. Bitte erneut einladen.');
+        }
+        if ($delivery->last_reminded_at !== null && $delivery->last_reminded_at->isToday()) {
+            $this->deny('delivery', 'Heute wurde schon erinnert.');
+        }
+        DB::transaction(function () use ($actor, $delivery, $round, $user): void {
+            $delivery->forceFill(['last_reminded_at' => now()])->save();
+            $this->send($round, 'delivery_reminder', $user->email, $user->last_login_on === null
+                ? AccountAdministration::invitationMail($user, $round->name, $delivery->due_on->format('d.m.Y'))
+                : new DeliveryInvitationMail($user->name, $delivery->municipality->name, $round->name, $delivery->due_on->format('d.m.Y'), route('primar.index'), reminder: true));
+            SecurityLog::record('delivery.reminded', $round->organization_id, [
+                'delivery_id' => $delivery->id, 'user_id' => $user->id,
+            ], actor: new Actor('user', $actor->id));
+        });
+    }
+
+    public function changeDue(User $actor, MunicipalityDelivery $delivery, Carbon $dueOn): void
+    {
+        $this->denyClosed($delivery->round);
+        if ($dueOn->copy()->endOfDay()->isPast()) {
+            $this->deny('due_on', 'Die Frist liegt in der Vergangenheit.');
+        }
+        $delivery->forceFill(['due_on' => $dueOn->toDateString()])->save();
+        SecurityLog::record('delivery.due_changed', $delivery->organization_id, ['delivery_id' => $delivery->id], actor: new Actor('user', $actor->id));
+    }
+
+    /** Vorgabe der Frist: drei Wochen vor der Abgabefrist der Formulare, frühestens in zwei Wochen. */
+    public static function defaultDue(TransitionRound $round): Carbon
+    {
+        $min = now()->addDays(14)->startOfDay();
+        $due = $round->submission_due_on->copy()->subDays(21)->startOfDay();
+
+        return $due->greaterThan($min) ? $due : $min;
+    }
+
+    /** Lieferauftrag der Gemeinde der Person für diese Einschulung, wenn sie ihn bearbeiten darf; sonst null (Auflage 250). */
+    public static function openFor(User $user, TransitionRound $round): ?MunicipalityDelivery
+    {
+        $municipality = self::municipalityOf($user);
+        if ($municipality === null || $round->status === RoundStatus::Closed) {
+            return null;
+        }
+
+        return MunicipalityDelivery::query()->where('transition_round_id', $round->id)
+            ->where('sending_municipality_id', $municipality->id)->first();
+    }
+
+    /** Aktive, nicht archivierte Gemeinde eines aktiven Kontos der Primar-Verwaltung derselben Organisation. */
+    public static function municipalityOf(User $user): ?SendingMunicipality
+    {
+        if (! $user->isPrimaryOffice() || ! $user->isActive() || $user->sending_municipality_id === null) {
+            return null;
+        }
+        $municipality = SendingMunicipality::query()->whereKey($user->sending_municipality_id)->first();
+        if (! $municipality instanceof SendingMunicipality || $municipality->archived_at !== null
+            || $municipality->organization_id !== $user->organization_id) {
+            return null;
+        }
+
+        return $municipality;
+    }
+
+    /** Nach dem Übernehmen eines Imports der Primar-Verwaltung: Stand «geliefert», Mitteilung an die Sek (ohne Namen). */
+    public function delivered(MunicipalityDelivery $delivery, ImportRun $run, User $user): void
+    {
+        $delivery->forceFill(['delivered_at' => now(), 'delivered_by_id' => $user->id, 'import_run_id' => $run->id])->save();
+        $round = $delivery->round;
+        $counts = MunicipalityCounts::forRound($round);
+        $office = trim((string) config('registry.teacher_email.office_email', ''));
+        if ($office !== '') {
+            $this->send($round, 'delivery_received', $office, new DeliveryReceivedMail(
+                $delivery->municipality->name,
+                $round->name,
+                now()->format('d.m.Y'),
+                $counts['classes'][$delivery->sending_municipality_id] ?? 0,
+                $counts['students'][$delivery->sending_municipality_id] ?? 0,
+                route('verwaltung.runden.show', $round),
+            ));
+        }
+        SecurityLog::record('delivery.delivered', $round->organization_id, [
+            'delivery_id' => $delivery->id, 'import_run_id' => $run->id,
+        ], actor: new Actor('user', $user->id));
+    }
+
+    private function send(TransitionRound $round, string $type, string $recipient, Mailable $mail): void
+    {
+        $dispatch = EmailDispatch::query()->create([
+            'transition_round_id' => $round->id,
+            'message_type' => $type,
+            'recipient_email' => $recipient,
+            'status' => 'queued',
+        ]);
+        SendTransitionMail::dispatch($dispatch->id, $dispatch->organization_id, $mail)->afterCommit();
+    }
+
+    private function denyClosed(TransitionRound $round): void
+    {
+        if ($round->status === RoundStatus::Closed) {
+            $this->deny('delivery', 'Die Einschulung ist abgeschlossen.');
+        }
+    }
+
+    private function deny(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => $message]);
+    }
+}

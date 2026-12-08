@@ -75,6 +75,18 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - VSA-Formulare Zuteilungsentscheid 1 und 2 als PDF (#65): Verwaltung › Kind (abgeschlossen, Recht
   `placement_decisions.read_sensitive`) und Klassenlehrperson › Kind; Anforderungsstufen bleiben leer (U9). Vorlagen
   einmalig aus den VSA-Word-Dateien erzeugt (`scripts/formulare_erzeugen.py`, Vorlagen als PDF/A-1b; die erzeugten PDFs sind kein PDF/A).
+- Übertritt, Assistent «Ablauf» je Einschulung (#110): zwölf Schritte mit berechnetem Stand (offen, läuft, erledigt,
+  folgt, überfällig), zuständiger Stelle, Frist aus dem Terminplan und Link auf die bestehende Funktion; nur Zahlen,
+  keine Kindernamen; Zahlen zu ZE2, Schulpflege und Rekurs nur mit `placement_decisions.read_sensitive`. Auf der
+  Einschulung «Ablauf» und «Nächster Schritt». Klassenlehrpersonen sehen eine Checkliste je Kind (Gespräch, Formular,
+  Unterschrift, Abschluss, Rückfrage).
+- Übertritt, Klassen und Klassenlehrpersonen prüfen (#112): Prüfliste je Gemeinde (Klassen ohne Lehrperson,
+  ungültige Adressen, mögliche Doppelte), Bestätigung «geprüft» je Gemeinde (zurücknehmbar, veraltet nach Import oder
+  Adressänderung) und Sammelversand der Einladungen an geprüfte Klassen ohne gültigen Link, mit Vorschau und Schutz
+  gegen Doppelauslösen.
+- Übertritt, Formulare prüfen (#113): Prüfstand je Kind «ungeprüft», «geprüft», «Rückfrage» mit Liste je Einschulung;
+  die Rückfrage öffnet das Formular mit Grund aus fester Auswahl wieder (ohne E-Mail), die Klassenlehrperson sieht sie
+  beim Kind. Erneutes Abschliessen macht eine Prüfung ungültig.
 
 ### Geändert
 
@@ -95,6 +107,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Nachbau. Unterschriftsfelder für Deepsign liegen auf den Linien des Formulars. Auf der Rückseite steht die Frist der
   Einteilungsgesuche aus der Einschulung. Lange Einträge werden verkleinert und nötigenfalls gekürzt, nie über das
   Feld hinaus. PDF-Erzeugung mit FPDI (MIT) und TCPDF (LGPL-3.0); dompdf entfernt.
+- Übertritt, Formular wieder öffnen: Sperren (nicht eintretend, Schulpflege, abgeschlossene Einschulung) und Ersetzen
+  der Unterschriften in einem gemeinsamen Dienst für «Wieder öffnen» und die Rückfrage (#113, Auflage 241).
 
 ### Behoben
 

@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- Mehrere Sekundarschulen (#120, #123, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md)): Die Schule (Mandant) folgt
+  aus der Domain (`REGISTRY_TENANTS`), unbekannte Domains erhalten 404; Aufträge in der Warteschlange laufen in der
+  Schule, die sie eingereiht hat, Links darin zeigen auf deren Domain. E-Mail-Adressen sind je Schule eindeutig, ein
+  Konto gilt nur in seiner Schule. Ohne `REGISTRY_TENANTS` bleibt alles wie bisher (eine Schule je Instanz). Mehrere
+  Schulen in derselben Datenbank sind in Produktion gesperrt.
 - Fusszeile auf allen Seiten (#93): `AppFooter` aus `@eduksx/ui` 0.6.0 (GUIDELINE §4.1) auf Startseite, Anmeldung,
   Verwaltung, Administration und im Zugang der Klassenlehrpersonen. Version (Link aufs CHANGELOG), Hilfe, Datenschutz,
   Rechtliches, Glossary (nur wenn eingebunden), Quellcode (AGPL-3.0) der laufenden Version (Commit des Images, sonst

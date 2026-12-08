@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Signature\ConnectorsSignatureService;
 use App\Signature\FakeSignatureService;
 use App\Signature\SignatureService;
+use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use EduKSX\Core\Access\Abilities;
@@ -19,10 +20,15 @@ use EduKSX\Core\Settings\Settings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use Symfony\Component\Mime\Address;
@@ -70,6 +76,29 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Mandant je Job (KONZEPT-MANDANTEN, #123, Auflage 304): beim Einreihen in den Payload, vor der Ausführung
+        // setzen – vor dem Laden der Modelle (SerializesModels), damit der globale Scope den richtigen Mandanten filtert
+        Queue::createPayloadUsing(fn (): array => ['organization_id' => Organization::id()]);
+        $forcedRoot = [];
+        Event::listen(function (JobProcessing $event) use (&$forcedRoot): void {
+            $id = $event->job->payload()['organization_id'] ?? null;
+            Organization::push(is_string($id) ? $id : null);
+            // Links aus Jobs auf die Domain des Mandanten (ohne Zuordnung bleibt APP_URL bzw. die Anfrage)
+            $host = is_string($id) ? Organization::hostFor($id) : null;
+            $forcedRoot[] = $host !== null;
+            if ($host !== null) {
+                URL::forceRootUrl((string) parse_url((string) config('app.url'), PHP_URL_SCHEME).'://'.$host);
+            }
+        });
+        $reset = function () use (&$forcedRoot): void {
+            Organization::pop();
+            if (array_pop($forcedRoot) === true) {
+                URL::forceRootUrl(null);
+            }
+        };
+        Event::listen(JobProcessed::class, $reset);
+        Event::listen(JobFailed::class, $reset);
+
         // Datenklasse je Spalte (DB-Standard B2): Historie, Export und Löschung
         DataClasses::define(RegistryDataClasses::map());
 

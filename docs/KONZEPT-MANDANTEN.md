@@ -202,3 +202,7 @@ Datenbank (Plan nach Prüfung `database-designer`, EMPFOHLEN):
 - 2026-12-08: M1 beschlossen: V1 Standard, V2 bei Bedarf.
 - 2026-12-08: M2–M7 beschlossen (Karten und Chat); M5 abweichend von der Empfehlung (zuerst nur registry), M6 mit Option
   Sek-Formular für alle Schulen. Umsetzung erst nach Freigabe von #120 (`_1 bereit`).
+- 2026-12-08: Freigabe Markus (Chat, 10:10). Issues T1 #123, T2 #124, T3 #126 (`_1 bereit`), T4 #127 (triage, nur bei
+  Bedarf). T1 umgesetzt: Mandant aus der Domain, Jobs mit Mandant, Konten je Schule, `TenantTest`. Einstellungen je
+  Schule ergeben sich nach M1 aus der getrennten Datenbank (V1, V2); in einer gemeinsamen Test-Datenbank (nur
+  ausserhalb der Produktion) teilen sich die Schulen die Einstellungen.

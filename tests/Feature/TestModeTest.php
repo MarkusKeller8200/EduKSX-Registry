@@ -8,8 +8,10 @@ use App\Auth\TwoFactor;
 use App\Models\User;
 use App\Testing\TestMode;
 use EduKSX\Core\Auth\Totp;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Tests\Concerns\TransitionFixtures;
@@ -282,5 +284,98 @@ final class TestModeTest extends TestCase
 
         $this->expectException(ValidationException::class);
         app(RoleRequests::class)->request($admin, $real, 'school_head', 'GN-2026-1');
+    }
+
+    public function test_alle_rollen_vereinigt_die_rechte_der_sek_nur_im_testmodus(): void
+    {
+        $this->enable();
+        $this->tester();
+        $all = $this->persona('alle');
+        $this->assertSame(User::TEST_ALL, $all->role);
+        $this->assertSame(User::STAFF_ROLES, $all->roleNames());
+
+        $gate = Gate::forUser($all);
+        foreach (['users.manage', 'settings.write', 'statistics.read_sensitive', 'transition_students.read_special_needs', 'placement_decisions.board_write', 'imports.write', 'career_measures.write'] as $ability) {
+            $this->assertTrue($gate->allows($ability), $ability);
+        }
+        // Primar-Verwaltung bleibt eine eigene Testperson (an eine Gemeinde gebunden)
+        $this->assertFalse($gate->allows('primary_deliveries.write'));
+
+        // Testmodus aus bzw. Datenbank nicht markiert: keine Rechte (Auflage 410)
+        config(['registry.test_mode.enabled' => false]);
+        $this->assertSame([], $all->roleNames());
+        config(['registry.test_mode.enabled' => true]);
+        TestMode::markInstance(false);
+        $this->assertSame([], $all->roleNames());
+        $this->assertFalse(Gate::forUser($all)->allows('transition_rounds.read'));
+    }
+
+    public function test_alle_rollen_im_banner_und_nach_dem_wechsel(): void
+    {
+        $this->enable();
+        $this->tester();
+        $all = $this->persona('alle');
+
+        $this->post('/testmodus/person/'.$all->id)->assertRedirect('/verwaltung/einschulungen');
+        $this->assertAuthenticatedAs($all);
+        $this->get('/admin')->assertOk();
+        $this->get('/admin/benutzer')->assertOk();
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn ($page) => $page
+            ->where('testMode.persona.role', User::ROLE_LABELS[User::TEST_ALL]));
+    }
+
+    public function test_alle_rollen_nur_als_testperson_gespeichert(): void
+    {
+        $this->expectException(QueryException::class);
+        User::factory()->create(['role' => User::TEST_ALL]);
+    }
+
+    public function test_alle_rollen_behaelt_ihre_rolle(): void
+    {
+        $this->enable();
+        $admin = $this->persona('admin');
+        $all = $this->persona('alle');
+
+        try {
+            app(AccountAdministration::class)->changeRole($admin, $all, 'reader');
+            $this->fail('Rollenwechsel erwartet abgelehnt');
+        } catch (ValidationException) {
+        }
+        try {
+            app(RoleRequests::class)->request($admin, $all, 'school_head', 'GN-2026-1');
+            $this->fail('Antrag erwartet abgelehnt');
+        } catch (ValidationException) {
+        }
+        $reader = $this->persona('lesen');
+        $this->expectException(ValidationException::class);
+        app(AccountAdministration::class)->changeRole($admin, $reader, User::TEST_ALL);
+    }
+
+    public function test_schnellwechsel_bleibt_auf_der_seite_wenn_die_rolle_sie_oeffnen_darf(): void
+    {
+        $this->enable();
+        $this->tester();
+        $head = $this->persona('schulleitung');
+        $reader = $this->persona('lesen');
+
+        $this->post('/testmodus/person/'.$head->id, ['ziel' => '/admin'])->assertRedirect('/admin');
+        $this->assertAuthenticatedAs($head);
+
+        // Lesen darf die Administration nicht: Startseite der Rolle mit Hinweis
+        $this->post('/testmodus/person/'.$reader->id, ['ziel' => '/admin'])
+            ->assertRedirect('/verwaltung/einschulungen')
+            ->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'nicht freigegeben'));
+        $this->assertAuthenticatedAs($reader);
+    }
+
+    public function test_schnellwechsel_nur_zu_eigenen_seiten(): void
+    {
+        $this->enable();
+        $this->tester();
+        $head = $this->persona('schulleitung');
+
+        foreach (['//evil.example/admin', 'https://evil.example/admin', '/\\evil.example', '/testmodus/zuruecksetzen', '/uebertritt/klasse', '/', '/gibt-es-nicht', "/admin\n/x"] as $ziel) {
+            $this->post('/testmodus/person/'.$head->id, ['ziel' => $ziel])->assertRedirect('/verwaltung/einschulungen');
+        }
     }
 }

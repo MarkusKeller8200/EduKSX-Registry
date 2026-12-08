@@ -118,7 +118,8 @@ REGISTRY_TEST_MODE_TESTERS=vorname.nachname@sekbuelach.ch
 `docker/compose.traefik.yaml` reicht den Schalter an `app`, `worker` und `scheduler` weiter (Vorgabe aus). Beim ersten
 Mal «Testpersonen anlegen» im Banner wählen. Nach der Anmeldung (Passwort und TOTP) erscheint
 oben das Banner «Testmodus»: Testperson wählen (Administration, Administration 2, Schulleitung, Sonderpädagogik,
-Sekretariat, Lesen), «Sicht KLP» für eine Klasse einer offenen Einschulung, «Zurück zu mir», «Testpersonen
+Sekretariat, Lesen, Primar-Verwaltung und «Test Alle Rollen» mit den Rechten aller Rollen der Verwaltung Sek zusammen;
+mit «Seite behalten» bleibt die aktuelle Seite offen, wenn die Rolle sie öffnen darf), «Sicht KLP» für eine Klasse einer offenen Einschulung, «Zurück zu mir», «Testpersonen
 zurücksetzen». Bestätigungen (Step-up, Code der Rückseite) mit dem Code aus der eigenen Authenticator-App. Mails gehen
 im Testmodus nur an `postfach@testpersonen.registry.example` (im Worker-Protokoll). In Produktion startet die
 Anwendung nicht, wenn `REGISTRY_TEST_MODE` gesetzt ist.

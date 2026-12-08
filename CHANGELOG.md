@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- Testmodus (nur dev, #137): neue Testperson «Test Alle Rollen» mit den Rechten aller Rollen der Verwaltung Sek
+  zusammen (Lesen, Bearbeiten, Administration, Schulleitung, Sonderpädagogik, Sekretariat), damit sich ein Ablauf ohne
+  Wechsel durchspielen lässt; Primar-Verwaltung und Sicht KLP bleiben eigene Wechsel. Die Rolle `test_all` hat nur im
+  eingeschalteten Testmodus Rechte, lässt sich nur bei Testpersonen speichern und nie vergeben. Schnellwechsel im
+  Banner: «Seite behalten» (Vorgabe an) bleibt nach dem Wechsel auf der aktuellen Seite, wenn die Rolle sie öffnen
+  darf. Migration `2026_12_09_070100`, Datenschutz-Auflagen 410–418.
 - Sek-Formular und Rückseite je Schule wählbar (#124, Teil 3, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 5,
   M6): Administration › Einstellungen › «Sekundarschule (Formular)» › «Formular der Sekundarschule verwenden»
   (Vorgabe aus `REGISTRY_SCHOOL_FORM`) und unabhängig davon «Rückseite «Sonderpädagogische Massnahmen» verwenden»

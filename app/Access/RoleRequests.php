@@ -44,6 +44,10 @@ final class RoleRequests
             $this->deny('role', 'Für ein Konto der Schulverwaltung einer Primarschulgemeinde ist kein Antrag möglich.');
         }
         $this->denyTestMode($actor, $target);
+        // Super-Testperson (Auflage 412): Rolle fest
+        if ($target->role === User::TEST_ALL) {
+            $this->deny('role', 'Testmodus: Die Testperson «Alle Rollen» behält ihre Rolle.');
+        }
         if ($target->role === $role) {
             $this->deny('role', 'Das Konto hat diese Rolle bereits.');
         }

@@ -406,6 +406,15 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 340 | Elterninformation und Texte je Variante (Formular an/aus × Rückseite an/aus) prüfen und dokumentieren | Doku, Elterninformation | OFFEN |
 | 341 | Tests für alle vier Kombinationen (Formular an/aus × Rückseite an/aus) | `SchoolFormSettingTest::combinations` (Klassenlehrperson, Verwaltung, digitale Unterschrift) | umgesetzt (#124) |
 | 342 | Route für den signierten ZE2, Escola sowie recall/supersede für ze2 getestet | `SchoolFormSettingTest` (Download mit Recht, Leseprotokoll, neutralem 404 und BOLA; zurückziehen/erneut senden; recall; Wiederöffnen; Stand), `EscolaTransferTest::test_ze2_in_den_ordner_des_formulars` | umgesetzt (#124) |
+| 410 | Super-Testperson «Test Alle Rollen» (`test_all`, #137): Rechte aller Rollen der Verwaltung Sek nur im eingeschalteten Testmodus (Schalter, dev-Umgebung und -Host, Testinstanz) und nur bei einer Testperson; sonst keine Rechte | `User::roleNames`; Test `test_alle_rollen_vereinigt_die_rechte_der_sek_nur_im_testmodus` | umgesetzt (#137) |
+| 411 | `test_all` lässt sich nur bei einer Testperson speichern (`is_test_persona`, damit reservierte Domain) | Migration `2026_12_09_070100` (`users_role_check`); Test `test_alle_rollen_nur_als_testperson_gespeichert` | umgesetzt (#137) |
+| 412 | Rolle fest: nicht in `ROLES`/`STAFF_ROLES`, weder Rollenwechsel noch Antrag hin oder weg; zurücksetzen nur über den Testmodus | `AccountAdministration::changeRole`, `RoleRequests::request`; Test `test_alle_rollen_behaelt_ihre_rolle` | umgesetzt (#137) |
+| 413 | Keine Rechte der Primar-Verwaltung (an eine Gemeinde gebunden, `primary_deliveries.write`); Sicht KLP weiterhin nur über das Banner mit TOTP der Tester:in (113) | `User::STAFF_ROLES` | umgesetzt (#137) |
+| 414 | Bewusste Ausnahme von Rollentrennung und Vier-Augen-Prinzip (AD6–AD8, U15) nur auf dev mit erfundenen Daten; Abnahmen von Rechten und Sichten einer Rolle weiterhin mit der Einzel-Testperson dieser Rolle, nicht mit «Alle Rollen» | Testlisten, KONZEPT-ADMIN AD23 | organisatorisch |
+| 415 | Schnellwechsel («Seite behalten»): Ziel nur ein eigener Pfad (kein Host, kein `//`, kein `\`, keine Leerzeichen), nicht Testmodus oder Zugang der KLP, Route mit `auth` und allen `can:`-Rechten der Testperson; sonst Startseite der Rolle. Rechte prüfen weiter Route und Controller | `TestModeController::keepPage`; Tests `test_schnellwechsel_*` | umgesetzt (#137) |
+| 416 | Rückverfolgbarkeit: Wechsel zur Super-Testperson wie jeder Wechsel im Sicherheitsprotokoll (`testmode.switch` mit Rolle `test_all`, nur IDs) | `TestModeController::switch` | umgesetzt (#137) |
+| 417 | Produktion: Checkliste 119 ergänzt um «keine Konten mit Rolle `test_all`» | #45 | OFFEN – vor Echtbetrieb |
+| 418 | Register und Entscheid AD23 (Ergänzung 08.12.2026) | dieses Register; KONZEPT-ADMIN AD23 | umgesetzt (#137) |
 
 ## Entscheide
 

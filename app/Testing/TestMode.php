@@ -58,6 +58,8 @@ final class TestMode
         ['key' => 'shp', 'name' => 'Test Sonderpädagogik', 'role' => 'special_needs'],
         ['key' => 'sekretariat', 'name' => 'Test Sekretariat', 'role' => 'secretariat'],
         ['key' => 'lesen', 'name' => 'Test Lesen', 'role' => 'reader'],
+        // Super-Testperson (Auflagen 410–419): Rechte aller Rollen der Verwaltung Sek zusammen, nicht der Primar-Verwaltung
+        ['key' => 'alle', 'name' => 'Test Alle Rollen', 'role' => User::TEST_ALL],
         // Schulverwaltung Primarschule (#111): an die erste aktive Gemeinde gebunden; ohne Gemeinde keine Testperson
         ['key' => 'primar', 'name' => 'Test Primarschulverwaltung', 'role' => 'primary_office'],
     ];

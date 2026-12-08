@@ -140,7 +140,7 @@ final class TransitionAssistantTest extends TestCase
 
         $this->signIn('admin');
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('steps.11.link.href', '/verwaltung/escola'));
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('steps.11.link.href', '/verwaltung/escola/einschulungen/'.$this->round->id.'/sammellauf'));
     }
 
     public function test_ablauf_nur_angemeldet(): void

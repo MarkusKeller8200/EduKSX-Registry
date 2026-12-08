@@ -355,6 +355,8 @@ final class RegistryDataClasses
                 'performed_at' => self::I,
                 'undone_at' => self::I,
                 'undone_by_id' => self::I,
+                // Sammellauf (#116): Kennung des Laufs, ohne Personenbezug
+                'batch_id' => self::I,
             ],
             // Schullaufbahn (#32): Personalien nur zum Erkennen bis zur Synchronisation mit connect
             'learners' => $standard + [

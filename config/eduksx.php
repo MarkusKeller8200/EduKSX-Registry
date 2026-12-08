@@ -98,6 +98,9 @@ return [
             'statistics.read_sensitive' => ['scope_action' => 'admin', 'label' => 'Statistik mit Verteilung der Abteilungen lesen', 'sensitive' => true],
             // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): admin, in Produktion für niemanden
             'developer.read' => ['scope_action' => 'admin', 'label' => 'Technische Angaben ansehen (Entwickler, nicht in Produktion)'],
+            // Export für Escola (#116, Plan P4): Personalien K1 mit massgebender Abteilung, nur admin; zusätzlich
+            // placement_decisions.read_sensitive und frischer zweiter Faktor (Route). Abteilung im Export: Auflage 274 ZU PRÜFEN
+            'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung)', 'sensitive' => true],
             // Lieferung der Listen durch die Primarschulgemeinden (#111, Entscheid Markus 2026-12-08): Einladen ist eine
             // Kontoänderung und verlangt einen frischen zweiten Faktor (Route, Auflage 252)
             'primary_offices.invite' => ['scope_action' => 'write', 'label' => 'Schulverwaltung einer Primarschulgemeinde einladen und erinnern'],
@@ -117,6 +120,7 @@ return [
                 'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
                 'career_events.read_sensitive', 'career_events.admin', 'developer.read',
                 'transition_students.mark_not_entering',
+                'transition_students.export',
                 'second_talks.write', 'placement_wishes.write',
             ],
             // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)

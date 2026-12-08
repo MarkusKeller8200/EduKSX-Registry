@@ -76,6 +76,8 @@ class AppServiceProvider extends ServiceProvider
         // Escola (#17): eigene Grenzen je Konto – Anmeldung und Code bzw. übrige Schritte (nicht mit anderen Routen geteilt)
         RateLimiter::for('escola-login', fn (Request $request): Limit => Limit::perMinute(10)->by('escola-login:'.self::limiterKey($request)));
         RateLimiter::for('escola', fn (Request $request): Limit => Limit::perMinute(60)->by('escola:'.self::limiterKey($request)));
+        // Escola-Sammellauf (#116): je Kind eine Anfrage, eigene Grenze je Konto
+        RateLimiter::for('escola-batch', fn (Request $request): Limit => Limit::perMinute(120)->by('escola-batch:'.self::limiterKey($request)));
 
         // Rechte aus config/eduksx.php (access); Rollen der lokalen Konten aus der Spalte users.role
         Abilities::registerGates(fn (mixed $user): array => $user instanceof User ? $user->roleNames() : []);

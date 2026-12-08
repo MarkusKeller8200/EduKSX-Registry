@@ -98,6 +98,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   sieht je Gemeinde den Stand «geliefert»; die Mitteilung an `REGISTRY_OFFICE_EMAIL` enthält nur Zahlen, keine Namen.
   Archivieren einer Gemeinde sperrt ihre Konten. Testmodus: Testperson «Test Primarschulverwaltung». Migrationen
   `2026_12_09_020100` und `020200`.
+- Assistent Übertritt, Schritte 2 und 3 (#110, #111): «Einladung an die Primar-Verwaltungen» zählt eingeladene von
+  aktiven Gemeinden und verlinkt auf «Listen der Gemeinden» der Einschulung; «Listen hochladen» zählt Gemeinden mit
+  gemeldeter Lieferung oder übernommenem Import der Sek und zeigt die nächste offene Lieferfrist. Archivierte
+  Gemeinden zählen nicht mehr mit. Nur Zahlen, keine Namen.
 
 ### Geändert
 

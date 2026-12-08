@@ -116,9 +116,9 @@ final class MunicipalityDeliveries
     public static function defaultDue(TransitionRound $round): Carbon
     {
         $min = now()->addDays(14)->startOfDay();
-        $due = $round->submission_due_on?->copy()->subDays(21)->startOfDay();
+        $due = $round->submission_due_on->copy()->subDays(21)->startOfDay();
 
-        return $due !== null && $due->greaterThan($min) ? $due : $min;
+        return $due->greaterThan($min) ? $due : $min;
     }
 
     /** Lieferauftrag der Gemeinde der Person für diese Einschulung, wenn sie ihn bearbeiten darf; sonst null (Auflage 250). */

@@ -12,6 +12,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   geht, und «Was Registry kann» (Übertritt nach VSA, Formulare, Einschulungen, Schullaufbahn, Assistent, mehrere
   Schulen) für alle Besucher:innen; «So kommen Sie hinein» je Gruppe vor der Anmeldung. Ohne Orts- und Schulnamen
   (Mandanten, #120), deshalb ohne Kontaktadresse – Kontakt steht auf «Hilfe».
+- Startseite: Abschnitt «Ablauf des Übertritts» (#150) mit den fünf Schritten von der Information der Eltern bis zum
+  Entscheid der Schulpflege und dem Eintritt in die Sekundarschule, je mit allgemeinem Zeitraum (keine Termine einer
+  Einschulung).
 
 ## [0.2.0] – 2026-12-08
 

@@ -402,6 +402,8 @@ final class RegistryDataClasses
                 'sending_municipality_id' => self::I,
                 'reviewed_at' => self::I,
                 'reviewed_by_id' => self::I,
+                // Prüfsumme über Klassen-IDs, Klassennamen und Lehrpersonen-IDs (keine Personendaten im Klartext)
+                'classes_signature' => self::I,
                 'lock_version' => self::I,
             ],
         ];

@@ -161,7 +161,7 @@ export default function TransitionClass({
                                 </TableCell>
                                 <TableCell>
                                     {s.checklist === null ? (
-                                        '–'
+                                        'entfällt'
                                     ) : (
                                         <ul className="text-sm">
                                             {keys.map((key) => (
@@ -187,6 +187,10 @@ export default function TransitionClass({
                                             className="underline underline-offset-4"
                                         >
                                             Öffnen
+                                            <span className="sr-only">
+                                                {' '}
+                                                {s.given_name} {s.family_name}
+                                            </span>
                                         </Link>
                                     )}
                                 </TableCell>

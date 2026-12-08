@@ -24,8 +24,9 @@ use InvalidArgumentException;
 /**
  * Klassen und Klassenlehrpersonen je Gemeinde prüfen und quittieren, Einladungen gesammelt versenden (#112, Plan P1
  * E5, E6, E8). Prüfliste ohne Kinder: Klassen ohne Lehrperson, fehlende oder ungültige Adressen (nur lokal geprüft,
- * Auflage 245), mögliche Doppelte innerhalb dieser Einschulung. Lesen mit placement_decisions.read, Quittung und
- * Sammelversand mit invitations.write.
+ * Auflage 245), mögliche Doppelte (gleiche Adresse nach lower(trim(email))) innerhalb dieser Einschulung. Lesen mit
+ * placement_decisions.read; Namen und Adressen der Lehrpersonen, Quittung und Sammelversand nur mit invitations.write
+ * (ohne dieses Recht nur Anzahl und Klassen).
  */
 class ClassReviewController extends Controller
 {
@@ -37,11 +38,16 @@ class ClassReviewController extends Controller
             ->with(['school', 'teachers'])->orderBy('name')->get();
         $municipalities = SendingMunicipality::query()->whereIn('id', array_keys($overview))->orderBy('name')->get();
         $byMunicipality = $classes->groupBy(fn (TransitionClass $c): string => $c->school->sending_municipality_id);
-        // Lehrperson → Gemeinden (Doppelte über Gemeinden hinweg, nur in dieser Einschulung)
-        $teacherMunicipalities = [];
+        // Adresse (lower(trim(email))) → Gemeinden: mögliche Doppelte nur innerhalb dieser Einschulung und Organisation
+        // (Auflage 245). Je Einschulung ist eine Adresse ohnehin nur einmal erfasst (transition_teachers, eindeutig über
+        // email_normalized); doppelt ist sie, wenn dieselbe Lehrperson Klassen in mehreren Gemeinden hat.
+        $byAddress = [];
         foreach ($classes as $class) {
             foreach ($class->teachers as $teacher) {
-                $teacherMunicipalities[$teacher->id][$class->school->sending_municipality_id] = true;
+                $key = self::addressKey($teacher->email);
+                if ($key !== '') {
+                    $byAddress[$key][$class->school->sending_municipality_id] = true;
+                }
             }
         }
         $names = $municipalities->pluck('name', 'id');
@@ -54,13 +60,19 @@ class ClassReviewController extends Controller
         return Inertia::render('verwaltung/runden/pruefliste', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'status' => $round->status->value, 'closed' => $closed],
             'can_review' => $canInvite && ! $closed,
-            'municipalities' => $municipalities->map(function (SendingMunicipality $m) use ($overview, $byMunicipality, $teacherMunicipalities, $names, $configured): array {
+            // Namen und Adressen der Lehrpersonen nur mit invitations.write (Datenschutzprüfung P1), sonst Klassen
+            'with_addresses' => $canInvite,
+            'municipalities' => $municipalities->map(function (SendingMunicipality $m) use ($overview, $byMunicipality, $byAddress, $names, $configured, $canInvite): array {
                 /** @var Collection<int, TransitionClass> $list */
                 $list = $byMunicipality->get($m->id, collect());
                 $teachers = $list->flatMap(fn (TransitionClass $c) => $c->teachers)->unique('id')->values();
+                // Klassen je Lehrperson in dieser Gemeinde (für die Anzeige ohne Adresse)
+                $classesOf = fn (iterable $ids): string => $list->filter(fn (TransitionClass $c): bool => $c->teachers->pluck('id')->intersect(collect($ids))->isNotEmpty())
+                    ->map(fn (TransitionClass $c): string => $c->name)->unique()->sort()->implode(', ');
                 $allowed = array_values(array_filter([...$configured, $m->contact_email ? TeacherEmailDomains::domain((string) $m->contact_email) : '']));
                 $classNames = $list->countBy(fn (TransitionClass $c): string => mb_strtolower($c->name));
                 $review = $overview[$m->id];
+                $person = fn (TransitionTeacher $t): string => trim($t->given_name.' '.$t->family_name);
 
                 return [
                     'id' => $m->id,
@@ -75,24 +87,38 @@ class ClassReviewController extends Controller
                     ],
                     'classes_without_teacher' => $list->filter(fn (TransitionClass $c): bool => $c->teachers->isEmpty())
                         ->map(fn (TransitionClass $c): array => ['id' => $c->id, 'name' => $c->name, 'school' => $c->school->name])->values()->all(),
-                    'address_issues' => $teachers->map(function (TransitionTeacher $t) use ($allowed): ?array {
+                    'address_issues' => $teachers->map(function (TransitionTeacher $t) use ($allowed, $canInvite, $classesOf, $person): ?array {
                         $issue = match (true) {
                             trim($t->email) === '' => 'Adresse fehlt',
                             ! InvitationService::syntacticallyValid($t->email) => 'Adresse ungültig',
                             $allowed !== [] && ! self::domainAllowed($t->email, $allowed) => 'Domain nicht freigegeben',
                             default => null,
                         };
+                        if ($issue === null) {
+                            return null;
+                        }
 
-                        return $issue === null ? null : ['id' => $t->id, 'name' => trim($t->given_name.' '.$t->family_name), 'email' => $t->email, 'issue' => $issue];
+                        return $canInvite
+                            ? ['id' => $t->id, 'name' => $person($t), 'email' => $t->email, 'classes' => $classesOf([$t->id]), 'issue' => $issue]
+                            : ['id' => $t->id, 'name' => null, 'email' => null, 'classes' => $classesOf([$t->id]), 'issue' => $issue];
                     })->filter()->values()->all(),
                     'duplicates' => [
-                        ...$teachers->filter(fn (TransitionTeacher $t): bool => count($teacherMunicipalities[$t->id] ?? []) > 1)
-                            ->map(fn (TransitionTeacher $t): array => [
-                                'key' => 'teacher-'.$t->id,
-                                'subject' => trim($t->given_name.' '.$t->family_name).' ('.$t->email.')',
-                                'hint' => 'Gleiche Adresse auch in: '.collect(array_keys($teacherMunicipalities[$t->id]))
-                                    ->reject(fn (string $id): bool => $id === $m->id)->map(fn (string $id): string => (string) $names->get($id, '–'))->sort()->implode(', '),
-                            ])->values()->all(),
+                        ...$teachers->groupBy(fn (TransitionTeacher $t): string => self::addressKey($t->email))
+                            ->filter(fn (Collection $group, int|string $key): bool => $key !== '' && count($byAddress[$key]) > 1)
+                            ->map(function (Collection $group, int|string $key) use ($byAddress, $m, $names, $canInvite, $classesOf, $person): array {
+                                /** @var Collection<int, TransitionTeacher> $group */
+                                $others = collect(array_keys($byAddress[$key]))->reject(fn (string $id): bool => $id === $m->id)
+                                    ->map(fn (string $id): string => (string) $names->get($id, '–'))->sort()->implode(', ');
+                                $classes = $classesOf($group->pluck('id'));
+
+                                return [
+                                    'key' => 'teacher-'.hash('sha256', (string) $key),
+                                    'subject' => $canInvite
+                                        ? $group->map($person)->unique()->sort()->implode(', ').' ('.trim((string) $group->first()?->email).')'
+                                        : (str_contains($classes, ',') ? 'Lehrperson der Klassen ' : 'Lehrperson der Klasse ').$classes,
+                                    'hint' => 'Gleiche Adresse auch in: '.$others,
+                                ];
+                            })->values()->all(),
                         ...$classNames->filter(fn (int $n): bool => $n > 1)->map(fn (int $n, int|string $name): array => [
                             'key' => 'class-'.$name,
                             'subject' => 'Klasse '.$name,
@@ -145,7 +171,13 @@ class ClassReviewController extends Controller
         }
 
         // ohne Adressen in der Meldung (Auflage 243)
-        return back()->with('status', $sent.' Einladung(en) versendet. Bestehende Links bleiben gültig.');
+        return back()->with('status', ($sent === 1 ? '1 Einladung' : $sent.' Einladungen').' versendet. Bestehende Links bleiben gültig.');
+    }
+
+    /** Vergleichsschlüssel einer Adresse für mögliche Doppelte (Review P1). */
+    private static function addressKey(string $email): string
+    {
+        return mb_strtolower(trim($email));
     }
 
     /** @param  list<string>  $allowed */

@@ -103,7 +103,7 @@ final class RoundSnapshot
 
     /**
      * Eintretende Kinder (ohne «nicht eintretend»): begonnen (Formular oder Zuteilungsentscheid vorhanden),
-     * abgeschlossen, geprüft (reviewed_at >= submitted_at, E4) und Rückfrage (wieder geöffnet, nicht abgeschlossen).
+     * abgeschlossen, geprüft (abgeschlossen und reviewed_at gesetzt, E4) und Rückfrage (wieder geöffnet, nicht abgeschlossen).
      *
      * @return array{total: int, started: int, submitted: int, reviewed: int, query: int}
      */
@@ -112,12 +112,14 @@ final class RoundSnapshot
         return $this->remember('students', function (): array {
             $row = TransitionStudent::query()->entering()
                 ->where('transition_students.transition_round_id', $this->round->id)
-                ->leftJoin('transition_forms', 'transition_forms.transition_student_id', '=', 'transition_students.id')
+                // Joins und Unterabfrage zusätzlich über organization_id (zusammengesetzte Schlüssel, Indexnutzung)
+                ->leftJoin('transition_forms', fn ($j) => $j->on('transition_forms.organization_id', '=', 'transition_students.organization_id')
+                    ->on('transition_forms.transition_student_id', '=', 'transition_students.id'))
                 ->selectRaw(implode(', ', [
                     'count(*) as total',
-                    'sum(case when transition_forms.id is not null or exists (select 1 from placement_decisions where placement_decisions.transition_student_id = transition_students.id) then 1 else 0 end) as started',
+                    'sum(case when transition_forms.id is not null or exists (select 1 from placement_decisions where placement_decisions.organization_id = transition_students.organization_id and placement_decisions.transition_student_id = transition_students.id) then 1 else 0 end) as started',
                     'sum(case when transition_forms.submitted_at is not null then 1 else 0 end) as submitted',
-                    'sum(case when transition_forms.submitted_at is not null and transition_forms.reviewed_at is not null and transition_forms.reviewed_at >= transition_forms.submitted_at then 1 else 0 end) as reviewed',
+                    'sum(case when transition_forms.submitted_at is not null and transition_forms.reviewed_at is not null then 1 else 0 end) as reviewed',
                     'sum(case when transition_forms.submitted_at is null and transition_forms.reopened_at is not null then 1 else 0 end) as query',
                 ]))->toBase()->first();
 
@@ -147,8 +149,10 @@ final class RoundSnapshot
 
         return $this->remember('sensitive_counts', function (): array {
             $row = PlacementDecision::query()
-                ->join('transition_students', 'transition_students.id', '=', 'placement_decisions.transition_student_id')
-                ->join('transition_forms', 'transition_forms.transition_student_id', '=', 'transition_students.id')
+                ->join('transition_students', fn ($j) => $j->on('transition_students.organization_id', '=', 'placement_decisions.organization_id')
+                    ->on('transition_students.id', '=', 'placement_decisions.transition_student_id'))
+                ->join('transition_forms', fn ($j) => $j->on('transition_forms.organization_id', '=', 'transition_students.organization_id')
+                    ->on('transition_forms.transition_student_id', '=', 'transition_students.id'))
                 ->where('transition_students.transition_round_id', $this->round->id)
                 ->whereNull('transition_students.not_entering_at')
                 ->whereNotNull('transition_forms.submitted_at')

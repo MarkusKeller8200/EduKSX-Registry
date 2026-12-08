@@ -20,7 +20,8 @@ use InvalidArgumentException;
  * Formular wieder öffnen mit allen Sperren (D4, #19, #86): gemeinsam für «Wieder öffnen» und die Rückfrage des
  * Prüfstands (#113, Datenschutz-Auflage 241). Sperren: Einschulung abgeschlossen, «nicht eintretend» (#67), nicht
  * abgeschlossen, Schulpflege befasst (Stufe 3, #66; ohne read_sensitive mit neutraler Meldung, Auflagen 14, 26, 196).
- * Laufende digitale Unterschriften werden in derselben Transaktion ersetzt (SignatureWorkflow::supersede).
+ * Laufende digitale Unterschriften werden in derselben Transaktion ersetzt (SignatureWorkflow::supersede); ebenso
+ * wird eine Prüfung der Sek-Verwaltung geleert (reviewed_at, reviewed_by_id; Prüfstand #113).
  * Fehler als ValidationException auf dem genannten Feld.
  */
 final class FormReopener

@@ -193,14 +193,13 @@ export default function RoundShow({
             </div>
             {nextStep ? (
                 <p>
-                    Nächster Schritt: {nextStep} (
+                    Nächster Schritt: {nextStep} –{' '}
                     <Link
                         href={`/verwaltung/einschulungen/${round.id}/ablauf`}
                         className="underline underline-offset-4"
                     >
                         zum Ablauf
                     </Link>
-                    )
                 </p>
             ) : null}
             {closed ? (

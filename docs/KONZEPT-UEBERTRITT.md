@@ -393,21 +393,27 @@ Freigabe Paket P1 durch Markus am 2026-12-08; Plan P1 mit Entscheiden der Teamle
   mit Link bei Rückfrage. Keine neue Route.
 - **Prüfliste und Quittung (#112, E5, E6):** `GET …/pruefliste` (`placement_decisions.read`) je Gemeinde: Klassen ohne
   Lehrperson, ungültige Adressen (nur lokal syntaktisch, Auflage 245) bzw. Domain nicht freigegeben, mögliche Doppelte
-  (gleiche Lehrperson in mehreren Gemeinden, gleiche Klassenbezeichnung). Quittung `POST/DELETE
+  (gleiche Adresse nach `lower(trim(email))` in mehreren Gemeinden, gleiche Klassenbezeichnung); Namen und Adressen
+  der Lehrpersonen nur mit `invitations.write`, sonst nur Anzahl und Klassen. Quittung `POST/DELETE
   …/gemeinden/{municipality}/pruefung` (`invitations.write`), Tabelle `transition_municipality_reviews` (Migration
-  `2026_12_09_010200`); «veraltet» berechnet, wenn danach ein Import der Gemeinde übernommen, eine Klasse angelegt oder
-  eine Lehrperson geändert wurde (`MunicipalityReviewService`).
+  `2026_12_09_010200`); «veraltet» berechnet, wenn danach ein Import der Gemeinde übernommen oder eine Lehrperson
+  geändert wurde oder wenn sich der Klassenbestand geändert hat (Klasse angelegt, umbenannt, verschoben, gelöscht,
+  Lehrperson zugeordnet oder entfernt): Die Quittung hält dafür `classes_signature` fest (SHA-256 über Klassen-IDs,
+  Klassennamen, Schulhaus und Lehrpersonen-IDs; `MunicipalityReviewService`). Abweichung zum Plan (Review P1): neue
+  Spalte statt Zeitvergleich, weil gelöschte Klassen und entfernte Zuordnungen keinen Zeitstempel hinterlassen.
 - **Sammelversand (#112, Auflage 244):** `POST …/einladungen` mit `expected` (`invitations.write`, throttle 5/min):
   je Klasse und Lehrperson eine Einladung, nur gültig quittierte Gemeinden, ohne aktiven Link, mit gültiger Adresse;
   Zahl wird in der Transaktion neu geprüft, bei Abweichung nichts gesendet. Bestehende Links bleiben gültig.
   `InvitationService::pending()`/`issueMissing()`; Protokoll `invitation.sent` je Link und `invitation.bulk_sent`.
   Abweichung zum Plan: «ohne aktiven Link» gilt je Klasse **und Lehrperson** (Stellenteilung), nicht je Klasse.
 - **Prüfstand (#113, E3, E4, E9):** `transition_forms.reviewed_at`/`reviewed_by_id` (Migration `2026_12_09_010100`),
-  Stand berechnet in `App\Transition\Form\ReviewState` («geprüft» ⇔ abgeschlossen und `reviewed_at >= submitted_at`,
-  «Rückfrage» ⇔ wieder geöffnet und nicht abgeschlossen). `POST /verwaltung/kinder/{student}/pruefung` (`result`
+  Stand berechnet in `App\Transition\Form\ReviewState` («geprüft» ⇔ abgeschlossen und `reviewed_at` gesetzt,
+  «Rückfrage» ⇔ wieder geöffnet und nicht abgeschlossen). Wiederöffnen leert `reviewed_at`/`reviewed_by_id` in
+  derselben Transaktion (Abweichung zum Plan E4 nach Review P1: kein Vergleich `reviewed_at >= submitted_at`, der in
+  derselben Sekunde versagt). `POST /verwaltung/kinder/{student}/pruefung` (`result`
   reviewed/unreviewed/query, `reason` aus `ReopenReason`; `transition_rounds.write`). Rückfrage = Wiederöffnen über den
   gemeinsamen Dienst `FormReopener` mit allen Sperren (Auflage 241), keine Mail (Auflage 240); die KLP sieht den Grund
   nur auf der Seite des Kindes ihrer Klasse. Liste `GET …/pruefstand` mit Filter. Hinweis: Jedes Wiederöffnen gilt als
-  «Rückfrage», bis das Formular erneut abgeschlossen ist.
+  «Rückfrage», bis das Formular erneut abgeschlossen ist. Die Liste schreibt das Leseprotokoll (`list`, nur Anzahl).
 - **OFFEN:** Soll «geprüft» nur mit `placement_decisions.read_sensitive` möglich sein (E6, Auflage 246)? Testliste
   Auflage 120 und DSFA (Auflage 247).

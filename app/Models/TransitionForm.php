@@ -40,7 +40,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $reopen_reason früherer Freitext (verschlüsselt, seit #86 nicht mehr geschrieben, leer)
  * @property string|null $reopen_reason_category Grund des Wiederöffnens, Wert von ReopenReason (#86)
  * @property Carbon|null $preliminary_talk_on Gespräch voraussichtliche Zuteilung (#66, U34), nur Detailansicht
- * @property Carbon|null $reviewed_at von der Sek-Verwaltung geprüft (#113); gilt nur, solange >= submitted_at
+ * @property Carbon|null $reviewed_at von der Sek-Verwaltung geprüft (#113); beim Wiederöffnen geleert
  * @property string|null $reviewed_by_id prüfende Person (#113)
  * @property int $lock_version
  */

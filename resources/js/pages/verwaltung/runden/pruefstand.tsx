@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import {
+    Alert,
     Field,
     NativeSelect,
     Table,
@@ -63,6 +64,12 @@ export default function FormReviewList({
             <h1 className="text-2xl font-semibold tracking-tight">
                 Prüfstand der Formulare
             </h1>
+            {round.closed ? (
+                <Alert variant="info">
+                    Die Einschulung ist abgeschlossen. Der Prüfstand ist nur
+                    noch lesbar.
+                </Alert>
+            ) : null}
             <p>
                 {count('reviewed')} geprüft, {count('unreviewed')} ungeprüft,{' '}
                 {count('query')} mit Rückfrage. Prüfen und Rückfragen stellen
@@ -82,6 +89,11 @@ export default function FormReviewList({
                     </NativeSelect>
                 </Field>
             </div>
+            <p aria-live="polite" className="text-sm">
+                {shown.length === 1
+                    ? '1 Formular angezeigt.'
+                    : `${shown.length} Formulare angezeigt.`}
+            </p>
             <Table scrollLabel="Prüfstand der Formulare">
                 <TableCaption>Formulare ({shown.length})</TableCaption>
                 <TableHeader>
@@ -96,7 +108,9 @@ export default function FormReviewList({
                 <TableBody>
                     {shown.length === 0 ? (
                         <TableEmpty colSpan={5}>
-                            Keine Formulare in dieser Auswahl.
+                            {students.length === 0
+                                ? 'Noch keine Formulare abgeschlossen.'
+                                : 'Keine Formulare in dieser Auswahl.'}
                         </TableEmpty>
                     ) : (
                         shown.map((s) => (
@@ -108,6 +122,10 @@ export default function FormReviewList({
                                         className="underline underline-offset-4"
                                     >
                                         {s.family_name}
+                                        <span className="sr-only">
+                                            {' '}
+                                            {s.given_name}, Klasse {s.class}
+                                        </span>
                                     </Link>
                                 </TableCell>
                                 <TableCell>{s.given_name}</TableCell>

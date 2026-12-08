@@ -8,6 +8,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Transition\Form\FormReviewService;
 use App\Transition\Form\ReviewState;
+use App\Transition\ReadLog;
 use App\Transition\ReopenReason;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ use Inertia\Response;
  * Prüfstand der Formulare durch die Sek-Verwaltung (#113, Plan P1 E3, E4, E8): Liste je Einschulung (Klasse, Name,
  * abgeschlossen am, Stand; wie die Klassenansicht, ohne Inhalte), «geprüft» setzen und zurücknehmen, «Rückfrage»
  * (= wieder öffnen mit Grund aus fester Auswahl, ohne Mail, Auflagen 240, 241). Lesen mit placement_decisions.read,
- * setzen mit transition_rounds.write.
+ * setzen mit transition_rounds.write. Jeder Aufruf der Liste kommt ins Leseprotokoll (Kontext «list», nur Anzahl).
  */
 class FormReviewController extends Controller
 {
@@ -29,6 +30,8 @@ class FormReviewController extends Controller
             ->whereHas('form', fn ($q) => $q->where(fn ($w) => $w->whereNotNull('submitted_at')->orWhereNotNull('reopened_at')))
             ->with(['form', 'transitionClass'])->orderBy('family_name')->orderBy('given_name')->get()
             ->sortBy(fn (TransitionStudent $s): string => $s->transitionClass->name)->values();
+        // Leseprotokoll wie bei der Klassenansicht: Liste mit Stand je Kind, nur Anzahl (Auflagen 14, 47; Review P1)
+        ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $round->id);
 
         return Inertia::render('verwaltung/runden/pruefstand', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'closed' => $round->isClosed()],

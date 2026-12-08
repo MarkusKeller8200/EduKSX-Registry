@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Schema;
 
 /*
 | Prüfstand der Sek-Verwaltung je Formular (#113, Plan P1 Entscheid E4): keine Klartext-Statusspalte (Auflage 12). Der
-| Stand wird berechnet: «geprüft» ⇔ abgeschlossen und reviewed_at >= submitted_at; erneutes Abschliessen macht die
-| Prüfung damit von selbst ungültig. Prüfende Person als einfacher Fremdschlüssel mit SET NULL (wie Escola-Zuordnung).
+| Stand wird berechnet: «geprüft» ⇔ abgeschlossen und reviewed_at gesetzt; Wiederöffnen leert die Prüfung in
+| derselben Transaktion. Prüfende Person als einfacher Fremdschlüssel mit SET NULL (wie Escola-Zuordnung).
 | Additiv; die Löschung folgt dem Formular (Auflage 247, #22).
 */
 return new class extends Migration

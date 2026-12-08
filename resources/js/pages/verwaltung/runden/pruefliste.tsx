@@ -29,10 +29,12 @@ type Municipality = {
         valid: boolean;
     };
     classes_without_teacher: { id: string; name: string; school: string }[];
+    /** Name und Adresse nur mit invitations.write, sonst null (nur Klassen) */
     address_issues: {
         id: string;
-        name: string;
-        email: string;
+        name: string | null;
+        email: string | null;
+        classes: string;
         issue: string;
     }[];
     duplicates: { key: string; subject: string; hint: string }[];
@@ -55,6 +57,11 @@ type Bulk = {
     }[];
 };
 
+/** Zahl mit Einzahl oder Mehrzahl ausgeschrieben, z. B. «1 Einladung», «3 Einladungen». */
+function plural(count: number, one: string, many: string): string {
+    return `${count} ${count === 1 ? one : many}`;
+}
+
 function reviewText(review: Municipality['review']): string {
     if (review.reviewed_at === null) {
         return 'Nicht geprüft';
@@ -73,11 +80,13 @@ function reviewText(review: Municipality['review']): string {
 export default function ClassReviewList({
     round,
     can_review: canReview,
+    with_addresses: withAddresses,
     municipalities,
     bulk,
 }: {
     round: { id: string; name: string; status: string; closed: boolean };
     can_review: boolean;
+    with_addresses: boolean;
     municipalities: Municipality[];
     bulk: Bulk | null;
 }) {
@@ -126,6 +135,17 @@ export default function ClassReviewList({
                 sich danach etwas (Import, Adresse, neue Klasse), ist die
                 Bestätigung veraltet.
             </p>
+            {round.closed ? (
+                <Alert variant="info">
+                    Die Einschulung ist abgeschlossen. Die Prüfliste ist nur
+                    noch lesbar.
+                </Alert>
+            ) : !withAddresses ? (
+                <Alert variant="info">
+                    Bestätigen und versenden können nur Personen mit dem Recht
+                    für Einladungen.
+                </Alert>
+            ) : null}
             {errors.review || errors.bulk ? (
                 <Alert variant="destructive" announce>
                     {errors.review ?? errors.bulk}
@@ -184,19 +204,31 @@ export default function ClassReviewList({
                         </TableCaption>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Lehrperson</TableHead>
-                                <TableHead>Adresse</TableHead>
+                                {withAddresses ? (
+                                    <>
+                                        <TableHead>Lehrperson</TableHead>
+                                        <TableHead>Adresse</TableHead>
+                                    </>
+                                ) : null}
+                                <TableHead>Klasse</TableHead>
                                 <TableHead>Hinweis</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {m.address_issues.length === 0 ? (
-                                <TableEmpty colSpan={3}>Keine.</TableEmpty>
+                                <TableEmpty colSpan={withAddresses ? 4 : 2}>
+                                    Keine.
+                                </TableEmpty>
                             ) : (
                                 m.address_issues.map((t) => (
                                     <TableRow key={t.id}>
-                                        <TableCell>{t.name}</TableCell>
-                                        <TableCell>{t.email}</TableCell>
+                                        {withAddresses ? (
+                                            <>
+                                                <TableCell>{t.name}</TableCell>
+                                                <TableCell>{t.email}</TableCell>
+                                            </>
+                                        ) : null}
+                                        <TableCell>{t.classes}</TableCell>
                                         <TableCell>{t.issue}</TableCell>
                                     </TableRow>
                                 ))
@@ -230,6 +262,7 @@ export default function ClassReviewList({
                                 {m.review.reviewed_at === null
                                     ? 'Als geprüft bestätigen'
                                     : 'Erneut als geprüft bestätigen'}
+                                <span className="sr-only">, {m.name}</span>
                             </Button>
                             {m.review.reviewed_at !== null ? (
                                 <Button
@@ -237,6 +270,7 @@ export default function ClassReviewList({
                                     onClick={() => setWithdrawing(m)}
                                 >
                                     Bestätigung zurücknehmen
+                                    <span className="sr-only">, {m.name}</span>
                                 </Button>
                             ) : null}
                         </div>
@@ -256,11 +290,13 @@ export default function ClassReviewList({
                     <p>
                         {bulk.count === 0
                             ? 'Keine Einladung offen.'
-                            : `${bulk.count} Einladung(en) an Klassenlehrpersonen geprüfter Gemeinden ohne gültigen Link.`}{' '}
+                            : `${plural(bulk.count, 'Einladung', 'Einladungen')} an Klassenlehrpersonen geprüfter Gemeinden ohne gültigen Link.`}{' '}
                         Übersprungen: {bulk.skipped.active_link} mit gültigem
                         Link, {bulk.skipped.invalid_email} mit ungültiger
-                        Adresse, {bulk.skipped.not_reviewed} Klasse(n) nicht
-                        geprüfter Gemeinden, {bulk.skipped.no_teacher} Klasse(n)
+                        Adresse,{' '}
+                        {plural(bulk.skipped.not_reviewed, 'Klasse', 'Klassen')}{' '}
+                        nicht geprüfter Gemeinden,{' '}
+                        {plural(bulk.skipped.no_teacher, 'Klasse', 'Klassen')}{' '}
                         ohne Lehrperson. Bestehende Links bleiben gültig.
                     </p>
                     <div>
@@ -297,7 +333,12 @@ export default function ClassReviewList({
                                             .finally(() => setBusy(false));
                                     }}
                                 >
-                                    {bulk.count} Einladung(en) versenden
+                                    {plural(
+                                        bulk.count,
+                                        'Einladung',
+                                        'Einladungen',
+                                    )}{' '}
+                                    versenden
                                 </Button>
                             </>
                         }

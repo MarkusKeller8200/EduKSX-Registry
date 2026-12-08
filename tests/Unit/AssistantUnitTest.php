@@ -43,13 +43,14 @@ final class AssistantUnitTest extends TestCase
         $this->assertSame(ReviewState::Unreviewed, ReviewState::of($form));
         $form->reviewed_at = Carbon::parse('2027-03-02 08:00:00');
         $this->assertSame(ReviewState::Reviewed, ReviewState::of($form));
-        // erneut abgeschlossen nach der Prüfung → wieder ungeprüft
-        $form->submitted_at = Carbon::parse('2027-03-03 09:00:00');
-        $this->assertSame(ReviewState::Unreviewed, ReviewState::of($form));
-        // wieder geöffnet und nicht abgeschlossen → Rückfrage
+        // wieder geöffnet (leert die Prüfung, FormReopener) und nicht abgeschlossen → Rückfrage
         $form->submitted_at = null;
+        $form->reviewed_at = null;
         $form->reopened_at = Carbon::parse('2027-03-04 09:00:00');
         $this->assertSame(ReviewState::Query, ReviewState::of($form));
+        // erneut abgeschlossen → ungeprüft, auch in derselben Sekunde wie die frühere Prüfung
+        $form->submitted_at = Carbon::parse('2027-03-02 08:00:00');
+        $this->assertSame(ReviewState::Unreviewed, ReviewState::of($form));
         $this->assertSame('Rückfrage', ReviewState::Query->label());
     }
 }

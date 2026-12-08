@@ -205,11 +205,17 @@ export default function AdminStudentShow(props: Props) {
         !notEntering;
     const [querying, setQuerying] = useState(false);
     const query = useForm({ result: 'query', reason: '' });
+    // Ladezustand gegen Doppelklick
+    const [reviewing, setReviewing] = useState(false);
     const setReview = (result: 'reviewed' | 'unreviewed') =>
         router.post(
             `/verwaltung/kinder/${student.id}/pruefung`,
             { result },
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onStart: () => setReviewing(true),
+                onFinish: () => setReviewing(false),
+            },
         );
     // Schulpflege und Rekurs (#66): eigenes Recht, frischer zweiter Faktor (Server); auch nach Abschluss der Einschulung
     const canBoard =
@@ -722,7 +728,8 @@ export default function AdminStudentShow(props: Props) {
                     </h2>
                     <p>
                         {props.review.state_label}
-                        {props.review.reviewed_at
+                        {props.review.state === 'reviewed' &&
+                        props.review.reviewed_at
                             ? ` am ${formatDate(props.review.reviewed_at)}`
                             : ''}
                         {props.review.state === 'query'
@@ -737,19 +744,24 @@ export default function AdminStudentShow(props: Props) {
                     {canReview && props.review.state !== 'query' ? (
                         <div className="flex flex-wrap gap-2">
                             {props.review.state === 'unreviewed' ? (
-                                <Button onClick={() => setReview('reviewed')}>
-                                    Geprüft
+                                <Button
+                                    loading={reviewing}
+                                    onClick={() => setReview('reviewed')}
+                                >
+                                    Als geprüft markieren
                                 </Button>
                             ) : (
                                 <Button
                                     variant="outline"
+                                    loading={reviewing}
                                     onClick={() => setReview('unreviewed')}
                                 >
-                                    Zurücksetzen
+                                    Prüfung zurücksetzen
                                 </Button>
                             )}
                             <Button
                                 variant="outline"
+                                disabled={reviewing}
                                 onClick={() => setQuerying(true)}
                             >
                                 Rückfrage …
@@ -1235,6 +1247,11 @@ export default function AdminStudentShow(props: Props) {
                     </>
                 }
             >
+                {errors.review ? (
+                    <Alert variant="destructive" announce>
+                        {errors.review}
+                    </Alert>
+                ) : null}
                 <ChoiceGroup
                     legend="Grund"
                     name="query-reason"

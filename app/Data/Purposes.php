@@ -176,7 +176,7 @@ final class Purposes
             ],
             // Assistent Übertritt (#112, Auflage 247)
             'transition_municipality_reviews' => [
-                'purpose' => 'Bestätigung der Sek-Verwaltung, dass Klassen und Klassenlehrpersonen einer Gemeinde geprüft sind (Voraussetzung Sammelversand), nur IDs und Zeitpunkt',
+                'purpose' => 'Bestätigung der Sek-Verwaltung, dass Klassen und Klassenlehrpersonen einer Gemeinde geprüft sind (Voraussetzung Sammelversand), nur IDs, Zeitpunkt und Prüfsumme des Klassenbestands',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'mit der Einschulung (#22)',
                 'proposal' => true,

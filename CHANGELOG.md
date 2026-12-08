@@ -81,12 +81,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Einschulung «Ablauf» und «Nächster Schritt». Klassenlehrpersonen sehen eine Checkliste je Kind (Gespräch, Formular,
   Unterschrift, Abschluss, Rückfrage).
 - Übertritt, Klassen und Klassenlehrpersonen prüfen (#112): Prüfliste je Gemeinde (Klassen ohne Lehrperson,
-  ungültige Adressen, mögliche Doppelte), Bestätigung «geprüft» je Gemeinde (zurücknehmbar, veraltet nach Import oder
-  Adressänderung) und Sammelversand der Einladungen an geprüfte Klassen ohne gültigen Link, mit Vorschau und Schutz
-  gegen Doppelauslösen.
+  ungültige Adressen, mögliche Doppelte), Bestätigung «geprüft» je Gemeinde (zurücknehmbar, veraltet nach Import,
+  Adressänderung oder geändertem Klassenbestand: Klasse angelegt, umbenannt oder gelöscht, Lehrperson zugeordnet oder
+  entfernt) und Sammelversand der Einladungen an geprüfte Klassen ohne gültigen Link, mit Vorschau und Schutz gegen
+  Doppelauslösen. Namen und Adressen der Lehrpersonen sieht nur, wer Einladungen versenden darf.
 - Übertritt, Formulare prüfen (#113): Prüfstand je Kind «ungeprüft», «geprüft», «Rückfrage» mit Liste je Einschulung;
   die Rückfrage öffnet das Formular mit Grund aus fester Auswahl wieder (ohne E-Mail), die Klassenlehrperson sieht sie
-  beim Kind. Erneutes Abschliessen macht eine Prüfung ungültig.
+  beim Kind. Wiederöffnen setzt eine Prüfung zurück. Die Liste kommt ins Leseprotokoll.
 
 ### Geändert
 

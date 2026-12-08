@@ -1863,7 +1863,7 @@
                     "Stand"
                 ],
                 "summary": "Prüfliste Klassen und Klassenlehrpersonen",
-                "description": "Prüfliste je Primarschulgemeinde (#112): Klassen ohne Lehrperson, fehlende oder ungültige Adressen (nur lokal geprüft, kein DNS, Auflage 245), mögliche Doppelte innerhalb der Einschulung, Stand der Quittung (geprüft am, von, veraltet). Keine Kinder. Mit `invitations.write` zusätzlich die Vorschau des Sammelversands (nur Lehrpersonen).",
+                "description": "Prüfliste je Primarschulgemeinde (#112): Klassen ohne Lehrperson, fehlende oder ungültige Adressen (nur lokal geprüft, kein DNS, Auflage 245), mögliche Doppelte (gleiche Adresse nach lower(trim(email))) innerhalb der Einschulung, Stand der Quittung (geprüft am, von, veraltet). Keine Kinder. Namen und Adressen der Lehrpersonen nur mit `invitations.write`, sonst nur Anzahl und Klassen. Mit `invitations.write` zusätzlich die Vorschau des Sammelversands (nur Lehrpersonen).",
                 "security": [
                     {
                         "oidc": []
@@ -1873,7 +1873,7 @@
                 "x-registry-additional-abilities": [
                     {
                         "ability": "invitations.write",
-                        "when": "Vorschau des Sammelversands."
+                        "when": "Namen und Adressen der Lehrpersonen, Vorschau des Sammelversands."
                     }
                 ],
                 "x-registry-implementation": {
@@ -1926,7 +1926,7 @@
                     "Stand"
                 ],
                 "summary": "Klassen und Lehrpersonen einer Gemeinde als geprüft bestätigen",
-                "description": "Quittung je Einschulung und Gemeinde (#112, Entscheid E5). Wird «veraltet», wenn danach ein Import der Gemeinde übernommen, eine Klasse angelegt oder eine Lehrperson geändert wird. Sicherheitsprotokoll `municipality_review.confirmed` nur mit IDs (Auflage 243). Nicht bei abgeschlossener Einschulung.",
+                "description": "Quittung je Einschulung und Gemeinde (#112, Entscheid E5). Wird «veraltet», wenn danach ein Import der Gemeinde übernommen oder eine Lehrperson geändert wird oder sich der Klassenbestand ändert (Klasse angelegt, umbenannt, gelöscht, Lehrperson zugeordnet oder entfernt; Prüfsumme in der Quittung). Sicherheitsprotokoll `municipality_review.confirmed` nur mit IDs (Auflage 243). Nicht bei abgeschlossener Einschulung.",
                 "security": [
                     {
                         "oidc": []

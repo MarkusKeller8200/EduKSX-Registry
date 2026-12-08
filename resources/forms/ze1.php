@@ -48,7 +48,7 @@ return [
     /*
      * Unterschriftsfelder für Deepsign, wenn die Schule kein eigenes Formular verwendet (#124, M6, Entscheid A): über den
      * Linien «Unterschrift Klassenlehrperson» (Linie y 163.2, darüber die Bemerkungslinie y 158.0) und «Unterschrift(en)
-     * Eltern / Erziehungsberechtigte» (Linie y 194.0). Seite im Dokument setzt FormPdf::placementDecisionSignatures.
+     * Eltern / Erziehungsberechtigte» (Linie y 194.0). Eigenes Dokument, Seite 1 (FormPdf::placementDecisionSignatures).
      */
     'signatures' => [
         'ze1_teacher' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 1)', 'x' => 133.2, 'y' => 157.6, 'width' => 66.3, 'height' => 5.6],

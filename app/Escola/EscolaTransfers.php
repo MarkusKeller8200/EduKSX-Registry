@@ -41,11 +41,13 @@ final class EscolaTransfers
     /** Neutraler Dateiname in Escola (ohne Namen des Kindes, Auflage 160). */
     public const FILE_NAMES = [
         SignatureRequest::KIND_FORM => 'Uebertritt-Formular-signiert.pdf',
+        SignatureRequest::KIND_SECOND_DECISION => 'Uebertritt-ZE2-signiert.pdf',
         SignatureRequest::KIND_SPECIAL_NEEDS => 'Uebertritt-Rueckseite-signiert.pdf',
     ];
 
     public const KIND_LABELS = [
-        SignatureRequest::KIND_FORM => 'Übertrittsformular bzw. Zuteilungsentscheid (signiert)',
+        SignatureRequest::KIND_FORM => 'Übertrittsformular bzw. Zuteilungsentscheid 1 (signiert)',
+        SignatureRequest::KIND_SECOND_DECISION => 'Zuteilungsentscheid 2 (signiert)',
         SignatureRequest::KIND_SPECIAL_NEEDS => 'Rückseite «Sonderpädagogische Massnahmen» (signiert)',
     ];
 

@@ -16,6 +16,7 @@ use App\Signature\SigneeInput;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
 use EduKSX\Core\Settings\Settings;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -28,8 +29,9 @@ use Tests\TestCase;
  * Sek-Formular und Rückseite je Schule wählbar (KONZEPT-MANDANTEN § 5, Entscheid M6, #124 Teil 3): Einstellungen
  * «Formular der Sekundarschule verwenden» und «Rückseite Sonderpädagogische Massnahmen verwenden», Kopie je
  * Einschulung (transition_rounds.school_form, special_needs_page). Ohne Formular nur ZE1/ZE2: kein
- * Gymnasium/Privatschule, keine Bemerkungen, kein PDF des Formulars; Deepsign unterschreibt dann den ZE1 (bei
- * Nichteinigung mit ZE2, Entscheid A). Ohne Rückseite kein K4 (Entscheid B). Datenschutz-Auflagen 328, 329, 332,
+ * Gymnasium/Privatschule, keine Bemerkungen, kein PDF des Formulars; Deepsign unterschreibt dann den ZE1 und bei
+ * Nichteinigung den ZE2 als zweiten Auftrag (Entscheid A, Entscheid 08.12.2026 14:32). Ohne Rückseite kein K4
+ * (Entscheid B). Datenschutz-Auflagen 328, 329, 332,
  * 335–338, 341 (alle vier Kombinationen). Nur Fake-Treiber, erfundene Daten.
  */
 final class SchoolFormSettingTest extends TestCase
@@ -131,11 +133,11 @@ final class SchoolFormSettingTest extends TestCase
                 return parent::formBytes($student, $withSocialSecurityNumber, $withPersonal);
             }
 
-            public function placementDecisionsBytes(TransitionStudent $student, bool $withSecondStage): string
+            public function placementDecisionBytes(TransitionStudent $student, int $stage): string
             {
-                $this->calls[] = 'ze:'.($withSecondStage ? '1+2' : '1');
+                $this->calls[] = 'ze:'.$stage;
 
-                return parent::placementDecisionsBytes($student, $withSecondStage);
+                return parent::placementDecisionBytes($student, $stage);
             }
 
             public function specialNeedsBytes(TransitionStudent $student): string
@@ -323,7 +325,7 @@ final class SchoolFormSettingTest extends TestCase
                 ->where('special_needs_page', $specialNeedsPage)
                 ->where('gymnasium', $schoolForm ? true : null)
                 ->where('private_school', $schoolForm ? false : null)
-                ->where('signatures.form.label', $schoolForm ? 'Formular' : 'Zuteilungsentscheid')
+                ->where('signatures.form.label', $schoolForm ? 'Formular' : 'Zuteilungsentscheid 1')
                 ->where('signature_downloads.special_needs', false);
             $specialNeedsPage ? $page->has('signatures.special_needs') : $page->missing('signatures.special_needs');
         });
@@ -374,7 +376,7 @@ final class SchoolFormSettingTest extends TestCase
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('signature.available', true)
             ->has('signature.documents', count($kinds))
-            ->where('signature.documents.0.label', $schoolForm ? 'Formular' : 'Zuteilungsentscheid')
+            ->where('signature.documents.0.label', $schoolForm ? 'Formular' : 'Zuteilungsentscheid 1')
             ->where('signature.documents.0.problems', [])
             ->has('signature.documents.0.recipients', 2));
         $plan = app(SignatureWorkflow::class)->plan($student, $this->teacher);
@@ -404,34 +406,130 @@ final class SchoolFormSettingTest extends TestCase
         }
     }
 
-    /** Auflage 335: ohne Formular bei Nichteinigung ZE1 und ZE2 in einem PDF, nie mit AHV-Nummer. */
-    public function test_ohne_formular_nichteinigung_ze1_und_ze2_ohne_ahv(): void
+    /**
+     * Auflagen 335, 337 (Entscheid 08.12.2026 14:32): ohne Formular bei Nichteinigung ZE1 und ZE2 als zwei Aufträge mit
+     * je eigenen Feldern; Sek-LP und Schulleitung nur im ZE2, Klassenlehrperson und Eltern in beiden; nie AHV-Nummer.
+     */
+    #[DataProvider('specialNeedsPages')]
+    public function test_ohne_formular_nichteinigung_zwei_auftraege_ohne_ahv(bool $specialNeedsPage): void
     {
-        $this->configure(false, false);
+        $this->configure(false, $specialNeedsPage);
         $spy = $this->spyPdf();
         $student = $this->submitted(secondStage: true);
         $this->assertNotNull($student->social_security_number);
         $this->signInTeacher();
-        $this->post('/uebertritt/kinder/'.$student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $url = '/uebertritt/kinder/'.$student->id;
+        $kinds = $specialNeedsPage ? ['form', 'ze2', 'special_needs'] : ['form', 'ze2'];
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('signature.documents', count($kinds))
+            ->where('signature.documents.0.label', 'Zuteilungsentscheid 1')
+            ->where('signature.documents.0.includes_second_stage', false)
+            ->has('signature.documents.0.recipients', 2)
+            ->where('signature.documents.1.kind', 'ze2')
+            ->where('signature.documents.1.label', 'Zuteilungsentscheid 2')
+            ->where('signature.documents.1.problems', [])
+            ->has('signature.documents.1.recipients', 4));
 
-        $this->assertSame(['ze:1+2'], $spy->calls);
-        $request = SignatureRequest::query()->where('document_kind', 'form')->firstOrFail();
-        $this->assertTrue($request->includes_second_stage);
-        $this->assertSame('sent', $request->status);
-        $document = $this->fake->created[0];
-        $this->assertSame(2, self::pageCount($document->pdf));
-        // Auflage 337: Sek-LP und Schulleitung nur auf dem ZE2 (Seite 2), jede Rolle mit eigenem Feld
+        $this->post($url.'/unterschrift')->assertSessionHasNoErrors()
+            ->assertSessionHas('status', fn (string $s): bool => str_starts_with($s, $specialNeedsPage
+                ? 'Zuteilungsentscheid 1, Zuteilungsentscheid 2 und Rückseite zur Unterschrift gesendet.'
+                : 'Zuteilungsentscheid 1 und Zuteilungsentscheid 2 zur Unterschrift gesendet.'));
+
+        $this->assertSame($specialNeedsPage ? ['ze:1', 'ze:2', 'special_needs'] : ['ze:1', 'ze:2'], $spy->calls);
+        $this->assertNotContains('form:ahv', $spy->calls);
+        $first = SignatureRequest::query()->where('document_kind', 'form')->firstOrFail();
+        $second = SignatureRequest::query()->where('document_kind', 'ze2')->firstOrFail();
+        $this->assertFalse($first->includes_second_stage);
+        $this->assertTrue($second->includes_second_stage);
+        $this->assertSame('sent', $first->status);
+        $this->assertSame('sent', $second->status);
+        // ZE1: nur Klassenlehrperson und Eltern auf den ZE1-Linien
+        $this->assertSame(['teacher' => 'ze1_teacher', 'guardian' => 'ze1_parents'], $first->signees()->pluck('signature_field', 'role')->all());
+        // ZE2: jede Rolle auf ihrer eigenen ZE2-Linie (Auflage 337)
         $this->assertSame(
-            ['teacher' => 'ze1_teacher', 'guardian' => 'ze1_parents', 'secondary_teacher' => 'ze2_secondary_teacher', 'school_head' => 'ze2_school_head'],
-            $request->signees()->pluck('signature_field', 'role')->all(),
+            ['teacher' => 'ze2_teacher', 'guardian' => 'ze2_parents', 'secondary_teacher' => 'ze2_secondary_teacher', 'school_head' => 'ze2_school_head'],
+            $second->signees()->pluck('signature_field', 'role')->all(),
         );
-        $this->assertSame([1, 1, 2, 2], array_map(fn (SigneeInput $s): int => $s->position->page, $document->signees));
+        [$ze1, $ze2] = $this->fake->created;
+        $this->assertSame(1, self::pageCount($ze1->pdf));
+        $this->assertSame(1, self::pageCount($ze2->pdf));
+        $this->assertCount(2, $ze1->signees);
+        $this->assertCount(4, $ze2->signees);
+        $this->assertSame([1, 1, 1, 1], array_map(fn (SigneeInput $s): int => $s->position->page, $ze2->signees));
+        $this->assertStringStartsWith('Zuteilungsentscheid 1', $ze1->title);
+        $this->assertStringStartsWith('Zuteilungsentscheid 2', $ze2->title);
         // die Werte der VSA-Formulare enthalten keine AHV-Nummer
         foreach ([1, 2] as $stage) {
             $values = app(FormPdf::class)->placementDecisionValues($student, $stage);
             $this->assertArrayNotHasKey('social_security_number', $values);
             $this->assertNotContains($student->social_security_number, $values);
         }
+
+        // Checkliste «Unterschrift» erst, wenn beide Zuteilungsentscheide unterschrieben sind
+        $checklist = fn (): bool => $this->get('/uebertritt/klasse')->viewData('page')['props']['students'][0]['checklist']['signature'];
+        $this->assertFalse($checklist());
+        $first->forceFill(['status' => 'completed', 'completed_at' => now()])->save();
+        $this->assertFalse($checklist());
+        $second->forceFill(['status' => 'completed', 'completed_at' => now()])->save();
+        $this->assertTrue($checklist());
+
+        // Verwaltung: Stand und Aktionen je Auftrag, auch für den ZE2
+        $this->signIn('admin');
+        $this->get('/verwaltung/kinder/'.$student->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('signatures.form.label', 'Zuteilungsentscheid 1')
+            ->where('signatures.ze2.label', 'Zuteilungsentscheid 2')
+            ->where('signatures.ze2.status', 'completed')
+            ->has('signature_downloads.ze2'));
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function specialNeedsPages(): array
+    {
+        return ['mit Rückseite' => [true], 'ohne Rückseite' => [false]];
+    }
+
+    /** Ohne Nichteinigung kein ZE2-Auftrag; auch nicht über «erneut senden» der Verwaltung. */
+    public function test_ohne_formular_ohne_nichteinigung_nur_ze1(): void
+    {
+        $this->configure(false, false);
+        $student = $this->submitted();
+        $this->assertSame(['form'], SignatureWorkflow::kinds($student));
+        $this->signInTeacher();
+        $this->post('/uebertritt/kinder/'.$student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $this->assertSame(['form'], SignatureRequest::query()->pluck('document_kind')->all());
+
+        $this->signIn('admin');
+        $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/zuteilungsentscheid-2/erneut-senden')
+            ->assertSessionHasErrors(['signature' => 'Zuteilungsentscheid 2: '.SignatureWorkflow::NOT_NEEDED]);
+        $this->assertSame(0, SignatureRequest::query()->where('document_kind', 'ze2')->count());
+    }
+
+    /** Mit Formular der Sekundarschule (Bülach) bleibt die Nichteinigung ein Dokument «form» mit ZE2. */
+    public function test_mit_formular_nichteinigung_ein_dokument(): void
+    {
+        $this->configure(true, true);
+        $student = $this->submitted(secondStage: true);
+        $this->assertSame(['form', 'special_needs'], SignatureWorkflow::kinds($student));
+        $this->signInTeacher();
+        $this->post('/uebertritt/kinder/'.$student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $this->assertSame(0, SignatureRequest::query()->where('document_kind', 'ze2')->count());
+        $form = SignatureRequest::query()->where('document_kind', 'form')->firstOrFail();
+        $this->assertTrue($form->includes_second_stage);
+        $this->assertSame(
+            ['teacher' => 'teacher_ze1', 'guardian' => 'parents_conversation', 'secondary_teacher' => 'secondary_teacher_ze2', 'school_head' => 'school_head_ze2'],
+            $form->signees()->pluck('signature_field', 'role')->all(),
+        );
+    }
+
+    /** Datenbank: «ze2» nur mit includes_second_stage (CHECK, Migration 2026_12_10_020400). */
+    public function test_ze2_nur_mit_zweiter_stufe(): void
+    {
+        $this->expectException(QueryException::class);
+        $request = new SignatureRequest;
+        $request->forceFill([
+            'transition_student_id' => $this->student->id, 'document_kind' => 'ze2', 'includes_second_stage' => false,
+            'provider' => 'fake', 'initiated_by_type' => 'user',
+        ])->save();
     }
 
     /** Auflage 337: Felder je Modell, jede Rolle nur ihr eigenes Feld, Sek-LP/SL nur auf dem ZE2, alle auf A4. */
@@ -440,25 +538,26 @@ final class SchoolFormSettingTest extends TestCase
         // Formular der Sekundarschule wie bisher
         $this->assertSame('teacher_ze1', SignatureFields::field('form', 'teacher'));
         $this->assertSame('school_head_ze2', SignatureFields::field('form', 'school_head', true));
-        // VSA-Zuteilungsentscheide
+        // VSA-Zuteilungsentscheide: ZE1 (Dokument «form») und ZE2 (eigenes Dokument «ze2»)
         $this->assertSame(['ze1_teacher', 'ze1_parents'], array_keys(SignatureFields::available('form', false, false)));
-        $this->assertSame(['ze1_teacher', 'ze1_parents', 'ze2_teacher', 'ze2_school_head', 'ze2_secondary_teacher', 'ze2_parents'], array_keys(SignatureFields::available('form', true, false)));
-        $this->assertSame('ze1_teacher', SignatureFields::field('form', 'teacher', false, false));
-        $this->assertSame('ze1_parents', SignatureFields::field('form', 'guardian', false, false));
-        $this->assertNull(SignatureFields::field('form', 'secondary_teacher', false, false));
-        $this->assertNull(SignatureFields::field('form', 'school_head', false, false));
+        $this->assertSame(['ze1_teacher', 'ze1_parents'], array_keys(SignatureFields::available('form', true, false)));
+        $this->assertSame(['ze2_teacher', 'ze2_school_head', 'ze2_secondary_teacher', 'ze2_parents'], array_keys(SignatureFields::available('ze2', true, false)));
         $roles = ['teacher', 'guardian', 'secondary_teacher', 'school_head'];
-        $chosen = array_map(fn (string $role): ?string => SignatureFields::field('form', $role, true, false), $roles);
-        $this->assertSame(['ze1_teacher', 'ze1_parents', 'ze2_secondary_teacher', 'ze2_school_head'], $chosen);
-        $this->assertSame($chosen, array_unique($chosen));
+        $ze1 = array_map(fn (string $role): ?string => SignatureFields::field('form', $role, false, false), $roles);
+        $this->assertSame(['ze1_teacher', 'ze1_parents', null, null], $ze1);
+        $ze2 = array_map(fn (string $role): ?string => SignatureFields::field('ze2', $role, true, false), $roles);
+        $this->assertSame(['ze2_teacher', 'ze2_parents', 'ze2_secondary_teacher', 'ze2_school_head'], $ze2);
+        $this->assertSame($ze2, array_unique($ze2));
         // Rückseite unabhängig vom Modell
         $this->assertSame('teacher_special_needs', SignatureFields::field('special_needs', 'teacher', false, false));
         $this->assertNull(SignatureFields::field('special_needs', 'school_head', true, false));
 
-        foreach (SignatureFields::available('form', true, false) as $key => $field) {
-            $this->assertSame(str_starts_with($key, 'ze2_') ? 2 : 1, $field['page'], $key);
-            $this->assertLessThanOrEqual(210, $field['x'] + $field['width'], $key);
-            $this->assertLessThanOrEqual(297, $field['y'] + $field['height'], $key);
+        foreach (['form', 'ze2'] as $kind) {
+            foreach (SignatureFields::available($kind, true, false) as $key => $field) {
+                $this->assertSame(1, $field['page'], $key);
+                $this->assertLessThanOrEqual(210, $field['x'] + $field['width'], $key);
+                $this->assertLessThanOrEqual(297, $field['y'] + $field['height'], $key);
+            }
         }
         // zwei Erziehungsberechtigte teilen sich das Feld der Eltern
         [$a, $b] = SignatureFields::positions('form', ['ze1_parents', 'ze1_parents'], false, false);
@@ -482,7 +581,7 @@ final class SchoolFormSettingTest extends TestCase
             $this->assertStringNotContainsString('Bülach', $title);
             $this->assertStringNotContainsString('Bärtschi', $title);
         }
-        $this->assertStringStartsWith('Zuteilungsentscheid', $titles[0]);
+        $this->assertStringStartsWith('Zuteilungsentscheid 1', $titles[0]);
         $this->assertStringNotContainsString('Bülach', SignatureWorkflow::NOT_ENTERING);
     }
 

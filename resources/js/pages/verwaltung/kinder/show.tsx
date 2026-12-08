@@ -107,8 +107,13 @@ type Props = {
     deadline_passed: boolean;
     class_id: string;
     /** Rückseite nur, wenn die Einschulung sie verwendet (#124, Auflage 338) */
-    signatures: { form: Signature; special_needs?: Signature };
-    signature_downloads: { form: boolean; special_needs: boolean };
+    // ze2: Zuteilungsentscheid 2 als eigenes Dokument (ohne Formular der Sekundarschule, bei Nichteinigung, #124)
+    signatures: { form: Signature; ze2?: Signature; special_needs?: Signature };
+    signature_downloads: {
+        form: boolean;
+        ze2: boolean;
+        special_needs: boolean;
+    };
     not_entering: NotEntering;
     /** Einteilungswünsche (#115): null ohne Recht «Wünsche erfassen» */
     wishes: Wish[] | null;
@@ -159,7 +164,7 @@ type Board = {
 };
 
 type Signature = {
-    kind: 'form' | 'special_needs';
+    kind: 'form' | 'ze2' | 'special_needs';
     label: string;
     status: string | null;
     status_label: string;
@@ -175,6 +180,7 @@ type Signature = {
 /** Pfadteil je Dokument (Routen der Verwaltung) */
 const KIND_PATH: Record<Signature['kind'], string> = {
     form: 'formular',
+    ze2: 'zuteilungsentscheid-2',
     special_needs: 'rueckseite',
 };
 
@@ -659,7 +665,7 @@ export default function AdminStudentShow(props: Props) {
                             {errors.signature}
                         </Alert>
                     ) : null}
-                    {(['form', 'special_needs'] as const).map((kind) => {
+                    {(['form', 'ze2', 'special_needs'] as const).map((kind) => {
                         const sig = props.signatures[kind];
                         if (sig === undefined) {
                             return null;

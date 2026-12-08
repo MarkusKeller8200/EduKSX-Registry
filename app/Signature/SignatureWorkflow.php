@@ -33,10 +33,11 @@ use Throwable;
  *
  * 1. Die Klassenlehrperson schliesst das Formular ab, sieht die Empfänger:innen (nur eigene Klasse) und löst den
  *    Versand aus (initiate). Je Kind zwei Dokumente: Formular (ZE1, bei Nichteinigung mit ZE2) und Rückseite (K4, nur
- *    Klassenlehrperson und Eltern, U22). Ohne eigenes Formular der Schule (#124, M6, Entscheid A) ist das Dokument
- *    «form» der VSA-Zuteilungsentscheid 1 (bei Nichteinigung mit den Seiten des ZE2); die Rückseite nur, wenn die
- *    Einschulung sie verwendet (Entscheid B, Auflage 338). Jede erziehungsberechtigte Person mit E-Mail unterschreibt selbst; alle
- *    parallel (gleiche Reihenfolge).
+ *    Klassenlehrperson und Eltern, U22). Ohne eigenes Formular der Schule (#124, M6, Entscheid A und Entscheid
+ *    08.12.2026 14:32) ist das Dokument «form» nur der VSA-Zuteilungsentscheid 1 (Klassenlehrperson und Eltern); bei
+ *    Nichteinigung folgt der Zuteilungsentscheid 2 als eigenes Dokument «ze2» (Klassenlehrperson, Eltern, Lehrperson
+ *    Sekundarschule, Schulleitung). Die Rückseite nur, wenn die Einschulung sie verwendet (Entscheid B, Auflage 338).
+ *    Jede erziehungsberechtigte Person mit E-Mail unterschreibt selbst; alle parallel (gleiche Reihenfolge).
  * 2. Der Job SendSignatureRequest (nur IDs) übernimmt den Auftrag atomar (prepared → sending), erzeugt das PDF jedes
  *    Mal neu (ohne AHV-Nummer, Auflage 148), liest die Adressen frisch, ersetzt sie ausserhalb Produktion durch die
  *    Test-Empfänger:in (Auflage 149) und übergibt alles dem SignatureService. Nichts davon wird gespeichert.
@@ -78,8 +79,12 @@ final class SignatureWorkflow
     /** Absage für ein Dokument, das die Einschulung nicht verwendet (Rückseite aus, #124, Auflage 338). */
     public const NOT_USED = 'Dieses Dokument wird in dieser Einschulung nicht verwendet.';
 
+    /** Absage für den Zuteilungsentscheid 2 ohne Nichteinigung bzw. mit Formular der Sekundarschule (#124). */
+    public const NOT_NEEDED = 'Ein eigener Zuteilungsentscheid 2 ist nur ohne Formular der Sekundarschule und bei Nichteinigung nötig.';
+
     public const KIND_LABELS = [
         SignatureRequest::KIND_FORM => 'Formular',
+        SignatureRequest::KIND_SECOND_DECISION => 'Zuteilungsentscheid 2',
         SignatureRequest::KIND_SPECIAL_NEEDS => 'Rückseite',
     ];
 
@@ -89,20 +94,48 @@ final class SignatureWorkflow
     ) {}
 
     /**
-     * Dokumente der Unterschrift für ein Kind: die Rückseite nur, wenn die Einschulung sie verwendet (#124, M6,
-     * Entscheid B, Auflage 338).
+     * Dokumente der Unterschrift für ein Kind: Formular bzw. Zuteilungsentscheid 1; ohne Formular der Sekundarschule bei
+     * Nichteinigung der Zuteilungsentscheid 2 als eigenes Dokument (#124, Entscheid 08.12.2026 14:32); die Rückseite nur,
+     * wenn die Einschulung sie verwendet (#124, M6, Entscheid B, Auflage 338).
      *
      * @return list<string>
      */
     public static function kinds(TransitionStudent $student): array
     {
-        return SchoolModel::specialNeedsPageFor($student) ? SignatureRequest::KINDS : [SignatureRequest::KIND_FORM];
+        $kinds = [SignatureRequest::KIND_FORM];
+        if (self::separateSecondDecision($student)) {
+            $kinds[] = SignatureRequest::KIND_SECOND_DECISION;
+        }
+        if (SchoolModel::specialNeedsPageFor($student)) {
+            $kinds[] = SignatureRequest::KIND_SPECIAL_NEEDS;
+        }
+
+        return $kinds;
     }
 
-    /** Bezeichnung des Dokuments; ohne Formular der Sekundarschule ist «form» der Zuteilungsentscheid (#124, M6). */
+    /** Ohne Formular der Sekundarschule und bei Nichteinigung im ZE1: Zuteilungsentscheid 2 als eigenes Dokument. */
+    public static function separateSecondDecision(TransitionStudent $student): bool
+    {
+        return ! SchoolModel::schoolFormFor($student)
+            && $student->placementDecisions->firstWhere('stage', 1)?->parent_consent === ParentConsent::Disagreed->value;
+    }
+
+    /** Bezeichnung des Dokuments; ohne Formular der Sekundarschule ist «form» der Zuteilungsentscheid 1 (#124, M6). */
     public static function kindLabel(string $kind, bool $schoolForm = true): string
     {
-        return $kind === SignatureRequest::KIND_FORM && ! $schoolForm ? 'Zuteilungsentscheid' : self::KIND_LABELS[$kind];
+        return $kind === SignatureRequest::KIND_FORM && ! $schoolForm ? 'Zuteilungsentscheid 1' : self::KIND_LABELS[$kind];
+    }
+
+    /**
+     * Bezeichnungen aufzählen: «A», «A und B», «A, B und C».
+     *
+     * @param  list<string>  $labels
+     */
+    public static function joinLabels(array $labels): string
+    {
+        $last = array_pop($labels);
+
+        return $labels === [] ? (string) $last : implode(', ', $labels).' und '.$last;
     }
 
     /**
@@ -115,8 +148,9 @@ final class SignatureWorkflow
 
         return match (true) {
             $kind === SignatureRequest::KIND_SPECIAL_NEEDS => 'Übertritt '.$school.', Beilage – Ref. '.$reference,
+            $kind === SignatureRequest::KIND_SECOND_DECISION => 'Zuteilungsentscheid 2 Übertritt '.$school.' – Ref. '.$reference,
             $schoolForm => 'Übertrittsformular '.$school.' – Ref. '.$reference,
-            default => 'Zuteilungsentscheid Übertritt '.$school.' – Ref. '.$reference,
+            default => 'Zuteilungsentscheid 1 Übertritt '.$school.' – Ref. '.$reference,
         };
     }
 
@@ -132,9 +166,17 @@ final class SignatureWorkflow
         $schoolForm = SchoolModel::schoolFormFor($student);
         $plan = [];
         foreach (self::kinds($student) as $kind) {
-            $second = $kind === SignatureRequest::KIND_FORM ? $this->secondStage($student) : null;
+            // ZE2-Unterzeichnende: im Formular der Sekundarschule bzw. im eigenen Dokument «ze2», nie im ZE1 allein
+            $second = match ($kind) {
+                SignatureRequest::KIND_FORM => $schoolForm ? $this->secondStage($student) : null,
+                SignatureRequest::KIND_SECOND_DECISION => $this->secondStage($student),
+                default => null,
+            };
             $recipients = [];
             $problems = [];
+            if ($kind === SignatureRequest::KIND_SECOND_DECISION && $second === null) {
+                $problems[] = 'Der Zuteilungsentscheid 2 ist noch nicht erfasst.';
+            }
             // «nicht eintretend» (#67, U31): nichts mehr versenden
             if ($student->not_entering_at !== null) {
                 $problems[] = self::NOT_ENTERING;
@@ -172,7 +214,7 @@ final class SignatureWorkflow
             $plan[$kind] = [
                 'kind' => $kind,
                 'label' => self::kindLabel($kind, $schoolForm),
-                'includes_second_stage' => $second !== null,
+                'includes_second_stage' => $second !== null || $kind === SignatureRequest::KIND_SECOND_DECISION,
                 'recipients' => $recipients,
                 'problems' => $problems,
             ];
@@ -197,8 +239,9 @@ final class SignatureWorkflow
             foreach ($kinds as $kind) {
                 $entry = $plan[$kind] ?? null;
                 if ($entry === null) {
-                    // Rückseite, die die Einschulung nicht verwendet (Auflage 338): serverseitig nie versenden
-                    $problems[$kind] = [self::NOT_USED];
+                    // Rückseite, die die Einschulung nicht verwendet (Auflage 338), bzw. ZE2 ohne Nichteinigung oder mit
+                    // Formular der Sekundarschule: serverseitig nie versenden
+                    $problems[$kind] = [$kind === SignatureRequest::KIND_SECOND_DECISION ? self::NOT_NEEDED : self::NOT_USED];
 
                     continue;
                 }
@@ -263,6 +306,11 @@ final class SignatureWorkflow
 
             return;
         }
+        if ($request->document_kind === SignatureRequest::KIND_SECOND_DECISION && ! self::separateSecondDecision($student)) {
+            $this->fail($request, 'internal_error');   // Auflage 335: ZE2 nur ohne Formular und bei Nichteinigung
+
+            return;
+        }
         $signees = $request->signees()->with(['teacher', 'guardian'])->get();
         $second = $request->includes_second_stage ? $this->secondStage($student) : null;
         $fields = $signees->map(fn (SignatureSignee $s): string => $s->signature_field)->values()->all();
@@ -282,11 +330,12 @@ final class SignatureWorkflow
         }
 
         // PDF jedes Mal neu, ohne AHV-Nummer (Auflage 148); nur im Arbeitsspeicher. Ohne Formular der Sekundarschule
-        // nur ZE1, die Seiten des ZE2 nur bei Nichteinigung (Auflage 335)
+        // ZE1 und (nur bei Nichteinigung) ZE2 je als eigenes Dokument (Auflage 335)
         $bytes = match (true) {
             $request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS => $this->pdf->specialNeedsBytes($student),
+            $request->document_kind === SignatureRequest::KIND_SECOND_DECISION => $this->pdf->placementDecisionBytes($student, 2),
             $schoolForm => $this->pdf->formBytes($student, false, true),
-            default => $this->pdf->placementDecisionsBytes($student, $request->includes_second_stage),
+            default => $this->pdf->placementDecisionBytes($student, 1),
         };
         $token = bin2hex(random_bytes(32));
         $reference = strtoupper(bin2hex(random_bytes(4)));
@@ -702,7 +751,9 @@ final class SignatureWorkflow
     /**
      * Stand je Dokument (letzter Auftrag) für Oberflächen; ohne Adressen und Inhalte.
      *
-     * @return array{form: array{kind: string, label: string, status: string|null, status_label: string, failure: string|null, sent_at: string|null, completed_at: string|null, stored: bool, active: bool, withdrawable: bool, signees: list<array{role: string, role_label: string, signed: bool, declined: bool}>}, special_needs: array{kind: string, label: string, status: string|null, status_label: string, failure: string|null, sent_at: string|null, completed_at: string|null, stored: bool, active: bool, withdrawable: bool, signees: list<array{role: string, role_label: string, signed: bool, declined: bool}>}}
+     * Schlüssel wie kinds(): form, bei eigenem ZE2 ze2, mit Rückseite special_needs.
+     *
+     * @return array<string, array{kind: string, label: string, status: string|null, status_label: string, failure: string|null, sent_at: string|null, completed_at: string|null, stored: bool, active: bool, withdrawable: bool, signees: list<array{role: string, role_label: string, signed: bool, declined: bool}>}>
      */
     public static function summary(TransitionStudent $student): array
     {

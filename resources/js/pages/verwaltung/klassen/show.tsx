@@ -19,6 +19,7 @@ type Student = {
     paper_confirmed: boolean;
     /** massgebende Zuteilung mit Quelle, nur mit read_sensitive (#66) */
     placement: string | null;
+    /** je Dokument: Formular bzw. Zuteilungsentscheid 1, ggf. Zuteilungsentscheid 2 (#124), ggf. Rückseite */
     signatures: {
         label: string;
         status: string | null;

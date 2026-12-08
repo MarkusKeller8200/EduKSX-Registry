@@ -10,9 +10,11 @@ use App\Transition\Form\FormPdf;
  * Person das erste passende Feld aus FormPdf::FORM_SIGNATURES bzw. SPECIAL_NEEDS_SIGNATURES. Teilen sich mehrere
  * Personen ein Feld (zwei Erziehungsberechtigte), wird es in der Breite gleichmässig aufgeteilt.
  *
- * Ohne eigenes Formular der Schule (#124, M6, Entscheid A) ist das Dokument «form» der VSA-Zuteilungsentscheid 1 (bei
- * Nichteinigung mit ZE2); die Felder stehen dann in den Layouts ze1/ze2 (FormPdf::placementDecisionSignatures).
- * Lehrperson Sekundarschule und Schulleitung unterschreiben nur auf dem ZE2 (Auflage 337).
+ * Ohne eigenes Formular der Schule (#124, M6, Entscheid A, Entscheid 08.12.2026 14:32) ist das Dokument «form» nur der
+ * VSA-Zuteilungsentscheid 1 (Klassenlehrperson und Eltern); bei Nichteinigung folgt der Zuteilungsentscheid 2 als
+ * eigenes Dokument «ze2» (Klassenlehrperson, Eltern, Lehrperson Sekundarschule, Schulleitung). Die Felder stehen in den
+ * Layouts ze1/ze2 (FormPdf::placementDecisionSignatures). Lehrperson Sekundarschule und Schulleitung unterschreiben nur
+ * auf dem ZE2 (Auflage 337).
  * ZU PRÜFEN (Connectors Z3): Einheit und Nullpunkt der Positionen bei Deepsign; Umrechnung im Treiber.
  */
 final class SignatureFields
@@ -31,21 +33,29 @@ final class SignatureFields
         ],
     ];
 
-    /** Rolle → Felder auf den VSA-Zuteilungsentscheiden (Dokument «form» ohne Formular der Sekundarschule). */
+    /** Rolle → Feld auf den VSA-Zuteilungsentscheiden (ohne Formular der Sekundarschule): ZE1 bzw. ZE2. */
     private const PLACEMENT_DECISION_ROLE_FIELDS = [
-        'teacher' => ['ze1_teacher', 'ze2_teacher'],
-        'guardian' => ['ze1_parents', 'ze2_parents'],
-        'secondary_teacher' => ['ze2_secondary_teacher'],
-        'school_head' => ['ze2_school_head'],
+        SignatureRequest::KIND_FORM => [
+            'teacher' => ['ze1_teacher'],
+            'guardian' => ['ze1_parents'],
+        ],
+        SignatureRequest::KIND_SECOND_DECISION => [
+            'teacher' => ['ze2_teacher'],
+            'guardian' => ['ze2_parents'],
+            'secondary_teacher' => ['ze2_secondary_teacher'],
+            'school_head' => ['ze2_school_head'],
+        ],
     ];
 
     /** Erstes passendes Feld für eine Rolle; null = Rolle unterschreibt dieses Dokument nicht. */
     public static function field(string $kind, string $role, bool $withSecondStage = false, bool $schoolForm = true): ?string
     {
         $available = self::available($kind, $withSecondStage, $schoolForm);
-        $candidates = $kind === SignatureRequest::KIND_FORM && ! $schoolForm
-            ? self::PLACEMENT_DECISION_ROLE_FIELDS[$role] ?? []
-            : self::ROLE_FIELDS[$kind][$role] ?? [];
+        $candidates = match (true) {
+            $kind === SignatureRequest::KIND_SECOND_DECISION,
+            $kind === SignatureRequest::KIND_FORM && ! $schoolForm => self::PLACEMENT_DECISION_ROLE_FIELDS[$kind][$role] ?? [],
+            default => self::ROLE_FIELDS[$kind][$role] ?? [],
+        };
         foreach ($candidates as $field) {
             if (isset($available[$field])) {
                 return $field;
@@ -83,8 +93,9 @@ final class SignatureFields
     {
         return match (true) {
             $kind === SignatureRequest::KIND_SPECIAL_NEEDS => FormPdf::SPECIAL_NEEDS_SIGNATURES,
+            $kind === SignatureRequest::KIND_SECOND_DECISION => FormPdf::placementDecisionSignatures(2),
             $schoolForm => FormPdf::formSignatures($withSecondStage),
-            default => FormPdf::placementDecisionSignatures($withSecondStage),
+            default => FormPdf::placementDecisionSignatures(1),
         };
     }
 }

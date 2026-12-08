@@ -242,3 +242,11 @@ Datenbank (Plan nach Prüfung `database-designer`, EMPFOHLEN):
   `2026_12_10_020300`). Mit Rückseite und ohne Formular läuft sie wie bisher (eigenes Dokument, Deepsign KLP + Eltern,
   Papierbestätigung, Kopf aus den Einstellungen). Titel bei Deepsign mit dem Namen der Schule aus den Einstellungen.
   Datenschutz: 333 entfällt, 334 nur für Schulen ohne Rückseite, neu 335–341 (339 ZU PRÜFEN, 340 OFFEN).
+- 2026-12-08: Entscheid Markus 14:32 (#124, Karte) präzisiert Entscheid A: **zwei Dokumente**. Ohne Sek-Formular ist
+  das Dokument «form» bei Deepsign nur noch der ZE1 (Klassenlehrperson und Eltern auf den ZE1-Linien); bei
+  Nichteinigung geht der ZE2 als zweiter, eigener Auftrag (neue Dokumentart `ze2`, `SignatureRequest::KIND_SECOND_DECISION`;
+  Klassenlehrperson, Eltern, Lehrperson Sekundarschule und Schulleitung je auf ihrer ZE2-Linie), ohne Nichteinigung nur
+  ZE1, nie AHV. Mit Sek-Formular (Bülach) unverändert ein Dokument «form». Checkliste der KLP: «Unterschrift» erst, wenn
+  alle nötigen Zuteilungsentscheide unterschrieben sind. Escola: eigener Dateiname `Uebertritt-ZE2-signiert.pdf` im
+  Ordner des Formulars. Migration `2026_12_10_020400` (CHECK `document_kind` in `signature_requests` und
+  `escola_transfers` um `ze2` erweitert). Auflagen 335 und 337 angepasst.

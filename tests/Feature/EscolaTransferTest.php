@@ -62,7 +62,7 @@ final class EscolaTransferTest extends TestCase
     private function storedDocuments(?TransitionStudent $student = null): void
     {
         $student ??= $this->student;
-        foreach (SignatureRequest::KINDS as $kind) {
+        foreach ([SignatureRequest::KIND_FORM, SignatureRequest::KIND_SPECIAL_NEEDS] as $kind) {
             $pdf = "%PDF-1.4\n% erfundenes signiertes Testdokument {$kind}"
                 .($kind === SignatureRequest::KIND_SPECIAL_NEEDS ? ' '.self::K4_MARKER : '')."\n%%EOF\n";
             $request = new SignatureRequest;

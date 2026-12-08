@@ -25,6 +25,7 @@ Nicht öffentlich: Die PDFs entstehen nur über `App\Transition\Form\FormPdf` (A
   `resources/vorlagen/logo_sek_buelach.png`, aus der Vorlage). Feldarten zusätzlich `coverarea`, `blank`, `image`.
 - Unterschriftsfelder für Deepsign stehen in `FormPdf::FORM_SIGNATURES` und `SPECIAL_NEEDS_SIGNATURES`; für Schulen
   ohne eigenes Formular (#124, M6, Entscheid A) unter `signatures` in `ze1.php` und `ze2.php` (ZE1 Klassenlehrperson und
-  Eltern; ZE2 zusätzlich Schulleitung und Lehrperson Sekundarschule). Prüfen: Vorlage mit den Kästchen als PNG rendern
+  Eltern; ZE2 zusätzlich Schulleitung und Lehrperson Sekundarschule). ZE1 und ZE2 gehen als zwei eigene Dokumente an
+  Deepsign (ZE2 nur bei Nichteinigung), die Felder stehen je auf Seite 1. Prüfen: Vorlage mit den Kästchen als PNG rendern
   (z. B. FPDI-Rechtecke, dann `pdftoppm -png`) und ansehen.
 - Anforderungsstufen I/II/III der VSA-Formulare haben bewusst kein Feld (U9).

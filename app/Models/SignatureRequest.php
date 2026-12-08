@@ -15,7 +15,9 @@ use Illuminate\Support\Carbon;
 
 /**
  * Auftrag für die digitale Unterschrift eines Dokuments eines Kindes (#16, U18–U23): `form` (Formular mit ZE1 und ggf.
- * ZE2) oder `special_needs` (Rückseite K4, nur Klassenlehrperson und Eltern, U22). Ohne Personendaten; das Webhook-Token
+ * ZE2; ohne Formular der Sekundarschule nur der VSA-Zuteilungsentscheid 1), `ze2` (nur ohne Formular der
+ * Sekundarschule bei Nichteinigung: VSA-Zuteilungsentscheid 2 als eigenes Dokument, #124, Entscheid 08.12.2026 14:32)
+ * oder `special_needs` (Rückseite K4, nur Klassenlehrperson und Eltern, U22). Ohne Personendaten; das Webhook-Token
  * nur als SHA-256-Hash. Abläufe in App\Signature\SignatureWorkflow.
  *
  * @property string $id
@@ -54,9 +56,12 @@ class SignatureRequest extends Model
 
     public const KIND_FORM = 'form';
 
+    /** Zuteilungsentscheid 2 als eigenes Dokument: nur ohne Formular der Sekundarschule bei Nichteinigung (#124). */
+    public const KIND_SECOND_DECISION = 'ze2';
+
     public const KIND_SPECIAL_NEEDS = 'special_needs';
 
-    public const KINDS = [self::KIND_FORM, self::KIND_SPECIAL_NEEDS];
+    public const KINDS = [self::KIND_FORM, self::KIND_SECOND_DECISION, self::KIND_SPECIAL_NEEDS];
 
     /** Stände, in denen ein Auftrag das Dokument belegt (teilweiser Index signature_requests_active_unique). */
     public const ACTIVE = ['prepared', 'sending', 'sent', 'partially_signed', 'completed', 'stored'];

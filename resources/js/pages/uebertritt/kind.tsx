@@ -152,22 +152,46 @@ const RELATIONSHIPS = [
     { value: 'guardian', label: 'Erziehungsberechtigte Person' },
 ];
 
+/** Aufzählung «A», «A und B», «A, B und C». */
+function joinLabels(labels: string[]): string {
+    if (labels.length < 2) {
+        return labels.join('');
+    }
+    return `${labels.slice(0, -1).join(', ')} und ${labels[labels.length - 1]}`;
+}
+
 /**
- * Einleitung zur digitalen Unterschrift je Variante (#124, M6): Formular der Sekundarschule oder Zuteilungsentscheide,
- * mit oder ohne Rückseite.
+ * Einleitung zur digitalen Unterschrift je Variante (#124, M6): Formular der Sekundarschule oder Zuteilungsentscheide
+ * (ohne Formular bei Nichteinigung ZE1 und ZE2 als zwei Dokumente), mit oder ohne Rückseite.
  */
 function signatureIntro(
     schoolForm: boolean,
     specialNeedsPage: boolean,
+    secondDecision: boolean,
 ): string {
-    const main = schoolForm
-        ? 'das Formular'
-        : 'der Zuteilungsentscheid 1 (bei Nichteinigung mit dem Zuteilungsentscheid 2)';
-    const invite = 'Alle erhalten die Einladung per E-Mail von Deepsign.';
-    if (!specialNeedsPage) {
-        return `Über Deepsign unterschrieben wird ${main}. ${invite}`;
+    const documents = schoolForm
+        ? ['das Formular']
+        : secondDecision
+          ? ['der Zuteilungsentscheid 1', 'der Zuteilungsentscheid 2']
+          : ['der Zuteilungsentscheid 1'];
+    if (specialNeedsPage) {
+        documents.push('die Rückseite');
     }
-    return `Über Deepsign unterschrieben werden ${main} und, getrennt davon, die Rückseite. Die Rückseite unterschreiben nur Sie und die Eltern. ${invite}`;
+    const verb = documents.length > 1 ? 'werden' : 'wird';
+    const separate = documents.length > 1 ? ', je als eigenes Dokument' : '';
+    const notes = [
+        `Über Deepsign unterschrieben ${verb} ${joinLabels(documents)}${separate}.`,
+    ];
+    if (!schoolForm && secondDecision) {
+        notes.push(
+            'Den Zuteilungsentscheid 2 unterschreiben zusätzlich die Lehrperson der Sekundarschule und die Schulleitung.',
+        );
+    }
+    if (specialNeedsPage) {
+        notes.push('Die Rückseite unterschreiben nur Sie und die Eltern.');
+    }
+    notes.push('Alle erhalten die Einladung per E-Mail von Deepsign.');
+    return notes.join(' ');
 }
 
 /**
@@ -898,7 +922,13 @@ export default function TransitionStudentForm(props: Props) {
                         Digitale Unterschrift
                     </h2>
                     <p className="text-sm">
-                        {signatureIntro(schoolForm, specialNeedsPage)}
+                        {signatureIntro(
+                            schoolForm,
+                            specialNeedsPage,
+                            props.signature.documents.some(
+                                (d) => d.kind === 'ze2',
+                            ),
+                        )}
                     </p>
                     {props.signature.test_mode ? (
                         <Alert variant="info">
@@ -919,7 +949,8 @@ export default function TransitionStudentForm(props: Props) {
                         >
                             <h3 className="font-medium">
                                 {doc.label}
-                                {doc.includes_second_stage
+                                {doc.kind === 'form' &&
+                                doc.includes_second_stage
                                     ? ' (mit Zuteilungsentscheid 2)'
                                     : ''}
                             </h3>
@@ -1038,7 +1069,7 @@ export default function TransitionStudentForm(props: Props) {
                 open={sending}
                 onOpenChange={setSending}
                 title="Zur Unterschrift senden?"
-                description={`Deepsign schickt die Einladungen für: ${sendable.map((d) => d.label).join(' und ')}. Ein laufender Versand lässt sich nur über die Verwaltung zurückziehen.`}
+                description={`Deepsign schickt die Einladungen für: ${joinLabels(sendable.map((d) => d.label))}. Ein laufender Versand lässt sich nur über die Verwaltung zurückziehen.`}
                 confirmLabel="Senden"
                 onConfirm={sendForSignature}
             />

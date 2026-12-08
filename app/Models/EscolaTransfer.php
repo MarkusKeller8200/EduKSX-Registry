@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $organization_id
  * @property string|null $transition_student_id
  * @property string|null $signed_document_id
- * @property string $document_kind form|special_needs
+ * @property string $document_kind form|ze2|special_needs
  * @property int $escola_student_id
  * @property int|null $escola_file_id
  * @property bool $dry_run

@@ -15,9 +15,10 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Versand zur digitalen Unterschrift durch die Klassenlehrperson (#16, Entscheid E2): erst nach dem Abschluss des
- * Formulars, nur Kinder der eigenen Klasse (BOLA, Auflage 162). Formular und Rückseite getrennt; Dokumente mit
- * Hindernis (z. B. fehlende Adresse) werden nicht versendet und gemeldet. Nach Ablauf der Frist (H1) ist der Versand
- * gesperrt; eine abgeschlossene Einschulung hat keine gültigen Links mehr (H2).
+ * Formulars, nur Kinder der eigenen Klasse (BOLA, Auflage 162). Formular (ohne Formular der Sekundarschule: ZE1 und
+ * bei Nichteinigung ZE2) und Rückseite getrennt; Dokumente mit Hindernis (z. B. fehlende Adresse) werden nicht
+ * versendet und gemeldet. Nach Ablauf der Frist (H1) ist der Versand gesperrt; eine abgeschlossene Einschulung hat
+ * keine gültigen Links mehr (H2).
  */
 class SignatureController extends Controller
 {
@@ -43,7 +44,7 @@ class SignatureController extends Controller
         if ($result['created'] === []) {
             throw ValidationException::withMessages($messages !== [] ? $messages : ['signature' => 'Nichts zu versenden.']);
         }
-        $sent = implode(' und ', array_map(fn (SignatureRequest $r): string => SignatureWorkflow::kindLabel($r->document_kind, $schoolForm), $result['created']));
+        $sent = SignatureWorkflow::joinLabels(array_map(fn (SignatureRequest $r): string => SignatureWorkflow::kindLabel($r->document_kind, $schoolForm), $result['created']));
         $redirect = back()->with('status', $sent.' zur Unterschrift gesendet. Die Einladungen kommen per E-Mail von Deepsign.');
 
         return $messages !== [] ? $redirect->withErrors($messages) : $redirect;

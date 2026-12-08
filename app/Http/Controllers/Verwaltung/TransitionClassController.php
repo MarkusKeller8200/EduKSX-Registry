@@ -345,6 +345,7 @@ class TransitionClassController extends Controller
             'signatures' => SignatureWorkflow::summary($student),
             'signature_downloads' => [
                 'form' => Gate::forUser($user)->allows('placement_decisions.read_sensitive'),
+                'ze2' => Gate::forUser($user)->allows('placement_decisions.read_sensitive'),
                 'special_needs' => Gate::forUser($user)->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsPageFor($student),
             ],
             'reopened_at' => $student->form?->reopened_at?->toIso8601String(),

@@ -177,12 +177,15 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Recht organizations.write (admin, Schulverwaltung Sek); Lesen und Schreiben wie bisher (#44, AD15)
         Route::middleware('can:organizations.write')->prefix('schulen')->name('schulen.')->group(function (): void {
             Route::get('/', [PrimaryOfficeController::class, 'index'])->name('index');
-            Route::post('/', [OrganizationController::class, 'store'])->name('store');
             Route::get('/{municipality}', [OrganizationController::class, 'show'])->whereUuid('municipality')->name('show');
-            Route::put('/{municipality}', [OrganizationController::class, 'update'])->whereUuid('municipality')->name('update');
             Route::get('/{municipality}/importprofil', [OrganizationController::class, 'profilePage'])->whereUuid('municipality')->name('profile.show');
             Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->whereUuid('municipality')->name('profile');
-            Route::delete('/{municipality}', [OrganizationController::class, 'destroy'])->whereUuid('municipality')->name('destroy');
+            // Domain bestimmt, wer ein Konto erhält; Archivieren sperrt Konten: frischer zweiter Faktor (Auflage 423)
+            Route::middleware('two-factor.fresh')->group(function (): void {
+                Route::post('/', [OrganizationController::class, 'store'])->name('store');
+                Route::put('/{municipality}', [OrganizationController::class, 'update'])->whereUuid('municipality')->name('update');
+                Route::delete('/{municipality}', [OrganizationController::class, 'destroy'])->whereUuid('municipality')->name('destroy');
+            });
         });
         // Lieferung der Listen durch die Primarschulgemeinden (#111): einladen, erinnern, Frist – Kontoänderung (AD8)
         Route::middleware(['can:primary_offices.invite', 'two-factor.fresh'])->group(function (): void {

@@ -80,7 +80,7 @@ final class AccountAdministration
             $this->deny('email', 'Bitte zuerst die Domain der Gemeinde (keine Freemail-Domain) unter «Vorbereitung und Planung» › Schulen erfassen eintragen.');
         }
         if (! self::isAllowedPrimaryEmail($municipality, $email)) {
-            $this->deny('email', 'Bitte eine Adresse der Schule bzw. Gemeinde verwenden (Domain der Funktionsadresse der Gemeinde, keine private Adresse).');
+            $this->deny('email', 'Bitte eine Adresse der Schule bzw. Gemeinde verwenden (Domain der Gemeinde, keine private Adresse).');
         }
         $existing = User::query()->whereRaw('lower(email) = ?', [$email])->first();
         if ($existing instanceof User) {

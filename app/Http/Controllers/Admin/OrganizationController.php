@@ -133,6 +133,12 @@ class OrganizationController extends Controller
             $actor = $request->user();
             SecurityLog::record('municipality.domain_changed', $municipality->organization_id, ['municipality_id' => $municipality->id],
                 actor: new Actor('user', $actor instanceof User ? $actor->id : ''));
+            // Auflage 424: aktive Konten mit Adressen ausserhalb der neuen Domain nennen (Zahl; sperren in der Benutzerverwaltung)
+            $outside = User::query()->where('sending_municipality_id', $municipality->id)->whereNull('disabled_at')->get(['id', 'email'])
+                ->reject(fn (User $user): bool => AccountAdministration::isAllowedPrimaryEmail($municipality, $user->email))->count();
+            if ($outside > 0) {
+                return back()->with('status', "Gemeinde gespeichert. {$outside} aktive Konten der Schulverwaltung haben eine Adresse ausserhalb der neuen Domain; bitte prüfen und bei Bedarf sperren.");
+            }
         }
 
         return back()->with('status', 'Gemeinde gespeichert.');

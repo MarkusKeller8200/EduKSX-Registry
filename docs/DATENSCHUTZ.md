@@ -424,6 +424,9 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 420 | Einladungstext Schulverwaltung Primar (#157): Hinweis «Keine Angaben zu Kindern oder weiteren Personen» im Dialog und in der Vorlage | `schulverwaltungen.tsx`, `RegistrySettings` | umgesetzt (#157) |
 | 421 | Test: eigener Text nur über den verschlüsselten Versandauftrag, Betreff und Text weder in `email_dispatches` noch in `security_events` (beide Mail-Arten) | `PrimaryOfficeInvitationTextTest` | umgesetzt (#157) |
 | 422 | Seite Schulverwaltungen (#157): nur Name und Stand je Konto, Recht `primary_offices.invite`; Einladungstext editierbar, Zugang fest von Registry, Text nicht gespeichert, Versand über den verschlüsselten Job | `PrimaryOfficeController`, `InvitationText` | umgesetzt (#157) |
+| 423 | Gemeinde anlegen, ändern (Domain, Archivieren) und löschen nur mit frischem zweitem Faktor (#158) | `routes/web.php` | umgesetzt (#158) |
+| 424 | Domainänderung: Hinweis mit Zahl der aktiven Primar-Konten ausserhalb der neuen Domain (umgesetzt); Fallback auf die Domain der Funktionsadresse entfernen, sobald alle Gemeinden eine Domain haben | `OrganizationController::update`, `AccountAdministration::primaryDomain` | teilweise (#158), Fallback OFFEN |
+| 425 | Entscheid Markus 09.12.2026 (Chat, #158): `organizations.write` auch für `editor`/`secretariat` (Schulverwaltung Sek pflegt die Primarschulgemeinden) | `config/eduksx.php`, ROLLEN-RECHTE.md | umgesetzt (#158) |
 
 ## Entscheide
 

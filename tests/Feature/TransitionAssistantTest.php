@@ -1,0 +1,655 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\InvitationMail;
+use App\Models\AccessLink;
+use App\Models\ImportRun;
+use App\Models\PlacementDecision;
+use App\Models\SendingMunicipality;
+use App\Models\SendingSchool;
+use App\Models\TransitionClass;
+use App\Models\TransitionClassTeacher;
+use App\Models\TransitionForm;
+use App\Models\TransitionMunicipalityReview;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Models\TransitionTeacher;
+use App\Transition\Access\InvitationService;
+use App\Transition\Form\FormReopener;
+use App\Transition\Form\TransitionFormService;
+use App\Transition\ParentConsent;
+use App\Transition\ReopenReason;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\TransitionFixtures;
+use Tests\TestCase;
+
+/**
+ * Assistent Übertritt (#110, #112, #113, Plan P1): Ablauf je Einschulung, Prüfliste mit Quittung je Gemeinde und
+ * Sammelversand, Prüfstand der Formulare, Checkliste der Klassenlehrperson. Datenschutz-Auflagen 240–248.
+ * Nur erfundene Daten mit festen Namen und .example-Adressen.
+ */
+final class TransitionAssistantTest extends TestCase
+{
+    use RefreshDatabase, TransitionFixtures;
+
+    private SendingMunicipality $ahorn;
+
+    private SendingMunicipality $birken;
+
+    private TransitionClass $otherClass;
+
+    private TransitionTeacher $otherTeacher;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        config(['registry.teacher_email.allowed_domains' => ['schule.example']]);
+        $this->round = TransitionRound::factory()->open()->create([
+            'school_year_start' => (int) now()->year + 1,
+            'submission_due_on' => now()->addMonths(2)->toDateString(),
+            'links_valid_until_on' => now()->addMonths(4)->toDateString(),
+        ]);
+        $this->ahorn = SendingMunicipality::factory()->create(['name' => 'Primarschule Ahornfeld']);
+        $this->birken = SendingMunicipality::factory()->create(['name' => 'Primarschule Birkental']);
+        $schoolA = SendingSchool::factory()->create(['sending_municipality_id' => $this->ahorn->id, 'name' => 'Schulhaus Lindenhof 11']);
+        $schoolB = SendingSchool::factory()->create(['sending_municipality_id' => $this->birken->id, 'name' => 'Schulhaus Rietacker 12']);
+        $this->class = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $schoolA->id, 'name' => '6a']);
+        $this->teacher = $this->teacherFor($this->class, 'klp.6a@schule.example', 'Lehrperson', 'Klara');
+        $this->student = TransitionStudent::factory()->create([
+            'transition_class_id' => $this->class->id, 'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12',
+        ]);
+        TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'family_name' => 'Testerin', 'given_name' => 'Léa']);
+        $this->otherClass = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $schoolB->id, 'name' => '6b']);
+        $this->otherTeacher = $this->teacherFor($this->otherClass, 'klp.6b@schule.example', 'Lehrer', 'Bruno');
+        $this->foreignStudent = TransitionStudent::factory()->create(['transition_class_id' => $this->otherClass->id, 'family_name' => 'Fremdklasse', 'given_name' => 'Tim']);
+    }
+
+    private function teacherFor(TransitionClass $class, string $email, string $family, string $given): TransitionTeacher
+    {
+        $teacher = TransitionTeacher::factory()->create([
+            'transition_round_id' => $this->round->id, 'email' => $email, 'family_name' => $family, 'given_name' => $given,
+        ]);
+        TransitionClassTeacher::factory()->create(['transition_class_id' => $class->id, 'transition_teacher_id' => $teacher->id]);
+
+        return $teacher;
+    }
+
+    /** Abgeschlossenes Formular (erfunden) mit ZE1; optional Eltern nicht einverstanden. */
+    private function submitted(TransitionStudent $student, string $consent = 'agreed'): TransitionForm
+    {
+        $form = TransitionForm::factory()->create(['transition_student_id' => $student->id]);
+        $form->forceFill(['submitted_at' => now(), 'special_needs_completed_at' => now()])->save();
+        PlacementDecision::factory()->create(['transition_student_id' => $student->id, 'stage' => 1, 'status' => 'submitted', 'parent_consent' => $consent]);
+        if ($consent === ParentConsent::Disagreed->value) {
+            PlacementDecision::factory()->create(['transition_student_id' => $student->id, 'stage' => 2, 'status' => 'submitted', 'parent_consent' => ParentConsent::Disagreed->value]);
+        }
+
+        return $form->refresh();
+    }
+
+    private function confirm(SendingMunicipality $municipality): void
+    {
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/gemeinden/'.$municipality->id.'/pruefung', ['confirm' => true])
+            ->assertSessionHasNoErrors()->assertRedirect();
+    }
+
+    /** @return array<string, mixed> */
+    private function step(string $key, string $role = 'reader'): array
+    {
+        $this->signIn($role);
+        $steps = null;
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertOk()
+            ->assertInertia(function (AssertableInertia $page) use (&$steps): void {
+                $page->component('verwaltung/runden/ablauf');
+                $steps = $page->toArray()['props']['steps'];
+            });
+        $this->assertIsArray($steps);
+        foreach ($steps as $step) {
+            if ($step['key'] === $key) {
+                return $step;
+            }
+        }
+        $this->fail('Schritt '.$key.' fehlt.');
+    }
+
+    // ── #110 Ablauf ─────────────────────────────────────────────────────────────────────────────────────────────
+
+    public function test_ablauf_zeigt_zwoelf_schritte_ohne_kindernamen(): void
+    {
+        $this->signIn('reader');
+        $response = $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertOk();
+        $response->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/runden/ablauf')
+            ->has('steps', 12)
+            ->where('steps.0.number', 1)->where('steps.0.total', 12)->where('steps.0.office', 'Verwaltung Sek')
+            ->where('steps.1.state', 'planned')->where('steps.1.link', null)
+            ->where('steps.10.state', 'planned')->where('steps.10.link', null)
+            // Escola nur mit escola_transfers.write verlinkt
+            ->where('steps.11.link', null));
+        $content = (string) $response->getContent();
+        foreach (['Bärtschi', 'Zoë', 'Testerin', 'Fremdklasse', 'klp.6a@schule.example'] as $name) {
+            $this->assertStringNotContainsString($name, $content);
+        }
+
+        $this->signIn('admin');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('steps.11.link.href', '/verwaltung/escola'));
+    }
+
+    public function test_ablauf_nur_angemeldet(): void
+    {
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertRedirect();
+    }
+
+    public function test_stand_wird_aus_den_daten_berechnet(): void
+    {
+        $this->assertSame('open', $this->step('upload_lists')['state']);
+        ImportRun::factory()->create([
+            'transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->ahorn->id,
+            'status' => 'applied', 'applied_at' => now(),
+        ]);
+        $step = $this->step('upload_lists');
+        $this->assertSame('running', $step['state']);
+        $this->assertSame('1 von 2 Gemeinden mit übernommenem Import', $step['progress']);
+
+        // Frist vorbei und nicht erledigt → überfällig
+        $this->round->forceFill(['preliminary_talk_due_on' => now()->subDays(2)->toDateString()])->save();
+        $step = $this->step('parent_conversations');
+        $this->assertTrue($step['overdue']);
+        $this->assertSame('open', $step['state']);
+        $this->assertTrue($this->step('open_school_year')['current'] || $this->step('upload_lists')['current']);
+    }
+
+    public function test_nicht_eintretende_kinder_zaehlen_nicht(): void
+    {
+        $this->submitted($this->student);
+        TransitionStudent::query()->whereKeyNot($this->student->id)->where('transition_class_id', $this->class->id)->update(['not_entering_at' => now()]);
+        $this->foreignStudent->forceFill(['not_entering_at' => now()])->save();
+
+        $this->assertSame('1 von 1 Formularen begonnen', $this->step('parent_conversations')['progress']);
+    }
+
+    public function test_zahlen_zu_ze2_schulpflege_und_rekurs_nur_mit_read_sensitive(): void
+    {
+        $this->submitted($this->student, ParentConsent::Disagreed->value);
+        PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 3, 'status' => 'submitted', 'parent_consent' => null, 'referred_on' => now()->subDays(3)->toDateString(), 'decided_on' => now()->subDays(2)->toDateString(), 'appeal_filed_on' => now()->toDateString()]);
+        $this->round->forceFill(['second_submission_due_on' => now()->subDay()->toDateString()])->save();
+
+        // ohne read_sensitive: keine Zahl, neutraler Stand, kein «überfällig» (Auflage 242)
+        foreach (['reader', 'editor', 'secretariat'] as $role) {
+            $ze2 = $this->step('plan_second_decision', $role);
+            $this->assertNull($ze2['progress']);
+            $this->assertSame('planned', $ze2['state']);
+            $this->assertFalse($ze2['overdue']);
+            $this->assertNull($this->step('appeals_and_requests', $role)['progress']);
+        }
+        $this->assertSame('1 ZE2-Fälle (Eltern im ZE1 nicht einverstanden)', $this->step('plan_second_decision', 'admin')['progress']);
+        $this->assertSame('1 an die Schulpflege überwiesen, 1 Rekurse', $this->step('appeals_and_requests', 'school_head')['progress']);
+    }
+
+    public function test_zahl_der_abfragen_bleibt_konstant(): void
+    {
+        $count = function (): int {
+            $this->signIn('admin');
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertOk();
+            $queries = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $queries;
+        };
+        $count(); // Einstellungen u. Ä. einmal laden
+        $before = $count();
+        foreach (range(1, 4) as $i) {
+            $municipality = SendingMunicipality::factory()->create(['name' => 'Primarschule Weitere '.$i]);
+            $school = SendingSchool::factory()->create(['sending_municipality_id' => $municipality->id, 'name' => 'Schulhaus Bachwiese '.$i]);
+            $class = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $school->id, 'name' => '6z'.$i]);
+            $this->teacherFor($class, 'klp.z'.$i.'@schule.example', 'Lehrperson', 'Zusatz');
+            $student = TransitionStudent::factory()->create(['transition_class_id' => $class->id, 'family_name' => 'Muster', 'given_name' => 'Kind'.$i]);
+            $this->submitted($student, ParentConsent::Disagreed->value);
+            TransitionMunicipalityReview::query()->create(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $municipality->id, 'reviewed_at' => now(), 'classes_signature' => str_repeat('0', 64)]);
+        }
+        $this->assertSame($before, $count());
+    }
+
+    public function test_einschulung_nennt_den_naechsten_schritt(): void
+    {
+        $this->signIn('editor');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('next_step', 'Schuljahr eröffnen'));
+    }
+
+    // ── #112 Prüfliste, Quittung, Sammelversand ─────────────────────────────────────────────────────────────────
+
+    public function test_pruefliste_zeigt_luecken_und_doppelte_ohne_kinder(): void
+    {
+        $school = $this->class->school;
+        TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $school->id, 'name' => '6c']);
+        $bad = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $school->id, 'name' => '6d']);
+        $this->teacherFor($bad, 'keine-adresse', 'Ohneat', 'Otto');
+        $this->teacherFor(TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $school->id, 'name' => '6e']), 'jemand@freemail.example', 'Fremd', 'Fanny');
+        // gleiche Lehrperson auch in einer Klasse von Birkental
+        TransitionClassTeacher::factory()->create(['transition_class_id' => $this->otherClass->id, 'transition_teacher_id' => $this->teacher->id]);
+        $otherSchool = SendingSchool::factory()->create(['sending_municipality_id' => $this->ahorn->id, 'name' => 'Schulhaus Sonnenberg 13']);
+        TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $otherSchool->id, 'name' => '6a']);
+
+        // dieselbe Lehrperson auch in einer zweiten Klasse von Ahornfeld
+        TransitionClassTeacher::factory()->create([
+            'transition_class_id' => TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $school->id, 'name' => '6f'])->id,
+            'transition_teacher_id' => $this->teacher->id,
+        ]);
+
+        // mit invitations.write: Namen und Adressen
+        $this->signIn('editor');
+        $response = $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk();
+        $response->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/runden/pruefliste')
+            ->has('municipalities', 2)
+            ->where('with_addresses', true)
+            ->where('municipalities.0.name', 'Primarschule Ahornfeld')
+            ->where('municipalities.0.classes_without_teacher', fn ($list) => collect($list)->pluck('name')->sort()->values()->all() === ['6a', '6c'])
+            ->where('municipalities.0.address_issues', fn ($list) => collect($list)->pluck('issue', 'email')->all() === ['keine-adresse' => 'Adresse ungültig', 'jemand@freemail.example' => 'Domain nicht freigegeben'])
+            ->where('municipalities.0.duplicates', fn ($list) => collect($list)->pluck('subject')->sort()->values()->all() === ['Klara Lehrperson (klp.6a@schule.example)', 'Klasse 6a'])
+            ->where('municipalities.0.duplicates', fn ($list) => collect($list)->firstWhere('subject', 'Klara Lehrperson (klp.6a@schule.example)')['hint'] === 'Gleiche Adresse auch in: Primarschule Birkental')
+            ->where('municipalities.0.review.valid', false));
+
+        // ohne invitations.write (reader): keine Namen, keine Adressen, nur Klassen und Anzahl (Datenschutzprüfung P1)
+        $this->signIn('reader');
+        $response = $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk();
+        $response->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/runden/pruefliste')
+            ->where('with_addresses', false)
+            ->where('municipalities.0.teachers_count', 3)
+            ->where('municipalities.0.address_issues', fn ($list) => collect($list)->map(fn ($i) => [$i['classes'], $i['issue'], $i['email'], $i['name']])->sortBy(0)->values()->all() === [
+                ['6d', 'Adresse ungültig', null, null], ['6e', 'Domain nicht freigegeben', null, null],
+            ])
+            ->where('municipalities.0.duplicates', fn ($list) => collect($list)->pluck('subject')->sort()->values()->all() === ['Klasse 6a', 'Lehrperson der Klassen 6a, 6f'])
+            // ohne invitations.write keine Vorschau des Sammelversands
+            ->where('bulk', null)
+            ->where('can_review', false));
+        $content = (string) $response->getContent();
+        foreach (['Bärtschi', 'Zoë', 'Testerin', 'Fremdklasse', '@schule.example', 'Schule.example', 'keine-adresse', 'freemail', 'Klara', 'Otto'] as $text) {
+            $this->assertStringNotContainsString($text, $content);
+        }
+    }
+
+    public function test_quittung_speichern_zuruecknehmen_und_protokollieren(): void
+    {
+        $this->signIn('reader');
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/gemeinden/'.$this->ahorn->id.'/pruefung', ['confirm' => true])->assertForbidden();
+
+        $editor = $this->signIn('editor');
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/gemeinden/'.$this->ahorn->id.'/pruefung')->assertSessionHasErrors('confirm');
+        $this->confirm($this->ahorn);
+        $review = TransitionMunicipalityReview::query()->firstOrFail();
+        $this->assertSame($editor->id, $review->reviewed_by_id);
+        $event = DB::table('security_events')->where('action', 'municipality_review.confirmed')->first();
+        $this->assertNotNull($event);
+        $this->assertSame($editor->id, $event->actor_id);
+        $this->assertStringContainsString($this->ahorn->id, (string) $event->details);
+        $this->assertStringNotContainsString('schule.example', (string) json_encode($event));
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('municipalities.0.review.valid', true)
+                ->where('municipalities.0.review.reviewer', $editor->name));
+        $this->assertSame('1 von 2 Gemeinden geprüft', $this->step('check_classes')['progress']);
+
+        $this->signIn('editor');
+        $this->delete('/verwaltung/einschulungen/'.$this->round->id.'/gemeinden/'.$this->ahorn->id.'/pruefung')->assertRedirect();
+        $this->assertSame(0, TransitionMunicipalityReview::query()->count());
+        $this->assertTrue(DB::table('security_events')->where('action', 'municipality_review.withdrawn')->exists());
+    }
+
+    public function test_gemeinde_ohne_klassen_laesst_sich_nicht_quittieren(): void
+    {
+        $empty = SendingMunicipality::factory()->create(['name' => 'Primarschule Leerdorf']);
+        $this->signIn('editor');
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/gemeinden/'.$empty->id.'/pruefung', ['confirm' => true])
+            ->assertSessionHasErrors('review');
+    }
+
+    public function test_quittung_veraltet_nach_adressaenderung_und_import(): void
+    {
+        $this->signIn('admin');
+        $this->confirm($this->ahorn);
+        $this->travel(2)->minutes();
+        $this->put('/verwaltung/lehrpersonen/'.$this->teacher->id.'/email', ['email' => 'neu.6a@schule.example'])->assertSessionHasNoErrors();
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('municipalities.0.review.stale', true)
+                ->where('municipalities.0.review.valid', false));
+        $this->assertSame('0 von 2 Gemeinden geprüft, 1 erneut zu prüfen', $this->step('check_classes')['progress']);
+
+        // erneut quittieren, danach Import übernommen → wieder veraltet
+        $this->signIn('admin');
+        $this->confirm($this->ahorn);
+        $this->travel(2)->minutes();
+        ImportRun::factory()->create(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->ahorn->id, 'status' => 'applied', 'applied_at' => now()]);
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('municipalities.0.review.stale', true));
+    }
+
+    /** Klasse umbenannt, gelöscht, angelegt, Lehrperson zugeordnet oder entfernt → veraltet (Review P1). */
+    public function test_quittung_veraltet_bei_geaendertem_klassenbestand(): void
+    {
+        $second = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => '6c']);
+        $this->teacherFor($second, 'klp.6c@schule.example', 'Lehrkraft', 'Carla');
+        $stale = function (): bool {
+            $value = null;
+            $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk()
+                ->assertInertia(function (AssertableInertia $page) use (&$value): void {
+                    $value = $page->toArray()['props']['municipalities'][0]['review']['stale'];
+                });
+
+            return $value === true;
+        };
+        $this->signIn('admin');
+        $cases = [
+            'Stand der Klasse geändert (kein Bestandswechsel)' => [false, fn () => $this->class->forceFill(['status' => 'in_progress'])->save()],
+            'Klasse umbenannt' => [true, fn () => $second->forceFill(['name' => '6x'])->save()],
+            'Lehrperson entfernt' => [true, fn () => TransitionClassTeacher::query()->where('transition_class_id', $second->id)->delete()],
+            'Lehrperson zugeordnet' => [true, fn () => TransitionClassTeacher::factory()->create(['transition_class_id' => $second->id, 'transition_teacher_id' => $this->teacher->id])],
+            'Klasse gelöscht' => [true, fn () => $second->delete()],
+            'Klasse angelegt' => [true, fn () => TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => '6d'])],
+        ];
+        foreach ($cases as $label => [$expected, $change]) {
+            $this->confirm($this->ahorn);
+            $this->assertFalse($stale(), $label.': frisch quittiert');
+            // ohne Zeitsprung: die Prüfsumme erkennt die Änderung auch in derselben Sekunde
+            $change();
+            $this->assertSame($expected, $stale(), $label);
+        }
+    }
+
+    public function test_fremde_organisation_ist_unsichtbar(): void
+    {
+        $this->submitted($this->student);
+        $this->signIn('admin');
+        $round = '/verwaltung/einschulungen/'.$this->round->id;
+        $own = config('registry.organization_id');
+
+        // Gemeinde einer fremden Organisation über die eigene Einschulung
+        config(['registry.organization_id' => '01937a00-0000-7000-8000-0000000000b2']);
+        $foreignMunicipality = SendingMunicipality::factory()->create(['name' => 'Primarschule Fremdau']);
+        config(['registry.organization_id' => $own]);
+        $this->post($round.'/gemeinden/'.$foreignMunicipality->id.'/pruefung', ['confirm' => true])->assertNotFound();
+        $this->delete($round.'/gemeinden/'.$foreignMunicipality->id.'/pruefung')->assertNotFound();
+
+        // eigene Daten aus Sicht einer fremden Organisation
+        config(['registry.organization_id' => '01937a00-0000-7000-8000-0000000000b2']);
+        $this->get($round.'/ablauf')->assertNotFound();
+        $this->get($round.'/pruefliste')->assertNotFound();
+        $this->get($round.'/pruefstand')->assertNotFound();
+        $this->post($round.'/gemeinden/'.$this->ahorn->id.'/pruefung', ['confirm' => true])->assertNotFound();
+        $this->delete($round.'/gemeinden/'.$this->ahorn->id.'/pruefung')->assertNotFound();
+        $this->post($round.'/einladungen', ['expected' => 1])->assertNotFound();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed'])->assertNotFound();
+
+        config(['registry.organization_id' => $own]);
+        $this->assertSame(0, TransitionMunicipalityReview::query()->withoutGlobalScopes()->count());
+        $this->assertNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->value('reviewed_at'));
+        Mail::assertNothingSent();
+    }
+
+    public function test_quittung_gesperrt_nach_abschluss_der_einschulung(): void
+    {
+        $this->round->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
+        $this->signIn('admin');
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/gemeinden/'.$this->ahorn->id.'/pruefung', ['confirm' => true])
+            ->assertSessionHasErrors('review');
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/einladungen', ['expected' => 1])->assertSessionHasErrors('bulk');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('can_review', false)->where('bulk', null));
+    }
+
+    public function test_sammelversand_nur_an_gepruefte_klassen_ohne_aktiven_link(): void
+    {
+        // zweite Klasse in Ahornfeld mit bereits gültigem Link
+        $invited = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => '6c']);
+        $invitedTeacher = $this->teacherFor($invited, 'klp.6c@schule.example', 'Lehrkraft', 'Carla');
+        $oldLink = app(InvitationService::class)->issue($invited, $invitedTeacher);
+        Mail::fake();
+
+        $this->signIn('editor');
+        $this->confirm($this->ahorn);
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('bulk.count', 1)
+                ->where('bulk.recipients.0.email', 'klp.6a@schule.example')
+                ->where('bulk.skipped.active_link', 1)
+                ->where('bulk.skipped.not_reviewed', 1));
+
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/einladungen', ['expected' => 1])->assertSessionHasNoErrors()->assertRedirect();
+        Mail::assertSent(InvitationMail::class, 1);
+        Mail::assertSent(InvitationMail::class, function (InvitationMail $mail): bool {
+            $this->assertStringNotContainsString('Bärtschi', $mail->render());
+
+            return $mail->hasTo('klp.6a@schule.example');
+        });
+        // bestehender Link bleibt gültig, Birkental (nicht quittiert) erhält nichts
+        $this->assertNull($oldLink->refresh()->revoked_at);
+        $this->assertSame(0, AccessLink::query()->where('transition_class_id', $this->otherClass->id)->count());
+        $bulk = DB::table('security_events')->where('action', 'invitation.bulk_sent')->first();
+        $this->assertNotNull($bulk);
+        $this->assertSame(1, json_decode((string) $bulk->details, true)['count'] ?? null);
+        $this->assertStringNotContainsString('schule.example', (string) DB::table('security_events')->pluck('details')->implode(' '));
+
+        // zweimal auslösen: nichts mehr offen, nichts gesendet
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/einladungen', ['expected' => 1])->assertSessionHasErrors('bulk');
+        Mail::assertSent(InvitationMail::class, 1);
+        $this->assertSame(2, AccessLink::query()->whereNull('revoked_at')->count());
+    }
+
+    public function test_sammelversand_sendet_nichts_bei_abweichender_zahl_oder_veralteter_quittung(): void
+    {
+        $this->signIn('admin');
+        $this->confirm($this->ahorn);
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/einladungen', ['expected' => 2])->assertSessionHasErrors('bulk');
+        Mail::assertNothingSent();
+
+        $this->travel(2)->minutes();
+        $this->put('/verwaltung/lehrpersonen/'.$this->teacher->id.'/email', ['email' => 'neu.6a@schule.example'])->assertSessionHasNoErrors();
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/einladungen', ['expected' => 1])->assertSessionHasErrors('bulk');
+        Mail::assertNothingSent();
+        $this->assertSame(0, AccessLink::query()->count());
+    }
+
+    public function test_sammelversand_nur_mit_recht_und_offener_einschulung(): void
+    {
+        $this->signIn('reader');
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/einladungen', ['expected' => 1])->assertForbidden();
+
+        $this->round->forceFill(['status' => 'draft'])->save();
+        $this->signIn('editor');
+        $this->confirm($this->ahorn);
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/einladungen', ['expected' => 1])->assertSessionHasErrors('bulk');
+        Mail::assertNothingSent();
+    }
+
+    // ── #113 Prüfstand ──────────────────────────────────────────────────────────────────────────────────────────
+
+    public function test_nur_abgeschlossene_formulare_lassen_sich_pruefen(): void
+    {
+        $this->signIn('editor');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed'])->assertSessionHasErrors('review');
+
+        $this->submitted($this->student);
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefstand')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/runden/pruefstand')
+                ->has('students', 1)->where('students.0.state', 'unreviewed')->where('students.0.family_name', 'Bärtschi'));
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed'])->assertSessionHasNoErrors();
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('review.state', 'reviewed'));
+        $this->assertTrue(DB::table('security_events')->where('action', 'form.reviewed')->exists());
+        $this->assertSame('1 von 1 abgeschlossenen Formularen geprüft, 0 Rückfragen offen', $this->step('review_forms')['progress']);
+
+        // zurücknehmen
+        $this->signIn('editor');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'unreviewed'])->assertSessionHasNoErrors();
+        $this->assertNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->value('reviewed_at'));
+        $this->assertTrue(DB::table('security_events')->where('action', 'form.review_withdrawn')->exists());
+    }
+
+    public function test_pruefstand_lesen_ja_setzen_nur_mit_recht(): void
+    {
+        $this->submitted($this->student);
+        $this->signIn('reader');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefstand')->assertOk();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed'])->assertForbidden();
+    }
+
+    public function test_erneutes_abschliessen_macht_die_pruefung_ungueltig(): void
+    {
+        $this->submitted($this->student);
+        $this->signIn('editor');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed'])->assertSessionHasNoErrors();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'supplement'])->assertSessionHasNoErrors();
+        $this->travel(2)->minutes();
+        TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()->forceFill(['submitted_at' => now()])->save();
+
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('review.state', 'unreviewed'));
+    }
+
+    /** Wiederöffnen leert die Prüfung in derselben Transaktion; erneuter Abschluss in derselben Sekunde ist ungeprüft. */
+    public function test_wiederoeffnen_leert_die_pruefung(): void
+    {
+        $this->submitted($this->student);
+        $this->signIn('admin');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed'])->assertSessionHasNoErrors();
+        $this->freezeSecond(function (): void {
+            $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'incorrect_data'])->assertSessionHasNoErrors();
+            $form = TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail();
+            $this->assertNull($form->reviewed_at);
+            $this->assertNull($form->reviewed_by_id);
+            $form->forceFill(['submitted_at' => now()])->save();
+            $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
+                ->assertInertia(fn (AssertableInertia $page) => $page->where('review.state', 'unreviewed')->where('review.reviewed_at', null));
+        });
+    }
+
+    public function test_pruefstand_schreibt_das_leseprotokoll(): void
+    {
+        $this->submitted($this->student);
+        $this->submitted($this->foreignStudent);
+        $this->signIn('reader');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefstand')->assertOk();
+        $event = DB::table('security_events')->where('action', 'placement_decisions.read')->latest('id')->first();
+        $this->assertNotNull($event);
+        $details = json_decode((string) $event->details, true);
+        $this->assertSame(['context' => 'list', 'round_id' => $this->round->id, 'count' => 2], $details);
+    }
+
+    public function test_rueckfrage_oeffnet_das_formular_ohne_mail_und_meldet_den_grund(): void
+    {
+        $this->submitted($this->student);
+        $this->signIn('editor');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query'])->assertSessionHasErrors('reason');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'Freitext statt Grund'])->assertSessionHasErrors('reason');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'supplement'])->assertSessionHasNoErrors();
+
+        $form = TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail();
+        $this->assertNull($form->submitted_at);
+        $this->assertNotNull($form->reopened_at);
+        $this->assertSame('supplement', $form->reopen_reason_category);
+        // keine Mail (Auflage 240); Protokoll ohne Grund (Auflage 243)
+        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
+        foreach (['form.reopened', 'form.query_opened'] as $action) {
+            $event = DB::table('security_events')->where('action', $action)->first();
+            $this->assertNotNull($event, $action);
+            $this->assertStringNotContainsString('supplement', (string) $event->details);
+        }
+        $this->assertSame('0 von 0 abgeschlossenen Formularen geprüft, 1 Rückfragen offen', $this->step('review_forms')['progress']);
+
+        // KLP der eigenen Klasse sieht Rückfrage mit Grund und in der Checkliste
+        $this->signInTeacher();
+        $this->get('/uebertritt/kinder/'.$this->student->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('student.query_reason', 'Angaben ergänzen'));
+        $this->get('/uebertritt/klasse')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.checklist.query', true)
+                ->where('students.0.checklist.submitted', false));
+    }
+
+    public function test_rueckfrage_nur_fuer_die_eigene_klasse_sichtbar(): void
+    {
+        $this->submitted($this->foreignStudent);
+        app(FormReopener::class)->reopen($this->foreignStudent->load('form'), ReopenReason::Signature, $this->signIn('admin'));
+
+        // KLP von 6a: fremdes Kind nicht erreichbar (BOLA, Auflagen 240, 248)
+        $this->signInTeacher();
+        $this->get('/uebertritt/kinder/'.$this->foreignStudent->id)->assertNotFound();
+        $response = $this->get('/uebertritt/klasse')->assertOk();
+        $this->assertStringNotContainsString('Fremdklasse', (string) $response->getContent());
+        $this->assertStringNotContainsString('Unterschrift fehlt oder neu nötig', (string) $response->getContent());
+    }
+
+    public function test_rueckfrage_mit_allen_sperren_des_wiederoeffnens(): void
+    {
+        $this->submitted($this->student, ParentConsent::Disagreed->value);
+        PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 3, 'status' => 'submitted', 'parent_consent' => null]);
+
+        // Stufe 3: ohne read_sensitive neutrale Meldung ohne Schulpflege (Auflage 241)
+        $this->signIn('editor');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'other'])
+            ->assertSessionHasErrors(['reason' => FormReopener::BOARD_NEUTRAL]);
+        $this->signIn('admin');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'other'])
+            ->assertSessionHasErrors(['reason' => TransitionFormService::REOPEN_BOARD]);
+        $this->assertNotNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->value('submitted_at'));
+
+        // «nicht eintretend»: weder prüfen noch Rückfrage
+        $other = TransitionStudent::query()->where('family_name', 'Testerin')->firstOrFail();
+        $this->submitted($other);
+        $other->forceFill(['not_entering_at' => now()])->save();
+        $this->post('/verwaltung/kinder/'.$other->id.'/pruefung', ['result' => 'query', 'reason' => 'other'])->assertSessionHasErrors('reason');
+        $this->post('/verwaltung/kinder/'.$other->id.'/pruefung', ['result' => 'reviewed'])->assertSessionHasErrors('review');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefstand')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('students', 1));
+
+        // abgeschlossene Einschulung: nur lesen
+        $this->round->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed'])->assertSessionHasErrors('review');
+    }
+
+    // ── Checkliste der Klassenlehrperson (#110, Auflage 248) ────────────────────────────────────────────────────
+
+    public function test_checkliste_der_klp_nur_ja_nein_der_eigenen_klasse(): void
+    {
+        $this->submitted($this->student);
+        $this->signInTeacher();
+        $this->get('/uebertritt/klasse')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('students', 2)
+                ->where('checklist_items.conversation', 'Gespräch')
+                ->where('students.0.family_name', 'Bärtschi')
+                ->where('students.0.checklist', [
+                    'conversation' => true, 'form' => true, 'signature' => false, 'submitted' => true, 'query' => false,
+                ])
+                ->where('students.1.checklist.submitted', false)
+                ->where('students.1.checklist.conversation', false));
+    }
+
+    // ── Datenbank ───────────────────────────────────────────────────────────────────────────────────────────────
+
+    /** migrate → rollback → migrate (SQLite): P1 und alle späteren Migrationen (P2 #111 ff.) zurücknehmen und neu anlegen. */
+    public function test_migrationen_lassen_sich_zuruecknehmen(): void
+    {
+        // spätere Pakete (P2 ff.) hängen Migrationen an: alles ab der ersten Migration von P1 zurücknehmen
+        $first = DB::table('migrations')->where('migration', '2026_12_09_010100_add_review_to_transition_forms')->value('id');
+        $this->assertNotNull($first);
+        $this->assertTrue(DB::table('migrations')->where('migration', '2026_12_09_010200_create_transition_municipality_reviews')->exists());
+        $steps = DB::table('migrations')->where('id', '>=', $first)->count();
+        $this->artisan('migrate:rollback', ['--step' => $steps, '--force' => true])->assertSuccessful();
+        $this->assertFalse(Schema::hasTable('transition_municipality_reviews'));
+        $this->assertFalse(Schema::hasColumn('transition_forms', 'reviewed_at'));
+        $this->assertFalse(Schema::hasColumn('transition_forms', 'reviewed_by_id'));
+        $this->assertFalse(Schema::hasTable('municipality_deliveries'));
+        $this->assertFalse(Schema::hasColumn('users', 'sending_municipality_id'));
+        $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+        $this->assertTrue(Schema::hasTable('municipality_deliveries'));
+        $this->assertTrue(Schema::hasTable('transition_municipality_reviews'));
+        $this->assertTrue(Schema::hasColumn('transition_municipality_reviews', 'classes_signature'));
+        $this->assertTrue(Schema::hasColumn('transition_forms', 'reviewed_by_id'));
+    }
+}

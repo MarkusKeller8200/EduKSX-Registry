@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Transition\Assistant;
+
+use App\Models\SignatureRequest;
+use App\Models\TransitionStudent;
+use App\Transition\Form\ReviewState;
+use App\Transition\Form\TransitionFormService;
+use App\Transition\Process\ConversationMode;
+
+/**
+ * Checkliste der Klassenlehrperson je Kind (#110, Schritte 6–7, Plan P1): Gespräch → Formular → Unterschrift →
+ * Abschluss, dazu «Rückfrage der Verwaltung» (#113). Nur Ja/Nein-Stände der eigenen Klasse; keine Elternadressen,
+ * keine Einzelheiten der digitalen Unterschrift, nichts von der Rückseite (Auflage 248). Abschluss = Formular
+ * abgeschlossen und nicht in Rückfrage. Relationen `form`, `placementDecisions` und `signatureRequests` geladen.
+ */
+final class TeacherChecklist
+{
+    public const ITEMS = [
+        'conversation' => 'Gespräch',
+        'form' => 'Formular',
+        'signature' => 'Unterschrift',
+        'submitted' => 'Abschluss',
+    ];
+
+    /** @return array{conversation: bool, form: bool, signature: bool, submitted: bool, query: bool} */
+    public static function of(TransitionStudent $student, TransitionFormService $forms): array
+    {
+        $form = $student->form;
+        $first = $student->placementDecisions->firstWhere('stage', 1);
+        $submitted = $form?->submitted_at !== null;
+
+        return [
+            'conversation' => $first !== null && ($first->conversation_held_on !== null || $first->conversation_mode === ConversationMode::Correspondence->value),
+            'form' => $submitted || ($form !== null && $forms->missing($student) === []),
+            'signature' => $form?->paper_signature_confirmed_at !== null || $student->signatureRequests->contains(
+                fn (SignatureRequest $r): bool => $r->document_kind === SignatureRequest::KIND_FORM && in_array($r->status, ['completed', 'stored'], true),
+            ),
+            'submitted' => $submitted,
+            'query' => ReviewState::of($form) === ReviewState::Query,
+        ];
+    }
+}

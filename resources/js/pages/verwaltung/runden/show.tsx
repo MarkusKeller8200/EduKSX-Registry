@@ -64,6 +64,16 @@ type ImportRun = {
     created_count: number;
 };
 
+/** Export der eingeteilten Lernenden (#116): nur Zahlen, nur mit Recht */
+type ExportCounts = {
+    exportable: number;
+    not_entering: number;
+    without_placement: number;
+};
+
+const EXPORT_COLUMNS =
+    'Escola-ID; Nachname; Vorname; Geburtsdatum; Abteilung; Primarschule; Klasse Primar; Schulhaus Sek; Klasse Sek';
+
 const IMPORT_STATUS: Record<string, string> = {
     mapping: 'Spalten zuordnen',
     preview: 'Vorschau',
@@ -79,10 +89,12 @@ export default function RoundShow({
     round,
     municipalities,
     imports,
+    export: exportCounts,
 }: {
     round: Round;
     municipalities: Municipality[];
     imports: ImportRun[];
+    export: ExportCounts | null;
 }) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['transition_rounds.write'] === true;
@@ -344,6 +356,54 @@ export default function RoundShow({
                     )}
                 </TableBody>
             </Table>
+
+            {exportCounts !== null ? (
+                <section
+                    className="flex flex-col gap-3"
+                    aria-labelledby="export-heading"
+                >
+                    <h2 id="export-heading" className="text-lg font-semibold">
+                        Export der eingeteilten Lernenden (CSV)
+                    </h2>
+                    <p>
+                        Für den Import in Escola. Die Datei enthält{' '}
+                        {exportCounts.exportable} Kinder der Einschulung «
+                        {round.name}» mit massgebender Abteilung. Nicht
+                        enthalten: Kinder «nicht eintretend» (
+                        {exportCounts.not_entering}) und Kinder ohne massgebende
+                        Abteilung ({exportCounts.without_placement}
+                        ).
+                    </p>
+                    <Alert variant="info">
+                        Die Spalten Schulhaus und Klasse sind leer, weil die
+                        Klasseneinteilung der Sekundarschule noch nicht erfasst
+                        ist.
+                    </Alert>
+                    <p className="text-sm">Spalten: {EXPORT_COLUMNS}</p>
+                    {exportCounts.exportable > 0 ? (
+                        <div>
+                            <a
+                                href={`/verwaltung/einschulungen/${round.id}/export/einteilung.csv`}
+                                className={buttonClasses({
+                                    variant: 'outline',
+                                })}
+                            >
+                                Export herunterladen (CSV)
+                            </a>
+                        </div>
+                    ) : null}
+                    <p className="text-sm text-muted-foreground">
+                        Die Datei enthält Personendaten. Nur auf schuleigenen
+                        Geräten bzw. Ablagen speichern, nicht per E-Mail
+                        versenden und nach dem Import löschen. Der Download wird
+                        protokolliert.
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                        Stand: jetzt; die Abteilung kann sich durch Schulpflege
+                        oder Rekurs noch ändern.
+                    </p>
+                </section>
+            ) : null}
 
             <Dialog
                 open={editing}

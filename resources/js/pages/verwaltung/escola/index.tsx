@@ -29,6 +29,13 @@ type Student = {
     transferred: number;
 };
 
+/** Einschulung mit Stand der Übertragung (Sammellauf, #116) */
+type RoundProgress = {
+    id: string;
+    name: string;
+    progress: string;
+};
+
 /** Datei eines Kindes «nicht eintretend», die noch in Escola liegt (#67, Auflage 193) */
 type Removal = {
     id: string;
@@ -49,11 +56,13 @@ export default function EscolaIndex({
     setup,
     students,
     removals,
+    rounds,
 }: {
     escola: EscolaState;
     setup: EscolaSetup;
     students: Student[];
     removals: Removal[];
+    rounds: RoundProgress[];
 }) {
     const { errors } = usePage<
         SharedProps & { errors: Record<string, string | undefined> }
@@ -80,6 +89,30 @@ export default function EscolaIndex({
                 </Alert>
             ) : null}
             <EscolaLogin escola={escola} setup={setup} />
+            {rounds.length > 0 ? (
+                <section
+                    className="flex flex-col gap-2"
+                    aria-labelledby="batch-heading"
+                >
+                    <h2 id="batch-heading" className="text-lg font-semibold">
+                        Sammellauf je Einschulung
+                    </h2>
+                    <ul className="flex flex-col gap-1">
+                        {rounds.map((round) => (
+                            <li key={round.id}>
+                                <Link
+                                    href={`/verwaltung/escola/einschulungen/${round.id}/sammellauf`}
+                                    className="underline underline-offset-4"
+                                    aria-label={`Sammellauf: ${round.name}`}
+                                >
+                                    Sammellauf
+                                </Link>{' '}
+                                {round.name}: {round.progress}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ) : null}
             {removals.length > 0 ? (
                 <section
                     className="flex flex-col gap-3"

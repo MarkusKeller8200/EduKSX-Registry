@@ -22,9 +22,11 @@ use App\Http\Controllers\Verwaltung\BoardDecisionController;
 use App\Http\Controllers\Verwaltung\CareerController;
 use App\Http\Controllers\Verwaltung\CareerMeasureController;
 use App\Http\Controllers\Verwaltung\CareerTakeoverController;
+use App\Http\Controllers\Verwaltung\EscolaBatchController;
 use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
+use App\Http\Controllers\Verwaltung\PlacementExportController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
@@ -174,6 +176,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/kinder/{student}/probelauf', fn (string $student) => redirect('/verwaltung/escola/kinder/'.$student))->whereUuid('student');
             Route::post('/kinder/{student}/uebertragen', [EscolaController::class, 'transfer'])->name('transfer');
             Route::post('/transfers/{transfer}/rueckgaengig', [EscolaController::class, 'undo'])->name('undo');
+            // Sammellauf je Einschulung (#116): Übersicht; die Schritte (JSON) stehen unten in eigener Gruppe
+            Route::get('/einschulungen/{round}/sammellauf', [EscolaBatchController::class, 'show'])->whereUuid('round')->name('batch.show');
         });
         // Schullaufbahn (#32): Lernende und Ereignisse; Abteilung und Bemerkung nur mit career_events.read_sensitive
         Route::get('/schullaufbahn', [CareerController::class, 'index'])->middleware('can:career_events.read')->name('schullaufbahn.index');
@@ -211,6 +215,23 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::put('/schullaufbahn/{learner}/massnahmen/{measure}', [CareerMeasureController::class, 'update'])->whereUuid(['learner', 'measure'])->name('schullaufbahn.measures.update');
             Route::delete('/schullaufbahn/{learner}/massnahmen/{measure}', [CareerMeasureController::class, 'destroy'])->whereUuid(['learner', 'measure'])->name('schullaufbahn.measures.destroy');
         });
+
+        /*
+        | Escola-Sammellauf je Einschulung (#116, Auflagen 270–273): Schritte als JSON, je Kind eine Anfrage. Recht und
+        | frischer zweiter Faktor wie Escola, eigene Grenze (escola-batch); Sitzung je Anfrage gesperrt (block), damit
+        | sich Schritte nicht überholen.
+        */
+        Route::prefix('escola')->name('escola.batch.')->middleware(['can:escola_transfers.write', 'two-factor.fresh', 'throttle:escola-batch'])->group(function (): void {
+            Route::post('/einschulungen/{round}/sammellauf', [EscolaBatchController::class, 'start'])->whereUuid('round')->block(10, 60)->name('start');
+            Route::post('/sammellauf/{batch}/kinder/{student}/probelauf', [EscolaBatchController::class, 'dryRun'])->whereUuid(['batch', 'student'])->block(10, 60)->name('dry-run');
+            Route::post('/sammellauf/{batch}/freigeben', [EscolaBatchController::class, 'confirm'])->whereUuid('batch')->block(10, 60)->name('confirm');
+            Route::post('/sammellauf/{batch}/kinder/{student}/uebertragen', [EscolaBatchController::class, 'transfer'])->whereUuid(['batch', 'student'])->block(10, 60)->name('transfer');
+            Route::post('/sammellauf/{batch}/beenden', [EscolaBatchController::class, 'end'])->whereUuid('batch')->block(10, 60)->name('end');
+        });
+        // Export der eingeteilten Lernenden als CSV (#116, Auflagen 274–276): eigenes Recht, Lesen der Zuteilung, frischer zweiter Faktor
+        Route::get('/einschulungen/{round}/export/einteilung.csv', PlacementExportController::class)
+            ->middleware(['can:transition_students.export', 'can:placement_decisions.read_sensitive', 'two-factor.fresh', 'throttle:10,1'])
+            ->whereUuid('round')->name('runden.export');
     });
 
     /*

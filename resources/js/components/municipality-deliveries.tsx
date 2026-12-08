@@ -123,7 +123,7 @@ export default function MunicipalityDeliveries({
                                             {/* Einladen seit #157 unter «Vorbereitung und Planung» › Schulverwaltungen */}
                                             {m.archived ? null : (
                                                 <Link
-                                                    href={`/verwaltung/schulverwaltungen#gemeinde-${m.id}`}
+                                                    href={`/verwaltung/schulen#gemeinde-${m.id}`}
                                                     aria-label={`Schulverwaltung von ${m.name} einladen`}
                                                     className="inline-flex items-center text-sm underline underline-offset-4"
                                                 >

@@ -112,7 +112,9 @@ return [
         ],
         'roles' => [
             'reader' => ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'],
-            'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'signature_requests.write', 'career_events.write', 'primary_offices.invite'],
+            'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'signature_requests.write', 'career_events.write', 'primary_offices.invite',
+                // Schulen erfassen (#158, Entscheid Markus 2026-12-09): Primarschulgemeinden pflegt auch die Schulverwaltung Sek
+                'organizations.write'],
             // U15: admin (Verwaltung, Fachstelle ICT) ohne K3 und K4
             'admin' => [
                 'editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',

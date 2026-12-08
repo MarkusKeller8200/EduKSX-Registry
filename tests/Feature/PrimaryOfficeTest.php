@@ -409,7 +409,7 @@ final class PrimaryOfficeTest extends TestCase
         $this->signIn('admin');
         $this->municipality->refresh();
 
-        $this->put('/admin/primarschulgemeinden/'.$this->municipality->id, [
+        $this->put('/verwaltung/schulen/'.$this->municipality->id, [
             'name' => $this->municipality->name,
             'contact_email' => $this->municipality->contact_email,
             'contact_phone' => null,
@@ -421,7 +421,7 @@ final class PrimaryOfficeTest extends TestCase
 
         $this->assertNotNull($user->refresh()->disabled_at);
         // Löschen nicht möglich, solange ein Konto an der Gemeinde hängt
-        $this->delete('/admin/primarschulgemeinden/'.$this->municipality->id)->assertSessionHasErrors('municipality');
+        $this->delete('/verwaltung/schulen/'.$this->municipality->id)->assertSessionHasErrors('municipality');
     }
 
     public function test_ohne_erste_anmeldung_erhaelt_die_person_wieder_den_link_zum_passwort(): void

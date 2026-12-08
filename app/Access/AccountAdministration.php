@@ -77,7 +77,7 @@ final class AccountAdministration
             $this->deny('email', 'Die Gemeinde ist archiviert.');
         }
         if (self::primaryDomain($municipality) === null) {
-            $this->deny('email', 'Bitte zuerst eine Funktionsadresse der Gemeinde (keine Freemail-Adresse) unter «Vorbereitung und Planung» › Primarschulgemeinden erfassen.');
+            $this->deny('email', 'Bitte zuerst die Domain der Gemeinde (keine Freemail-Domain) unter «Vorbereitung und Planung» › Schulen erfassen eintragen.');
         }
         if (! self::isAllowedPrimaryEmail($municipality, $email)) {
             $this->deny('email', 'Bitte eine Adresse der Schule bzw. Gemeinde verwenden (Domain der Funktionsadresse der Gemeinde, keine private Adresse).');
@@ -129,10 +129,15 @@ final class AccountAdministration
         return $domain === $allowed || str_ends_with($domain, '.'.$allowed);
     }
 
-    /** Domain der Funktionsadresse, wenn sie keine Freemail-Domain ist. */
+    /**
+     * Domain für Konten der Gemeinde: das Feld «Domain» (#158), sonst wie bisher die Domain der Funktionsadresse; nie
+     * eine Freemail-Domain.
+     */
     public static function primaryDomain(SendingMunicipality $municipality): ?string
     {
-        $domain = $municipality->contact_email !== null ? TeacherEmailDomains::domain($municipality->contact_email) : '';
+        $domain = $municipality->domain !== null && $municipality->domain !== ''
+            ? strtolower($municipality->domain)
+            : ($municipality->contact_email !== null ? TeacherEmailDomains::domain($municipality->contact_email) : '');
         if ($domain === '' || in_array($domain, self::FREEMAIL_DOMAINS, true)) {
             return null;
         }

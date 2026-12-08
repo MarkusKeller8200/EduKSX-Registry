@@ -66,16 +66,9 @@ export default function RoundsIndex({
             : null,
         auth?.can['organizations.write'] === true
             ? {
-                  href: '/admin/primarschulgemeinden',
-                  title: 'Primarschulgemeinden erfassen',
-                  text: 'Gemeinden, Funktionsadresse und Importprofil pflegen.',
-              }
-            : null,
-        auth?.can['primary_offices.invite'] === true
-            ? {
-                  href: '/verwaltung/schulverwaltungen',
-                  title: 'Schulverwaltungen einladen',
-                  text: 'Je Primarschulgemeinde ein Konto der Schulverwaltung: Stand und Einladung per E-Mail.',
+                  href: '/verwaltung/schulen',
+                  title: 'Schulen erfassen',
+                  text: 'Primarschulgemeinden mit Domain und Funktionsadresse, Konten der Schulverwaltungen und Einladung.',
               }
             : null,
         auth?.can['statistics.read'] === true

@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     Badge,
@@ -18,7 +18,7 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import AdminLayout from '@/layouts/admin-layout';
-import { formatDate } from '@/types/shared';
+import { formatDate, type SharedProps } from '@/types/shared';
 
 type Account = {
     id: string;
@@ -29,6 +29,10 @@ type Account = {
 type Municipality = {
     id: string;
     name: string;
+    domain: string | null;
+    contact_email: string | null;
+    contact_phone: string | null;
+    archived: boolean;
     invite_domain: string | null;
     accounts: Account[];
     open: boolean;
@@ -43,8 +47,9 @@ const STATUS: Record<Account['status'], string> = {
 };
 
 /**
- * «1 – Vorbereitung und Planung» › Schulverwaltungen (#157): je Primarschulgemeinde mindestens ein Konto der
- * Schulverwaltung (Rolle «Schulverwaltung Primarschule»). Gemeinden ohne aktives oder eingeladenes Konto sind «offen».
+ * «1 – Vorbereitung und Planung» › Schulen erfassen (#157, #158): Primarschulgemeinden mit Domain, Funktionsadresse und
+ * Telefon (Bearbeiten und Importprofil auf der Unterseite) und je Gemeinde mindestens ein Konto der Schulverwaltung
+ * (Rolle «Schulverwaltung Primarschule»). Aktive Gemeinden ohne aktives oder eingeladenes Konto sind «offen».
  * Einladen über die Einladung aus P2 (#111) für die laufende Einschulung; Betreff und Text kommen aus der Vorlage in
  * Administration › Einstellungen und lassen sich vor dem Versand ändern. Den Link setzt Registry selbst ein ({zugang}).
  */
@@ -61,7 +66,11 @@ export default function PrimaryOffices({
     values: { schule: string; kontakt: string };
     limits: { subject: number; text: number };
 }) {
+    const { auth } = usePage<SharedProps>().props;
+    const canInvite = auth?.can['primary_offices.invite'] === true;
     const [inviting, setInviting] = useState<Municipality | null>(null);
+    const [creating, setCreating] = useState(false);
+    const create = useForm({ name: '' });
     const form = useForm({
         name: '',
         email: '',
@@ -96,7 +105,7 @@ export default function PrimaryOffices({
 
     return (
         <AdminLayout>
-            <Head title="Vorbereitung und Planung – Schulverwaltungen" />
+            <Head title="Vorbereitung und Planung – Schulen erfassen" />
             <p>
                 <Link
                     href="/verwaltung/einschulungen"
@@ -105,17 +114,29 @@ export default function PrimaryOffices({
                     Zurück zu Vorbereitung und Planung
                 </Link>
             </p>
-            <div>
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    Schulverwaltungen der Primarschulgemeinden
-                </h1>
-                <p className="text-muted-foreground">
-                    Je Primarschulgemeinde braucht es mindestens ein Konto der
-                    Schulverwaltung. Das Konto entsteht mit der Einladung per
-                    E-Mail.
-                </p>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-semibold tracking-tight">
+                        Schulen erfassen
+                    </h1>
+                    <p className="text-muted-foreground">
+                        Primarschulgemeinden mit Domain und Funktionsadresse. Je
+                        Gemeinde braucht es mindestens ein Konto der
+                        Schulverwaltung; es entsteht mit der Einladung per
+                        E-Mail.
+                    </p>
+                </div>
+                <Button
+                    onClick={() => {
+                        create.reset();
+                        create.clearErrors();
+                        setCreating(true);
+                    }}
+                >
+                    Neue Gemeinde
+                </Button>
             </div>
-            {round === null ? (
+            {round === null && canInvite ? (
                 <Alert variant="info">
                     Zum Einladen zuerst ein Schuljahr eröffnen. Die Einladung
                     nennt die Einschulung und die Frist für die Liste.
@@ -130,24 +151,24 @@ export default function PrimaryOffices({
             <Table scrollLabel="Schulverwaltungen">
                 <TableCaption>
                     {round !== null
-                        ? `Konten je Gemeinde, Einladungen für ${round.name}`
-                        : 'Konten je Gemeinde'}
+                        ? `Gemeinden und Konten, Einladungen für ${round.name}`
+                        : 'Gemeinden und Konten'}
                 </TableCaption>
                 <TableHeader>
                     <TableRow>
                         <TableHead>Gemeinde</TableHead>
+                        <TableHead>Domain</TableHead>
+                        <TableHead>Funktions-E-Mail und Telefon</TableHead>
                         <TableHead>Konten der Schulverwaltung</TableHead>
                         <TableHead>Liste</TableHead>
-                        {round !== null ? (
-                            <TableHead>Aktionen</TableHead>
-                        ) : null}
+                        <TableHead>Aktionen</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {municipalities.length === 0 ? (
-                        <TableEmpty colSpan={round !== null ? 4 : 3}>
-                            Keine aktive Primarschulgemeinde. Erfassen Sie
-                            zuerst die Gemeinden.
+                        <TableEmpty colSpan={6}>
+                            Noch keine Primarschulgemeinde. Legen Sie die
+                            Gemeinden mit «Neue Gemeinde» an.
                         </TableEmpty>
                     ) : (
                         municipalities.map((m) => (
@@ -159,6 +180,30 @@ export default function PrimaryOffices({
                                             <Badge variant="warning">
                                                 offen
                                             </Badge>
+                                        ) : null}
+                                        {m.archived ? (
+                                            <Badge variant="secondary">
+                                                archiviert
+                                            </Badge>
+                                        ) : null}
+                                    </span>
+                                </TableCell>
+                                <TableCell>
+                                    {m.domain ?? (
+                                        <span className="text-muted-foreground">
+                                            {m.invite_domain !== null
+                                                ? `${m.invite_domain} (aus der Funktions-E-Mail)`
+                                                : 'fehlt'}
+                                        </span>
+                                    )}
+                                </TableCell>
+                                <TableCell>
+                                    <span className="flex flex-col">
+                                        <span>{m.contact_email ?? '–'}</span>
+                                        {m.contact_phone !== null ? (
+                                            <span className="text-sm text-muted-foreground">
+                                                {m.contact_phone}
+                                            </span>
                                         ) : null}
                                     </span>
                                 </TableCell>
@@ -185,37 +230,74 @@ export default function PrimaryOffices({
                                           ? `Eingeladen am ${formatDate(m.invited_on)}`
                                           : 'Nicht eingeladen'}
                                 </TableCell>
-                                {round !== null ? (
-                                    <TableCell>
-                                        {m.invite_domain === null ? (
-                                            <span className="text-sm">
-                                                Funktionsadresse der Gemeinde
-                                                fehlt –{' '}
-                                                <Link
-                                                    href={`/admin/primarschulgemeinden/${m.id}`}
-                                                    className="underline underline-offset-4"
+                                <TableCell>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Link
+                                            href={`/verwaltung/schulen/${m.id}`}
+                                            aria-label={`${m.name} bearbeiten`}
+                                            className="text-sm underline underline-offset-4"
+                                        >
+                                            Bearbeiten
+                                        </Link>
+                                        {canInvite &&
+                                        round !== null &&
+                                        !m.archived ? (
+                                            m.invite_domain === null ? (
+                                                <span className="text-sm">
+                                                    Domain fehlt
+                                                </span>
+                                            ) : (
+                                                <Button
+                                                    variant="outline"
+                                                    aria-label={`Schulverwaltung von ${m.name} einladen`}
+                                                    onClick={() =>
+                                                        startInvite(m)
+                                                    }
                                                 >
-                                                    ergänzen
-                                                </Link>
-                                            </span>
-                                        ) : (
-                                            <Button
-                                                variant="outline"
-                                                aria-label={`Schulverwaltung von ${m.name} einladen`}
-                                                onClick={() => startInvite(m)}
-                                            >
-                                                {m.invited_on === null
-                                                    ? 'Einladen …'
-                                                    : 'Erneut einladen …'}
-                                            </Button>
-                                        )}
-                                    </TableCell>
-                                ) : null}
+                                                    {m.invited_on === null
+                                                        ? 'Einladen …'
+                                                        : 'Erneut einladen …'}
+                                                </Button>
+                                            )
+                                        ) : null}
+                                    </div>
+                                </TableCell>
                             </TableRow>
                         ))
                     )}
                 </TableBody>
             </Table>
+
+            <Dialog
+                open={creating}
+                onOpenChange={setCreating}
+                title="Neue Gemeinde"
+                description="Danach Domain, Funktions-E-Mail und Telefon auf der Seite der Gemeinde ergänzen."
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setCreating(false)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            loading={create.processing}
+                            onClick={() => create.post('/verwaltung/schulen')}
+                        >
+                            Anlegen
+                        </Button>
+                    </>
+                }
+            >
+                <Field label="Name" error={create.errors.name} required>
+                    <Input
+                        maxLength={120}
+                        value={create.data.name}
+                        onChange={(e) => create.setData('name', e.target.value)}
+                    />
+                </Field>
+            </Dialog>
 
             <Dialog
                 open={inviting !== null}

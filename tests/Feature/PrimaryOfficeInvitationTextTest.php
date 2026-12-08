@@ -59,8 +59,8 @@ final class PrimaryOfficeInvitationTextTest extends TestCase
         $user->forceFill(['sending_municipality_id' => $other->id, 'last_login_on' => today()])->save();
         $this->signIn('editor');
 
-        $this->get('/verwaltung/schulverwaltungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('verwaltung/schulverwaltungen')
+        $this->get('/verwaltung/schulen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('verwaltung/schulen/index')
             ->where('round.id', $this->round->id)
             ->where('municipalities.0.name', 'Primarschule Beispielhausen')
             ->where('municipalities.0.open', true)
@@ -80,7 +80,7 @@ final class PrimaryOfficeInvitationTextTest extends TestCase
         $user->forceFill(['sending_municipality_id' => $this->municipality->id, 'disabled_at' => now()])->save();
         $this->signIn('editor');
 
-        $this->get('/verwaltung/schulverwaltungen')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/verwaltung/schulen')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('municipalities.0.accounts.0.status', 'disabled')
             ->where('municipalities.0.open', true));
     }
@@ -89,7 +89,7 @@ final class PrimaryOfficeInvitationTextTest extends TestCase
     {
         $this->signIn('reader');
 
-        $this->get('/verwaltung/schulverwaltungen')->assertForbidden();
+        $this->get('/verwaltung/schulen')->assertForbidden();
     }
 
     public function test_bearbeiteter_text_mit_platzhaltern_und_festem_zugang(): void
@@ -166,7 +166,7 @@ final class PrimaryOfficeInvitationTextTest extends TestCase
         ], (string) $admin->id);
         $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
 
-        $this->get('/verwaltung/schulverwaltungen')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/verwaltung/schulen')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('template.subject', 'Vorlage {gemeinde}')
             ->where('template.text', "Zeile 1\nZeile 2 {zugang}"));
         $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page

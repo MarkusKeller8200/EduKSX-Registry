@@ -18,6 +18,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   der Einschulung nur noch ein Link). Betreff und Text kommen aus der neuen Vorlage in Administration › Einstellungen
   («Einladung Schulverwaltung Primar») und lassen sich vor dem Versand ändern; Link und Hinweis «nicht weiterleiten»
   setzt Registry immer selbst ein ({zugang}). Der bearbeitete Text wird nicht gespeichert.
+- «Schulen erfassen» (#158): Die Primarschulgemeinden stehen jetzt unter «Vorbereitung und Planung»
+  (`/verwaltung/schulen`, frühere Adressen leiten weiter) zusammen mit den Konten der Schulverwaltungen und der
+  Einladung. Neues Feld **Domain**: nur Adressen dieser Domain erhalten ein Konto (bisher aus der Funktionsadresse
+  abgeleitet, bestehende Gemeinden übernehmen sie). Importprofil als eigene Unterseite. Pflegen dürfen neu auch die
+  Rollen Verwaltung und Sekretariat (`organizations.write`); Änderung der Domain als Sicherheitsereignis.
 - Startseite als Eröffnungsbildschirm (#148): Icon und Wortmarke aus `@eduksx/ui`, ein Satz, worum es bei Registry
   geht, und «Was Registry kann» (Übertritt nach VSA, Formulare, Einschulungen, Schullaufbahn, Assistent, mehrere
   Schulen) für alle Besucher:innen; «So kommen Sie hinein» je Gruppe vor der Anmeldung. Ohne Orts- und Schulnamen

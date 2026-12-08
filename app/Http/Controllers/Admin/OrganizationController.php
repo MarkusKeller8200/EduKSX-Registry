@@ -4,18 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountAdministration;
 use App\Http\Controllers\Controller;
-use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\User;
-use App\Statistics\SmallCounts;
 use App\Support\Organization;
-use App\Transition\CurrentRound;
 use App\Transition\Import\ImportFields;
-use App\Transition\MunicipalityCounts;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Eloquent\StaleModel;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -24,40 +21,15 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Administration › Primarschulgemeinden = Kreisgemeinden (AD15) (#44, Stories A12, A14; KONZEPT-ADMIN
- * AD14, AD15, Auflage 97). Lesen und Schreiben mit `organizations.write` (die Schulleitung braucht die Liste nicht).
- * Nur Funktionsadressen, Vereinbarung nur ja/nein mit Datum und Ablageort, Import-Profil nur Spaltennamen; Zahlen der
- * aktuellen Einschulung ohne Namen. Historie über data_changes (Modell). Löschen nur ohne Schulen und Importe.
+ * Primarschulgemeinden = Kreisgemeinden (AD15) (#44, Stories A12, A14; KONZEPT-ADMIN AD14, AD15, Auflage 97), seit #158
+ * unter «1 – Vorbereitung und Planung» › Schulen erfassen (/verwaltung/schulen; die Liste liefert
+ * PrimaryOfficeController). Lesen und Schreiben mit `organizations.write` (admin und seit #158 die Schulverwaltung Sek).
+ * Nur Funktionsadressen und Domain, Vereinbarung nur ja/nein mit Datum und Ablageort, Importprofil nur Spaltennamen
+ * (eigene Unterseite). Historie über data_changes (Modell). Löschen nur ohne Schulen und Importe.
  */
 class OrganizationController extends Controller
 {
     public function __construct(private readonly AccountAdministration $accounts) {}
-
-    public function index(): Response
-    {
-        $round = CurrentRound::find();
-        $counts = $round !== null ? MunicipalityCounts::forRound($round) : ['classes' => [], 'students' => [], 'not_entering' => []];
-        $lastImports = ImportRun::query()->selectRaw('sending_municipality_id, max(created_at) as last_at')
-            ->groupBy('sending_municipality_id')->pluck('last_at', 'sending_municipality_id');
-
-        $rows = SendingMunicipality::query()->withCount('schools')->orderBy('sort_order')->orderBy('name')->get()
-            ->map(fn (SendingMunicipality $m): array => [
-                'id' => $m->id,
-                'name' => $m->name,
-                'schools_count' => (int) $m->getAttribute('schools_count'),
-                'classes_count' => $counts['classes'][$m->id] ?? 0,
-                // Kinder sind Personen: Kleinzahlregel (#55), kein Total auf dieser Seite
-                'students_count' => SmallCounts::value($counts['students'][$m->id] ?? 0),
-                'last_import_on' => isset($lastImports[$m->id]) ? substr((string) $lastImports[$m->id], 0, 10) : null,
-                'has_agreement' => $m->has_agreement,
-                'archived' => $m->archived_at !== null,
-            ])->values()->all();
-
-        return Inertia::render('admin/organisationen/index', [
-            'municipalities' => $rows,
-            'roundName' => $round?->name,
-        ]);
-    }
 
     public function store(Request $request): RedirectResponse
     {
@@ -66,10 +38,33 @@ class OrganizationController extends Controller
         ], ['name.unique' => 'Diese Gemeinde besteht schon.']);
         $municipality = SendingMunicipality::query()->create(['name' => trim((string) $data['name'])]);
 
-        return redirect()->route('admin.primarschulgemeinden.show', $municipality)->with('status', 'Gemeinde angelegt.');
+        return redirect()->route('verwaltung.schulen.show', $municipality)->with('status', 'Gemeinde angelegt.');
     }
 
     public function show(SendingMunicipality $municipality): Response
+    {
+        return Inertia::render('verwaltung/schulen/show', [
+            'municipality' => [
+                'id' => $municipality->id,
+                'name' => $municipality->name,
+                'contact_email' => $municipality->contact_email ?? '',
+                'domain' => $municipality->domain ?? '',
+                'invite_domain' => AccountAdministration::primaryDomain($municipality),
+                'contact_phone' => $municipality->contact_phone ?? '',
+                'has_agreement' => $municipality->has_agreement,
+                'agreement_signed_on' => $municipality->agreement_signed_on?->toDateString() ?? '',
+                'agreement_location' => $municipality->agreement_location ?? '',
+                'platform_id' => $municipality->platform_id ?? '',
+                'archived' => $municipality->archived_at !== null,
+                'sort_order' => $municipality->sort_order,
+                'lock_version' => $municipality->lock_version,
+                'can_delete' => ! $this->inUse($municipality),
+            ],
+        ]);
+    }
+
+    /** Importprofil als Unterseite (#158): Spaltennamen je Feld, keine Werte (Auflage 97). */
+    public function profilePage(SendingMunicipality $municipality): Response
     {
         $profile = $municipality->import_column_map ?? [];
         $fields = [];
@@ -82,31 +77,24 @@ class OrganizationController extends Controller
             ];
         }
 
-        return Inertia::render('admin/organisationen/show', [
-            'municipality' => [
-                'id' => $municipality->id,
-                'name' => $municipality->name,
-                'contact_email' => $municipality->contact_email ?? '',
-                'contact_phone' => $municipality->contact_phone ?? '',
-                'has_agreement' => $municipality->has_agreement,
-                'agreement_signed_on' => $municipality->agreement_signed_on?->toDateString() ?? '',
-                'agreement_location' => $municipality->agreement_location ?? '',
-                'platform_id' => $municipality->platform_id ?? '',
-                'archived' => $municipality->archived_at !== null,
-                'sort_order' => $municipality->sort_order,
-                'lock_version' => $municipality->lock_version,
-                'can_delete' => ! $this->inUse($municipality),
-            ],
+        return Inertia::render('verwaltung/schulen/importprofil', [
+            'municipality' => ['id' => $municipality->id, 'name' => $municipality->name, 'lock_version' => $municipality->lock_version],
             'profile' => $fields,
         ]);
     }
 
     public function update(Request $request, SendingMunicipality $municipality): RedirectResponse
     {
+        if (is_string($request->input('domain'))) {
+            $request->merge(['domain' => strtolower(trim($request->input('domain')))]);
+        }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120', Rule::unique('sending_municipalities', 'name')
                 ->where('organization_id', Organization::id())->ignore($municipality->id)],
             'contact_email' => ['nullable', 'string', 'email', 'max:254'],
+            // Domain für Konten der Schulverwaltung (#158): nur Kleinbuchstaben, keine Freemail-Domain
+            'domain' => ['nullable', 'string', 'max:253', 'regex:/^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/',
+                Rule::notIn(AccountAdministration::FREEMAIL_DOMAINS)],
             'contact_phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9 +()\/.\-]{3,40}$/'],
             'has_agreement' => ['required', 'boolean'],
             'agreement_signed_on' => ['nullable', 'date', 'required_if:has_agreement,true,1', 'before_or_equal:today'],
@@ -117,14 +105,18 @@ class OrganizationController extends Controller
             'lock_version' => ['required', 'integer'],
         ], [
             'contact_phone.regex' => 'Bitte nur Ziffern, Leerzeichen und + ( ) / . - verwenden.',
+            'domain.regex' => 'Bitte nur die Domain angeben, z. B. schule-beispiel.ch (ohne «@», ohne https://).',
+            'domain.not_in' => 'Keine Freemail-Domain: Konten nur mit Adressen der Schule bzw. Gemeinde.',
             'agreement_signed_on.required_if' => 'Bitte das Datum der Vereinbarung angeben.',
         ]);
         $agreement = (bool) $data['has_agreement'];
         $archiving = (bool) $data['archived'] && $municipality->archived_at === null;
+        $domainBefore = $municipality->domain;
 
         $this->save($municipality, (int) $data['lock_version'], [
             'name' => trim((string) $data['name']),
             'contact_email' => self::nullable($data['contact_email'] ?? null),
+            'domain' => self::nullable(isset($data['domain']) ? strtolower((string) $data['domain']) : null),
             'contact_phone' => self::nullable($data['contact_phone'] ?? null),
             'has_agreement' => $agreement,
             'agreement_signed_on' => $agreement ? ($data['agreement_signed_on'] ?? null) : null,
@@ -135,6 +127,12 @@ class OrganizationController extends Controller
         ]);
         if ($archiving) {
             $this->disablePrimaryOffices($request, $municipality);
+        }
+        // Domain bestimmt, wer ein Konto erhält (Auflage 253): Änderung als Sicherheitsereignis, nur mit IDs
+        if ($municipality->domain !== $domainBefore) {
+            $actor = $request->user();
+            SecurityLog::record('municipality.domain_changed', $municipality->organization_id, ['municipality_id' => $municipality->id],
+                actor: new Actor('user', $actor instanceof User ? $actor->id : ''));
         }
 
         return back()->with('status', 'Gemeinde gespeichert.');
@@ -167,7 +165,7 @@ class OrganizationController extends Controller
         }
         $municipality->delete();
 
-        return redirect()->route('admin.primarschulgemeinden.index')->with('status', 'Gemeinde gelöscht.');
+        return redirect()->route('verwaltung.schulen.index')->with('status', 'Gemeinde gelöscht.');
     }
 
     private function inUse(SendingMunicipality $municipality): bool

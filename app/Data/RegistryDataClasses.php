@@ -103,6 +103,7 @@ final class RegistryDataClasses
                 'lock_version' => self::I,
                 // Funktionsadressen der Gemeinde, keine Personennamen (Auflage 97)
                 'contact_email' => self::I,
+                'domain' => self::I,
                 'contact_phone' => self::I,
                 'has_agreement' => self::I,
                 'agreement_signed_on' => self::I,

@@ -8,6 +8,8 @@ type Municipality = {
     id: string;
     name: string;
     contact_email: string;
+    domain: string;
+    invite_domain: string | null;
     contact_phone: string;
     has_agreement: boolean;
     agreement_signed_on: string;
@@ -19,32 +21,24 @@ type Municipality = {
     can_delete: boolean;
 };
 
-type ProfileField = {
-    key: string;
-    label: string;
-    group: string;
-    column: string;
-};
-
 /**
- * Administration › Primarschulgemeinden › Gemeinde (#44, Auflage 97): nur Funktionsadressen, Vereinbarung ohne Upload,
- * Import-Profil nur mit Spaltennamen.
+ * Schulen erfassen › Gemeinde (#44, #158, Auflage 97): Name, Domain für Konten, Funktionsadresse und -telefon,
+ * Reihenfolge, Plattform-ID, Archiviert; Vereinbarung ohne Upload. Importprofil als Unterseite.
  */
-export default function OrganizationShow({
+export default function SchoolShow({
     municipality,
-    profile,
 }: {
     municipality: Municipality;
-    profile: ProfileField[];
 }) {
     const { errors } = usePage<
         SharedProps & { errors: Record<string, string> }
     >().props;
     const [confirmDelete, setConfirmDelete] = useState(false);
-    const base = `/admin/primarschulgemeinden/${municipality.id}`;
+    const base = `/verwaltung/schulen/${municipality.id}`;
     const form = useForm({
         name: municipality.name,
         contact_email: municipality.contact_email,
+        domain: municipality.domain,
         contact_phone: municipality.contact_phone,
         has_agreement: municipality.has_agreement,
         agreement_signed_on: municipality.agreement_signed_on,
@@ -54,23 +48,16 @@ export default function OrganizationShow({
         sort_order: String(municipality.sort_order),
         lock_version: municipality.lock_version,
     });
-    const columns = useForm({
-        columns: Object.fromEntries(
-            profile.map((f) => [f.key, f.column]),
-        ) as Record<string, string>,
-        lock_version: municipality.lock_version,
-    });
-    const groups = Array.from(new Set(profile.map((f) => f.group)));
 
     return (
         <AdminLayout>
-            <Head title={`Vorbereitung und Planung – ${municipality.name}`} />
+            <Head title={`Schulen erfassen – ${municipality.name}`} />
             <p>
                 <Link
-                    href="/admin/primarschulgemeinden"
+                    href="/verwaltung/schulen"
                     className="text-sm underline underline-offset-4"
                 >
-                    Zurück zu den Primarschulgemeinden
+                    Zurück zu Schulen erfassen
                 </Link>
             </p>
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -98,6 +85,24 @@ export default function OrganizationShow({
                             value={form.data.name}
                             onChange={(e) =>
                                 form.setData('name', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Domain"
+                        error={form.errors.domain}
+                        hint={`Nur Adressen dieser Domain (oder einer Subdomain) erhalten ein Konto der Schulverwaltung, z. B. schule-beispiel.ch. Keine Freemail-Domain.${municipality.domain === '' && municipality.invite_domain !== null ? ` Leer: es gilt die Domain der Funktions-E-Mail (${municipality.invite_domain}).` : ''}`}
+                    >
+                        <Input
+                            value={form.data.domain}
+                            maxLength={253}
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            onChange={(e) =>
+                                form.setData(
+                                    'domain',
+                                    e.target.value.trim().toLowerCase(),
+                                )
                             }
                         />
                     </Field>
@@ -207,65 +212,14 @@ export default function OrganizationShow({
                 </form>
             </section>
 
-            <section aria-labelledby="profil" className="flex flex-col gap-3">
-                <h2 id="profil" className="text-lg font-semibold">
-                    Import-Profil
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                    Spaltennamen der Liste dieser Gemeinde je Feld; der Import
-                    schlägt die Zuordnung damit vor. Keine Werte.
-                </p>
-                <form
-                    className="flex max-w-xl flex-col gap-4"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        columns.put(`${base}/import-profil`, {
-                            preserveScroll: true,
-                        });
-                    }}
+            <p>
+                <Link
+                    href={`${base}/importprofil`}
+                    className="underline underline-offset-4"
                 >
-                    {groups.map((group) => (
-                        <fieldset key={group} className="flex flex-col gap-3">
-                            <legend className="font-semibold">{group}</legend>
-                            {profile
-                                .filter((f) => f.group === group)
-                                .map((f) => (
-                                    <Field
-                                        key={f.key}
-                                        label={f.label}
-                                        error={
-                                            (
-                                                columns.errors as Record<
-                                                    string,
-                                                    string
-                                                >
-                                            )[`columns.${f.key}`]
-                                        }
-                                    >
-                                        <Input
-                                            value={
-                                                columns.data.columns[f.key] ??
-                                                ''
-                                            }
-                                            maxLength={120}
-                                            onChange={(e) =>
-                                                columns.setData('columns', {
-                                                    ...columns.data.columns,
-                                                    [f.key]: e.target.value,
-                                                })
-                                            }
-                                        />
-                                    </Field>
-                                ))}
-                        </fieldset>
-                    ))}
-                    <div>
-                        <Button type="submit" loading={columns.processing}>
-                            Import-Profil speichern
-                        </Button>
-                    </div>
-                </form>
-            </section>
+                    Importprofil (Spaltennamen der Liste)
+                </Link>
+            </p>
 
             {municipality.can_delete ? (
                 <section

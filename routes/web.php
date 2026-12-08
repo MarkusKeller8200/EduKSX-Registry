@@ -173,8 +173,17 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/importe/{run}/uebernehmen', [ImportController::class, 'apply'])->name('import.apply');
             Route::post('/importe/{run}/verwerfen', [ImportController::class, 'discard'])->name('import.discard');
         });
-        // Schulverwaltungen der Primarschulgemeinden (#157): Konten je Gemeinde, Einladung mit bearbeitbarem Text
-        Route::get('/schulverwaltungen', [PrimaryOfficeController::class, 'index'])->middleware('can:primary_offices.invite')->name('schulverwaltungen');
+        // Schulen erfassen (#157, #158): Primarschulgemeinden mit Domain, Konten der Schulverwaltung und Einladung.
+        // Recht organizations.write (admin, Schulverwaltung Sek); Lesen und Schreiben wie bisher (#44, AD15)
+        Route::middleware('can:organizations.write')->prefix('schulen')->name('schulen.')->group(function (): void {
+            Route::get('/', [PrimaryOfficeController::class, 'index'])->name('index');
+            Route::post('/', [OrganizationController::class, 'store'])->name('store');
+            Route::get('/{municipality}', [OrganizationController::class, 'show'])->whereUuid('municipality')->name('show');
+            Route::put('/{municipality}', [OrganizationController::class, 'update'])->whereUuid('municipality')->name('update');
+            Route::get('/{municipality}/importprofil', [OrganizationController::class, 'profilePage'])->whereUuid('municipality')->name('profile.show');
+            Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->whereUuid('municipality')->name('profile');
+            Route::delete('/{municipality}', [OrganizationController::class, 'destroy'])->whereUuid('municipality')->name('destroy');
+        });
         // Lieferung der Listen durch die Primarschulgemeinden (#111): einladen, erinnern, Frist – Kontoänderung (AD8)
         Route::middleware(['can:primary_offices.invite', 'two-factor.fresh'])->group(function (): void {
             Route::post('/einschulungen/{round}/gemeinden/{municipality}/einladung', [DeliveryController::class, 'invite'])->whereUuid(['round', 'municipality'])->middleware('throttle:20,1')->name('lieferungen.invite');
@@ -361,17 +370,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/{user}/einladung', [UserController::class, 'invitation'])->name('invitation');
             });
         });
-        // Primarschulgemeinden = Kreisgemeinden (#44, AD15): Lesen und Schreiben mit organizations.write
-        Route::middleware('can:organizations.write')->prefix('primarschulgemeinden')->name('primarschulgemeinden.')->group(function (): void {
-            Route::get('/', [OrganizationController::class, 'index'])->name('index');
-            Route::post('/', [OrganizationController::class, 'store'])->name('store');
-            Route::get('/{municipality}', [OrganizationController::class, 'show'])->name('show');
-            Route::put('/{municipality}', [OrganizationController::class, 'update'])->name('update');
-            Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->name('profile');
-            Route::delete('/{municipality}', [OrganizationController::class, 'destroy'])->name('destroy');
-        });
-        // früherer Pfad /admin/organisationen (bis AD15) leitet weiter
-        Route::get('/organisationen/{path?}', fn (?string $path = null) => redirect('/admin/primarschulgemeinden'.($path !== null ? '/'.$path : ''), 301))
+        // Primarschulgemeinden (#44) seit #158 unter /verwaltung/schulen; frühere Pfade leiten dauerhaft weiter
+        Route::get('/primarschulgemeinden/{path?}', fn (?string $path = null) => redirect('/verwaltung/schulen'.($path !== null ? '/'.$path : ''), 301))
+            ->where('path', '.*')->name('primarschulgemeinden.redirect');
+        Route::get('/organisationen/{path?}', fn (?string $path = null) => redirect('/verwaltung/schulen'.($path !== null ? '/'.$path : ''), 301))
             ->where('path', '.*')->name('organisationen.redirect');
         // Einstellungen, System, Entwickler (#63, KONZEPT-ADMIN AD11–AD13) und Statistik (#64, AD17, AD18)
         Route::get('/einstellungen', [SettingsController::class, 'show'])->middleware('can:settings.write')->name('einstellungen');

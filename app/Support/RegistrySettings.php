@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Transition\LevelSubject;
+use App\Transition\SchoolModel;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -24,6 +26,12 @@ final class RegistrySettings
     public const GROUP_MAIL = 'Absender der E-Mails';
 
     public const GROUP_SCHOOL = 'Sekundarschule (Formular)';
+
+    /** Sek-Modell der Schule (KONZEPT-MANDANTEN § 5, M4, #124): Vorgabe für neue Einschulungen. */
+    public const GROUP_MODEL = 'Abteilungen und Niveaus';
+
+    /** Schalter je Niveaufach: school_model.level_<fach>. */
+    public const LEVEL_SUBJECT_PREFIX = 'school_model.level_';
 
     /** Angaben der Sekundarschule im Übertrittsformular: Schlüssel der Einstellung → Vorgabe in config/registry.php. */
     public const SCHOOL = [
@@ -100,6 +108,20 @@ final class RegistrySettings
                 'default' => fn (): string => (string) config('registry.school.'.self::SCHOOL[$key]),
             ]);
         }
+        $settings->define('school_model.divisions', [
+            'type' => 'choice', 'label' => 'Abteilungen', 'options' => SchoolModel::DIVISION_CHOICES, 'default' => 'A,B,C',
+            'group' => self::GROUP_MODEL, 'hint' => 'Gilt für neue Einschulungen; laufende Einschulungen behalten ihren Stand.',
+        ]);
+        foreach (LevelSubject::cases() as $subject) {
+            $settings->define(self::LEVEL_SUBJECT_PREFIX.$subject->value, [
+                'type' => 'bool', 'label' => 'Niveaufach '.$subject->label(), 'default' => false, 'group' => self::GROUP_MODEL,
+                'hint' => 'Anforderungsstufe im Zuteilungsentscheid erfassen und auf ZE1/ZE2 ankreuzen; aus = kein Niveau (wie Sek Bülach).',
+            ]);
+        }
+        $settings->define('school_model.levels', [
+            'type' => 'choice', 'label' => 'Anforderungsstufen', 'options' => SchoolModel::LEVEL_CHOICES, 'default' => 'I,II,III',
+            'group' => self::GROUP_MODEL, 'hint' => 'Stufen der Niveaufächer; ohne Niveaufach ohne Wirkung.',
+        ]);
         $settings->define('school.requests_address', [
             'type' => 'text', 'label' => 'Adresse für Einteilungsgesuche', 'max' => 150, 'default' => '',
             'group' => self::GROUP_SCHOOL, 'hint' => 'Leer = Name, Strasse und PLZ Ort der Schule; keine Namen von Personen.',

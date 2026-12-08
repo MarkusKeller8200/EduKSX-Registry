@@ -11,7 +11,6 @@ use App\Signature\SignatureWorkflow;
 use App\Support\SocialSecurityNumber;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Deadline;
-use App\Transition\Division;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\ProcessFields;
@@ -22,6 +21,7 @@ use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\ReadLog;
 use App\Transition\RelationshipType;
 use App\Transition\ReopenReason;
+use App\Transition\SchoolModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -75,6 +75,8 @@ class StudentController extends Controller
                     : null,
             ],
             'lock_version' => TransitionFormService::version($student),
+            // Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer und Stufen für die Auswahl
+            'school_model' => SchoolModel::fromRound($student->transitionClass->round)->props(),
             'personal' => [
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
@@ -129,7 +131,7 @@ class StudentController extends Controller
     {
         $this->authorizeStudent($request, $student);
         self::assertOpen($student);
-        $data = $request->validate($this->rules());
+        $data = $request->validate($this->rules(SchoolModel::fromRound($student->transitionClass->round)));
         $personal = (array) ($data['personal'] ?? []);
         if (is_string($personal['social_security_number'] ?? null) && $personal['social_security_number'] !== '') {
             $personal['social_security_number'] = SocialSecurityNumber::format((string) SocialSecurityNumber::digits($personal['social_security_number']));
@@ -244,10 +246,13 @@ class StudentController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function rules(): array
+    private function rules(SchoolModel $model): array
     {
         $decision = fn (string $prefix): array => [
-            $prefix.'.division' => ['nullable', Rule::enum(Division::class)],
+            // Abteilungen und Niveaus aus dem Sek-Modell der Einschulung (#124)
+            $prefix.'.division' => ['nullable', Rule::in($model->divisionValues())],
+            $prefix.'.levels' => $model->hasLevels() ? ['nullable', 'array:'.implode(',', $model->subjectValues())] : ['prohibited'],
+            $prefix.'.levels.*' => ['nullable', Rule::in($model->levelValues())],
             $prefix.'.decided_place' => ['nullable', 'string', 'max:100'],
             $prefix.'.decided_on' => ['nullable', 'date_format:Y-m-d'],
             $prefix.'.conversation_held_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
@@ -313,11 +318,12 @@ class StudentController extends Controller
         ];
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, mixed> */
     private function decisionProps(?PlacementDecision $decision): array
     {
         return [
             'division' => $decision->division ?? '',
+            'levels' => (object) ($decision->levels ?? []),
             'decided_place' => $decision->decided_place ?? '',
             'decided_on' => $decision?->decided_on?->toDateString() ?? '',
             'conversation_held_on' => $decision?->conversation_held_on?->toDateString() ?? '',

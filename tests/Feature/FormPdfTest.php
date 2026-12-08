@@ -54,7 +54,7 @@ final class FormPdfTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('#/V\\s*[(<\\[]#', $bytes);
     }
 
-    public function test_felder_liegen_auf_der_seite_und_ze_ohne_anforderungsstufen(): void
+    public function test_felder_liegen_auf_der_seite_und_ze_mit_kaestchen_der_anforderungsstufen(): void
     {
         foreach (self::LAYOUTS as $name) {
             foreach (OverlayPdf::layout($name)['fields'] as $key => $field) {
@@ -64,10 +64,10 @@ final class FormPdfTest extends TestCase
                 $this->assertLessThanOrEqual(297, $field['y'] + ($field['h'] ?? $field['size'] ?? 0), "{$name}.{$key}");
             }
         }
-        // U9, U27: Anforderungsstufen I/II/III bleiben leer
+        // Anforderungsstufen (#124): je Fach drei Kästchen I/II/III; ohne Niveaus bleiben sie leer (U9, SchoolModelTest)
         foreach (['ze1', 'ze2'] as $name) {
-            $keys = implode(' ', array_keys(OverlayPdf::layout($name)['fields']));
-            $this->assertDoesNotMatchRegularExpression('/level|stufe|math|german|french|english/i', $keys);
+            $keys = array_filter(array_keys(OverlayPdf::layout($name)['fields']), fn (string $k): bool => str_starts_with($k, 'level_'));
+            $this->assertCount(12, $keys, $name);
         }
     }
 

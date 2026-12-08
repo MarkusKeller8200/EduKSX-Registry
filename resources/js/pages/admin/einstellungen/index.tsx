@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Alert, Button, Field, Input } from '@eduksx/ui';
+import { Alert, Button, Checkbox, Field, Input } from '@eduksx/ui';
+import { ChoiceGroup } from '@/components/choice-group';
 import SettingsTabs from '@/components/settings-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
 
@@ -11,6 +12,8 @@ type Setting = {
     unit: string | null;
     min: number | null;
     max: number | null;
+    /** Auswahl bei Typ choice */
+    options: { value: string; label: string }[];
     required: boolean;
     value: string | number | boolean;
     default: string | number | boolean;
@@ -26,6 +29,18 @@ type Group = { label: string; settings: Setting[] };
  * Mails. Gespeichert werden nur Abweichungen von der Vorgabe; jede Änderung steht im Sicherheitsprotokoll. Die Regeln
  * (Format, Bereich, Pflicht) prüft der Server.
  */
+/** Vorgabe lesbar: Schalter als «ein/aus», Auswahl mit Bezeichnung. */
+function defaultLabel(setting: Setting): string {
+    if (setting.type === 'bool') {
+        return setting.default === true ? 'ein' : 'aus';
+    }
+    const option = setting.options.find(
+        (o) => o.value === String(setting.default),
+    );
+
+    return option ? option.label : String(setting.default);
+}
+
 export default function SettingsIndex({ groups }: { groups: Group[] }) {
     const initial: Record<string, string> = {};
     for (const group of groups) {
@@ -67,53 +82,116 @@ export default function SettingsIndex({ groups }: { groups: Group[] }) {
                         >
                             {group.label}
                         </h2>
-                        {group.settings.map((setting) => (
-                            <Field
-                                key={setting.key}
-                                label={
-                                    setting.unit
-                                        ? `${setting.label} (${setting.unit})`
-                                        : setting.label
-                                }
-                                error={errors[setting.key]}
-                                hint={`${setting.hint} Stand: ${setting.source_label}${
-                                    setting.source !== 'default' &&
-                                    String(setting.default) !== ''
-                                        ? `; Vorgabe ${String(setting.default)}`
-                                        : ''
-                                }.`}
-                                required={setting.required}
-                            >
-                                <Input
-                                    type={
-                                        setting.type === 'int'
-                                            ? 'number'
-                                            : setting.type === 'email'
-                                              ? 'email'
-                                              : 'text'
+                        {group.settings.map((setting) => {
+                            const hint = `${setting.hint} Stand: ${setting.source_label}${
+                                setting.source !== 'default' &&
+                                String(setting.default) !== ''
+                                    ? `; Vorgabe ${defaultLabel(setting)}`
+                                    : ''
+                            }.`;
+                            const update = (value: string) =>
+                                form.setData('values', {
+                                    ...form.data.values,
+                                    [setting.key]: value,
+                                });
+                            if (setting.type === 'bool') {
+                                return (
+                                    <div
+                                        key={setting.key}
+                                        className="flex flex-col gap-1"
+                                    >
+                                        <Checkbox
+                                            label={setting.label}
+                                            checked={
+                                                form.data.values[
+                                                    setting.key
+                                                ] === 'true'
+                                            }
+                                            disabled={setting.locked}
+                                            onChange={(e) =>
+                                                update(
+                                                    e.target.checked
+                                                        ? 'true'
+                                                        : 'false',
+                                                )
+                                            }
+                                        />
+                                        <p className="text-sm text-muted-foreground">
+                                            {hint}
+                                        </p>
+                                        {errors[setting.key] ? (
+                                            <p className="text-sm text-destructive">
+                                                {errors[setting.key]}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                );
+                            }
+                            if (setting.type === 'choice') {
+                                return (
+                                    <div
+                                        key={setting.key}
+                                        className="flex flex-col gap-1"
+                                    >
+                                        <ChoiceGroup
+                                            legend={setting.label}
+                                            name={setting.key}
+                                            value={
+                                                form.data.values[setting.key] ??
+                                                ''
+                                            }
+                                            options={setting.options}
+                                            disabled={setting.locked}
+                                            error={errors[setting.key]}
+                                            onChange={update}
+                                        />
+                                        <p className="text-sm text-muted-foreground">
+                                            {hint}
+                                        </p>
+                                    </div>
+                                );
+                            }
+
+                            return (
+                                <Field
+                                    key={setting.key}
+                                    label={
+                                        setting.unit
+                                            ? `${setting.label} (${setting.unit})`
+                                            : setting.label
                                     }
-                                    min={setting.min ?? undefined}
-                                    max={
-                                        setting.type === 'int'
-                                            ? (setting.max ?? undefined)
-                                            : undefined
-                                    }
-                                    maxLength={
-                                        setting.type === 'int'
-                                            ? undefined
-                                            : (setting.max ?? undefined)
-                                    }
-                                    readOnly={setting.locked}
-                                    value={form.data.values[setting.key] ?? ''}
-                                    onChange={(e) =>
-                                        form.setData('values', {
-                                            ...form.data.values,
-                                            [setting.key]: e.target.value,
-                                        })
-                                    }
-                                />
-                            </Field>
-                        ))}
+                                    error={errors[setting.key]}
+                                    hint={hint}
+                                    required={setting.required}
+                                >
+                                    <Input
+                                        type={
+                                            setting.type === 'int'
+                                                ? 'number'
+                                                : setting.type === 'email'
+                                                  ? 'email'
+                                                  : 'text'
+                                        }
+                                        min={setting.min ?? undefined}
+                                        max={
+                                            setting.type === 'int'
+                                                ? (setting.max ?? undefined)
+                                                : undefined
+                                        }
+                                        maxLength={
+                                            setting.type === 'int'
+                                                ? undefined
+                                                : (setting.max ?? undefined)
+                                        }
+                                        readOnly={setting.locked}
+                                        value={
+                                            form.data.values[setting.key] ?? ''
+                                        }
+                                        onChange={(e) => update(e.target.value)}
+                                    />
+                                </Field>
+                            );
+                        })}
                     </section>
                 ))}
                 <div>

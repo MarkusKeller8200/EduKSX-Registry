@@ -51,9 +51,15 @@ nano /docker/<instanz>/.env                             # alle Werte mit <…> e
 
 Pflicht in `.env`:
 
-- `REGISTRY_INSTANCE=<instanz>` – **gleich wie der Ordner**. Sonst bricht das Deploy-Skript ab; ohne diesen Wert würde
-  die neue Instanz die Container von dev ersetzen.
-- `REGISTRY_HOST=<adresse>`, `EDUKSX_ORGANIZATION_ID=<neue UUID>` (Auflage 300).
+- `REGISTRY_INSTANCE=<instanz>` – **gleich wie der Ordner**, **ohne Anführungszeichen** (das Deploy-Skript liest die
+  Zeile wörtlich). Sonst bricht das Deploy-Skript ab; ohne diesen Wert würde die neue Instanz die Container von dev
+  ersetzen.
+- `REGISTRY_HOST=<adresse>` (ohne Anführungszeichen), `EDUKSX_ORGANIZATION_ID=<neue UUID>` (Auflage 300). Steht
+  `REGISTRY_HOST` einmal in `.env`, lehnt `registry-deploy ausrollen` jede andere Adresse ab (keine fremde Domain über
+  Traefik übernehmen); eine neue Adresse trägt root von Hand in `.env` ein.
+- `REGISTRY_SCHOOL_NAME`, `REGISTRY_SCHOOL_OFFICE`, `REGISTRY_SCHOOL_STREET`, `REGISTRY_SCHOOL_LOCALITY`,
+  `REGISTRY_SCHOOL_PHONE`, `REGISTRY_SCHOOL_EMAIL`, `REGISTRY_SCHOOL_WEBSITE`: Angaben **der eigenen Schule** (Vorgaben
+  der Einstellungen in § 8). Fehlen sie, erscheinen die Angaben der Sek Bülach.
 - `REGISTRY_SPECIAL_NEEDS_KEY`: eigener Schlüssel der Rückseite, **nicht** von einer anderen Instanz, nicht gleich
   `APP_KEY`. Trägt Projektverantwortliche:r bzw. die Betreiberin ein (besser als Datei: `REGISTRY_SPECIAL_NEEDS_KEY_FILE`).
   Ohne Schlüssel bleibt die Rückseite in Produktion gesperrt.
@@ -106,8 +112,12 @@ Die Anwendung sichert die SQLite-Datei nur vor jedem Update ins eigene Volume (`
 das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **für sich**:
 
 - **eigener Ordner je Instanz** (z. B. `/srv/sicherung/<instanz>`), nie gemeinsam mit einer anderen Schule;
-- **konsistent** über `sqlite3 .backup`, dazu `storage/app/.app_key` (getrennt von den Daten aufbewahren);
+- **konsistent** über `sqlite3 .backup`;
+- **Schlüssel getrennt von den Daten** (Auflage 344): `storage/app/.app_key` und `REGISTRY_SPECIAL_NEEDS_KEY` (bzw. die
+  Datei aus `REGISTRY_SPECIAL_NEEDS_KEY_FILE`) einmalig bzw. nach jedem Wechsel an einem **anderen Ort** sichern als die
+  Datenbank (z. B. Passwortsafe der Betreiberin), nie im selben Ordner oder Archiv wie die Sicherungen der Daten;
 - **verschlüsselt**, mit einem Schlüssel, der nicht auf dem Server liegt (z. B. öffentlicher Schlüssel von `age`);
+  unverschlüsselt entsteht nur die kurzlebige Kopie im Volume, die das Skript in jedem Fall wieder löscht (Auflage 343);
 - **Rotationsfrist** festlegen und dokumentieren (Auflagen 90, 188, 200; gelöschte Daten verschwinden erst mit der
   Rotation);
 - **Wiederherstellung testen** (auf einer getrennten, leeren Instanz, nie auf dev) und das Datum festhalten.
@@ -115,12 +125,19 @@ das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **für sich**:
 Beispiel (täglich per cron als root; Pfade anpassen):
 
 ```bash
+#!/bin/sh
+set -eu
 cd /docker/<instanz>
+umask 077
+# temporäre Kopie im Volume in jedem Fall löschen, auch bei Fehler (Auflage 343)
+trap 'docker compose exec -T app rm -f storage/app/backups/taeglich.sqlite' EXIT
 docker compose exec -T app sqlite3 storage/app/database/registry.sqlite ".backup 'storage/app/backups/taeglich.sqlite'"
+# direkt verschlüsselt auf den Datenträger; unverschlüsselt landet nichts im Sicherungsordner
 docker compose exec -T app cat storage/app/backups/taeglich.sqlite \
   | age -r <oeffentlicher-schluessel> > /srv/sicherung/<instanz>/registry-$(date -u +%Y%m%d).sqlite.age
-docker compose exec -T app rm -f storage/app/backups/taeglich.sqlite
 ```
+
+`.app_key` und `REGISTRY_SPECIAL_NEEDS_KEY` gehören **nicht** in diesen Ordner (Auflage 344, siehe oben).
 
 Anzeige unter Administration › System (nur Datum, Grösse, Status): `REGISTRY_BACKUP_PATH` auf den Sicherungsordner
 **dieser** Instanz setzen, nur wenn er im Container nur lesbar eingebunden ist; sonst leer lassen.
@@ -140,8 +157,10 @@ unter `/admin/benutzer` an (Vier-Augen-Prinzip für sensible Rollen, README).
 Unter Administration › Einstellungen:
 
 1. **Sekundarschule (Formular):** Name der Schule, Verwaltung, Strasse, Ort, Telefon, E-Mail, Website und Adresse der
-   Einteilungsgesuche **der eigenen Schule** eintragen. Die Vorgaben sind die Angaben der Sek Bülach; der Name der Schule
-   erscheint auch in den Mails und im Titel bei Deepsign.
+   Einteilungsgesuche **der eigenen Schule** eintragen. Die Vorgaben kommen aus `REGISTRY_SCHOOL_*` in `.env` (§ 3);
+   nur wo diese fehlen, stehen die Angaben der Sek Bülach. Der Name der Schule erscheint auch in den Mails und im Titel
+   bei Deepsign. Das Logo der Sek Bülach erscheint nur, wenn `REGISTRY_FORM_LOGO` fehlt und der Name genau
+   «Sekundarschule Bülach» lautet.
 2. **Formular der Sekundarschule verwenden: aus** und **Rückseite verwenden: an** prüfen (aus der Vorlage). Jede neue
    Einschulung übernimmt davon eine Kopie; später umstellen wirkt nur auf neue Einschulungen.
 3. **Abteilungen und Niveaus:** Abteilungen (A/B/C oder A/B) und Niveaufächer der Schule.

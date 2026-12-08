@@ -159,7 +159,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–342
+## 8. Register der Datenschutz-Auflagen 82–345
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -406,6 +406,9 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 340 | Elterninformation und Texte je Variante (Formular an/aus × Rückseite an/aus) prüfen und dokumentieren | Doku, Elterninformation | OFFEN |
 | 341 | Tests für alle vier Kombinationen (Formular an/aus × Rückseite an/aus) | `SchoolFormSettingTest::combinations` (Klassenlehrperson, Verwaltung, digitale Unterschrift) | umgesetzt (#124) |
 | 342 | Route für den signierten ZE2, Escola sowie recall/supersede für ze2 getestet | `SchoolFormSettingTest` (Download mit Recht, Leseprotokoll, neutralem 404 und BOLA; zurückziehen/erneut senden; recall; Wiederöffnen; Stand), `EscolaTransferTest::test_ze2_in_den_ordner_des_formulars` | umgesetzt (#124) |
+| 343 | Sicherung je Instanz direkt verschlüsselt; die unverschlüsselte Kopie im Volume wird auch bei Fehler gelöscht (`trap`), nichts Unverschlüsseltes im Sicherungsordner | `docs/BETRIEB-SCHULE.md` § 6 (Beispiel mit `set -eu`, `umask 077`, `trap`, `age`) | Anleitung umgesetzt (#126); Einrichtung je Instanz durch die Betreiberin |
+| 344 | `storage/app/.app_key` und `REGISTRY_SPECIAL_NEEDS_KEY` getrennt von den Daten sichern (anderer Ort, nie im selben Ordner oder Archiv) | `docs/BETRIEB-SCHULE.md` § 4 und § 6 | Anleitung umgesetzt (#126); Einrichtung je Instanz durch die Betreiberin |
+| 345 | Echte Personendaten nie auf dev, nur auf einem Server, der `docs/BETRIEB-SCHULE.md` § 1 erfüllt | `DEPLOY.md` (Umgebungen), `docs/BETRIEB-SCHULE.md` § 1 | umgesetzt (#126, Anleitung) |
 
 ## Entscheide
 

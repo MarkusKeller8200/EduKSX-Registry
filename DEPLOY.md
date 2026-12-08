@@ -11,6 +11,10 @@ compose-Dateien übernehmen, Image holen, starten, `/up` prüfen, bei Fehler zur
 | test/prod | noch offen (Schweiz, ohne Cloudflare-Proxy; KONZEPT-UEBERTRITT §6) | – | – | erst nach Freigabe Datenschutz |
 | weitere Schule | eigene Instanz, auch auf demselben Server (`REGISTRY_INSTANCE`, eigener Ordner und Schlüssel) | Domain der Schule | von Hand mit eigenem Schlüssel | eigene DB, eigener `APP_KEY`, eigene Sicherung |
 
+**Echte Daten nie auf dev** (Auflage 345): Personendaten kommen nur auf einen Server, der alle Voraussetzungen nach
+[docs/BETRIEB-SCHULE.md](docs/BETRIEB-SCHULE.md) § 1 erfüllt (Hosting in der Schweiz ohne Proxy eines Dritten, Vertrag,
+DSFA). Der Hostinger-VPS von dev erfüllt sie nicht.
+
 Weitere Schulen («eine Schule, eine Instanz», #126): Anleitung [docs/BETRIEB-SCHULE.md](docs/BETRIEB-SCHULE.md), Vorlage
 [docker/schule.env.example](docker/schule.env.example) (Sek-Formular aus, Rückseite an). dev bleibt unverändert:
 ohne `REGISTRY_INSTANCE` heissen Projekt, Volume und Traefik-Router wie bisher `registry`.

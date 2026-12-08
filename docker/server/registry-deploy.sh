@@ -83,6 +83,12 @@ case "${1:-}" in
         case "$host" in
             "" | *[!a-z0-9.-]*) echo "Adresse ungültig: $host" >&2; exit 2 ;;
         esac
+        # Adresse steht nach dem ersten Ausrollen fest: keine fremden Hosts über Traefik übernehmen
+        bisher="$(sed -n 's/^REGISTRY_HOST=//p' .env | tail -n 1)"
+        if [ -n "$bisher" ] && [ "$bisher" != "$host" ]; then
+            echo "Adresse abgelehnt: $host (in .env steht $bisher; ändern nur von Hand auf dem Server)" >&2
+            exit 2
+        fi
         alt="$(sed -n 's/^REGISTRY_IMAGE=//p' .env | tail -n 1)"
         setze REGISTRY_HOST "$host"
         setze REGISTRY_IMAGE "$image"

@@ -16,7 +16,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   `fake`. Mehrere Instanzen auf einem Server: `REGISTRY_INSTANCE` bestimmt Projektname, Volume und Traefik-Router
   (Vorgabe `registry`, dev unverändert), `REGISTRY_PORT` den Port ohne Traefik; `registry-deploy` bedient mit
   `REGISTRY_TARGET` einen eigenen Ordner und bricht ab, wenn `REGISTRY_INSTANCE` nicht zum Ordner passt. Auflagen 331
-  und 339.
+  und 339. `registry-deploy ausrollen` lehnt eine andere Adresse ab, sobald `REGISTRY_HOST` in `.env` steht (keine
+  fremde Domain über Traefik). Das Logo der Sek Bülach erscheint ohne `REGISTRY_FORM_LOGO` nur, wenn der Name der Schule
+  genau «Sekundarschule Bülach» lautet (nicht schon bei abweichendem `REGISTRY_SCHOOL_NAME`). Anleitung: Sicherung
+  direkt verschlüsselt mit `trap`, Schlüssel getrennt von den Daten, echte Daten nie auf dev (Auflagen 343–345).
 
 - Sek-Formular und Rückseite je Schule wählbar (#124, Teil 3, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 5,
   M6): Administration › Einstellungen › «Sekundarschule (Formular)» › «Formular der Sekundarschule verwenden»

@@ -40,7 +40,7 @@ Kanton Zürich. Es arbeitet mit den Stammdaten, die `connect` führt (Personen, 
 | R2 | Höchste Datenklasse | personenbezogen / besonders schützenswert | **besonders schützenswert** (Schullaufbahn, Massnahmen-Entscheide); Steckbrief `confidential` | BESCHLOSSEN 03.12.2026 (Chat) |
 | R3 | Sichtbarkeit und Lizenz | öffentlich / privat | öffentlich, AGPL-3.0-or-later (Module AGPL, Plattform §9.7) | BESCHLOSSEN 03.12.2026 (Chat) |
 | R4 | Aufbau | Modulvorlage / eigener Stack | wie EduKSX-Glossary: Laravel 13, Inertia, React, TypeScript, Tailwind, `@eduksx/ui`, Docker | BESCHLOSSEN 03.12.2026 (Chat) |
-| R5 | Betriebsart | central / isolated | `isolated` je Schule; mehrere Schulen mit einer öffentlichen Instanz müssen möglich bleiben (Mandantentrennung) | BESCHLOSSEN 2026-12-06 (22:49); Architektur #151 |
+| R5 | Betriebsart | central / isolated | `isolated` je Schule; mehrere Schulen mit einer öffentlichen Instanz müssen möglich bleiben (Mandantentrennung); Vorschlag dazu in `docs/KONZEPT-MANDANTEN.md` (#120, ENTWURF) | BESCHLOSSEN 2026-12-06 (22:49); Architektur #151 |
 | R6 | Wo liegt «Klasse»? | `connect` / registry | Klassen und Schulhäuser führt `connect`; registry nur Zuteilungen mit Zeitraum | BESCHLOSSEN 28.11.2026 (W2) |
 | R7 | Lehrperson der Klasse | Zugehörigkeit in `connect` / eigene Tabelle in registry | eigene Tabelle in registry, mit Synchronisation über `connect` möglich | BESCHLOSSEN 2026-12-06 (22:49); Architektur #151 |
 | R8 | Rollen und Rechte | reader, editor, admin + Recht `read_sensitive` für Schullaufbahn | Modell des Übertritts (reader, editor, admin, school_head, special_needs mit eigenen Rechten je Datenkategorie) gilt auch für Klasseneinteilung und Schullaufbahn | BESCHLOSSEN 2026-12-06 (22:49) |

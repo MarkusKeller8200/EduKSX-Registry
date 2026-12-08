@@ -154,8 +154,6 @@ final class TransitionFormService
             ProcessFields::applyFirst($first, $ze1);
             $first->save();
 
-            /** @var array<string, mixed> $ze2 */
-            $ze2 = (array) ($data['ze2'] ?? []);
             if ($first->parent_consent === ParentConsent::Disagreed->value) {
                 $this->decision($student, 2)->fill(array_intersect_key($ze2, array_flip([...$fields, 'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email'])))->save();
             } else {

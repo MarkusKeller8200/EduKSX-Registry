@@ -153,4 +153,37 @@ final class SchoolModelTest extends TestCase
         $this->assertFalse($values['level_german_i']);
         $this->assertStringStartsWith('%PDF', app(FormPdf::class)->placementDecisionBytes($student, 1));
     }
+
+    public function test_ze2_verlangt_und_kreuzt_die_stufen(): void
+    {
+        $this->useLevels();
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$this->student->id;
+        $ze2 = ['division' => 'A', 'levels' => ['mathematics' => 'I'], 'conversation_held_on' => now()->toDateString(), 'parent_consent' => 'agreed'];
+        $payload = $this->payload(['parent_consent' => 'disagreed', 'levels' => ['mathematics' => 'II', 'english' => 'II']]);
+        $payload['ze2'] = $ze2;
+
+        $this->put($url, $payload)->assertSessionHasNoErrors();
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('ze2.levels.mathematics', 'I')
+            ->where('missing', fn ($m) => collect($m)->has('ze2.levels.english') && ! collect($m)->has('ze2.levels.mathematics')));
+
+        $student = TransitionStudent::query()->findOrFail($this->student->id);
+        $values = app(FormPdf::class)->placementDecisionValues($student, 2);
+        $this->assertTrue($values['level_mathematics_i']);
+        $this->assertFalse($values['level_english_ii']);
+    }
+
+    public function test_schulpflege_waehlt_nur_gefuehrte_abteilungen(): void
+    {
+        $this->useLevels();
+        $student = TransitionStudent::query()->findOrFail($this->student->id);
+        TransitionForm::factory()->create(['transition_student_id' => $student->id, 'submitted_at' => now()]);
+        PlacementDecision::factory()->create(['transition_student_id' => $student->id, 'stage' => 2, 'division' => 'A', 'parent_consent' => 'disagreed']);
+        $this->signIn('admin');
+
+        $this->put('/verwaltung/kinder/'.$student->id.'/schulpflege', [
+            'lock_version' => 0, 'referred_on' => now()->toDateString(), 'decided_on' => now()->toDateString(), 'division' => 'C',
+        ])->assertSessionHasErrors('division');
+    }
 }

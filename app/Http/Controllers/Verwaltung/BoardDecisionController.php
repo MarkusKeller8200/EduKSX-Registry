@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
-use App\Transition\Division;
 use App\Transition\Process\AppealOutcome;
 use App\Transition\Process\BoardDecisionService;
+use App\Transition\SchoolModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,7 +28,8 @@ class BoardDecisionController extends Controller
             'lock_version' => ['required', 'integer', 'min:0'],
             'referred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'decided_on' => ['bail', 'nullable', 'required_with:division', 'date_format:Y-m-d', 'after_or_equal:referred_on', 'before_or_equal:today'],
-            'division' => ['nullable', 'required_with:decided_on', Rule::enum(Division::class)],
+            // nur Abteilungen, die die Einschulung führt (Sek-Modell, #124)
+            'division' => ['nullable', 'required_with:decided_on', Rule::in(SchoolModel::fromRound($student->transitionClass->round)->divisionValues())],
             'decision_reference' => self::REFERENCE,
             'notified_on' => ['bail', 'nullable', 'date_format:Y-m-d', 'prohibited_if:decided_on,null', 'after_or_equal:decided_on', 'before_or_equal:today'],
         ], [
@@ -53,7 +54,7 @@ class BoardDecisionController extends Controller
             'appeal_filed_on' => ['nullable', 'required_with:appeal_decided_on,appeal_outcome,appeal_reference', 'date_format:Y-m-d', 'before_or_equal:today'],
             'appeal_decided_on' => ['bail', 'nullable', 'required_with:appeal_outcome', 'date_format:Y-m-d', 'after_or_equal:appeal_filed_on', 'before_or_equal:today'],
             'appeal_outcome' => ['nullable', 'required_with:appeal_decided_on', Rule::enum(AppealOutcome::class)],
-            'appeal_division' => ['nullable', 'required_if:appeal_outcome,'.AppealOutcome::Changed->value, Rule::enum(Division::class)],
+            'appeal_division' => ['nullable', 'required_if:appeal_outcome,'.AppealOutcome::Changed->value, Rule::in(SchoolModel::fromRound($student->transitionClass->round)->divisionValues())],
             'appeal_reference' => self::REFERENCE,
         ], [
             'appeal_filed_on.required_with' => 'Bitte das Datum eintragen, an dem der Rekurs eingereicht wurde.',

@@ -82,7 +82,7 @@ Schule kann einzeln gesichert, herausgegeben und gelöscht werden.
 (DB bzw. PostgreSQL-Schema) mit eigenem DB-Benutzer, CHECK `organization_id = '<uuid>'` als zusätzliche Sperre, Schlüssel je Mandant (Envelope: Datenschlüssel je Mandant, verschlüsselt mit dem Instanz-
 schlüssel, austauschbar und beim Austritt vernichtbar; eigener Cast statt `encrypted`), Dateiablage je Mandant, Migrationen je Mandant, Warteschlangen mit Mandant im Job. SQLite nur für V1.
 
-**Gemeinsame Bausteine nach EduKSX-Core (EMPFOHLEN):** Mandantenkontext und -auflösung (Middleware, Job-Middleware,
+**Gemeinsame Bausteine (M5 BESCHLOSSEN 2026-12-08: zuerst nur in registry, später nach Core):** Ursprüngliche Empfehlung: Mandantenkontext und -auflösung (Middleware, Job-Middleware,
 Befehlsoption), `BelongsToOrganization` und zusammengesetzte Fremdschlüssel, Einstellungen je Mandant (gemeinsam mit
 Core #85 Mail-Verbindungen), Mandantentest als Konformitätstest, Verbindungs- und Schlüsselwahl für V2. registry nutzt
 sie und behält nur das Fachliche (Sek-Modell). Vorschlag als Issue in EduKSX-Core, Abgleich mit Architektur #151.
@@ -102,8 +102,9 @@ sie und behält nur das Fachliche (Sek-Modell). Vorschlag als Issue in EduKSX-Co
   sind wie die Abteilung **verschlüsselt** und nur mit den heutigen sensiblen Rechten lesbar.
 - `Division` wird vom Enum zur geprüften Kennung aus dem Sek-Modell der Einschulung.
 - **PDFs:** ZE1/ZE2 der VSA füllen die Stufen-Kreuze, wenn das Modell Niveaus führt (U27 gilt dann nur für Mandanten
-  ohne Niveaus). Das Formular «Sek Bülach» bleibt eine Vorlage dieses Mandanten; weitere Schulen nutzen nur ZE1/ZE2
-  oder liefern eine eigene Vorlage (Layout je Mandant, Auflagen 82/214/233 gelten je Vorlage).
+  ohne Niveaus). Weitere Schulen nutzen ZE1/ZE2, können das Sek-Formular (Kopf aus den eigenen Einstellungen, eigenes Logo;
+  Bülach-Logo nur mit Name «Sekundarschule Bülach», Auflage 233) ebenfalls verwenden oder eine eigene Vorlage liefern
+  (Layout je Mandant, Auflagen 82/214/233 gelten je Vorlage) – M6.
 - **Statistik:** Stufen höchstens als Verteilung je Fach auf Ebene Sek-Total, nur mit `statistics.read_sensitive`,
   mit Kleinzahlregel und sekundärer Unterdrückung (U33, Auflage 88); keine Kreuzung Abteilung × Stufe.
 - **Schullaufbahn:** Übernahme aus der Einschulung kopiert Abteilung und Stufen (Auflage 218 erweitern).
@@ -142,12 +143,12 @@ LS 170.41 (IDV) prüfen (ZU PRÜFEN).
 | Nr. | Frage | Optionen | Empfehlung | Status |
 |---|---|---|---|---|
 | M1 | Trennung der Mandanten | V1 / V2 / V3 / V1 + V2 | **V1 als Standard, V2 für gemeinsame Instanz**, `organization_id` als zweite Sperre | BESCHLOSSEN 2026-12-08 (Karte) |
-| M2 | Bestimmung des Mandanten | Domain / Anmeldung / Konfiguration | Domain je Mandant, später zusätzlich aus Ident | OFFEN |
-| M3 | Konten | ein Konto je Mandant / ein Konto für mehrere Schulen | ein Konto je Mandant | OFFEN |
-| M4 | Sek-Modell | je Mandant, Kopie je Einschulung / nur je Mandant | je Mandant, Kopie je Einschulung | OFFEN |
-| M5 | Gemeinsame Bausteine | in Core / nur in registry | Mandantenkontext, Einstellungen je Mandant, Mandantentest in Core | OFFEN |
-| M6 | Formular Sek Bülach für andere Schulen | nur ZE1/ZE2 / eigene Vorlage je Schule | nur ZE1/ZE2, eigene Vorlage auf Wunsch einer Schule | OFFEN |
-| M7 | Sek-Modell in connect | später nach connect / bleibt in registry | ZU PRÜFEN mit Architektur #151 | ZU PRÜFEN |
+| M2 | Bestimmung des Mandanten | Domain / Anmeldung / Konfiguration | Domain je Mandant, später zusätzlich aus Ident | BESCHLOSSEN 2026-12-08 (Karte) |
+| M3 | Konten | ein Konto je Mandant / ein Konto für mehrere Schulen | ein Konto je Mandant | BESCHLOSSEN 2026-12-08 (Karte) |
+| M4 | Sek-Modell | je Mandant, Kopie je Einschulung / nur je Mandant | je Mandant, Kopie je Einschulung | BESCHLOSSEN 2026-12-08 (Karte) |
+| M5 | Gemeinsame Bausteine | in Core / nur in registry | Mandantenkontext, Einstellungen je Mandant, Mandantentest in Core | **abweichend: zuerst nur in registry**, später nach Core verschieben; BESCHLOSSEN 2026-12-08 (Karte) |
+| M6 | Formular Sek Bülach für andere Schulen | nur ZE1/ZE2 / eigene Vorlage je Schule | nur ZE1/ZE2, eigene Vorlage auf Wunsch einer Schule | **ZE1/ZE2 Standard, eigene Vorlage auf Wunsch, und jede Schule kann das Sek-Formular (Vorlage SJ 27/28 mit Kopf aus den eigenen Einstellungen, PR #109) ebenfalls verwenden** (Einstellung je Mandant); BESCHLOSSEN 2026-12-08 (Chat) |
+| M7 | Sek-Modell in connect | später nach connect / bleibt in registry | vorerst in registry, Verschiebung nach connect mit Architektur #151 prüfen | BESCHLOSSEN 2026-12-08 (Karte); Prüfauftrag #151 |
 
 ## 8. Umsetzung (nach Freigabe, als Issues)
 
@@ -171,8 +172,10 @@ Datenbank (Plan nach Prüfung `database-designer`, EMPFOHLEN):
   UNIQUE `(organization_id, placement_decision_id, kind, transition_round_subject_id)`. Kein `stage` (steht im
   Entscheid). Ob Stufe und Abteilung zum Modell passen, prüft der Code (verschlüsselt, kein CHECK möglich).
 - **Schullaufbahn:** analog `career_event_levels` zu `career_events.division`.
-- **Core-Tabellen** `settings`, `security_events`, `data_changes` kommen aus EduKSX-Core (mit `hasTable`-Weiche) und
-  werden **dort** mandantenfähig (M5): `settings` Schlüssel `(organization_id, key)` (SQLite: Tabelle neu aufbauen;
+- **Core-Tabellen** `settings`, `security_events`, `data_changes` kommen aus EduKSX-Core (mit `hasTable`-Weiche). Nach
+  M5 (zuerst nur registry) bleiben sie vorerst unverändert: Einstellungen je Mandant liegen bis zur Verschiebung in einer
+  eigenen registry-Tabelle (z. B. `organization_settings`, Schlüssel `(organization_id, key)`); Protokolle erhalten die
+  `organization_id` beim Schreiben (Spalte besteht). Für V2 ohnehin je DB getrennt. Später in Core: `settings` Schlüssel `(organization_id, key)` (SQLite: Tabelle neu aufbauen;
   Instanzweites bleibt in der Konfiguration); `security_events` neue Kette je Mandant mit Ankerereignis, alte Zeilen
   nicht nachträglich ändern (A7), Index `(organization_id, id)`, Schreiben je Mandant serialisieren; `data_changes`
   zuerst befüllen, eine Version später NOT NULL.
@@ -196,4 +199,6 @@ Datenbank (Plan nach Prüfung `database-designer`, EMPFOHLEN):
 ## 10. Verlauf
 
 - 2026-12-08: Konzept angelegt (Vorschlag, wartet auf Freigabe).
-- 2026-12-08: M1 beschlossen: V1 Standard, V2 bei Bedarf. M2–M7 offen; Umsetzung erst nach Freigabe von #120.
+- 2026-12-08: M1 beschlossen: V1 Standard, V2 bei Bedarf.
+- 2026-12-08: M2–M7 beschlossen (Karten und Chat); M5 abweichend von der Empfehlung (zuerst nur registry), M6 mit Option
+  Sek-Formular für alle Schulen. Umsetzung erst nach Freigabe von #120 (`_1 bereit`).

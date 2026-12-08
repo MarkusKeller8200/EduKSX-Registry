@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Transition\Delivery\InvitationText;
 use App\Transition\LevelSubject;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Mail\MailConnection;
@@ -32,6 +33,13 @@ final class RegistrySettings
 
     /** Sek-Modell der Schule (KONZEPT-MANDANTEN § 5, M4, #124): Vorgabe für neue Einschulungen. */
     public const GROUP_MODEL = 'Abteilungen und Niveaus';
+
+    /** Einladung der Schulverwaltung einer Primarschulgemeinde (#157): Vorlage für Betreff und Text. */
+    public const GROUP_INVITATION = 'Einladung Schulverwaltung Primar';
+
+    public const INVITATION_SUBJECT = 'invitation.primary_subject';
+
+    public const INVITATION_TEXT = 'invitation.primary_text';
 
     /** Formular der Sekundarschule verwenden (#124, M6). */
     public const SCHOOL_FORM = 'school_form.enabled';
@@ -143,6 +151,17 @@ final class RegistrySettings
             'type' => 'choice', 'label' => 'Anforderungsstufen', 'options' => SchoolModel::LEVEL_CHOICES, 'default' => 'I,II,III',
             'group' => self::GROUP_MODEL, 'hint' => 'Stufen der Niveaufächer; ohne Niveaufach ohne Wirkung.',
         ]);
+        // Vorlage der Einladung an die Schulverwaltung Primar (#157); leer = Vorgabe. Platzhalter siehe InvitationText.
+        $placeholders = 'Platzhalter: {name}, {gemeinde}, {schule}, {einschulung}, {frist}, {kontakt}.';
+        $settings->define(self::INVITATION_SUBJECT, [
+            'type' => 'text', 'label' => 'Betreff', 'max' => InvitationText::MAX_SUBJECT, 'default' => InvitationText::DEFAULT_SUBJECT,
+            'group' => self::GROUP_INVITATION, 'hint' => 'Vorschlag im Dialog «Einladen»; vor dem Versand änderbar. '.$placeholders,
+        ]);
+        $settings->define(self::INVITATION_TEXT, [
+            'type' => 'text', 'label' => 'Text', 'max' => InvitationText::MAX_TEXT, 'default' => InvitationText::DEFAULT_TEXT,
+            'group' => self::GROUP_INVITATION,
+            'hint' => 'Vorschlag im Dialog «Einladen»; vor dem Versand änderbar. '.$placeholders.' An der Stelle {zugang} setzt Registry den Link zum Konto und den Hinweis «nicht weiterleiten» ein; fehlt {zugang}, folgen sie am Schluss.',
+        ]);
         $settings->define('school.requests_address', [
             'type' => 'text', 'label' => 'Adresse für Einteilungsgesuche', 'max' => 150, 'default' => '',
             'group' => self::GROUP_SCHOOL, 'hint' => 'Leer = Name, Strasse und PLZ Ort der Schule; keine Namen von Personen.',
@@ -176,6 +195,31 @@ final class RegistrySettings
 
         /** @var array{name: string, office: string, street: string, locality: string, phone: string, email: string, website: string, requests_address: string} */
         return $values;
+    }
+
+    /** Mehrzeilige Felder (Textfeld statt Eingabezeile). */
+    public static function multiline(string $key): bool
+    {
+        return $key === self::INVITATION_TEXT;
+    }
+
+    /**
+     * Vorlage der Einladung an die Schulverwaltung Primar (#157): [Betreff, Text]; leer oder unlesbar → Vorgabe.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function invitationTemplate(): array
+    {
+        try {
+            $settings = app(Settings::class);
+            $subject = trim($settings->string(self::INVITATION_SUBJECT));
+            $text = trim($settings->string(self::INVITATION_TEXT));
+        } catch (Throwable $e) {
+            Log::warning('Vorlage der Einladung aus den Einstellungen nicht lesbar.', ['exception' => $e::class]);
+            $subject = $text = '';
+        }
+
+        return [$subject !== '' ? $subject : InvitationText::DEFAULT_SUBJECT, $text !== '' ? $text : InvitationText::DEFAULT_TEXT];
     }
 
     /** Pflichtfelder ohne «leer»: Stichtag, ZE1, Gültigkeit der Zugänge und Absenderadresse. */

@@ -330,13 +330,13 @@ final class AccountAdministration
     }
 
     /** Einladungsmail mit Link zum Setzen des Passworts; für die Primar-Verwaltung mit Gemeinde und Lieferauftrag (#111). */
-    public static function invitationMail(User $user, ?string $roundName = null, ?string $dueOn = null): AccountInvitationMail
+    public static function invitationMail(User $user, ?string $roundName = null, ?string $dueOn = null, ?string $subject = null, ?string $text = null): AccountInvitationMail
     {
         $validUntil = now()->addHours(self::invitationHours())->timezone('Europe/Zurich')->format('d.m.Y, H:i');
 
         return new AccountInvitationMail(
             $user->name, self::passwordLink($user), $validUntil.' Uhr',
-            $user->isPrimaryOffice() ? $user->municipality?->name : null, $roundName, $dueOn,
+            $user->isPrimaryOffice() ? $user->municipality?->name : null, $roundName, $dueOn, $subject, $text,
         );
     }
 

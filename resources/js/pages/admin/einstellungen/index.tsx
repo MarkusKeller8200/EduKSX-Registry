@@ -7,6 +7,7 @@ import {
     Field,
     Input,
     MailConnections,
+    Textarea,
 } from '@eduksx/ui';
 import { ChoiceGroup } from '@/components/choice-group';
 import SettingsTabs from '@/components/settings-tabs';
@@ -24,6 +25,8 @@ type Setting = {
     /** Auswahl bei Typ choice */
     options: { value: string; label: string }[];
     required: boolean;
+    /** mehrzeilig (Textfeld), z. B. Vorlage der Einladung (#157) */
+    multiline?: boolean;
     value: string | number | boolean;
     default: string | number | boolean;
     source: 'default' | 'administration' | 'environment' | 'connection';
@@ -273,31 +276,49 @@ function SettingsForm({ groups }: { groups: Group[] }) {
                                     hint={<SettingHint setting={setting} />}
                                     required={setting.required}
                                 >
-                                    <Input
-                                        type={
-                                            setting.type === 'int'
-                                                ? 'number'
-                                                : setting.type === 'email'
-                                                  ? 'email'
-                                                  : 'text'
-                                        }
-                                        min={setting.min ?? undefined}
-                                        max={
-                                            setting.type === 'int'
-                                                ? (setting.max ?? undefined)
-                                                : undefined
-                                        }
-                                        maxLength={
-                                            setting.type === 'int'
-                                                ? undefined
-                                                : (setting.max ?? undefined)
-                                        }
-                                        readOnly={setting.locked}
-                                        value={
-                                            form.data.values[setting.key] ?? ''
-                                        }
-                                        onChange={(e) => update(e.target.value)}
-                                    />
+                                    {setting.multiline === true ? (
+                                        <Textarea
+                                            rows={14}
+                                            maxLength={setting.max ?? undefined}
+                                            readOnly={setting.locked}
+                                            value={String(
+                                                form.data.values[setting.key] ??
+                                                    '',
+                                            )}
+                                            onChange={(e) =>
+                                                update(e.target.value)
+                                            }
+                                        />
+                                    ) : (
+                                        <Input
+                                            type={
+                                                setting.type === 'int'
+                                                    ? 'number'
+                                                    : setting.type === 'email'
+                                                      ? 'email'
+                                                      : 'text'
+                                            }
+                                            min={setting.min ?? undefined}
+                                            max={
+                                                setting.type === 'int'
+                                                    ? (setting.max ?? undefined)
+                                                    : undefined
+                                            }
+                                            maxLength={
+                                                setting.type === 'int'
+                                                    ? undefined
+                                                    : (setting.max ?? undefined)
+                                            }
+                                            readOnly={setting.locked}
+                                            value={
+                                                form.data.values[setting.key] ??
+                                                ''
+                                            }
+                                            onChange={(e) =>
+                                                update(e.target.value)
+                                            }
+                                        />
+                                    )}
                                 </Field>
                             );
                         })}
@@ -329,7 +350,9 @@ function SettingHint({ setting }: { setting: Setting }) {
     return (
         <>
             {`${setting.hint} Stand: ${setting.source_label}${
-                setting.source !== 'default' && String(setting.default) !== ''
+                setting.source !== 'default' &&
+                String(setting.default) !== '' &&
+                setting.multiline !== true
                     ? `; Vorgabe ${defaultLabel(setting)}`
                     : ''
             }.`}

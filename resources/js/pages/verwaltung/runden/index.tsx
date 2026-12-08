@@ -71,11 +71,11 @@ export default function RoundsIndex({
                   text: 'Gemeinden, Funktionsadresse und Importprofil pflegen.',
               }
             : null,
-        current !== undefined && auth?.can['primary_offices.invite'] === true
+        auth?.can['primary_offices.invite'] === true
             ? {
-                  href: `/verwaltung/einschulungen/${current.id}#listen-gemeinden`,
+                  href: '/verwaltung/schulverwaltungen',
                   title: 'Schulverwaltungen einladen',
-                  text: 'Verantwortliche der Schulverwaltung je Primarschulgemeinde einladen und erinnern.',
+                  text: 'Je Primarschulgemeinde ein Konto der Schulverwaltung: Stand und Einladung per E-Mail.',
               }
             : null,
         auth?.can['statistics.read'] === true

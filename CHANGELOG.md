@@ -13,6 +13,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Primarschulgemeinden erfassen, Schulverwaltungen einladen und Statistik, je nur mit dem bisherigen Recht; Ablauf auch
   in jeder Zeile. Statistik und Primarschulgemeinden sind aus dem Menü der Administration in die Verwaltung gezogen
   (gleiche Adressen und Rechte).
+- Neue Seite «Schulverwaltungen» unter «Vorbereitung und Planung» (#157): je Primarschulgemeinde die Konten der
+  Schulverwaltung (nur Name und Stand) und «offen», solange niemand ein Konto hat. Einladen hierher verschoben (auf
+  der Einschulung nur noch ein Link). Betreff und Text kommen aus der neuen Vorlage in Administration › Einstellungen
+  («Einladung Schulverwaltung Primar») und lassen sich vor dem Versand ändern; Link und Hinweis «nicht weiterleiten»
+  setzt Registry immer selbst ein ({zugang}). Der bearbeitete Text wird nicht gespeichert.
 - Startseite als Eröffnungsbildschirm (#148): Icon und Wortmarke aus `@eduksx/ui`, ein Satz, worum es bei Registry
   geht, und «Was Registry kann» (Übertritt nach VSA, Formulare, Einschulungen, Schullaufbahn, Assistent, mehrere
   Schulen) für alle Besucher:innen; «So kommen Sie hinein» je Gruppe vor der Anmeldung. Ohne Orts- und Schulnamen

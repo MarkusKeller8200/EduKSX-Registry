@@ -77,6 +77,7 @@ class SettingsController extends Controller
                 'max' => $definition->max,
                 'options' => array_map(fn (string $value, string $label): array => ['value' => $value, 'label' => $label], array_keys($definition->options), array_values($definition->options)),
                 'required' => RegistrySettings::required($key),
+                'multiline' => RegistrySettings::multiline($key),
                 'value' => $settings->get($key),
                 'default' => $definition->defaultValue(),
                 'source' => $source->value,
@@ -206,7 +207,7 @@ class SettingsController extends Controller
     {
         return array_values(array_filter(
             array_keys($settings->definitions()),
-            fn (string $key): bool => in_array($settings->definition($key)->group, [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_MAIL, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_MODEL], true),
+            fn (string $key): bool => in_array($settings->definition($key)->group, [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_MAIL, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_MODEL, RegistrySettings::GROUP_INVITATION], true),
         ));
     }
 }

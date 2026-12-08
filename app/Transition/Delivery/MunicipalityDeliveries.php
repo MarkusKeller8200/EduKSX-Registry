@@ -33,7 +33,8 @@ final class MunicipalityDeliveries
 {
     public function __construct(private readonly AccountAdministration $accounts) {}
 
-    public function invite(User $actor, TransitionRound $round, SendingMunicipality $municipality, string $name, string $email, Carbon $dueOn): MunicipalityDelivery
+    /** `$subject`/`$text`: bearbeiteter Einladungstext mit Platzhaltern (#157); null = fester Text wie bisher. */
+    public function invite(User $actor, TransitionRound $round, SendingMunicipality $municipality, string $name, string $email, Carbon $dueOn, ?string $subject = null, ?string $text = null): MunicipalityDelivery
     {
         $this->denyClosed($round);
         if ($dueOn->copy()->endOfDay()->isPast()) {
@@ -41,16 +42,16 @@ final class MunicipalityDeliveries
         }
 
         try {
-            return $this->createInvitation($actor, $round, $municipality, $name, $email, $dueOn);
+            return $this->createInvitation($actor, $round, $municipality, $name, $email, $dueOn, $subject, $text);
         } catch (UniqueConstraintViolationException) {
             // gleichzeitige Einladung (z. B. Doppelklick)
             $this->deny('delivery', 'Die Einladung wurde gerade schon gesendet. Bitte die Seite neu laden.');
         }
     }
 
-    private function createInvitation(User $actor, TransitionRound $round, SendingMunicipality $municipality, string $name, string $email, Carbon $dueOn): MunicipalityDelivery
+    private function createInvitation(User $actor, TransitionRound $round, SendingMunicipality $municipality, string $name, string $email, Carbon $dueOn, ?string $subject, ?string $text): MunicipalityDelivery
     {
-        return DB::transaction(function () use ($actor, $round, $municipality, $name, $email, $dueOn): MunicipalityDelivery {
+        return DB::transaction(function () use ($actor, $round, $municipality, $name, $email, $dueOn, $subject, $text): MunicipalityDelivery {
             [$user, $created] = $this->accounts->primaryOffice($actor, $municipality, $name, $email);
             $delivery = MunicipalityDelivery::query()->where('transition_round_id', $round->id)
                 ->where('sending_municipality_id', $municipality->id)->lockForUpdate()->first()
@@ -65,12 +66,12 @@ final class MunicipalityDeliveries
 
             // ohne erste Anmeldung (z. B. Link abgelaufen): wieder mit Link zum Setzen des Passworts
             $mail = $created || $user->last_login_on === null
-                ? AccountAdministration::invitationMail($user, $round->name, $dueOn->format('d.m.Y'))
-                : new DeliveryInvitationMail($user->name, $municipality->name, $round->name, $dueOn->format('d.m.Y'), route('primar.index'));
+                ? AccountAdministration::invitationMail($user, $round->name, $dueOn->format('d.m.Y'), $subject, $text)
+                : new DeliveryInvitationMail($user->name, $municipality->name, $round->name, $dueOn->format('d.m.Y'), route('primar.index'), customSubject: $subject, customText: $text);
             $this->send($round, 'delivery_invitation', $user->email, $mail);
             SecurityLog::record('delivery.invited', $round->organization_id, [
                 'delivery_id' => $delivery->id, 'round_id' => $round->id, 'municipality_id' => $municipality->id,
-                'user_id' => $user->id, 'account_created' => $created,
+                'user_id' => $user->id, 'account_created' => $created, 'custom_text' => $text !== null,
             ], actor: new Actor('user', $actor->id));
 
             return $delivery;

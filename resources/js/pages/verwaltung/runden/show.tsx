@@ -327,9 +327,7 @@ export default function RoundShow({
             </section>
 
             <MunicipalityDeliveries
-                roundId={round.id}
                 municipalities={municipalities}
-                defaultDue={round.delivery_default_due}
                 canInvite={canInvite && !closed}
             />
 

@@ -34,6 +34,7 @@ use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\PlacementExportController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
+use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
 use App\Http\Controllers\Verwaltung\SecondTalkController;
 use App\Http\Controllers\Verwaltung\SignatureController;
@@ -172,6 +173,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/importe/{run}/uebernehmen', [ImportController::class, 'apply'])->name('import.apply');
             Route::post('/importe/{run}/verwerfen', [ImportController::class, 'discard'])->name('import.discard');
         });
+        // Schulverwaltungen der Primarschulgemeinden (#157): Konten je Gemeinde, Einladung mit bearbeitbarem Text
+        Route::get('/schulverwaltungen', [PrimaryOfficeController::class, 'index'])->middleware('can:primary_offices.invite')->name('schulverwaltungen');
         // Lieferung der Listen durch die Primarschulgemeinden (#111): einladen, erinnern, Frist – Kontoänderung (AD8)
         Route::middleware(['can:primary_offices.invite', 'two-factor.fresh'])->group(function (): void {
             Route::post('/einschulungen/{round}/gemeinden/{municipality}/einladung', [DeliveryController::class, 'invite'])->whereUuid(['round', 'municipality'])->middleware('throttle:20,1')->name('lieferungen.invite');

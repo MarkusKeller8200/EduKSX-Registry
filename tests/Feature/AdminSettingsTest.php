@@ -166,6 +166,20 @@ final class AdminSettingsTest extends TestCase
         $this->assertStringContainsString('"mail_sender_changed":true', (string) $event->details);
     }
 
+    public function test_angaben_der_schule_fuer_das_formular(): void
+    {
+        config(['registry.accounts.allowed_domains' => ['schule.example']]);
+        $this->signIn('admin');
+        $this->put('/admin/einstellungen', $this->values(['school.email' => 'person@fremd.example', 'school.name' => '']))
+            ->assertSessionHasErrors(['school.email', 'school.name']);
+        $this->put('/admin/einstellungen', $this->values([
+            'school.name' => 'Sekundarschule Musterhausen', 'school.email' => 'sek@schule.example', 'school.phone' => '', 'mail.from_address' => 'registry@schule.example',
+        ]))->assertSessionHasNoErrors();
+        $this->assertSame('Sekundarschule Musterhausen', app(Settings::class)->string('school.name'));
+        $this->assertSame('sek@schule.example', RegistrySettings::school()['email']);
+        $this->get('/admin/einstellungen')->assertInertia(fn ($page) => $page->where('groups.2.label', 'Sekundarschule (Formular)'));
+    }
+
     public function test_fehlgeschlagene_auftraege_erneut_versuchen(): void
     {
         $this->signIn('school_head');

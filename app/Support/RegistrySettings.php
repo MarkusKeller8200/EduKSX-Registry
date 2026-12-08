@@ -87,11 +87,11 @@ final class RegistrySettings
         ]);
         $school = [
             'school.name' => ['Name der Schule', 'Im Kopf (ohne Logo), im Hinweis der Rückseite und bei den Einteilungsgesuchen.', 'text'],
-            'school.office' => ['Bezeichnung Kontaktstelle', 'Erste Zeile im Kopf, z. B. «Schulverwaltung».', 'text'],
+            'school.office' => ['Bezeichnung Kontaktstelle', 'Erste Zeile im Kopf, z. B. «Schulverwaltung»; Funktion, keine Namen von Personen.', 'text'],
             'school.street' => ['Strasse und Nummer', 'Kopf und Adresse für Einteilungsgesuche.', 'text'],
             'school.locality' => ['PLZ und Ort', 'Kopf und Adresse für Einteilungsgesuche.', 'text'],
-            'school.phone' => ['Telefon', 'Im Kopf; leer = ohne.', 'text'],
-            'school.email' => ['E-Mail', 'Funktionsadresse im Kopf; leer = ohne.', 'email'],
+            'school.phone' => ['Telefon', 'Hauptnummer der Schule im Kopf, keine persönliche Nummer; leer = ohne.', 'text'],
+            'school.email' => ['E-Mail', 'Funktionsadresse im Kopf (nur erlaubte Domains), keine persönliche Adresse; leer = ohne.', 'email'],
             'school.website' => ['Website', 'Im Kopf, ohne https://; leer = ohne.', 'text'],
         ];
         foreach ($school as $key => [$label, $hint, $type]) {
@@ -102,7 +102,7 @@ final class RegistrySettings
         }
         $settings->define('school.requests_address', [
             'type' => 'text', 'label' => 'Adresse für Einteilungsgesuche', 'max' => 150, 'default' => '',
-            'group' => self::GROUP_SCHOOL, 'hint' => 'Leer = Name, Strasse und PLZ Ort der Schule.',
+            'group' => self::GROUP_SCHOOL, 'hint' => 'Leer = Name, Strasse und PLZ Ort der Schule; keine Namen von Personen.',
         ]);
     }
 

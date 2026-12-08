@@ -63,9 +63,11 @@ return [
 
     /*
     | Angaben der Sekundarschule im Übertrittsformular (Kopf, Hinweis Rückseite, Einteilungsgesuche): Vorgaben für
-    | Administration › Einstellungen › «Sekundarschule (Formular)» (App\Support\RegistrySettings). Das Logo ist eine
-    | Datei je Instanz (PNG oder JPEG, ausserhalb von public/); REGISTRY_FORM_LOGO leer = kein Logo, dann steht der
-    | Name der Schule im Kopf. Vorgaben: Sekundarschule Bülach, Vorlage SJ 27/28.
+    | Administration › Einstellungen › «Sekundarschule (Formular)» (App\Support\RegistrySettings). Vorgaben:
+    | Sekundarschule Bülach, Vorlage SJ 27/28.
+    | Logo: Datei je Instanz (REGISTRY_FORM_LOGO; JPEG oder PNG ohne Transparenz und nicht interlaced, ausserhalb von
+    | public/, ohne Metadaten). Leer = kein Logo, dann steht der Name der Schule im Kopf. Nicht gesetzt = Logo der Sek
+    | Bülach, aber nur solange der Name der Schule in den Einstellungen «Sekundarschule Bülach» ist.
     */
     'school' => [
         'name' => 'Sekundarschule Bülach',
@@ -75,7 +77,8 @@ return [
         'phone' => '044 864 32 00',
         'email' => 'lernende@sekbuelach.ch',
         'website' => 'www.sekbuelach.ch',
-        'logo' => (string) env('REGISTRY_FORM_LOGO', 'resources/vorlagen/logo_sek_buelach.png'),
+        'logo' => env('REGISTRY_FORM_LOGO'),
+        'default_logo' => 'resources/vorlagen/logo_sek_buelach.png',
     ],
 
     /*

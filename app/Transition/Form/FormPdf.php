@@ -14,6 +14,7 @@ use App\Transition\RelationshipType;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 /**
@@ -168,7 +169,7 @@ class FormPdf
             'special_attention_note' => $form?->special_attention_note,
             'special_needs_teacher_signed_on' => self::date($form?->special_needs_teacher_signed_on),
             'parents_confirmed_completeness_on' => self::date($form?->parents_confirmed_completeness_on),
-            // Frist der Einteilungsgesuche aus der Einschulung statt «Mitte März 2025» der Vorlage (U27)
+            // Frist der Einteilungsgesuche aus der Einschulung (U27); im PDF steht sie im Satz placement_requests
             'placement_requests_due' => $due !== null ? $due->format('d.m.Y') : null,
             'remarks' => trim((string) $form?->remarks) !== '',
             'remarks_note' => $form?->remarks,
@@ -198,11 +199,7 @@ class FormPdf
     public static function headerValues(): array
     {
         $school = RegistrySettings::school();
-        $logo = trim((string) config('registry.school.logo'));
-        $logo = $logo === '' ? null : (str_starts_with($logo, '/') ? $logo : base_path($logo));
-        if ($logo !== null && ! is_file($logo)) {
-            $logo = null;
-        }
+        $logo = self::logo($school['name']);
 
         return [
             'header_blank' => true,
@@ -215,6 +212,55 @@ class FormPdf
             'header_email' => $school['email'],
             'header_website' => $school['website'],
         ];
+    }
+
+    /**
+     * Pfad des Logos oder null (dann steht der Name im Kopf). REGISTRY_FORM_LOGO gesetzt: diese Datei, leer = keines;
+     * nicht gesetzt: Logo der Sek Bülach nur, solange der Name der Schule die Vorgabe ist (keine fremden Logos bei
+     * anderen Schulen). Nur JPEG und PNG ohne Transparenz und Interlacing: Dafür braucht TCPDF weder GD noch Imagick
+     * und legt keine temporären Dateien an (Auflage 95); andere Dateien → Name statt Logo, mit Warnung im Log.
+     */
+    public static function logo(string $schoolName): ?string
+    {
+        $configured = config('registry.school.logo');
+        if ($configured === null) {
+            if ($schoolName !== (string) config('registry.school.name')) {
+                return null;
+            }
+            $configured = config('registry.school.default_logo');
+        }
+        $path = trim((string) $configured);
+        if ($path === '') {
+            return null;
+        }
+        $path = str_starts_with($path, '/') ? $path : base_path($path);
+        if (! self::supportedImage($path)) {
+            Log::warning('Logo für das Formular fehlt oder wird nicht unterstützt (JPEG oder PNG ohne Transparenz).');
+
+            return null;
+        }
+
+        return $path;
+    }
+
+    /** JPEG, oder PNG mit Farbtyp 0/2/3 ohne tRNS und ohne Interlacing. */
+    private static function supportedImage(string $path): bool
+    {
+        $info = is_file($path) ? @getimagesize($path) : false;
+        if ($info === false) {
+            return false;
+        }
+        if ($info[2] === IMAGETYPE_JPEG) {
+            return true;
+        }
+        if ($info[2] !== IMAGETYPE_PNG) {
+            return false;
+        }
+        $bytes = (string) file_get_contents($path);
+        $colorType = ord($bytes[25] ?? "\0");
+        $interlace = ord($bytes[28] ?? "\0");
+
+        return in_array($colorType, [0, 2, 3], true) && $interlace === 0 && ! str_contains($bytes, 'tRNS');
     }
 
     /**

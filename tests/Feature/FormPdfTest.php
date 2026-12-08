@@ -175,6 +175,16 @@ final class FormPdfTest extends TestCase
         config(['registry.school.logo' => 'resources/vorlagen/logo_sek_buelach.png']);
         $this->assertFileExists((string) FormPdf::headerValues()['header_logo']);
         $this->assertNull(FormPdf::headerValues()['header_name']);
+        // nicht gesetzt: Logo der Sek Bülach nur mit deren Namen; PNG mit Transparenz → Name statt Logo
+        config(['registry.school.logo' => null]);
+        $this->assertNull(FormPdf::logo('Sekundarschule Musterhausen'));
+        $this->assertNotNull(FormPdf::logo('Sekundarschule Bülach'));
+        $transparent = tempnam(sys_get_temp_dir(), 'logo');
+        file_put_contents($transparent, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAC0lEQVR4nGNgQAcAABIAAXfx+gAAAAAASUVORK5CYII='));
+        config(['registry.school.logo' => $transparent]);
+        $this->assertNull(FormPdf::logo('Sekundarschule Musterhausen'));
+        unlink($transparent);
+        config(['registry.school.logo' => 'resources/vorlagen/logo_sek_buelach.png']);
         $bytes = app(FormPdf::class)->blankFormBytes();
         $this->assertSame(2, preg_match_all('#/Type\s*/Page\b#', $bytes));
         $this->assertStringNotContainsString('/AcroForm', $bytes);

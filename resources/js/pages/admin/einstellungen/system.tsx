@@ -37,6 +37,7 @@ type Mail = {
     at: string | null;
     type: string;
     status: string;
+    mailer: string;
 };
 
 const CHECK_LABELS: Record<string, string> = {
@@ -235,11 +236,12 @@ export default function SystemPage({
                             <TableHead>Empfänger</TableHead>
                             <TableHead>Art</TableHead>
                             <TableHead>Status</TableHead>
+                            <TableHead>Versandweg</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {mails.length === 0 ? (
-                            <TableEmpty colSpan={4}>
+                            <TableEmpty colSpan={5}>
                                 Noch keine E-Mails versandt.
                             </TableEmpty>
                         ) : (
@@ -249,6 +251,7 @@ export default function SystemPage({
                                     <TableCell>{mail.recipient}</TableCell>
                                     <TableCell>{mail.type}</TableCell>
                                     <TableCell>{mail.status}</TableCell>
+                                    <TableCell>{mail.mailer}</TableCell>
                                 </TableRow>
                             ))
                         )}

@@ -72,6 +72,7 @@ hell/dunkel. Auftrag 2026-12-05.
 | AD21 | Speicherung der Ansicht | nur `localStorage` mit festen Werten unter den gemeinsamen Schlüsseln aller Module `eduksx:ansicht` (`mobile`/`optimized`/`wide`/`full`) und `eduksx:farbschema` (`light`/`dark`/`system`) (EduKSX-UI #72; der frühere Schlüssel `registry:ansicht` wird einmalig übernommen und gelöscht), kein Cookie, nicht im Konto; Inline-Skript gegen Aufblitzen liest weder `location` noch `location.hash` (Token `#t=` im Zugang der KLP) | BESCHLOSSEN 2026-12-05 (Auflage 96), angepasst 2026-12-06 (#72, #54) |
 | AD22 | Abgrenzung Übersicht ↔ Startseite (#15) | Startseite `/` = öffentlicher Wegweiser ohne Zahlen, Termine und Namen; nicht angemeldet «Anmelden (Verwaltung)» und Hinweis für Klassenlehrpersonen (nur Link aus der E-Mail); angemeldet Kacheln «Verwaltung» und «Administration» (nur mit `administration.access`), keine automatische Weiterleitung; Zahlen nur in `/admin` | BESCHLOSSEN 2026-12-06 (Vorschlag aus #15 freigegeben) |
 | AD23 | Testmodus (nur dev) | Eine festgelegte Person (`REGISTRY_TEST_MODE_TESTERS`) meldet sich echt an (Passwort und TOTP) und wechselt über ein Banner zwischen erfundenen Testpersonen je Rolle (zwei Admin, Schulleitung, Sonderpädagogik, Sekretariat, Lesen) bzw. öffnet die Sicht der Klassenlehrperson ohne Mail und Code. **Nur auf dem dev-System:** `REGISTRY_TEST_MODE=true` und Umgebung local/staging/testing und dev-Host und Datenbank als «Testinstanz» markiert (`php artisan registry:testinstanz`, Auflage 116, Entscheid 2026-12-06); in Produktion startet die Anwendung mit gesetztem Schalter nicht. Testpersonen mit Merkmal `is_test_persona` und Domain `testpersonen.registry.example` wirken nur auf Testpersonen; Mails nur an die reservierte Domain mit «[Test]». Bewusste Ausnahme von AD6–AD8 und U15 nur auf dev mit erfundenen Daten (Datenschutz-Auflagen 107–119) | BESCHLOSSEN 2026-12-06 (Chat: Testpersonen wechseln, KLP-Sicht direkt, nur festgelegte Konten, «nur auf dem DEV-System») |
+| AD24 | E-Mail-Versand (#107, #108) | Abschnitt «E-Mail-Versand» auf Einstellungen mit Baustein von eduksx/core und `MailConnections` aus `@eduksx/ui`; Recht `settings.write` (kein eigenes Recht), Änderungen und Testmail mit frischem zweitem Faktor; Benachrichtigung anderer Admins vorerst nur über das Sicherheitsprotokoll; massgebend ist der Absender der Standard-Verbindung, sobald sie mit einer Testmail geprüft ist – vorher gilt die Server-Einstellung (MAIL_*), Präzisierung nach Review PR #129, Markus informiert (`mail.from_*` dann schreibgeschützt, Entfernen in einer Folgeversion); Anbieter SMTP, Microsoft 365 und Google erlaubt (Ausland/Auftragsbearbeitung Auflage 287); vorerst alle Mailarten über die Standard-Verbindung; Testmail-Empfänger frei, nur erlaubte Domains; `EDUKSX_MAIL_ENVIRONMENT` dev true, Produktion false. Details unten «E-Mail-Versand» | BESCHLOSSEN 2026-12-08 (Freigabe 08:49 «Freigeben wie empfohlen»; Datenschutz-Auflagen 280–289) |
 
 ## 4. Umsetzung
 
@@ -125,6 +126,51 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - Inline-Skript in `resources/views/app.blade.php` vor `@vite` setzt die Klasse `dark` vor dem ersten Zeichnen; mit
   CSP-Nonce (`Vite::cspNonce()`), sobald eine Script-CSP gilt.
 
+### E-Mail-Versand (AD24, #107, #108)
+
+- **Ort:** Administration › Einstellungen, Abschnitt «E-Mail-Versand» unter dem Formular (eigene Anfragen, kein Teil
+  des Formulars). Komponente `MailConnections` aus `@eduksx/ui` 0.9.0 mit `createCoreMailClient()`; der Wrapper
+  `resources/js/lib/mail-client.ts` ruft die Endpunkte ohne Schrägstrich am Pfadende auf (Apache leitet sonst mit
+  301 um, aus POST würde GET), führt bei 423 zur Bestätigungsseite (`admin.step-up`, Rückfall), lädt bei 401/419 neu
+  und lädt nach jeder erfolgreichen Änderung `groups` und `mail` der Seite nach (Absendersperre aktuell). Ist der
+  zweite Faktor nicht frisch (`mail.step_up_fresh`), steht über dem Abschnitt ein Hinweis mit Link auf
+  `/admin/einstellungen/zweiter-faktor` (Bestätigung, danach zurück zum Abschnitt). Vorschlag für den Empfänger der
+  Testmail ist die eigene Adresse.
+- **Server:** Controller `MailConnectionController` von eduksx/core (V2) unter registry-eigenen Routen
+  `/admin/einstellungen/e-mail-verbindungen` (`admin.mail.*`, UUID-Parameter); `eduksx.mail.routes` bleibt aus, der
+  Pfad von Core antwortet 404. Lesen mit `settings.write`, Ändern und Testmail zusätzlich `two-factor.fresh`, höchstens
+  30 Änderungen bzw. 5 Testmails je Minute und Konto.
+- **Middleware `MailConnectionAudit`:** Absender, Antwortadresse und Testmail-Empfänger nur aus
+  `registry.accounts.allowed_domains` (422 mit `message`, `errors`); SMTP-Server ohne IP-Adresse, ohne Namen ohne
+  Punkt, ohne Auflösung auf Loopback, private, link-local oder ULA-Adressen, nur Ports 25/465/587/2525
+  (`App\Support\MailHostGuard`, beim Speichern und vor der Testmail); `security_events` `mail.connection_created`,
+  `_updated`, `_deleted`, `_default_changed`, `_activation_changed`, `_tested`, `_rejected` nur mit ID, Anbieter und
+  Ergebnis; nach jeder erfolgreichen Änderung und Testmail `queue:restart` (Core übernimmt Verbindungen einmal je
+  Prozess; die Testmail schaltet die Standard-Verbindung frei).
+  Anbieter «log» (ganze Mail ins Server-Log) nur in local, staging (dev) und testing (422, Auflage 290); Testmail bei
+  `EDUKSX_MAIL_ENVIRONMENT=true` 409.
+- **Versandweg (Review PR #129):** Eine Standard-Verbindung versendet erst, wenn sie geprüft ist (`verified_at`, jede
+  Änderung setzt es zurück). Bis dahin setzt `App\Support\MailRouting::enforce()` `mail.default` und `mail.from` nach
+  dem Übernehmen durch Core wieder auf die Werte aus MAIL_* (beim Auflösen von `mail.manager` und nach jeder Anfrage an
+  `admin.mail.*`). Der feste Satz der Komponente («Bis dahin werden keine E-Mails verschickt») gilt nur für die
+  Verbindungen; der Hinweis der Seite ordnet ihn ein (Folge-Issue EduKSX-UI: Text per Prop). In Produktion darf
+  `MAIL_MAILER` nicht `log` sein (ganze Mail im Server-Log, Auflage 290).
+- **Absender:** Der Listener in `AppServiceProvider` setzt `mail.from_*` aus den Einstellungen für Mails über die
+  Server-Einstellung (MAIL_*), nie für Mails über eine Verbindung (`eduksx-<id>`, auch Testmail). Die beiden Felder der
+  Einstellungen sind schreibgeschützt, solange registry über die geprüfte Standard-Verbindung versendet.
+- **Testmodus:** Umleitung an die reservierte Domain mit «[Test]» für jeden Mailer über `MessageSending` (nicht nur
+  `Mail::alwaysTo`), Kopie und Blindkopie entfernt (Auflagen 114, 281).
+- **Daten:** Tabelle `mail_connections` aus Core (Migration `2026_12_09_050100`), Datenklassen in
+  `RegistryDataClasses` (Zugangsdaten X wie Passwörter, Adressen/Benutzer/Signatur/Server P); Spalte
+  `email_dispatches.mailer` (`050200`, auch für die Mitteilungen zum zweiten Gespräch) – das Mail-Protokoll der
+  Systemseite zeigt den Versandweg («Server-Einstellung», Bezeichnung der Verbindung oder «gelöschte Verbindung»).
+  Das Mail-Protokoll von Core (`mail_log`) wird nicht übernommen.
+- **Offen (Folge-Issues):** Core – Protokoll in MailConnections, getrennte Middleware Lesen/Ändern, Anbieter-Liste,
+  Prüfung interner Hosts im Transport (DNS-Rebinding), Testmail bei Sperre in Core abweisen, Zurücksetzen von
+  `mail.default` beim Löschen der Standard-Verbindung; UI – Text «Bis dahin werden keine E-Mails verschickt»
+  anpassbar, CHANGELOG 0.7.0, Pfad ohne Schrägstrich (registry: eigenes fetch im Wrapper), onChange; registry – `mail.from_*`
+  aufräumen, Mailarten je Verbindung. Vor dem Echtbetrieb: Auflagen 286–289.
+
 ### Datenschutz und Sicherheit
 
 - Pflicht privacy-reviewer für alle Seiten der Administration (Rechte, Konten, Protokolle, Statistik, Servicekonten).
@@ -147,6 +193,8 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 | #44 | Organisationen (Kreisgemeinden) | `_2 in Arbeit` |
 | #63 | Einstellungen | `triage` |
 | #64 | Statistik | `triage` |
+| #107 | E-Mail-Versand einrichten (Verbindungen, Absender) | `_2 in Arbeit` |
+| #108 | E-Mail-Versand testen (Testmail) | `_2 in Arbeit` |
 
 ## 6. Verlauf
 
@@ -164,3 +212,5 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - 2026-12-07: Entscheid AD12 (`developer.read` für `admin`, nie in Produktion); Einstellungen, System, Entwickler (#63) und
   Statistik (#64) umgesetzt. Einstellungen über den Baustein Settings von eduksx/core (Stichtag, Standardfristen,
   Erinnerung, Absender); Sicherungen aus `REGISTRY_BACKUP_PATH` nur als Liste ohne Dateinamen.
+- 2026-12-08: Entscheid AD24 E-Mail-Versand (Freigabe 08:49 «Freigeben wie empfohlen», #107, #108) und umgesetzt:
+  Baustein von eduksx/core 0.7.0, `MailConnections` aus `@eduksx/ui` 0.9.0, Datenschutz-Auflagen 280–289.

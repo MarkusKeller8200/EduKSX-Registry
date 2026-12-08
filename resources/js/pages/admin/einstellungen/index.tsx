@@ -1,8 +1,17 @@
-import { Head, useForm } from '@inertiajs/react';
-import { Alert, Button, Checkbox, Field, Input } from '@eduksx/ui';
+import { Head, router, useForm } from '@inertiajs/react';
+import { useMemo } from 'react';
+import {
+    Alert,
+    Button,
+    Checkbox,
+    Field,
+    Input,
+    MailConnections,
+} from '@eduksx/ui';
 import { ChoiceGroup } from '@/components/choice-group';
 import SettingsTabs from '@/components/settings-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
+import { createRegistryMailClient } from '@/lib/mail-client';
 
 type Setting = {
     key: string;
@@ -17,31 +26,141 @@ type Setting = {
     required: boolean;
     value: string | number | boolean;
     default: string | number | boolean;
-    source: 'default' | 'administration' | 'environment';
+    source: 'default' | 'administration' | 'environment' | 'connection';
     source_label: string;
     locked: boolean;
 };
 
 type Group = { label: string; settings: Setting[] };
 
+type Mail = {
+    endpoint: string;
+    locked: boolean;
+    /** zweiter Faktor frisch bestätigt (wie EnsureRecentTwoFactor) */
+    step_up_fresh: boolean;
+    /** Bestätigung mit Rückkehr zum Abschnitt «E-Mail-Versand» */
+    step_up_url: string;
+    /** erlaubte Domains für Absender, Antwortadresse und Testmail; leer = alle */
+    allowed_domains: string[];
+    /** Vorschlag für den Empfänger der Testmail: Adresse der angemeldeten Person */
+    test_recipient: string;
+    /** Bezeichnung der Gruppe mit dem Absender aus den Einstellungen */
+    sender_group: string;
+};
+
+/** Teile der Seite, die nach einer Änderung am E-Mail-Versand neu geladen werden (Absendersperre). */
+const RELOAD_AFTER_MAIL_CHANGE = ['groups', 'mail'];
+
 /**
  * Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Vorgaben einer neuen Einschulung und Absender der
  * Mails. Gespeichert werden nur Abweichungen von der Vorgabe; jede Änderung steht im Sicherheitsprotokoll. Die Regeln
  * (Format, Bereich, Pflicht) prüft der Server.
+ *
+ * Abschnitt «E-Mail-Versand» (#107, #108) ausserhalb des Formulars: `MailConnections` von `@eduksx/ui` mit eigenen
+ * Anfragen (JSON) an die Endpunkte von registry; Änderungen und Testmail verlangen eine frische Bestätigung. Nach jeder
+ * Änderung lädt die Seite `groups` und `mail` nach; das Formular wird dann mit den neuen Werten aufgebaut.
  */
-/** Vorgabe lesbar: Schalter als «ein/aus», Auswahl mit Bezeichnung. */
-function defaultLabel(setting: Setting): string {
-    if (setting.type === 'bool') {
-        return setting.default === true ? 'ein' : 'aus';
-    }
-    const option = setting.options.find(
-        (o) => o.value === String(setting.default),
+export default function SettingsIndex({
+    groups,
+    mail,
+}: {
+    groups: Group[];
+    mail: Mail;
+}) {
+    const mailClient = useMemo(
+        () =>
+            createRegistryMailClient(mail.endpoint, {
+                onChanged: () =>
+                    router.reload({ only: RELOAD_AFTER_MAIL_CHANGE }),
+            }),
+        [mail.endpoint],
+    );
+    // Formular neu aufbauen, wenn sich Werte oder Sperren ändern (z. B. Absender nach einer Testmail)
+    const formKey = JSON.stringify(
+        groups.map((group) =>
+            group.settings.map((s) => [s.key, s.value, s.locked, s.source]),
+        ),
     );
 
-    return option ? option.label : String(setting.default);
+    return (
+        <AdministrationLayout>
+            <Head title="Administration – Einstellungen" />
+            <h1 className="text-2xl font-semibold tracking-tight">
+                Einstellungen
+            </h1>
+            <SettingsTabs />
+            <SettingsForm key={formKey} groups={groups} />
+            <section
+                aria-labelledby="e-mail-versand"
+                className="mt-10 flex flex-col gap-4"
+            >
+                <h2
+                    id="e-mail-versand"
+                    className="scroll-mt-4 text-lg font-semibold"
+                >
+                    E-Mail-Versand
+                </h2>
+                {mail.locked ? null : (
+                    <Alert
+                        variant="info"
+                        title="So verschickt die Registry E-Mails"
+                    >
+                        <ul className="list-disc pl-5">
+                            <li>
+                                Die Meldung «Versand noch nicht eingerichtet»
+                                betrifft nur die Verbindungen. Bis eine
+                                Standard-Verbindung geprüft ist, verschickt die
+                                Registry weiter über die Server-Einstellung
+                                (MAIL_*) mit dem Absender aus{' '}
+                                <span>«{mail.sender_group}»</span>.
+                            </li>
+                            <li>
+                                Erst eine erfolgreiche Testmail schaltet die
+                                Standard-Verbindung frei; jede Änderung verlangt
+                                eine neue Testmail.
+                            </li>
+                            <li>
+                                Ändern und Testmail nur mit frisch bestätigtem
+                                zweitem Faktor.
+                            </li>
+                            <li>
+                                Absender, Antwortadresse und Empfänger der
+                                Testmail:{' '}
+                                {mail.allowed_domains.length > 0
+                                    ? `nur ${mail.allowed_domains.join(', ')}`
+                                    : 'alle Domains (keine Einschränkung eingestellt)'}
+                                .
+                            </li>
+                        </ul>
+                    </Alert>
+                )}
+                {mail.locked || mail.step_up_fresh ? null : (
+                    <Alert
+                        variant="warning"
+                        title="Zum Ändern zuerst mit dem zweiten Faktor bestätigen"
+                        action={
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => router.visit(mail.step_up_url)}
+                            >
+                                Jetzt bestätigen
+                            </Button>
+                        }
+                    >
+                        Danach geht es zurück zu diesem Abschnitt.
+                    </Alert>
+                )}
+                <MailConnections
+                    client={mailClient}
+                    testRecipient={mail.test_recipient}
+                />
+            </section>
+        </AdministrationLayout>
+    );
 }
 
-export default function SettingsIndex({ groups }: { groups: Group[] }) {
+function SettingsForm({ groups }: { groups: Group[] }) {
     const initial: Record<string, string> = {};
     for (const group of groups) {
         for (const setting of group.settings) {
@@ -54,12 +173,7 @@ export default function SettingsIndex({ groups }: { groups: Group[] }) {
     const errors = form.errors as Record<string, string | undefined>;
 
     return (
-        <AdministrationLayout>
-            <Head title="Administration – Einstellungen" />
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Einstellungen
-            </h1>
-            <SettingsTabs />
+        <>
             {errors.values ? (
                 <Alert variant="destructive">{errors.values}</Alert>
             ) : null}
@@ -83,17 +197,12 @@ export default function SettingsIndex({ groups }: { groups: Group[] }) {
                             {group.label}
                         </h2>
                         {group.settings.map((setting) => {
-                            const hint = `${setting.hint} Stand: ${setting.source_label}${
-                                setting.source !== 'default' &&
-                                String(setting.default) !== ''
-                                    ? `; Vorgabe ${defaultLabel(setting)}`
-                                    : ''
-                            }.`;
                             const update = (value: string) =>
                                 form.setData('values', {
                                     ...form.data.values,
                                     [setting.key]: value,
                                 });
+                            // Sek-Modell (#124): Schalter und Auswahl
                             if (setting.type === 'bool') {
                                 return (
                                     <div
@@ -117,7 +226,7 @@ export default function SettingsIndex({ groups }: { groups: Group[] }) {
                                             }
                                         />
                                         <p className="text-sm text-muted-foreground">
-                                            {hint}
+                                            <SettingHint setting={setting} />
                                         </p>
                                         {errors[setting.key] ? (
                                             <p className="text-sm text-destructive">
@@ -146,7 +255,7 @@ export default function SettingsIndex({ groups }: { groups: Group[] }) {
                                             onChange={update}
                                         />
                                         <p className="text-sm text-muted-foreground">
-                                            {hint}
+                                            <SettingHint setting={setting} />
                                         </p>
                                     </div>
                                 );
@@ -161,7 +270,7 @@ export default function SettingsIndex({ groups }: { groups: Group[] }) {
                                             : setting.label
                                     }
                                     error={errors[setting.key]}
-                                    hint={hint}
+                                    hint={<SettingHint setting={setting} />}
                                     required={setting.required}
                                 >
                                     <Input
@@ -200,6 +309,42 @@ export default function SettingsIndex({ groups }: { groups: Group[] }) {
                     </Button>
                 </div>
             </form>
-        </AdministrationLayout>
+        </>
     );
+}
+
+/** Hinweis eines Felds mit Stand; Absender der Standard-Verbindung ohne «Vorgabe», mit Verweis auf den Abschnitt. */
+function SettingHint({ setting }: { setting: Setting }) {
+    if (setting.source === 'connection') {
+        return (
+            <>
+                {setting.hint} Stand: {setting.source_label}.{' '}
+                <a href="#e-mail-versand" className="underline">
+                    Zum Abschnitt «E-Mail-Versand»
+                </a>
+            </>
+        );
+    }
+
+    return (
+        <>
+            {`${setting.hint} Stand: ${setting.source_label}${
+                setting.source !== 'default' && String(setting.default) !== ''
+                    ? `; Vorgabe ${defaultLabel(setting)}`
+                    : ''
+            }.`}
+        </>
+    );
+}
+
+/** Vorgabe lesbar: Schalter als «ein/aus», Auswahl mit Bezeichnung. */
+function defaultLabel(setting: Setting): string {
+    if (setting.type === 'bool') {
+        return setting.default === true ? 'ein' : 'aus';
+    }
+    const option = setting.options.find(
+        (o) => o.value === String(setting.default),
+    );
+
+    return option ? option.label : String(setting.default);
 }

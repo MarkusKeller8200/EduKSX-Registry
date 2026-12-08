@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $message_type
  * @property string $recipient_email
  * @property string $status
+ * @property string|null $mailer Versandweg (#107): Mailer aus MAIL_* oder `eduksx-<id>` einer Verbindung
  * @property string|null $smtp_message_id
  * @property string|null $error_code
  * @property Carbon|null $sent_at

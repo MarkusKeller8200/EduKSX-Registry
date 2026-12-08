@@ -326,6 +326,8 @@ final class SecondTalkPlanTest extends TestCase
         $this->assertSame(['klp.6a@example.org', self::SEK_EMAIL], $rows->pluck('recipient_email')->all());
         foreach ($rows as $row) {
             $this->assertSame('sent', $row->status);
+            // Versandweg wie bei SendTransitionMail (#107): hier die Server-Einstellung aus phpunit.xml
+            $this->assertSame('array', $row->mailer);
             $this->assertNotNull($row->sent_at);
             $this->assertNull($row->access_link_id);
             $this->assertSame($this->round->id, $row->transition_round_id);
@@ -346,6 +348,7 @@ final class SecondTalkPlanTest extends TestCase
         $this->assertSame(self::SEK_EMAIL, $failed->recipient_email);
         $this->assertSame('RuntimeException', $failed->error_code);
         $this->assertNull($failed->sent_at);
+        $this->assertNull($failed->mailer);
 
         // Systemseite zeigt die Art lesbar
         $this->get('/admin/system')->assertInertia(fn (AssertableInertia $page) => $page

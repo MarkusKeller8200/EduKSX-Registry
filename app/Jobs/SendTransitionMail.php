@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Middleware\InOrganization;
 use App\Models\EmailDispatch;
 use Illuminate\Contracts\Mail\Mailable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -26,6 +27,12 @@ final class SendTransitionMail implements ShouldBeEncrypted, ShouldQueue
         public readonly string $organizationId,
         public readonly Mailable $mailable,
     ) {}
+
+    /** @return list<object> */
+    public function middleware(): array
+    {
+        return [new InOrganization($this->organizationId)];
+    }
 
     public function handle(): void
     {

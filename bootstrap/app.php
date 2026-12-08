@@ -30,8 +30,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Hinter einem Reverse Proxy (Traefik, Caddy): HTTPS und Client-IP aus den Proxy-Headern übernehmen.
         $middleware->trustProxies(at: '*');
 
-        // Mandant aus der Domain (KONZEPT-MANDANTEN M2, #123), vor allem anderen; ohne REGISTRY_TENANTS die Instanz
-        $middleware->prepend(ResolveOrganization::class);
+        // Mandant aus der Domain (KONZEPT-MANDANTEN M2, #123), nach TrustProxies (X-Forwarded-Host) und vor Sitzung
+        // und Anmeldung der Gruppen; ohne REGISTRY_TENANTS die Instanz
+        $middleware->append(ResolveOrganization::class);
 
         // Schutz-Kopfzeilen und X-Request-Id für alle Antworten kommen aus eduksx/core.
 

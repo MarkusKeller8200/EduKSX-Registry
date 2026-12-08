@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use App\Support\Organization;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -16,22 +15,18 @@ final class ResolveOrganization
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! Organization::multiTenant()) {
-            Organization::set(null);
-
+        // je Anfrage neu setzen (auch unter Octane); bleibt bis nach terminate/afterResponse gültig
+        Organization::set(null);
+        // Healthcheck des Containers kommt über localhost bzw. IP, nicht über die Domain einer Schule
+        if (! Organization::multiTenant() || $request->is('up')) {
             return $next($request);
         }
 
         Organization::assertValidConfiguration();
         $id = Organization::forHost($request->getHost());
         abort_if($id === null, 404);
-
         Organization::set($id);
-        try {
-            return $next($request);
-        } finally {
-            Organization::set(null);
-            URL::forceRootUrl(null);
-        }
+
+        return $next($request);
     }
 }

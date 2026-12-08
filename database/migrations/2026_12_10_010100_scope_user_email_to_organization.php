@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Schema;
 /*
 | Konten je Schule (KONZEPT-MANDANTEN M3, #123): Die E-Mail-Adresse ist je Organisation eindeutig, nicht mehr über
 | alle Schulen. Wer an zwei Schulen arbeitet, hat zwei Konten. Adressen sind schon klein geschrieben (Anmeldung und
-| Anlegen normalisieren), daher genügt ein Index über (organization_id, email).
+| Anlegen normalisieren), daher genügt ein Index über (organization_id, email). down() scheitert, sobald dieselbe
+| Adresse in zwei Schulen ein Konto hat (dann zuerst eines davon entfernen).
 */
 return new class extends Migration
 {

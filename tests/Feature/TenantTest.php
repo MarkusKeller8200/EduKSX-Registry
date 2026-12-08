@@ -105,20 +105,51 @@ final class TenantTest extends TestCase
         Organization::run(self::B, fn () => app(Dispatcher::class)->dispatch(new TenantProbeJob));
 
         $this->assertSame(self::B, TenantProbeJob::$seen);
-        $this->assertSame(Organization::instanceId(), Organization::id());
+        $this->assertNull(Organization::current());
     }
 
-    public function test_mehrere_schulen_in_einer_datenbank_sind_in_produktion_gesperrt(): void
+    public function test_job_mit_ausnahme_stellt_den_mandanten_wieder_her(): void
     {
-        $this->app['env'] = 'production';
+        try {
+            Organization::run(self::B, fn () => app(Dispatcher::class)->dispatch(new TenantFailingJob));
+            $this->fail('Ausnahme erwartet');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Abbruch im Job', $e->getMessage());
+        }
 
+        $this->assertNull(Organization::current());
+        $this->assertStringNotContainsString('schule-b.example', url('/'));
+    }
+
+    public function test_zeitplan_laeuft_fuer_jede_schule(): void
+    {
+        $seen = [];
+        Organization::eachTenant(function () use (&$seen): void {
+            $seen[] = Organization::id();
+        });
+
+        $this->assertSame([self::A, self::B], $seen);
+    }
+
+    public function test_ohne_mandant_kein_stiller_rueckfall_auf_fremde_instanz(): void
+    {
+        $this->expectException(RuntimeException::class);
+        Organization::id();
+    }
+
+    public function test_mehrere_schulen_in_einer_datenbank_nur_ausserhalb_der_produktion(): void
+    {
+        $this->app['env'] = 'staging';
+        Organization::assertValidConfiguration();
+
+        $this->app['env'] = 'production';
         $this->expectException(RuntimeException::class);
         Organization::assertValidConfiguration();
     }
 
-    public function test_sitzungs_cookie_ohne_domain_platzhalter(): void
+    public function test_sitzungs_cookie_nur_fuer_die_eigene_domain(): void
     {
-        config(['session.domain' => '.example']);
+        config(['session.domain' => 'example.ch']);
 
         $this->expectException(RuntimeException::class);
         Organization::assertValidConfiguration();
@@ -151,5 +182,16 @@ final class TenantProbeJob implements ShouldQueue
     public function handle(): void
     {
         self::$seen = Organization::id();
+    }
+}
+
+/** Bricht ab, um die Wiederherstellung des Mandanten nach einer Ausnahme zu prüfen (nur für TenantTest). */
+final class TenantFailingJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable;
+
+    public function handle(): void
+    {
+        throw new RuntimeException('Abbruch im Job');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Middleware\InOrganization;
 use App\Models\SignatureRequest;
 use App\Signature\SignatureWorkflow;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -22,6 +23,12 @@ final class PollSignatureRequest implements ShouldQueue
         public readonly string $requestId,
         public readonly string $organizationId,
     ) {}
+
+    /** @return list<object> */
+    public function middleware(): array
+    {
+        return [new InOrganization($this->organizationId)];
+    }
 
     public function handle(SignatureWorkflow $workflow): void
     {

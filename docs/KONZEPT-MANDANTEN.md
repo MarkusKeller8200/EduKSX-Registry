@@ -205,4 +205,6 @@ Datenbank (Plan nach Prüfung `database-designer`, EMPFOHLEN):
 - 2026-12-08: Freigabe Markus (Chat, 10:10). Issues T1 #123, T2 #124, T3 #126 (`_1 bereit`), T4 #127 (triage, nur bei
   Bedarf). T1 umgesetzt: Mandant aus der Domain, Jobs mit Mandant, Konten je Schule, `TenantTest`. Einstellungen je
   Schule ergeben sich nach M1 aus der getrennten Datenbank (V1, V2); in einer gemeinsamen Test-Datenbank (nur
-  ausserhalb der Produktion) teilen sich die Schulen die Einstellungen.
+  ausserhalb der Produktion) teilen sich die Schulen die Einstellungen. Nach Prüfung (reviewer, privacy-reviewer):
+  Zeitplan je Schule, Job-Kontext auch nach Ausnahme, Jobs mit eigener `organizationId` im Mandanten des Datensatzes,
+  gemeinsame Datenbank nur in local/testing/staging, `SESSION_DOMAIN` leer; Auflagen 312–315.

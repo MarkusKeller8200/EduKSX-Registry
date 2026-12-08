@@ -42,6 +42,8 @@ type CareerEvent = {
     destination_school: string | null;
     lock_version: number;
     division?: string | null;
+    /** Anforderungsstufen aus der Übernahme (#124), z. B. «Mathematik II, Englisch I»; nur mit Recht */
+    levels?: string;
     note?: string | null;
 };
 
@@ -194,7 +196,13 @@ export default function CareerShow({
                         <TableHead>Schuljahr</TableHead>
                         <TableHead>Ereignis</TableHead>
                         <TableHead>Stufe danach</TableHead>
-                        {sensitive ? <TableHead>Abteilung</TableHead> : null}
+                        {sensitive ? (
+                            <TableHead>
+                                {events.some((e) => e.levels)
+                                    ? 'Abteilung und Anforderungsstufen'
+                                    : 'Abteilung'}
+                            </TableHead>
+                        ) : null}
                         <TableHead>Herkunft</TableHead>
                         <TableHead>Ziel</TableHead>
                         {sensitive ? <TableHead>Bemerkung</TableHead> : null}
@@ -220,6 +228,11 @@ export default function CareerShow({
                                 {sensitive ? (
                                     <TableCell>
                                         {event.division ?? '–'}
+                                        {event.levels ? (
+                                            <span className="block text-sm text-muted-foreground">
+                                                {event.levels}
+                                            </span>
+                                        ) : null}
                                     </TableCell>
                                 ) : null}
                                 <TableCell>

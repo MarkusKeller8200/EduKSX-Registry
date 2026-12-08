@@ -460,6 +460,9 @@ class TransitionClassController extends Controller
             'referred_on' => $board?->referred_on?->toDateString(),
             'decided_on' => $board?->decided_on?->toDateString(),
             'division' => $board?->division,
+            // Anforderungsstufen je Niveaufach (#124): Werte für das Formular und Kurztext für die Anzeige
+            'levels' => (object) ($board->levels ?? []),
+            'levels_label' => SchoolModel::describe($board?->levels),
             'decision_reference' => $board?->decision_reference,
             'notified_on' => $board?->notified_on?->toDateString(),
             'appeal_filed_on' => $board?->appeal_filed_on?->toDateString(),
@@ -467,7 +470,11 @@ class TransitionClassController extends Controller
             'appeal_outcome' => $board?->appeal_outcome,
             'appeal_outcome_label' => AppealOutcome::tryFrom((string) $board?->appeal_outcome)?->label(),
             'appeal_division' => $board?->appeal_division,
+            'appeal_levels' => (object) ($board->appeal_levels ?? []),
+            'appeal_levels_label' => SchoolModel::describe($board?->appeal_levels),
             'appeal_reference' => $board?->appeal_reference,
+            // Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer und Stufen für die Auswahl
+            'school_model' => SchoolModel::fromRound($student->transitionClass->round)->props(),
         ];
     }
 

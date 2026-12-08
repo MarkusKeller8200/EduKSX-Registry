@@ -297,6 +297,8 @@ final class RegistryDataClasses
                 'appeal_decided_on' => self::S,
                 'appeal_outcome' => self::S,
                 'appeal_division' => self::S,
+                // neue Anforderungsstufen bei «geändert» (#124, Auflage 320)
+                'appeal_levels' => self::S,
                 'appeal_reference' => self::S,
                 'lock_version' => self::I,
             ],
@@ -381,6 +383,8 @@ final class RegistryDataClasses
                 'grade' => self::P,
                 // Abteilung und Bemerkung besonders schützenswert (verschlüsselt, nur «changed» in der Historie)
                 'division' => self::S,
+                // Anforderungsstufen aus der Übernahme (#124, Auflage 320)
+                'levels' => self::S,
                 'origin_school' => self::P,
                 'destination_school' => self::P,
                 'note' => self::S,

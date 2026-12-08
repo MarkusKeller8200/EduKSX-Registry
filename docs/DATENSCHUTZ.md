@@ -30,6 +30,8 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 - Aufbewahrungsfrist je Datenart (gesetzliche Grundlage bzw. Archivpflicht).
 - Wer löscht wann und wie (automatisch, von Hand)? Wie werden Löschungen nachgewiesen?
 - Umgang mit Daten ausgetretener Personen und mit Testdaten.
+- Anforderungsstufen je Niveaufach (#124: `placement_decisions.levels` und `appeal_levels`, `career_events.levels`)
+  folgen der Löschfrist der Abteilung derselben Zeile (R9; Auflage 324), auch im Löschjob #22.
 
 ## 3. Zugriffskonzept
 
@@ -157,7 +159,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–315
+## 8. Register der Datenschutz-Auflagen 82–327
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -380,7 +382,15 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 316 | Niveaus: Auskunft und Export einer Person (#23) umfassen die Anforderungsstufen ZE1/ZE2 (ergänzt 129, 199; § 20 IDG) | `placement_decisions.levels`; #124 | OFFEN – vor Echtbetrieb (#45) |
 | 317 | Niveaus: «nicht eintretend» (#67) behält Abteilung und Stufen bis zur ordentlichen Löschfrist (R9) wie bisher die Abteilung; Restfrage wie 203 bewusst entscheiden (§ 8 IDG) | `NotEnteringService::DECISION_COLUMNS`; #124 | OFFEN – #45 |
 | 318 | Niveaus: Tests für Leseprotokoll und `read_sensitive` bei der Anzeige der Stufen, `data_changes` ohne Wert für `levels`, Mandantentest für das Sek-Modell (ergänzt 309; § 7 IDG) | `SchoolModelTest`; #124 | teilweise: Verschlüsselung und Prüfung gegen das Modell getestet; Leseprotokoll über bestehendes `ReadLog::placementDecisions` |
-| 319 | Niveaus: Statistik, Escola, Übernahme in die Schullaufbahn (`TransitionTakeover`) und Klasseneinteilung (#31) nutzen die Stufen erst nach eigener Prüfung; Statistik nur zusammengefasst mit Kleinzahlregel (§ 9 IDG) | #124 Teil 2 | OFFEN |
+| 319 | Niveaus: Statistik, Escola, Übernahme in die Schullaufbahn (`TransitionTakeover`) und Klasseneinteilung (#31) nutzen die Stufen erst nach eigener Prüfung; Statistik nur zusammengefasst mit Kleinzahlregel (§ 9 IDG) | #124 Teil 2: Statistik (`RoundStatistics`, Auflagen 321, 322) und Übernahme (`TransitionTakeover`, 323) geprüft und umgesetzt; CSV-Export der Einteilung ohne Stufen | teilweise (Statistik, Übernahme); Escola und Klasseneinteilung #31 OFFEN |
+| 320 | Niveaus: `placement_decisions.appeal_levels` und `career_events.levels` verschlüsselt (`encrypted:array`) und als S in `RegistryDataClasses`; `data_changes` ohne Werte (§ 7 IDG) | Migration `2026_12_10_020200`; `SchoolModelBoardTest::test_historie_ohne_werte_der_stufen` | umgesetzt (#124) |
+| 321 | Niveaus: Stufen-Statistik aus der massgebenden Zuteilung (`EffectivePlacement`: Rekurs → Schulpflege → ZE2 → ZE1) mit Spalte «Ohne massgebende Stufe». Hinweis: die Abteilungs-Statistik zählt weiterhin den jüngsten eingereichten Entscheid (ohne Rekurs); Angleichung bewusst nicht in #124 | `RoundStatistics::rawLevels`; `SchoolModelBoardTest` (Statistik mit Rekurs) | teilweise: Stufen umgesetzt (#124); Quelle der Abteilungs-Statistik OFFEN |
+| 322 | Niveaus: Stufen-Statistik nur mit `statistics.read_sensitive`, nur als Total der Sek (keine Gemeinde), keine Kreuzung Abteilung × Stufe, Kleinzahlregel über das gemeinsame `SuppressionModel`, keine Rohwerte unter der Schwelle in den Props, kein Export (§ 9 IDG) | `RoundStatistics::levelTable`; `SchoolModelBoardTest::test_statistik_*` | umgesetzt (#124) |
+| 323 | Niveaus: Stufen in der Schullaufbahn nur mit `career_events.read_sensitive`, mit Leseprotokoll `CareerReadLog`; nicht in Outbox, API, Escola-Export und Klasseneinteilung (§ 7 IDG) | `CareerController::eventProps`; Outbox nur IDs; CSV-Export mit festen Spalten; noch keine API-Endpunkte; `SchoolModelBoardTest` | teilweise: Schullaufbahn, Outbox und CSV-Export umgesetzt und getestet (#124); Escola und #31 siehe 319 |
+| 324 | Niveaus: Löschfrist der Stufen wie die Abteilung (R9), in DATENSCHUTZ § 2 festgehalten | § 2; Löschjob #22 | umgesetzt (Doku, #124); Umsetzung im Löschjob OFFEN – #22 |
+| 325 | Niveaus: Auskunft und Export einer Person (#23) umfassen auch `placement_decisions.appeal_levels` und `career_events.levels` (ergänzt 316; § 20 IDG) | #23 | OFFEN – vor Echtbetrieb (#45) |
+| 326 | Niveaus: Rechtsgrundlage der Niveau-Zuteilung (VSG/VSV) bestätigen (ergänzt 310); DSFA (#8) um Stufen bei Schulpflege, Rekurs, Schullaufbahn und Statistik ergänzen | #8, #45 | ZU PRÜFEN – #45 |
+| 327 | Niveaus: Kurztext der massgebenden Zuteilung mit Stufen (Klassenliste der Verwaltung, Liste Schulpflege/Rekurs der Einteilungswünsche) nur mit `placement_decisions.read_sensitive` und Leseprotokoll (`ReadLog`); Test ergänzen | #124 | OFFEN |
 
 ## Entscheide
 

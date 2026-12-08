@@ -272,9 +272,10 @@ Freigabe #66 durch Markus am 2026-12-07; Plan Paket C (Entscheide P1–P4, P7, P
   `RoundScheduleController`). Die Reihenfolge prüft `App\Transition\Process\RoundSchedule` nur als Hinweis («Bitte
   Reihenfolge prüfen»), gespeichert wird trotzdem. Die Frist Einteilungsgesuche ist nicht Teil der Reihenfolge.
 - **Schulpflege und Rekurs (U29, U38):** Stufe 3 in `placement_decisions` mit `referred_on`, `decided_on`, `division`,
-  `decision_reference`, `notified_on`; Rekurs an derselben Zeile (`appeal_filed_on`, `appeal_decided_on`,
-  `appeal_outcome`, `appeal_division`, `appeal_reference`). Verschlüsselt: Abteilungen, Ergebnis, Geschäftsnummern
-  (ohne CHECK); CHECK im Klartext: Stufe 1–3, Spalten nur bei Stufe 3, Reihenfolge der Daten. Erfassung nur mit
+  `levels` (Stufen je Niveaufach, #124), `decision_reference`, `notified_on`; Rekurs an derselben Zeile
+  (`appeal_filed_on`, `appeal_decided_on`, `appeal_outcome`, `appeal_division`, `appeal_levels`, `appeal_reference`).
+  Verschlüsselt: Abteilungen, Stufen, Ergebnis, Geschäftsnummern (ohne CHECK; `appeal_levels` nur bei Stufe 3 prüft der
+  Code); CHECK im Klartext: Stufe 1–3, Spalten nur bei Stufe 3, Reihenfolge der Daten. Erfassung nur mit
   `placement_decisions.board_write` und frischem zweitem Faktor, nur wenn ZE2 «nicht einverstanden», auch nach dem
   Abschluss der Einschulung (`BoardDecisionService`, Sicherheitsprotokoll `placement.board_recorded` /
   `placement.appeal_recorded` nur mit IDs). Keine Felder für Begründung, Akten und Anhörung (fester Hinweistext).

@@ -8,6 +8,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- Anforderungsstufen bei Schulpflege, Rekurs, Schullaufbahn und Statistik (#124, Teil 2,
+  [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 5): Führt die Einschulung Niveaufächer, verlangt der Entscheid der
+  Schulpflege je Fach eine Stufe; ein Rekurs «Zuteilung geändert» erfasst neue Abteilung und Stufen (eine andere
+  Abteilung oder mindestens eine andere Stufe). Die massgebende Zuteilung zeigt die Stufen (z. B. «Abteilung B,
+  Mathematik II, Englisch I – Entscheid der Schulpflege»), die Übernahme in die Schullaufbahn schreibt sie ins
+  Eintrittsereignis (sichtbar nur mit Recht auf die Abteilung, mit Leseprotokoll), die Statistik zeigt mit Recht auf die
+  Verteilung eine Tabelle «Stufen je Niveaufach» (nur Total der Sek, mit Kleinzahlregel). CSV-Export, Escola und Outbox
+  bleiben ohne Stufen. Migration `2026_12_10_020200`, Datenschutz-Auflagen 320–326.
 - Abteilungen und Niveaufächer je Schule (#124, Teil 1, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 5):
   Administration › Einstellungen › «Abteilungen und Niveaus» legt fest, ob die Schule A/B/C oder A/B führt, welche
   Niveaufächer (Mathematik, Deutsch, Französisch, Englisch) und welche Stufen (I–III oder I–II). Jede neue Einschulung

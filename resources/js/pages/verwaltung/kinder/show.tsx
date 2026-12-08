@@ -131,6 +131,10 @@ type Board = {
     referred_on: string | null;
     decided_on: string | null;
     division: string | null;
+    /** Anforderungsstufe je Niveaufach (#124), z. B. { mathematics: 'II' } */
+    levels: Record<string, string>;
+    /** Kurztext, z. B. «Mathematik II, Englisch I»; leer ohne Niveaus */
+    levels_label: string;
     decision_reference: string | null;
     notified_on: string | null;
     appeal_filed_on: string | null;
@@ -138,14 +142,16 @@ type Board = {
     appeal_outcome: string | null;
     appeal_outcome_label: string | null;
     appeal_division: string | null;
+    appeal_levels: Record<string, string>;
+    appeal_levels_label: string;
     appeal_reference: string | null;
+    /** Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer, Stufen */
+    school_model: {
+        divisions: Option[];
+        subjects: Option[];
+        levels: Option[];
+    };
 };
-
-const DIVISIONS = [
-    { value: 'A', label: 'A' },
-    { value: 'B', label: 'B' },
-    { value: 'C', label: 'C' },
-];
 
 type Signature = {
     kind: 'form' | 'special_needs';
@@ -242,6 +248,7 @@ export default function AdminStudentShow(props: Props) {
         referred_on: board?.referred_on ?? '',
         decided_on: board?.decided_on ?? '',
         division: board?.division ?? '',
+        levels: { ...board?.levels } as Record<string, string>,
         decision_reference: board?.decision_reference ?? '',
         notified_on: board?.notified_on ?? '',
     });
@@ -251,6 +258,12 @@ export default function AdminStudentShow(props: Props) {
         appeal_decided_on: board?.appeal_decided_on ?? '',
         appeal_outcome: board?.appeal_outcome ?? '',
         appeal_division: board?.appeal_division ?? '',
+        // bei «geändert» mit den Stufen der Schulpflege vorbelegen: nur Abweichendes wählen
+        appeal_levels: {
+            ...(Object.keys(board?.appeal_levels ?? {}).length > 0
+                ? board?.appeal_levels
+                : board?.levels),
+        } as Record<string, string>,
         appeal_reference: board?.appeal_reference ?? '',
     });
     const [markingNotEntering, setMarkingNotEntering] = useState(false);
@@ -488,6 +501,14 @@ export default function AdminStudentShow(props: Props) {
                         <dd>{formatDate(board.decided_on)}</dd>
                         <dt className="font-medium">Zugeteilte Abteilung</dt>
                         <dd>{board.division ?? '–'}</dd>
+                        {board.school_model.subjects.length > 0 ? (
+                            <>
+                                <dt className="font-medium">
+                                    Anforderungsstufen
+                                </dt>
+                                <dd>{board.levels_label || '–'}</dd>
+                            </>
+                        ) : null}
                         <dt className="font-medium">Geschäftsnummer</dt>
                         <dd>{board.decision_reference ?? '–'}</dd>
                         <dt className="font-medium">Eröffnet am</dt>
@@ -519,6 +540,9 @@ export default function AdminStudentShow(props: Props) {
                                 {board.appeal_outcome_label ?? 'hängig'}
                                 {board.appeal_division
                                     ? `, neue Abteilung ${board.appeal_division}`
+                                    : ''}
+                                {board.appeal_levels_label
+                                    ? `, ${board.appeal_levels_label}`
                                     : ''}
                             </dd>
                             <dt className="font-medium">
@@ -983,10 +1007,35 @@ export default function AdminStudentShow(props: Props) {
                         legend="Zugeteilte Abteilung"
                         name="board-division"
                         value={boardForm.data.division}
-                        options={DIVISIONS}
+                        options={board?.school_model.divisions ?? []}
                         error={boardForm.errors.division}
                         onChange={(v) => boardForm.setData('division', v)}
                     />
+                    {/* Anforderungsstufe je Niveaufach (#124); ohne Niveaufächer nichts */}
+                    {/* erst mit Datum des Entscheids: ohne Entscheid verwirft der Server die Stufen */}
+                    {(boardForm.data.decided_on !== ''
+                        ? (board?.school_model.subjects ?? [])
+                        : []
+                    ).map((subject) => (
+                        <ChoiceGroup
+                            key={subject.value}
+                            legend={`Anforderungsstufe ${subject.label}`}
+                            name={`board-level-${subject.value}`}
+                            value={boardForm.data.levels[subject.value] ?? ''}
+                            options={board?.school_model.levels ?? []}
+                            error={
+                                (boardForm.errors as Record<string, string>)[
+                                    `levels.${subject.value}`
+                                ]
+                            }
+                            onChange={(v) =>
+                                boardForm.setData('levels', {
+                                    ...boardForm.data.levels,
+                                    [subject.value]: v,
+                                })
+                            }
+                        />
+                    ))}
                     <Field
                         label="Geschäftsnummer"
                         hint="Nur die Nummer der Schulpflege, ohne Namen."
@@ -1021,7 +1070,7 @@ export default function AdminStudentShow(props: Props) {
                 open={editingAppeal}
                 onOpenChange={setEditingAppeal}
                 title="Rekurs erfassen"
-                description="Begründung und Akten werden hier nicht erfasst. Ändert der Rekursentscheid die Abteilung, gilt die neue Abteilung als massgebende Zuteilung."
+                description="Begründung und Akten werden hier nicht erfasst. Ändert der Rekursentscheid die Zuteilung, gelten die neue Abteilung und die neuen Anforderungsstufen als massgebende Zuteilung."
                 footer={
                     <>
                         <Button
@@ -1106,13 +1155,44 @@ export default function AdminStudentShow(props: Props) {
                             legend="Neue Abteilung"
                             name="appeal-division"
                             value={appealForm.data.appeal_division}
-                            options={DIVISIONS}
+                            options={board?.school_model.divisions ?? []}
                             error={appealForm.errors.appeal_division}
                             onChange={(v) =>
                                 appealForm.setData('appeal_division', v)
                             }
                         />
                     ) : null}
+                    {appealForm.data.appeal_outcome === 'changed'
+                        ? (board?.school_model.subjects ?? []).map(
+                              (subject) => (
+                                  <ChoiceGroup
+                                      key={subject.value}
+                                      legend={`Neue Anforderungsstufe ${subject.label}`}
+                                      name={`appeal-level-${subject.value}`}
+                                      value={
+                                          appealForm.data.appeal_levels[
+                                              subject.value
+                                          ] ?? ''
+                                      }
+                                      options={board?.school_model.levels ?? []}
+                                      error={
+                                          (
+                                              appealForm.errors as Record<
+                                                  string,
+                                                  string
+                                              >
+                                          )[`appeal_levels.${subject.value}`]
+                                      }
+                                      onChange={(v) =>
+                                          appealForm.setData('appeal_levels', {
+                                              ...appealForm.data.appeal_levels,
+                                              [subject.value]: v,
+                                          })
+                                      }
+                                  />
+                              ),
+                          )
+                        : null}
                     <Field
                         label="Geschäftsnummer Rekurs"
                         hint="Nur die Nummer, ohne Namen."

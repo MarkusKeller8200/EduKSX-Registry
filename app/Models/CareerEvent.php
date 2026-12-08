@@ -15,8 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Ereignis der Schullaufbahn (#32): Eintritt, Übertritt, Promotion, Repetition, Wechsel, Austritt. Abteilung und
- * Bemerkung verschlüsselt (B6); lesen nur mit career_events.read_sensitive und Leseprotokoll (App\Career\CareerReadLog).
+ * Ereignis der Schullaufbahn (#32): Eintritt, Übertritt, Promotion, Repetition, Wechsel, Austritt. Abteilung,
+ * Anforderungsstufen (#124) und Bemerkung verschlüsselt (B6); lesen nur mit career_events.read_sensitive und
+ * Leseprotokoll (App\Career\CareerReadLog).
  *
  * @property string $id
  * @property string $organization_id
@@ -27,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property SchoolLevel|null $school_level
  * @property int|null $grade
  * @property string|null $division
+ * @property array<string, string>|null $levels Anforderungsstufe je Niveaufach aus der Übernahme (#124)
  * @property string|null $origin_school
  * @property string|null $destination_school
  * @property string|null $note
@@ -42,7 +44,7 @@ class CareerEvent extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'learner_id', 'event_type', 'occurred_on', 'school_year_start', 'school_level', 'grade', 'division',
+        'learner_id', 'event_type', 'occurred_on', 'school_year_start', 'school_level', 'grade', 'division', 'levels',
         'origin_school', 'destination_school', 'note', 'recorded_by_id',
     ];
 
@@ -59,6 +61,7 @@ class CareerEvent extends Model
             'school_level' => SchoolLevel::class,
             'grade' => 'integer',
             'division' => 'encrypted',
+            'levels' => 'encrypted:array',
             'note' => 'encrypted',
             'lock_version' => 'integer',
         ];

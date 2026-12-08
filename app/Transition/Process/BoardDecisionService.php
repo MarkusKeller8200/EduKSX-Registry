@@ -35,8 +35,8 @@ final class BoardDecisionService
     }
 
     /**
-     * Überweisung, Entscheid und Eröffnung (validierte Angaben: referred_on, decided_on, division, decision_reference,
-     * notified_on). Leere Felder werden geleert.
+     * Überweisung, Entscheid und Eröffnung (validierte Angaben: referred_on, decided_on, division, levels,
+     * decision_reference, notified_on). Leere Felder werden geleert; ohne Entscheid auch die Anforderungsstufen (#124).
      *
      * @param  array<string, mixed>  $data
      *
@@ -52,6 +52,7 @@ final class BoardDecisionService
                 'referred_on' => $data['referred_on'],
                 'decided_on' => $data['decided_on'],
                 'division' => $data['division'],
+                'levels' => $data['decided_on'] !== null && ($data['levels'] ?? []) !== [] ? $data['levels'] : null,
                 'decision_reference' => $data['decision_reference'],
                 'notified_on' => $data['notified_on'],
             ]);
@@ -66,8 +67,9 @@ final class BoardDecisionService
     }
 
     /**
-     * Rekurs (validierte Angaben: appeal_filed_on, appeal_decided_on, appeal_outcome, appeal_division,
-     * appeal_reference). Verlangt einen erfassten Entscheid der Schulpflege; neue Abteilung nur bei «geändert».
+     * Rekurs (validierte Angaben: appeal_filed_on, appeal_decided_on, appeal_outcome, appeal_division, appeal_levels,
+     * appeal_reference). Verlangt einen erfassten Entscheid der Schulpflege; neue Abteilung und Stufen nur bei
+     * «geändert», dann mit einer anderen Abteilung oder mindestens einer anderen Stufe als die Schulpflege (#124).
      *
      * @param  array<string, mixed>  $data
      *
@@ -81,14 +83,22 @@ final class BoardDecisionService
                 throw ValidationException::withMessages(['appeal_filed_on' => 'Ein Rekurs lässt sich erst nach dem Entscheid der Schulpflege erfassen.']);
             }
             $outcome = $data['appeal_outcome'] !== null ? AppealOutcome::from((string) $data['appeal_outcome']) : null;
-            if ($outcome === AppealOutcome::Changed && $data['appeal_division'] === $decision->division) {
-                throw ValidationException::withMessages(['appeal_division' => 'Bei «Abteilung geändert» bitte eine andere Abteilung als die der Schulpflege wählen.']);
+            $levels = ($data['appeal_levels'] ?? []) !== [] ? $data['appeal_levels'] : null;
+            if ($outcome === AppealOutcome::Changed && $levels !== null && ($decision->levels ?? []) === []) {
+                // Entscheid der Schulpflege vor #124 ohne Stufen: ohne Vergleichswert keine «Änderung» feststellbar
+                throw ValidationException::withMessages(['appeal_outcome' => 'Beim Entscheid der Schulpflege fehlen die Anforderungsstufen. Bitte zuerst dort die Stufen erfassen.']);
+            }
+            if ($outcome === AppealOutcome::Changed && $data['appeal_division'] === $decision->division && self::sameLevels($levels, $decision->levels)) {
+                throw ValidationException::withMessages(['appeal_division' => $levels === null
+                    ? 'Bei «Zuteilung geändert» bitte eine andere Abteilung als die der Schulpflege wählen.'
+                    : 'Bei «Zuteilung geändert» bitte eine andere Abteilung oder mindestens eine andere Anforderungsstufe als die der Schulpflege wählen.']);
             }
             $decision->forceFill([
                 'appeal_filed_on' => $data['appeal_filed_on'],
                 'appeal_decided_on' => $data['appeal_decided_on'],
                 'appeal_outcome' => $outcome?->value,
                 'appeal_division' => $outcome === AppealOutcome::Changed ? $data['appeal_division'] : null,
+                'appeal_levels' => $outcome === AppealOutcome::Changed ? $levels : null,
                 'appeal_reference' => $data['appeal_reference'],
             ]);
         });
@@ -99,6 +109,22 @@ final class BoardDecisionService
         ]);
 
         return $decision;
+    }
+
+    /**
+     * Gleiche Stufen je Fach, unabhängig von der Reihenfolge.
+     *
+     * @param  array<array-key, mixed>|null  $a
+     * @param  array<array-key, mixed>|null  $b
+     */
+    private static function sameLevels(?array $a, ?array $b): bool
+    {
+        $a ??= [];
+        $b ??= [];
+        ksort($a);
+        ksort($b);
+
+        return $a === $b;
     }
 
     /**

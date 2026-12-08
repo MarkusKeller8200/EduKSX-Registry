@@ -63,6 +63,10 @@ final class SchoolTemplateTest extends TestCase
 
         $this->assertSame('', $env['REGISTRY_FORM_LOGO'] ?? null, 'gesetzt und leer: kein Logo der Sek Bülach');
         $this->assertArrayHasKey('REGISTRY_CONTACT', $env);
+        foreach (['NAME', 'STREET', 'LOCALITY', 'PHONE', 'EMAIL', 'WEBSITE'] as $key) {
+            // Vorgaben «Sekundarschule (Formular)» der Schule statt der Angaben von Bülach
+            $this->assertArrayHasKey('REGISTRY_SCHOOL_'.$key, $env);
+        }
         $this->assertArrayHasKey('EDUKSX_ORGANIZATION_ID', $env);
         $this->assertNotSame((string) config('registry.organization_id'), $env['EDUKSX_ORGANIZATION_ID']);
         foreach ($env as $name => $value) {

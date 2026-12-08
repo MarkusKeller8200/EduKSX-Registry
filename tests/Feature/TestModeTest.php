@@ -8,8 +8,10 @@ use App\Auth\TwoFactor;
 use App\Models\User;
 use App\Testing\TestMode;
 use EduKSX\Core\Auth\Totp;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Tests\Concerns\TransitionFixtures;
@@ -282,5 +284,129 @@ final class TestModeTest extends TestCase
 
         $this->expectException(ValidationException::class);
         app(RoleRequests::class)->request($admin, $real, 'school_head', 'GN-2026-1');
+    }
+
+    public function test_alle_rollen_vereinigt_die_rechte_der_sek_nur_im_testmodus(): void
+    {
+        $this->enable();
+        $this->tester();
+        $all = $this->persona('alle');
+        $this->assertSame(User::TEST_ALL, $all->role);
+        $this->assertSame(User::STAFF_ROLES, $all->roleNames());
+
+        $gate = Gate::forUser($all);
+        foreach (['users.manage', 'settings.write', 'statistics.read_sensitive', 'transition_students.read_special_needs', 'placement_decisions.board_write', 'imports.write', 'career_measures.write'] as $ability) {
+            $this->assertTrue($gate->allows($ability), $ability);
+        }
+        // Primar-Verwaltung bleibt eine eigene Testperson (an eine Gemeinde gebunden)
+        $this->assertFalse($gate->allows('primary_deliveries.write'));
+
+        // Testmodus aus, Produktion, fremder Host bzw. Datenbank nicht markiert: keine Rechte (Auflagen 410, 419)
+        config(['registry.test_mode.enabled' => false]);
+        $this->assertSame([], $all->fresh()?->roleNames());
+        config(['registry.test_mode.enabled' => true, 'app.url' => 'https://registry.sekbuelach.example']);
+        $this->assertSame([], $all->fresh()?->roleNames());
+        config(['app.url' => 'http://localhost']);
+        $this->app['env'] = 'production';
+        $this->assertSame([], $all->fresh()?->roleNames());
+        $this->app['env'] = 'testing';
+        $this->assertSame(User::STAFF_ROLES, $all->fresh()?->roleNames());
+        TestMode::markInstance(false);
+        $fresh = $all->fresh();
+        $this->assertNotNull($fresh);
+        $this->assertSame([], $fresh->roleNames());
+        $this->assertFalse(Gate::forUser($fresh)->allows('transition_rounds.read'));
+    }
+
+    public function test_alle_rollen_ohne_merkmal_testperson_ohne_rechte(): void
+    {
+        $this->enable();
+        $all = $this->persona('alle');
+
+        // Merkmal entfernen verbietet die Datenbank (Auflage 411); ein Objekt ohne Merkmal hat keine Rechte
+        $all->is_test_persona = false;
+        $this->assertSame([], $all->roleNames());
+        $this->expectException(QueryException::class);
+        $all->save();
+    }
+
+    public function test_alle_rollen_in_der_benutzerverwaltung_fest(): void
+    {
+        $this->enable();
+        $this->tester();
+        $admin = $this->persona('admin');
+        $all = $this->persona('alle');
+        $this->post('/testmodus/person/'.$admin->id);
+
+        $this->get('/admin/benutzer/'.$all->id)->assertInertia(fn ($page) => $page->where('account.role_fixed', true));
+    }
+
+    public function test_alle_rollen_im_banner_und_nach_dem_wechsel(): void
+    {
+        $this->enable();
+        $this->tester();
+        $all = $this->persona('alle');
+
+        $this->post('/testmodus/person/'.$all->id)->assertRedirect('/verwaltung/einschulungen');
+        $this->assertAuthenticatedAs($all);
+        $this->get('/admin')->assertOk();
+        $this->get('/admin/benutzer')->assertOk();
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn ($page) => $page
+            ->where('testMode.persona.role', User::ROLE_LABELS[User::TEST_ALL]));
+    }
+
+    public function test_alle_rollen_nur_als_testperson_gespeichert(): void
+    {
+        $this->expectException(QueryException::class);
+        User::factory()->create(['role' => User::TEST_ALL]);
+    }
+
+    public function test_alle_rollen_behaelt_ihre_rolle(): void
+    {
+        $this->enable();
+        $admin = $this->persona('admin');
+        $all = $this->persona('alle');
+
+        try {
+            app(AccountAdministration::class)->changeRole($admin, $all, 'reader');
+            $this->fail('Rollenwechsel erwartet abgelehnt');
+        } catch (ValidationException) {
+        }
+        try {
+            app(RoleRequests::class)->request($admin, $all, 'school_head', 'GN-2026-1');
+            $this->fail('Antrag erwartet abgelehnt');
+        } catch (ValidationException) {
+        }
+        $reader = $this->persona('lesen');
+        $this->expectException(ValidationException::class);
+        app(AccountAdministration::class)->changeRole($admin, $reader, User::TEST_ALL);
+    }
+
+    public function test_schnellwechsel_bleibt_auf_der_seite_wenn_die_rolle_sie_oeffnen_darf(): void
+    {
+        $this->enable();
+        $this->tester();
+        $head = $this->persona('schulleitung');
+        $reader = $this->persona('lesen');
+
+        $this->post('/testmodus/person/'.$head->id, ['ziel' => '/admin?seite=2'])->assertRedirect('/admin?seite=2');
+        $this->assertAuthenticatedAs($head);
+
+        // Lesen darf die Administration nicht: Startseite der Rolle mit Hinweis
+        $this->post('/testmodus/person/'.$reader->id, ['ziel' => '/admin'])
+            ->assertRedirect('/verwaltung/einschulungen')
+            ->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'nicht freigegeben'));
+        $this->assertAuthenticatedAs($reader);
+    }
+
+    public function test_schnellwechsel_nur_zu_eigenen_seiten(): void
+    {
+        $this->enable();
+        $this->tester();
+        $head = $this->persona('schulleitung');
+
+        foreach (['//evil.example/admin', 'https://evil.example/admin', '/\\evil.example', '/testmodus/zuruecksetzen', '/uebertritt/klasse', '/', '/gibt-es-nicht', "/admin\n/x", "/ad\0min", "/ad\x7fmin", '/verwaltung/../admin', '/admin/%2e%2e/admin', '/admin/benutzer.csv'] as $ziel) {
+            $this->post('/testmodus/person/'.$head->id, ['ziel' => $ziel])->assertRedirect('/verwaltung/einschulungen');
+        }
     }
 }

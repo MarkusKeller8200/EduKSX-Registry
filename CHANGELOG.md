@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- Testmodus (nur dev, #137): neue Testperson «Test Alle Rollen» mit den Rechten aller Rollen der Verwaltung Sek
+  zusammen (Lesen, Bearbeiten, Administration, Schulleitung, Sonderpädagogik, Sekretariat), damit sich ein Ablauf ohne
+  Wechsel durchspielen lässt; Primar-Verwaltung und Sicht KLP bleiben eigene Wechsel. Die Rolle `test_all` hat nur im
+  eingeschalteten Testmodus Rechte, lässt sich nur bei Testpersonen speichern und nie vergeben. Schnellwechsel im
+  Banner: «Seite behalten» (Vorgabe an) bleibt nach dem Wechsel auf der aktuellen Seite, wenn die Rolle sie öffnen
+  darf. Migration `2026_12_09_070100`, Datenschutz-Auflagen 410–419.
 - Vorlage «eine Schule, eine Instanz» (#126, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 4 Stufe 2): Anleitung
   [docs/BETRIEB-SCHULE.md](docs/BETRIEB-SCHULE.md) und Umgebung `docker/schule.env.example` für jede weitere Schule
   (eigene Domain, eigene SQLite-Datenbank und eigener `APP_KEY` im eigenen Volume, eigene Sicherung, Prüfliste «keine
@@ -20,7 +26,6 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   fremde Domain über Traefik). Das Logo der Sek Bülach erscheint ohne `REGISTRY_FORM_LOGO` nur, wenn der Name der Schule
   genau «Sekundarschule Bülach» lautet (nicht schon bei abweichendem `REGISTRY_SCHOOL_NAME`). Anleitung: Sicherung
   direkt verschlüsselt mit `trap`, Schlüssel getrennt von den Daten, echte Daten nie auf dev (Auflagen 343–345).
-
 - Test-Postfach im Testmodus auf dev: Mit `REGISTRY_TEST_MODE_MAIL_TO` gehen alle Mails (auch die Testmail im
   Abschnitt «E-Mail-Versand») an ein echtes Postfach statt an die reservierte `.example`-Domain, die kein Mailserver
   annimmt; so lässt sich eine Verbindung auf dev prüfen. Nur Adresse einer Tester:in aus den erlaubten Domains und nur

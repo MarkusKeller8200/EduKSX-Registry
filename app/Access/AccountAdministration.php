@@ -198,6 +198,10 @@ final class AccountAdministration
         if ($role === User::PRIMARY_OFFICE || $target->isPrimaryOffice()) {
             $this->deny('role', 'Die Rolle der Schulverwaltung einer Primarschulgemeinde ändert sich nicht; das Konto entsteht über die Einladung auf der Seite der Einschulung.');
         }
+        // Super-Testperson (Auflage 412): Rolle fest, weder hin noch weg; zurücksetzen nur über den Testmodus
+        if ($role === User::TEST_ALL || $target->role === User::TEST_ALL) {
+            $this->deny('role', 'Testmodus: Die Testperson «Alle Rollen» behält ihre Rolle.');
+        }
         $previous = $target->role;
         if ($previous === $role) {
             return;

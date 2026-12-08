@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { Button, NativeSelect } from '@eduksx/ui';
+import { Button, Checkbox, NativeSelect } from '@eduksx/ui';
 import { useId, useState } from 'react';
 import type { SharedProps } from '@/types/shared';
 
@@ -12,6 +12,7 @@ export default function TestModeBar() {
     const personId = useId();
     const classId = useId();
     const [person, setPerson] = useState('');
+    const [keep, setKeep] = useState(true);
     const [klasse, setKlasse] = useState('');
 
     if (!testMode) {
@@ -44,7 +45,17 @@ export default function TestModeBar() {
                         onSubmit={(e) => {
                             e.preventDefault();
                             if (person) {
-                                router.post(`/testmodus/person/${person}`);
+                                // Schnellwechsel: auf dieser Seite bleiben, wenn die Rolle sie öffnen darf
+                                router.post(
+                                    `/testmodus/person/${person}`,
+                                    keep
+                                        ? {
+                                              ziel:
+                                                  window.location.pathname +
+                                                  window.location.search,
+                                          }
+                                        : {},
+                                );
                             }
                         }}
                     >
@@ -74,6 +85,11 @@ export default function TestModeBar() {
                         >
                             Wechseln
                         </Button>
+                        <Checkbox
+                            label="Seite behalten"
+                            checked={keep}
+                            onChange={(e) => setKeep(e.target.checked)}
+                        />
                     </form>
                 ) : null}
                 {testMode.classes.length > 0 ? (

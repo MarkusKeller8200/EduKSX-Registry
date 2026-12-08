@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Testing\TestMode;
 use Database\Factories\UserFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -46,6 +47,14 @@ class User extends Authenticatable
     /** Rolle der Schulverwaltung einer Primarschulgemeinde (#111): nur über die Einladung, an eine Gemeinde gebunden. */
     public const PRIMARY_OFFICE = 'primary_office';
 
+    /**
+     * Super-Testperson «Test Alle Rollen» (Testmodus, nur dev; KONZEPT-ADMIN AD23, Auflagen 410–419): vereinigt die Rechte
+     * aller Rollen der Verwaltung Sek (STAFF_ROLES), nicht die der Primar-Verwaltung. Nicht in ROLES und STAFF_ROLES:
+     * nie vergebbar, nie beantragbar; die Datenbank erlaubt sie nur bei einer Testperson. Rechte nur im eingeschalteten
+     * Testmodus, sonst keine (roleNames).
+     */
+    public const TEST_ALL = 'test_all';
+
     /** Rollen der Verwaltung Sek, die die Administration anlegen bzw. per Wechsel oder Antrag vergeben kann. */
     public const STAFF_ROLES = ['reader', 'editor', 'admin', 'school_head', 'special_needs', 'secretariat'];
 
@@ -67,7 +76,11 @@ class User extends Authenticatable
         'special_needs' => 'Sonderpädagogik',
         'secretariat' => 'Sekretariat / Fachabteilung Lernende',
         'primary_office' => 'Schulverwaltung Primarschule',
+        'test_all' => 'Alle Rollen Sek (nur Test)',
     ];
+
+    /** Ergebnis der Prüfung «Testmodus an» für die Rolle test_all, je Objekt (roleNames). */
+    private ?bool $testAllAllowed = null;
 
     /** @var list<string> */
     protected $fillable = ['name', 'email', 'password', 'role'];
@@ -125,13 +138,21 @@ class User extends Authenticatable
      */
     public function isProtectedAccount(): bool
     {
-        return in_array($this->role, self::ESCALATING_ROLES, true)
+        return in_array($this->role, self::ESCALATING_ROLES, true) || $this->role === self::TEST_ALL
             || ($this->protected_until !== null && $this->protected_until->isFuture());
     }
 
     /** @return list<string> Rollen für Abilities::registerGates */
     public function roleNames(): array
     {
+        if ($this->role === self::TEST_ALL) {
+            // Hart gesperrt (Auflage 410): nur Testperson und nur im eingeschalteten Testmodus (dev, Testinstanz)
+            // je Objekt (also je Anfrage bzw. Job) einmal geprüft: sonst je Gate-Prüfung eine Abfrage der Markierung
+            $this->testAllAllowed ??= TestMode::isPersona($this) && TestMode::enabled();
+
+            return $this->testAllAllowed ? self::STAFF_ROLES : [];
+        }
+
         return in_array($this->role, self::ROLES, true) ? [$this->role] : [];
     }
 }

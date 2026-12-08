@@ -18,6 +18,9 @@ use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * Testmodus (KONZEPT-ADMIN AD23, nur dev): Testperson wechseln, zurück zum eigenen Konto, Sicht der Klassenlehrperson öffnen,
@@ -37,7 +40,52 @@ final class TestModeController extends Controller
         $this->loginAs($request, $user, $tester);
         SecurityLog::record('testmode.switch', $tester->organization_id, ['tester_id' => $tester->id, 'persona_id' => $user->id, 'role' => $user->role], null, new Actor('user', $tester->id));
 
-        return redirect(HomeRoute::for($user))->with('status', 'Testmodus: Sie arbeiten jetzt als «'.$user->name.'».');
+        $target = $this->keepPage($request, $user);
+
+        return redirect($target ?? HomeRoute::for($user))->with('status', 'Testmodus: Sie arbeiten jetzt als «'.$user->name.'»'
+            .($target === null && $request->filled('ziel') && $request->input('ziel') !== '/' ? '; die bisherige Seite ist für diese Rolle nicht freigegeben' : '').'.');
+    }
+
+    /**
+     * Schnellwechsel (Auflage 415): auf der bisherigen Seite bleiben, wenn sie eine eigene Seite der Anwendung ist (Pfad,
+     * kein fremder Host, nicht der Testmodus oder der Zugang der KLP) und die Testperson alle Rechte (`can:`) der Route
+     * hat. Sonst null: Startseite der Rolle. Rechte prüfen weiterhin die Routen und Controller.
+     */
+    private function keepPage(Request $request, User $persona): ?string
+    {
+        $path = $request->input('ziel');
+        // Nur druckbares ASCII ohne Backslash, ein führender «/» ohne zweiten (kein fremder Host), keine Punkt-Segmente
+        // und keine kodierten Punkte, Schräg- oder Backslashes (geprüfte Route = Ziel), keine Dateien (PDF, CSV …) als Ziel (Auflage 415)
+        if (! is_string($path) || strlen($path) > 500
+            || preg_match('#^/(?![/\\\\])[\\x21-\\x5b\\x5d-\\x7e]*\\z#', $path) !== 1
+            || preg_match('#%(2e|2f|5c)#i', $path) === 1) {
+            return null;
+        }
+        $only = (string) parse_url($path, PHP_URL_PATH);
+        if (preg_match('#(^|/)\\.\\.?(/|$)#', $only) === 1 || preg_match('#\\.[a-z0-9]{2,5}$#i', $only) === 1
+            || str_starts_with($only, '/testmodus') || str_starts_with($only, '/uebertritt')) {
+            return null;
+        }
+        try {
+            $route = Route::getRoutes()->match(Request::create($only, 'GET'));
+        } catch (HttpExceptionInterface) {
+            return null;
+        }
+        $gate = Gate::forUser($persona);
+        foreach ($route->gatherMiddleware() as $middleware) {
+            if (! is_string($middleware) || ! str_starts_with($middleware, 'can:')) {
+                continue;
+            }
+            $ability = substr($middleware, 4);
+            if (str_contains($ability, ',') || ! $gate->allows($ability)) {
+                return null;
+            }
+        }
+        if (! in_array('auth', $route->gatherMiddleware(), true)) {
+            return null;
+        }
+
+        return $path;
     }
 
     public function back(Request $request): RedirectResponse

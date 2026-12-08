@@ -44,6 +44,7 @@
 | E-Mail-Versand unter Administration › Einstellungen: Verbindungen (`MailConnections`), Testmail, Routen `admin.mail.*` (`settings.write`, Ändern und Testmail mit frischem zweitem Faktor), `MailConnectionAudit`, `MailHostGuard`, `MailRouting` (ungeprüfte Standard-Verbindung versendet nicht, MAIL_* gilt bis zur Testmail), Testmodus für jeden Mailer, Versandweg im Mail-Protokoll | main (#129, Beta) | 0.2.0-beta.2 | KONZEPT-ADMIN AD24; Auflagen 280–290; #107, #108 |
 | Mehrere Sekundarschulen: Mandant aus der Domain (`REGISTRY_TENANTS`), Konten je Schule; Abteilungen und Niveaufächer je Schule mit Stufen bei ZE1/ZE2, Schulpflege, Rekurs, Schullaufbahn und Statistik; Sek-Formular und Rückseite je Schule wählbar | main (#122, #133–#135, Beta) | 0.2.0-beta.2 | KONZEPT-MANDANTEN; #120, #123, #124 |
 | Testmodus: Test-Postfach `REGISTRY_TEST_MODE_MAIL_TO` für alle Mails auf dev (nur Tester:in, erlaubte Domain, Testinstanz) | main (#136, Beta) | 0.2.0-beta.2 | Auflagen 400, 401 |
+| Testmodus: Super-Testperson «Test Alle Rollen» (`test_all`, Rechte aller Sek-Rollen nur im eingeschalteten Testmodus, nur Testpersonen, Rolle fest) und Schnellwechsel «Seite behalten» im Banner | main (#138, Beta) | – | KONZEPT-ADMIN AD23; Auflagen 410–419; #137 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 

@@ -21,6 +21,8 @@ abschliessenden Prüfung vor dem Echtbetrieb erneut aufgenommen (Issue #45).
 **Testmodus auf dev (#53, Auflage 116):** Nach dem Deploy auf dev mit `REGISTRY_TEST_MODE=true` einmal
 `php artisan registry:testinstanz` ausführen (Datenbank als «Testinstanz» markieren), sonst bleibt der Testmodus aus.
 Neu gibt es die Testperson «Test Primarschulverwaltung» (Rolle `primary_office`, #111).
+Seit #137 (PR #138) zusätzlich «Test Alle Rollen» (Rolle `test_all`, Rechte aller Sek-Rollen nur im Testmodus) und
+im Banner «Seite behalten» (Schnellwechsel); Migration `2026_12_09_070100`, Auflagen 410–419.
 
 **E-Mail-Versand (PR #129, gemergt 08.12.2026; #107, #108 auf `_3 Beta-Test`)**
 - Abschnitt «E-Mail-Versand» unter Administration › Einstellungen: Baustein von `eduksx/core` v0.7.0, Komponente

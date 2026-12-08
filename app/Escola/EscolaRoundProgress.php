@@ -73,7 +73,9 @@ final readonly class EscolaRoundProgress
     {
         return TransitionStudent::query()
             ->whereHas('transitionClass', fn (Builder $q) => $q->where('transition_round_id', $round->id))
+            // neueste Anfrage je Art zuerst (state() nimmt je Art die erste)
             ->with(['transitionClass', 'signatureRequests' => fn ($q) => $q->where('status', 'stored')
+                ->orderByDesc('created_at')->orderByDesc('id')
                 ->with(['signedDocument' => fn ($d) => $d->withoutContent()])])
             ->get();
     }

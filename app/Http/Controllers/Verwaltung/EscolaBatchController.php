@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Auth\TwoFactor;
 use App\Escola\DryRunMarker;
 use App\Escola\EscolaBatch;
 use App\Escola\EscolaClient;
@@ -63,10 +64,15 @@ class EscolaBatchController extends Controller
                 'class_name' => $student->transitionClass->name,
             ];
         }
+        // zuerst die Anmeldung prüfen: ist sie abgelaufen, endet damit auch der Lauf (Review #116)
+        $escola = $this->session->summary($request);
         $batch = EscolaBatch::current($request);
+        $other = $batch !== null && $batch['round_id'] !== $round->id
+            ? TransitionRound::query()->find($batch['round_id'])
+            : null;
 
         return Inertia::render('verwaltung/escola/sammellauf', [
-            'escola' => $this->session->summary($request),
+            'escola' => $escola,
             'setup' => EscolaController::setupFor($this->client),
             'round' => [
                 'id' => $round->id,
@@ -86,6 +92,12 @@ class EscolaBatchController extends Controller
                 'total' => count($batch['planned']),
                 'done' => count($batch['done']),
             ] : null,
+            // offener Lauf dieser Sitzung in einer anderen Einschulung: Link und Beenden anbieten
+            'other_batch' => $batch !== null && $batch['round_id'] !== $round->id ? [
+                'id' => $batch['id'],
+                'round_id' => $batch['round_id'],
+                'round_name' => $other?->name,
+            ] : null,
         ]);
     }
 
@@ -95,8 +107,16 @@ class EscolaBatchController extends Controller
         if ($this->session->token($request) === null) {
             return self::problem('login_required', 409);
         }
-        if (EscolaBatch::current($request) !== null) {
-            return self::problem('batch_running', 409);
+        $running = EscolaBatch::current($request);
+        if ($running !== null) {
+            return $running['round_id'] === $round->id
+                ? self::problem('batch_running', 409)
+                : self::json(['error_code' => 'batch_running_other', 'error' => EscolaBatch::label('batch_running_other'), 'round_id' => $running['round_id']], 409);
+        }
+        // Auflage 278: der Lauf gilt bis zur kürzeren Frist (Escola-Anmeldung bzw. frischer zweiter Faktor, siehe
+        // deadline()); der Browser startet kein Kind mehr kurz davor. Start nur mit mindestens 2 Minuten Frische.
+        if ($this->freshUntil($request) - now()->getTimestamp() < 120) {
+            return self::problem('two_factor_short', 423);
         }
         $planned = [];
         foreach (self::ordered(EscolaRoundProgress::students($round)->all()) as $student) {
@@ -121,7 +141,7 @@ class EscolaBatchController extends Controller
             'batch_id' => $state['id'],
             'phase' => $state['phase'],
             'planned' => $planned,
-            'expires_at' => $this->session->summary($request)['expires_at'],
+            'expires_at' => $this->deadline($request),
         ]);
     }
 
@@ -152,7 +172,7 @@ class EscolaBatchController extends Controller
             'round_id' => $state['round_id'],
             'batch_id' => $state['id'],
             'count' => count($passed),
-        ] + self::counts($state));
+        ] + EscolaBatch::counts($state));
         $state['phase'] = EscolaBatch::PHASE_TRANSFER;
         $state['confirmed'] = true;
         $state['planned'] = $passed;
@@ -165,7 +185,7 @@ class EscolaBatchController extends Controller
             'batch_id' => $state['id'],
             'phase' => $state['phase'],
             'planned' => $passed,
-            'expires_at' => $this->session->summary($request)['expires_at'],
+            'expires_at' => $this->deadline($request),
         ]);
     }
 
@@ -212,8 +232,10 @@ class EscolaBatchController extends Controller
         }
         $token = $this->session->token($request);
         if ($token === null) {
-            // Anmeldung abgelaufen (harte Frist, Auflage 270): Lauf endet
-            $this->finish($request, $state, 'expired', 'batch_error');
+            // Anmeldung abgelaufen (harte Frist, Auflage 270): Lauf endet (beim Ablauf meist schon mit end('expired'))
+            if (EscolaBatch::pointer($request) !== null) {
+                $this->finish($request, $state, 'expired', 'batch_error');
+            }
 
             return $this->result($request, $student, 'failed', 'session_expired', fatal: true);
         }
@@ -233,7 +255,8 @@ class EscolaBatchController extends Controller
 
         $lock = $phase === EscolaBatch::PHASE_TRANSFER ? Cache::lock('escola-transfer:'.$student->id, 300) : null;
         if ($lock !== null && ! $lock->get()) {
-            return self::problem('busy', 409);
+            // Einzelübertragung in einem anderen Fenster: nur dieses Kind überspringen
+            return $this->outcome($request, $state, $student, $phase, 'skipped', 'busy');
         }
         try {
             $run = $this->transfers->run($token, $student, $this->user($request), $phase === EscolaBatch::PHASE_DRY_RUN, $state['id']);
@@ -347,16 +370,10 @@ class EscolaBatchController extends Controller
      */
     private function finish(Request $request, array $state, string $reason, string $logoutReason): void
     {
-        SecurityLog::record('escola.batch_ended', Organization::id(), [
-            'round_id' => $state['round_id'],
-            'batch_id' => $state['id'],
-            'phase' => $state['phase'],
-            'reason' => $reason,
-            'planned' => count((array) $state['planned']),
-            'done' => count((array) $state['done']),
-        ] + self::counts($state));
-        $this->session->end($request, $logoutReason);
+        EscolaBatch::recordEnded($state, $reason);
+        // zuerst den Lauf vergessen (kein zweites Ereignis), dann bei Escola abmelden
         EscolaBatch::forget($request);
+        $this->session->end($request, $logoutReason);
     }
 
     /**
@@ -375,24 +392,8 @@ class EscolaBatchController extends Controller
                 : EscolaBatch::label($code),
             'fatal' => $fatal,
             'finished' => $finished,
-            'expires_at' => $this->session->summary($request)['expires_at'],
+            'expires_at' => $this->deadline($request),
         ]);
-    }
-
-    /**
-     * Zähler des Laufs für das Sicherheitsprotokoll (nur Zahlen).
-     *
-     * @param  array<string, mixed>  $state
-     * @return array<string, int>
-     */
-    private static function counts(array $state): array
-    {
-        $out = [];
-        foreach (EscolaBatch::OUTCOMES as $outcome) {
-            $out['count_'.$outcome] = (int) ($state['counts'][$outcome] ?? 0);
-        }
-
-        return $out;
     }
 
     /**
@@ -428,5 +429,21 @@ class EscolaBatchController extends Controller
         }
 
         return $user;
+    }
+
+    private function freshUntil(Request $request): int
+    {
+        return TwoFactor::freshUntil($request, max(1, (int) config('registry.accounts.step_up_minutes', 10)));
+    }
+
+    /** Ende des Laufs (Auflage 278): die kürzere Frist von Escola-Anmeldung und frischem zweitem Faktor, ISO 8601. */
+    private function deadline(Request $request): ?string
+    {
+        $escola = $this->session->expiresAt($request);
+        if ($escola === null) {
+            return null;
+        }
+
+        return date(DATE_ATOM, min($escola, $this->freshUntil($request)));
     }
 }

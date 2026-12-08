@@ -85,7 +85,9 @@ final class EscolaTransfers
      */
     public function documents(TransitionStudent $student): array
     {
+        // neueste abgelegte Anfrage je Art (firstWhere unten nimmt die erste)
         $requests = SignatureRequest::query()->where('transition_student_id', $student->id)->where('status', 'stored')
+            ->orderByDesc('created_at')->orderByDesc('id')
             ->get(['id', 'organization_id', 'document_kind', 'transition_student_id']);
         $documents = [];
         foreach (SignatureRequest::KINDS as $kind) {

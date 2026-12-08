@@ -8,12 +8,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * CSV-Download für Excel und Escola (#116, Auflage 275): UTF-8 mit BOM, Trennzeichen «;», direkt in die Antwort
  * gestreamt (keine Datei auf dem Server), nie zwischengespeichert (no-store, private), nosniff.
  *
- * Schutz vor Formeln (CSV-Injection): Felder, die mit =, +, -, @, Tabulator oder Wagenrücklauf beginnen, erhalten ein
- * vorangestelltes «'». Zeilenumbrüche in Feldern werden durch Leerzeichen ersetzt (eine Zeile je Datensatz).
+ * Zuerst werden Zeilenumbrüche in Feldern durch Leerzeichen ersetzt (eine Zeile je Datensatz). Danach Schutz vor
+ * Formeln (CSV-Injection): Felder, die mit Tabulator beginnen oder – nach führenden Leerzeichen – mit =, +, - oder @,
+ * erhalten ein vorangestelltes «'».
  */
 final class CsvDownload
 {
-    private const FORMULA_PREFIXES = ['=', '+', '-', '@', "\t", "\r"];
+    private const FORMULA_PREFIXES = ['=', '+', '-', '@', "\t"];
 
     /**
      * @param  iterable<array<int, string|int|null>>  $rows  erste Zeile = Spaltenköpfe
@@ -37,14 +38,20 @@ final class CsvDownload
         ]);
     }
 
-    /** Ein Feld: Formel-Präfix entschärfen, Zeilenumbrüche durch Leerzeichen ersetzen. */
+    /** Ein Feld: Zeilenumbrüche durch Leerzeichen ersetzen, dann Formel-Präfix (auch nach Leerzeichen) entschärfen. */
     public static function cell(string|int|null $value): string
     {
-        $text = (string) $value;
-        if ($text !== '' && in_array($text[0], self::FORMULA_PREFIXES, true)) {
-            $text = "'".$text;
+        $text = match (true) {
+            $value === null => '',
+            is_int($value) => (string) $value,
+            default => str_replace(["\r\n", "\r", "\n"], ' ', $value),
+        };
+        $first = $text[0] ?? '';
+        $trimmed = ltrim($text, " \0\x0B");
+        if ($first === "\t" || ($trimmed !== '' && in_array($trimmed[0], self::FORMULA_PREFIXES, true))) {
+            return "'".$text;
         }
 
-        return str_replace(["\r\n", "\r", "\n"], ' ', $text);
+        return $text;
     }
 }

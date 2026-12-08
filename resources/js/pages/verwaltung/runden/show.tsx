@@ -25,6 +25,7 @@ import {
     type ScheduleFormData,
 } from '@/components/round-form';
 import AdminLayout from '@/layouts/admin-layout';
+import { kinder } from '@/lib/kinder';
 import { formatDate, type SharedProps } from '@/types/shared';
 
 type Round = {
@@ -71,8 +72,17 @@ type ExportCounts = {
     without_placement: number;
 };
 
-const EXPORT_COLUMNS =
-    'Escola-ID; Nachname; Vorname; Geburtsdatum; Abteilung; Primarschule; Klasse Primar; Schulhaus Sek; Klasse Sek';
+const EXPORT_COLUMNS = [
+    'Escola-ID',
+    'Nachname',
+    'Vorname',
+    'Geburtsdatum',
+    'Abteilung',
+    'Primarschule',
+    'Klasse Primar',
+    'Schulhaus Sek',
+    'Klasse Sek',
+];
 
 const IMPORT_STATUS: Record<string, string> = {
     mapping: 'Spalten zuordnen',
@@ -365,43 +375,68 @@ export default function RoundShow({
                     <h2 id="export-heading" className="text-lg font-semibold">
                         Export der eingeteilten Lernenden (CSV)
                     </h2>
-                    <p>
-                        Für den Import in Escola. Die Datei enthält{' '}
-                        {exportCounts.exportable} Kinder der Einschulung «
-                        {round.name}» mit massgebender Abteilung. Nicht
-                        enthalten: Kinder «nicht eintretend» (
-                        {exportCounts.not_entering}) und Kinder ohne massgebende
-                        Abteilung ({exportCounts.without_placement}
-                        ).
-                    </p>
+                    {exportCounts.exportable === 0 ? (
+                        <p>
+                            Noch kein Kind hat eine massgebende Abteilung. Der
+                            Export ist möglich, sobald Abteilungen festgelegt
+                            sind.
+                        </p>
+                    ) : (
+                        <p>
+                            Für den Import in Escola. Die Datei enthält{' '}
+                            {kinder(exportCounts.exportable)} der Einschulung «
+                            {round.name}» mit massgebender Abteilung. Nicht
+                            enthalten: Kinder «nicht eintretend» (
+                            {exportCounts.not_entering}) und Kinder ohne
+                            massgebende Abteilung (
+                            {exportCounts.without_placement}).
+                        </p>
+                    )}
                     <Alert variant="info">
                         Die Spalten Schulhaus und Klasse sind leer, weil die
                         Klasseneinteilung der Sekundarschule noch nicht erfasst
                         ist.
                     </Alert>
-                    <p className="text-sm">Spalten: {EXPORT_COLUMNS}</p>
+                    <div className="text-sm">
+                        <p id="export-columns">Spalten:</p>
+                        <ul
+                            aria-labelledby="export-columns"
+                            className="list-disc pl-5"
+                        >
+                            {EXPORT_COLUMNS.map((column) => (
+                                <li key={column}>{column}</li>
+                            ))}
+                        </ul>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        Die Datei zeigt den aktuellen Stand; die Abteilung kann
+                        sich durch Schulpflege oder Rekurs noch ändern.
+                    </p>
                     {exportCounts.exportable > 0 ? (
-                        <div>
-                            <a
-                                href={`/verwaltung/einschulungen/${round.id}/export/einteilung.csv`}
-                                className={buttonClasses({
-                                    variant: 'outline',
-                                })}
+                        <>
+                            <p
+                                id="export-privacy"
+                                className="text-sm text-muted-foreground"
                             >
-                                Export herunterladen (CSV)
-                            </a>
-                        </div>
+                                Die Datei enthält Personendaten. Nur auf
+                                schuleigenen Geräten bzw. Ablagen speichern,
+                                nicht per E-Mail versenden und nach dem Import
+                                löschen. Der Download wird protokolliert.
+                            </p>
+                            <div>
+                                <a
+                                    href={`/verwaltung/einschulungen/${round.id}/export/einteilung.csv`}
+                                    download
+                                    aria-describedby="export-privacy"
+                                    className={buttonClasses({
+                                        variant: 'outline',
+                                    })}
+                                >
+                                    Export herunterladen (CSV)
+                                </a>
+                            </div>
+                        </>
                     ) : null}
-                    <p className="text-sm text-muted-foreground">
-                        Die Datei enthält Personendaten. Nur auf schuleigenen
-                        Geräten bzw. Ablagen speichern, nicht per E-Mail
-                        versenden und nach dem Import löschen. Der Download wird
-                        protokolliert.
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                        Stand: jetzt; die Abteilung kann sich durch Schulpflege
-                        oder Rekurs noch ändern.
-                    </p>
                 </section>
             ) : null}
 

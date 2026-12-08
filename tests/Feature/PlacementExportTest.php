@@ -163,6 +163,24 @@ final class PlacementExportTest extends TestCase
         $this->assertStringNotContainsString('Bärtschi', (string) $exported[0]->details);
     }
 
+    public function test_formel_injection_ueber_namen_im_exportinhalt(): void
+    {
+        $round = TransitionRound::factory()->open()->create(['school_year_start' => 2030]);
+        $class = TransitionClass::factory()->create(['transition_round_id' => $round->id, 'name' => '6f']);
+        $this->placed(TransitionStudent::factory()->create(['transition_class_id' => $class->id, 'family_name' => ' =1+1', 'given_name' => "\n@SUMME(A1)", 'born_on' => '2016-01-02']), 'A');
+        $this->placed(TransitionStudent::factory()->create(['transition_class_id' => $class->id, 'family_name' => 'Kurz-Lang', 'given_name' => "+41\r\n-2", 'born_on' => '2016-02-03']), 'B');
+        $this->signIn('admin');
+        $content = $this->content($this->get('/verwaltung/einschulungen/'.$round->id.'/export/einteilung.csv')->assertOk());
+        $lines = explode("\n", rtrim(substr($content, 3), "\n"));
+        $school = $class->school->name;
+
+        $this->assertSame([
+            self::HEADER,
+            ";\"' =1+1\";\"' @SUMME(A1)\";2016-01-02;A;\"{$school}\";6f;;",
+            ";Kurz-Lang;\"'+41 -2\";2016-02-03;B;\"{$school}\";6f;;",
+        ], $lines);
+    }
+
     public function test_ohne_eingeteilte_kinder_leere_datei_und_kein_knopf(): void
     {
         $round = TransitionRound::factory()->open()->create(['school_year_start' => 2029]);

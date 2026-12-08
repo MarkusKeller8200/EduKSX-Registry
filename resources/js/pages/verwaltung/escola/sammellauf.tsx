@@ -19,6 +19,7 @@ import EscolaLogin, {
     type EscolaState,
 } from '@/components/escola-login';
 import AdminLayout from '@/layouts/admin-layout';
+import { kinder, kindern } from '@/lib/kinder';
 import { postJson } from '@/lib/post-json';
 
 type StudentRef = { id: string; name: string; class_name: string };
@@ -46,6 +47,12 @@ type Props = {
     not_entering_count: number;
     progress: Progress;
     batch: { id: string; phase: string; total: number; done: number } | null;
+    /** offener Lauf dieser Sitzung in einer anderen Einschulung */
+    other_batch: {
+        id: string;
+        round_id: string;
+        round_name: string | null;
+    } | null;
 };
 
 type Outcome = 'ok' | 'partial' | 'failed' | 'skipped' | 'already';
@@ -70,9 +77,17 @@ type StartResult = {
     expires_at: string | null;
 };
 
-type Problem = { error_code?: string; error?: string; message?: string };
+type Problem = {
+    error_code?: string;
+    error?: string;
+    message?: string;
+    round_id?: string;
+};
 
 type Phase = 'idle' | 'dry_run' | 'review' | 'transfer' | 'done';
+
+/** Art des Laufs: unabhängig von der Phase (Ergebnis nach abgebrochenem Probelauf bleibt ein Probelauf) */
+type Kind = 'probelauf' | 'uebertragen';
 
 type Ending = {
     kind: 'finished' | 'aborted' | 'expired' | 'error';
@@ -105,12 +120,79 @@ function outcomeLabel(outcome: Outcome, dryRun: boolean): string {
     }
 }
 
+const ENDING_TITLE: Record<Ending['kind'], string> = {
+    finished: 'Sammellauf abgeschlossen',
+    aborted: 'Sammellauf abgebrochen',
+    expired: 'Sammellauf angehalten',
+    error: 'Sammellauf abgebrochen',
+};
+
+/** Eigener Text je Code bei 409 (Konflikt mit dem Stand des Laufs) */
+const CONFLICT_TEXT: Record<string, string> = {
+    login_required: 'Bitte zuerst bei Escola anmelden.',
+    batch_running:
+        'Für diese Einschulung läuft bereits ein Sammellauf, z. B. in einem anderen Fenster oder von einer anderen Person. Bitte warten, bis er beendet ist.',
+    batch_running_other:
+        'In einer anderen Einschulung ist noch ein Sammellauf offen. Bitte diesen zuerst beenden (Hinweis oben auf dieser Seite).',
+    batch_unknown:
+        'Dieser Sammellauf ist beendet oder unbekannt. Bitte die Seite neu laden.',
+    wrong_phase:
+        'Dieser Schritt passt nicht zum Stand des Sammellaufs. Bitte die Seite neu laden.',
+    not_in_plan:
+        'Ein Kind gehört nicht zu diesem Sammellauf. Bitte die Seite neu laden und den Sammellauf neu starten.',
+    not_finished:
+        'Der Probelauf ist noch nicht für alle Kinder abgeschlossen. Bitte den Sammellauf neu starten.',
+};
+
+/** Grund ohne Schlusspunkt, damit er in einen Satz passt */
+function reason(text: string | null | undefined): string {
+    return (text ?? 'Unbekannter Fehler').trim().replace(/\.+$/, '');
+}
+
+function fatalText(result: StepResult): Ending {
+    return {
+        kind: 'error',
+        text: `Der Sammellauf wurde wegen eines schweren Fehlers abgebrochen. ${reason(result.error)}. Die Escola-Anmeldung wurde beendet.`,
+    };
+}
+
 function haltText(status: number, data: Problem | null): Ending {
-    if (status === 423) {
+    if (status === 0) {
         return {
             kind: 'error',
-            text: 'Angehalten: Bitte bestätigen Sie die Aktion mit dem zweiten Faktor (Administration › Bestätigen) und starten Sie den Sammellauf danach neu.',
+            text: 'Keine Verbindung zum Server. Bitte Verbindung prüfen und den Sammellauf neu starten; erledigte Kinder werden übersprungen.',
         };
+    }
+    if (status === 403) {
+        return {
+            kind: 'error',
+            text: 'Ihnen fehlt das Recht, Dokumente nach Escola zu übertragen. Bitte an die Administration wenden.',
+        };
+    }
+    if (status === 419) {
+        return {
+            kind: 'error',
+            text: 'Die Sitzung ist abgelaufen. Bitte die Seite neu laden.',
+        };
+    }
+    if (status === 423) {
+        if (data?.error_code === 'two_factor_short') {
+            return {
+                kind: 'error',
+                text: 'Bitte zuerst den zweiten Faktor neu bestätigen; er muss noch mindestens 2 Minuten gelten.',
+            };
+        }
+
+        return {
+            kind: 'error',
+            text: 'Angehalten: Der zweite Faktor muss neu bestätigt werden. Der Sammellauf und die Escola-Anmeldung wurden beendet. Bitte bestätigen (Administration › Bestätigen) und den Sammellauf neu starten; erledigte Kinder werden übersprungen.',
+        };
+    }
+    if (status === 409 && data?.error_code !== undefined) {
+        const text = CONFLICT_TEXT[data.error_code];
+        if (text !== undefined) {
+            return { kind: 'error', text };
+        }
     }
     if (status === 401 || data?.error_code === 'session_expired') {
         return {
@@ -143,6 +225,7 @@ function haltText(status: number, data: Problem | null): Ending {
 export default function EscolaBatch(props: Props) {
     const { round, escola, setup } = props;
     const [phase, setPhase] = useState<Phase>('idle');
+    const [kind, setKind] = useState<Kind | null>(null);
     const [batchId, setBatchId] = useState<string | null>(null);
     const [planned, setPlanned] = useState<string[]>([]);
     const [processed, setProcessed] = useState(0);
@@ -157,9 +240,12 @@ export default function EscolaBatch(props: Props) {
     const [confirmError, setConfirmError] = useState<string | null>(null);
     const [live, setLive] = useState('');
     const stopRef = useRef(false);
+    const runningRef = useRef(false);
+    const batchRef = useRef<string | null>(null);
     const expiresRef = useRef<string | null>(escola.expires_at);
     const progressHeading = useRef<HTMLHeadingElement>(null);
-    const resultHeading = useRef<HTMLHeadingElement>(null);
+    const reviewHeading = useRef<HTMLHeadingElement>(null);
+    const endingHeading = useRef<HTMLHeadingElement>(null);
 
     const base = '/verwaltung/escola';
     const names = new Map(
@@ -175,7 +261,12 @@ export default function EscolaBatch(props: Props) {
         expiresRef.current = escola.expires_at;
     }, [escola.expires_at]);
 
-    // Warnung beim Verlassen, solange ein Lauf arbeitet
+    const markRunning = (value: boolean) => {
+        runningRef.current = value;
+        setRunning(value);
+    };
+
+    // Warnung beim Verlassen (Browser), solange ein Lauf arbeitet
     useEffect(() => {
         if (!running) {
             return undefined;
@@ -189,6 +280,44 @@ export default function EscolaBatch(props: Props) {
         return () => window.removeEventListener('beforeunload', warn);
     }, [running]);
 
+    // Navigation innerhalb der Anwendung (Inertia) während des Laufs: nachfragen, dann anhalten und beenden;
+    // beim Verlassen der Seite (Unmount) mit offenem Lauf ebenso beenden
+    useEffect(() => {
+        const stopAndEnd = () => {
+            stopRef.current = true;
+            runningRef.current = false;
+            const id = batchRef.current;
+            batchRef.current = null;
+            if (id !== null) {
+                void postJson(`${base}/sammellauf/${id}/beenden`).catch(
+                    () => null,
+                );
+            }
+        };
+        const off = router.on('before', (event) => {
+            if (!runningRef.current) {
+                return;
+            }
+            const leave = window.confirm(
+                'Der Sammellauf läuft noch. Seite verlassen und den Sammellauf abbrechen? Die Escola-Anmeldung wird beendet.',
+            );
+            if (!leave) {
+                event.preventDefault();
+
+                return;
+            }
+            stopAndEnd();
+        });
+
+        return () => {
+            off();
+            // Seite verlassen mit offenem Lauf (auch nach dem Probelauf): beenden und bei Escola abmelden
+            if (batchRef.current !== null) {
+                stopAndEnd();
+            }
+        };
+    }, []);
+
     const refresh = useCallback(() => {
         router.reload({
             only: [
@@ -200,19 +329,22 @@ export default function EscolaBatch(props: Props) {
                 'not_entering_count',
                 'progress',
                 'batch',
+                'other_batch',
             ],
         });
     }, []);
 
+    /** Ende des Laufs: Meldung unter einer Überschrift, Fokus darauf; die Meldung sagt das Alert an (nur einmal). */
     const finish = useCallback(
         (end: Ending) => {
+            runningRef.current = false;
+            batchRef.current = null;
             setEnding(end);
             setPhase('done');
             setRunning(false);
             setStopping(false);
-            setLive(end.text);
             refresh();
-            window.setTimeout(() => resultHeading.current?.focus(), 0);
+            window.setTimeout(() => endingHeading.current?.focus(), 0);
         },
         [refresh],
     );
@@ -225,13 +357,14 @@ export default function EscolaBatch(props: Props) {
         }
     };
 
-    /** Kinder nacheinander; hält bei Abbrechen, Ablauf, schweren Fehlern und Antworten 401/409/423/429. */
+    /** Kinder nacheinander; hält bei Abbrechen, Ablauf, schweren Fehlern und Antworten 401/403/409/419/423/429. */
     const loop = async (
         id: string,
         ids: string[],
-        step: 'probelauf' | 'uebertragen',
+        step: Kind,
     ): Promise<'continue' | 'stopped'> => {
         const dryRun = step === 'probelauf';
+        const verb = dryRun ? 'geprüft' : 'verarbeitet';
         let done = 0;
         let ok = 0;
         for (const studentId of ids) {
@@ -239,7 +372,7 @@ export default function EscolaBatch(props: Props) {
                 await endBatch(id);
                 finish({
                     kind: 'aborted',
-                    text: `Der Sammellauf wurde abgebrochen (${done} von ${ids.length} Kindern ${dryRun ? 'geprüft' : 'verarbeitet'}). Die Escola-Anmeldung wurde beendet.`,
+                    text: `Der Sammellauf wurde abgebrochen (${done} von ${kindern(ids.length)} ${verb}). Die Escola-Anmeldung wurde beendet.`,
                 });
 
                 return 'stopped';
@@ -260,9 +393,8 @@ export default function EscolaBatch(props: Props) {
                 `${base}/sammellauf/${id}/kinder/${studentId}/${step}`,
             ).catch(() => ({ status: 0, ok: false, data: null }));
             if (!response.ok || response.data === null) {
-                if (response.status !== 423) {
-                    await endBatch(id);
-                }
+                // auch bei 423 (zweiter Faktor): Beenden braucht keinen frischen zweiten Faktor (Auflage 278)
+                await endBatch(id);
                 finish(haltText(response.status, response.data));
 
                 return 'stopped';
@@ -279,18 +411,13 @@ export default function EscolaBatch(props: Props) {
                 setResults((list) => [...list, result]);
             }
             if (done % 5 === 0 && done < ids.length) {
-                setLive(
-                    `${done} von ${ids.length} Kindern ${dryRun ? 'geprüft' : 'verarbeitet'}.`,
-                );
+                setLive(`${done} von ${kindern(ids.length)} ${verb}.`);
             }
             if (result.fatal) {
                 finish(
                     result.error_code === 'session_expired'
                         ? haltText(401, result)
-                        : {
-                              kind: 'error',
-                              text: `Der Sammellauf wurde abgebrochen: ${result.error ?? 'schwerer Fehler'} Die Escola-Anmeldung wurde beendet.`,
-                          },
+                        : fatalText(result),
                 );
 
                 return 'stopped';
@@ -298,7 +425,7 @@ export default function EscolaBatch(props: Props) {
             if (result.finished) {
                 finish({
                     kind: 'finished',
-                    text: `Sammellauf abgeschlossen: ${done} von ${ids.length} Kindern verarbeitet. Die Escola-Anmeldung wurde beendet.`,
+                    text: `Sammellauf abgeschlossen: ${done} von ${kindern(ids.length)} verarbeitet. Die Escola-Anmeldung wurde beendet.`,
                 });
 
                 return 'stopped';
@@ -323,27 +450,29 @@ export default function EscolaBatch(props: Props) {
         ).catch(() => ({ status: 0, ok: false, data: null }));
         if (!response.ok || response.data === null) {
             setStartError(haltText(response.status, response.data).text);
+            if (response.data?.error_code === 'batch_running_other') {
+                refresh();
+            }
 
             return;
         }
         const start = response.data;
         setBatchId(start.batch_id);
+        batchRef.current = start.batch_id;
         setPlanned(start.planned);
         expiresRef.current = start.expires_at;
+        setKind('probelauf');
         setPhase('dry_run');
-        setRunning(true);
+        markRunning(true);
         setLive(
-            `Probelauf gestartet für ${start.planned.length} Kinder. Es wird nichts in Escola geschrieben.`,
+            `Probelauf gestartet für ${kinder(start.planned.length)}. Es wird nichts in Escola geschrieben.`,
         );
         window.setTimeout(() => progressHeading.current?.focus(), 0);
         const state = await loop(start.batch_id, start.planned, 'probelauf');
         if (state === 'continue') {
-            setRunning(false);
+            markRunning(false);
             setPhase('review');
-            setLive(
-                `Probelauf beendet: ${start.planned.length} von ${start.planned.length} Kindern geprüft.`,
-            );
-            window.setTimeout(() => resultHeading.current?.focus(), 0);
+            window.setTimeout(() => reviewHeading.current?.focus(), 0);
         }
     };
 
@@ -364,9 +493,7 @@ export default function EscolaBatch(props: Props) {
         ).catch(() => ({ status: 0, ok: false, data: null }));
         if (!response.ok || response.data === null) {
             setConfirmOpen(false);
-            if (response.status !== 423) {
-                await endBatch(batchId);
-            }
+            await endBatch(batchId);
             finish(haltText(response.status, response.data));
 
             return;
@@ -377,9 +504,10 @@ export default function EscolaBatch(props: Props) {
         setResults([]);
         setProcessed(0);
         stopRef.current = false;
+        setKind('uebertragen');
         setPhase('transfer');
-        setRunning(true);
-        setLive(`Übertragung gestartet für ${next.planned.length} Kinder.`);
+        markRunning(true);
+        setLive(`Übertragung gestartet für ${kinder(next.planned.length)}.`);
         window.setTimeout(() => progressHeading.current?.focus(), 0);
         const state = await loop(batchId, next.planned, 'uebertragen');
         if (state === 'continue') {
@@ -387,7 +515,7 @@ export default function EscolaBatch(props: Props) {
             await endBatch(batchId);
             finish({
                 kind: 'finished',
-                text: `Sammellauf abgeschlossen: ${next.planned.length} von ${next.planned.length} Kindern verarbeitet. Die Escola-Anmeldung wurde beendet.`,
+                text: `Sammellauf abgeschlossen: ${next.planned.length} von ${kindern(next.planned.length)} verarbeitet. Die Escola-Anmeldung wurde beendet.`,
             });
         }
     };
@@ -400,14 +528,13 @@ export default function EscolaBatch(props: Props) {
         });
     };
 
-    const endOpenBatch = async () => {
-        if (props.batch !== null) {
-            await endBatch(props.batch.id);
-            refresh();
-        }
+    const endOpenBatch = async (id: string) => {
+        await endBatch(id);
+        setStartError(null);
+        refresh();
     };
 
-    const dryRun = phase === 'dry_run' || phase === 'review';
+    const dryRun = kind === 'probelauf';
     const sorted = [...results].sort(
         (a, b) => ORDER[a.outcome] - ORDER[b.outcome],
     );
@@ -459,14 +586,48 @@ export default function EscolaBatch(props: Props) {
                 <Alert
                     variant="warning"
                     action={
-                        <Button variant="outline" onClick={endOpenBatch}>
+                        <Button
+                            variant="outline"
+                            onClick={() =>
+                                props.batch !== null &&
+                                endOpenBatch(props.batch.id)
+                            }
+                        >
                             Offenen Sammellauf beenden
                         </Button>
                     }
                 >
                     Ein Sammellauf dieser Einschulung ist noch offen (
-                    {props.batch.done} von {props.batch.total} Kindern). Bitte
+                    {props.batch.done} von {kindern(props.batch.total)}). Bitte
                     beenden und neu starten.
+                </Alert>
+            ) : null}
+
+            {props.other_batch !== null &&
+            phase !== 'dry_run' &&
+            phase !== 'transfer' ? (
+                <Alert
+                    variant="warning"
+                    action={
+                        <Button
+                            variant="outline"
+                            onClick={() =>
+                                props.other_batch !== null &&
+                                endOpenBatch(props.other_batch.id)
+                            }
+                        >
+                            Offenen Sammellauf beenden
+                        </Button>
+                    }
+                >
+                    In einer anderen Einschulung ist noch ein Sammellauf offen:{' '}
+                    <Link
+                        href={`${base}/einschulungen/${props.other_batch.round_id}/sammellauf`}
+                        className="underline underline-offset-4"
+                    >
+                        {props.other_batch.round_name ?? 'andere Einschulung'}
+                    </Link>
+                    . Bitte zuerst beenden, dann hier neu starten.
                 </Alert>
             ) : null}
 
@@ -495,7 +656,12 @@ export default function EscolaBatch(props: Props) {
                         </Alert>
                     ) : null}
                     {props.ready.length === 0 ? (
-                        <p>Kein Kind ist für den Sammellauf bereit.</p>
+                        <p>
+                            Kein Kind ist für den Sammellauf bereit. Zuerst auf
+                            der Seite des Kindes die Zuordnung zu Escola
+                            bestätigen; signierte Dokumente müssen abgelegt
+                            sein.
+                        </p>
                     ) : !escola.authenticated ? (
                         <p className="text-sm text-muted-foreground">
                             Für den Sammellauf zuerst bei Escola anmelden.
@@ -507,8 +673,8 @@ export default function EscolaBatch(props: Props) {
                                     onClick={startDryRun}
                                     disabled={!setup.folders}
                                 >
-                                    Probelauf für alle ({props.ready.length}{' '}
-                                    Kinder)
+                                    Probelauf für alle (
+                                    {kinder(props.ready.length)})
                                 </Button>
                             </div>
                             <p className="text-sm text-muted-foreground">
@@ -542,7 +708,7 @@ export default function EscolaBatch(props: Props) {
                         aria-describedby="progress-text"
                     />
                     <p id="progress-text">
-                        {processed} von {planned.length} Kindern{' '}
+                        {processed} von {kindern(planned.length)}{' '}
                         {phase === 'dry_run' ? 'geprüft' : 'verarbeitet'}
                     </p>
                     <div>
@@ -555,27 +721,42 @@ export default function EscolaBatch(props: Props) {
                                 setLive('Wird angehalten …');
                             }}
                         >
-                            {stopping ? 'Wird angehalten …' : 'Abbrechen'}
+                            {stopping
+                                ? 'Wird angehalten …'
+                                : 'Sammellauf abbrechen'}
                         </Button>
                     </div>
                 </section>
             ) : null}
 
             {ending !== null ? (
-                <Alert
-                    variant={
-                        ending.kind === 'finished'
-                            ? 'success'
-                            : ending.kind === 'aborted'
-                              ? 'info'
-                              : ending.kind === 'expired'
-                                ? 'warning'
-                                : 'destructive'
-                    }
-                    announce
+                <section
+                    className="flex flex-col gap-3"
+                    aria-labelledby="ending-heading"
                 >
-                    {ending.text}
-                </Alert>
+                    <h2
+                        id="ending-heading"
+                        ref={endingHeading}
+                        tabIndex={-1}
+                        className="text-lg font-semibold"
+                    >
+                        {ENDING_TITLE[ending.kind]}
+                    </h2>
+                    <Alert
+                        variant={
+                            ending.kind === 'finished'
+                                ? 'success'
+                                : ending.kind === 'aborted'
+                                  ? 'info'
+                                  : ending.kind === 'expired'
+                                    ? 'warning'
+                                    : 'destructive'
+                        }
+                        announce
+                    >
+                        {ending.text}
+                    </Alert>
+                </section>
             ) : null}
 
             {phase === 'review' ? (
@@ -583,7 +764,12 @@ export default function EscolaBatch(props: Props) {
                     className="flex flex-col gap-3"
                     aria-labelledby="review-heading"
                 >
-                    <h2 id="review-heading" className="text-lg font-semibold">
+                    <h2
+                        id="review-heading"
+                        ref={reviewHeading}
+                        tabIndex={-1}
+                        className="text-lg font-semibold"
+                    >
                         Probelauf beendet: nichts wurde in Escola geschrieben
                     </h2>
                     {dryRunOk === 0 ? (
@@ -593,10 +779,11 @@ export default function EscolaBatch(props: Props) {
                         </Alert>
                     ) : (
                         <p>
-                            {dryRunOk} von {planned.length} Kindern sind bereit
-                            zur Übertragung
+                            {dryRunOk} von {kindern(planned.length)}{' '}
+                            {dryRunOk === 1 ? 'ist' : 'sind'} bereit zur
+                            Übertragung
                             {failedCount > 0
-                                ? `; ${failedCount} mit Fehler werden nicht übertragen`
+                                ? `; ${kinder(failedCount)} mit Fehler ${failedCount === 1 ? 'wird' : 'werden'} nicht übertragen`
                                 : ''}
                             .
                         </p>
@@ -625,12 +812,7 @@ export default function EscolaBatch(props: Props) {
                     className="flex flex-col gap-3"
                     aria-labelledby="result-heading"
                 >
-                    <h2
-                        id="result-heading"
-                        ref={resultHeading}
-                        tabIndex={-1}
-                        className="text-lg font-semibold"
-                    >
+                    <h2 id="result-heading" className="text-lg font-semibold">
                         {dryRun ? 'Ergebnis des Probelaufs' : 'Ergebnis'}
                     </h2>
                     {!dryRun ? (
@@ -682,14 +864,6 @@ export default function EscolaBatch(props: Props) {
                         </TableBody>
                     </Table>
                 </section>
-            ) : ending !== null ? (
-                <h2
-                    ref={resultHeading}
-                    tabIndex={-1}
-                    className="text-lg font-semibold"
-                >
-                    Ergebnis
-                </h2>
             ) : null}
 
             {phase === 'idle' || phase === 'done' ? (
@@ -708,6 +882,7 @@ export default function EscolaBatch(props: Props) {
                     />
                     <Group
                         title="Ohne signierte Dokumente"
+                        hint="Übertragbar, sobald die signierten Dokumente abgelegt sind."
                         students={props.without_documents}
                     />
                     <Group
@@ -722,11 +897,11 @@ export default function EscolaBatch(props: Props) {
                 onOpenChange={setConfirmOpen}
                 title="Dokumente übertragen?"
                 description="Die signierten Dokumente werden in die Escola-Dossiers übertragen. Kinder mit Fehler im Probelauf werden nicht übertragen."
-                confirmLabel={`${dryRunOk} Kinder übertragen`}
+                confirmLabel={`${kinder(dryRunOk)} übertragen`}
                 onConfirm={startTransfer}
             >
                 <Checkbox
-                    label={`Ich habe den Probelauf geprüft und übertrage die Dokumente von ${dryRunOk} Kindern in ihre Escola-Dossiers.`}
+                    label={`Ich habe den Probelauf geprüft und übertrage die Dokumente von ${kindern(dryRunOk)} in ihre Escola-Dossiers.`}
                     checked={checked}
                     error={confirmError ?? undefined}
                     onChange={(e) => {

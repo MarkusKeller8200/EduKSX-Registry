@@ -13,9 +13,14 @@ final class CsvDownloadTest extends TestCase
 {
     public function test_formel_praefixe_und_zeilenumbrueche(): void
     {
-        foreach (['=SUMME(A1)', '+41', '-2', '@cmd', "\tTab", "\rCR"] as $value) {
+        foreach (['=SUMME(A1)', '+41', '-2', '@cmd', "\tTab", ' =1+1', '  @cmd', "\n=1+1", "\r\n-2", " \t=1"] as $value) {
             $this->assertStringStartsWith("'", CsvDownload::cell($value), $value);
         }
+        // zuerst Zeilenumbrüche ersetzen, dann prüfen: Formel nach Umbruch bzw. Leerzeichen wird entschärft
+        $this->assertSame("' =1+1", CsvDownload::cell("\n=1+1"));
+        $this->assertSame("'   @SUMME(1)", CsvDownload::cell(" \r\n @SUMME(1)"));
+        $this->assertSame(' CR', CsvDownload::cell("\rCR"));
+        $this->assertSame('Anna-Lena', CsvDownload::cell('Anna-Lena'));
         $this->assertSame("'=1+1", CsvDownload::cell('=1+1'));
         $this->assertSame('Zeile 1 Zeile 2 Zeile 3', CsvDownload::cell("Zeile 1\r\nZeile 2\nZeile 3"));
         $this->assertSame('Bärtschi', CsvDownload::cell('Bärtschi'));

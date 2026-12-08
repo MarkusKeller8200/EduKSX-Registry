@@ -117,11 +117,17 @@ final class EscolaSession
         ];
     }
 
+    /** Ablauf der laufenden Anmeldung (Unix) oder null (Sammellauf #116, Auflage 278). */
+    public function expiresAt(Request $request): ?int
+    {
+        return $this->state($request)['expires_at'] ?? null;
+    }
+
     /** Bei Escola abmelden und alles vergessen (Grund nur als fester Code ins Sicherheitsprotokoll). */
     public function end(Request $request, string $reason): void
     {
         // Sammellauf (#116, Auflage 270): Planstand löschen und Sperre der Einschulung freigeben, auch ohne Anmeldung
-        EscolaBatch::forget($request);
+        EscolaBatch::forget($request, $reason);
         $state = $request->hasSession() ? $request->session()->get(self::SESSION_KEY) : null;
         if (! is_array($state)) {
             return;

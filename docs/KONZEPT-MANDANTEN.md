@@ -141,7 +141,7 @@ LS 170.41 (IDV) prüfen (ZU PRÜFEN).
 
 | Nr. | Frage | Optionen | Empfehlung | Status |
 |---|---|---|---|---|
-| M1 | Trennung der Mandanten | V1 / V2 / V3 / V1 + V2 | **V1 als Standard, V2 für gemeinsame Instanz**, `organization_id` als zweite Sperre | OFFEN |
+| M1 | Trennung der Mandanten | V1 / V2 / V3 / V1 + V2 | **V1 als Standard, V2 für gemeinsame Instanz**, `organization_id` als zweite Sperre | BESCHLOSSEN 2026-12-08 (Karte) |
 | M2 | Bestimmung des Mandanten | Domain / Anmeldung / Konfiguration | Domain je Mandant, später zusätzlich aus Ident | OFFEN |
 | M3 | Konten | ein Konto je Mandant / ein Konto für mehrere Schulen | ein Konto je Mandant | OFFEN |
 | M4 | Sek-Modell | je Mandant, Kopie je Einschulung / nur je Mandant | je Mandant, Kopie je Einschulung | OFFEN |
@@ -196,3 +196,4 @@ Datenbank (Plan nach Prüfung `database-designer`, EMPFOHLEN):
 ## 10. Verlauf
 
 - 2026-12-08: Konzept angelegt (Vorschlag, wartet auf Freigabe).
+- 2026-12-08: M1 beschlossen: V1 Standard, V2 bei Bedarf. M2–M7 offen; Umsetzung erst nach Freigabe von #120.

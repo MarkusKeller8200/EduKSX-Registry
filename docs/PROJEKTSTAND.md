@@ -1,10 +1,10 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-08 (Abend): Version **0.2.0-beta.3** (Vorabversion). Seit beta.1: Assistent Übertritt
+> Stand 2026-12-08 (Abend): Version **0.2.0** (Release, Meilenstein 0.2.0 geschlossen; nächste Version 0.3.0). Seit beta.1: Assistent Übertritt
 > (P1–P4, #110–#116), Formular Sek Bülach SJ 27/28 (PR #109), E-Mail-Versand (PR #129, #107, #108), Mehrere
 > Sekundarschulen (T1, PR #122) und Abteilungen/Niveaus je Schule (T2, PRs #133–#135), Test-Postfach im Testmodus
 > (PR #136), Vorlage «eine Schule, eine Instanz» (T3, PR #139), Super-Testperson «Alle Rollen» (PR #138). Issues auf `_3 Beta-Test`. Deepsign/Escola weiter mit Treiber `fake` (Treiber `connectors` wartet auf
-> EduKSX-Connectors PR #80). Klasseneinteilung (#31) nicht freigegeben. Älteres: PROJEKTSTAND-ARCHIV.md.
+> EduKSX-Connectors PR #80). Klasseneinteilung (#31) nicht freigegeben, geplant für 0.3.0. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 

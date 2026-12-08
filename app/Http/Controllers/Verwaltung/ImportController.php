@@ -40,6 +40,9 @@ class ImportController extends Controller
     {
         return Inertia::render('verwaltung/import/create', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'closed' => $round->status === RoundStatus::Closed],
+            'urls' => ['store' => route('verwaltung.import.store', $round, false), 'back' => route('verwaltung.runden.show', $round, false)],
+            'layout' => 'admin',
+            'fixedMunicipality' => null,
             // archivierte Gemeinden (Administration › Primarschulgemeinden, #44) nicht mehr zur Wahl
             'municipalities' => SendingMunicipality::query()->whereNull('archived_at')->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (SendingMunicipality $m): array => ['id' => $m->id, 'name' => $m->name])->values()->all(),
@@ -88,7 +91,7 @@ class ImportController extends Controller
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
         }
 
-        return redirect()->route('verwaltung.import.mapping', $run);
+        return redirect()->route($this->route('mapping'), $run);
     }
 
     /**
@@ -107,14 +110,17 @@ class ImportController extends Controller
         return $existing ?? SendingMunicipality::query()->create(['name' => $name]);
     }
 
-    public function mapping(ImportRun $run): Response|RedirectResponse
+    public function mapping(Request $request, ImportRun $run): Response|RedirectResponse
     {
+        $this->authorizeRun($request, $run);
         if ($run->status !== ImportStatus::Mapping) {
             return $this->continueRun($run);
         }
 
         return Inertia::render('verwaltung/import/mapping', [
             'run' => $this->runProps($run),
+            'urls' => $this->urls($run),
+            'layout' => $this->layout(),
             'columns' => $run->source_columns,
             'droppedColumns' => $run->dropped_columns ?? [],
             'groups' => ImportFields::GROUPS,
@@ -130,6 +136,7 @@ class ImportController extends Controller
 
     public function saveMapping(Request $request, ImportRun $run, ImportPreparer $preparer): RedirectResponse
     {
+        $this->authorizeRun($request, $run);
         if ($run->status !== ImportStatus::Mapping) {
             return $this->continueRun($run);
         }
@@ -156,11 +163,12 @@ class ImportController extends Controller
 
         $preparer->prepare($run, $map);
 
-        return redirect()->route('verwaltung.import.preview', $run);
+        return redirect()->route($this->route('preview'), $run);
     }
 
-    public function preview(ImportRun $run, ImportPreparer $preparer): Response|RedirectResponse
+    public function preview(Request $request, ImportRun $run, ImportPreparer $preparer): Response|RedirectResponse
     {
+        $this->authorizeRun($request, $run);
         if ($run->status !== ImportStatus::Preview) {
             return $this->continueRun($run);
         }
@@ -169,6 +177,8 @@ class ImportController extends Controller
 
         return Inertia::render('verwaltung/import/preview', [
             'run' => $this->runProps($run),
+            'urls' => $this->urls($run),
+            'layout' => $this->layout(),
             'summary' => [
                 'rows' => $rows->count(),
                 'valid' => $valid->count(),
@@ -190,8 +200,9 @@ class ImportController extends Controller
     }
 
     /** Fehlerliste als CSV für die Gemeinde: Zeile, Code, Text – ohne Namen und Werte (Auflage 23). */
-    public function errors(ImportRun $run): StreamedResponse
+    public function errors(Request $request, ImportRun $run): StreamedResponse
     {
+        $this->authorizeRun($request, $run);
         $lines = [['Zeile', 'Fehlercode', 'Beschreibung']];
         foreach ($run->rows()->orderBy('line_number')->get() as $row) {
             foreach ($row->error_codes ?? [] as $code) {
@@ -217,6 +228,7 @@ class ImportController extends Controller
 
     public function apply(Request $request, ImportRun $run, ImportApplier $applier): RedirectResponse
     {
+        $this->authorizeRun($request, $run);
         if ($run->status !== ImportStatus::Preview) {
             return $this->continueRun($run);
         }
@@ -234,35 +246,76 @@ class ImportController extends Controller
             }
         }
         $counts = $applier->apply($run, $include);
+        $this->afterApply($request, $run);
 
-        return redirect()->route('verwaltung.runden.show', $run->transition_round_id)->with('status', sprintf(
+        return $this->finished($run)->with('status', sprintf(
             'Import übernommen: %d Kinder, %d Erziehungsberechtigte, %d Klassen und %d Lehrpersonen neu; %d Zeilen nicht übernommen.',
             $counts['students'] ?? 0, $counts['guardians'] ?? 0, $counts['classes'] ?? 0, $counts['teachers'] ?? 0, $counts['skipped'] ?? 0,
         ));
     }
 
-    public function discard(ImportRun $run, ImportApplier $applier): RedirectResponse
+    public function discard(Request $request, ImportRun $run, ImportApplier $applier): RedirectResponse
     {
+        $this->authorizeRun($request, $run);
         if ($run->status->isOpen()) {
             $applier->discard($run);
+            $this->afterDiscard($request, $run);
         }
 
-        return redirect()->route('verwaltung.runden.show', $run->transition_round_id)->with('status', 'Import verworfen. Es wurde nichts übernommen.');
+        return $this->finished($run)->with('status', 'Import verworfen. Es wurde nichts übernommen.');
+    }
+
+    /*
+    | Erweiterungspunkte für den Upload der Primar-Verwaltung (#111, Primar\DeliveryImportController): Routen-Namen,
+    | Prüfung je Lauf (Auflage 250), Ziel nach Abschluss, Layout und Folgeschritte nach dem Übernehmen.
+    */
+
+    /** Prüfung je Lauf; die Verwaltung Sek darf jeden Lauf ihrer Organisation (Recht imports.write an der Route). */
+    protected function authorizeRun(Request $request, ImportRun $run): void {}
+
+    protected function afterApply(Request $request, ImportRun $run): void {}
+
+    protected function afterDiscard(Request $request, ImportRun $run): void {}
+
+    protected function route(string $name): string
+    {
+        return 'verwaltung.import.'.$name;
+    }
+
+    protected function layout(): string
+    {
+        return 'admin';
+    }
+
+    protected function finished(ImportRun $run): RedirectResponse
+    {
+        return redirect()->route('verwaltung.runden.show', $run->transition_round_id);
+    }
+
+    /** @return array<string, string> Adressen der Import-Seiten (die Seiten setzen keine Pfade selbst zusammen) */
+    protected function urls(ImportRun $run): array
+    {
+        return [
+            'mapping' => route($this->route('mapping.save'), $run, false),
+            'preview' => route($this->route('preview'), $run, false),
+            'errors' => route($this->route('errors'), $run, false),
+            'apply' => route($this->route('apply'), $run, false),
+            'discard' => route($this->route('discard'), $run, false),
+        ];
     }
 
     /** Lauf an der passenden Stelle fortsetzen (z. B. Zurück im Browser nach dem Übernehmen). */
-    private function continueRun(ImportRun $run): RedirectResponse
+    protected function continueRun(ImportRun $run): RedirectResponse
     {
         return match ($run->status) {
-            ImportStatus::Mapping => redirect()->route('verwaltung.import.mapping', $run),
-            ImportStatus::Preview => redirect()->route('verwaltung.import.preview', $run),
-            default => redirect()->route('verwaltung.runden.show', $run->transition_round_id)
-                ->with('status', 'Dieser Import ist schon abgeschlossen.'),
+            ImportStatus::Mapping => redirect()->route($this->route('mapping'), $run),
+            ImportStatus::Preview => redirect()->route($this->route('preview'), $run),
+            default => $this->finished($run)->with('status', 'Dieser Import ist schon abgeschlossen.'),
         };
     }
 
     /** @return array<string, mixed> */
-    private function runProps(ImportRun $run): array
+    protected function runProps(ImportRun $run): array
     {
         return [
             'id' => $run->id,

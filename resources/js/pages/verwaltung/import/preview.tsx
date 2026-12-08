@@ -15,7 +15,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
-import AdminLayout from '@/layouts/admin-layout';
+import ImportFrame, { type ImportLayout } from '@/components/import-frame';
 import { formatDate } from '@/types/shared';
 
 type Row = {
@@ -35,7 +35,17 @@ type Row = {
     warnings: string[];
 };
 
+type ImportUrls = {
+    mapping: string;
+    preview: string;
+    errors: string;
+    apply: string;
+    discard: string;
+};
+
 type Props = {
+    urls: ImportUrls;
+    layout: ImportLayout;
     run: {
         id: string;
         round: { id: string; name: string };
@@ -91,6 +101,8 @@ function RowHead() {
 
 /** V5 Import – Vorschau: Zusammenfassung, Fehler, Dubletten, erste Zeilen; übernehmen oder verwerfen (A1–A3). */
 export default function ImportPreview({
+    urls,
+    layout,
     run,
     summary,
     errorRows,
@@ -111,14 +123,14 @@ export default function ImportPreview({
     };
     const apply = () =>
         new Promise<void>((resolve, reject) => {
-            form.post(`/verwaltung/importe/${run.id}/uebernehmen`, {
+            form.post(urls.apply, {
                 onSuccess: () => resolve(),
                 onError: () => reject(new Error('Übernahme fehlgeschlagen')),
             });
         });
 
     return (
-        <AdminLayout>
+        <ImportFrame layout={layout}>
             <Head title="Vorschau Import" />
             <h1 className="text-2xl font-semibold tracking-tight">
                 Vorschau Import
@@ -198,7 +210,7 @@ export default function ImportPreview({
             {errorRows.length > 0 ? (
                 <p>
                     <a
-                        href={`/verwaltung/importe/${run.id}/fehler.csv`}
+                        href={urls.errors}
                         className={buttonClasses({ variant: 'outline' })}
                     >
                         Fehlerliste herunterladen (ohne Namen)
@@ -282,9 +294,7 @@ export default function ImportPreview({
                 </Button>
                 <Button
                     variant="outline"
-                    onClick={() =>
-                        router.post(`/verwaltung/importe/${run.id}/verwerfen`)
-                    }
+                    onClick={() => router.post(urls.discard)}
                 >
                     Verwerfen
                 </Button>
@@ -297,6 +307,6 @@ export default function ImportPreview({
                 confirmLabel="Übernehmen"
                 onConfirm={apply}
             />
-        </AdminLayout>
+        </ImportFrame>
     );
 }

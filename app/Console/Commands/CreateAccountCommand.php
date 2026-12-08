@@ -36,7 +36,7 @@ class CreateAccountCommand extends Command
         $role = $this->text($this->option('rolle'));
         $validator = Validator::make(['email' => $email, 'role' => $role], [
             'email' => ['required', 'email', 'max:254'],
-            'role' => ['required', 'in:'.implode(',', User::ROLES)],
+            'role' => ['required', 'in:'.implode(',', User::STAFF_ROLES)],
         ], [
             'role.in' => 'Rolle muss reader, editor, admin, school_head, special_needs oder secretariat sein.',
         ]);

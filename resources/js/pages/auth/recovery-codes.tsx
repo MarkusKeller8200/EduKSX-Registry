@@ -3,7 +3,13 @@ import { Alert, buttonClasses } from '@eduksx/ui';
 import AuthLayout from '@/layouts/auth-layout';
 
 /** Wiederherstellungscodes einmal anzeigen (direkt nach der Einrichtung des zweiten Faktors). */
-export default function RecoveryCodes({ codes }: { codes: string[] }) {
+export default function RecoveryCodes({
+    codes,
+    next,
+}: {
+    codes: string[];
+    next: string;
+}) {
     return (
         <AuthLayout title="Wiederherstellungscodes">
             <Head title="Wiederherstellungscodes" />
@@ -19,8 +25,8 @@ export default function RecoveryCodes({ codes }: { codes: string[] }) {
                     <li key={code}>{code}</li>
                 ))}
             </ul>
-            <Link href="/verwaltung/einschulungen" className={buttonClasses()}>
-                Weiter zur Verwaltung
+            <Link href={next} className={buttonClasses()}>
+                Weiter
             </Link>
         </AuthLayout>
     );

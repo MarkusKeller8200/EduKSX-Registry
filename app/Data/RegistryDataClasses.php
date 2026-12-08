@@ -40,6 +40,21 @@ final class RegistryDataClasses
                 'role_changed_at' => self::I,
                 'protected_until' => self::I,
                 'is_test_persona' => self::I,
+                'sending_municipality_id' => self::I,
+            ],
+            // Lieferaufträge an die Primarschulgemeinden (#111): nur IDs, Frist und Zeitpunkte
+            'municipality_deliveries' => $standard + [
+                'transition_round_id' => self::I,
+                'sending_municipality_id' => self::I,
+                'due_on' => self::I,
+                'invited_at' => self::I,
+                'invited_by_id' => self::I,
+                'invited_user_id' => self::I,
+                'last_reminded_at' => self::I,
+                'delivered_at' => self::I,
+                'delivered_by_id' => self::I,
+                'import_run_id' => self::I,
+                'lock_version' => self::I,
             ],
             'role_requests' => $standard + [
                 'target_user_id' => self::I,

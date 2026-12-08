@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\Primar\DeliveryImportController;
+use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TestModeController;
 use App\Http\Controllers\Uebertritt\AccessController;
@@ -22,6 +24,7 @@ use App\Http\Controllers\Verwaltung\BoardDecisionController;
 use App\Http\Controllers\Verwaltung\CareerController;
 use App\Http\Controllers\Verwaltung\CareerMeasureController;
 use App\Http\Controllers\Verwaltung\CareerTakeoverController;
+use App\Http\Controllers\Verwaltung\DeliveryController;
 use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
@@ -92,6 +95,25 @@ Route::middleware(['test-mode', 'auth', 'two-factor', 'throttle:30,1'])->prefix(
 Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::post('/abmelden', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/anmelden/zwei-faktor/codes', [TwoFactorController::class, 'codes'])->name('two-factor.codes');
+    // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
+    Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
+    Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+
+    /*
+    | Schulverwaltung einer Primarschulgemeinde (#111): Startseite und Upload der Liste der eigenen Gemeinde. Jeder
+    | Schritt prüft den Lauf (eigene Gemeinde, Lieferauftrag, Einschulung offen; sonst 404, Auflage 250).
+    */
+    Route::prefix('primar')->name('primar.')->middleware('can:primary_deliveries.write')->group(function (): void {
+        Route::get('/', PrimaryHomeController::class)->name('index');
+        Route::get('/einschulungen/{round}/liste', [DeliveryImportController::class, 'createDelivery'])->whereUuid('round')->name('import.create');
+        Route::post('/einschulungen/{round}/liste', [DeliveryImportController::class, 'storeDelivery'])->whereUuid('round')->middleware('throttle:20,1')->name('import.store');
+        Route::get('/importe/{run}/zuordnung', [DeliveryImportController::class, 'mapping'])->whereUuid('run')->name('import.mapping');
+        Route::post('/importe/{run}/zuordnung', [DeliveryImportController::class, 'saveMapping'])->whereUuid('run')->name('import.mapping.save');
+        Route::get('/importe/{run}/vorschau', [DeliveryImportController::class, 'preview'])->whereUuid('run')->name('import.preview');
+        Route::get('/importe/{run}/fehler.csv', [DeliveryImportController::class, 'errors'])->whereUuid('run')->name('import.errors');
+        Route::post('/importe/{run}/uebernehmen', [DeliveryImportController::class, 'apply'])->whereUuid('run')->name('import.apply');
+        Route::post('/importe/{run}/verwerfen', [DeliveryImportController::class, 'discard'])->whereUuid('run')->name('import.discard');
+    });
 
     /*
     | Verwaltung Übertritt (Stories B1, A1–A3). Rechte nach config/eduksx.php (access); geprüft wird das Recht.
@@ -122,6 +144,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/importe/{run}/fehler.csv', [ImportController::class, 'errors'])->name('import.errors');
             Route::post('/importe/{run}/uebernehmen', [ImportController::class, 'apply'])->name('import.apply');
             Route::post('/importe/{run}/verwerfen', [ImportController::class, 'discard'])->name('import.discard');
+        });
+        // Lieferung der Listen durch die Primarschulgemeinden (#111): einladen, erinnern, Frist – Kontoänderung (AD8)
+        Route::middleware(['can:primary_offices.invite', 'two-factor.fresh'])->group(function (): void {
+            Route::post('/einschulungen/{round}/gemeinden/{municipality}/einladung', [DeliveryController::class, 'invite'])->whereUuid(['round', 'municipality'])->middleware('throttle:20,1')->name('lieferungen.invite');
+            Route::post('/lieferungen/{delivery}/erinnerung', [DeliveryController::class, 'remind'])->whereUuid('delivery')->middleware('throttle:20,1')->name('lieferungen.remind');
+            Route::put('/lieferungen/{delivery}/frist', [DeliveryController::class, 'due'])->whereUuid('delivery')->name('lieferungen.due');
         });
 
         // Klassen, Einladungen und Stand (Stories C1, C3, G1)

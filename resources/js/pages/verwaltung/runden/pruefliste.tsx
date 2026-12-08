@@ -1,0 +1,374 @@
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    Alert,
+    AlertDialog,
+    Button,
+    Dialog,
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@eduksx/ui';
+import { useState } from 'react';
+import AdminLayout from '@/layouts/admin-layout';
+import { formatDate } from '@/types/shared';
+
+type Municipality = {
+    id: string;
+    name: string;
+    classes_count: number;
+    teachers_count: number;
+    review: {
+        reviewed_at: string | null;
+        reviewer: string | null;
+        stale: boolean;
+        valid: boolean;
+    };
+    classes_without_teacher: { id: string; name: string; school: string }[];
+    address_issues: {
+        id: string;
+        name: string;
+        email: string;
+        issue: string;
+    }[];
+    duplicates: { key: string; subject: string; hint: string }[];
+};
+
+type Bulk = {
+    count: number;
+    skipped: {
+        active_link: number;
+        invalid_email: number;
+        not_reviewed: number;
+        no_teacher: number;
+    };
+    recipients: {
+        key: string;
+        name: string;
+        email: string;
+        class: string;
+        school: string;
+    }[];
+};
+
+function reviewText(review: Municipality['review']): string {
+    if (review.reviewed_at === null) {
+        return 'Nicht geprüft';
+    }
+    const by = `geprüft am ${formatDate(review.reviewed_at)}${review.reviewer ? ` von ${review.reviewer}` : ''}`;
+
+    return review.stale
+        ? `Veraltet, bitte erneut prüfen (${by}, danach geändert)`
+        : `Geprüft (${by})`;
+}
+
+/**
+ * Prüfliste Klassen und Klassenlehrpersonen je Gemeinde (#112): Lücken und mögliche Doppelte, Quittung «geprüft»
+ * je Gemeinde (zurücknehmbar) und Sammelversand der Einladungen an geprüfte Klassen ohne aktiven Link. Keine Kinder.
+ */
+export default function ClassReviewList({
+    round,
+    can_review: canReview,
+    municipalities,
+    bulk,
+}: {
+    round: { id: string; name: string; status: string; closed: boolean };
+    can_review: boolean;
+    municipalities: Municipality[];
+    bulk: Bulk | null;
+}) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const [confirming, setConfirming] = useState<Municipality | null>(null);
+    const [withdrawing, setWithdrawing] = useState<Municipality | null>(null);
+    const [sending, setSending] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const base = `/verwaltung/einschulungen/${round.id}`;
+    const request = (
+        method: 'post' | 'delete',
+        url: string,
+        data: Record<string, string | number | boolean> = {},
+    ) =>
+        new Promise<void>((resolve, reject) => {
+            const options = {
+                preserveScroll: true,
+                onSuccess: () => resolve(),
+                onError: () => reject(new Error('fehlgeschlagen')),
+            };
+            if (method === 'delete') {
+                router.delete(url, options);
+            } else {
+                router.post(url, data, options);
+            }
+        });
+
+    return (
+        <AdminLayout>
+            <Head title={`Prüfliste – ${round.name}`} />
+            <p className="text-sm">
+                <Link
+                    href={`${base}/ablauf`}
+                    className="underline underline-offset-4"
+                >
+                    Ablauf {round.name}
+                </Link>
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">
+                Klassen und Klassenlehrpersonen prüfen
+            </h1>
+            <p>
+                Prüfen Sie je Gemeinde die Klassen und Adressen der
+                Klassenlehrpersonen und bestätigen Sie danach «geprüft».
+                Einladungen gehen gesammelt nur an geprüfte Gemeinden. Ändert
+                sich danach etwas (Import, Adresse, neue Klasse), ist die
+                Bestätigung veraltet.
+            </p>
+            {errors.review || errors.bulk ? (
+                <Alert variant="destructive" announce>
+                    {errors.review ?? errors.bulk}
+                </Alert>
+            ) : null}
+            {municipalities.length === 0 ? (
+                <Alert variant="info">
+                    In dieser Einschulung gibt es noch keine Klassen. Lesen Sie
+                    zuerst eine Liste ein.
+                </Alert>
+            ) : null}
+            {municipalities.map((m) => (
+                <section
+                    key={m.id}
+                    aria-labelledby={`municipality-${m.id}`}
+                    className="flex flex-col gap-3 rounded-md border p-4"
+                >
+                    <h2
+                        id={`municipality-${m.id}`}
+                        className="text-lg font-semibold"
+                    >
+                        {m.name}
+                    </h2>
+                    <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+                        <dt className="font-medium">Klassen</dt>
+                        <dd>{m.classes_count}</dd>
+                        <dt className="font-medium">Klassenlehrpersonen</dt>
+                        <dd>{m.teachers_count}</dd>
+                        <dt className="font-medium">Stand</dt>
+                        <dd>{reviewText(m.review)}</dd>
+                    </dl>
+                    <Table scrollLabel={`Klassen ohne Lehrperson, ${m.name}`}>
+                        <TableCaption>Klassen ohne Lehrperson</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Klasse</TableHead>
+                                <TableHead>Schulhaus</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {m.classes_without_teacher.length === 0 ? (
+                                <TableEmpty colSpan={2}>Keine.</TableEmpty>
+                            ) : (
+                                m.classes_without_teacher.map((c) => (
+                                    <TableRow key={c.id}>
+                                        <TableCell>{c.name}</TableCell>
+                                        <TableCell>{c.school}</TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                    <Table scrollLabel={`Adressen, ${m.name}`}>
+                        <TableCaption>
+                            Ungültige oder fehlende E-Mail-Adressen
+                        </TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Lehrperson</TableHead>
+                                <TableHead>Adresse</TableHead>
+                                <TableHead>Hinweis</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {m.address_issues.length === 0 ? (
+                                <TableEmpty colSpan={3}>Keine.</TableEmpty>
+                            ) : (
+                                m.address_issues.map((t) => (
+                                    <TableRow key={t.id}>
+                                        <TableCell>{t.name}</TableCell>
+                                        <TableCell>{t.email}</TableCell>
+                                        <TableCell>{t.issue}</TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                    <Table scrollLabel={`Mögliche Doppelte, ${m.name}`}>
+                        <TableCaption>Mögliche Doppelte</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Betrifft</TableHead>
+                                <TableHead>Hinweis</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {m.duplicates.length === 0 ? (
+                                <TableEmpty colSpan={2}>Keine.</TableEmpty>
+                            ) : (
+                                m.duplicates.map((d) => (
+                                    <TableRow key={d.key}>
+                                        <TableCell>{d.subject}</TableCell>
+                                        <TableCell>{d.hint}</TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                    {canReview ? (
+                        <div className="flex flex-wrap gap-2">
+                            <Button onClick={() => setConfirming(m)}>
+                                {m.review.reviewed_at === null
+                                    ? 'Als geprüft bestätigen'
+                                    : 'Erneut als geprüft bestätigen'}
+                            </Button>
+                            {m.review.reviewed_at !== null ? (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setWithdrawing(m)}
+                                >
+                                    Bestätigung zurücknehmen
+                                </Button>
+                            ) : null}
+                        </div>
+                    ) : null}
+                </section>
+            ))}
+
+            {bulk !== null ? (
+                <section
+                    id="sammelversand"
+                    aria-labelledby="bulk-heading"
+                    className="flex flex-col gap-3"
+                >
+                    <h2 id="bulk-heading" className="text-lg font-semibold">
+                        Einladungen gesammelt versenden
+                    </h2>
+                    <p>
+                        {bulk.count === 0
+                            ? 'Keine Einladung offen.'
+                            : `${bulk.count} Einladung(en) an Klassenlehrpersonen geprüfter Gemeinden ohne gültigen Link.`}{' '}
+                        Übersprungen: {bulk.skipped.active_link} mit gültigem
+                        Link, {bulk.skipped.invalid_email} mit ungültiger
+                        Adresse, {bulk.skipped.not_reviewed} Klasse(n) nicht
+                        geprüfter Gemeinden, {bulk.skipped.no_teacher} Klasse(n)
+                        ohne Lehrperson. Bestehende Links bleiben gültig.
+                    </p>
+                    <div>
+                        <Button
+                            disabled={bulk.count === 0}
+                            onClick={() => setSending(true)}
+                        >
+                            Vorschau und Versand …
+                        </Button>
+                    </div>
+                    <Dialog
+                        open={sending}
+                        onOpenChange={setSending}
+                        size="lg"
+                        title="Einladungen versenden?"
+                        description="Jede Lehrperson erhält eine E-Mail mit ihrem persönlichen Link, ohne Kindernamen."
+                        footer={
+                            <>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setSending(false)}
+                                >
+                                    Abbrechen
+                                </Button>
+                                <Button
+                                    loading={busy}
+                                    onClick={() => {
+                                        setBusy(true);
+                                        request('post', `${base}/einladungen`, {
+                                            expected: bulk.count,
+                                        })
+                                            .then(() => setSending(false))
+                                            .catch(() => setSending(false))
+                                            .finally(() => setBusy(false));
+                                    }}
+                                >
+                                    {bulk.count} Einladung(en) versenden
+                                </Button>
+                            </>
+                        }
+                    >
+                        <Table scrollLabel="Empfängerinnen und Empfänger">
+                            <TableCaption>
+                                Empfängerinnen und Empfänger ({bulk.count})
+                            </TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Lehrperson</TableHead>
+                                    <TableHead>Adresse</TableHead>
+                                    <TableHead>Klasse</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {bulk.recipients.map((r) => (
+                                    <TableRow key={r.key}>
+                                        <TableCell>{r.name}</TableCell>
+                                        <TableCell>{r.email}</TableCell>
+                                        <TableCell>
+                                            {r.class}, {r.school}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </Dialog>
+                </section>
+            ) : null}
+
+            <AlertDialog
+                open={confirming !== null}
+                onOpenChange={(open) => (open ? null : setConfirming(null))}
+                title="Als geprüft bestätigen?"
+                description={
+                    confirming
+                        ? `Sie bestätigen, dass Klassen und Klassenlehrpersonen von ${confirming.name} geprüft sind. Danach können die Einladungen gesammelt versendet werden.`
+                        : ''
+                }
+                confirmLabel="Als geprüft bestätigen"
+                onConfirm={() =>
+                    confirming === null
+                        ? undefined
+                        : request(
+                              'post',
+                              `${base}/gemeinden/${confirming.id}/pruefung`,
+                              { confirm: true },
+                          ).finally(() => setConfirming(null))
+                }
+            />
+            <AlertDialog
+                open={withdrawing !== null}
+                onOpenChange={(open) => (open ? null : setWithdrawing(null))}
+                title="Bestätigung zurücknehmen?"
+                description={
+                    withdrawing
+                        ? `${withdrawing.name} gilt danach wieder als nicht geprüft. Bereits versendete Einladungen bleiben gültig.`
+                        : ''
+                }
+                confirmLabel="Zurücknehmen"
+                tone="destructive"
+                onConfirm={() =>
+                    withdrawing === null
+                        ? undefined
+                        : request(
+                              'delete',
+                              `${base}/gemeinden/${withdrawing.id}/pruefung`,
+                          ).finally(() => setWithdrawing(null))
+                }
+            />
+        </AdminLayout>
+    );
+}

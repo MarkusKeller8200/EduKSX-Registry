@@ -1792,6 +1792,435 @@
                     }
                 }
             }
+        },
+        "/v1/transition-rounds/{round_id}/workflow": {
+            "get": {
+                "operationId": "getTransitionRoundWorkflow",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Ablauf der Einschulung (Assistent)",
+                "description": "Assistent #110: die 12 Schritte des Übertritts mit berechnetem Stand (offen, läuft, erledigt, folgt; Zusatz «überfällig»), zuständiger Stelle, Frist aus dem Terminplan und Link auf die bestehende Funktion (nur mit deren Recht). Nur Zahlen, keine Kindernamen; Zahlen zu ZE2, Schulpflege und Rekurs nur mit `placement_decisions.read_sensitive` (Auflage 242). Speichert nichts.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "transition_rounds.read",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "Zahlen zu ZE2, Schulpflege und Rekurs (Schritte 9 und 10)."
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "GET /verwaltung/einschulungen/{round}/ablauf"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Schritte",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/WorkflowStep"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/v1/transition-rounds/{round_id}/class-review": {
+            "get": {
+                "operationId": "getClassReview",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Prüfliste Klassen und Klassenlehrpersonen",
+                "description": "Prüfliste je Primarschulgemeinde (#112): Klassen ohne Lehrperson, fehlende oder ungültige Adressen (nur lokal geprüft, kein DNS, Auflage 245), mögliche Doppelte innerhalb der Einschulung, Stand der Quittung (geprüft am, von, veraltet). Keine Kinder. Mit `invitations.write` zusätzlich die Vorschau des Sammelversands (nur Lehrpersonen).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "placement_decisions.read",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "invitations.write",
+                        "when": "Vorschau des Sammelversands."
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "GET /verwaltung/einschulungen/{round}/pruefliste"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Prüfliste je Gemeinde",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/MunicipalityClassReview"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/v1/transition-rounds/{round_id}/municipalities/{municipality_id}/review": {
+            "post": {
+                "operationId": "confirmMunicipalityReview",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Klassen und Lehrpersonen einer Gemeinde als geprüft bestätigen",
+                "description": "Quittung je Einschulung und Gemeinde (#112, Entscheid E5). Wird «veraltet», wenn danach ein Import der Gemeinde übernommen, eine Klasse angelegt oder eine Lehrperson geändert wird. Sicherheitsprotokoll `municipality_review.confirmed` nur mit IDs (Auflage 243). Nicht bei abgeschlossener Einschulung.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "invitations.write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/einschulungen/{round}/gemeinden/{municipality}/pruefung"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    },
+                    {
+                        "name": "municipality_id",
+                        "in": "path",
+                        "required": true,
+                        "description": "Kennung der Primarschulgemeinde.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "example": "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e05"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MunicipalityReviewInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Bestätigt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "withdrawMunicipalityReview",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Bestätigung einer Gemeinde zurücknehmen",
+                "description": "Löscht die Quittung (#112). Sicherheitsprotokoll `municipality_review.withdrawn` nur mit IDs. Nicht bei abgeschlossener Einschulung.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "invitations.write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "DELETE /verwaltung/einschulungen/{round}/gemeinden/{municipality}/pruefung"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    },
+                    {
+                        "name": "municipality_id",
+                        "in": "path",
+                        "required": true,
+                        "description": "Kennung der Primarschulgemeinde.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "example": "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e05"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Zurückgenommen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/transition-rounds/{round_id}/invitations": {
+            "post": {
+                "operationId": "sendMissingInvitations",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Einladungen gesammelt versenden",
+                "description": "Sammelversand (#112): je Klasse und Lehrperson eine Einladung, nur für gültig quittierte Gemeinden, nur ohne aktiven Link und mit syntaktisch gültiger Adresse; bestehende Links bleiben gültig. `expected` aus der Vorschau wird in der Transaktion erneut geprüft; weicht die Zahl ab, wird nichts gesendet (Schutz gegen Doppelauslösen, Auflage 244). Einschulung muss offen sein. Sicherheitsprotokoll `invitation.sent` je Link und `invitation.bulk_sent` (Einschulung, Anzahl).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "invitations.write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/einschulungen/{round}/einladungen"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BulkInvitationInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Einladungen versendet",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/transition-rounds/{round_id}/form-reviews": {
+            "get": {
+                "operationId": "listFormReviews",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Prüfstand der Formulare",
+                "description": "Prüfstand je Kind (#113, Entscheid E4): abgeschlossene bzw. in Rückfrage stehende Formulare mit Klasse, Name, abgeschlossen am und Stand (ungeprüft, geprüft, Rückfrage). Berechnet: «geprüft» ⇔ abgeschlossen und geprüft nach dem letzten Abschluss. Kinder «nicht eintretend» fehlen.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "placement_decisions.read",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "GET /verwaltung/einschulungen/{round}/pruefstand"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Prüfstand",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/FormReview"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/v1/transition-students/{student_id}/review": {
+            "post": {
+                "operationId": "setFormReview",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Prüfstand eines Formulars setzen",
+                "description": "«geprüft» setzen (`reviewed`), zurücknehmen (`unreviewed`) oder Rückfrage stellen (`query`, #113). Nur abgeschlossene Formulare, nicht bei «nicht eintretend» und abgeschlossener Einschulung. Die Rückfrage öffnet das Formular wieder wie `reopenTransitionForm` (Grund aus fester Auswahl, alle Sperren inkl. Schulpflege, Auflage 241), ohne Mail an die Klassenlehrperson (Auflage 240). Sicherheitsprotokoll `form.reviewed`, `form.review_withdrawn` bzw. `form.reopened` und `form.query_opened` nur mit IDs, ohne Grund.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "transition_rounds.write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/kinder/{student}/pruefung"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/StudentId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FormReviewInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Prüfstand gesetzt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -3613,6 +4042,274 @@
                     }
                 },
                 "additionalProperties": false
+            },
+            "WorkflowStep": {
+                "type": "object",
+                "required": [
+                    "number",
+                    "total",
+                    "key",
+                    "label",
+                    "office",
+                    "state",
+                    "state_label",
+                    "overdue",
+                    "current"
+                ],
+                "properties": {
+                    "number": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "example": 4
+                    },
+                    "total": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "example": 12
+                    },
+                    "key": {
+                        "type": "string",
+                        "example": "check_classes"
+                    },
+                    "label": {
+                        "type": "string",
+                        "example": "Klassen und Klassenlehrpersonen prüfen"
+                    },
+                    "office": {
+                        "type": "string",
+                        "example": "Verwaltung Sek"
+                    },
+                    "state": {
+                        "type": "string",
+                        "enum": [
+                            "open",
+                            "running",
+                            "done",
+                            "planned"
+                        ],
+                        "example": "running"
+                    },
+                    "state_label": {
+                        "type": "string",
+                        "example": "läuft"
+                    },
+                    "overdue": {
+                        "type": "boolean",
+                        "description": "Frist vorbei und Schritt nicht erledigt (nie bei «folgt»)."
+                    },
+                    "progress": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Fortschritt nur als Zahlen.",
+                        "example": "3 von 5 Gemeinden geprüft"
+                    },
+                    "deadline": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "link": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "href": {
+                                "type": "string"
+                            },
+                            "label": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "current": {
+                        "type": "boolean",
+                        "description": "Erster Schritt, der weder erledigt ist noch folgt."
+                    }
+                }
+            },
+            "MunicipalityClassReview": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "name",
+                    "classes_count",
+                    "teachers_count",
+                    "review"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Primarschule Beispielhausen"
+                    },
+                    "classes_count": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "teachers_count": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "review": {
+                        "type": "object",
+                        "properties": {
+                            "reviewed_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            },
+                            "reviewer": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "stale": {
+                                "type": "boolean"
+                            },
+                            "valid": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "classes_without_teacher": {
+                        "type": "array",
+                        "items": {
+                            "type": "object"
+                        }
+                    },
+                    "address_issues": {
+                        "type": "array",
+                        "items": {
+                            "type": "object"
+                        }
+                    },
+                    "duplicates": {
+                        "type": "array",
+                        "items": {
+                            "type": "object"
+                        }
+                    }
+                }
+            },
+            "MunicipalityReviewInput": {
+                "type": "object",
+                "required": [
+                    "confirm"
+                ],
+                "properties": {
+                    "confirm": {
+                        "type": "boolean",
+                        "const": true,
+                        "description": "Ausdrückliche Bestätigung."
+                    }
+                }
+            },
+            "BulkInvitationInput": {
+                "type": "object",
+                "required": [
+                    "expected"
+                ],
+                "properties": {
+                    "expected": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Anzahl Einladungen laut Vorschau; weicht sie ab, wird nichts gesendet.",
+                        "example": 12
+                    }
+                }
+            },
+            "FormReview": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "class",
+                    "family_name",
+                    "given_name",
+                    "state",
+                    "state_label"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "class": {
+                        "type": "string",
+                        "example": "6a"
+                    },
+                    "family_name": {
+                        "type": "string",
+                        "example": "Beispiel"
+                    },
+                    "given_name": {
+                        "type": "string",
+                        "example": "Mia"
+                    },
+                    "submitted_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "state": {
+                        "type": "string",
+                        "enum": [
+                            "unreviewed",
+                            "reviewed",
+                            "query"
+                        ]
+                    },
+                    "state_label": {
+                        "type": "string",
+                        "example": "Ungeprüft"
+                    }
+                }
+            },
+            "FormReviewInput": {
+                "type": "object",
+                "required": [
+                    "result"
+                ],
+                "properties": {
+                    "result": {
+                        "type": "string",
+                        "enum": [
+                            "reviewed",
+                            "unreviewed",
+                            "query"
+                        ],
+                        "example": "reviewed"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "enum": [
+                            "incorrect_data",
+                            "supplement",
+                            "parents_changed",
+                            "signature",
+                            "other"
+                        ],
+                        "description": "Nur bei `query`: Grund aus fester Auswahl wie beim Wiederöffnen, kein Freitext."
+                    }
+                }
             }
         },
         "securitySchemes": {

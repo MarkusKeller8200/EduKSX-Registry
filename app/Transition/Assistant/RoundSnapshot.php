@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Transition\Assistant;
+
+use App\Models\AccessLink;
+use App\Models\ImportRun;
+use App\Models\PlacementDecision;
+use App\Models\SendingMunicipality;
+use App\Models\TransitionClass;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Models\User;
+use App\Transition\ClassStatus;
+use App\Transition\ImportStatus;
+use Closure;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Zahlen einer Einschulung für den Assistenten (#110, Plan P1): feste Zahl gruppierter Abfragen, unabhängig von der
+ * Zahl der Gemeinden, Klassen und Kinder; jede Zahl wird höchstens einmal berechnet ({@see remember()}). Nur Mengen,
+ * keine Namen (E8). Kinder «nicht eintretend» zählen nirgends (E9). Zahlen zu ZE2, Schulpflege und Rekurs nur mit
+ * placement_decisions.read_sensitive, sonst null (Auflage 242). Spätere Schritte dürfen eigene Zahlen über remember()
+ * ablegen.
+ */
+final class RoundSnapshot
+{
+    /** @var array<string, mixed> */
+    private array $memo = [];
+
+    public function __construct(
+        public readonly TransitionRound $round,
+        public readonly User $user,
+        private readonly MunicipalityReviewService $reviews,
+    ) {}
+
+    /**
+     * @template T
+     *
+     * @param  Closure(): T  $compute
+     * @return T
+     */
+    public function remember(string $key, Closure $compute): mixed
+    {
+        if (! array_key_exists($key, $this->memo)) {
+            $this->memo[$key] = $compute();
+        }
+
+        /** @var T */
+        return $this->memo[$key];
+    }
+
+    public function can(string $ability): bool
+    {
+        return Gate::forUser($this->user)->allows($ability);
+    }
+
+    public function sensitive(): bool
+    {
+        return $this->remember('sensitive', fn (): bool => $this->can('placement_decisions.read_sensitive'));
+    }
+
+    public function closed(): bool
+    {
+        return $this->round->isClosed();
+    }
+
+    /** Primarschulgemeinden der Organisation. */
+    public function municipalitiesTotal(): int
+    {
+        return $this->remember('municipalities_total', fn (): int => SendingMunicipality::query()->count());
+    }
+
+    /** Gemeinden mit mindestens einem übernommenen Import in dieser Einschulung. */
+    public function municipalitiesImported(): int
+    {
+        return $this->remember('municipalities_imported', fn (): int => ImportRun::query()
+            ->where('transition_round_id', $this->round->id)->where('status', ImportStatus::Applied->value)
+            ->distinct()->count('sending_municipality_id'));
+    }
+
+    /** @return array<string, array{classes: int, reviewed_at: Carbon|null, reviewer: string|null, stale: bool, valid: bool}> */
+    public function municipalityReviews(): array
+    {
+        return $this->remember('municipality_reviews', fn (): array => $this->reviews->overview($this->round));
+    }
+
+    /** @return array{total: int, submitted: int, invited: int} Klassen; invited = mit mindestens einem aktiven Link */
+    public function classes(): array
+    {
+        return $this->remember('classes', function (): array {
+            $row = TransitionClass::query()->where('transition_round_id', $this->round->id)
+                ->selectRaw('count(*) as total, sum(case when status = ? then 1 else 0 end) as submitted', [ClassStatus::Submitted->value])
+                ->toBase()->first();
+            $invited = AccessLink::query()
+                ->whereIn('transition_class_id', TransitionClass::query()->where('transition_round_id', $this->round->id)->select('id'))
+                ->whereNull('revoked_at')->where('expires_at', '>', now())
+                ->distinct()->count('transition_class_id');
+
+            return ['total' => (int) ($row->total ?? 0), 'submitted' => (int) ($row->submitted ?? 0), 'invited' => $invited];
+        });
+    }
+
+    /**
+     * Eintretende Kinder (ohne «nicht eintretend»): begonnen (Formular oder Zuteilungsentscheid vorhanden),
+     * abgeschlossen, geprüft (reviewed_at >= submitted_at, E4) und Rückfrage (wieder geöffnet, nicht abgeschlossen).
+     *
+     * @return array{total: int, started: int, submitted: int, reviewed: int, query: int}
+     */
+    public function students(): array
+    {
+        return $this->remember('students', function (): array {
+            $row = TransitionStudent::query()->entering()
+                ->where('transition_students.transition_round_id', $this->round->id)
+                ->leftJoin('transition_forms', 'transition_forms.transition_student_id', '=', 'transition_students.id')
+                ->selectRaw(implode(', ', [
+                    'count(*) as total',
+                    'sum(case when transition_forms.id is not null or exists (select 1 from placement_decisions where placement_decisions.transition_student_id = transition_students.id) then 1 else 0 end) as started',
+                    'sum(case when transition_forms.submitted_at is not null then 1 else 0 end) as submitted',
+                    'sum(case when transition_forms.submitted_at is not null and transition_forms.reviewed_at is not null and transition_forms.reviewed_at >= transition_forms.submitted_at then 1 else 0 end) as reviewed',
+                    'sum(case when transition_forms.submitted_at is null and transition_forms.reopened_at is not null then 1 else 0 end) as query',
+                ]))->toBase()->first();
+
+            return [
+                'total' => (int) ($row->total ?? 0),
+                'started' => (int) ($row->started ?? 0),
+                'submitted' => (int) ($row->submitted ?? 0),
+                'reviewed' => (int) ($row->reviewed ?? 0),
+                'query' => (int) ($row->query ?? 0),
+            ];
+        });
+    }
+
+    /**
+     * Nur mit read_sensitive (Auflage 242): ZE2-Fälle (abgeschlossen, mit Zuteilungsentscheid Stufe 2; den gibt es nur,
+     * wenn die Eltern im ZE1 nicht einverstanden waren – die Elternerklärung selbst ist verschlüsselt), an die
+     * Schulpflege überwiesene Kinder (Stufe 3) und eingereichte Rekurse; Totale je Einschulung. Ohne Recht null, ohne
+     * Abfrage.
+     *
+     * @return array{ze2: int, board: int, appeals: int}|null
+     */
+    public function sensitiveCounts(): ?array
+    {
+        if (! $this->sensitive()) {
+            return null;
+        }
+
+        return $this->remember('sensitive_counts', function (): array {
+            $row = PlacementDecision::query()
+                ->join('transition_students', 'transition_students.id', '=', 'placement_decisions.transition_student_id')
+                ->join('transition_forms', 'transition_forms.transition_student_id', '=', 'transition_students.id')
+                ->where('transition_students.transition_round_id', $this->round->id)
+                ->whereNull('transition_students.not_entering_at')
+                ->whereNotNull('transition_forms.submitted_at')
+                ->selectRaw(implode(', ', [
+                    'sum(case when placement_decisions.stage = 2 then 1 else 0 end) as ze2',
+                    'sum(case when placement_decisions.stage = 3 then 1 else 0 end) as board',
+                    'sum(case when placement_decisions.stage = 3 and placement_decisions.appeal_filed_on is not null then 1 else 0 end) as appeals',
+                ]))->toBase()->first();
+
+            return ['ze2' => (int) ($row->ze2 ?? 0), 'board' => (int) ($row->board ?? 0), 'appeals' => (int) ($row->appeals ?? 0)];
+        });
+    }
+}

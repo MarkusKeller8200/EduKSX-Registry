@@ -85,6 +85,12 @@ type Props = {
     reopened_at: string | null;
     reopen_reason: string | null;
     reopen_reasons: { value: string; label: string }[];
+    /** Prüfstand der Sek-Verwaltung (#113) */
+    review: {
+        state: 'none' | 'unreviewed' | 'reviewed' | 'query';
+        state_label: string;
+        reviewed_at: string | null;
+    };
     round_closed: boolean;
     due_on: string;
     deadline_passed: boolean;
@@ -192,6 +198,19 @@ export default function AdminStudentShow(props: Props) {
         !notEntering;
     const [reopening, setReopening] = useState(false);
     const reopen = useForm({ reason: '' });
+    // Prüfstand (#113): «geprüft» nur bei abgeschlossenem Formular; Rückfrage = wieder öffnen mit Grund (ohne Mail)
+    const canReview =
+        auth?.can['transition_rounds.write'] === true &&
+        !props.round_closed &&
+        !notEntering;
+    const [querying, setQuerying] = useState(false);
+    const query = useForm({ result: 'query', reason: '' });
+    const setReview = (result: 'reviewed' | 'unreviewed') =>
+        router.post(
+            `/verwaltung/kinder/${student.id}/pruefung`,
+            { result },
+            { preserveScroll: true },
+        );
     // Schulpflege und Rekurs (#66): eigenes Recht, frischer zweiter Faktor (Server); auch nach Abschluss der Einschulung
     const canBoard =
         auth?.can['placement_decisions.board_write'] === true &&
@@ -693,6 +712,53 @@ export default function AdminStudentShow(props: Props) {
                 ) : null}
             </div>
 
+            {props.review.state !== 'none' ? (
+                <section
+                    className="flex flex-col gap-3"
+                    aria-labelledby="review-heading"
+                >
+                    <h2 id="review-heading" className="text-lg font-semibold">
+                        Prüfstand
+                    </h2>
+                    <p>
+                        {props.review.state_label}
+                        {props.review.reviewed_at
+                            ? ` am ${formatDate(props.review.reviewed_at)}`
+                            : ''}
+                        {props.review.state === 'query'
+                            ? ': Das Formular ist für die Klassenlehrperson wieder offen.'
+                            : ''}
+                    </p>
+                    {errors.review ? (
+                        <Alert variant="destructive" announce>
+                            {errors.review}
+                        </Alert>
+                    ) : null}
+                    {canReview && props.review.state !== 'query' ? (
+                        <div className="flex flex-wrap gap-2">
+                            {props.review.state === 'unreviewed' ? (
+                                <Button onClick={() => setReview('reviewed')}>
+                                    Geprüft
+                                </Button>
+                            ) : (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setReview('unreviewed')}
+                                >
+                                    Zurücksetzen
+                                </Button>
+                            )}
+                            <Button
+                                variant="outline"
+                                onClick={() => setQuerying(true)}
+                            >
+                                Rückfrage …
+                            </Button>
+                        </div>
+                    ) : null}
+                </section>
+            ) : null}
+
             {props.not_entering.can_mark ? (
                 <section
                     className="flex flex-col gap-3 rounded-md border border-destructive p-4"
@@ -1128,6 +1194,55 @@ export default function AdminStudentShow(props: Props) {
                         ))}
                     </NativeSelect>
                 </Field>
+                {props.deadline_passed ? (
+                    <Alert variant="warning">
+                        Die Frist ist abgelaufen. Damit die Klassenlehrperson
+                        ändern kann, verlängern Sie bitte auch die Frist der
+                        Klasse.
+                    </Alert>
+                ) : null}
+            </Dialog>
+            <Dialog
+                open={querying}
+                onOpenChange={setQuerying}
+                title="Rückfrage an die Klassenlehrperson?"
+                description="Das Formular wird dafür wieder geöffnet (wie «Formular wieder öffnen»). Die Klassenlehrperson sieht die Rückfrage mit dem Grund beim Kind; es geht keine E-Mail."
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setQuerying(false)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            loading={query.processing}
+                            onClick={() =>
+                                query.post(
+                                    `/verwaltung/kinder/${student.id}/pruefung`,
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () => {
+                                            setQuerying(false);
+                                            query.reset();
+                                        },
+                                    },
+                                )
+                            }
+                        >
+                            Rückfrage stellen
+                        </Button>
+                    </>
+                }
+            >
+                <ChoiceGroup
+                    legend="Grund"
+                    name="query-reason"
+                    value={query.data.reason}
+                    options={props.reopen_reasons}
+                    onChange={(value) => query.setData('reason', value)}
+                    error={query.errors.reason}
+                />
                 {props.deadline_passed ? (
                     <Alert variant="warning">
                         Die Frist ist abgelaufen. Damit die Klassenlehrperson

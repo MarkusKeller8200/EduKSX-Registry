@@ -1792,6 +1792,517 @@
                     }
                 }
             }
+        },
+        "/v1/transition-rounds/{round_id}/second-talks": {
+            "get": {
+                "operationId": "listSecondTalks",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "ZE2-Gespräche einer Einschulung",
+                "description": "Kinder mit ZE1 «nicht einverstanden» (#114, Schritt 9), auch Formular in Arbeit (`draft`), ohne «nicht eintretend»; je Kind Klasse, Primar-KLP, geplante Lehrperson der Sekundarschule, Termin, Ort, Stand der Mitteilung und Stand ZE2 (offen, erfasst, einverstanden, nicht einverstanden). Hat die Elternerklärung zum ZE1 inzwischen gewechselt, gilt die Planung als «entfällt» (`cancelled`). Ohne Abteilung und Bemerkungen.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "second_talks.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer: die Liste verrät die Elternerklärung (Auflagen 196, 261)"
+                    }
+                ],
+                "x-registry-read-log": "placement_decisions (list)",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "GET /verwaltung/einschulungen/{round}/ze2"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Liste",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SecondTalkList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/v1/transition-students/{student_id}/second-talk": {
+            "put": {
+                "operationId": "planSecondTalk",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Zweites Gespräch planen",
+                "description": "Lehrperson der Sekundarschule (Name, E-Mail nur aus REGISTRY_TEACHER_EMAIL_DOMAINS), Termin (Datum und Zeit, Europe/Zurich) und Ort je Kind (#114). Nur bei ZE1 «nicht einverstanden», nicht in einer abgeschlossenen Einschulung. Optimistisches Sperren über `lock_version` (0 = noch keine Planung). Adresse verschlüsselt. Sicherheitsprotokoll `second_talk.planned` nur mit IDs.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "second_talks.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflage 261)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "PUT /verwaltung/kinder/{student}/ze2-planung"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/StudentId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SecondTalkPlanInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Planung gespeichert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/transition-students/{student_id}/second-talk/notice": {
+            "post": {
+                "operationId": "notifySecondTalk",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Mitteilung zum zweiten Gespräch senden",
+                "description": "Mitteilung ohne Link an die Lehrperson der Sekundarschule und alle Primar-Klassenlehrpersonen der Klasse (nur Adressen aus erlaubten Domains): Kind als «Vorname N.», Klasse, Schule, Termin, Ort, Lehrperson Sek; kein «ZE2», keine Abteilung, Elternerklärung, Bemerkung oder Elternnamen (Auflage 263). Verlangt einen Termin; erneut möglich nach Änderungen («Geänderte Angaben»). Je Empfänger:in ein Auftrag, der vor dem Versand prüft, ob ZE1 noch «nicht einverstanden» ist und das Kind eintritt (Auflage 262). Sicherheitsprotokoll `second_talk.notified` nur mit IDs und Anzahl.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "second_talks.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflage 261)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/kinder/{student}/ze2-planung/mitteilung"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/StudentId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Mitteilung in die Warteschlange gestellt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/transition-rounds/{round_id}/second-talks/notices": {
+            "post": {
+                "operationId": "notifyPendingSecondTalks",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Alle offenen Mitteilungen senden",
+                "description": "Mitteilung für alle geplanten Gespräche mit Termin ohne bisherige Mitteilung (wie `notifySecondTalk`).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "second_talks.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflage 261)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/einschulungen/{round}/ze2/mitteilungen"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Mitteilungen in die Warteschlange gestellt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/transition-rounds/{round_id}/appeals-wishes": {
+            "get": {
+                "operationId": "listAppealsAndWishes",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Rekurse und Einteilungswünsche einer Einschulung",
+                "description": "Grundlage der Klasseneinteilung (#115, Schritt 10): Einteilungswünsche der Eltern je Kind (Art, Wunsch, eingegangen am, Ergebnis) mit Zähler offener Wünsche. Mit `placement_decisions.read_sensitive` zusätzlich der Abschnitt Schulpflege/Rekurs (Stand, Daten, massgebende Abteilung, mit Leseprotokoll) und der Grund des Ergebnisses; ohne das Recht fehlen beide (`board_cases` null, `outcome_reason` null; Auflage 266).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "placement_wishes.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "Abschnitt Schulpflege/Rekurs und Grund des Ergebnisses"
+                    }
+                ],
+                "x-registry-read-log": "placement_decisions (list), nur mit placement_decisions.read_sensitive",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "GET /verwaltung/einschulungen/{round}/rekurse-wuensche"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Übersicht",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AppealsWishesOverview"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/v1/transition-students/{student_id}/placement-wishes": {
+            "post": {
+                "operationId": "createPlacementWish",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Einteilungswunsch erfassen",
+                "description": "Wunsch der Eltern zu Schulhaus, Klasse oder «mit wem» (#115). Wunsch verschlüsselt, höchstens 500 Zeichen, nur der Wunsch ohne Begründung oder Gesundheitsangaben (Auflage 265). Nicht für Kinder «nicht eintretend». Sicherheitsprotokoll `placement_wish.created` nur mit IDs.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "placement_wishes.write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/kinder/{student}/wuensche"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/StudentId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PlacementWishInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Wunsch erfasst",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/placement-wishes/{wish_id}": {
+            "put": {
+                "operationId": "updatePlacementWish",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Einteilungswunsch ändern",
+                "description": "Art, Wunsch und Eingangsdatum ändern; optimistisches Sperren über `lock_version`. Sicherheitsprotokoll `placement_wish.updated` nur mit IDs.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "placement_wishes.write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "PUT /verwaltung/wuensche/{wish}"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/WishId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PlacementWishInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Wunsch geändert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "deletePlacementWish",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Einteilungswunsch löschen",
+                "description": "Wunsch endgültig löschen. Sicherheitsprotokoll `placement_wish.deleted` nur mit IDs.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "placement_wishes.write",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "DELETE /verwaltung/wuensche/{wish}"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/WishId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Wunsch gelöscht",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
+        },
+        "/v1/placement-wishes/{wish_id}/outcome": {
+            "put": {
+                "operationId": "setPlacementWishOutcome",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Ergebnis eines Einteilungswunsches setzen",
+                "description": "Ergebnis offen, berücksichtigt oder nicht berücksichtigt mit Grund (verschlüsselt, höchstens 500 Zeichen; Grund nur bei einem Ergebnis ausser «offen»). Nur mit `placement_decisions.read_sensitive` (Auflage 266). Sicherheitsprotokoll `placement_wish.outcome_set` nur mit IDs.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "placement_wishes.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Ergebnis und Grund, Auflage 266)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "PUT /verwaltung/wuensche/{wish}/ergebnis"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/WishId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PlacementWishOutcomeInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Ergebnis gespeichert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -1861,6 +2372,17 @@
                     "format": "uuid"
                 },
                 "example": "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e30"
+            },
+            "WishId": {
+                "name": "wish_id",
+                "in": "path",
+                "required": true,
+                "description": "Kennung des Einteilungswunsches.",
+                "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "example": "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e09"
             }
         },
         "responses": {
@@ -3613,6 +4135,340 @@
                     }
                 },
                 "additionalProperties": false
+            },
+            "SecondTalkPlanInput": {
+                "type": "object",
+                "required": [
+                    "lock_version",
+                    "secondary_teacher_name",
+                    "secondary_teacher_email"
+                ],
+                "properties": {
+                    "lock_version": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Stand der Planung (0 = noch keine); veraltet → 422.",
+                        "example": 0
+                    },
+                    "secondary_teacher_name": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "Lehrperson der Sekundarschule.",
+                        "example": "Erfundene Sek-Lehrperson"
+                    },
+                    "secondary_teacher_email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254,
+                        "description": "Nur aus REGISTRY_TEACHER_EMAIL_DOMAINS; verschlüsselt gespeichert.",
+                        "example": "sek.lehrperson@schule.example"
+                    },
+                    "date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Datum des Gesprächs; zusammen mit `time`.",
+                        "example": "2027-03-15"
+                    },
+                    "time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^\\d{2}:\\d{2}$",
+                        "description": "Zeit (HH:MM, Europe/Zurich); zusammen mit `date`.",
+                        "example": "14:30"
+                    },
+                    "place": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 200,
+                        "description": "Ort, z. B. Schulhaus und Zimmer.",
+                        "example": "Schulhaus Beispiel, Zimmer 12"
+                    }
+                }
+            },
+            "SecondTalkList": {
+                "type": "object",
+                "properties": {
+                    "pending": {
+                        "type": "integer",
+                        "description": "Geplante Gespräche mit Termin ohne bisherige Mitteilung."
+                    },
+                    "students": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "draft": {
+                                    "type": "boolean",
+                                    "description": "Formular noch in Arbeit (Entwurf)."
+                                },
+                                "class": {
+                                    "type": "string"
+                                },
+                                "school": {
+                                    "type": "string"
+                                },
+                                "class_teachers": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                "cancelled": {
+                                    "type": "boolean",
+                                    "description": "ZE1 inzwischen «einverstanden»: Planung entfällt, keine Mitteilung."
+                                },
+                                "second_stage": {
+                                    "type": "string",
+                                    "enum": [
+                                        "open",
+                                        "recorded",
+                                        "agreed",
+                                        "disagreed"
+                                    ]
+                                },
+                                "plan": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "properties": {
+                                        "lock_version": {
+                                            "type": "integer"
+                                        },
+                                        "secondary_teacher_name": {
+                                            "type": "string"
+                                        },
+                                        "scheduled_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time"
+                                        },
+                                        "place": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "notified_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time"
+                                        },
+                                        "changed_since_notice": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "PlacementWishInput": {
+                "type": "object",
+                "required": [
+                    "kind",
+                    "content"
+                ],
+                "properties": {
+                    "lock_version": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Nur beim Ändern: Stand des Wunsches; veraltet → 422.",
+                        "example": 0
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "school_house",
+                            "class",
+                            "companion"
+                        ],
+                        "description": "Schulhaus, Klasse oder «mit wem».",
+                        "example": "school_house"
+                    },
+                    "content": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "description": "Nur der Wunsch, keine Begründung oder Gesundheitsangaben; verschlüsselt (Auflage 265).",
+                        "example": "Schulhaus Beispiel"
+                    },
+                    "received_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Eingegangen am (nicht in der Zukunft).",
+                        "example": "2027-03-01"
+                    }
+                }
+            },
+            "PlacementWishOutcomeInput": {
+                "type": "object",
+                "required": [
+                    "lock_version",
+                    "outcome"
+                ],
+                "properties": {
+                    "lock_version": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "example": 1
+                    },
+                    "outcome": {
+                        "type": "string",
+                        "enum": [
+                            "open",
+                            "considered",
+                            "not_considered"
+                        ],
+                        "example": "considered"
+                    },
+                    "outcome_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500,
+                        "description": "Grund, nur bei einem Ergebnis ausser «offen»; verschlüsselt.",
+                        "example": "Erfundener Grund"
+                    }
+                }
+            },
+            "AppealsWishesOverview": {
+                "type": "object",
+                "properties": {
+                    "open_count": {
+                        "type": "integer"
+                    },
+                    "board_cases": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "description": "Nur mit placement_decisions.read_sensitive, sonst null.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "status": {
+                                    "type": "string"
+                                },
+                                "status_label": {
+                                    "type": "string"
+                                },
+                                "referred_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date"
+                                },
+                                "decided_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date"
+                                },
+                                "notified_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date"
+                                },
+                                "appeal_filed_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date"
+                                },
+                                "appeal_decided_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date"
+                                },
+                                "placement": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "wishes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "student_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "kind": {
+                                    "type": "string"
+                                },
+                                "content": {
+                                    "type": "string"
+                                },
+                                "received_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date"
+                                },
+                                "outcome": {
+                                    "type": "string"
+                                },
+                                "outcome_reason": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "Nur mit placement_decisions.read_sensitive, sonst null."
+                                },
+                                "lock_version": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "securitySchemes": {

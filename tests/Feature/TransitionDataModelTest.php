@@ -11,6 +11,8 @@ use App\Models\ImportRow;
 use App\Models\ImportRun;
 use App\Models\OneTimeCode;
 use App\Models\PlacementDecision;
+use App\Models\PlacementWish;
+use App\Models\SecondTalkPlan;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
@@ -68,6 +70,22 @@ final class TransitionDataModelTest extends TestCase
         $changes = (string) DB::table('data_changes')->where('subject_type', 'placement_decisions')->where('subject_id', $decision->id)->value('changes');
         $this->assertStringContainsString('"division":"changed"', $changes);
         $this->assertStringNotContainsString('Erfundenes Gespräch', $changes);
+    }
+
+    public function test_planung_und_wuensche_sind_verschluesselt(): void
+    {
+        $plan = SecondTalkPlan::factory()->create(['secondary_teacher_email' => 'erfunden.sek@example.org']);
+        $wish = PlacementWish::factory()->create(['content' => 'Erfundener Wunsch Testkind', 'outcome' => 'considered'])
+            ->forceFill(['outcome_reason' => 'Erfundener Grund Testkind']);
+        $wish->save();
+
+        $raw = (array) DB::table('second_talk_plans')->where('id', $plan->id)->first();
+        $this->assertSame('erfunden.sek@example.org', Crypt::decryptString((string) $raw['secondary_teacher_email']));
+        $raw = (array) DB::table('placement_wishes')->where('id', $wish->id)->first();
+        foreach (['content' => 'Erfundener Wunsch Testkind', 'outcome_reason' => 'Erfundener Grund Testkind'] as $column => $plain) {
+            $this->assertNotSame($plain, $raw[$column], "Spalte {$column} im Klartext");
+            $this->assertSame($plain, Crypt::decryptString((string) $raw[$column]));
+        }
     }
 
     public function test_totp_schluessel_und_zwischenstand_sind_verschluesselt(): void
@@ -163,6 +181,9 @@ final class TransitionDataModelTest extends TestCase
         $link = AccessLink::factory()->create(['transition_class_id' => $class->id, 'transition_teacher_id' => $teacher->id]);
         OneTimeCode::factory()->create(['access_link_id' => $link->id]);
         EmailDispatch::factory()->create(['transition_round_id' => $round->id, 'access_link_id' => $link->id]);
+        // Planung zweites Gespräch und Einteilungswünsche (#114, #115)
+        SecondTalkPlan::factory()->create(['transition_student_id' => $student->id]);
+        PlacementWish::factory()->create(['transition_student_id' => $student->id]);
         // andere Einschulung bleibt
         $otherStudent = TransitionStudent::factory()->create();
 
@@ -171,7 +192,7 @@ final class TransitionDataModelTest extends TestCase
         foreach (['transition_teachers', 'transition_classes', 'transition_students', 'import_runs', 'email_dispatches'] as $table) {
             $this->assertSame(0, DB::table($table)->where('transition_round_id', $round->id)->count(), "Tabelle {$table}");
         }
-        foreach (['import_rows', 'placement_decisions', 'access_links', 'one_time_codes', 'transition_class_teachers', 'transition_guardians', 'transition_forms', 'transition_measures'] as $table) {
+        foreach (['import_rows', 'placement_decisions', 'access_links', 'one_time_codes', 'transition_class_teachers', 'transition_guardians', 'transition_forms', 'transition_measures', 'second_talk_plans', 'placement_wishes'] as $table) {
             $this->assertSame(0, DB::table($table)->count(), "Tabelle {$table}");
         }
         $this->assertSame(0, DB::table('transition_rounds')->where('id', $round->id)->count());

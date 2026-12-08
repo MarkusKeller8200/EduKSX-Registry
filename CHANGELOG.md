@@ -75,6 +75,21 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - VSA-Formulare Zuteilungsentscheid 1 und 2 als PDF (#65): Verwaltung › Kind (abgeschlossen, Recht
   `placement_decisions.read_sensitive`) und Klassenlehrperson › Kind; Anforderungsstufen bleiben leer (U9). Vorlagen
   einmalig aus den VSA-Word-Dateien erzeugt (`scripts/formulare_erzeugen.py`, Vorlagen als PDF/A-1b; die erzeugten PDFs sind kein PDF/A).
+- Übertritt, ZE2-Gespräche planen (#114, Schritt 9): neue Seite «ZE2-Gespräche» je Einschulung mit allen Kindern,
+  deren Eltern dem ZE1 nicht zugestimmt haben (Formular in Arbeit als «Entwurf»). Je Kind Lehrperson der
+  Sekundarschule (nur Adressen der Schule), Termin und Ort; «Mitteilung senden» schickt eine E-Mail ohne Link an die
+  Lehrperson der Sekundarschule und die Klassenlehrpersonen (Kind nur mit Vorname und Initiale, ohne Abteilung), auch
+  für alle offenen auf einmal; nach Änderungen «geändert seit Mitteilung» und erneut sendbar. Stimmen die Eltern dem ZE1
+  doch zu, entfällt die Planung. Im Formular der Klassenlehrperson Hinweis «Geplant durch die Sekundarschule» und
+  vorausgefüllte Lehrperson im ZE2, ohne eigene Eingaben zu überschreiben. Neues Recht `second_talks.write` (admin,
+  Schulleitung), Seite zusätzlich nur mit «Zuteilung lesen».
+- Übertritt, Rekurse und Einteilungswünsche (#115, Schritt 10): neue Seite «Rekurse und Wünsche» je Einschulung mit den
+  Fällen der Schulpflege und Rekursen (nur mit «Zuteilung lesen») und den Ein- und Umteilungswünschen der Eltern
+  (Schulhaus, Klasse, mit wem; Filter «Nur offene»/«Alle»), dazu Abschnitt «Einteilungswünsche» auf der Seite des
+  Kindes. Wünsche erfassen, ändern und löschen mit dem neuen Recht `placement_wishes.write` (admin, Schulleitung,
+  Sekretariat); Ergebnis (berücksichtigt / nicht berücksichtigt) und Grund nur mit «Zuteilung lesen». Wunsch und Grund
+  verschlüsselt. «Nicht eintretend» löscht Planung und Wünsche des Kindes. Migrationen `2026_12_09_030100` und
+  `030200`; neun weitere geplante API-Operationen im Vertrag.
 
 ### Geändert
 

@@ -61,6 +61,8 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U36 | Begriff | «Runde» bzw. «Übertrittsrunde» heisst **«Einschulung»**, Anzeige z. B. «Einschulung SJ 27/28»; Adresse `/verwaltung/einschulungen` (alte `/verwaltung/runden/…` leitet weiter). Interne Namen im Code (`TransitionRound`, `transition_rounds.*`) bleiben | BESCHLOSSEN 2026-12-05 (22:04) |
 | U37 | Glossary | Abkürzungen auf **allen Seiten** mit dem Script zur Einbindung von glossary.eduksx.ch hervorheben (Erklärbox, Link ins Glossary): feste Version mit SRI-Hash, `async`, Bereich `main`; ab Glossary-Einbindung 1.2.0 (EduKSX-Glossary #620) eine Zeile ohne eigenen JavaScript-Code: markiert ohne Umbau des Texts (kein Konflikt mit React), Tastatur über den Knopf «Begriffe auf dieser Seite»; dev nutzt bis zum Glossary-Release glossary-dev.markussx.ch; abschaltbar mit `GLOSSARY_EMBED_ENABLED=false` (in Produktion ohne Einstellung aus). Gewählt statt Kern im eigenen Bundle mit Index über Registry; Folge: Browser verbinden sich mit dem Glossary-Server (DATENSCHUTZ §4) | BESCHLOSSEN 2026-12-05 (22:20) – Datenschutz mit Auflagen 99–106 (DATENSCHUTZ § 8), Rest in #45 |
 | U38 | Rekurs | Rekurs gegen den Entscheid der Schulpflege wird **abgebildet** (bisher nicht vorgesehen): eingereicht am, entschieden am, Ergebnis (bestätigt / geändert mit Abteilung), Geschäftsnummer; ohne Begründung und Akten; Felder im Plan zu #66 (database-designer, privacy-reviewer) | BESCHLOSSEN 2026-12-06 (22:39) |
+| U39 | ZE2-Gespräch planen (Schritt 9) | Die Schulverwaltung Sek teilt je Kind mit ZE1 «nicht einverstanden» eine Lehrperson der Sekundarschule, Termin und Ort zu (`second_talk_plans`, Recht `second_talks.write` für `admin` und `school_head`, Seite zusätzlich nur mit `placement_decisions.read_sensitive`); Mitteilung ohne Link an Sek-LP und Primar-KLP (Kind nur «Vorname N.», kein «ZE2», keine Abteilung); ZE2 im KLP-Formular mit Name und Adresse der Sek-LP vorausgefüllt, nur wenn leer. Liste der Sek-LP vorerst von Hand (**ZU PRÜFEN:** Quelle connect); Rechtsgrundlage (**ZU PRÜFEN**, Auflage 260) | BESCHLOSSEN 2026-12-08 (Freigabe #114); umgesetzt Paket P3 |
+| U40 | Rekurse und Einteilungswünsche (Schritt 10) | Übersicht je Einschulung: Schulpflege/Rekurs (nur `placement_decisions.read_sensitive`) und Ein-/Umteilungswünsche der Eltern (Schulhaus, Klasse, mit wem; Ergebnis offen / berücksichtigt / nicht berücksichtigt mit Grund) als Grundlage der Klasseneinteilung (#31); `placement_wishes`, Recht `placement_wishes.write` für `admin`, `school_head`, `secretariat`; Ergebnis und Grund nur mit `read_sensitive`. Rechtsgrundlage (**ZU PRÜFEN**, Auflage 260) | BESCHLOSSEN 2026-12-08 (Freigabe #115); umgesetzt Paket P3 |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -329,6 +331,33 @@ Freigabe #67 durch Markus am 2026-12-07; Plan Paket C (Entscheide P5, P6, P9, P1
 - Offen: Löschfrist für K1 der nicht eintretenden Kinder (#22; die Übernahme löscht nur übernommene Kinder),
   Import-Zwischenstand (höchstens 24 Stunden) wird nicht vorzeitig gelöscht, Wiederherstellung aus Sicherungen
   (Auflage 200, Betriebshandbuch).
+
+## Umsetzungsnotizen ZE2-Planung und Einteilungswünsche (#114, #115)
+
+Freigabe #114 und #115 durch Markus am 2026-12-08 (Paket P3); Datenschutz-Auflagen 260–269 (DATENSCHUTZ § 8).
+
+- **Datenmodell:** `second_talk_plans` (eine Zeile je Kind, Sek-LP Name, Adresse verschlüsselt, `scheduled_at`, `place`,
+  `notified_at`/`notified_version` für «geändert seit Mitteilung», Migration `2026_12_09_030100`) und
+  `placement_wishes` (Art, Wunsch und Grund verschlüsselt, Ergebnis im Klartext, Migration `2026_12_09_030200`); beide
+  mit zusammengesetztem Fremdschlüssel auf das Kind («cascade»), gelöscht mit der Einschulung und sofort bei «nicht
+  eintretend» (`NotEnteringService`, Auflage 267).
+- **ZE2-Gespräche (`App\Transition\Process\SecondTalkPlanning`):** Liste `/verwaltung/einschulungen/{round}/ze2` mit
+  Leseprotokoll; Formular in Arbeit als «Entwurf». Stimmen die Eltern dem ZE1 später zu, «entfällt» die Planung (nicht
+  änderbar, keine Mitteilung). Mitteilung je Empfänger:in als Auftrag `SendSecondTalkNotice`, der vor dem Versand den
+  Zustand prüft (Auflage 262); Sek-LP nur aus `REGISTRY_TEACHER_EMAIL_DOMAINS`, KLP wie `TeacherEmailDomains`.
+  «Mitteilungen senden (N)» erfasst geplante Gespräche mit Termin ohne bisherige Mitteilung; nach Änderungen einzeln
+  «Erneut senden» («Geänderte Angaben»).
+- **KLP-Formular:** Hinweis «Geplant durch die Sekundarschule» (Termin, Ort, Lehrperson); Name und Adresse der Sek-LP
+  im ZE2 nur vorausgefüllt, wenn das Feld leer ist.
+- **Rekurse und Wünsche:** `/verwaltung/einschulungen/{round}/rekurse-wuensche` und Abschnitt «Einteilungswünsche» auf
+  der Seite des Kindes; erfassen, ändern, löschen mit `placement_wishes.write`, Ergebnis und Grund nur mit
+  `read_sensitive` (Auflage 266). Auch nach Abschluss der Einschulung (bis zur Klasseneinteilung #31).
+- API: neun weitere geplante Operationen (`listSecondTalks`, `planSecondTalk`, `notifySecondTalk`,
+  `notifyPendingSecondTalks`, `listAppealsAndWishes`, `createPlacementWish`, `updatePlacementWish`,
+  `setPlacementWishOutcome`, `deletePlacementWish`).
+- Offen: Schritt im Assistenten (nach Merge P1), Liste der Sek-LP aus connect (ZU PRÜFEN), Eintrag im
+  Versandprotokoll `email_dispatches` (Auflage 263, Teil Mail-Protokoll), Löschfristen und Auskunft (Auflage 268),
+  DSFA (Auflage 269).
 
 ## Verlauf
 

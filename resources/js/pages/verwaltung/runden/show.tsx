@@ -89,6 +89,11 @@ export default function RoundShow({
     const canAdmin = auth?.can['transition_rounds.admin'] === true;
     const canImport = auth?.can['imports.write'] === true;
     const canRemind = auth?.can['invitations.write'] === true;
+    // ZE2-Gespräche (#114) und Rekurse/Wünsche (#115): Links nur mit Recht
+    const canSecondTalks =
+        auth?.can['second_talks.write'] === true &&
+        auth?.can['placement_decisions.read_sensitive'] === true;
+    const canWishes = auth?.can['placement_wishes.write'] === true;
     const closed = round.status === 'closed';
     const [editing, setEditing] = useState(false);
     const [closing, setClosing] = useState(false);
@@ -157,6 +162,22 @@ export default function RoundShow({
                     >
                         Klassen und Zugänge
                     </Link>
+                    {canSecondTalks ? (
+                        <Link
+                            href={`/verwaltung/einschulungen/${round.id}/ze2`}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            ZE2-Gespräche
+                        </Link>
+                    ) : null}
+                    {canWishes ? (
+                        <Link
+                            href={`/verwaltung/einschulungen/${round.id}/rekurse-wuensche`}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Rekurse und Wünsche
+                        </Link>
+                    ) : null}
                     {canRemind && round.status === 'open' ? (
                         <Button
                             variant="outline"

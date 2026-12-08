@@ -13,7 +13,8 @@ use Throwable;
 
 /**
  * Versand der Mails an Klassenlehrpersonen über die Warteschlange. Der Auftrag ist verschlüsselt (Link bzw. Code
- * stehen sonst im Klartext in der Tabelle jobs); das Versandprotokoll hält nur Art, Empfänger und Stand fest.
+ * stehen sonst im Klartext in der Tabelle jobs); das Versandprotokoll hält nur Art, Empfänger, Stand und Versandweg
+ * fest (Mailer nach dem Übernehmen der Verbindungen von eduksx/core, #107; nie Host oder Zugangsdaten).
  */
 final class SendTransitionMail implements ShouldBeEncrypted, ShouldQueue
 {
@@ -37,6 +38,7 @@ final class SendTransitionMail implements ShouldBeEncrypted, ShouldQueue
         $sent = Mail::to($dispatch->recipient_email)->send($this->mailable);
         $dispatch->forceFill([
             'status' => 'sent',
+            'mailer' => Str::limit((string) config('mail.default'), 64, ''),
             'sent_at' => now(),
             'smtp_message_id' => $sent !== null ? Str::limit($sent->getMessageId(), 250, '') : null,
             'error_code' => null,

@@ -30,7 +30,9 @@ use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
 use App\Http\Middleware\EnsureTransitionAccess;
+use App\Http\Middleware\MailConnectionAudit;
 use App\Http\Middleware\TransitionHeaders;
+use EduKSX\Core\Http\Controllers\MailConnectionController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -255,6 +257,22 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Einstellungen, System, Entwickler (#63, KONZEPT-ADMIN AD11–AD13) und Statistik (#64, AD17, AD18)
         Route::get('/einstellungen', [SettingsController::class, 'show'])->middleware('can:settings.write')->name('einstellungen');
         Route::put('/einstellungen', [SettingsController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.update');
+        // E-Mail-Versand (#107, #108): Endpunkte (JSON) von eduksx/core unter dem Pfad von registry, alles mit
+        // settings.write; Änderungen und Testmail mit frischem zweiten Faktor und Grenzen je Konto (Auflage 280).
+        // Domainprüfung, SMTP-Server, Sicherheitsprotokoll und queue:restart in MailConnectionAudit (Auflagen 282–284).
+        Route::middleware('can:settings.write')->prefix('einstellungen/e-mail-verbindungen')->name('mail.')->group(function (): void {
+            Route::get('/', [MailConnectionController::class, 'index'])->name('index');
+            Route::middleware('two-factor.fresh')->group(function (): void {
+                Route::middleware(['throttle:30,1,mail-change', MailConnectionAudit::class])->group(function (): void {
+                    Route::post('/', [MailConnectionController::class, 'store'])->name('store');
+                    Route::put('/{connection}', [MailConnectionController::class, 'update'])->whereUuid('connection')->name('update');
+                    Route::delete('/{connection}', [MailConnectionController::class, 'destroy'])->whereUuid('connection')->name('destroy');
+                    Route::post('/{connection}/default', [MailConnectionController::class, 'makeDefault'])->whereUuid('connection')->name('default');
+                    Route::post('/{connection}/active', [MailConnectionController::class, 'activate'])->whereUuid('connection')->name('active');
+                });
+                Route::post('/{connection}/test', [MailConnectionController::class, 'test'])->middleware(['throttle:5,1,mail-test', MailConnectionAudit::class])->whereUuid('connection')->name('test');
+            });
+        });
         Route::get('/system', [SystemController::class, 'show'])->middleware('can:system.read')->name('system');
         Route::post('/system/auftraege-wiederholen', [SystemController::class, 'retryFailedJobs'])->middleware(['can:system.write', 'throttle:10,1'])->name('system.retry');
         Route::get('/entwickler', DeveloperController::class)->middleware('can:developer.read')->name('entwickler');

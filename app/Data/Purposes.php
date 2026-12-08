@@ -143,6 +143,12 @@ final class Purposes
                 'retention' => 'zugestellt 30 Tage nach Zustellung, sonst 90 Tage nach Erfassung (Löschjob registry:ereignisse-aufraeumen, täglich)',
                 'proposal' => true,
             ],
+            'mail_connections' => [
+                'purpose' => 'Verbindungen für den E-Mail-Versand (Server bzw. Anbieter, Absender, Zugangsdaten verschlüsselt; #107)',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit)',
+                'retention' => 'bis die Administration die Verbindung löscht; Zugangsdaten beim Entfernen sofort',
+                'proposal' => true,
+            ],
             'email_dispatches' => [
                 'purpose' => 'Nachweis des Versands von Zugang, Code und Erinnerung (ohne Inhalt)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',

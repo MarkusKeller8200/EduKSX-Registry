@@ -25,6 +25,7 @@ APP_DEBUG=false
 LOG_LEVEL=info
 MAIL_MAILER=log
 MAIL_LOG_CHANNEL=stderr
+EDUKSX_MAIL_ENVIRONMENT=true
 EDUKSX_AUTH_LOCAL=true
 ENV
 chown deploy:deploy /docker/registry/.env && chmod 600 /docker/registry/.env
@@ -90,6 +91,13 @@ stellt jede Minute zu (`registry:ereignisse-zustellen`) und räumt täglich auf 
 
 - Mails gehen auf dev **nicht** hinaus (`MAIL_MAILER=log`). Einladungslink und Einmalcode der Lehrperson stehen im
   Protokoll des Workers: `cd /docker/registry && docker compose logs --tail=100 worker`.
+- E-Mail-Versand (#107, #108): Auf dev bleibt `EDUKSX_MAIL_ENVIRONMENT=true` – Administration › Einstellungen zeigt
+  «Über die Umgebung eingestellt», Verbindungen lassen sich nicht anlegen. Zum Ausprobieren der Verwaltung kurz
+  `EDUKSX_MAIL_ENVIRONMENT=false` setzen (nur mit gesetztem Testmodus oder einer Verbindung «Nur Protokoll»; jede
+  Verbindung mit echtem Server versendet echt). In Produktion `false` (Auflage 286 vor dem Echtbetrieb beachten).
+  `EDUKSX_MAIL_SMTP_CA_FILE` = Pfad zu einer eigenen Zertifizierungsstelle (PEM) für einen SMTP-Server mit TLS, im
+  Container erreichbar (Volume); leer = Zertifikate des Systems. Nach jeder Änderung einer Verbindung startet registry
+  die Worker neu (`queue:restart`); der Dienst `worker` muss deshalb mit `restart: unless-stopped` laufen.
 - Testlisten mit erfundenen Kindern: [docs/testdaten/](docs/testdaten/) (je Gemeinde eine Datei, Trennzeichen `;`).
 - Ablauf: Konto anlegen (Rolle `admin`, für Rückseite und AHV zusätzlich ein Konto `school_head`) → anmelden, TOTP
   einrichten → Einschulung anlegen → Liste je Gemeinde importieren → Einladungen versenden → Link aus dem Worker-Protokoll im

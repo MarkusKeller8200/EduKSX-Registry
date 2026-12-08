@@ -11,6 +11,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
 
 /**
  * Testmodus (KONZEPT-ADMIN AD23, nur dev): Eine festgelegte Person meldet sich einmal echt an (Passwort und TOTP) und wechselt dann
@@ -29,6 +31,9 @@ final class TestMode
 
     /** Reservierte Domain der Testpersonen (.example, RFC 2606). */
     public const PERSONA_DOMAIN = 'testpersonen.registry.example';
+
+    /** Einziger Empfänger aller Mails im Testmodus (Auflage 114, 281). */
+    public const MAIL_RECIPIENT = 'postfach@'.self::PERSONA_DOMAIN;
 
     /** Hosts des dev-Systems (Auflage 115); ausserhalb davon ist der Testmodus aus. */
     public const HOSTS = ['registry-dev.markussx.ch', 'localhost', '127.0.0.1'];
@@ -75,6 +80,21 @@ final class TestMode
         return config('registry.test_mode.enabled') === true
             && app()->environment(self::ENVIRONMENTS)
             && in_array(parse_url((string) config('app.url'), PHP_URL_HOST), self::HOSTS, true);
+    }
+
+    /**
+     * Mail im Testmodus umleiten (Auflagen 114, 281): nur an die reservierte Domain, ohne Kopie und Blindkopie, Betreff
+     * mit «[Test]». Für jeden Mailer (MessageSending), auch die Verbindungen des E-Mail-Versands und die Testmail.
+     */
+    public static function redirectMessage(Email $message): void
+    {
+        $message->to(new Address(self::MAIL_RECIPIENT));
+        $message->getHeaders()->remove('Cc');
+        $message->getHeaders()->remove('Bcc');
+        $subject = (string) $message->getSubject();
+        if (! str_starts_with($subject, '[Test] ')) {
+            $message->subject('[Test] '.$subject);
+        }
     }
 
     /** Datenbank als Testinstanz markiert (Auflage 116). Fehlt die Tabelle (vor der Migration), gilt: nicht markiert. */

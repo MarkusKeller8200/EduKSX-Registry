@@ -196,6 +196,40 @@ return [
         'retention_days' => 365,
     ],
 
+    /*
+    | Mail-Protokoll von eduksx/core (#53) nicht übernommen (#107, Auflage 285): registry führt das Versandprotokoll
+    | selbst (`email_dispatches`, ohne Inhalt). Die Tabelle `mail_log` wird nicht angelegt.
+    */
+    'mail_log' => [
+        'enabled' => false,
+        'table' => 'mail_log',
+        'retention_days' => 90,
+        'namespaces' => ['App\\Mail\\', 'App\\Jobs\\'],
+        'kinds' => [],
+    ],
+
+    /*
+    | E-Mail-Versand (#107, #108, Baustein von eduksx/core): Verbindungen unter Administration › Einstellungen. Die
+    | Routen legt registry selbst an (routes/web.php, `admin.mail.*`, Recht settings.write, Auflage 280); die Endpunkte
+    | von Core bleiben aus (`routes` false, Pfad /admin/mail-connections antwortet 404).
+    | - environment: true = Versand nur über MAIL_* (Verwaltung gesperrt); dev true, Produktion false (Entscheid 7)
+    | - smtp_ca_file: eigene Zertifizierungsstelle für SMTP mit TLS (interner Mailserver)
+    */
+    'mail' => [
+        'table' => 'mail_connections',
+        'environment' => (bool) env('EDUKSX_MAIL_ENVIRONMENT', false),
+        'routes' => false,
+        'path' => 'admin/mail-connections',
+        'middleware' => ['web', 'auth'],
+        'smtp_ca_file' => env('EDUKSX_MAIL_SMTP_CA_FILE'),
+        'endpoints' => [
+            'microsoft_login' => 'https://login.microsoftonline.com',
+            'microsoft_graph' => 'https://graph.microsoft.com',
+            'google_token' => 'https://oauth2.googleapis.com/token',
+            'gmail' => 'https://gmail.googleapis.com',
+        ],
+    ],
+
     'schedule' => true,
 
     /*

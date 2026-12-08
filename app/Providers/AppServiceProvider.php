@@ -84,8 +84,13 @@ class AppServiceProvider extends ServiceProvider
         // erlaubt nur in den Umgebungen local, staging (dev) und testing, damit auch eine falsch benannte Produktion sperrt
         Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'developer.read' && ! app()->environment(self::DEVELOPER_ENVIRONMENTS) ? false : null);
 
-        // Absender der Mails aus den Einstellungen (#63), nur wenn dort abweichend von MAIL_FROM_* gespeichert
+        // Absender der Mails aus den Einstellungen (#63), nur wenn dort abweichend von MAIL_FROM_* gespeichert – und nur
+        // ohne Standard-Verbindung des E-Mail-Versands bzw. wenn dieser über die Umgebung gesperrt ist (#107, Auflage
+        // 283): sonst ist der Absender der Standard-Verbindung massgebend (Entscheid 3)
         Event::listen(function (MessageSending $event): void {
+            if (! RegistrySettings::senderFromSettings()) {
+                return;
+            }
             $from = RegistrySettings::mailFrom();
             if ($from !== null) {
                 $event->message->from(new Address($from['address'], $from['name']));
@@ -94,17 +99,20 @@ class AppServiceProvider extends ServiceProvider
 
         // Testmodus (KONZEPT-ADMIN AD23, nur dev): nie in Produktion (Auflage 115); Mails nur an die reservierte
         // Domain und mit «[Test]» im Betreff (Auflage 114) – schon mit gesetztem Schalter, auch ohne Markierung der
-        // Datenbank als Testinstanz (Auflage 116; beim Start ohne Datenbankzugriff)
+        // Datenbank als Testinstanz (Auflage 116; beim Start ohne Datenbankzugriff). Die Umleitung gilt für jeden
+        // Mailer (Auflage 281): `Mail::alwaysTo` wirkt nur auf den Standard-Mailer beim Start, die Verbindungen des
+        // E-Mail-Versands (`eduksx-<id>`, auch die Testmail über eine inaktive Verbindung) laufen über eigene Mailer –
+        // deshalb ersetzt der Listener Empfänger, Kopie und Blindkopie jeder Nachricht.
+        // Der Listener prüft den Schalter bei jeder Mail (Konfiguration kann sich im Prozess ändern, z. B. in Tests).
         TestMode::assertNotInProduction();
         if (TestMode::configured()) {
-            Mail::alwaysTo('postfach@'.TestMode::PERSONA_DOMAIN);
-            Event::listen(function (MessageSending $event): void {
-                $subject = (string) $event->message->getSubject();
-                if (! str_starts_with($subject, '[Test] ')) {
-                    $event->message->subject('[Test] '.$subject);
-                }
-            });
+            Mail::alwaysTo(TestMode::MAIL_RECIPIENT);
         }
+        Event::listen(function (MessageSending $event): void {
+            if (TestMode::configured()) {
+                TestMode::redirectMessage($event->message);
+            }
+        });
     }
 
     /** Schlüssel der Escola-Grenzen: Konto, sonst IP-Adresse. */

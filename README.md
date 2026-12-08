@@ -30,7 +30,7 @@ Nur erfundene Testdaten verwenden – das Modul bearbeitet besonders schützensw
 | `/api/v1/…` | API, beschrieben in `openapi/registry-v1.json` |
 | `/anmelden` | Anmeldung der Verwaltung (lokal mit TOTP, nur mit `EDUKSX_AUTH_LOCAL=true`) |
 | `/verwaltung/runden` | Übertritt: Runden, Import, Klassen, Zugänge und Stand |
-| `/admin` | Administration: Übersicht (nur Zahlen), Benutzer, Organisationen; Einstellungen, Servicekonten, Statistik folgen |
+| `/admin` | Administration: Übersicht (nur Zahlen), Benutzer, Primarschulgemeinden, Einstellungen (mit E-Mail-Versand), System, Statistik; Servicekonten folgen |
 | `/uebertritt` | Zugang der Primar-Klassenlehrperson (persönlicher Link aus der E-Mail und Einmalcode) |
 
 ### Übertritt Primar → Sek (Etappe 1, in Arbeit)
@@ -70,6 +70,14 @@ nutzen den Treiber `fake`. Zielordner nach Name: `ESCOLA_FOLDER_TRANSITION` (For
 `ESCOLA_FOLDER_SPECIAL_NEEDS` (Rückseite, Schulleitung/SHP). `REGISTRY_ESCOLA_WRITE_ALLOWLIST` ist ausserhalb der
 Produktion Pflicht und auf die Testobjekte 649, 650, 120, 3 begrenzt. `registry:escola-abmelden` (jede Minute) meldet
 abgelaufene Escola-Anmeldungen ab, `registry:escola-protokoll-aufraeumen` (täglich) löscht das Protokoll nach 1 Jahr.
+
+E-Mail-Versand (#107, #108): Unter `/admin/einstellungen` (Abschnitt «E-Mail-Versand», Recht `settings.write`)
+richtet die Administration Verbindungen ein – SMTP, Microsoft 365 (Graph) oder Google Workspace (Gmail-API) – und
+prüft sie mit einer Testmail; Baustein von eduksx/core, Oberfläche `MailConnections` aus `@eduksx/ui`. Ohne
+Standard-Verbindung gilt MAIL_*. Änderungen und Testmail verlangen einen frischen zweiten Faktor; Adressen nur aus
+`REGISTRY_ALLOWED_EMAIL_DOMAINS`, SMTP-Server nur öffentlich (Ports 25, 465, 587, 2525). `EDUKSX_MAIL_ENVIRONMENT=true`
+(dev) sperrt die Verwaltung, `EDUKSX_MAIL_SMTP_CA_FILE` nimmt eine eigene Zertifizierungsstelle. Nach jeder Änderung
+startet registry die Worker neu (`queue:restart`).
 
 Kind «nicht eintretend» (#67): Administration und Schulleitung (Recht `transition_students.mark_not_entering`, frischer
 zweiter Faktor) markieren auf der Seite des Kindes, dass es nicht in die Sek Bülach eintritt. Das löscht sofort und

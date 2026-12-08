@@ -2,8 +2,11 @@
 
 namespace App\Support;
 
+use EduKSX\Core\Mail\MailConnection;
+use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
@@ -176,6 +179,31 @@ final class RegistrySettings
         $days = app(Settings::class)->int('reminders.default_days_before');
 
         return $days > 0 ? $days : null;
+    }
+
+    /**
+     * Gilt der Absender aus den Einstellungen (`mail.from_*`)? Nur ohne Standard-Verbindung des E-Mail-Versands oder
+     * wenn dieser über die Umgebung gesperrt ist (#107, Entscheid 3, Auflage 283); sonst ist der Absender der
+     * Standard-Verbindung massgebend und die Felder sind schreibgeschützt.
+     */
+    public static function senderFromSettings(): bool
+    {
+        return MailConnections::locked() || self::defaultConnection() === null;
+    }
+
+    /** Standard-Verbindung des E-Mail-Versands; null ohne Verbindung oder vor der Migration. */
+    public static function defaultConnection(): ?MailConnection
+    {
+        try {
+            // Tabelle zuerst prüfen: eine fehlgeschlagene Abfrage bricht in PostgreSQL die laufende Transaktion ab
+            if (! Schema::hasTable((new MailConnection)->getTable())) {
+                return null;
+            }
+        } catch (Throwable) {
+            return null;
+        }
+
+        return MailConnections::default();
     }
 
     /**

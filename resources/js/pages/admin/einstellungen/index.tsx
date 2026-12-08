@@ -1,7 +1,9 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Alert, Button, Field, Input } from '@eduksx/ui';
+import { useMemo } from 'react';
+import { Alert, Button, Field, Input, MailConnections } from '@eduksx/ui';
 import SettingsTabs from '@/components/settings-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
+import { createRegistryMailClient } from '@/lib/mail-client';
 
 type Setting = {
     key: string;
@@ -14,19 +16,34 @@ type Setting = {
     required: boolean;
     value: string | number | boolean;
     default: string | number | boolean;
-    source: 'default' | 'administration' | 'environment';
+    source: 'default' | 'administration' | 'environment' | 'connection';
     source_label: string;
     locked: boolean;
 };
 
 type Group = { label: string; settings: Setting[] };
 
+type Mail = { endpoint: string; locked: boolean };
+
 /**
  * Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Vorgaben einer neuen Einschulung und Absender der
  * Mails. Gespeichert werden nur Abweichungen von der Vorgabe; jede Änderung steht im Sicherheitsprotokoll. Die Regeln
  * (Format, Bereich, Pflicht) prüft der Server.
+ *
+ * Abschnitt «E-Mail-Versand» (#107, #108) ausserhalb des Formulars: `MailConnections` von `@eduksx/ui` mit eigenen
+ * Anfragen (JSON) an die Endpunkte von registry; Änderungen und Testmail verlangen eine frische Bestätigung.
  */
-export default function SettingsIndex({ groups }: { groups: Group[] }) {
+export default function SettingsIndex({
+    groups,
+    mail,
+}: {
+    groups: Group[];
+    mail: Mail;
+}) {
+    const mailClient = useMemo(
+        () => createRegistryMailClient(mail.endpoint),
+        [mail.endpoint],
+    );
     const initial: Record<string, string> = {};
     for (const group of groups) {
         for (const setting of group.settings) {
@@ -122,6 +139,28 @@ export default function SettingsIndex({ groups }: { groups: Group[] }) {
                     </Button>
                 </div>
             </form>
+            <section
+                aria-labelledby="e-mail-versand"
+                className="mt-10 flex flex-col gap-4"
+            >
+                <h2 id="e-mail-versand" className="text-lg font-semibold">
+                    E-Mail-Versand
+                </h2>
+                {mail.locked ? null : (
+                    <Alert variant="info" title="So versendet registry">
+                        Ohne Standard-Verbindung gehen die E-Mails weiter über
+                        die Einstellungen des Servers (MAIL_*) mit dem Absender
+                        oben. Sobald eine Standard-Verbindung besteht, gehen
+                        alle E-Mails über sie – auch bevor sie mit einer
+                        Testmail geprüft ist; deshalb gleich nach dem Anlegen
+                        prüfen. Absender, Antwortadresse und Empfänger der
+                        Testmail nur aus den erlaubten Domains der Schule.
+                        Änderungen und Testmail verlangen eine frische
+                        Bestätigung mit dem zweiten Faktor.
+                    </Alert>
+                )}
+                <MailConnections client={mailClient} />
+            </section>
         </AdministrationLayout>
     );
 }

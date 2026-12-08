@@ -105,6 +105,10 @@ return [
             // Kontoänderung und verlangt einen frischen zweiten Faktor (Route, Auflage 252)
             'primary_offices.invite' => ['scope_action' => 'write', 'label' => 'Schulverwaltung einer Primarschulgemeinde einladen und erinnern'],
             'primary_deliveries.write' => ['scope_action' => 'write', 'label' => 'Liste der eigenen Primarschulgemeinde hochladen'],
+            // ZE2-Gespräche planen (#114): Seite verlangt zusätzlich placement_decisions.read_sensitive (Auflage 261)
+            'second_talks.write' => ['scope_action' => 'write', 'label' => 'Zweites Übertrittsgespräch planen und Lehrpersonen benachrichtigen'],
+            // Ein-/Umteilungswünsche (#115): Ergebnis und Grund nur mit placement_decisions.read_sensitive (Auflage 266)
+            'placement_wishes.write' => ['scope_action' => 'write', 'label' => 'Ein- und Umteilungswünsche der Eltern erfassen, ändern und löschen'],
         ],
         'roles' => [
             'reader' => ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'],
@@ -117,6 +121,7 @@ return [
                 'career_events.read_sensitive', 'career_events.admin', 'developer.read',
                 'transition_students.mark_not_entering',
                 'transition_students.export',
+                'second_talks.write', 'placement_wishes.write',
             ],
             // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)
             'school_head' => [
@@ -126,11 +131,12 @@ return [
                 'career_events.read_sensitive',
                 'career_measures.read', 'career_measures.write',
                 'transition_students.mark_not_entering',
+                'second_talks.write', 'placement_wishes.write',
             ],
             'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs', 'career_measures.read', 'career_measures.write'],
             // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
             // nie die Rückseite K4 (U15)
-            'secretariat' => ['editor', 'transition_students.read_ahv'],
+            'secretariat' => ['editor', 'transition_students.read_ahv', 'placement_wishes.write'],
             // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die
             // eigene Startseite /primar und den Upload der eigenen Gemeinde (Auflage 250)
             'primary_office' => ['primary_deliveries.write'],

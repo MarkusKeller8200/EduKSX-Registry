@@ -54,6 +54,8 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, TransitionGuardian> $guardians
  * @property-read Collection<int, TransitionMeasure> $measures
  * @property-read Collection<int, SignatureRequest> $signatureRequests
+ * @property-read SecondTalkPlan|null $secondTalkPlan
+ * @property-read Collection<int, PlacementWish> $placementWishes
  */
 class TransitionStudent extends Model
 {
@@ -150,5 +152,25 @@ class TransitionStudent extends Model
     public function placementDecisions(): HasMany
     {
         return $this->hasMany(PlacementDecision::class);
+    }
+
+    /**
+     * Planung des zweiten Übertrittsgesprächs (#114)
+     *
+     * @return HasOne<SecondTalkPlan, $this>
+     */
+    public function secondTalkPlan(): HasOne
+    {
+        return $this->hasOne(SecondTalkPlan::class);
+    }
+
+    /**
+     * Ein- und Umteilungswünsche der Eltern (#115)
+     *
+     * @return HasMany<PlacementWish, $this>
+     */
+    public function placementWishes(): HasMany
+    {
+        return $this->hasMany(PlacementWish::class)->orderBy('created_at')->orderBy('id');
     }
 }

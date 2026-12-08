@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Mail;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+
+/**
+ * Mitteilung zum zweiten Übertrittsgespräch (#114, Datenschutz-Auflage 263) an die Lehrperson der Sekundarschule und
+ * die Primar-Klassenlehrpersonen: reine Text-Mail ohne Link; Betreff ohne Namen; Kind nur als «Vorname N.», dazu Klasse,
+ * Schule, Termin, Ort und Lehrperson Sek. Kein «ZE2», keine Abteilung, Elternerklärung, Bemerkung oder Elternnamen.
+ * Versand über die Warteschlange mit dem Auftrag App\Jobs\SendSecondTalkNotice, der vorher den Zustand prüft
+ * (Auflage 262); die Mail selbst wird dort direkt gesendet.
+ */
+final class SecondTalkNoticeMail extends Mailable
+{
+    use Queueable;
+
+    public function __construct(
+        public readonly string $childLabel,
+        public readonly string $className,
+        public readonly string $schoolName,
+        public readonly string $scheduledLabel,
+        public readonly string $place,
+        public readonly string $secondaryTeacher,
+        public readonly bool $changed = false,
+    ) {}
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(subject: 'Zweites Übertrittsgespräch – Klasse '.$this->className.', '.$this->schoolName);
+    }
+
+    public function content(): Content
+    {
+        return new Content(text: 'mail.second-talk-notice', with: [
+            'school' => (string) config('registry.contact.school'),
+            'contact' => (string) config('registry.contact.office'),
+        ]);
+    }
+}

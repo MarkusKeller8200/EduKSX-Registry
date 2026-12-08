@@ -6,6 +6,8 @@ use App\Mail\InvitationMail;
 use App\Models\AccessLink;
 use App\Models\ImportRun;
 use App\Models\PlacementDecision;
+use App\Models\PlacementWish;
+use App\Models\SecondTalkPlan;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
@@ -180,16 +182,43 @@ final class TransitionAssistantTest extends TestCase
         PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 3, 'status' => 'submitted', 'parent_consent' => null, 'referred_on' => now()->subDays(3)->toDateString(), 'decided_on' => now()->subDays(2)->toDateString(), 'appeal_filed_on' => now()->toDateString()]);
         $this->round->forceFill(['second_submission_due_on' => now()->subDay()->toDateString()])->save();
 
-        // ohne read_sensitive: keine Zahl, neutraler Stand, kein «überfällig» (Auflage 242)
+        // ohne read_sensitive: keine Zahl, neutraler Stand, kein «überfällig», kein Link (Auflagen 242, 261)
         foreach (['reader', 'editor', 'secretariat'] as $role) {
             $ze2 = $this->step('plan_second_decision', $role);
             $this->assertNull($ze2['progress']);
-            $this->assertSame('planned', $ze2['state']);
+            $this->assertSame('open', $ze2['state']);
             $this->assertFalse($ze2['overdue']);
-            $this->assertNull($this->step('appeals_and_requests', $role)['progress']);
+            $this->assertNull($ze2['link']);
         }
-        $this->assertSame('1 ZE2-Fälle (Eltern im ZE1 nicht einverstanden)', $this->step('plan_second_decision', 'admin')['progress']);
-        $this->assertSame('1 an die Schulpflege überwiesen, 1 Rekurse', $this->step('appeals_and_requests', 'school_head')['progress']);
+        $this->assertNull($this->step('appeals_and_requests', 'reader')['progress']);
+        $this->assertNull($this->step('appeals_and_requests', 'editor')['progress']);
+        // Sekretariat: nur Wünsche, nichts zu Schulpflege und Rekurs (Auflage 266)
+        $this->assertSame('0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'secretariat')['progress']);
+        $this->assertSame('1 ZE2-Fälle (Eltern im ZE1 nicht einverstanden), 0 geplant, 0 mitgeteilt', $this->step('plan_second_decision', 'admin')['progress']);
+        $this->assertSame('1 an die Schulpflege überwiesen, 1 Rekurse; 0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'school_head')['progress']);
+    }
+
+    public function test_schritte_9_und_10_mit_planung_und_wuenschen(): void
+    {
+        $this->submitted($this->student, ParentConsent::Disagreed->value);
+        $plan = SecondTalkPlan::factory()->create(['transition_student_id' => $this->student->id]);
+
+        $ze2 = $this->step('plan_second_decision', 'admin');
+        $this->assertSame('open', $ze2['state']);
+        $this->assertSame('1 ZE2-Fälle (Eltern im ZE1 nicht einverstanden), 1 geplant, 0 mitgeteilt', $ze2['progress']);
+        $this->assertSame('/verwaltung/einschulungen/'.$this->round->id.'/ze2', $ze2['link']['href']);
+
+        // mitgeteilt und seither unverändert (ohne Ereignisse: Stand bleibt gleich)
+        $plan->forceFill(['notified_at' => now(), 'notified_version' => $plan->lock_version + 1])->save();
+        $this->assertSame('done', $this->step('plan_second_decision', 'admin')['state']);
+
+        PlacementWish::factory()->create(['transition_student_id' => $this->student->id]);
+        PlacementWish::factory()->create(['transition_student_id' => $this->student->id, 'outcome' => 'considered']);
+        $wishes = $this->step('appeals_and_requests', 'secretariat');
+        $this->assertSame('running', $wishes['state']);
+        $this->assertSame('2 Wünsche, davon 1 offen', $wishes['progress']);
+        $this->assertSame('/verwaltung/einschulungen/'.$this->round->id.'/rekurse-wuensche', $wishes['link']['href']);
+        $this->assertNull($this->step('appeals_and_requests', 'reader')['link']);
     }
 
     public function test_zahl_der_abfragen_bleibt_konstant(): void
@@ -204,6 +233,8 @@ final class TransitionAssistantTest extends TestCase
 
             return $queries;
         };
+        // ein ZE2-Fall schon vorher: Schritt 9 lädt die Fälle mit Eager Loading (Abfragen erst ab einem Kind)
+        $this->submitted($this->student, ParentConsent::Disagreed->value);
         $count(); // Einstellungen u. Ä. einmal laden
         $before = $count();
         foreach (range(1, 4) as $i) {

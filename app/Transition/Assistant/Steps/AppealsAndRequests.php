@@ -2,14 +2,16 @@
 
 namespace App\Transition\Assistant\Steps;
 
+use App\Models\PlacementWish;
 use App\Transition\Assistant\BaseStep;
 use App\Transition\Assistant\RoundSnapshot;
 use App\Transition\Assistant\StepState;
 use Illuminate\Support\Carbon;
 
 /**
- * Schritt 10: Rekurse und Ein-/Umteilungswünsche auswerten – Auswertung folgt (#115). Heute nur Totale zu Schulpflege
- * und Rekurs, nur mit placement_decisions.read_sensitive (Auflage 242).
+ * Schritt 10: Rekurse und Ein-/Umteilungswünsche auswerten (#115). Stand aus den Wünschen (bearbeitet = Ergebnis
+ * gesetzt); Zahl der Wünsche nur mit placement_wishes.write, Totale zu Schulpflege und Rekurs nur mit
+ * placement_decisions.read_sensitive (Auflagen 242, 266).
  */
 final class AppealsAndRequests extends BaseStep
 {
@@ -35,14 +37,51 @@ final class AppealsAndRequests extends BaseStep
 
     public function state(RoundSnapshot $snapshot): StepState
     {
-        return StepState::Planned;
+        $wishes = self::wishes($snapshot);
+
+        return self::fromCounts($wishes['total'] - $wishes['open'], $wishes['total']);
     }
 
     public function progress(RoundSnapshot $snapshot): ?string
     {
+        $parts = [];
         $counts = $snapshot->sensitiveCounts();
+        if ($counts !== null) {
+            $parts[] = $counts['board'].' an die Schulpflege überwiesen, '.$counts['appeals'].' Rekurse';
+        }
+        if ($snapshot->can('placement_wishes.write')) {
+            $wishes = self::wishes($snapshot);
+            $parts[] = $wishes['total'].' Wünsche, davon '.$wishes['open'].' offen';
+        }
 
-        return $counts === null ? null : $counts['board'].' an die Schulpflege überwiesen, '.$counts['appeals'].' Rekurse';
+        return $parts === [] ? null : implode('; ', $parts);
+    }
+
+    public function link(RoundSnapshot $snapshot): ?array
+    {
+        return $snapshot->can('placement_wishes.write')
+            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'/rekurse-wuensche', 'label' => 'Rekurse und Wünsche']
+            : null;
+    }
+
+    /**
+     * Wünsche der eintretenden Kinder der Einschulung, gesamt und offen (eine Abfrage).
+     *
+     * @return array{total: int, open: int}
+     */
+    private static function wishes(RoundSnapshot $snapshot): array
+    {
+        return $snapshot->remember('placement_wishes', function () use ($snapshot): array {
+            $row = PlacementWish::query()
+                ->join('transition_students', fn ($j) => $j->on('transition_students.organization_id', '=', 'placement_wishes.organization_id')
+                    ->on('transition_students.id', '=', 'placement_wishes.transition_student_id'))
+                ->where('transition_students.transition_round_id', $snapshot->round->id)
+                ->whereNull('transition_students.not_entering_at')
+                ->selectRaw("count(*) as total, sum(case when placement_wishes.outcome = 'open' then 1 else 0 end) as open")
+                ->toBase()->first();
+
+            return ['total' => (int) ($row->total ?? 0), 'open' => (int) ($row->open ?? 0)];
+        });
     }
 
     public function deadline(RoundSnapshot $snapshot): ?Carbon
@@ -52,6 +91,6 @@ final class AppealsAndRequests extends BaseStep
 
     public function note(RoundSnapshot $snapshot): string
     {
-        return 'Die Auswertung folgt (#115); Schulpflege und Rekurs erfassen Sie heute beim Kind.';
+        return 'Schulpflege und Rekurs erfassen Sie beim Kind, Wünsche beim Kind oder in der Übersicht.';
     }
 }

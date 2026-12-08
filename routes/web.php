@@ -33,7 +33,9 @@ use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\PlacementExportController;
+use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
+use App\Http\Controllers\Verwaltung\SecondTalkController;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
@@ -283,6 +285,29 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         });
         Route::get('/einschulungen/{round}/pruefstand', [FormReviewController::class, 'index'])->middleware('can:placement_decisions.read')->name('runden.pruefstand');
         Route::post('/kinder/{student}/pruefung', [FormReviewController::class, 'store'])->middleware(['can:transition_rounds.write', 'throttle:60,1'])->name('kinder.pruefung');
+        /*
+        | ZE2-Gespräche planen (#114, Schritt 9): Liste verrät die Elternerklärung, deshalb zusätzlich read_sensitive
+        | (Auflagen 196, 261); Mitteilungen ohne Link, gedrosselt.
+        */
+        Route::middleware(['can:second_talks.write', 'can:placement_decisions.read_sensitive'])->group(function (): void {
+            Route::get('/einschulungen/{round}/ze2', [SecondTalkController::class, 'index'])->whereUuid('round')->name('runden.second_talks');
+            Route::put('/kinder/{student}/ze2-planung', [SecondTalkController::class, 'update'])->whereUuid('student')->name('kinder.second_talk');
+            Route::post('/kinder/{student}/ze2-planung/mitteilung', [SecondTalkController::class, 'notify'])->whereUuid('student')->middleware('throttle:20,1')->name('kinder.second_talk.notify');
+            Route::post('/einschulungen/{round}/ze2/mitteilungen', [SecondTalkController::class, 'notifyAll'])->whereUuid('round')->middleware('throttle:10,1')->name('runden.second_talks.notify');
+        });
+        /*
+        | Rekurse und Ein-/Umteilungswünsche (#115, Schritt 10). Für die Seite genügt placement_wishes.write (auch
+        | Sekretariat): Ohne read_sensitive enthält sie nur Wünsche, Art, Eingang und Ergebnis ohne Grund; der Abschnitt
+        | Schulpflege/Rekurs (verrät Elternerklärung und Abteilung) wird im Controller erst mit read_sensitive geladen
+        | (mit Leseprotokoll). Ergebnis setzen und Grund nur mit read_sensitive (Auflagen 196, 266).
+        */
+        Route::middleware('can:placement_wishes.write')->group(function (): void {
+            Route::get('/einschulungen/{round}/rekurse-wuensche', [PlacementWishController::class, 'index'])->whereUuid('round')->name('runden.appeals_wishes');
+            Route::post('/kinder/{student}/wuensche', [PlacementWishController::class, 'store'])->whereUuid('student')->name('kinder.wishes.store');
+            Route::put('/wuensche/{wish}', [PlacementWishController::class, 'update'])->whereUuid('wish')->name('wuensche.update');
+            Route::put('/wuensche/{wish}/ergebnis', [PlacementWishController::class, 'outcome'])->whereUuid('wish')->middleware('can:placement_decisions.read_sensitive')->name('wuensche.outcome');
+            Route::delete('/wuensche/{wish}', [PlacementWishController::class, 'destroy'])->whereUuid('wish')->name('wuensche.destroy');
+        });
     });
 
     /*

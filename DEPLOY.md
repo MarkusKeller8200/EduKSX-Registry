@@ -113,6 +113,7 @@ Mit einem Login alle Rollen ausprobieren: Auf dem Server in `/docker/registry/.e
 ```bash
 REGISTRY_TEST_MODE=true
 REGISTRY_TEST_MODE_TESTERS=vorname.nachname@sekbuelach.ch
+REGISTRY_TEST_MODE_MAIL_TO=vorname.nachname@sekbuelach.ch   # Test-Postfach, optional
 ```
 
 `docker/compose.traefik.yaml` reicht den Schalter an `app`, `worker` und `scheduler` weiter (Vorgabe aus). Beim ersten
@@ -121,7 +122,12 @@ oben das Banner «Testmodus»: Testperson wählen (Administration, Administratio
 Sekretariat, Lesen, Primar-Verwaltung und «Test Alle Rollen» mit den Rechten aller Rollen der Verwaltung Sek zusammen;
 mit «Seite behalten» bleibt die aktuelle Seite offen, wenn die Rolle sie öffnen darf), «Sicht KLP» für eine Klasse einer offenen Einschulung, «Zurück zu mir», «Testpersonen
 zurücksetzen». Bestätigungen (Step-up, Code der Rückseite) mit dem Code aus der eigenen Authenticator-App. Mails gehen
-im Testmodus nur an `postfach@testpersonen.registry.example` (im Worker-Protokoll). In Produktion startet die
+im Testmodus alle an das Test-Postfach `REGISTRY_TEST_MODE_MAIL_TO` (Betreff «[Test]», ohne Kopie und Blindkopie;
+Auflagen 400, 401). Nur so lässt sich eine Verbindung im Abschnitt «E-Mail-Versand» mit der Testmail prüfen. Bedingungen:
+die Adresse steht auch in `REGISTRY_TEST_MODE_TESTERS`, ihre Domain in `REGISTRY_ALLOWED_EMAIL_DOMAINS` (nicht leer), und
+die Datenbank ist als Testinstanz markiert. Ein persönliches Postfach, kein Sammel- oder Weiterleitungspostfach;
+Testmails nach dem Test löschen (spätestens nach 30 Tagen). Sonst gehen die Mails an
+`postfach@testpersonen.registry.example`, die kein Mailserver annimmt (nur im Worker-Protokoll sichtbar). In Produktion startet die
 Anwendung nicht, wenn `REGISTRY_TEST_MODE` gesetzt ist.
 
 Zustand und Protokoll ohne Shell: `ssh deploy@76.13.156.138 status` bzw. `logs` mit dem Registry-Schlüssel.

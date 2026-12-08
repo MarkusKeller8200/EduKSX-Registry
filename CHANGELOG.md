@@ -14,6 +14,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   eingeschalteten Testmodus Rechte, lässt sich nur bei Testpersonen speichern und nie vergeben. Schnellwechsel im
   Banner: «Seite behalten» (Vorgabe an) bleibt nach dem Wechsel auf der aktuellen Seite, wenn die Rolle sie öffnen
   darf. Migration `2026_12_09_070100`, Datenschutz-Auflagen 410–419.
+- Test-Postfach im Testmodus auf dev: Mit `REGISTRY_TEST_MODE_MAIL_TO` gehen alle Mails (auch die Testmail im
+  Abschnitt «E-Mail-Versand») an ein echtes Postfach statt an die reservierte `.example`-Domain, die kein Mailserver
+  annimmt; so lässt sich eine Verbindung auf dev prüfen. Nur Adresse einer Tester:in aus den erlaubten Domains und nur
+  auf markierter Testinstanz, sonst wie bisher. Datenschutz-Auflagen 400, 401.
 - Sek-Formular und Rückseite je Schule wählbar (#124, Teil 3, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 5,
   M6): Administration › Einstellungen › «Sekundarschule (Formular)» › «Formular der Sekundarschule verwenden»
   (Vorgabe aus `REGISTRY_SCHOOL_FORM`) und unabhängig davon «Rückseite «Sonderpädagogische Massnahmen» verwenden»

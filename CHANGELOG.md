@@ -136,6 +136,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Wunschtext später geändert, steht das Ergebnis wieder auf «offen» (Grund geleert). Löschen mit Prüfung auf
   gleichzeitige Änderung (`lock_version`). Wunsch und Grund verschlüsselt. «Nicht eintretend» löscht Planung und Wünsche des Kindes. Migrationen `2026_12_09_030100` und
   `030200`; neun weitere geplante API-Operationen im Vertrag.
+- Assistent Übertritt, Schritte 2 und 3 (#110, #111): «Einladung an die Primar-Verwaltungen» zählt eingeladene von
+  aktiven Gemeinden und verlinkt auf «Listen der Gemeinden» der Einschulung; «Listen hochladen» zählt Gemeinden mit
+  gemeldeter Lieferung oder übernommenem Import der Sek und zeigt die nächste offene Lieferfrist. Archivierte
+  Gemeinden zählen nicht mehr mit. Nur Zahlen, keine Namen.
 
 ### Geändert
 

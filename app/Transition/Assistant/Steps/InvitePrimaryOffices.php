@@ -5,8 +5,9 @@ namespace App\Transition\Assistant\Steps;
 use App\Transition\Assistant\BaseStep;
 use App\Transition\Assistant\RoundSnapshot;
 use App\Transition\Assistant\StepState;
+use App\Transition\Delivery\DeliveryCounts;
 
-/** Schritt 2: Einladung an die Primar-Verwaltungen – folgt mit #111 (P2 ersetzt diese Datei). */
+/** Schritt 2: Einladung an die Primar-Verwaltungen (#111): Lieferauftrag je aktiver Gemeinde mit Einladung. */
 final class InvitePrimaryOffices extends BaseStep
 {
     public function key(): string
@@ -31,11 +32,27 @@ final class InvitePrimaryOffices extends BaseStep
 
     public function state(RoundSnapshot $snapshot): StepState
     {
-        return StepState::Planned;
+        $counts = DeliveryCounts::for($snapshot);
+
+        return self::fromCounts($counts['invited'], $counts['active']);
+    }
+
+    public function progress(RoundSnapshot $snapshot): string
+    {
+        $counts = DeliveryCounts::for($snapshot);
+
+        return $counts['invited'].' von '.$counts['active'].' Gemeinden eingeladen';
+    }
+
+    public function link(RoundSnapshot $snapshot): ?array
+    {
+        return $snapshot->can('primary_offices.invite') && ! $snapshot->closed()
+            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'#listen-gemeinden', 'label' => 'Gemeinden einladen']
+            : null;
     }
 
     public function note(RoundSnapshot $snapshot): string
     {
-        return 'Folgt mit dem Zugang der Primar-Verwaltungen (#111).';
+        return 'Die Einladung geht an die Funktionsadresse der Gemeinde; die Person erhält ein eigenes Konto mit Zugang nur zur eigenen Gemeinde.';
     }
 }

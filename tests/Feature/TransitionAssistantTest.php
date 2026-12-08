@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\InvitationMail;
 use App\Models\AccessLink;
 use App\Models\ImportRun;
+use App\Models\MunicipalityDelivery;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
 use App\Models\SecondTalkPlan;
@@ -129,7 +130,7 @@ final class TransitionAssistantTest extends TestCase
         $response->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/runden/ablauf')
             ->has('steps', 12)
             ->where('steps.0.number', 1)->where('steps.0.total', 12)->where('steps.0.office', 'Verwaltung Sek')
-            ->where('steps.1.state', 'planned')->where('steps.1.link', null)
+            ->where('steps.1.state', 'open')->where('steps.1.link', null)
             ->where('steps.10.state', 'planned')->where('steps.10.link', null)
             // Escola nur mit escola_transfers.write verlinkt
             ->where('steps.11.link', null));
@@ -157,7 +158,7 @@ final class TransitionAssistantTest extends TestCase
         ]);
         $step = $this->step('upload_lists');
         $this->assertSame('running', $step['state']);
-        $this->assertSame('1 von 2 Gemeinden mit übernommenem Import', $step['progress']);
+        $this->assertSame('1 von 2 Gemeinden geliefert', $step['progress']);
 
         // Frist vorbei und nicht erledigt → überfällig
         $this->round->forceFill(['preliminary_talk_due_on' => now()->subDays(2)->toDateString()])->save();
@@ -165,6 +166,42 @@ final class TransitionAssistantTest extends TestCase
         $this->assertTrue($step['overdue']);
         $this->assertSame('open', $step['state']);
         $this->assertTrue($this->step('open_school_year')['current'] || $this->step('upload_lists')['current']);
+    }
+
+    public function test_einladen_und_liefern_zaehlen_lieferauftraege(): void
+    {
+        $step = $this->step('invite_primary_offices', 'editor');
+        $this->assertSame('open', $step['state']);
+        $this->assertSame('0 von 2 Gemeinden eingeladen', $step['progress']);
+        $this->assertSame('/verwaltung/einschulungen/'.$this->round->id.'#listen-gemeinden', $step['link']['href']);
+        $this->assertNull($this->step('invite_primary_offices', 'reader')['link']);
+
+        $due = now()->addDays(20)->toDateString();
+        foreach ([$this->ahorn, $this->birken] as $municipality) {
+            MunicipalityDelivery::query()->forceCreate([
+                'organization_id' => $this->round->organization_id, 'transition_round_id' => $this->round->id,
+                'sending_municipality_id' => $municipality->id, 'due_on' => $due, 'invited_at' => now(),
+            ]);
+        }
+        $this->assertSame('done', $this->step('invite_primary_offices')['state']);
+        $step = $this->step('upload_lists');
+        $this->assertSame('open', $step['state']);
+        $this->assertSame($due, $step['deadline']);
+
+        // Gemeldete Lieferung zählt wie ein übernommener Import der Sek
+        MunicipalityDelivery::query()->where('sending_municipality_id', $this->ahorn->id)->update(['delivered_at' => now()]);
+        ImportRun::factory()->create([
+            'transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->birken->id,
+            'status' => 'applied', 'applied_at' => now(),
+        ]);
+        $step = $this->step('upload_lists');
+        $this->assertSame('done', $step['state']);
+        $this->assertSame('2 von 2 Gemeinden geliefert', $step['progress']);
+        $this->assertNull($step['deadline']);
+
+        // Archivierte Gemeinden zählen nicht mehr
+        $this->birken->refresh()->forceFill(['archived_at' => now()])->save();
+        $this->assertSame('1 von 1 Gemeinden eingeladen', $this->step('invite_primary_offices')['progress']);
     }
 
     public function test_nicht_eintretende_kinder_zaehlen_nicht(): void

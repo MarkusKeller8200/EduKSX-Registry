@@ -357,4 +357,23 @@ final class PrimaryStaffTest extends TestCase
         $this->assertNotNull(User::query()->find($fresh->id));
         $this->assertNotNull(User::query()->find($confirmed->id));
     }
+
+    public function test_ohne_frischen_zweiten_faktor_keine_aenderung(): void
+    {
+        $person = $this->person('n.muster@beispielhausen.example');
+        $pending = $this->person('w.wartet@beispielhausen.example', confirmed: false);
+        // angemeldet mit zweitem Faktor, aber nicht mehr frisch
+        $stale = [TwoFactor::SESSION_CONFIRMED => now()->subHours(2)->getTimestamp()];
+        $this->actingAs($this->admin())->withSession($stale);
+
+        $this->createPerson()->assertRedirect('/bestaetigen');
+        $this->post('/primar/gemeinde/personen/'.$person->id.'/passwort')->assertRedirect('/bestaetigen');
+
+        $this->actingAs(User::factory()->role('editor')->withTwoFactor()->create())->withSession($stale);
+        $this->post('/verwaltung/schulen/konten/'.$pending->id.'/bestaetigen')->assertRedirect('/bestaetigen');
+        $this->put('/verwaltung/schulen/konten/'.$person->id.'/admin', ['admin' => true])->assertRedirect('/bestaetigen');
+        $this->assertSame('primary_office', $person->refresh()->role);
+        $this->assertNotNull($pending->refresh()->disabled_at);
+        Mail::assertNothingQueued();
+    }
 }

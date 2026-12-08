@@ -52,7 +52,7 @@ const STATUS: Record<Person['status'], string> = {
 };
 
 const NOTE_HINT =
-    'Keine Angaben zu Kindern, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; sichtbar nur für Ihre Gemeinde.';
+    'Keine Angaben zu Kindern, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; sichtbar für alle Personen Ihrer Gemeinde, auch für die betroffene Person.';
 
 const EMPTY = {
     given_name: '',

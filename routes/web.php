@@ -147,7 +147,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::middleware(['can:primary_staff.manage', 'two-factor.fresh', 'throttle:20,1'])->prefix('gemeinde/personen')->name('gemeinde.')->group(function (): void {
             Route::post('/', [PrimaryMunicipalityController::class, 'store'])->name('store');
             Route::put('/{person}', [PrimaryMunicipalityController::class, 'update'])->whereUuid('person')->name('update');
-            Route::post('/{person}/passwort', [PrimaryMunicipalityController::class, 'resetPassword'])->whereUuid('person')->name('password');
+            // engere Drossel für Passwort-Resets (Auflage 440)
+            Route::post('/{person}/passwort', [PrimaryMunicipalityController::class, 'resetPassword'])->whereUuid('person')->middleware('throttle:5,1,primary-reset')->name('password');
         });
     });
 

@@ -435,6 +435,9 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 435 | Keine automatische Admin-Vergabe an bestehende Konten (Migration); Admin wird nur, wer von der Sek eingeladen wird, solange die Gemeinde keinen aktiven Admin hat (Hinweis «wird Admin» im Einladungsdialog), sonst setzt die Sek ihn ausdrücklich | `2026_12_11_020100`, `AccountAdministration::primaryOffice` | umgesetzt (#159) |
 | 436 | Unbestätigte Personen nach 30 Tagen automatisch löschen (täglich, je Schule) | `registry:primar-personen-aufraeumen`, `routes/console.php` | umgesetzt (#159) |
 | 437 | Doku: ROLLEN-RECHTE neu erzeugt, Register, Zweck und Datenklassen (`primary_office_profiles`), CHANGELOG; Datenschutzerklärung für Betroffene folgt mit #45 | `docs/ROLLEN-RECHTE.md`, `App\Data\Purposes`, `RegistryDataClasses` | teilweise (#159), Datenschutzerklärung OFFEN (#45) |
+| 438 | Personen derselben Primarschulgemeinde sehen gegenseitig die dienstliche E-Mail (Zusammenarbeit); die Sek nur bei «wartet auf Bestätigung» (#159) | `Primar\MunicipalityController` | OFFEN – Entscheid Markus |
+| 439 | Hinweis zur Notiz: sichtbar für alle Personen der Gemeinde, auch die betroffene (#159) | `primar/gemeinde.tsx` | umgesetzt (#159) |
+| 440 | Passwort zurücksetzen durch Primar-Admin mit eigener Drossel 5 je Minute (#159) | `routes/web.php` | umgesetzt (#159) |
 
 ## Entscheide
 

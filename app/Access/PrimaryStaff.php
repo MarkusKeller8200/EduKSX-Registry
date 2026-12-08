@@ -94,7 +94,9 @@ final class PrimaryStaff
             ], actor: self::actor($actor));
             $office = trim((string) config('registry.teacher_email.office_email', ''));
             if ($office !== '') {
-                Mail::to($office)->queue(new PrimaryStaffPendingMail($municipality->name, route('verwaltung.schulen.index').'#gemeinde-'.$municipality->id));
+                // erst nach dem Commit: bei einem Rollback keine Mitteilung
+                $mail = new PrimaryStaffPendingMail($municipality->name, route('verwaltung.schulen.index').'#gemeinde-'.$municipality->id);
+                DB::afterCommit(fn () => Mail::to($office)->queue($mail));
             }
 
             return $user;
@@ -151,6 +153,7 @@ final class PrimaryStaff
     /** Sek bestätigt eine wartende Person: entsperren, Einladung mit Link zum Setzen des Passworts. */
     public function confirm(User $actor, User $target): void
     {
+        $this->denyTestMode($actor, $target);
         $this->denyNotPending($target);
         DB::transaction(function () use ($actor, $target): void {
             $target->forceFill(['disabled_at' => null, 'password' => AccountAdministration::unusablePassword()])->save();
@@ -161,13 +164,16 @@ final class PrimaryStaff
             SecurityLog::record('primary_staff.confirmed', $target->organization_id, [
                 'user_id' => $target->id, 'municipality_id' => $target->sending_municipality_id,
             ], actor: self::actor($actor));
-            Mail::to($target->email)->queue(AccountAdministration::invitationMail($target));
+            // Link zum Passwort erst nach dem Commit (bei einem Rollback keine Einladung)
+            $mail = AccountAdministration::invitationMail($target);
+            DB::afterCommit(fn () => Mail::to($target->email)->queue($mail));
         });
     }
 
     /** Sek lehnt eine wartende Person ab: Konto und Profil löschen (nie angemeldet). */
     public function reject(User $actor, User $target): void
     {
+        $this->denyTestMode($actor, $target);
         $this->denyNotPending($target);
         DB::transaction(function () use ($actor, $target): void {
             SecurityLog::record('primary_staff.rejected', $target->organization_id, [
@@ -180,6 +186,7 @@ final class PrimaryStaff
     /** Sek setzt bzw. entzieht «Admin» (Auflage 432); nur bestätigte Konten der Primar-Verwaltung. */
     public function setAdmin(User $actor, User $target, bool $admin): void
     {
+        $this->denyTestMode($actor, $target);
         if (! $target->isPrimaryOffice() || $target->sending_municipality_id === null) {
             abort(404);
         }
@@ -201,11 +208,12 @@ final class PrimaryStaff
     public static function purgePending(): int
     {
         $limit = now()->subDays(self::PENDING_DAYS);
-        $ids = PrimaryOfficeProfile::query()->withoutGlobalScope('organization')
+        // je Schule über den Zeitplan (eachTenant): nur die aktuelle Organisation
+        $ids = PrimaryOfficeProfile::query()
             ->whereNull('confirmed_at')->where('created_at', '<', $limit)->pluck('user_id');
         $deleted = 0;
         foreach ($ids as $id) {
-            $user = User::query()->withoutGlobalScope('organization')->whereKey($id)
+            $user = User::query()->whereKey($id)
                 ->whereIn('role', User::PRIMARY_OFFICE_ROLES)->whereNull('last_login_on')->first();
             if ($user instanceof User) {
                 SecurityLog::record('primary_staff.expired', $user->organization_id, ['user_id' => $user->id]);

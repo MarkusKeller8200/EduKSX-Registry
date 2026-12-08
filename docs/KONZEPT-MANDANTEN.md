@@ -250,3 +250,11 @@ Datenbank (Plan nach Prüfung `database-designer`, EMPFOHLEN):
   alle nötigen Zuteilungsentscheide unterschrieben sind. Escola: eigener Dateiname `Uebertritt-ZE2-signiert.pdf` im
   Ordner des Formulars. Migration `2026_12_10_020400` (CHECK `document_kind` in `signature_requests` und
   `escola_transfers` um `ze2` erweitert). Auflagen 335 und 337 angepasst.
+- 2026-12-08: T3 (#126): Vorlage «eine Schule, eine Instanz» (Stufe 2) mit Anleitung `docs/BETRIEB-SCHULE.md` und
+  `docker/schule.env.example`. **Entscheid Markus:** Die Vorlage für weitere Schulen verwendet das Sek-Formular nicht,
+  nur die Rückseite (`REGISTRY_SCHOOL_FORM=false`, `REGISTRY_SPECIAL_NEEDS_PAGE=true`). Mehrere Instanzen auf einem
+  Server über `REGISTRY_INSTANCE` (Projektname, Volume, Traefik-Router; Vorgabe `registry` für dev) und eigenen
+  Deploy-Schlüssel mit `REGISTRY_TARGET`; das Skript prüft, dass Instanz und Ordner übereinstimmen. Mails nennen den
+  Namen der Schule aus den Einstellungen. Auflage 331 umgesetzt, 339 Vorlage umgesetzt (Rechtsgrundlage und DSFA je
+  Schule ZU PRÜFEN). Offen: Vorgaben «Sekundarschule (Formular)» sind die Angaben der Sek Bülach, bis die Schule sie
+  ändert (Prüfliste der Anleitung); Ausrollen weiterer Schulen nicht über den Workflow **deploy**.

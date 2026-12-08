@@ -58,6 +58,8 @@ in derselben Datenbank nur in `local`, `testing` und `staging` und nur mit erfun
 `EDUKSX_ORGANIZATION_ID`, z. B. `EDUKSX_ORGANIZATION_ID=<uuid> php artisan registry:konto-anlegen`. Die Webhook-Adresse
 für Deepsign entsteht aus der Domain der Schule. Die Rückseite «Sonderpädagogische Massnahmen» braucht
 einen eigenen Schlüssel `REGISTRY_SPECIAL_NEEDS_KEY` (base64, 32 Byte, nicht gleich `APP_KEY`). Rollen und Rechte: [docs/ROLLEN-RECHTE.md](docs/ROLLEN-RECHTE.md).
+Weitere Schule als eigene Instanz (eigene Domain, Datenbank, `APP_KEY` und Sicherung; Sek-Formular aus, Rückseite an):
+Anleitung [docs/BETRIEB-SCHULE.md](docs/BETRIEB-SCHULE.md), Vorlage [docker/schule.env.example](docker/schule.env.example).
 
 Digitale Unterschrift über Deepsign (#16): Nach dem Abschluss sendet die Klassenlehrperson Formular und Rückseite zur
 Unterschrift; registry spricht über `App\Signature\SignatureService` mit der Deepsign-API in EduKSX-Connectors

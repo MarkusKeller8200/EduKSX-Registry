@@ -70,10 +70,10 @@ return [
     ],
 
     /*
-    | Absender und Kontakt in den E-Mails an die Klassenlehrpersonen.
+    | Kontakt in den E-Mails und auf der Startseite (nur Funktionsadresse). Der Name der Schule in den E-Mails kommt aus
+    | Administration › Einstellungen › «Name der Schule» (RegistrySettings::school(), #126), nicht aus der Konfiguration.
     */
     'contact' => [
-        'school' => 'Sekundarschule Bülach',
         'office' => (string) env('REGISTRY_CONTACT', 'Schulverwaltung Sekundarschule Bülach, Trafostrasse 1, 8180 Bülach'),
     ],
 
@@ -90,16 +90,18 @@ return [
     | Entscheid B; REGISTRY_SPECIAL_NEEDS_PAGE), unabhängig vom Formular. Vorgabe true nur für die Sek Bülach; neue
     | Schulen über die Deployment-Vorlage #126 (Auflage 339).
     */
+    // Vorgaben der Angaben «Sekundarschule (Formular)» bis zur Änderung in den Einstellungen; weitere Schulen setzen
+    // REGISTRY_SCHOOL_* in docker/schule.env.example (#126), damit keine Angaben von Bülach erscheinen
     'school' => [
         'form' => (bool) env('REGISTRY_SCHOOL_FORM', true),
         'special_needs_page' => (bool) env('REGISTRY_SPECIAL_NEEDS_PAGE', true),
-        'name' => 'Sekundarschule Bülach',
-        'office' => 'Schulverwaltung',
-        'street' => 'Trafostrasse 1',
-        'locality' => '8180 Bülach',
-        'phone' => '044 864 32 00',
-        'email' => 'lernende@sekbuelach.ch',
-        'website' => 'www.sekbuelach.ch',
+        'name' => env('REGISTRY_SCHOOL_NAME', 'Sekundarschule Bülach'),
+        'office' => env('REGISTRY_SCHOOL_OFFICE', 'Schulverwaltung'),
+        'street' => env('REGISTRY_SCHOOL_STREET', 'Trafostrasse 1'),
+        'locality' => env('REGISTRY_SCHOOL_LOCALITY', '8180 Bülach'),
+        'phone' => env('REGISTRY_SCHOOL_PHONE', '044 864 32 00'),
+        'email' => env('REGISTRY_SCHOOL_EMAIL', 'lernende@sekbuelach.ch'),
+        'website' => env('REGISTRY_SCHOOL_WEBSITE', 'www.sekbuelach.ch'),
         'logo' => env('REGISTRY_FORM_LOGO'),
         'default_logo' => 'resources/vorlagen/logo_sek_buelach.png',
     ],

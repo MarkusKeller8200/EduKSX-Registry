@@ -179,6 +179,12 @@ final class FormPdfTest extends TestCase
         config(['registry.school.logo' => null]);
         $this->assertNull(FormPdf::logo('Sekundarschule Musterhausen'));
         $this->assertNotNull(FormPdf::logo('Sekundarschule Bülach'));
+        // Name aus REGISTRY_SCHOOL_NAME (config) anders: kein Logo der Sek Bülach, auch nicht im Kopf
+        config(['registry.school.name' => 'Sekundarschule Musterhausen']);
+        $this->assertNull(FormPdf::logo('Sekundarschule Musterhausen'));
+        $this->assertNull(FormPdf::headerValues()['header_logo']);
+        $this->assertSame('Sekundarschule Musterhausen', FormPdf::headerValues()['header_name']);
+        config(['registry.school.name' => 'Sekundarschule Bülach']);
         $transparent = tempnam(sys_get_temp_dir(), 'logo');
         file_put_contents($transparent, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAC0lEQVR4nGNgQAcAABIAAXfx+gAAAAAASUVORK5CYII='));
         config(['registry.school.logo' => $transparent]);

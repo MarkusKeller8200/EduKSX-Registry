@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Support\RegistrySettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Mail\Mailable;
@@ -37,7 +38,7 @@ final class AccountInvitationMail extends Mailable implements ShouldBeEncrypted
     public function content(): Content
     {
         return new Content(text: $this->municipality !== null ? 'mail.account-invitation-primary' : 'mail.account-invitation', with: [
-            'school' => (string) config('registry.contact.school'),
+            'school' => RegistrySettings::school()['name'],
             'contact' => (string) config('registry.contact.office'),
         ]);
     }

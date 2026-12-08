@@ -8,6 +8,19 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- Vorlage «eine Schule, eine Instanz» (#126, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 4 Stufe 2): Anleitung
+  [docs/BETRIEB-SCHULE.md](docs/BETRIEB-SCHULE.md) und Umgebung `docker/schule.env.example` für jede weitere Schule
+  (eigene Domain, eigene SQLite-Datenbank und eigener `APP_KEY` im eigenen Volume, eigene Sicherung, Prüfliste «keine
+  Daten von Bülach»). Nach Entscheid vom 08.12.2026 ohne Sek-Formular, mit Rückseite (`REGISTRY_SCHOOL_FORM=false`,
+  `REGISTRY_SPECIAL_NEEDS_PAGE=true`), Produktion ohne Testmodus, `MAIL_MAILER` nie `log`, Unterschrift und Escola
+  `fake`. Mehrere Instanzen auf einem Server: `REGISTRY_INSTANCE` bestimmt Projektname, Volume und Traefik-Router
+  (Vorgabe `registry`, dev unverändert), `REGISTRY_PORT` den Port ohne Traefik; `registry-deploy` bedient mit
+  `REGISTRY_TARGET` einen eigenen Ordner und bricht ab, wenn `REGISTRY_INSTANCE` nicht zum Ordner passt. Auflagen 331
+  und 339. `registry-deploy ausrollen` lehnt eine andere Adresse ab, sobald `REGISTRY_HOST` in `.env` steht (keine
+  fremde Domain über Traefik). Das Logo der Sek Bülach erscheint ohne `REGISTRY_FORM_LOGO` nur, wenn der Name der Schule
+  genau «Sekundarschule Bülach» lautet (nicht schon bei abweichendem `REGISTRY_SCHOOL_NAME`). Anleitung: Sicherung
+  direkt verschlüsselt mit `trap`, Schlüssel getrennt von den Daten, echte Daten nie auf dev (Auflagen 343–345).
+
 - Test-Postfach im Testmodus auf dev: Mit `REGISTRY_TEST_MODE_MAIL_TO` gehen alle Mails (auch die Testmail im
   Abschnitt «E-Mail-Versand») an ein echtes Postfach statt an die reservierte `.example`-Domain, die kein Mailserver
   annimmt; so lässt sich eine Verbindung auf dev prüfen. Nur Adresse einer Tester:in aus den erlaubten Domains und nur
@@ -204,6 +217,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- E-Mails nennen die Schule mit dem Namen aus Administration › Einstellungen › «Name der Schule» statt fest
+  «Sekundarschule Bülach» (#126); der Konfigurationswert `registry.contact.school` entfällt.
 - Abhängigkeiten (#107): eduksx/core 0.4.0 → 0.7.0 (`^0.7.0`, Release eduksx/core v0.7.0), `@eduksx/ui` 0.6.0 →
   0.9.0. Rollen-Rechte-Matrix neu erzeugt: die Spalte
   «Super-Admin» zeigt besonders schützenswerte Rechte als «–». Nicht übernommen aus Core: Rollenanträge, Mail-Protokoll

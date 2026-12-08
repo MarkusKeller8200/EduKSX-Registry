@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Support\RegistrySettings;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -30,7 +31,7 @@ final class InvitationMail extends Mailable
     {
         return new Content(text: 'mail.invitation', with: [
             'contact' => (string) config('registry.contact.office'),
-            'school' => (string) config('registry.contact.school'),
+            'school' => RegistrySettings::school()['name'],
         ]);
     }
 }

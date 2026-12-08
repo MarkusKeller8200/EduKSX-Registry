@@ -1,6 +1,8 @@
 # Zusatz zu compose.yaml: hinter einem vorhandenen Traefik (dev auf Hostinger, wie EduKSX-Glossary).
 # Kein Port auf dem Host; Traefik findet den Container über die Labels und das Netz des Traefik.
 #   COMPOSE_FILE=compose.yaml:compose.traefik.yaml  (in .env)
+# Router und Service heissen wie die Instanz (REGISTRY_INSTANCE, Vorgabe «registry»), damit mehrere Schulen auf einem
+# Server nicht kollidieren (docs/BETRIEB-SCHULE.md).
 services:
     app:
         ports: !reset []
@@ -12,10 +14,10 @@ services:
             REGISTRY_TEST_MODE: ${REGISTRY_TEST_MODE:-false}
         labels:
             - traefik.enable=true
-            - traefik.http.routers.registry.rule=Host(`${REGISTRY_HOST}`)
-            - traefik.http.routers.registry.entrypoints=websecure
-            - traefik.http.routers.registry.tls.certresolver=letsencrypt
-            - traefik.http.services.registry.loadbalancer.server.port=80
+            - traefik.http.routers.${REGISTRY_INSTANCE:-registry}.rule=Host(`${REGISTRY_HOST}`)
+            - traefik.http.routers.${REGISTRY_INSTANCE:-registry}.entrypoints=websecure
+            - traefik.http.routers.${REGISTRY_INSTANCE:-registry}.tls.certresolver=letsencrypt
+            - traefik.http.services.${REGISTRY_INSTANCE:-registry}.loadbalancer.server.port=80
 
     # Worker und Scheduler versenden Mails aus der Warteschlange: gleicher Testmodus, damit Mails nur an die reservierte
     # Domain gehen (Auflage 114)

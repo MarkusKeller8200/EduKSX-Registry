@@ -38,7 +38,7 @@ final class SecondTalkPlanning
 {
     public const NOT_ELIGIBLE = 'Ein zweites Gespräch lässt sich nur planen, wenn die Eltern dem Zuteilungsentscheid 1 nicht zugestimmt haben.';
 
-    public const CANCELLED = 'Die Planung entfällt: Die Eltern haben dem Zuteilungsentscheid 1 inzwischen zugestimmt oder das Kind tritt nicht in die Sek Bülach ein.';
+    public const CANCELLED = 'Die Planung entfällt: Die Eltern haben dem Zuteilungsentscheid 1 inzwischen zugestimmt oder das Kind tritt nicht in die Sekundarschule ein.';
 
     public const STALE = 'Die Planung wurde inzwischen geändert. Bitte die Seite neu laden und erneut erfassen.';
 

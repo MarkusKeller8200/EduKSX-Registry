@@ -91,6 +91,10 @@ final class RegistryDataClasses
                 'divisions' => self::I,
                 'level_subjects' => self::I,
                 'levels' => self::I,
+                // Sek-Formular der Einschulung (#124, M6)
+                'school_form' => self::I,
+                // Rückseite K4 der Einschulung (#124, M6, Entscheid B)
+                'special_needs_page' => self::I,
             ],
             'sending_municipalities' => $standard + [
                 'name' => self::I,

@@ -12,6 +12,7 @@ use App\Signature\SignatureWorkflow;
 use App\Transition\Form\FormPdf;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
+use App\Transition\SchoolModel;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,14 +22,18 @@ use InvalidArgumentException;
 
 /**
  * Verwaltung Sek, digitale Unterschrift (#16, Entscheid E2): zurückziehen und erneut senden (signature_requests.write),
- * signierte PDFs herunterladen – Formular mit placement_decisions.read_sensitive, Rückseite mit
+ * signierte PDFs herunterladen – Formular bzw. Zuteilungsentscheide mit placement_decisions.read_sensitive, Rückseite mit
  * transition_students.read_special_needs (admin nie, U15, Auflage 152) – mit Leseprotokoll, no-store und neutralem
  * Dateinamen.
  */
 class SignatureController extends Controller
 {
     /** Pfadteil → Dokumentart */
-    public const KINDS = ['formular' => SignatureRequest::KIND_FORM, 'rueckseite' => SignatureRequest::KIND_SPECIAL_NEEDS];
+    public const KINDS = [
+        'formular' => SignatureRequest::KIND_FORM,
+        'zuteilungsentscheid-2' => SignatureRequest::KIND_SECOND_DECISION,
+        'rueckseite' => SignatureRequest::KIND_SPECIAL_NEEDS,
+    ];
 
     /** Auftrag gleichzeitig geändert (Versand, Abgleich oder andere Person): nichts überschrieben. */
     public const STALE = 'Der Stand der Unterschrift hat sich gerade geändert. Bitte die Seite neu laden und erneut versuchen.';
@@ -49,7 +54,7 @@ class SignatureController extends Controller
             throw ValidationException::withMessages(['signature' => self::STALE]);
         }
 
-        return back()->with('status', SignatureWorkflow::KIND_LABELS[$documentKind].': Unterschrift zurückgezogen.');
+        return back()->with('status', SignatureWorkflow::kindLabel($documentKind, SchoolModel::schoolFormFor($student)).': Unterschrift zurückgezogen.');
     }
 
     public function resend(Request $request, TransitionStudent $student, string $kind, SignatureWorkflow $workflow): RedirectResponse
@@ -68,10 +73,10 @@ class SignatureController extends Controller
             throw ValidationException::withMessages(['signature' => self::STALE]);
         }
         if ($result['created'] === []) {
-            throw ValidationException::withMessages(['signature' => SignatureWorkflow::KIND_LABELS[$documentKind].': '.implode(' ', $result['problems'][$documentKind] ?? [])]);
+            throw ValidationException::withMessages(['signature' => SignatureWorkflow::kindLabel($documentKind, SchoolModel::schoolFormFor($student)).': '.implode(' ', $result['problems'][$documentKind] ?? [])]);
         }
 
-        return back()->with('status', SignatureWorkflow::KIND_LABELS[$documentKind].': erneut zur Unterschrift gesendet.');
+        return back()->with('status', SignatureWorkflow::kindLabel($documentKind, SchoolModel::schoolFormFor($student)).': erneut zur Unterschrift gesendet.');
     }
 
     public function form(TransitionStudent $student): Response
@@ -80,6 +85,15 @@ class SignatureController extends Controller
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
         return FormPdf::download($document->pdf(), 'uebertritt-formular-signiert.pdf');
+    }
+
+    /** Zuteilungsentscheid 2 als eigenes Dokument (ohne Formular der Sekundarschule, bei Nichteinigung, #124). */
+    public function secondDecision(TransitionStudent $student): Response
+    {
+        $document = $this->storedDocument($student, SignatureRequest::KIND_SECOND_DECISION);
+        ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
+
+        return FormPdf::download($document->pdf(), 'uebertritt-zuteilungsentscheid-2-signiert.pdf');
     }
 
     public function specialNeeds(TransitionStudent $student): Response

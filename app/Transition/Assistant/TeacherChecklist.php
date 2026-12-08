@@ -4,6 +4,7 @@ namespace App\Transition\Assistant;
 
 use App\Models\SignatureRequest;
 use App\Models\TransitionStudent;
+use App\Signature\SignatureWorkflow;
 use App\Transition\Form\ReviewState;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Process\ConversationMode;
@@ -33,11 +34,28 @@ final class TeacherChecklist
         return [
             'conversation' => $first !== null && ($first->conversation_held_on !== null || $first->conversation_mode === ConversationMode::Correspondence->value),
             'form' => $submitted || ($form !== null && $forms->missing($student) === []),
-            'signature' => $form?->paper_signature_confirmed_at !== null || $student->signatureRequests->contains(
-                fn (SignatureRequest $r): bool => $r->document_kind === SignatureRequest::KIND_FORM && in_array($r->status, ['completed', 'stored'], true),
-            ),
+            'signature' => $form?->paper_signature_confirmed_at !== null || self::signed($student),
             'submitted' => $submitted,
             'query' => ReviewState::of($form) === ReviewState::Query,
         ];
+    }
+
+    /**
+     * Alle nötigen Dokumente ausser der Rückseite (Auflage 248) unterschrieben: Formular bzw. Zuteilungsentscheid 1 und,
+     * ohne Formular der Sekundarschule bei Nichteinigung, der Zuteilungsentscheid 2 als eigenes Dokument (#124).
+     */
+    private static function signed(TransitionStudent $student): bool
+    {
+        $kinds = array_diff(SignatureWorkflow::kinds($student), [SignatureRequest::KIND_SPECIAL_NEEDS]);
+        foreach ($kinds as $kind) {
+            $done = $student->signatureRequests->contains(
+                fn (SignatureRequest $r): bool => $r->document_kind === $kind && in_array($r->status, ['completed', 'stored'], true),
+            );
+            if (! $done) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

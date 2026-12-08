@@ -123,9 +123,9 @@ export default function EscolaIndex({
                         Escola-Entfernung offen
                     </h2>
                     <p>
-                        Diese Kinder treten nicht in die Sek Bülach ein. Ihre
-                        Dokumente liegen noch im Escola-Dossier und müssen dort
-                        entfernt werden. Nach dem Entfernen wird die
+                        Diese Kinder treten nicht in die Sekundarschule ein.
+                        Ihre Dokumente liegen noch im Escola-Dossier und müssen
+                        dort entfernt werden. Nach dem Entfernen wird die
                         Escola-Anmeldung beendet; für die nächste Datei bitte
                         erneut anmelden.
                     </p>

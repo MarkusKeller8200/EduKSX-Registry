@@ -335,12 +335,13 @@ class EscolaController extends Controller
                 'confirmed_by' => $confirmedBy?->name,
             ] : null,
             'locked' => $this->transfers->hasActiveTransfers($student),
+            // Zuteilungsentscheid 2 als eigenes Dokument nur, wenn es eines gibt (ohne Formular, bei Nichteinigung, #124)
             'documents' => array_map(fn (string $kind): array => [
                 'kind' => $kind,
                 'label' => EscolaTransfers::KIND_LABELS[$kind],
                 'available' => isset($documents[$kind]),
                 'transferred_at' => isset($documents[$kind]) ? $documents[$kind]->transferred_at?->toIso8601String() : null,
-            ], SignatureRequest::KINDS),
+            ], array_values(array_filter(SignatureRequest::KINDS, fn (string $kind): bool => $kind !== SignatureRequest::KIND_SECOND_DECISION || isset($documents[$kind])))),
             'transfers' => $transfers->map(fn (EscolaTransfer $t): array => [
                 'id' => $t->id,
                 'label' => EscolaTransfers::KIND_LABELS[$t->document_kind] ?? $t->document_kind,

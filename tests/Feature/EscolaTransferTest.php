@@ -58,11 +58,16 @@ final class EscolaTransferTest extends TestCase
         });
     }
 
-    /** Formular und Rückseite signiert abgelegt (wie nach #16), Rückseite mit dem K4-Schlüssel. */
-    private function storedDocuments(?TransitionStudent $student = null): void
+    /**
+     * Formular und Rückseite signiert abgelegt (wie nach #16), Rückseite mit dem K4-Schlüssel; optional auch der ZE2 als
+     * eigenes Dokument (ohne Formular der Sekundarschule bei Nichteinigung, #124).
+     *
+     * @param  list<string>  $kinds
+     */
+    private function storedDocuments(?TransitionStudent $student = null, array $kinds = [SignatureRequest::KIND_FORM, SignatureRequest::KIND_SPECIAL_NEEDS]): void
     {
         $student ??= $this->student;
-        foreach (SignatureRequest::KINDS as $kind) {
+        foreach ($kinds as $kind) {
             $pdf = "%PDF-1.4\n% erfundenes signiertes Testdokument {$kind}"
                 .($kind === SignatureRequest::KIND_SPECIAL_NEEDS ? ' '.self::K4_MARKER : '')."\n%%EOF\n";
             $request = new SignatureRequest;
@@ -76,6 +81,7 @@ final class EscolaTransferTest extends TestCase
                 'completed_at' => now(),
                 'stored_at' => now(),
                 'signed_sha256' => hash('sha256', $pdf),
+                'includes_second_stage' => $kind === SignatureRequest::KIND_SECOND_DECISION,
             ])->save();
             $document = new SignedDocument(['signature_request_id' => $request->id, 'signed_at' => now(), 'delete_after' => now()->addMonths(6)]);
             $document->setPdf($pdf, SignedDocument::keyRefFor($kind));
@@ -379,6 +385,29 @@ final class EscolaTransferTest extends TestCase
         $this->assertFalse($this->fake->isActive($token));
         $this->from($this->page())->post($this->page().'/probelauf')->assertSessionHasErrors('username');
         $this->get('/verwaltung/escola')->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.transferred', 2));
+    }
+
+    /** Auflage 342: abgelegter ZE2 (eigenes Dokument, #124) geht mit neutralem Dateinamen in den Ordner des Formulars. */
+    public function test_ze2_in_den_ordner_des_formulars(): void
+    {
+        $this->storedDocuments(kinds: SignatureRequest::KINDS);
+        $this->signIn('admin');
+        $this->linked();
+        $this->escolaLogin();
+        $this->post($this->page().'/probelauf')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('plan.ok', true)
+            ->where('plan.items.1.kind', 'ze2')
+            ->where('plan.items.1.file_name', 'Uebertritt-ZE2-signiert.pdf'));
+
+        $this->post($this->page().'/uebertragen', ['confirm' => true])->assertSessionHasNoErrors();
+
+        $this->assertEqualsCanonicalizing(['Uebertritt-Formular-signiert.pdf', 'Uebertritt-ZE2-signiert.pdf'], $this->fake->storedFiles(650, 64));
+        $this->assertSame(['Uebertritt-Rueckseite-signiert.pdf'], $this->fake->storedFiles(650, 65));
+        $transfer = EscolaTransfer::query()->where('dry_run', false)->where('document_kind', 'ze2')->firstOrFail();
+        $this->assertSame('succeeded', $transfer->status);
+        foreach (SignedDocument::query()->withoutContent()->get() as $document) {
+            $this->assertNotNull($document->transferred_at);
+        }
     }
 
     public function test_rueckseite_nur_in_sl_shp_ordner(): void

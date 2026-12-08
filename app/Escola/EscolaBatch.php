@@ -45,7 +45,7 @@ final class EscolaBatch
         'dry_run_missing' => 'Für dieses Kind fehlt ein gültiger Probelauf – übersprungen.',
         'not_linked' => 'Keine bestätigte Zuordnung zu Escola – übersprungen.',
         'no_documents' => 'Keine signierten Dokumente, die noch zu übertragen sind – übersprungen.',
-        'not_entering' => 'Das Kind tritt nicht in die Sek Bülach ein – übersprungen.',
+        'not_entering' => 'Das Kind tritt nicht in die Sekundarschule ein – übersprungen.',
         'repeated_error' => 'Dreimal hintereinander derselbe Fehler – der Sammellauf wurde abgebrochen.',
         'login_required' => 'Bitte zuerst bei Escola anmelden.',
         'batch_unknown' => 'Dieser Sammellauf ist beendet oder unbekannt. Bitte die Seite neu laden.',

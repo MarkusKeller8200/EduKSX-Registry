@@ -222,3 +222,31 @@ Datenbank (Plan nach Prüfung `database-designer`, EMPFOHLEN):
   Entscheid» wie bei den Abteilungen), Kleinzahlregel über das gemeinsame `SuppressionModel`. Ohne Stufen bleiben
   CSV-Export, Escola, Outbox und Klasseneinteilung (#31). Migration `2026_12_10_020200`, Auflagen 320–326. Offen:
   Sek-Formular wählbar (M6, Teil 3).
+- 2026-12-08: T2 Teil 3 (#124): Sek-Formular wählbar (M6). Einstellung `school_form.enabled` (Gruppe «Sekundarschule
+  (Formular)», Vorgabe aus `REGISTRY_SCHOOL_FORM`, Code-Vorgabe true, damit die Sek Bülach unverändert bleibt;
+  Entscheid C), Kopie je Einschulung in `transition_rounds.school_form` (bestehende = true), nicht umstellbar.
+  `transition_forms` bleibt die Klammer des Ablaufs (Abschluss, Wiederöffnen, Prüfung #113). Ohne Formular entfallen
+  Gymnasium/Privatschule, Bemerkungen, Rückseite K4, PDF des Formulars, leere Vorlage und Papierbestätigung (404) sowie
+  Gymnasium/Privatschule in der Statistik. Vorläufig nach Empfehlung: **Entscheid A (a)** ohne Sek-Formular nur
+  Papier-Unterschrift (kein Deepsign-Versand, Hindernis «nur mit dem Formular der Sekundarschule», Checkliste der KLP
+  ohne «Unterschrift»); Deepsign auf ZE1/ZE2 wäre ein eigenes Issue. **Entscheid B** Rückseite K4 entfällt mit dem
+  Formular (keine eigene Einstellung). Beide Entscheide ZU PRÜFEN durch Markus. Migration `2026_12_10_020300`,
+  Auflagen 328–334 (330, 331, 333 OFFEN, 334 ZU PRÜFEN). Deployment-Vorlage T3 #126 setzt `REGISTRY_SCHOOL_FORM=false`.
+- 2026-12-08: Entscheide Markus zu T2 Teil 3 (#124, Karten 14:09/14:10) ersetzen die vorläufigen Annahmen:
+  **Entscheid A = Deepsign auf ZE1/ZE2**: Ohne Sek-Formular ist das Dokument «form» bei Deepsign der ZE1 (bei
+  Nichteinigung zusätzlich die Seiten des ZE2 im selben PDF, nie AHV); Unterschriftsfelder in `resources/forms/ze1.php`
+  und `ze2.php` (ZE1: Klassenlehrperson, Eltern; ZE2 zusätzlich Schulleitung und Lehrperson Sekundarschule),
+  `SignatureFields` wählt sie nach dem Modell der Einschulung; Checkliste der KLP wieder mit «Unterschrift».
+  **Entscheid B = eigene Einstellung**: Rückseite K4 unabhängig vom Formular (`special_needs.enabled`, Vorgabe aus
+  `REGISTRY_SPECIAL_NEEDS_PAGE`, true), eingefrorene Kopie in `transition_rounds.special_needs_page` (dieselbe Migration
+  `2026_12_10_020300`). Mit Rückseite und ohne Formular läuft sie wie bisher (eigenes Dokument, Deepsign KLP + Eltern,
+  Papierbestätigung, Kopf aus den Einstellungen). Titel bei Deepsign mit dem Namen der Schule aus den Einstellungen.
+  Datenschutz: 333 entfällt, 334 nur für Schulen ohne Rückseite, neu 335–341 (339 ZU PRÜFEN, 340 OFFEN).
+- 2026-12-08: Entscheid Markus 14:32 (#124, Karte) präzisiert Entscheid A: **zwei Dokumente**. Ohne Sek-Formular ist
+  das Dokument «form» bei Deepsign nur noch der ZE1 (Klassenlehrperson und Eltern auf den ZE1-Linien); bei
+  Nichteinigung geht der ZE2 als zweiter, eigener Auftrag (neue Dokumentart `ze2`, `SignatureRequest::KIND_SECOND_DECISION`;
+  Klassenlehrperson, Eltern, Lehrperson Sekundarschule und Schulleitung je auf ihrer ZE2-Linie), ohne Nichteinigung nur
+  ZE1, nie AHV. Mit Sek-Formular (Bülach) unverändert ein Dokument «form». Checkliste der KLP: «Unterschrift» erst, wenn
+  alle nötigen Zuteilungsentscheide unterschrieben sind. Escola: eigener Dateiname `Uebertritt-ZE2-signiert.pdf` im
+  Ordner des Formulars. Migration `2026_12_10_020400` (CHECK `document_kind` in `signature_requests` und
+  `escola_transfers` um `ze2` erweitert). Auflagen 335 und 337 angepasst.

@@ -1,9 +1,9 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-08 (Abend): Version **0.2.0-beta.2** (Vorabversion, Release-PR). Seit beta.1: Assistent Übertritt
+> Stand 2026-12-08 (Abend): Version **0.2.0-beta.3** (Vorabversion). Seit beta.1: Assistent Übertritt
 > (P1–P4, #110–#116), Formular Sek Bülach SJ 27/28 (PR #109), E-Mail-Versand (PR #129, #107, #108), Mehrere
 > Sekundarschulen (T1, PR #122) und Abteilungen/Niveaus je Schule (T2, PRs #133–#135), Test-Postfach im Testmodus
-> (PR #136). Issues auf `_3 Beta-Test`. Deepsign/Escola weiter mit Treiber `fake` (Treiber `connectors` wartet auf
+> (PR #136), Vorlage «eine Schule, eine Instanz» (T3, PR #139), Super-Testperson «Alle Rollen» (PR #138). Issues auf `_3 Beta-Test`. Deepsign/Escola weiter mit Treiber `fake` (Treiber `connectors` wartet auf
 > EduKSX-Connectors PR #80). Klasseneinteilung (#31) nicht freigegeben. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
@@ -44,7 +44,8 @@
 | E-Mail-Versand unter Administration › Einstellungen: Verbindungen (`MailConnections`), Testmail, Routen `admin.mail.*` (`settings.write`, Ändern und Testmail mit frischem zweitem Faktor), `MailConnectionAudit`, `MailHostGuard`, `MailRouting` (ungeprüfte Standard-Verbindung versendet nicht, MAIL_* gilt bis zur Testmail), Testmodus für jeden Mailer, Versandweg im Mail-Protokoll | main (#129, Beta) | 0.2.0-beta.2 | KONZEPT-ADMIN AD24; Auflagen 280–290; #107, #108 |
 | Mehrere Sekundarschulen: Mandant aus der Domain (`REGISTRY_TENANTS`), Konten je Schule; Abteilungen und Niveaufächer je Schule mit Stufen bei ZE1/ZE2, Schulpflege, Rekurs, Schullaufbahn und Statistik; Sek-Formular und Rückseite je Schule wählbar | main (#122, #133–#135, Beta) | 0.2.0-beta.2 | KONZEPT-MANDANTEN; #120, #123, #124 |
 | Testmodus: Test-Postfach `REGISTRY_TEST_MODE_MAIL_TO` für alle Mails auf dev (nur Tester:in, erlaubte Domain, Testinstanz) | main (#136, Beta) | 0.2.0-beta.2 | Auflagen 400, 401 |
-| Testmodus: Super-Testperson «Test Alle Rollen» (`test_all`, Rechte aller Sek-Rollen nur im eingeschalteten Testmodus, nur Testpersonen, Rolle fest) und Schnellwechsel «Seite behalten» im Banner | main (#138, Beta) | – | KONZEPT-ADMIN AD23; Auflagen 410–419; #137 |
+| Testmodus: Super-Testperson «Test Alle Rollen» (`test_all`, Rechte aller Sek-Rollen nur im eingeschalteten Testmodus, nur Testpersonen, Rolle fest) und Schnellwechsel «Seite behalten» im Banner | main (#138, Beta) | 0.2.0-beta.3 | KONZEPT-ADMIN AD23; Auflagen 410–419; #137 |
+| Vorlage «eine Schule, eine Instanz»: `docker/schule.env.example`, Anleitung `docs/BETRIEB-SCHULE.md`, mehrere Instanzen je Server (`REGISTRY_INSTANCE`), `registry-deploy` prüft Instanz gegen Ordner | main (#139, Beta) | 0.2.0-beta.3 | KONZEPT-MANDANTEN § 4; #126 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 

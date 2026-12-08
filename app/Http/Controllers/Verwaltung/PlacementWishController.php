@@ -165,7 +165,7 @@ class PlacementWishController extends Controller
         }
         $sensitive = $gate->allows('placement_decisions.read_sensitive');
 
-        return $student->placementWishes()->get()->map(fn (PlacementWish $w): array => self::wishProps($w, $sensitive))->values()->all();
+        return array_values($student->placementWishes()->get()->map(fn (PlacementWish $w): array => self::wishProps($w, $sensitive))->all());
     }
 
     /** @return array<string, mixed> */
@@ -199,7 +199,7 @@ class PlacementWishController extends Controller
             ->filter(fn (TransitionStudent $s): bool => StudentStage::of($s, true)->needsBoard())->values();
         ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $round->id);
 
-        return $students->map(function (TransitionStudent $student): array {
+        return array_values($students->map(function (TransitionStudent $student): array {
             $stage = StudentStage::of($student, true);
             /** @var PlacementDecision|null $board */
             $board = $student->placementDecisions->firstWhere('stage', 3);
@@ -217,7 +217,7 @@ class PlacementWishController extends Controller
                 'appeal_decided_on' => $board?->appeal_decided_on?->toDateString(),
                 'placement' => EffectivePlacement::of($student)?->label(),
             ];
-        })->values()->all();
+        })->all());
     }
 
     /** @return array<string, mixed> */

@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Support\RegistrySettings;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -29,7 +30,7 @@ final class DeliveryReceivedMail extends Mailable
     public function content(): Content
     {
         return new Content(text: 'mail.delivery-received', with: [
-            'school' => (string) config('registry.contact.school'),
+            'school' => RegistrySettings::school()['name'],
         ]);
     }
 }

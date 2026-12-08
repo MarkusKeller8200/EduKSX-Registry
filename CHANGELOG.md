@@ -8,6 +8,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- Vorlage «eine Schule, eine Instanz» (#126, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 4 Stufe 2): Anleitung
+  [docs/BETRIEB-SCHULE.md](docs/BETRIEB-SCHULE.md) und Umgebung `docker/schule.env.example` für jede weitere Schule
+  (eigene Domain, eigene SQLite-Datenbank und eigener `APP_KEY` im eigenen Volume, eigene Sicherung, Prüfliste «keine
+  Daten von Bülach»). Nach Entscheid vom 08.12.2026 ohne Sek-Formular, mit Rückseite (`REGISTRY_SCHOOL_FORM=false`,
+  `REGISTRY_SPECIAL_NEEDS_PAGE=true`), Produktion ohne Testmodus, `MAIL_MAILER` nie `log`, Unterschrift und Escola
+  `fake`. Mehrere Instanzen auf einem Server: `REGISTRY_INSTANCE` bestimmt Projektname, Volume und Traefik-Router
+  (Vorgabe `registry`, dev unverändert), `REGISTRY_PORT` den Port ohne Traefik; `registry-deploy` bedient mit
+  `REGISTRY_TARGET` einen eigenen Ordner und bricht ab, wenn `REGISTRY_INSTANCE` nicht zum Ordner passt. Auflagen 331
+  und 339.
+
 - Sek-Formular und Rückseite je Schule wählbar (#124, Teil 3, [KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md) § 5,
   M6): Administration › Einstellungen › «Sekundarschule (Formular)» › «Formular der Sekundarschule verwenden»
   (Vorgabe aus `REGISTRY_SCHOOL_FORM`) und unabhängig davon «Rückseite «Sonderpädagogische Massnahmen» verwenden»
@@ -200,6 +210,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- E-Mails nennen die Schule mit dem Namen aus Administration › Einstellungen › «Name der Schule» statt fest
+  «Sekundarschule Bülach» (#126); der Konfigurationswert `registry.contact.school` entfällt.
 - Abhängigkeiten (#107): eduksx/core 0.4.0 → 0.7.0 (`^0.7.0`, Release eduksx/core v0.7.0), `@eduksx/ui` 0.6.0 →
   0.9.0. Rollen-Rechte-Matrix neu erzeugt: die Spalte
   «Super-Admin» zeigt besonders schützenswerte Rechte als «–». Nicht übernommen aus Core: Rollenanträge, Mail-Protokoll

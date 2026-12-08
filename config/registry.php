@@ -70,10 +70,10 @@ return [
     ],
 
     /*
-    | Absender und Kontakt in den E-Mails an die Klassenlehrpersonen.
+    | Kontakt in den E-Mails und auf der Startseite (nur Funktionsadresse). Der Name der Schule in den E-Mails kommt aus
+    | Administration › Einstellungen › «Name der Schule» (RegistrySettings::school(), #126), nicht aus der Konfiguration.
     */
     'contact' => [
-        'school' => 'Sekundarschule Bülach',
         'office' => (string) env('REGISTRY_CONTACT', 'Schulverwaltung Sekundarschule Bülach, Trafostrasse 1, 8180 Bülach'),
     ],
 

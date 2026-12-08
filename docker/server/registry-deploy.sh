@@ -7,6 +7,11 @@
 #   in /home/deploy/.ssh/authorized_keys vor dem Schlüssel von EduKSX-Registry:
 #   command="/usr/local/bin/registry-deploy",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 …
 #
+# Weitere Instanz (eine Schule, eine Instanz; docs/BETRIEB-SCHULE.md): eigener Schlüssel mit eigenem Ordner,
+#   command="REGISTRY_TARGET=/docker/<instanz> /usr/local/bin/registry-deploy",no-port-forwarding,… ssh-ed25519 …
+# In /docker/<instanz>/.env muss REGISTRY_INSTANCE=<instanz> stehen (Name des Ordners); sonst bricht das Skript ab,
+# damit keine zweite Instanz die Container einer anderen ersetzt. Ohne REGISTRY_TARGET: /docker/registry (dev).
+#
 # Befehle (über SSH_ORIGINAL_COMMAND bzw. als Argumente):
 #   dateien                      compose-Dateien als tar von stdin übernehmen (nur compose*.yaml)
 #   ausrollen <image> <adresse>  Image holen, starten, /up prüfen; sonst zurück auf das vorherige Image
@@ -27,6 +32,17 @@ fi
 cd "$TARGET"
 touch .env
 chmod 600 .env
+
+# Instanz = Name des Ordners (Projektname für docker compose, Traefik-Router, Volume). Vorgabe «registry» (dev).
+instanz="$(sed -n 's/^REGISTRY_INSTANCE=//p' .env | tail -n 1)"
+instanz="${instanz:-registry}"
+case "$instanz" in
+    "" | [!a-z0-9]* | *[!a-z0-9-]*) echo "REGISTRY_INSTANCE ungültig: $instanz (nur a-z, 0-9, -)" >&2; exit 2 ;;
+esac
+if [ "$instanz" != "$(basename "$TARGET")" ]; then
+    echo "REGISTRY_INSTANCE=$instanz passt nicht zum Ordner $TARGET (docs/BETRIEB-SCHULE.md)" >&2
+    exit 2
+fi
 
 setze() {
     sed -i "/^$1=/d" .env

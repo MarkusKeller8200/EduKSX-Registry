@@ -1,0 +1,177 @@
+# Betrieb: eine Schule, eine Instanz
+
+Vorlage für jede weitere Schule (V1, [KONZEPT-MANDANTEN](KONZEPT-MANDANTEN.md) § 4 Stufe 2, #126): eigene Domain, eigene
+Datenbank, eigener `APP_KEY`, eigene Sicherung. Gleiches Image und gleiches Ausrollen wie dev ([DEPLOY.md](../DEPLOY.md));
+mehrere Instanzen laufen auf einem Server nebeneinander, ohne sich zu berühren. Umgebung aus der Vorlage
+[docker/schule.env.example](../docker/schule.env.example).
+
+**Entscheid Markus (08.12.2026):** Weitere Schulen verwenden das Formular der Sek Bülach **nicht** (nur ZE1/ZE2 nach
+VSA), aber die Rückseite «Sonderpädagogische Massnahmen»: `REGISTRY_SCHOOL_FORM=false`,
+`REGISTRY_SPECIAL_NEEDS_PAGE=true` (Auflagen 331, 339 in [DATENSCHUTZ.md](DATENSCHUTZ.md) § 8).
+
+In den Beispielen steht `<instanz>` für den Namen der Instanz (nur `a-z`, `0-9`, `-`, z. B. `registry-sek-muster`) und
+`<adresse>` für die Domain der Schule (z. B. `registry.sek-muster.example`). Nur erfundene Werte in Issues und Commits.
+
+| | dev (Sek Bülach, Testdaten) | weitere Schule |
+|---|---|---|
+| Ordner | `/docker/registry` | `/docker/<instanz>` |
+| `REGISTRY_INSTANCE` | leer (= `registry`) | `<instanz>` (= Name des Ordners) |
+| Projekt, Volume, Traefik-Router | `registry`, `registry_registry-storage` | `<instanz>`, `<instanz>_registry-storage` |
+| Deploy-Schlüssel | `command="/usr/local/bin/registry-deploy"` | `command="REGISTRY_TARGET=/docker/<instanz> /usr/local/bin/registry-deploy"` |
+| Sek-Formular / Rückseite | an / an | **aus / an** |
+
+## 1. Voraussetzungen (vor dem ersten Schritt)
+
+Die Instanz nimmt besonders schützenswerte Personendaten auf (Rückseite, Zuteilung). Erst wenn alles erfüllt ist, kommen
+echte Daten hinein; bis dahin nur erfundene Testdaten.
+
+- **Hosting in der Schweiz**, ohne Proxy eines Dritten (kein Cloudflare-Proxy), Datenstandort und Unterauftragnehmer
+  geklärt (Auflage 308; CLOUD Act).
+- **Vertrag über das Bearbeiten im Auftrag** (§ 25 IDV) zwischen der Schule und der Betreiberin, mit
+  Geheimhaltungspflicht und technischem Zugriff nur mit Mehrfaktor und Protokoll (Auflagen 305, 308).
+- **Eigene DSFA bzw. Vorabkontrolle der Schule** – die DSFA der Sek Bülach (#8) deckt keine andere Schule ab
+  (Auflage 307). Für die Rückseite die Rechtsgrundlage ausdrücklich bestätigen (Auflage 339, ZU PRÜFEN).
+- **Datenschutzerklärung, Impressum und Kontakt** für Betroffenenrechte der Schule (Auflage 311).
+- Offene Auflagen vor dem Echtbetrieb ([DATENSCHUTZ.md](DATENSCHUTZ.md) § 8, Sammel-Issue #45) gelten auch hier.
+
+## 2. DNS
+
+`A <adresse> → <IP des Servers>`, nur DNS (kein Proxy). Traefik holt das Zertifikat beim ersten Aufruf.
+
+## 3. Ordner und Umgebung (als root)
+
+```bash
+install -d -m 750 -o deploy -g deploy /docker/<instanz>
+curl -fsSL https://raw.githubusercontent.com/MarkusKeller8200/EduKSX-Registry/main/docker/schule.env.example \
+  -o /docker/<instanz>/.env
+chown deploy:deploy /docker/<instanz>/.env && chmod 600 /docker/<instanz>/.env
+cat /proc/sys/kernel/random/uuid                        # → EDUKSX_ORGANIZATION_ID
+nano /docker/<instanz>/.env                             # alle Werte mit <…> ersetzen
+```
+
+Pflicht in `.env`:
+
+- `REGISTRY_INSTANCE=<instanz>` – **gleich wie der Ordner**. Sonst bricht das Deploy-Skript ab; ohne diesen Wert würde
+  die neue Instanz die Container von dev ersetzen.
+- `REGISTRY_HOST=<adresse>`, `EDUKSX_ORGANIZATION_ID=<neue UUID>` (Auflage 300).
+- `REGISTRY_SPECIAL_NEEDS_KEY`: eigener Schlüssel der Rückseite, **nicht** von einer anderen Instanz, nicht gleich
+  `APP_KEY`. Trägt Projektverantwortliche:r bzw. die Betreiberin ein (besser als Datei: `REGISTRY_SPECIAL_NEEDS_KEY_FILE`).
+  Ohne Schlüssel bleibt die Rückseite in Produktion gesperrt.
+- `REGISTRY_CONTACT`, `REGISTRY_SCHOOL_HEAD_EMAIL`, `REGISTRY_ALLOWED_EMAIL_DOMAINS`, `REGISTRY_TEACHER_EMAIL_DOMAINS`,
+  `REGISTRY_OFFICE_EMAIL` der Schule (Funktionsadressen, keine Personen).
+- Mailserver der Schule (`MAIL_*`). **`MAIL_MAILER` nie `log`** (Auflage 290).
+
+Nicht ändern: `APP_KEY` bleibt leer, `REGISTRY_TENANTS` leer, `REGISTRY_TEST_MODE=false`, `REGISTRY_FORM_LOGO` leer
+(kein Logo der Sek Bülach), Unterschrift und Escola `fake`, `REGISTRY_ESCOLA_WRITE_ALLOWLIST` leer.
+
+## 4. Eigener Schlüssel, eigene Datenbank
+
+- **`APP_KEY`** erzeugt der Container beim ersten Start im eigenen Volume (`storage/app/.app_key` in
+  `<instanz>_registry-storage`). **Nie aus einer anderen Instanz kopieren**, nie ein Volume einer anderen Instanz
+  einbinden oder kopieren. Ohne diesen Schlüssel sind die verschlüsselten Felder nicht mehr lesbar – er gehört in die
+  Sicherung (§ 6), getrennt von den Daten aufbewahrt.
+- **Datenbank:** SQLite im eigenen Volume (`storage/app/database/registry.sqlite`), entsteht beim ersten Start leer;
+  die Migrationen laufen automatisch. Keine Datenbank einer anderen Schule einspielen, auch keine Sicherung von dev.
+
+## 5. Erzwungener Befehl und Ausrollen
+
+Das Skript `/usr/local/bin/registry-deploy` ist dasselbe wie für dev ([DEPLOY.md](../DEPLOY.md)); jede Instanz erhält
+einen **eigenen Schlüssel**, der nur ihren Ordner bedient:
+
+```bash
+ssh-keygen -t ed25519 -N "" -C "registry-deploy-<instanz>" -f /root/<instanz>-deploy-neu
+printf 'command="REGISTRY_TARGET=/docker/<instanz> /usr/local/bin/registry-deploy",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty %s\n' \
+  "$(cat /root/<instanz>-deploy-neu.pub)" >> /home/deploy/.ssh/authorized_keys
+```
+
+Ausrollen mit diesem Schlüssel (Image aus der Zusammenfassung des Workflows **image**, nur Tags von
+`ghcr.io/markuskeller8200/eduksx-registry`):
+
+```bash
+tar -C docker -cf - compose.yaml compose.traefik.yaml | ssh -i <schluessel> deploy@<server> "registry-deploy dateien"
+ssh -i <schluessel> deploy@<server> "registry-deploy ausrollen ghcr.io/markuskeller8200/eduksx-registry:<tag> <adresse>"
+ssh -i <schluessel> deploy@<server> status
+```
+
+Der Workflow **deploy** rollt weiterhin nur dev aus. Eine eigene GitHub-Umgebung je Schule (eigene Secrets
+`VPS_SSH_KEY`, Variable `REGISTRY_HOST`) ist möglich, aber nicht Teil dieser Vorlage. Danach
+`shred -u /root/<instanz>-deploy-neu`, sobald der Schlüssel an seinem Ort liegt.
+
+Prüfen: `https://<adresse>/up` antwortet; `cd /docker/<instanz> && docker compose ps` zeigt `app`, `worker`, `scheduler`;
+`docker volume ls` zeigt `<instanz>_registry-storage` neben `registry_registry-storage`.
+
+## 6. Sicherung
+
+Die Anwendung sichert die SQLite-Datei nur vor jedem Update ins eigene Volume (`storage/app/backups`, letzte 10) –
+das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **für sich**:
+
+- **eigener Ordner je Instanz** (z. B. `/srv/sicherung/<instanz>`), nie gemeinsam mit einer anderen Schule;
+- **konsistent** über `sqlite3 .backup`, dazu `storage/app/.app_key` (getrennt von den Daten aufbewahren);
+- **verschlüsselt**, mit einem Schlüssel, der nicht auf dem Server liegt (z. B. öffentlicher Schlüssel von `age`);
+- **Rotationsfrist** festlegen und dokumentieren (Auflagen 90, 188, 200; gelöschte Daten verschwinden erst mit der
+  Rotation);
+- **Wiederherstellung testen** (auf einer getrennten, leeren Instanz, nie auf dev) und das Datum festhalten.
+
+Beispiel (täglich per cron als root; Pfade anpassen):
+
+```bash
+cd /docker/<instanz>
+docker compose exec -T app sqlite3 storage/app/database/registry.sqlite ".backup 'storage/app/backups/taeglich.sqlite'"
+docker compose exec -T app cat storage/app/backups/taeglich.sqlite \
+  | age -r <oeffentlicher-schluessel> > /srv/sicherung/<instanz>/registry-$(date -u +%Y%m%d).sqlite.age
+docker compose exec -T app rm -f storage/app/backups/taeglich.sqlite
+```
+
+Anzeige unter Administration › System (nur Datum, Grösse, Status): `REGISTRY_BACKUP_PATH` auf den Sicherungsordner
+**dieser** Instanz setzen, nur wenn er im Container nur lesbar eingebunden ist; sonst leer lassen.
+
+## 7. Erstes Konto
+
+```bash
+cd /docker/<instanz>
+docker compose exec app php artisan registry:konto-anlegen verwaltung@<domain-der-schule> --rolle=admin
+```
+
+Dienstliche Funktionsadresse, einmaliges Passwort, TOTP beim ersten Anmelden. Weitere Konten legt die Administration
+unter `/admin/benutzer` an (Vier-Augen-Prinzip für sensible Rollen, README).
+
+## 8. Einstellungen nach dem ersten Anmelden (vor der ersten Einschulung)
+
+Unter Administration › Einstellungen:
+
+1. **Sekundarschule (Formular):** Name der Schule, Verwaltung, Strasse, Ort, Telefon, E-Mail, Website und Adresse der
+   Einteilungsgesuche **der eigenen Schule** eintragen. Die Vorgaben sind die Angaben der Sek Bülach; der Name der Schule
+   erscheint auch in den Mails und im Titel bei Deepsign.
+2. **Formular der Sekundarschule verwenden: aus** und **Rückseite verwenden: an** prüfen (aus der Vorlage). Jede neue
+   Einschulung übernimmt davon eine Kopie; später umstellen wirkt nur auf neue Einschulungen.
+3. **Abteilungen und Niveaus:** Abteilungen (A/B/C oder A/B) und Niveaufächer der Schule.
+4. **Neue Einschulung** (Fristen) und **Absender der E-Mails**.
+5. **E-Mail-Versand:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb).
+6. **Primarschulgemeinden** unter Administration › Primarschulgemeinden selbst anlegen.
+
+## 9. Prüfliste «keine Daten von Bülach»
+
+Vor dem ersten Login und nochmals vor der ersten echten Einschulung abhaken:
+
+- [ ] Frisches Volume: `docker volume ls` zeigt `<instanz>_registry-storage`, neu angelegt; nichts aus
+  `/docker/registry` oder einer anderen Instanz kopiert (weder `.env` noch Volume noch Sicherung).
+- [ ] Eigener `APP_KEY` (im Protokoll des ersten Starts: «Neuer Schlüssel APP_KEY erzeugt») und eigener
+  `REGISTRY_SPECIAL_NEEDS_KEY`.
+- [ ] Eigene `EDUKSX_ORGANIZATION_ID` (nicht der Entwicklungswert aus `config/registry.php`).
+- [ ] `REGISTRY_FORM_LOGO` gesetzt und leer bzw. eigenes Logo – kein Logo der Sek Bülach im PDF (ZE1, Rückseite).
+- [ ] **`registry:gemeinden-anlegen` nicht ausgeführt** (legt die fünf Kreisgemeinden der Sek Bülach an); keine
+  Schulen, Klassen oder Listen von Bülach importiert.
+- [ ] `REGISTRY_CONTACT` und die Angaben unter «Sekundarschule (Formular)» zeigen die eigene Schule (Startseite,
+  Einladung an die Klassenlehrperson, Kopf des PDF).
+- [ ] Absender der E-Mails und Mailserver der Schule; keine Adresse `@sekbuelach.ch`.
+- [ ] Kein Testmodus (`REGISTRY_TEST_MODE=false`), keine Testpersonen.
+- [ ] Unterschrift und Escola auf `fake`, bis die Schule eigene Verträge und Zugänge hat (Auflage 303); nie die Zugänge
+  einer anderen Schule.
+
+## 10. Abgrenzung V2
+
+Diese Vorlage ist V1: eine Instanz je Schule. Eine **gemeinsame Instanz** mit Datenbank und Schlüssel je Schule (V2,
+KONZEPT-MANDANTEN § 4 Stufe 3, #120) ist nicht umgesetzt; `REGISTRY_TENANTS` (mehrere Schulen in einer Datenbank) ist
+nur für Tests mit erfundenen Daten ausserhalb der Produktion (Auflagen 312, 313). Austritt einer Schule (Herausgabe,
+Archiv, Löschung samt Sicherungen, Auflage 306) ist bei V1 das Stilllegen der Instanz: Daten herausgeben, Volume und
+Sicherungen mit Nachweis löschen – Vorgehen offen bis #120.

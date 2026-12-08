@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Support\RegistrySettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -36,7 +37,7 @@ final class TeacherEmailChangedMail extends Mailable implements ShouldQueue
     {
         return new Content(text: 'mail.teacher-email-changed', with: [
             'classesNote' => $this->classNames === [] ? '' : ' (Klasse '.implode(', ', $this->classNames).')',
-            'school' => (string) config('registry.contact.school'),
+            'school' => RegistrySettings::school()['name'],
             'contact' => (string) config('registry.contact.office'),
         ]);
     }

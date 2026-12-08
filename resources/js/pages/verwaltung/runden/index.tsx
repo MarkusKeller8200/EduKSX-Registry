@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     Button,
+    cn,
     Dialog,
     Table,
     TableBody,
@@ -13,6 +14,7 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import AdminLayout from '@/layouts/admin-layout';
+import { FOCUS_RING } from '@/lib/focus';
 import { formatDate, type SharedProps } from '@/types/shared';
 import { RoundFields, type RoundFormData } from '@/components/round-form';
 
@@ -28,7 +30,11 @@ type Round = {
     students_count: number;
 };
 
-/** V1 Einschulungen: Liste der Einschulungen, «Neue Einschulung» (Story B1). */
+/**
+ * V1 «1 – Vorbereitung und Planung» (#155, Schritt 1 der Info-Seite «Schritte»): Liste der Einschulungen je Schuljahr,
+ * «Neues Schuljahr eröffnen» (Story B1) und die Aufgaben dieses Schritts. Jede Aufgabe erscheint nur mit dem Recht ihrer
+ * Seite; die Rechte selbst ändern sich nicht.
+ */
 export default function RoundsIndex({
     rounds,
     nextSchoolYear,
@@ -48,6 +54,38 @@ export default function RoundsIndex({
 }) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['transition_rounds.write'] === true;
+    // neueste nicht abgeschlossene Einschulung (Liste ist absteigend nach Schuljahr)
+    const current = rounds.find((round) => round.status !== 'closed');
+    const tasks = [
+        current !== undefined
+            ? {
+                  href: `/verwaltung/einschulungen/${current.id}/ablauf`,
+                  title: 'Ablauf',
+                  text: `Assistent für ${current.name}: Schritt für Schritt durch den Übertritt.`,
+              }
+            : null,
+        auth?.can['organizations.write'] === true
+            ? {
+                  href: '/admin/primarschulgemeinden',
+                  title: 'Primarschulgemeinden erfassen',
+                  text: 'Gemeinden, Funktionsadresse und Importprofil pflegen.',
+              }
+            : null,
+        current !== undefined && auth?.can['primary_offices.invite'] === true
+            ? {
+                  href: `/verwaltung/einschulungen/${current.id}#listen-gemeinden`,
+                  title: 'Schulverwaltungen einladen',
+                  text: 'Verantwortliche der Schulverwaltung je Primarschulgemeinde einladen und erinnern.',
+              }
+            : null,
+        auth?.can['statistics.read'] === true
+            ? {
+                  href: '/admin/statistik',
+                  title: 'Statistik',
+                  text: 'Zahlen je Einschulung, nur als Aggregate.',
+              }
+            : null,
+    ].filter((task) => task !== null);
     const [open, setOpen] = useState(false);
     const form = useForm<RoundFormData>({
         school_year_start: String(nextSchoolYear),
@@ -70,19 +108,46 @@ export default function RoundsIndex({
 
     return (
         <AdminLayout>
-            <Head title="Einschulungen" />
+            <Head title="Vorbereitung und Planung" />
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="text-2xl font-semibold tracking-tight">
-                    Einschulungen
+                    1 – Vorbereitung und Planung
                 </h1>
                 {canWrite ? (
                     <Button onClick={() => setOpen(true)}>
-                        Neue Einschulung
+                        Neues Schuljahr eröffnen
                     </Button>
                 ) : null}
             </div>
+            {tasks.length > 0 ? (
+                <nav aria-labelledby="aufgaben">
+                    <h2 id="aufgaben" className="mb-3 text-lg font-semibold">
+                        Aufgaben in diesem Schritt
+                    </h2>
+                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        {tasks.map((task) => (
+                            <li key={task.title}>
+                                <Link
+                                    href={task.href}
+                                    className={cn(
+                                        'flex h-full flex-col gap-1 rounded-md border border-border p-4 hover:bg-accent hover:text-accent-foreground',
+                                        FOCUS_RING,
+                                    )}
+                                >
+                                    <span className="font-medium">
+                                        {task.title}
+                                    </span>
+                                    <span className="text-sm text-muted-foreground">
+                                        {task.text}
+                                    </span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+            ) : null}
             <Table scrollLabel="Einschulungen">
-                <TableCaption>Einschulungen je Schuljahr</TableCaption>
+                <TableCaption>Eröffnete Schuljahre</TableCaption>
                 <TableHeader>
                     <TableRow>
                         <TableHead>Einschulung</TableHead>
@@ -92,13 +157,14 @@ export default function RoundsIndex({
                         <TableHead numeric>Klassen</TableHead>
                         <TableHead numeric>Kinder</TableHead>
                         <TableHead>Status</TableHead>
+                        <TableHead>Ablauf</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {rounds.length === 0 ? (
-                        <TableEmpty colSpan={7}>
-                            Noch keine Einschulung. Legen Sie die erste
-                            Einschulung für das kommende Schuljahr an.
+                        <TableEmpty colSpan={8}>
+                            Noch keine Einschulung. Eröffnen Sie das kommende
+                            Schuljahr mit «Neues Schuljahr eröffnen».
                         </TableEmpty>
                     ) : (
                         rounds.map((round) => (
@@ -125,6 +191,15 @@ export default function RoundsIndex({
                                     {round.students_count}
                                 </TableCell>
                                 <TableCell>{round.status_label}</TableCell>
+                                <TableCell>
+                                    <Link
+                                        href={`/verwaltung/einschulungen/${round.id}/ablauf`}
+                                        aria-label={`Ablauf von ${round.name}`}
+                                        className="underline underline-offset-4"
+                                    >
+                                        Ablauf
+                                    </Link>
+                                </TableCell>
                             </TableRow>
                         ))
                     )}
@@ -133,7 +208,7 @@ export default function RoundsIndex({
             <Dialog
                 open={open}
                 onOpenChange={setOpen}
-                title="Neue Einschulung"
+                title="Neues Schuljahr eröffnen"
                 description="Eine Einschulung je Schuljahr. Status zuerst «Vorbereitet»."
                 footer={
                     <>
@@ -144,7 +219,7 @@ export default function RoundsIndex({
                             Abbrechen
                         </Button>
                         <Button onClick={submit} loading={form.processing}>
-                            Anlegen
+                            Eröffnen
                         </Button>
                     </>
                 }

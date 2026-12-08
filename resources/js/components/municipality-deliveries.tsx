@@ -106,7 +106,7 @@ export default function MunicipalityDeliveries({
                     {visible.length === 0 ? (
                         <TableEmpty colSpan={canInvite ? 6 : 5}>
                             Keine aktive Primarschulgemeinde. Erfassen Sie
-                            Gemeinden in der Administration.
+                            Gemeinden unter «Vorbereitung und Planung».
                         </TableEmpty>
                     ) : (
                         visible.map((m) => (

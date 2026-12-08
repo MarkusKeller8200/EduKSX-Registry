@@ -1,8 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Alert, AlertDialog, Button, Checkbox, Field, Input } from '@eduksx/ui';
 import { useState } from 'react';
-import UserAdminTabs from '@/components/user-admin-tabs';
-import AdministrationLayout from '@/layouts/administration-layout';
+import AdminLayout from '@/layouts/admin-layout';
 import type { SharedProps } from '@/types/shared';
 
 type Municipality = {
@@ -64,8 +63,8 @@ export default function OrganizationShow({
     const groups = Array.from(new Set(profile.map((f) => f.group)));
 
     return (
-        <AdministrationLayout>
-            <Head title={`Administration – ${municipality.name}`} />
+        <AdminLayout>
+            <Head title={`Vorbereitung und Planung – ${municipality.name}`} />
             <p>
                 <Link
                     href="/admin/primarschulgemeinden"
@@ -77,7 +76,6 @@ export default function OrganizationShow({
             <h1 className="text-2xl font-semibold tracking-tight">
                 {municipality.name}
             </h1>
-            <UserAdminTabs />
             {errors.lock_version || errors.municipality ? (
                 <Alert variant="destructive">
                     {errors.lock_version ?? errors.municipality}
@@ -299,6 +297,6 @@ export default function OrganizationShow({
                     router.delete(base);
                 }}
             />
-        </AdministrationLayout>
+        </AdminLayout>
     );
 }

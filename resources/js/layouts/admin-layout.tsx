@@ -10,7 +10,7 @@ import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
 
 /**
- * Rahmen der Verwaltung Sek (UI-Plan §2): Kopfzeile mit Bereichen (Einschulungen, Schullaufbahn #32), Breite und hell/dunkel (#38), Links zu
+ * Rahmen der Verwaltung Sek (UI-Plan §2): Kopfzeile mit Bereichen (Vorbereitung und Planung #155, Schullaufbahn #32), Breite und hell/dunkel (#38), Links zu
  * Escola (#17) und zur Administration (#39), je nur mit Recht, Abmelden, Statusmeldung. Die Breite des Hauptinhalts folgt der gewählten Ansicht; Formulare und
  * Detailseiten bleiben optimiert (AD19).
  */
@@ -31,7 +31,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                                 FOCUS_RING,
                             )}
                         >
-                            Einschulungen
+                            Vorbereitung und Planung
                         </Link>
                         <Link
                             href="/verwaltung/schullaufbahn"

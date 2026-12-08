@@ -17,8 +17,7 @@ import {
 } from '@eduksx/ui';
 import type { StatValue } from '@eduksx/ui';
 import { useState } from 'react';
-import UserAdminTabs from '@/components/user-admin-tabs';
-import AdministrationLayout from '@/layouts/administration-layout';
+import AdminLayout from '@/layouts/admin-layout';
 import { formatDate } from '@/types/shared';
 
 type Row = {
@@ -48,8 +47,16 @@ export default function OrganizationsIndex({
     const form = useForm({ name: '' });
 
     return (
-        <AdministrationLayout>
-            <Head title="Administration – Primarschulgemeinden" />
+        <AdminLayout>
+            <Head title="Vorbereitung und Planung – Primarschulgemeinden" />
+            <p>
+                <Link
+                    href="/verwaltung/einschulungen"
+                    className="text-sm underline underline-offset-4"
+                >
+                    Zurück zu Vorbereitung und Planung
+                </Link>
+            </p>
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">
@@ -61,7 +68,6 @@ export default function OrganizationsIndex({
                 </div>
                 <Button onClick={() => setOpen(true)}>Gemeinde erfassen</Button>
             </div>
-            <UserAdminTabs />
 
             <Table scrollLabel="Kreisgemeinden">
                 <TableCaption>
@@ -152,6 +158,6 @@ export default function OrganizationsIndex({
                     />
                 </Field>
             </Dialog>
-        </AdministrationLayout>
+        </AdminLayout>
     );
 }

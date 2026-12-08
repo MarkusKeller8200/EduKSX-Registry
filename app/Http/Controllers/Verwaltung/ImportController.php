@@ -103,7 +103,7 @@ class ImportController extends Controller
         $existing = SendingMunicipality::query()->whereRaw('lower(name) = ?', [mb_strtolower($name)])->first();
         if ($existing instanceof SendingMunicipality && $existing->archived_at !== null) {
             throw ValidationException::withMessages([
-                'new_municipality_name' => 'Diese Gemeinde ist archiviert. Bitte in der Administration › Primarschulgemeinden wieder aktivieren oder eine andere wählen.',
+                'new_municipality_name' => 'Diese Gemeinde ist archiviert. Bitte unter «Vorbereitung und Planung» › Primarschulgemeinden wieder aktivieren oder eine andere wählen.',
             ]);
         }
 

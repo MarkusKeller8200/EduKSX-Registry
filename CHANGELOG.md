@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Verwaltung: «Einschulungen» heisst «1 – Vorbereitung und Planung» (#155), passend zu Schritt 1 der Info-Seite
+  «Schritte». Knopf «Neues Schuljahr eröffnen» statt «Neue Einschulung». Neu «Aufgaben in diesem Schritt»: Ablauf,
+  Primarschulgemeinden erfassen, Schulverwaltungen einladen und Statistik, je nur mit dem bisherigen Recht; Ablauf auch
+  in jeder Zeile. Statistik und Primarschulgemeinden sind aus dem Menü der Administration in die Verwaltung gezogen
+  (gleiche Adressen und Rechte).
 - Startseite als Eröffnungsbildschirm (#148): Icon und Wortmarke aus `@eduksx/ui`, ein Satz, worum es bei Registry
   geht, und «Was Registry kann» (Übertritt nach VSA, Formulare, Einschulungen, Schullaufbahn, Assistent, mehrere
   Schulen) für alle Besucher:innen; «So kommen Sie hinein» je Gruppe vor der Anmeldung. Ohne Orts- und Schulnamen

@@ -77,7 +77,7 @@ final class AccountAdministration
             $this->deny('email', 'Die Gemeinde ist archiviert.');
         }
         if (self::primaryDomain($municipality) === null) {
-            $this->deny('email', 'Bitte zuerst eine Funktionsadresse der Gemeinde (keine Freemail-Adresse) in der Administration › Primarschulgemeinden erfassen.');
+            $this->deny('email', 'Bitte zuerst eine Funktionsadresse der Gemeinde (keine Freemail-Adresse) unter «Vorbereitung und Planung» › Primarschulgemeinden erfassen.');
         }
         if (! self::isAllowedPrimaryEmail($municipality, $email)) {
             $this->deny('email', 'Bitte eine Adresse der Schule bzw. Gemeinde verwenden (Domain der Funktionsadresse der Gemeinde, keine private Adresse).');

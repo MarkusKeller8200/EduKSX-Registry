@@ -34,7 +34,7 @@ final class DeliveryCounts
             $delivered = $deliveries->whereNotNull('delivered_at')->pluck('sending_municipality_id')->merge($imported)->unique();
             $nextDue = $deliveries->whereNull('delivered_at')
                 ->reject(fn (MunicipalityDelivery $d): bool => in_array($d->sending_municipality_id, $imported, true))
-                ->min(fn (MunicipalityDelivery $d) => $d->due_on?->toDateString());
+                ->min(fn (MunicipalityDelivery $d) => $d->due_on->toDateString());
 
             return [
                 'active' => count($active),

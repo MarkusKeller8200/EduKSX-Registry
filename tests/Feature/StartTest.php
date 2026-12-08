@@ -39,7 +39,7 @@ final class StartTest extends TestCase
             ->component('start')
             ->where('loginUrl', '/anmelden')
             ->where('auth', null)
-            ->has('contact')
+            ->missing('contact')
             ->missing('round')
             ->missing('municipalities')
             ->missing('totals'));
@@ -52,6 +52,16 @@ final class StartTest extends TestCase
             $this->assertStringNotContainsString($secret, (string) $response->getContent(), $secret);
             $this->assertStringNotContainsString($secret, $json, $secret);
         }
+    }
+
+    public function test_startseite_nennt_keinen_ortsnamen(): void
+    {
+        // Eröffnungsbildschirm (#148): Registry ist mandantenfähig, deshalb weder Orts- noch Schulname der Instanz
+        config(['registry.contact.office' => 'Schulverwaltung Ortstest', 'registry.school.name' => 'Sekundarschule Ortstest']);
+        $response = $this->withoutVite()->get('/')->assertOk();
+        $this->assertStringNotContainsString('Ortstest', (string) $response->getContent());
+        $this->assertStringNotContainsString('Bülach', (string) $response->getContent());
+        $this->assertStringNotContainsString('Bülach', (string) file_get_contents(resource_path('js/pages/start.tsx')));
     }
 
     public function test_startseite_angemeldet_mit_rechten_fuer_kacheln(): void

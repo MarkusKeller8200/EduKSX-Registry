@@ -18,9 +18,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
-- Info-Seite «Schritte in EduKSX-Registry» unter `/info/schritte` (#153), öffentlich und von `/info` verlinkt: die zehn
+- Info-Seite «Schritte in EduKSX-Registry» unter `/info/schritte` (#153), öffentlich und von `/info` verlinkt: die elf
   Hauptschritte in der Schrittanzeige (`Stepper` aus `@eduksx/ui`) mit zuständigen Rollen, Unterschritten je Schritt,
-  «Vorheriger / Nächster Schritt» und Auswahl; Rollen-Kürzel ausgeschrieben, Schritt 10 (Klassen-Einteilung) als
+  «Vorheriger / Nächster Schritt» und Auswahl; Schritte 5–7 mit ihrer Bedingung (optional bzw. nur
+  bei Bedarf), Rollen-Kürzel ausgeschrieben, Schritt 11 (Klassen-Einteilung) als
   Ausblick ausserhalb von EduKSX gekennzeichnet.
 - Info-Seiten zum Übertritt (#152): Knopf «Informationen zum Übertritt» auf der Startseite, Übersicht `/info` und je
   eine Seite für Eltern, Lehrpersonen Primarschule, Schulverwaltung Primarschule (alle öffentlich) und Schulverwaltung

@@ -11,9 +11,9 @@ import { useId, useState } from 'react';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 
 /*
- * Info-Seite «Schritte in EduKSX-Registry» (#153): die zehn Hauptschritte nach der Vorlage von Markus in der
+ * Info-Seite «Schritte in EduKSX-Registry» (#153): die elf Hauptschritte nach der Vorlage von Markus in der
  * Schrittanzeige (`Stepper` aus @eduksx/ui). Öffentlich, ohne Personendaten, ohne Orts- und Schulnamen (#120).
- * Schritt 10 liegt ausserhalb von EduKSX und erscheint deshalb als Ausblick.
+ * Der letzte Schritt liegt ausserhalb von EduKSX und erscheint deshalb als Ausblick.
  */
 
 type Role =
@@ -46,6 +46,8 @@ type Step = {
     title: string;
     roles: Role[];
     tasks: string[];
+    /** Nur unter einer Bedingung nötig (Vorgabe Markus): kurzer Text für die Übersicht */
+    condition?: string;
     /** Ausserhalb von EduKSX: nur als Ausblick gezeigt */
     outlook?: boolean;
 };
@@ -104,6 +106,8 @@ const STEPS: Step[] = [
         id: 'gespraech-2',
         title: 'Zweites Übertrittsgespräch',
         roles: ['primar-lp', 'sek-lp', 'sl'],
+        condition:
+            'Optional: nur wenn die Eltern den Zuteilungsentscheid 1 nicht annehmen',
         tasks: [
             'Sekundarlehrperson anfordern',
             'Beteiligte koordinieren',
@@ -117,6 +121,8 @@ const STEPS: Step[] = [
         id: 'behoerde',
         title: 'Behördliches Entscheidungsverfahren',
         roles: ['sek-sv', 'sek-sp'],
+        condition:
+            'Optional: nur wenn die Eltern den Zuteilungsentscheid 1 nicht annehmen',
         tasks: [
             'Strittigen Fall überweisen',
             'Entscheidungsgrundlagen zusammenstellen',
@@ -133,6 +139,8 @@ const STEPS: Step[] = [
         id: 'sonderfaelle',
         title: 'Sonderfälle erfassen',
         roles: ['primar-lp', 'sek-sv'],
+        condition:
+            'Nur nötig, wenn kein Übertritt in die Sekundarschule vorgesehen ist oder das pädagogische Blatt ausgefüllt wurde',
         tasks: [
             'Gymnasialübertritt',
             'Privatschulübertritt',
@@ -174,6 +182,17 @@ const STEPS: Step[] = [
         ],
     },
     {
+        id: 'import',
+        title: 'Datenerfassung (Import)',
+        roles: ['sek-sv'],
+        tasks: [
+            'Datenübertragung in die Schulverwaltungsanwendung',
+            'Importlisten erstellen',
+            'Daten der Schülerinnen und Schüler sowie der Eltern importieren',
+            'Zuteilungsentscheid 1 (bzw. 2) und Formular Sonderpädagogik hochladen',
+        ],
+    },
+    {
         id: 'klassen',
         title: 'Schulorganisation: Klassen-Einteilung',
         roles: ['sek-sl'],
@@ -199,7 +218,7 @@ export default function InfoSchritte() {
     return (
         <InfoLayout
             title="Schritte in EduKSX-Registry"
-            lead="Vom Eröffnen des Übertrittsjahrs bis zur Schulhaus-Einteilung: wer welchen Schritt macht und was dazugehört."
+            lead="Vom Eröffnen des Übertrittsjahrs bis zum Import der Daten: wer welchen Schritt macht und was dazugehört."
         >
             <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
                 <Stepper
@@ -209,9 +228,13 @@ export default function InfoSchritte() {
                     steps={STEPS.map((s) => ({
                         id: s.id,
                         title: s.outlook ? `${s.title} (Ausblick)` : s.title,
-                        description: s.outlook
-                            ? `${roleText(s.roles)} · nicht Teil von EduKSX`
-                            : roleText(s.roles),
+                        description: [
+                            roleText(s.roles),
+                            s.condition,
+                            s.outlook ? 'nicht Teil von EduKSX' : undefined,
+                        ]
+                            .filter(Boolean)
+                            .join(' · '),
                     }))}
                 />
 
@@ -222,6 +245,12 @@ export default function InfoSchritte() {
                         description={roleText(step.roles)}
                     />
                     <CardContent className="flex flex-col gap-4">
+                        {step.condition ? (
+                            <p>
+                                <Badge variant="warning">Bedingt</Badge>{' '}
+                                {step.condition}.
+                            </p>
+                        ) : null}
                         {step.outlook ? (
                             <p>
                                 <Badge variant="info">Ausblick</Badge> Dieser

@@ -75,6 +75,23 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - VSA-Formulare Zuteilungsentscheid 1 und 2 als PDF (#65): Verwaltung › Kind (abgeschlossen, Recht
   `placement_decisions.read_sensitive`) und Klassenlehrperson › Kind; Anforderungsstufen bleiben leer (U9). Vorlagen
   einmalig aus den VSA-Word-Dateien erzeugt (`scripts/formulare_erzeugen.py`, Vorlagen als PDF/A-1b; die erzeugten PDFs sind kein PDF/A).
+- Escola-Sammellauf je Einschulung (#116): Verwaltung › Escola › «Sammellauf je Einschulung» überträgt die signierten
+  Dokumente aller bereiten Kinder einer Einschulung mit einer einzigen Escola-Anmeldung. Zuerst prüft ein Probelauf alle
+  Kinder (schreibt nichts in Escola), dann folgt eine Sammelbestätigung und die Übertragung. Der Server prüft jedes Kind
+  neu; ein Fehler beim einzelnen Kind überspringt nur dieses Kind, schwere oder unbekannte Fehler und dreimal derselbe
+  Fehler in Folge brechen den Lauf ab. Die Escola-Anmeldung gilt höchstens 15 Minuten ab Anmeldung, wird nie verlängert
+  und endet nach dem Lauf, beim Abbrechen, bei schweren Fehlern und beim Verlassen der Seite. Der Lauf endet auch, wenn
+  die Bestätigung des zweiten Faktors abläuft; starten lässt er sich nur, wenn sie noch mindestens 2 Minuten gilt.
+  Höchstens ein Lauf je Einschulung gleichzeitig; Rückgängig machen je Kind auf der Seite des Kindes. Migration
+  `2026_12_09_040100` (`escola_transfers.batch_id`).
+- Export der eingeteilten Lernenden als CSV (#116): Verwaltung › Einschulung › «Export der eingeteilten Lernenden
+  (CSV)» mit den Spalten Escola-ID, Nachname, Vorname, Geburtsdatum, Abteilung, Primarschule, Klasse Primar, Schulhaus
+  Sek und Klasse Sek. Enthalten sind nur Kinder, die eintreten und eine massgebende Abteilung haben, sortiert nach
+  Abteilung und Name; die Escola-ID nur bei bestätigter Zuordnung. Schulhaus und Klasse der Sek bleiben leer, bis die
+  Klasseneinteilung erfasst ist. Ohne AHV-Nummer, Rückseite und Quelle der Zuteilung. Neues Recht
+  `transition_students.export` (nur Administration), dazu «Zuteilung lesen» und frischer zweiter Faktor. Dateiname ohne
+  Namen (z. B. `einteilung-sj-27-28.csv`), jeder Download wird protokolliert; ein Hinweis beim Download nennt den Umgang
+  mit der Datei.
 
 ### Geändert
 
@@ -95,6 +112,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Nachbau. Unterschriftsfelder für Deepsign liegen auf den Linien des Formulars. Auf der Rückseite steht die Frist der
   Einteilungsgesuche aus der Einschulung. Lange Einträge werden verkleinert und nötigenfalls gekürzt, nie über das
   Feld hinaus. PDF-Erzeugung mit FPDI (MIT) und TCPDF (LGPL-3.0); dompdf entfernt.
+- Escola (#116): Beenden des Sammellaufs und Abmelden bei Escola gehen auch ohne frischen zweiten Faktor, damit eine
+  Anmeldung nie offen bleibt; Recht und Schutz vor fremden Anfragen bleiben.
 
 ### Behoben
 

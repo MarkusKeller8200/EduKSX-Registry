@@ -330,6 +330,36 @@ Freigabe #67 durch Markus am 2026-12-07; Plan Paket C (Entscheide P5, P6, P9, P1
   Import-Zwischenstand (höchstens 24 Stunden) wird nicht vorzeitig gelöscht, Wiederherstellung aus Sicherungen
   (Auflage 200, Betriebshandbuch).
 
+## Umsetzungsnotizen Sammellauf Escola und Export (#116)
+
+Plan P4; Datenschutz-Auflagen 270–279 (DATENSCHUTZ § 8).
+
+- **Sammellauf (`App\Escola\EscolaBatch`, `EscolaBatchController`):** Seite `verwaltung/escola/sammellauf.tsx` je
+  Einschulung (Link aus der Übersicht Escola), Recht `escola_transfers.write` und frischer zweiter Faktor wie die
+  Übertragung je Kind. Eine Escola-Anmeldung je Lauf, höchstens 15 Minuten ab Anmeldung, nie verlängert. Der Browser
+  ruft je Kind einen Schritt (JSON) auf; der Server führt den Plan (Planstand nur IDs im Cache unter der Lauf-ID,
+  Sitzung nur Lauf-ID und Einschulung), prüft jedes Kind neu und hält eine Sperre je Einschulung und je Kind.
+  Kindbezogene Fehler überspringen das Kind, unbekannte bzw. schwere Fehler und drei gleiche Codes in Folge brechen ab.
+  Abmelden bei Escola nach dem letzten Kind, beim Abbrechen, bei schweren Fehlern, beim Verlassen der Seite und über den
+  Scheduler. Beenden und Abmelden gehen ohne frischen zweiten Faktor; der Lauf endet mit der kürzeren Frist
+  (Escola-Anmeldung bzw. Frische des zweiten Faktors), Start nur mit mindestens 2 Minuten Frische.
+- **Ablauf in zwei Phasen:** (1) Probelauf für alle bereiten Kinder (schreibt nichts in Escola, setzt den
+  Probelauf-Vermerk je Kind); (2) Sammelbestätigung (Dialog mit Pflicht-Checkbox, gebunden an die Lauf-ID) und
+  Übertragung nur der Kinder mit gelungenem Probelauf. Rückgängig je Kind auf der Seite des Kindes. Protokoll
+  `escola_transfers.batch_id` (Migration `2026_12_09_040100`), Ereignisse `escola.batch_started`, `_confirmed`,
+  `_ended` nur mit IDs, Phase, Zählern und Grund. UI-Beschreibung: `docs/ui/escola-sammellauf.md`.
+- **Export (`App\Transition\Export\PlacementExport`, `PlacementExportController`):** Abschnitt «Export der eingeteilten
+  Lernenden (CSV)» auf der Seite der Einschulung; Route `GET /verwaltung/einschulungen/{round}/export/einteilung.csv`
+  mit `transition_students.export`, `placement_decisions.read_sensitive` und frischem zweitem Faktor. Spalten
+  `Escola-ID;Nachname;Vorname;Geburtsdatum;Abteilung;Primarschule;Klasse Primar;Schulhaus Sek;Klasse Sek`; Schulhaus
+  und Klasse der Sek bleiben leer bis #31 (Klasseneinteilung). Nur eintretende Kinder mit massgebender Abteilung,
+  Escola-ID nur bei bestätigter Zuordnung; ohne AHV-Nummer, Rückseite und Quelle der Zuteilung. Leseprotokoll
+  «export», Sicherheitsereignis `transition_students.exported` (Einschulung, Anzahl).
+- **Entscheide 08.12.2026 (Markus):** Exportformat neutrales CSV, Escola-Vorlage später; Abteilung im Export ja
+  (Ausnahme zu KONZEPT-REGISTRY W5, Auflage 274), Recht nur `admin`.
+- **Offen:** CMI-Export (OFFEN, nicht umgesetzt); Export für `school_head` und Spalte `platform_id` (OFFEN);
+  Rechtsgrundlage der Abteilung im Export, Umgang mit der Datei und DSFA (Auflagen 274, 276, 277, #45).
+
 ## Verlauf
 
 - 2026-12-04: Entwurf aus Auftrag, VSA-Formularen und Teamplanung.
@@ -348,6 +378,8 @@ Freigabe #67 durch Markus am 2026-12-07; Plan Paket C (Entscheide P5, P6, P9, P1
 - 2026-12-07: #65 Formulare exakt nach Vorlage umgesetzt (U26, U27): Formular Sek Bülach, Rückseite, VSA ZE1/ZE2; dompdf entfernt.
 - 2026-12-07: #66 Prozess nach VSA umgesetzt (U28–U30, U34, U35, U38); § 9 Frist ZE2 auf den Code-Namen korrigiert (P11).
 - 2026-12-07: #67 «nicht eintretend» umgesetzt (U31); Korrespondenzweg im Formular-PDF (U35).
+- 2026-12-08: #116 Escola-Sammellauf je Einschulung und CSV-Export der eingeteilten Lernenden umgesetzt; Entscheide
+  Exportformat (neutrales CSV) und Abteilung im Export; CMI, Export für `school_head` und `platform_id` OFFEN.
 
 ## Datenschutz-Erweiterung
 

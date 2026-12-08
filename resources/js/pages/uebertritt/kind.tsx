@@ -618,9 +618,9 @@ export default function TransitionStudentForm(props: Props) {
                             </p>
                             <p className="mt-1">
                                 Bitte laden Sie die Eltern zu diesem Termin ein.
-                                Leere Felder unten sind mit diesen Angaben
-                                vorausgefüllt; Ihre Eingaben bleiben
-                                unverändert.
+                                Name und E-Mail der Lehrperson Sekundarschule
+                                sind unten vorausgefüllt, wo die Felder leer
+                                waren; Ihre Eingaben bleiben unverändert.
                             </p>
                         </Alert>
                     ) : null}

@@ -37,6 +37,10 @@ export default function InfoIndex() {
                     Einschulung, Formulare, Entscheide und Übertragung. Nur mit
                     Anmeldung.
                 </Tile>
+                <Tile title="Schritte in EduKSX-Registry" href="/info/schritte">
+                    Alle Schritte mit Rollen und Unterschritten auf einen Blick.
+                    Ohne Anmeldung.
+                </Tile>
             </TileGrid>
         </InfoLayout>
     );

@@ -1,6 +1,6 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-08 (Vorabversion 0.2.0-beta.3)** – seit beta.1: Assistent Übertritt (P1–P4), Formular Sek Bülach
+Stand: **2026-12-08 (Version 0.2.0)** – Release 0.2.0, nächste Version 0.3.0 (Meilenstein Nr. 7). Seit beta.1: Assistent Übertritt (P1–P4), Formular Sek Bülach
 SJ 27/28, E-Mail-Versand, Mehrere Sekundarschulen (T1) und Abteilungen/Niveaus je Schule (T2, PRs #133–#135),
 Test-Postfach (PR #136), Vorlage «eine Schule, eine Instanz» (T3, PR #139), Super-Testperson und Schnellwechsel
 (PR #138). DEV wird bei jedem Push auf `main` ausgerollt.
@@ -122,8 +122,12 @@ P3 260–269, P4 270–279. Offen, alle vor dem Echtbetrieb in #45:
   #189, EduKSX-Core #117, registry #131 (Triage).
 - #31 Klasseneinteilung (Schritt 11 im Assistenten, «folgt»): nicht freigegeben, Story und Plan fehlen. Bis dahin
   bleiben Schulhaus und Klasse Sek im Export leer; die Löschfrist der Wünsche hängt daran (Auflage 268).
-- Beta-Test 0.2.0-beta.3 durch Markus (testet alles zusammen); danach finale 0.2.0 nur nach Freigabe.
-- #105 Namenskollision der Factories in Tests (Triage).
+- 0.2.0 ist veröffentlicht. Meilenstein **0.3.0** (Nr. 7) enthält alle offenen Themen ausser Datenschutz/Echtbetrieb:
+  #31 Klasseneinteilung, #127 Mandanten T4, #131 Absender/Mailarten, #105 Factories, #2 Fremdkomponenten, neu #142
+  Export CMI/Escola-Vorlage, #143 Fehlergrund Testmail (wartet auf Core), #144 Sek-LP aus connect, #145 Deepsign
+  und Escola am Testkonto, #146 Sichtprüfung UI 0.9.0 und Apache. Meilenstein «Echtbetrieb» unverändert (#8, #22,
+  #23, #28, #29, #45).
+- #105 Namenskollision der Factories: Gemeinde mit PR #125 behoben, Schule und Klasse noch offen (0.3.0).
 - EduKSX-Connectors PR #80 (`apis/deepsign`) noch nicht gemergt – Voraussetzung für den Treiber `connectors`.
 - ZU PRÜFEN am Testkonto: Deepsign Z3, Z5, Z7, Zwischenspeicher nach Webhook; Escola Ordnernamen und
   Sichtbarkeitsfelder.
@@ -143,6 +147,16 @@ P3 260–269, P4 270–279. Offen, alle vor dem Echtbetrieb in #45:
 
 Neueste oben. Je Sitzung: Datum und Zeit, Thema, umgesetzte Issues, Entscheide (mit Datum), Offenes. Ältere Sitzungen
 gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
+
+### Sitzung 2026-12-08 (Abend) – Release 0.2.0, Planung 0.3.0
+
+- Auftrag Markus (18:00): «Alle Themen ausser Datenschutz (Echtbetrieb) in einen neuen Meilenstein / Version 0.3.0
+  planen und 0.2.0 finalisieren, schliessen und deployen».
+- Vor dem Release keine offenen PRs; Meilenstein 0.2.0 ohne offene Issues (#31 nach 0.3.0 verschoben).
+- `release.py set 0.2.0` (CHANGELOG «Unveröffentlicht» → [0.2.0]), Tag `v0.2.0` über `release.yml`, Meilenstein
+  0.2.0 geschlossen. Meilenstein 0.3.0 (Nr. 7) angelegt, Issues #142–#146 neu.
+- Deploy: DEV über «image» → deploy-dev beim Merge auf `main`. Test/Prod gibt es noch nicht (DEPLOY.md: erst nach
+  Freigabe Datenschutz).
 
 ### Sitzung 2026-12-08 – Vorabversionen 0.2.0-beta.2 und beta.3
 

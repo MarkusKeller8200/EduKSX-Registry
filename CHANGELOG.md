@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.2.0] – 2026-12-08
+
 ### Neu
 
 - Testmodus (nur dev, #137): neue Testperson «Test Alle Rollen» mit den Rechten aller Rollen der Verwaltung Sek

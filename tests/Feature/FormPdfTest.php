@@ -46,9 +46,11 @@ final class FormPdfTest extends TestCase
     {
         // Auflage 83: Originaldatei SJ 27/28 bereinigt (scripts/vorlage_bereinigen.py)
         $bytes = (string) file_get_contents(base_path(OverlayPdf::layout('sek-buelach-formular')['template']));
-        foreach (['/Author', '/Keywords', '/Creator', '/Producer', 'xpacket', '/JavaScript', '/OpenAction', '/ObjStm'] as $needle) {
+        foreach (['/Author', '/Keywords', '/Creator', '/Producer', 'xpacket', '/JavaScript', '/OpenAction', '/ObjStm', '/Metadata', '/JS'] as $needle) {
             $this->assertStringNotContainsString($needle, $bytes, $needle);
         }
+        // leere Formularfelder: kein ausgefülltes Exemplar als Vorlage
+        $this->assertDoesNotMatchRegularExpression('#/V\\s*[(<\\[]#', $bytes);
     }
 
     public function test_felder_liegen_auf_der_seite_und_ze_ohne_anforderungsstufen(): void
@@ -121,6 +123,10 @@ final class FormPdfTest extends TestCase
             $this->assertStringNotContainsString('Bärtschi', $bytes);
             $this->assertStringNotContainsString(mb_convert_encoding('Bärtschi', 'UTF-16BE', 'UTF-8'), $bytes);
             $this->assertStringNotContainsString('Zoë', $bytes);
+            // Formularfelder der Vorlage gelangen nicht ins erzeugte Formular (Auflage 95)
+            foreach (['/AcroForm', '/Widget'] as $needle) {
+                $this->assertStringNotContainsString($needle, $bytes, $needle);
+            }
         }
     }
 

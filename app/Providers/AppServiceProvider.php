@@ -11,7 +11,9 @@ use App\Models\User;
 use App\Signature\ConnectorsSignatureService;
 use App\Signature\FakeSignatureService;
 use App\Signature\SignatureService;
+use App\Support\JobOrganization;
 use App\Support\MailRouting;
+use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use EduKSX\Core\Access\Abilities;
@@ -21,9 +23,14 @@ use EduKSX\Core\Settings\Settings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
@@ -75,6 +82,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Mandant je Job (KONZEPT-MANDANTEN, #123, Auflage 304): beim Einreihen in den Payload, vor der Ausführung
+        // setzen – vor dem Laden der Modelle (SerializesModels), damit der globale Scope den richtigen Mandanten filtert
+        if (Organization::multiTenant()) {
+            Organization::assertValidConfiguration();
+        }
+        Queue::createPayloadUsing(fn (): array => JobOrganization::payload());
+        Event::listen(fn (JobProcessing $event) => JobOrganization::enter($event->job));
+        Event::listen(fn (JobProcessed $event) => JobOrganization::leave($event->job));
+        Event::listen(fn (JobExceptionOccurred $event) => JobOrganization::leave($event->job));
+        Event::listen(fn (JobFailed $event) => JobOrganization::leave($event->job));
+
         // Datenklasse je Spalte (DB-Standard B2): Historie, Export und Löschung
         DataClasses::define(RegistryDataClasses::map());
 

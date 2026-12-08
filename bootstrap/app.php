@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Http\Middleware\EnsureTestMode;
 use App\Http\Middleware\EnsureTwoFactorConfirmed;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\TestModeGuard;
 use EduKSX\Core\Http\Middleware\SessionTimeout;
 use EduKSX\Core\Http\Problem;
@@ -28,6 +29,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Hinter einem Reverse Proxy (Traefik, Caddy): HTTPS und Client-IP aus den Proxy-Headern übernehmen.
         $middleware->trustProxies(at: '*');
+
+        // Mandant aus der Domain (KONZEPT-MANDANTEN M2, #123), nach TrustProxies (X-Forwarded-Host) und vor Sitzung
+        // und Anmeldung der Gruppen; ohne REGISTRY_TENANTS die Instanz
+        $middleware->append(ResolveOrganization::class);
 
         // Schutz-Kopfzeilen und X-Request-Id für alle Antworten kommen aus eduksx/core.
 

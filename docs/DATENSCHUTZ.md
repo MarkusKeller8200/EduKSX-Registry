@@ -157,7 +157,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–290
+## 8. Register der Datenschutz-Auflagen 82–315
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -361,6 +361,22 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 288 | Microsoft 365: Application Access Policy (Mail.Send nur für das Absenderpostfach), Allowlist exakter Absenderadressen statt Domains, Kopien in «Gesendete Elemente» festlegen | #45 | OFFEN – vor Echtbetrieb (blockierend) |
 | 289 | OAuth-Token-Cache, Ablauf und Erneuerung der Secrets, Rotation von `APP_KEY` (Zugangsdaten verschlüsselt), Links in Signaturen | #45 | OFFEN – vor Echtbetrieb |
 | 290 | Anbieter «log» (schreibt die ganze Mail ins Server-Log) nur in Entwicklung und Test | `MailConnectionAudit::LOG_ENVIRONMENTS` (local, staging = dev, testing): Anlegen und Ändern sonst 422; eine bestehende `log`-Verbindung (z. B. aus eingespielter Datenbank) wird in Produktion nie verwendet (`MailRouting::activeConnection`); Tests `test_anbieter_log_nur_in_entwicklung_und_test`, `test_log_verbindung_in_produktion_nie_aktiv`. Betrieb: `MAIL_MAILER` darf in Produktion nicht `log` sein (README, DEPLOY.md) | erfüllt (#107) |
+| 300 | Mandanten: Kein Vorgabewert für den Mandanten ausserhalb von Tests (heute feste UUID in `config/registry.php`); ohne Mandant in Produktion abbrechen | `App\Support\Organization`, `config/registry.php`; #123 | teilweise: mit `REGISTRY_TENANTS` nur UUIDs; Vorgabewert für V1 bleibt (Bestandsdaten), vor Echtbetrieb `EDUKSX_ORGANIZATION_ID` setzen (#45) |
+| 301 | Mandanten: Mandant nur aus einer Domain-Positivliste; unbekannter Host → Abbruch. Cookies ohne Domain-Platzhalter; Passwort-Reset und Einladungen nur auf der eigenen Domain | `ResolveOrganization`, `Organization::assertValidConfiguration`, `TenantTest`; #123 | umgesetzt (#123): 404 für unbekannte Domain, mit `REGISTRY_TENANTS` muss `SESSION_DOMAIN` leer sein (314); Links aus Jobs auf die Domain der Schule |
+| 302 | Mandanten: V2: eigener DB-Benutzer je Mandant nur mit Rechten auf die eigene DB bzw. das eigene Schema, eigene Dateiablage, eigener Datenschlüssel (Envelope), austauschbar und beim Austritt vernichtbar | `docs/KONZEPT-MANDANTEN.md`; #120 | OFFEN – vor Umsetzung #120 |
+| 303 | Mandanten: Zugänge zu Deepsign, Escola und Mail fest an den Mandanten gebunden; Test belegt, dass kein Dokument in ein Escola-Dossier einer fremden Schule gelangt | `docs/KONZEPT-MANDANTEN.md`; #120 | OFFEN – vor Umsetzung #120 |
+| 304 | Mandanten: Jobs, fehlgeschlagene Jobs, Cache, Sperren, Rate-Limits und Anwendungslogs tragen den Mandanten und enthalten keine Personendaten | `AppServiceProvider` (Queue::createPayloadUsing, JobProcessing); #123 | teilweise (#123): Jobs tragen den Mandanten im Payload (`JobOrganization`), auch nach Ausnahme wiederhergestellt; offen: Anwendungslogs, `failed_jobs` und Systemseite (zählt und wiederholt alle Schulen), Rate-Limit-Schlüssel für Anmeldung/2FA ohne Schule – mit #127 |
+| 305 | Mandanten: Zugriff der Betreiberin nur technisch: Mehrfaktor, Protokoll, Geheimhaltungspflicht im Vertrag | `docs/KONZEPT-MANDANTEN.md`; #120 | OFFEN – vor Umsetzung #120 |
+| 306 | Mandanten: Austritt einer Schule (§ 5 IDG, Archivgesetz): Herausgabe an die Schule, Angebot an das Archiv, dann Löschung samt Sicherungen mit Nachweis | `docs/KONZEPT-MANDANTEN.md`; #120 | OFFEN – vor Umsetzung #120 |
+| 307 | Mandanten: Jede Schule führt eine eigene DSFA bzw. Vorabkontrolle durch, auch bei V1; #8 (Bülach) deckt andere Schulen nicht ab; V2 der Datenschutzbeauftragten vorlegen | `docs/KONZEPT-MANDANTEN.md`; #120 | OFFEN – vor Umsetzung #120 |
+| 308 | Mandanten: Vertrag nach § 25 IDV je Schule; Datenstandort Schweiz; CLOUD Act und Unterauftragnehmer klären; Betreiberin einer gemeinsamen Instanz festlegen | `docs/KONZEPT-MANDANTEN.md`; #120 | OFFEN – vor Umsetzung #120 |
+| 309 | Mandanten: Mandantentest im CI zwingend, auch für Protokolle, Hash-Kette, Exporte (DB B8) und Sek-Modell | `tests/Feature/TenantTest.php`; #123 | teilweise (#123): `TenantTest` (Domain, Einschulungen, Konten, Jobs, Sperre in Produktion); Protokolle, Exporte und Sek-Modell folgen (#124, #127) |
+| 310 | Mandanten: Rechtsgrundlage für die Niveau-Zuteilung (VSG/VSV) bestätigen; Stufen fallen unter R2, R9 und B11 (ZU PRÜFEN) | `docs/KONZEPT-MANDANTEN.md`; #120 | OFFEN – vor Umsetzung #120 |
+| 311 | Mandanten: Datenschutzerklärung, Impressum und Kontakt für Betroffenenrechte (§§ 20 ff. IDG) je Mandant | `docs/KONZEPT-MANDANTEN.md`; #120 | OFFEN – vor Umsetzung #120 |
+| 312 | Mandanten: mehrere Schulen in einer Datenbank nur in einer Positivliste von Umgebungen (`local`, `testing`, `staging`); Prüfung auch beim Start von Worker und Zeitplan (§ 7 IDG). Abweichung vom Vorschlag des privacy-reviewer (nur local/testing): `staging` = DEV für den Beta-Test mit zwei Domains | `Organization::SHARED_DATABASE_ENVIRONMENTS`, `assertValidConfiguration` (Anfrage und `AppServiceProvider::boot`), `TenantTest` | umgesetzt (#123), staging ZU PRÜFEN – #45 |
+| 313 | Mandanten: eine gemeinsame Test-Datenbank enthält ausschliesslich erfundene Daten | README, `.env.example` | umgesetzt (Doku, #123) |
+| 314 | Mandanten: mit `REGISTRY_TENANTS` ist `SESSION_DOMAIN` leer (Cookie nur für den eigenen Host; ergänzt 301) | `assertValidConfiguration`, `TenantTest::test_sitzungs_cookie_nur_fuer_die_eigene_domain` | umgesetzt (#123) |
+| 315 | Mandanten: Jobs aus Webhooks und Zeitplan laufen im Mandanten des Datensatzes bzw. je Schule; Einstellungen, fehlgeschlagene Jobs und Logs spätestens mit #127 je Schule (ergänzt 304) | Job-Middleware `InOrganization` (Signatur- und Mail-Jobs), `routes/console.php` (`Organization::eachTenant`) | teilweise (#123): Jobs und Zeitplan umgesetzt; Einstellungen, `failed_jobs`, Logs mit #127 |
 
 ## Entscheide
 

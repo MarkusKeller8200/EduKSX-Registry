@@ -11,6 +11,22 @@ return [
     'organization_id' => (string) (env('EDUKSX_ORGANIZATION_ID') ?: '01937a00-0000-7000-8000-000000000001'),
 
     /*
+    | Mehrere Schulen (KONZEPT-MANDANTEN M2, #123): Zuordnung Domain → Mandant, z. B.
+    | REGISTRY_TENANTS="schule-a.example=<uuid>,schule-b.example=<uuid>". Leer = eine Schule je Instanz (V1, Standard);
+    | die Organisation ist dann EDUKSX_ORGANIZATION_ID. Mehrere Schulen in derselben Datenbank nur ausserhalb der
+    | Produktion (Entscheid M1; gemeinsame Instanz mit Datenbank je Schule folgt mit #127).
+    */
+    'tenants' => (static function (string $raw): array {
+        $map = [];
+        foreach (array_filter(array_map('trim', explode(',', $raw))) as $pair) {
+            [$host, $id] = array_pad(explode('=', $pair, 2), 2, '');
+            $map[strtolower(trim($host))] = strtolower(trim($id));
+        }
+
+        return $map;
+    })((string) env('REGISTRY_TENANTS', '')),
+
+    /*
     | Eigener Schlüssel für die Rückseite «Sonderpädagogische Massnahmen» (K4, U14, Auflage 34), getrennt vom APP_KEY:
     | base64:… mit 32 Byte (php -r "echo 'base64:'.base64_encode(random_bytes(32));"). Ohne Schlüssel ist die
     | Rückseite nicht verfügbar. Trägt Projektverantwortliche:r je Umgebung ein.

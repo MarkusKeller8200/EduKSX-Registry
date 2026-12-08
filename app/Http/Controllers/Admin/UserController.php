@@ -7,6 +7,7 @@ use App\Access\RoleRequests;
 use App\Http\Controllers\Controller;
 use App\Models\RoleRequest;
 use App\Models\User;
+use App\Support\Organization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -63,7 +64,7 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'string', 'email', 'max:254', Rule::unique('users', 'email')],
+            'email' => ['required', 'string', 'email', 'max:254', Rule::unique('users', 'email')->where('organization_id', Organization::id())],
             'role' => ['required', Rule::in(array_diff(User::STAFF_ROLES, User::ESCALATING_ROLES))],
         ], [
             'email.unique' => 'Für diese E-Mail-Adresse besteht schon ein Konto.',
@@ -103,7 +104,7 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'string', 'email', 'max:254', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => ['required', 'string', 'email', 'max:254', Rule::unique('users', 'email')->where('organization_id', Organization::id())->ignore($user->id)],
         ], ['email.unique' => 'Für diese E-Mail-Adresse besteht schon ein Konto.']);
         $this->accounts->update($this->actor($request), $user, (string) $data['name'], (string) $data['email']);
 

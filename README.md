@@ -49,8 +49,14 @@ Adressen in `REGISTRY_ALLOWED_EMAIL_DOMAINS` (kommagetrennt; in Produktion setze
 `registry:rollenantraege-aufraeumen` (täglich geplant) ein Jahr nach dem Entscheid.
 Die fünf Kreisgemeinden legt `php artisan registry:gemeinden-anlegen` an (mehrfach ausführbar).
 
-Beim ersten Anmelden wird der zweite Faktor (TOTP) eingerichtet. Etappe 1 kennt eine Organisation:
-`EDUKSX_ORGANIZATION_ID` (UUID; leer = fester Entwicklungswert). Die Rückseite «Sonderpädagogische Massnahmen» braucht
+Beim ersten Anmelden wird der zweite Faktor (TOTP) eingerichtet. Standard ist eine Schule je Instanz (Organisation
+`EDUKSX_ORGANIZATION_ID`, UUID; leer = fester Entwicklungswert, in Produktion setzen). Mehrere Schulen
+([KONZEPT-MANDANTEN](docs/KONZEPT-MANDANTEN.md), #123): `REGISTRY_TENANTS="schule-a.example=<uuid>,schule-b.example=<uuid>"`
+ordnet jeder Domain ihre Schule zu, unbekannte Domains erhalten 404; Konten gelten nur in ihrer Schule. Mehrere Schulen
+in derselben Datenbank nur in `local`, `testing` und `staging` und nur mit erfundenen Daten (Entscheid M1), dann
+`SESSION_DOMAIN` leer. Der Zeitplan läuft für jede Schule; Befehle von Hand laufen in der Schule von
+`EDUKSX_ORGANIZATION_ID`, z. B. `EDUKSX_ORGANIZATION_ID=<uuid> php artisan registry:konto-anlegen`. Die Webhook-Adresse
+für Deepsign entsteht aus der Domain der Schule. Die Rückseite «Sonderpädagogische Massnahmen» braucht
 einen eigenen Schlüssel `REGISTRY_SPECIAL_NEEDS_KEY` (base64, 32 Byte, nicht gleich `APP_KEY`). Rollen und Rechte: [docs/ROLLEN-RECHTE.md](docs/ROLLEN-RECHTE.md).
 
 Digitale Unterschrift über Deepsign (#16): Nach dem Abschluss sendet die Klassenlehrperson Formular und Rückseite zur

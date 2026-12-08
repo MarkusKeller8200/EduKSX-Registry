@@ -1,16 +1,18 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-08 (Vormittag)** – Assistent Übertritt (P1–P4, #110–#116) und neue Vorlage Formular Sek Bülach
-(PR #109) in `main` gemergt; Version 0.2.0-beta.1.
+Stand: **2026-12-08 (E-Mail-Versand)** – PR #129 E-Mail-Versand unter Administration › Einstellungen (#107, #108)
+in `main` gemergt; davor Assistent Übertritt (P1–P4, #110–#116) und Vorlage Formular Sek Bülach (PR #109);
+Version 0.2.0-beta.1.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
-## Start nächster Chat (Übergabe 2026-12-08, Vormittag)
+## Start nächster Chat (Übergabe 2026-12-08, E-Mail-Versand)
 
 **Zuerst lesen:** CLAUDE.md → AGENTS.md (inkl. «Projektregeln»: Beta) → dieser Abschnitt → PROJEKTSTAND.md →
-KONZEPT-UEBERTRITT.md (§ 9 Prozess VSA, Assistent) → ROLLEN-RECHTE.md → DATENSCHUTZ.md § 8 (Auflagen 233,
-240–279). Vorheriger Abschnitt «Start nächster Chat» (2026-12-07, Mittag): PROJEKTSTAND-ARCHIV.md.
+KONZEPT-ADMIN.md § 4 «E-Mail-Versand» (AD24) → KONZEPT-UEBERTRITT.md (§ 9 Prozess VSA, Assistent) →
+ROLLEN-RECHTE.md → DATENSCHUTZ.md § 8 (Auflagen 233, 240–290). Vorheriger Abschnitt «Start nächster Chat»
+(2026-12-08, Vormittag): PROJEKTSTAND-ARCHIV.md.
 
 **Beta-Regel (Entscheid 2026-12-05):** Die Registry ist eine Beta. Freigegebene PRs werden nach grüner CI und Review
 gemergt, auch wenn Datenschutz-Auflagen offen sind. Alle Einwände – insbesondere des Datenschutzes – werden in einer
@@ -20,7 +22,27 @@ abschliessenden Prüfung vor dem Echtbetrieb erneut aufgenommen (Issue #45).
 `php artisan registry:testinstanz` ausführen (Datenbank als «Testinstanz» markieren), sonst bleibt der Testmodus aus.
 Neu gibt es die Testperson «Test Primarschulverwaltung» (Rolle `primary_office`, #111).
 
-**Stand Code und CI** (`main` = 6bc2b43)
+**E-Mail-Versand (PR #129, gemergt 08.12.2026; #107, #108 auf `_3 Beta-Test`)**
+- Abschnitt «E-Mail-Versand» unter Administration › Einstellungen: Baustein von `eduksx/core` v0.7.0, Komponente
+  `MailConnections` aus `@eduksx/ui` 0.9.0.
+- Routen `admin.mail.*` unter `/admin/einstellungen/e-mail-verbindungen`: Lesen mit `settings.write`, Ändern und
+  Testmail zusätzlich mit frischem zweitem Faktor.
+- Middleware `MailConnectionAudit` (Domain-Allowlist, Sicherheitsprotokoll ohne Adressen und Zugangsdaten),
+  `App\Support\MailHostGuard` (nur öffentliche SMTP-Server, Ports 25/465/587/2525), `App\Support\MailRouting`: Eine
+  ungeprüfte Standard-Verbindung versendet nicht, bis zur erfolgreichen Testmail gilt MAIL_*.
+- Testmodus leitet jeden Mailer um (auch Verbindungen und Testmail); Mail-Protokoll der Systemseite zeigt den
+  Versandweg.
+- Migrationen `2026_12_09_050100` (`mail_connections`) und `050200` (`email_dispatches.mailer`); vor dem Deploy
+  Sicherung prüfen.
+- `.env`: `EDUKSX_MAIL_ENVIRONMENT` (siehe `.env.example`). **dev bleibt `EDUKSX_MAIL_ENVIRONMENT=true`**
+  (Verbindungen gesperrt, Versand nur über MAIL_*). **Produktion: `MAIL_MAILER` nie `log`** (ganze Mail im
+  Server-Log, Auflage 290).
+- Auflagen 280–290: 280–285 und 290 erfüllt; 286–289 offen vor dem Echtbetrieb (#45), **286 und 288 blockierend**.
+- Zu tun: Sichtprüfung `@eduksx/ui` 0.9.0 (z-Index, Druckansicht); Handtest unter Apache (POST auf die Endpunkte
+  ohne Schrägstrich am Pfadende, sonst 301 und GET).
+- Folge-Issues (alle `triage`): EduKSX-UI #189, EduKSX-Core #117, registry #131.
+
+**Stand Code und CI**
 - Assistent Übertritt in vier Paketen gemergt (Sammel-Issue #110); alle Issues #110–#116 auf `_3 Beta-Test`:
   - PR #119 (P1): Seite «Ablauf» je Einschulung mit zwölf Schritten und Checkliste der KLP (#110), Prüfliste und
     Bestätigung «geprüft» je Gemeinde mit Sammelversand der Einladungen (#112), Prüfstand der Formulare mit Rückfrage
@@ -53,6 +75,7 @@ Neu gibt es die Testperson «Test Primarschulverwaltung» (Rolle `primary_office
 - Keine neuen Befehle im Scheduler.
 
 **Entscheide 2026-12-08** (Projektverantwortliche:r)
+- E-Mail-Versand AD24 freigegeben (08:49 «Freigeben wie empfohlen», #107, #108; KONZEPT-ADMIN § 4).
 - Assistent Übertritt P1–P4 freigegeben («Du kannst loslegen»).
 - P2: lokale Konten der Primar-Verwaltungen mit Rolle `primary_office`, Einladung durch die Sek (Abweichung von
   U6/W6/AD6, Auflage 256).
@@ -77,10 +100,14 @@ P3 260–269, P4 270–279. Offen, alle vor dem Echtbetrieb in #45:
   269 DSFA.
 - P4: 270 Abweichung zu 156 (ZU PRÜFEN); 274 Rechtsgrundlage Abteilung im Export (ZU PRÜFEN); 276 Frist und
   Ablagestelle der Exportdatei; 277 DSFA.
+- E-Mail-Versand: 286 (Umgehung U15, blockierend), 287 (Anbieter, Standort, Bearbeiten im Auftrag), 288 (Microsoft
+  365 Application Access Policy, blockierend), 289 (Token, Secrets, `APP_KEY`-Rotation).
 - Die offenen Auflagen aus 0.2.0 (168–232) gelten unverändert (Liste: PROJEKTSTAND-ARCHIV.md, Abschnitt
   2026-12-07).
 
 **Offen / nächste Schritte**
+- E-Mail-Versand: Sichtprüfung `@eduksx/ui` 0.9.0 (z-Index, Druck), Handtest unter Apache; Folge-Issues EduKSX-UI
+  #189, EduKSX-Core #117, registry #131 (Triage).
 - #31 Klasseneinteilung (Schritt 11 im Assistenten, «folgt»): nicht freigegeben, Story und Plan fehlen. Bis dahin
   bleiben Schulhaus und Klasse Sek im Export leer; die Löschfrist der Wünsche hängt daran (Auflage 268).
 - Release 0.2.0-beta.2: Release-Thread, nur nach ausdrücklicher Freigabe.
@@ -104,6 +131,14 @@ P3 260–269, P4 270–279. Offen, alle vor dem Echtbetrieb in #45:
 
 Neueste oben. Je Sitzung: Datum und Zeit, Thema, umgesetzte Issues, Entscheide (mit Datum), Offenes. Ältere Sitzungen
 gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
+
+### Sitzung 2026-12-08 – E-Mail-Versand (#107, #108)
+
+- Freigabe AD24 08.12.2026 (08:49); PR #129 gemergt, #107 und #108 auf `_3 Beta-Test`.
+- `eduksx/core` v0.7.0, `@eduksx/ui` 0.9.0; Routen `admin.mail.*`, `MailConnectionAudit`, `MailHostGuard`,
+  `MailRouting`; Migrationen `2026_12_09_050100`, `050200`.
+- Datenschutz-Auflagen 280–290 (280–285, 290 erfüllt; 286–289 offen in #45, 286 und 288 blockierend).
+- Offen: Sichtprüfung UI 0.9.0, Handtest Apache; Folge-Issues EduKSX-UI #189, EduKSX-Core #117, registry #131.
 
 ### Sitzung 2026-12-08 (Vormittag) – Assistent Übertritt (P1–P4)
 
@@ -186,6 +221,8 @@ gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
 Beschlüsse mit Datum, damit sie nicht erneut diskutiert werden («Entscheid JJJJ-MM-TT: …»). Dauerhafte Regeln
 gehören zusätzlich in AGENTS.md.
 
+- Entscheid 2026-12-08 (#107, #108): E-Mail-Versand nach AD24 freigegeben («Freigeben wie empfohlen», 08:49;
+  KONZEPT-ADMIN § 4).
 - Entscheid 2026-12-08 (#110–#116): Assistent Übertritt in den Paketen P1–P4 freigegeben (Markus).
 - Entscheid 2026-12-08 (#111): Primar-Verwaltungen erhalten ein eigenes Konto mit Rolle `primary_office`, an genau
   eine Primarschulgemeinde gebunden, Einladung durch die Sek, zweiter Faktor (Abweichung U6/W6/AD6, Auflage 256).

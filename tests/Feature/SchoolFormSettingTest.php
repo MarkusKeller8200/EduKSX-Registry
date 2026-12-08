@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Jobs\DeleteRemoteDocument;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
@@ -273,7 +274,7 @@ final class SchoolFormSettingTest extends TestCase
         $this->signInTeacher();
         $url = '/uebertritt/kinder/'.$this->student->id;
         // Partial Reload liefert ebenfalls nichts
-        $this->get($url, ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'uebertritt/kind', 'X-Inertia-Partial-Data' => 'remarks,ze1'])
+        $this->get($url, ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()), 'X-Inertia-Partial-Component' => 'uebertritt/kind', 'X-Inertia-Partial-Data' => 'remarks,ze1'])
             ->assertJsonPath('props.remarks', null)
             ->assertJsonMissingPath('props.ze1.is_registered_gymnasium');
 

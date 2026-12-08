@@ -1,8 +1,9 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-08 (Vormittag): Version **0.2.0-beta.1**. Neu in `main`: Assistent Übertritt (P1–P4, #110–#116:
-> Ablauf je Einschulung, Prüfliste und Prüfstand, Rolle Schulverwaltung Primar, ZE2-Planung, Rekurse und Wünsche,
-> Escola-Sammellauf, CSV-Export) und neue Vorlage Formular Sek Bülach (PR #109); Issues auf `_3 Beta-Test`.
+> Stand 2026-12-08 (E-Mail-Versand): Version **0.2.0-beta.1**. Neu in `main`: E-Mail-Versand unter Administration ›
+> Einstellungen (PR #129, #107, #108; `eduksx/core` 0.7.0, `@eduksx/ui` 0.9.0; Auflagen 286–289 offen vor dem
+> Echtbetrieb). Davor: Assistent Übertritt (P1–P4, #110–#116) und neue Vorlage Formular Sek Bülach (PR #109); Issues
+> auf `_3 Beta-Test`.
 > Deepsign/Escola weiter mit Treiber `fake` (Treiber `connectors` wartet auf EduKSX-Connectors PR #80). Klasseneinteilung
 > (#31) nicht freigegeben; Release 0.2.0-beta.2 im Release-Thread. Älteres: PROJEKTSTAND-ARCHIV.md.
 
@@ -41,11 +42,15 @@
 | Schulverwaltung Primar: Rolle `primary_office` (eine Gemeinde), Einladung durch die Sek (`primary_offices.invite`, Route `/bestaetigen`), Upload der eigenen Liste unter `/primar` (`primary_deliveries.write`), Stand «geliefert» | main (#118, Beta) | – | Auflagen 250–259; #111 |
 | ZE2-Gespräche planen und mitteilen (`second_talks.write`), Rekurse und Einteilungswünsche (`placement_wishes.write`, Wunsch und Grund verschlüsselt) | main (#117, Beta) | – | Auflagen 260–269; #114, #115 |
 | Escola-Sammellauf je Einschulung (eine Anmeldung, höchstens 15 Min., Probelauf und Sammelbestätigung), CSV-Export der eingeteilten Lernenden (`transition_students.export`, nur `admin`) | main (#121, Beta) | – | Auflagen 270–279; #116 |
+| E-Mail-Versand unter Administration › Einstellungen: Verbindungen (`MailConnections`), Testmail, Routen `admin.mail.*` (`settings.write`, Ändern und Testmail mit frischem zweitem Faktor), `MailConnectionAudit`, `MailHostGuard`, `MailRouting` (ungeprüfte Standard-Verbindung versendet nicht, MAIL_* gilt bis zur Testmail), Testmodus für jeden Mailer, Versandweg im Mail-Protokoll | main (#129, Beta) | – | KONZEPT-ADMIN AD24; Auflagen 280–290; #107, #108 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 
 ## Offen bzw. geplant
 
+- E-Mail-Versand (#107, #108): Sichtprüfung `@eduksx/ui` 0.9.0 (z-Index, Druck); Handtest unter Apache (POST ohne
+  Schrägstrich am Pfadende). Betrieb: dev bleibt `EDUKSX_MAIL_ENVIRONMENT=true`, in Produktion `MAIL_MAILER` nie
+  `log`. Folge-Issues EduKSX-UI #189, EduKSX-Core #117, registry #131 (Triage).
 - Klasseneinteilung (#31, Schritt 11 im Assistenten): nicht freigegeben, Story und Plan fehlen. Bis dahin bleiben
   Schulhaus und Klasse Sek im Export leer.
 - Release 0.2.0-beta.2: Release-Thread, nur nach Freigabe.
@@ -57,7 +62,7 @@
 - Vor dem Echtbetrieb: abschliessende Prüfung aller Einwände (Beta-Regel, #45), darunter die offenen
   Datenschutz-Auflagen aus 0.2.0 (168, 170–173, 180–189, 197–204, 210–214, 219–229, 230–232) und aus dem Assistenten
   (233 Nutzungsrecht Logo/Formular; 240–248 im Register noch OFFEN; 257–259; 260, 268, 269; 270, 274, 276, 277;
-  DATENSCHUTZ.md § 8).
+  DATENSCHUTZ.md § 8) und aus dem E-Mail-Versand (286–289; 286 und 288 blockierend).
 - Deepsign/Escola (#16, #17): EduKSX-Connectors PR #80 (`apis/deepsign`) mergen; ZU PRÜFEN am Testkonto (Deepsign
   Z3, Z5, Z7, Zwischenspeicher nach Webhook; Escola Ordnernamen und Sichtbarkeitsfelder); Connectors-Issues
   (Namensfilter Escola-Suche, Endpunkt-Filter je Key, ggf. mehrere Positionen je unterzeichnende Person); Restlücke
@@ -69,7 +74,7 @@
 
 ## Technik
 
-- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui`, `eduksx/core` ^0.4 (Modulschlüssel
+- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.9.0, `eduksx/core` ^0.7.0 (Modulschlüssel
   `registry`, `config/eduksx.php`), `config/registry.php` (Organisation, Zugang, Import, Schlüssel K4).
   SQLite `storage/app/database/registry.sqlite` bzw. PostgreSQL 18.
 - PDF: Overlay mit FPDI (MIT) und TCPDF (LGPL-3.0) auf den Vorlagen (`OverlayPdf`, Layouts `resources/forms/*.php`),
@@ -84,7 +89,9 @@
   (Treiber `connectors`, `fake`), Befehle `registry:escola-abmelden`, `registry:escola-protokoll-aufraeumen`.
   Konfiguration siehe `.env.example`.
 - Lokal testen (Cloud-Sitzung): PHP 8.5 per Docker (`dockerd`, `php:8.5-cli`, `vendor` ohne larastan); PHPStan in der CI.
-- Mail über Warteschlange (`App\Jobs\SendTransitionMail`, verschlüsselt), Versandprotokoll `email_dispatches`.
+- Mail über Warteschlange (`App\Jobs\SendTransitionMail`, verschlüsselt), Versandprotokoll `email_dispatches` (mit
+  Versandweg `mailer`). Verbindungen `mail_connections` aus eduksx/core; Versandweg über `App\Support\MailRouting`,
+  `EDUKSX_MAIL_ENVIRONMENT=true` sperrt die Verbindungen (nur MAIL_*).
 - API nur `/api/v1/…`, Vertrag `openapi/registry-v1.json`; Steckbrief `/.well-known/eduksx-module.json`.
 - Docker: `Dockerfile`, `docker/entrypoint.sh` (Sicherung vor Migration), `docker/compose.yaml`.
 - Prüfen: `composer ci:check`

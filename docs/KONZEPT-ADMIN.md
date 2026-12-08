@@ -193,8 +193,8 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 | #44 | Organisationen (Kreisgemeinden) | `_2 in Arbeit` |
 | #63 | Einstellungen | `triage` |
 | #64 | Statistik | `triage` |
-| #107 | E-Mail-Versand einrichten (Verbindungen, Absender) | `_2 in Arbeit` |
-| #108 | E-Mail-Versand testen (Testmail) | `_2 in Arbeit` |
+| #107 | E-Mail-Versand einrichten (Verbindungen, Absender) | `_3 Beta-Test` |
+| #108 | E-Mail-Versand testen (Testmail) | `_3 Beta-Test` |
 
 ## 6. Verlauf
 

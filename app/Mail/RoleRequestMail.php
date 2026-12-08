@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Access\RoleRequests;
+use App\Support\RegistrySettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -40,7 +41,7 @@ final class RoleRequestMail extends Mailable implements ShouldQueue
     public function content(): Content
     {
         return new Content(text: 'mail.role-request', with: [
-            'school' => (string) config('registry.contact.school'),
+            'school' => RegistrySettings::school()['name'],
             'days' => RoleRequests::validDays(),
         ]);
     }

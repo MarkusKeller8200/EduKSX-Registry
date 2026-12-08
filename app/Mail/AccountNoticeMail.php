@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Support\RegistrySettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -39,7 +40,7 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
     public function content(): Content
     {
         return new Content(text: 'mail.account-notice', with: [
-            'school' => (string) config('registry.contact.school'),
+            'school' => RegistrySettings::school()['name'],
             'contact' => (string) config('registry.contact.office'),
         ]);
     }

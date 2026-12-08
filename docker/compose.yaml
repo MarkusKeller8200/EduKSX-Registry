@@ -3,7 +3,9 @@
 # Lokal gebaut:     docker build -t eduksx-registry:local .  und  REGISTRY_IMAGE=eduksx-registry:local
 # Hinter Traefik (dev auf Hostinger): COMPOSE_FILE=compose.yaml:compose.traefik.yaml in .env (DEPLOY.md)
 # Dienste wie EduKSX-Glossary: app (Web), worker (Mails über die Warteschlange), scheduler (Aufräumen).
-name: registry
+# Mehrere Instanzen auf einem Server (eine Schule, eine Instanz; docs/BETRIEB-SCHULE.md): REGISTRY_INSTANCE in .env
+# bestimmt den Projektnamen und damit Container, Netz und Volume (<instanz>_registry-storage). Vorgabe «registry» (dev).
+name: ${REGISTRY_INSTANCE:-registry}
 
 x-logging: &logging
     driver: json-file
@@ -25,7 +27,7 @@ services:
     app:
         <<: *app
         ports:
-            - '8080:80'
+            - '${REGISTRY_PORT:-8080}:80'
         environment:
             APP_URL: https://${REGISTRY_HOST:-localhost:8080}
             QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}

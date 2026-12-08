@@ -70,6 +70,9 @@ class FormPdf
     /** Elterngespräch beim ZE1 auf dem Korrespondenzweg (#66, U35): Text statt Datum im Formular und im ZE1 */
     public const CORRESPONDENCE = 'auf dem Korrespondenzweg';
 
+    /** Nur bei genau diesem Namen der Schule gilt das Logo der Sek Bülach als Vorgabe (ohne REGISTRY_FORM_LOGO). */
+    public const DEFAULT_LOGO_SCHOOL = 'Sekundarschule Bülach';
+
     public function __construct(private readonly OverlayPdf $overlay = new OverlayPdf) {}
 
     /** Formular (ohne Rückseite) als PDF-Bytes. */
@@ -221,15 +224,15 @@ class FormPdf
 
     /**
      * Pfad des Logos oder null (dann steht der Name im Kopf). REGISTRY_FORM_LOGO gesetzt: diese Datei, leer = keines;
-     * nicht gesetzt: Logo der Sek Bülach nur, solange der Name der Schule die Vorgabe ist (keine fremden Logos bei
-     * anderen Schulen). Nur JPEG und PNG ohne Transparenz und Interlacing: Dafür braucht TCPDF weder GD noch Imagick
+     * nicht gesetzt: Logo der Sek Bülach nur, wenn der Name der Schule genau «Sekundarschule Bülach» lautet (keine
+     * fremden Logos bei anderen Schulen, auch nicht über REGISTRY_SCHOOL_NAME). Nur JPEG und PNG ohne Transparenz und Interlacing: Dafür braucht TCPDF weder GD noch Imagick
      * und legt keine temporären Dateien an (Auflage 95); andere Dateien → Name statt Logo, mit Warnung im Log.
      */
     public static function logo(string $schoolName): ?string
     {
         $configured = config('registry.school.logo');
         if ($configured === null) {
-            if ($schoolName !== (string) config('registry.school.name')) {
+            if ($schoolName !== self::DEFAULT_LOGO_SCHOOL) {
                 return null;
             }
             $configured = config('registry.school.default_logo');

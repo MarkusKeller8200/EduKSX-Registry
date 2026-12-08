@@ -1,11 +1,10 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-08 (E-Mail-Versand): Version **0.2.0-beta.1**. Neu in `main`: E-Mail-Versand unter Administration ›
-> Einstellungen (PR #129, #107, #108; `eduksx/core` 0.7.0, `@eduksx/ui` 0.9.0; Auflagen 286–289 offen vor dem
-> Echtbetrieb). Davor: Assistent Übertritt (P1–P4, #110–#116) und neue Vorlage Formular Sek Bülach (PR #109); Issues
-> auf `_3 Beta-Test`.
-> Deepsign/Escola weiter mit Treiber `fake` (Treiber `connectors` wartet auf EduKSX-Connectors PR #80). Klasseneinteilung
-> (#31) nicht freigegeben; Release 0.2.0-beta.2 im Release-Thread. Älteres: PROJEKTSTAND-ARCHIV.md.
+> Stand 2026-12-08 (Abend): Version **0.2.0-beta.2** (Vorabversion, Release-PR). Seit beta.1: Assistent Übertritt
+> (P1–P4, #110–#116), Formular Sek Bülach SJ 27/28 (PR #109), E-Mail-Versand (PR #129, #107, #108), Mehrere
+> Sekundarschulen (T1, PR #122) und Abteilungen/Niveaus je Schule (T2, PRs #133–#135), Test-Postfach im Testmodus
+> (PR #136). Issues auf `_3 Beta-Test`. Deepsign/Escola weiter mit Treiber `fake` (Treiber `connectors` wartet auf
+> EduKSX-Connectors PR #80). Klasseneinteilung (#31) nicht freigegeben. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 
@@ -37,12 +36,14 @@
 | Schullaufbahn: Übernahme aus der Einschulung mit Löschvorschlag der Übertrittsdaten, Ereignisse `registry.*` über Outbox an connect (`REGISTRY_EVENTS_TARGET_URL`), sonderpädagogische Massnahmen (verschlüsselt, Rechte `career_measures.*`) | main (#101, Beta) | 0.2.0-beta.1 | KONZEPT-REGISTRY; #81–#83 |
 | Formulare exakt nach Vorlage: Formular Sek Bülach und Rückseite als Overlay auf der Vorlage (FPDI + TCPDF; seit 08.12.2026 Originaldatei SJ 27/28 statt Scan), VSA-Formulare ZE1/ZE2 als PDF; dompdf entfernt | main (#103, Beta) | 0.2.0-beta.1 | KONZEPT-UEBERTRITT U26, U27, U35; #65 |
 | Prozess VSA: Terminplan je Einschulung, Schulpflege Stufe 3 mit Rekurs, massgebende Zuteilung; Stand «nicht eintretend» mit Löschung K2–K4 (Recht `transition_students.mark_not_entering`), Liste «Escola-Entfernung offen» | main (#104, Beta) | 0.2.0-beta.1 | KONZEPT-UEBERTRITT § 9, U28–U31, U34; #66, #67 |
-| Formular Sek Bülach mit neuer Vorlage SJ 27/28 (Originaldatei), Kopfangaben aus Einstellungen › «Sekundarschule (Formular)», Logo je Instanz (`REGISTRY_FORM_LOGO`) | main (#109, Beta) | – | Auflage 233 |
-| Assistent Übertritt P1: Seite «Ablauf» je Einschulung (zwölf Schritte, berechneter Stand, nur Zahlen), Checkliste der KLP, Prüfliste und Bestätigung je Gemeinde mit Sammelversand der Einladungen, Prüfstand der Formulare mit Rückfrage | main (#119, Beta) | – | Auflagen 240–248; #110, #112, #113 |
-| Schulverwaltung Primar: Rolle `primary_office` (eine Gemeinde), Einladung durch die Sek (`primary_offices.invite`, Route `/bestaetigen`), Upload der eigenen Liste unter `/primar` (`primary_deliveries.write`), Stand «geliefert» | main (#118, Beta) | – | Auflagen 250–259; #111 |
-| ZE2-Gespräche planen und mitteilen (`second_talks.write`), Rekurse und Einteilungswünsche (`placement_wishes.write`, Wunsch und Grund verschlüsselt) | main (#117, Beta) | – | Auflagen 260–269; #114, #115 |
-| Escola-Sammellauf je Einschulung (eine Anmeldung, höchstens 15 Min., Probelauf und Sammelbestätigung), CSV-Export der eingeteilten Lernenden (`transition_students.export`, nur `admin`) | main (#121, Beta) | – | Auflagen 270–279; #116 |
-| E-Mail-Versand unter Administration › Einstellungen: Verbindungen (`MailConnections`), Testmail, Routen `admin.mail.*` (`settings.write`, Ändern und Testmail mit frischem zweitem Faktor), `MailConnectionAudit`, `MailHostGuard`, `MailRouting` (ungeprüfte Standard-Verbindung versendet nicht, MAIL_* gilt bis zur Testmail), Testmodus für jeden Mailer, Versandweg im Mail-Protokoll | main (#129, Beta) | – | KONZEPT-ADMIN AD24; Auflagen 280–290; #107, #108 |
+| Formular Sek Bülach mit neuer Vorlage SJ 27/28 (Originaldatei), Kopfangaben aus Einstellungen › «Sekundarschule (Formular)», Logo je Instanz (`REGISTRY_FORM_LOGO`) | main (#109, Beta) | 0.2.0-beta.2 | Auflage 233 |
+| Assistent Übertritt P1: Seite «Ablauf» je Einschulung (zwölf Schritte, berechneter Stand, nur Zahlen), Checkliste der KLP, Prüfliste und Bestätigung je Gemeinde mit Sammelversand der Einladungen, Prüfstand der Formulare mit Rückfrage | main (#119, Beta) | 0.2.0-beta.2 | Auflagen 240–248; #110, #112, #113 |
+| Schulverwaltung Primar: Rolle `primary_office` (eine Gemeinde), Einladung durch die Sek (`primary_offices.invite`, Route `/bestaetigen`), Upload der eigenen Liste unter `/primar` (`primary_deliveries.write`), Stand «geliefert» | main (#118, Beta) | 0.2.0-beta.2 | Auflagen 250–259; #111 |
+| ZE2-Gespräche planen und mitteilen (`second_talks.write`), Rekurse und Einteilungswünsche (`placement_wishes.write`, Wunsch und Grund verschlüsselt) | main (#117, Beta) | 0.2.0-beta.2 | Auflagen 260–269; #114, #115 |
+| Escola-Sammellauf je Einschulung (eine Anmeldung, höchstens 15 Min., Probelauf und Sammelbestätigung), CSV-Export der eingeteilten Lernenden (`transition_students.export`, nur `admin`) | main (#121, Beta) | 0.2.0-beta.2 | Auflagen 270–279; #116 |
+| E-Mail-Versand unter Administration › Einstellungen: Verbindungen (`MailConnections`), Testmail, Routen `admin.mail.*` (`settings.write`, Ändern und Testmail mit frischem zweitem Faktor), `MailConnectionAudit`, `MailHostGuard`, `MailRouting` (ungeprüfte Standard-Verbindung versendet nicht, MAIL_* gilt bis zur Testmail), Testmodus für jeden Mailer, Versandweg im Mail-Protokoll | main (#129, Beta) | 0.2.0-beta.2 | KONZEPT-ADMIN AD24; Auflagen 280–290; #107, #108 |
+| Mehrere Sekundarschulen: Mandant aus der Domain (`REGISTRY_TENANTS`), Konten je Schule; Abteilungen und Niveaufächer je Schule mit Stufen bei ZE1/ZE2, Schulpflege, Rekurs, Schullaufbahn und Statistik; Sek-Formular und Rückseite je Schule wählbar | main (#122, #133–#135, Beta) | 0.2.0-beta.2 | KONZEPT-MANDANTEN; #120, #123, #124 |
+| Testmodus: Test-Postfach `REGISTRY_TEST_MODE_MAIL_TO` für alle Mails auf dev (nur Tester:in, erlaubte Domain, Testinstanz) | main (#136, Beta) | 0.2.0-beta.2 | Auflagen 400, 401 |
 | Testmodus: Super-Testperson «Test Alle Rollen» (`test_all`, Rechte aller Sek-Rollen nur im eingeschalteten Testmodus, nur Testpersonen, Rolle fest) und Schnellwechsel «Seite behalten» im Banner | main (#138, Beta) | – | KONZEPT-ADMIN AD23; Auflagen 410–419; #137 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |

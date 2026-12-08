@@ -111,7 +111,7 @@ final class EscolaBatch
             'id' => $id,
             'round_id' => $round->id,
             'phase' => self::PHASE_DRY_RUN,
-            'planned' => array_values($planned),
+            'planned' => $planned,
             'done' => [],
             'passed' => [],
             'confirmed' => false,

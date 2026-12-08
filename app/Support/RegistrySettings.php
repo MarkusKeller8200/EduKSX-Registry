@@ -160,7 +160,7 @@ final class RegistrySettings
         $settings->define(self::INVITATION_TEXT, [
             'type' => 'text', 'label' => 'Text', 'max' => InvitationText::MAX_TEXT, 'default' => InvitationText::DEFAULT_TEXT,
             'group' => self::GROUP_INVITATION,
-            'hint' => 'Vorschlag im Dialog «Einladen»; vor dem Versand änderbar. '.$placeholders.' An der Stelle {zugang} setzt Registry den Link zum Konto und den Hinweis «nicht weiterleiten» ein; fehlt {zugang}, folgen sie am Schluss.',
+            'hint' => 'Vorschlag im Dialog «Einladen»; vor dem Versand änderbar. Keine Angaben zu Kindern oder weiteren Personen. '.$placeholders.' An der Stelle {zugang} setzt Registry den Link zum Konto und den Hinweis «nicht weiterleiten» ein; fehlt {zugang}, folgen sie am Schluss.',
         ]);
         $settings->define('school.requests_address', [
             'type' => 'text', 'label' => 'Adresse für Einteilungsgesuche', 'max' => 150, 'default' => '',

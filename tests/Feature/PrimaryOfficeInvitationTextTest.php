@@ -3,15 +3,19 @@
 namespace Tests\Feature;
 
 use App\Auth\TwoFactor;
+use App\Jobs\SendTransitionMail;
 use App\Mail\AccountInvitationMail;
 use App\Mail\DeliveryInvitationMail;
+use App\Models\EmailDispatch;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Transition\Delivery\InvitationText;
 use EduKSX\Core\Settings\Settings;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
@@ -168,5 +172,25 @@ final class PrimaryOfficeInvitationTextTest extends TestCase
         $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('groups', fn ($groups): bool => collect($groups)->flatMap(fn ($g) => $g['settings'])
                 ->firstWhere('key', RegistrySettings::INVITATION_TEXT)['multiline'] === true));
+    }
+
+    /** Auflage 421: eigener Text nur im verschlüsselten Versandauftrag, nie in Protokoll oder Versandtabelle. */
+    public function test_eigener_text_wird_nicht_gespeichert(): void
+    {
+        $this->signIn('editor');
+        $this->invite(['subject' => 'Geheimbetreff', 'message' => 'Geheimtext {zugang}'])->assertSessionHasNoErrors();
+        $user = User::query()->where('email', 'p.meier@beispielhausen.example')->firstOrFail();
+        $user->forceFill(['last_login_on' => today()])->save();
+        $this->invite(['subject' => 'Geheimbetreff', 'message' => 'Geheimtext {zugang}'])->assertSessionHasNoErrors();
+
+        Mail::assertSent(AccountInvitationMail::class);
+        Mail::assertSent(DeliveryInvitationMail::class);
+        $this->assertTrue((new \ReflectionClass(SendTransitionMail::class))->implementsInterface(ShouldBeEncrypted::class));
+        $this->assertSame(2, EmailDispatch::query()->count());
+        foreach (['email_dispatches', 'security_events'] as $table) {
+            $json = json_encode(DB::table($table)->get(), JSON_THROW_ON_ERROR);
+            $this->assertStringNotContainsString('Geheim', $json, $table);
+        }
+        $this->assertStringContainsString('custom_text', json_encode(DB::table('security_events')->where('action', 'delivery.invited')->get(), JSON_THROW_ON_ERROR));
     }
 }

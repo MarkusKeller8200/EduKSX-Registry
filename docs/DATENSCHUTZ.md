@@ -421,6 +421,9 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 417 | Produktion: Checkliste 119 ergänzt um «keine Konten mit Rolle `test_all`» | #45 | OFFEN – vor Echtbetrieb |
 | 418 | Register und Entscheid AD23 (Ergänzung 08.12.2026) | dieses Register; KONZEPT-ADMIN AD23 | umgesetzt (#137) |
 | 419 | Tests: `test_all` ohne Rechte bei ausgeschaltetem Testmodus, in Produktion, auf fremdem Host, ohne Markierung «Testinstanz» und ohne Merkmal `is_test_persona`; Benutzerverwaltung zeigt die Rolle als fest | `TestModeTest` | umgesetzt (#137) |
+| 420 | Einladungstext Schulverwaltung Primar (#157): Hinweis «Keine Angaben zu Kindern oder weiteren Personen» im Dialog und in der Vorlage | `schulverwaltungen.tsx`, `RegistrySettings` | umgesetzt (#157) |
+| 421 | Test: eigener Text nur über den verschlüsselten Versandauftrag, Betreff und Text weder in `email_dispatches` noch in `security_events` (beide Mail-Arten) | `PrimaryOfficeInvitationTextTest` | umgesetzt (#157) |
+| 422 | Seite Schulverwaltungen (#157): nur Name und Stand je Konto, Recht `primary_offices.invite`; Einladungstext editierbar, Zugang fest von Registry, Text nicht gespeichert, Versand über den verschlüsselten Job | `PrimaryOfficeController`, `InvitationText` | umgesetzt (#157) |
 
 ## Entscheide
 

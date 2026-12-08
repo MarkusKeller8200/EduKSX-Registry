@@ -301,7 +301,7 @@ export default function PrimaryOffices({
                     </Field>
                     <Field
                         label="Text"
-                        hint="Platzhalter {name}, {frist} und {zugang} ersetzt Registry beim Versand. Fehlt {zugang}, folgt der Link am Schluss."
+                        hint="Keine Angaben zu Kindern oder weiteren Personen. Platzhalter {name}, {frist} und {zugang} ersetzt Registry beim Versand. Fehlt {zugang}, folgt der Link am Schluss."
                         error={form.errors.message}
                         required
                     >

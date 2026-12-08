@@ -130,7 +130,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Testmodus (KONZEPT-ADMIN AD23, nur dev): nie in Produktion (Auflage 115); Mails nur an die reservierte
         // Domain und mit «[Test]» im Betreff (Auflage 114) – schon mit gesetztem Schalter, auch ohne Markierung der
-        // Datenbank als Testinstanz (Auflage 116; beim Start ohne Datenbankzugriff). Die Umleitung gilt für jeden
+        // Datenbank als Testinstanz (Auflage 116; beim Start ohne Datenbankzugriff). Das Test-Postfach
+        // REGISTRY_TEST_MODE_MAIL_TO setzt erst der Listener beim Senden, nur auf markierter Testinstanz (Auflage 400). Die Umleitung gilt für jeden
         // Mailer (Auflage 281): `Mail::alwaysTo` wirkt nur auf den Standard-Mailer beim Start, die Verbindungen des
         // E-Mail-Versands (`eduksx-<id>`, auch die Testmail über eine inaktive Verbindung) laufen über eigene Mailer –
         // deshalb ersetzt der Listener Empfänger, Kopie und Blindkopie jeder Nachricht.

@@ -2,6 +2,7 @@
 
 namespace App\Testing;
 
+use App\Access\AccountAdministration;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\Organization;
@@ -33,7 +34,7 @@ final class TestMode
     /** Reservierte Domain der Testpersonen (.example, RFC 2606). */
     public const PERSONA_DOMAIN = 'testpersonen.registry.example';
 
-    /** Einziger Empfänger aller Mails im Testmodus (Auflage 114, 281). */
+    /** Empfänger aller Mails im Testmodus ohne eigenes Test-Postfach (Auflage 114, 281). */
     public const MAIL_RECIPIENT = 'postfach@'.self::PERSONA_DOMAIN;
 
     /** Hosts des dev-Systems (Auflage 115); ausserhalb davon ist der Testmodus aus. */
@@ -91,13 +92,42 @@ final class TestMode
      */
     public static function redirectMessage(Email $message): void
     {
-        $message->to(new Address(self::MAIL_RECIPIENT));
+        $message->to(new Address(self::mailRecipient()));
         $message->getHeaders()->remove('Cc');
         $message->getHeaders()->remove('Bcc');
         $subject = (string) $message->getSubject();
         if (! str_starts_with($subject, '[Test] ')) {
             $message->subject('[Test] '.$subject);
         }
+    }
+
+    /**
+     * Einziger Empfänger aller Mails im Testmodus (Auflagen 114, 281, 400): das Test-Postfach aus
+     * REGISTRY_TEST_MODE_MAIL_TO, damit sich der Versand auf dev wirklich prüfen lässt – ein Mailserver nimmt die
+     * reservierte Domain (RFC 2606) nicht an. Nur auf einer als Testinstanz markierten Datenbank (Auflage 116), nur eine
+     * gültige Adresse einer Tester:in (REGISTRY_TEST_MODE_TESTERS) aus der nicht leeren Liste erlaubter Domains
+     * (REGISTRY_ALLOWED_EMAIL_DOMAINS) und nie eine Adresse der Testpersonen; sonst die reservierte Domain.
+     */
+    public static function mailRecipient(): string
+    {
+        $to = self::mailbox();
+
+        return $to !== null && self::instanceMarked() ? $to : self::MAIL_RECIPIENT;
+    }
+
+    /** Test-Postfach aus der Konfiguration, wenn es die Bedingungen ausser der Markierung erfüllt (Auflage 400). */
+    public static function mailbox(): ?string
+    {
+        $to = Str::lower(trim((string) config('registry.test_mode.mail_to', '')));
+        /** @var list<string> $testers */
+        $testers = config('registry.test_mode.testers', []);
+        if ($to === '' || filter_var($to, FILTER_VALIDATE_EMAIL) === false || self::inPersonaDomain($to)
+            || AccountAdministration::allowedDomains() === [] || ! AccountAdministration::isAllowedEmail($to)
+            || ! in_array($to, $testers, true)) {
+            return null;
+        }
+
+        return $to;
     }
 
     /** Datenbank als Testinstanz markiert (Auflage 116). Fehlt die Tabelle (vor der Migration), gilt: nicht markiert. */

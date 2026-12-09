@@ -15,7 +15,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   «geplant»). Kopf mit Wortmarke und Name der Schule aus den Einstellungen, Fuss mit Version und Person (Hilfe,
   Abmelden). Über dem Inhalt die klebende Pfad-Leiste (`Breadcrumbs`) mit Breite und hell/dunkel; einklappbar auf
   Symbole (Ctrl/⌘ B), Breite ziehbar, auf dem Handy Seitenpanel. Neue gemeinsame Angabe `shell` (Schule, kurzer
-  Commit, Rolle als Text). Öffentliche Seiten, Anmeldung und der Zugang der Klassenlehrperson behalten die Kopfzeile.
+  Commit, Rolle als Text; nur für Angemeldete). Symbole aus `lucide-react` (neu, ISC; vorläufig, bis EduKSX-UI
+  Menü-Symbole liefert). Öffentliche Seiten, Anmeldung und der Zugang der Klassenlehrperson behalten die Kopfzeile.
 
 - Import der Gemeindelisten (#159 Teil B, Paket I2): Schulhaus, Klasse und Klassenlehrperson sind freiwillig; Pflicht
   je Kind sind Name, Vorname, Geburtsdatum und mindestens eine erziehungsberechtigte Person. Schulhaus und Klasse

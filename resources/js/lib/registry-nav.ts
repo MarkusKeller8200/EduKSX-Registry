@@ -1,5 +1,44 @@
 import type { NavGroup, NavLink } from '@eduksx/ui';
+import {
+    ArrowRightLeft,
+    Building2,
+    CalendarRange,
+    ChartColumn,
+    Code,
+    Import,
+    KeyRound,
+    LayoutDashboard,
+    List,
+    Route,
+    School,
+    Send,
+    Server,
+    Settings,
+    SlidersHorizontal,
+    UserCheck,
+    Users,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { createElement } from 'react';
 import { visibleAdminNav } from '@/lib/admin-nav';
+
+/**
+ * Symbol für einen Menüeintrag. Lucide wie in `@eduksx/ui`; sobald EduKSX-UI Menü-Symbole bereitstellt, von dort
+ * beziehen (#165). Dekorativ: Name steht als Text bzw. Tooltip daneben.
+ */
+const icon = (symbol: LucideIcon) =>
+    createElement(symbol, { 'aria-hidden': true });
+
+/** Symbole der Administration nach Adresse (Einträge aus `visibleAdminNav`). */
+const ADMIN_ICONS: Record<string, LucideIcon> = {
+    '/admin': LayoutDashboard,
+    '/admin/einstellungen': SlidersHorizontal,
+    '/admin/system': Server,
+    '/admin/entwickler': Code,
+    '/admin/servicekonten': KeyRound,
+    '/admin/benutzer': Users,
+    '/admin/rollenantraege': UserCheck,
+};
 
 /**
  * Menüs der Seitenleiste (#165, EDX-UI:menue, KONZEPT-BAUSTEINE §2.17a). Ein Eintrag erscheint nur mit dem Recht, das
@@ -20,17 +59,20 @@ export function sekNav(can: Can): NavGroup[] {
                 id: 'vorbereitung',
                 label: 'Vorbereitung und Planung',
                 href: '/verwaltung/einschulungen',
+                icon: icon(CalendarRange),
             },
             has(can, 'organizations.write') && {
                 id: 'schulen',
                 label: 'Schulen erfassen',
                 href: '/verwaltung/schulen',
+                icon: icon(School),
             },
             // Route liegt unter /admin: auch «Administration öffnen» nötig
             has(can, 'administration.access', 'statistics.read') && {
                 id: 'statistik',
                 label: 'Statistik',
                 href: '/admin/statistik',
+                icon: icon(ChartColumn),
             },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);
@@ -38,6 +80,7 @@ export function sekNav(can: Can): NavGroup[] {
         groups.push({
             id: 'uebertritt',
             label: 'Übertritt',
+            icon: icon(ArrowRightLeft),
             color: 'var(--chart-1)',
             items: transition,
         });
@@ -49,6 +92,7 @@ export function sekNav(can: Can): NavGroup[] {
                 id: 'schullaufbahn',
                 label: 'Übersicht',
                 href: '/verwaltung/schullaufbahn',
+                icon: icon(List),
             },
         ];
         if (has(can, 'transition_rounds.admin', 'career_events.write')) {
@@ -56,11 +100,13 @@ export function sekNav(can: Can): NavGroup[] {
                 id: 'uebernahme',
                 label: 'Übernahme aus der Einschulung',
                 href: '/verwaltung/schullaufbahn/uebernahme',
+                icon: icon(Import),
             });
         }
         groups.push({
             id: 'schullaufbahn-gruppe',
             label: 'Schullaufbahn',
+            icon: icon(Route),
             color: 'var(--chart-2)',
             items: career,
         });
@@ -70,6 +116,7 @@ export function sekNav(can: Can): NavGroup[] {
         groups.push({
             id: 'escola',
             label: 'Escola',
+            icon: icon(Send),
             color: 'var(--chart-3)',
             href: '/verwaltung/escola',
         });
@@ -79,8 +126,10 @@ export function sekNav(can: Can): NavGroup[] {
         groups.push({
             id: 'administration',
             label: 'Administration',
-            // neutrale Gruppe (KONZEPT-BAUSTEINE §2.17a)
-            color: 'var(--sidebar-border)',
+            icon: icon(Settings),
+            // Neutrale Gruppe. Abweichung von §2.17a (`--sidebar-border`): damit erreichen die Symbole in der
+            // eingeklappten Leiste keine 3:1 (WCAG 1.4.11); Meldung an EduKSX-UI (#165)
+            color: 'var(--muted-foreground)',
             items: visibleAdminNav(can).map((item) => {
                 const children = item.children ?? [];
                 // Nur eine erlaubte Unterseite: direkt dorthin (z. B. «Einstellungen» nur mit system.read)
@@ -90,6 +139,7 @@ export function sekNav(can: Can): NavGroup[] {
                 return {
                     id: `admin:${item.href}`,
                     label: item.label,
+                    icon: icon(ADMIN_ICONS[item.href] ?? Settings),
                     href: item.ready ? href : undefined,
                     planned: !item.ready,
                     items:
@@ -98,6 +148,9 @@ export function sekNav(can: Can): NavGroup[] {
                                   id: `admin:${item.href}:${child.href}`,
                                   label: child.label,
                                   href: child.href,
+                                  icon: icon(
+                                      ADMIN_ICONS[child.href] ?? Settings,
+                                  ),
                               }))
                             : undefined,
                 };
@@ -114,13 +167,20 @@ export function primaryNav(): NavGroup[] {
         {
             id: 'primar',
             label: 'Schulverwaltung',
+            icon: icon(School),
             color: 'var(--chart-1)',
             items: [
-                { id: 'primar-start', label: 'Übersicht', href: '/primar' },
+                {
+                    id: 'primar-start',
+                    label: 'Übersicht',
+                    href: '/primar',
+                    icon: icon(LayoutDashboard),
+                },
                 {
                     id: 'primar-gemeinde',
                     label: 'Gemeinde',
                     href: '/primar/gemeinde',
+                    icon: icon(Building2),
                 },
             ],
         },

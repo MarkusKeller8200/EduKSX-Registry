@@ -97,7 +97,7 @@ final class StudentsWithoutClassTest extends TestCase
     public function test_kind_muss_zur_einschulung_der_klasse_passen(): void
     {
         $student = TransitionStudent::factory()->create();
-        $otherRound = TransitionRound::factory()->create(['school_year_start' => 2031]);
+        $otherRound = TransitionRound::factory()->create(['school_year_start' => (int) TransitionRound::query()->max('school_year_start') + 1]);
 
         $this->expectException(QueryException::class);
         DB::table('transition_students')->where('id', $student->id)->update(['transition_round_id' => $otherRound->id]);

@@ -8,6 +8,8 @@
 
 ## Umgesetzt
 
+> 2026-12-09: Demo-Modus (#162, PR folgt) auf Branch `claude/project-thread-mp57ct`: eigene Demo-Instanz auf Basis des Testmodus, Demo-Postfach, Deepsign/Escola simuliert, nächtliches Zurücksetzen. Auflagen 470–479; Inbetriebnahme bei Infomaniak offen (474–476).
+
 | Bereich | Stand | Seit Version | Konzept |
 |---|---|---|---|
 | Grundgerüst (Laravel, Inertia, `eduksx/core`, Steckbrief, `/health`, Docker, CI) | CI grün | – | `docs/PROJEKTSTART.md` |

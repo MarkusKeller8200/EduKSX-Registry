@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Auth\TwoFactor;
+use App\Demo\DemoMode;
 use App\Models\AccessLink;
 use App\Models\TransitionClass;
 use App\Models\User;
@@ -90,6 +91,10 @@ final class TestModeController extends Controller
 
     public function back(Request $request): RedirectResponse
     {
+        // Demo-Modus (#162): das Demo-Zugangskonto ist kein Arbeitskonto; zurück gibt es dort nicht
+        if (DemoMode::enabled()) {
+            abort(404);
+        }
         $tester = $this->tester($request);
         $this->switchSession($request, $tester);
         $request->session()->forget(TestMode::SESSION_TESTER);

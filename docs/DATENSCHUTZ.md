@@ -159,7 +159,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–345, 400–401 und 410–419
+## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–466 und 470–479
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -455,6 +455,16 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 464 | «Lieferung abschliessen» erst ohne BISTA-Lücken bei eintretenden Kindern (Entscheide 1, 2), mit Zeit und Person (`completed_at`, `completed_by_id`, Löschen der Person setzt NULL); neuer Import setzt den Abschluss zurück (Entscheid 3) | `MunicipalityDeliveries::complete`, `reopenAfterImport` | umgesetzt (#159 Teil B) |
 | 465 | Klasse löschen löscht keine Kinder mehr: die Kinder kommen auf «ohne Klasse» (vorher Kaskade). Löschfristen gelten unverändert über die Einschulung | `TransitionClass::deleting`, `StudentsWithoutClassTest` | umgesetzt (#159 Teil B) |
 | 466 | Testdaten mit gültiger AHV-Prüfziffer (für Abschluss und BISTA) nur aus einer erfundenen Basis (`756000000034`), keine Nummer aus echten Listen; Auflage 39 entsprechend angepasst (Entscheid Markus 09.12.2026) | `StudentsWithoutClassTest::validSocialSecurityNumber` | umgesetzt |
+| 470 | Demo (#162): Meldung des Besuchs nur über den Mailer der Server-Einstellung; im Demo-Modus E-Mail-Versand fest über die Umgebung (`eduksx.mail.environment`), keine Verbindungen und keine SMTP-Zugangsdaten in der Oberfläche; keine Ereignisse an connect | `DemoMode::applyConfig`, `DemoMode::sendNotice` | umgesetzt (#162), Test `test_meldung_immer_ueber_die_server_einstellung_und_verbindungen_gesperrt` |
+| 471 | Demo: Information vor dem Absenden (Empfänger mit Kontakt über Hilfe, Zweck Rückfragen, keine Werbung oder Weitergabe, Aufbewahrung höchstens 12 Monate bzw. sofort auf Wunsch, Logs mit IP beim Hoster) | `pages/demo/start.tsx` | umgesetzt (#162); Frist 12 Monate ZU PRÜFEN (Markus) |
+| 472 | Demo: Missbrauch begrenzen – Demo-Code mindestens 12 Zeichen, Drossel Einstieg 5/Minute und 20/Tag je IP sowie 60/Stunde je Instanz, Postfach höchstens 500 Mails und 200 MB, Meldung «Angaben ungeprüft» ohne Antwortadresse | `DemoMode`, `DemoMailbox`, `AppServiceProvider` (`demo-enter`) | umgesetzt (#162) |
+| 473 | Demo: Hinweis «nur erfundene Daten» am Import und auf Formular und Rückseite der KLP (zusätzlich zum Banner auf jeder Seite) | `components/demo-hint.tsx` | umgesetzt (#162) |
+| 474 | Demo: vollständig zurücksetzen – Datenbank, Postfach, Cache und Datei-Sitzungen (umgesetzt, Test); `storage/logs` höchstens 7 Tage ohne Inhalte, keine bzw. höchstens 1 Tag Sicherungen der Demo beim Hoster | `ResetDemoCommand`, Betrieb | teilweise (#162), Betrieb OFFEN vor Inbetriebnahme |
+| 475 | Demo: Betriebs-Checkliste (APP_ENV=demo, APP_DEBUG=false, HTTPS/HSTS, Worker und Scheduler mit denselben Schaltern, kein REGISTRY_TEST_MODE, keine Connector-URLs/-Schlüssel und kein REGISTRY_EVENTS_TARGET_URL, nie Daten aus dev/Produktion, noindex) | `DEPLOY.md` «Demo-Instanz» | Checkliste umgesetzt (#162), Einrichtung OFFEN vor Inbetriebnahme |
+| 476 | Demo: verantwortliche Stelle festlegen (Schule → IDG, Entwickler privat → DSG), Vertrag/Auftragsverarbeitung mit Infomaniak (Standort, Unterauftragnehmer, Logs, Sicherungen), Mailanbieter der Meldung, Aufbewahrung beim Empfänger | organisatorisch | ZU PRÜFEN – vor Inbetriebnahme |
+| 477 | Demo: Doku AD25 in KONZEPT-ADMIN, Register, Datenschutzhinweis im Einstieg | `docs/KONZEPT-ADMIN.md`, dieses Register | umgesetzt (#162) |
+| 478 | Demo: Tests – Meldung nie über eine andere Standard-Verbindung, Angaben weder in Datenbank, Sicherheitsprotokoll noch Sitzung, Start mit Schalter auf staging/Produktion verhindert, Zurücksetzen ohne Zugangskonten und Postfach, Anhang als Download | `DemoModeTest`, `DemoResetTest` | umgesetzt (#162); Warteschlange (Mail aus dem Worker) und Einstellung `registry.test_instance` nicht eigens getestet |
+| 479 | Demo: keine Anmeldung mit eigenem Konto und keine Passwort-Einrichtung (Einladungslinks aus dem gemeinsamen Postfach); Weg nur über `/demo` | `EnsureNotDemo` (`no-demo`), `routes/web.php` | umgesetzt (#162) |
 
 ## Entscheide
 

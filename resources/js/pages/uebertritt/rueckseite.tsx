@@ -9,6 +9,7 @@ import {
     NativeSelect,
     Textarea,
 } from '@eduksx/ui';
+import DemoHint from '@/components/demo-hint';
 import TransitionLayout from '@/layouts/transition-layout';
 
 type Option = { value: string; label: string };
@@ -86,6 +87,7 @@ export default function TransitionSpecialNeeds(props: Props) {
     return (
         <TransitionLayout signedIn>
             <Head title="Rückseite – Übertritt" />
+            <DemoHint />
             <p className="text-sm">
                 <Link
                     href={`/uebertritt/kinder/${props.student.id}`}

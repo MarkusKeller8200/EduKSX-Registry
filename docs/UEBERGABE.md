@@ -8,6 +8,13 @@ Test-Postfach (PR #136), Vorlage «eine Schule, eine Instanz» (T3, PR #139), Su
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-09: Demo-Modus (#162)
+
+Branch `claude/project-thread-mp57ct`. Demo-Instanz für interessierte Schulen (KONZEPT-ADMIN AD25), Entscheide 1–6 von
+Markus im Issue. Code: `app/Demo/`, `DemoController`, `EnsureDemoMode`/`EnsureNotDemo`, `registry:demo-zuruecksetzen`,
+Seiten `resources/js/pages/demo/`. Offen vor Inbetriebnahme: Einrichtung bei Infomaniak nach DEPLOY.md «Demo-Instanz»,
+Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12 Monate für die Meldungen bestätigen.
+
 ## Start nächster Chat (Übergabe 2026-12-08, E-Mail-Versand)
 
 **Zuerst lesen:** CLAUDE.md → AGENTS.md (inkl. «Projektregeln»: Beta) → dieser Abschnitt → PROJEKTSTAND.md →

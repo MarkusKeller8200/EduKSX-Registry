@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Alert, Button, Field, Input, NativeSelect } from '@eduksx/ui';
 import type { FormEvent } from 'react';
+import DemoHint from '@/components/demo-hint';
 import ImportFrame, { type ImportLayout } from '@/components/import-frame';
 
 type Props = {
@@ -54,6 +55,10 @@ export default function ImportCreate({
                 </Link>
             </p>
             <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+            <DemoHint>
+                Demo: Bitte nur die erfundenen Beispieldateien aus dem
+                Demo-Postfach importieren, nie echte Klassenlisten.
+            </DemoHint>
             {round.closed ? (
                 <Alert variant="warning">
                     Die Einschulung ist abgeschlossen. Ein Import ist nicht mehr

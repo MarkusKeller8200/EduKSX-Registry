@@ -1,5 +1,6 @@
 <?php
 
+use App\Demo\DemoMode;
 use App\Http\Controllers\Admin\DeveloperController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\DemoController;
 use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
 use App\Http\Controllers\Primar\MunicipalityController as PrimaryMunicipalityController;
@@ -58,6 +60,8 @@ use Inertia\Inertia;
 // Eröffnungsbildschirm (#148): ohne Orts- und Schulnamen, deshalb ohne Kontaktadresse (die steht auf /hilfe).
 Route::get('/', fn () => Inertia::render('start', [
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
+    // Demo-Modus (#162): Einstieg in die Demo statt Anmeldung
+    'demoUrl' => DemoMode::enabled() ? '/demo' : null,
 ]))->name('start');
 
 // Hilfe und Rechtliches (#97, #98): Pflichtlinks der Fusszeile (GUIDELINE §4.1); öffentlich, ohne Personendaten
@@ -93,7 +97,8 @@ Route::get('/openapi/registry-v1.json', fn () => response(File::get(base_path('o
 | Vor dem Echtbetrieb ersetzt durch OIDC mit Entra ID.
 */
 if (config('eduksx.auth.local')) {
-    Route::middleware('guest')->group(function (): void {
+    // Demo-Modus (#162, Auflage 479): in der Demo keine Anmeldung mit eigenem Konto (no-demo)
+    Route::middleware(['guest', 'no-demo'])->group(function (): void {
         Route::get('/anmelden', [LoginController::class, 'create'])->name('login');
         Route::post('/anmelden', [LoginController::class, 'store'])->name('login.store');
         Route::get('/anmelden/code', [TwoFactorController::class, 'challenge'])->name('login.code');
@@ -104,11 +109,25 @@ if (config('eduksx.auth.local')) {
     });
 
     // Passwort über den Link aus der Einladung setzen (#43): signiert, befristet, nur einmal gültig
-    Route::middleware([TransitionHeaders::class, 'throttle:10,1'])->group(function (): void {
+    Route::middleware([TransitionHeaders::class, 'throttle:10,1', 'no-demo'])->group(function (): void {
         Route::get('/anmelden/passwort/{user}', [PasswordSetupController::class, 'show'])->whereUuid('user')->name('password.setup');
         Route::post('/anmelden/passwort/{user}', [PasswordSetupController::class, 'store'])->whereUuid('user')->name('password.setup.store');
     });
 }
+
+// Demo-Modus (#162, KONZEPT-ADMIN AD25): nur auf der Demo-Instanz; ausserhalb 404 (EnsureDemoMode). Einstieg mit
+// Demo-Code (begrenzt gegen Durchprobieren), Demo-Postfach, Beispieldateien und simulierte Unterschrift.
+Route::middleware('demo')->prefix('demo')->name('demo.')->group(function (): void {
+    Route::get('/', [DemoController::class, 'show'])->name('start');
+    Route::post('/', [DemoController::class, 'enter'])->middleware('throttle:demo-enter')->name('enter');
+    Route::get('/beispieldateien/{file}', [DemoController::class, 'sample'])->middleware('throttle:30,1')->name('sample');
+    Route::middleware('throttle:120,1')->group(function (): void {
+        Route::get('/postfach', [DemoController::class, 'mailbox'])->name('mailbox');
+        Route::get('/postfach/{mail}', [DemoController::class, 'mail'])->whereUuid('mail')->name('mail');
+        Route::get('/postfach/{mail}/anhang/{index}', [DemoController::class, 'attachment'])->whereUuid('mail')->whereNumber('index')->name('attachment');
+        Route::post('/unterschrift/{signature}', [DemoController::class, 'sign'])->whereUuid('signature')->name('sign');
+    });
+});
 
 // Testmodus (KONZEPT-ADMIN AD23): nur dev; ausserhalb 404 (EnsureTestMode). Nur POST mit CSRF, begrenzt.
 Route::middleware(['test-mode', 'auth', 'two-factor', 'throttle:30,1'])->prefix('testmodus')->name('testmodus.')->group(function (): void {

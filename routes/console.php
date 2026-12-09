@@ -1,5 +1,6 @@
 <?php
 
+use App\Demo\DemoMode;
 use App\Support\Organization;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Facades\Artisan;
@@ -32,3 +33,8 @@ $perSchool('registry:erinnerungen')->dailyAt('07:10')->name('registry-reminders'
 // Ereignisse registry.* an connect (#82): Zustellung jede Minute, Outbox nach Frist löschen
 $perSchool('registry:ereignisse-zustellen')->everyMinute()->name('registry-outbox-deliver')->withoutOverlapping()->onOneServer();
 $perSchool('registry:ereignisse-aufraeumen')->dailyAt('04:07')->name('registry-outbox-prune')->withoutOverlapping();
+
+// Demo-Modus (#162, Entscheid 3): Demo jede Nacht auf den Ausgangsstand setzen; nur auf der Demo-Instanz
+if (DemoMode::enabled()) {
+    Schedule::command('registry:demo-zuruecksetzen --force')->dailyAt('02:30')->timezone('Europe/Zurich')->name('registry-demo-reset')->withoutOverlapping();
+}

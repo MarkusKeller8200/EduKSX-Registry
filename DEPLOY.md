@@ -141,3 +141,33 @@ Testmails nach dem Test löschen (spätestens nach 30 Tagen). Sonst gehen die Ma
 Anwendung nicht, wenn `REGISTRY_TEST_MODE` gesetzt ist.
 
 Zustand und Protokoll ohne Shell: `ssh deploy@76.13.156.138 status` bzw. `logs` mit dem Registry-Schlüssel.
+
+## Demo-Instanz (Infomaniak, #162, KONZEPT-ADMIN AD25)
+
+Eigene Instanz für interessierte Schulen unter `registry.demo.eduksx.ch`, getrennt von dev und Produktion (eigene
+Datenbank, eigene `.env`, nie Daten oder Sicherungen aus dev bzw. Produktion). Checkliste (Auflage 475):
+
+```bash
+APP_ENV=demo
+APP_DEBUG=false
+APP_URL=https://registry.demo.eduksx.ch
+REGISTRY_DEMO=true
+REGISTRY_DEMO_HOST=registry.demo.eduksx.ch
+REGISTRY_DEMO_CODE=<mindestens 12 zufällige Zeichen>
+REGISTRY_DEMO_NOTIFY_TO=<Adresse für die Meldung neuer Besuche>
+SESSION_DRIVER=database
+CACHE_STORE=database          # dauerhaft: die simulierte Unterschrift hält ihren Stand im Cache
+# nicht setzen: REGISTRY_TEST_MODE, REGISTRY_EVENTS_TARGET_URL, Connector-URLs und -Schlüssel von Deepsign/Escola
+```
+
+- `MAIL_*` ist die einzige echte Mailverbindung (nur für die Meldung neuer Besuche); alle anderen Mails landen im
+  Demo-Postfach. Die Oberfläche «E-Mail-Versand» ist in der Demo gesperrt.
+- Worker und Scheduler mit denselben Werten starten, sonst gehen Mails aus der Warteschlange wirklich hinaus. Der
+  Scheduler setzt die Demo jede Nacht um 02:30 zurück (`registry:demo-zuruecksetzen --force`); erstes Aufsetzen
+  ebenfalls mit diesem Befehl.
+- Nur HTTPS mit HSTS, Suchmaschinen aussperren (`X-Robots-Tag: noindex`), `storage/logs` höchstens 7 Tage, keine bzw.
+  höchstens eintägige Sicherungen der Demo-Datenbank beim Hoster (Auflage 474).
+- Vor der Inbetriebnahme klären (Auflage 476): verantwortliche Stelle, Vertrag/Auftragsverarbeitung mit Infomaniak,
+  Aufbewahrung der Meldungen.
+- Lokal: `REGISTRY_DEMO=true` mit `APP_ENV=local` und `APP_URL=http://localhost` startet die Demo ebenfalls; der
+  Scheduler setzt dann auch die lokale Datenbank nachts zurück.

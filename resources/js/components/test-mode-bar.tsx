@@ -1,13 +1,84 @@
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Button, Checkbox, NativeSelect } from '@eduksx/ui';
 import { useId, useState } from 'react';
 import type { SharedProps } from '@/types/shared';
 
+type Demo = NonNullable<SharedProps['demo']>;
+
+/**
+ * Banner «Demo» (#162, KONZEPT-ADMIN AD25): auf jeder Seite der Demo-Instanz, auch ohne Einstieg und in der Sicht der
+ * Klassenlehrperson. Hinweise nach Entscheid 2 (gemeinsame Demo, nachts gelöscht), Link zum Demo-Postfach und der
+ * Bestätigungscode, der in der Demo die Authenticator-App ersetzt.
+ */
+function DemoStrip({ demo }: { demo: Demo }) {
+    return (
+        <section
+            aria-label="Demo"
+            data-glossary-ignore
+            className="border-b-2 border-sky-600 bg-sky-100 px-4 py-2 text-sm text-sky-950 dark:bg-sky-950 dark:text-sky-50"
+        >
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1">
+                <p>
+                    <strong>Demo – bitte nur erfundene Daten eingeben.</strong>{' '}
+                    Eingaben sind für andere Besuchende sichtbar und werden jede
+                    Nacht gelöscht. Mails werden nicht versendet.
+                </p>
+                {demo.entered ? (
+                    <>
+                        <Link
+                            href="/demo/postfach"
+                            className="font-semibold underline underline-offset-2"
+                        >
+                            Demo-Postfach ({demo.mails})
+                        </Link>
+                        {demo.code ? (
+                            <p>
+                                Bestätigungscode:{' '}
+                                <span className="font-mono font-semibold tracking-wider">
+                                    {demo.code}
+                                </span>{' '}
+                                <span className="text-xs">
+                                    (gilt 30 Sekunden; Seite neu laden für einen
+                                    neuen Code)
+                                </span>
+                            </p>
+                        ) : null}
+                    </>
+                ) : (
+                    <Link
+                        href="/demo"
+                        className="font-semibold underline underline-offset-2"
+                    >
+                        Demo starten
+                    </Link>
+                )}
+            </div>
+        </section>
+    );
+}
+
 /**
  * Banner «Testmodus» (KONZEPT-ADMIN AD23, nur dev): zeigt, als wer gearbeitet wird, wechselt die Testperson, öffnet
  * die Sicht der Klassenlehrperson und führt zurück zum eigenen Konto. Erscheint nur für festgelegte Tester:innen.
+ * Im Demo-Modus (#162) zusätzlich das Banner «Demo» und ohne «Zurück zu mir».
  */
 export default function TestModeBar() {
+    const { demo } = usePage<SharedProps>().props;
+    return (
+        <>
+            {demo ? <DemoStrip demo={demo} /> : null}
+            <TestModeSection />
+        </>
+    );
+}
+
+/** Nur das Banner «Demo» (#162), z. B. auf den Seiten der Anmeldung; auf dev ohne Wirkung. */
+export function DemoBar() {
+    const { demo } = usePage<SharedProps>().props;
+    return demo ? <DemoStrip demo={demo} /> : null;
+}
+
+function TestModeSection() {
     const { testMode } = usePage<SharedProps>().props;
     const personId = useId();
     const classId = useId();
@@ -18,19 +89,20 @@ export default function TestModeBar() {
     if (!testMode) {
         return null;
     }
+    const isDemo = testMode.demo === true;
     const current = testMode.persona
         ? `${testMode.persona.name} (${testMode.persona.role})`
         : `${testMode.tester} (eigenes Konto)`;
 
     return (
         <section
-            aria-label="Testmodus"
+            aria-label={isDemo ? 'Rolle wechseln' : 'Testmodus'}
             data-glossary-ignore
             className="border-b-2 border-amber-500 bg-amber-100 px-4 py-2 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-50"
         >
             <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2">
                 <p className="font-semibold">
-                    Testmodus – nur erfundene Daten.{' '}
+                    {isDemo ? 'Demo:' : 'Testmodus – nur erfundene Daten.'}{' '}
                     <span className="font-normal">
                         Angemeldet als {current}
                         {testMode.transition
@@ -59,7 +131,9 @@ export default function TestModeBar() {
                             }
                         }}
                     >
-                        <label htmlFor={personId}>Testperson</label>
+                        <label htmlFor={personId}>
+                            {isDemo ? 'Rolle' : 'Testperson'}
+                        </label>
                         <NativeSelect
                             id={personId}
                             value={person}
@@ -125,7 +199,7 @@ export default function TestModeBar() {
                         </Button>
                     </form>
                 ) : null}
-                {testMode.persona || testMode.transition ? (
+                {!isDemo && (testMode.persona || testMode.transition) ? (
                     <Button
                         size="sm"
                         variant="outline"
@@ -134,19 +208,22 @@ export default function TestModeBar() {
                         Zurück zu mir
                     </Button>
                 ) : null}
-                <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => router.post('/testmodus/zuruecksetzen')}
-                >
-                    {testMode.personas.length === 0
-                        ? 'Testpersonen anlegen'
-                        : 'Testpersonen zurücksetzen'}
-                </Button>
+                {!isDemo ? (
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => router.post('/testmodus/zuruecksetzen')}
+                    >
+                        {testMode.personas.length === 0
+                            ? 'Testpersonen anlegen'
+                            : 'Testpersonen zurücksetzen'}
+                    </Button>
+                ) : null}
                 {testMode.transition ? (
                     <p className="basis-full text-xs">
-                        Code für die Rückseite: der aktuelle Code aus Ihrer
-                        Authenticator-App (statt Code per Mail).
+                        {isDemo
+                            ? 'Code für die Rückseite: der Bestätigungscode oben im Banner (statt Code per Mail).'
+                            : 'Code für die Rückseite: der aktuelle Code aus Ihrer Authenticator-App (statt Code per Mail).'}
                     </p>
                 ) : null}
             </div>

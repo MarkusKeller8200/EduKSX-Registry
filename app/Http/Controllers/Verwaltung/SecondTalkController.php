@@ -128,7 +128,7 @@ class SecondTalkController extends Controller
             'draft' => $student->form?->submitted_at === null,
             'class' => $student->className(),
             'school' => $student->schoolName(),
-            'class_teachers' => ($class?->teachers ?? collect())->map(fn (TransitionTeacher $t): string => trim($t->given_name.' '.$t->family_name))->values()->all(),
+            'class_teachers' => ($class->teachers ?? collect())->map(fn (TransitionTeacher $t): string => trim($t->given_name.' '.$t->family_name))->values()->all(),
             // ZE1 inzwischen «einverstanden»: Planung entfällt, nicht senden (Auflage 262)
             'cancelled' => ! SecondTalkPlanning::applies($student),
             'second_stage' => match (true) {

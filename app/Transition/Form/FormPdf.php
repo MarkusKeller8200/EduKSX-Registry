@@ -330,7 +330,7 @@ class FormPdf
             'family_name' => $student->family_name,
             'given_name' => $student->given_name,
             'birth_year' => $student->born_on->format('Y'),
-            'class' => $student->transitionClass?->name ?? '',
+            'class' => $student->transitionClass->name ?? '',
         ];
         if ($decision === null) {
             return $values;

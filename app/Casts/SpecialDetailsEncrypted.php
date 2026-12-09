@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Casts;
+
+use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Encryption\Encrypter;
+use Illuminate\Support\Facades\Crypt;
+use RuntimeException;
+
+/**
+ * Verschlüsselung der besonderen Angaben aus der Gemeindeliste (K5, #159 Teil B: Konfession, ISR, Beschwerden,
+ * Allergien, Medikamente, Bemerkungen, Ernährung) mit einem eigenen Schlüssel, getrennt vom App-Schlüssel und vom
+ * K4-Schlüssel: REGISTRY_SPECIAL_DETAILS_KEY (base64:…, 32 Byte, AES-256-CBC). Typ `:array` für Blöcke (JSON).
+ *
+ * @implements CastsAttributes<string|array<string, string>|null, string|array<string, string|null>|null>
+ */
+final class SpecialDetailsEncrypted implements CastsAttributes
+{
+    private static ?Encrypter $encrypter = null;
+
+    private static ?string $loadedKey = null;
+
+    public function __construct(private readonly string $type = 'string') {}
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return string|array<string, string>|null
+     */
+    public function get(Model $model, string $key, mixed $value, array $attributes): string|array|null
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $plain = self::encrypter()->decryptString((string) $value);
+        if ($this->type === 'array') {
+            $decoded = json_decode($plain, true);
+
+            return is_array($decoded) ? array_map(fn (mixed $v): string => (string) $v, $decoded) : null;
+        }
+
+        return $plain;
+    }
+
+    /** @param  array<string, mixed>  $attributes */
+    public function set(Model $model, string $key, mixed $value, array $attributes): ?string
+    {
+        if ($this->type === 'array') {
+            $value = is_array($value) ? array_filter($value, fn (mixed $v): bool => $v !== null && $v !== '') : [];
+            if ($value === []) {
+                return null;
+            }
+
+            return self::encrypter()->encryptString((string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        }
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return self::encrypter()->encryptString((string) $value);
+    }
+
+    public static function encrypter(): Encrypter
+    {
+        $configured = (string) config('registry.special_details_key', '');
+        if ($configured === '') {
+            throw new RuntimeException('REGISTRY_SPECIAL_DETAILS_KEY fehlt: besondere Angaben der Gemeindeliste nicht verfügbar.');
+        }
+        if (self::$encrypter === null || self::$loadedKey !== $configured) {
+            $key = str_starts_with($configured, 'base64:') ? base64_decode(substr($configured, 7), true) : $configured;
+            if (! is_string($key) || ! Encrypter::supported($key, 'AES-256-CBC')) {
+                throw new RuntimeException('REGISTRY_SPECIAL_DETAILS_KEY ist ungültig (32 Byte, base64:…).');
+            }
+            if ($key === Crypt::getKey()) {
+                throw new RuntimeException('REGISTRY_SPECIAL_DETAILS_KEY muss sich vom APP_KEY unterscheiden.');
+            }
+            $needs = (string) config('registry.special_needs_key', '');
+            if ($needs !== '' && $configured === $needs) {
+                throw new RuntimeException('REGISTRY_SPECIAL_DETAILS_KEY muss sich vom REGISTRY_SPECIAL_NEEDS_KEY unterscheiden.');
+            }
+            self::$encrypter = new Encrypter($key, 'AES-256-CBC');
+            self::$loadedKey = $configured;
+        }
+
+        return self::$encrypter;
+    }
+}

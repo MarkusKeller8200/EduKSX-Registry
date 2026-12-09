@@ -110,7 +110,7 @@ final class ImportXlsxTest extends TestCase
     {
         $this->upload($content)->assertRedirect();
         $run = ImportRun::query()->firstOrFail();
-        $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null)])
+        $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null), 'confirmed' => ImportFields::keys()])
             ->assertRedirect('/verwaltung/importe/'.$run->id.'/vorschau');
 
         return $run->refresh();
@@ -133,7 +133,7 @@ final class ImportXlsxTest extends TestCase
         $this->assertSame(self::HEADER, $run->source_columns);
         $this->assertSame(3, $run->row_count, 'nur das erste Tabellenblatt');
 
-        $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null)])
+        $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null), 'confirmed' => ImportFields::keys()])
             ->assertRedirect('/verwaltung/importe/'.$run->id.'/vorschau');
         $this->assertSame(0, $run->refresh()->error_count);
 
@@ -163,17 +163,18 @@ final class ImportXlsxTest extends TestCase
     public function test_unzulaessige_spalten_werden_sofort_verworfen(): void
     {
         $this->upload($this->xlsx(
-            [[...$this->row('Bärtschi', 'Zoë'), 'w', 'Erfundene-Konfession', 'Erfundene-Diagnose']],
-            [...self::HEADER, 'Geschlecht', 'Konfession', 'Diagnose'],
+            [[...$this->row('Bärtschi', 'Zoë'), 'Erfundene-Diagnose', 'Erfundene-Abklärung']],
+            [...self::HEADER, 'Diagnose', 'Abklärung SPD'],
         ))->assertRedirect();
 
+        // Diagnosen und Abklärungen kommen in keiner Vorlage vor (#159 Teil B); Geschlecht und Konfession sind Felder
         $run = ImportRun::query()->firstOrFail();
-        $this->assertSame(['Geschlecht', 'Konfession', 'Diagnose'], $run->dropped_columns);
+        $this->assertSame(['Diagnose', 'Abklärung SPD'], $run->dropped_columns);
         $this->assertSame(self::HEADER, $run->source_columns);
         foreach (DB::table('import_rows')->pluck('values') as $raw) {
             $plain = Crypt::decryptString((string) $raw);
-            $this->assertStringNotContainsString('Erfundene-Konfession', $plain);
             $this->assertStringNotContainsString('Erfundene-Diagnose', $plain);
+            $this->assertStringNotContainsString('Erfundene-Abklärung', $plain);
         }
     }
 

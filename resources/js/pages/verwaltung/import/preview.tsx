@@ -33,6 +33,7 @@ type Row = {
     duplicate: 'in_file' | 'existing' | null;
     differences: string[];
     warnings: string[];
+    bista_missing: string[];
 };
 
 type ImportUrls = {
@@ -62,6 +63,7 @@ type Props = {
         differences: number;
         missing: number;
         warnings: number;
+        bista_incomplete: number;
     };
     ignoredColumns: string[];
     errorRows: Row[];
@@ -80,6 +82,15 @@ function RowCells({ row }: { row: Row }) {
             <TableCell>{row.school ?? '–'}</TableCell>
             <TableCell numeric>{row.guardians}</TableCell>
             <TableCell>{row.teacher || '–'}</TableCell>
+            <TableCell>
+                {row.bista_missing.length > 0 ? (
+                    <span title={`Fehlt: ${row.bista_missing.join(', ')}`}>
+                        ! {row.bista_missing.length} fehlen
+                    </span>
+                ) : (
+                    'vollständig'
+                )}
+            </TableCell>
         </>
     );
 }
@@ -95,6 +106,7 @@ function RowHead() {
             <TableHead>Schulhaus</TableHead>
             <TableHead numeric>Eltern</TableHead>
             <TableHead>Klassenlehrperson</TableHead>
+            <TableHead>BISTA</TableHead>
         </>
     );
 }
@@ -168,6 +180,17 @@ export default function ImportPreview({
                     {summary.warnings} Zeilen mit Hinweisen (z. B. Prüfziffer
                     der AHV-Nummer). Sie werden übernommen; die
                     Klassenlehrperson prüft die Personalien.
+                </Alert>
+            ) : null}
+            {summary.bista_incomplete > 0 ? (
+                <Alert variant="warning">
+                    {summary.bista_incomplete === 1
+                        ? '1 Kind ist'
+                        : `${summary.bista_incomplete} Kinder sind`}{' '}
+                    für die BISTA unvollständig (AHV-Nummer, Name, Vorname,
+                    Geschlecht, Geburtsdatum, Nationalität, Erstsprache oder ISR
+                    fehlt). Sie werden übernommen und markiert; die Angaben
+                    müssen vor dem Abschluss der Liste ergänzt werden.
                 </Alert>
             ) : null}
             {summary.missing > 0 ? (

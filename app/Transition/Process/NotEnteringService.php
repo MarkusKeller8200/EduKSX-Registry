@@ -13,6 +13,7 @@ use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
+use App\Models\TransitionStudentDetail;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -78,7 +79,7 @@ final class NotEnteringService
     }
 
     /**
-     * Kind als «nicht eintretend» markieren und K2–K4 löschen.
+     * Kind als «nicht eintretend» markieren und K2–K5 löschen.
      *
      * @return array{already: bool, guardians: int, measures: int, second_talk_plans: int, wishes: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
@@ -107,6 +108,12 @@ final class NotEnteringService
                 // FK signature_signees.transition_guardian_id: nullOnDelete
                 $guardian->delete();
                 $guardians++;
+            }
+            // weitere Angaben der Gemeindeliste inkl. K5 (#159 Teil B): Zweck entfallen
+            $details = 0;
+            foreach (TransitionStudentDetail::query()->where('transition_student_id', $fresh->id)->get() as $detail) {
+                $detail->delete();
+                $details++;
             }
             $measures = 0;
             foreach (TransitionMeasure::query()->where('transition_student_id', $fresh->id)->get() as $measure) {
@@ -148,6 +155,7 @@ final class NotEnteringService
             $result = [
                 'already' => $already,
                 'guardians' => $guardians,
+                'details' => $details,
                 'measures' => $measures,
                 'second_talk_plans' => $plans,
                 'wishes' => $wishes,

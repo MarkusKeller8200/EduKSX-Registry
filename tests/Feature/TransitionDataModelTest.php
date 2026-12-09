@@ -97,11 +97,17 @@ final class TransitionDataModelTest extends TestCase
         $this->assertStringNotContainsString('Bärtschi', (string) DB::table('import_rows')->where('id', $row->id)->value('values'));
     }
 
-    public function test_kein_geschlecht_und_keine_anforderungsstufen(): void
+    public function test_geschlecht_nur_in_den_details_und_keine_anforderungsstufen(): void
     {
-        // U13 erlaubt Personalien und Eltern; Geschlecht weiterhin nicht, keine Akten-Uploads
+        // Geschlecht seit #159 Teil B (Entscheid Markus 09.12.2026, BISTA) nur verschlüsselt in transition_student_details;
+        // Konfession nur im K5-Block, keine Akten-Uploads
         $forbidden = ['gender', 'sex', 'religion', 'file', 'file_path', 'attachment', 'consent'];
         foreach (array_keys(RegistryDataClasses::map()) as $table) {
+            if ($table === 'transition_student_details') {
+                $this->assertSame([], array_values(array_intersect(['sex', 'religion', 'file', 'file_path', 'attachment', 'consent'], Schema::getColumnListing($table))));
+
+                continue;
+            }
             $this->assertSame([], array_values(array_intersect($forbidden, Schema::getColumnListing($table))), "Tabelle {$table}");
         }
         $this->assertFalse(Schema::hasTable('placement_decision_levels'), 'Keine Anforderungsstufen (U9)');

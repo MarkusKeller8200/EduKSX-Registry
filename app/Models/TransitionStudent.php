@@ -19,7 +19,8 @@ use Illuminate\Support\Carbon;
 /**
  * Kind im Übertritt (Übertrittsdaten bis Connect, U5) mit Personalien nach Formular Sek Bülach (U12, U13): K1 Name,
  * Vorname, Geburtsdatum, Klasse; K2 Nationalität, Erstsprache, Adresse, Telefon (verschlüsselt, read_personal);
- * K3 AHV-Nummer (verschlüsselt, read_ahv). Kein Geschlecht.
+ * K3 AHV-Nummer (verschlüsselt, read_ahv). Weitere Felder der Gemeindeliste, auch Geschlecht und K5, in details
+ * (#159 Teil B).
  *
  * @property string $id
  * @property string $organization_id
@@ -55,6 +56,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, TransitionMeasure> $measures
  * @property-read Collection<int, SignatureRequest> $signatureRequests
  * @property-read SecondTalkPlan|null $secondTalkPlan
+ * @property-read TransitionStudentDetail|null $details
  * @property-read Collection<int, PlacementWish> $placementWishes
  */
 class TransitionStudent extends Model
@@ -128,6 +130,12 @@ class TransitionStudent extends Model
     public function guardians(): HasMany
     {
         return $this->hasMany(TransitionGuardian::class)->orderBy('position');
+    }
+
+    /** @return HasOne<TransitionStudentDetail, $this> weitere Angaben der Gemeindeliste (#159 Teil B), nie in $with */
+    public function details(): HasOne
+    {
+        return $this->hasOne(TransitionStudentDetail::class, 'transition_student_id');
     }
 
     /** @return HasOne<TransitionForm, $this> */

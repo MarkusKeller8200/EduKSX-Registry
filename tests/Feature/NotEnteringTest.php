@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Career\TransitionTakeover;
+use App\Casts\SpecialDetailsEncrypted;
 use App\Casts\SpecialNeedsEncrypted;
 use App\Escola\EscolaAllowlist;
 use App\Escola\EscolaClient;
@@ -17,6 +18,7 @@ use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
+use App\Models\TransitionStudentDetail;
 use App\Models\User;
 use App\Signature\FakeSignatureService;
 use App\Signature\SignatureService;
@@ -54,6 +56,8 @@ final class NotEnteringTest extends TestCase
         'MERKWERT-GESPRAECH', 'merkwert.sek@sek.example', 'merkwert.schulleitung@primar.example', 'MERKWERT-SIGNIERTES-PDF',
         // AHV-Nummer erfunden, mit falscher Prüfziffer (richtig wäre 7)
         '756.9999.4711.03', 'MERKWERT-WIEDEROEFFNEN', '+41 79 000 47 12',
+        // Zusatzangaben der Gemeindeliste (#159 Teil B, K5)
+        'MERKWERT-K5-GESUNDHEIT', 'MERKWERT-UMGANGSSPRACHE',
         // Planung zweites Gespräch und Einteilungswünsche (#114, #115, Auflage 267)
         'MERKWERT-SEK-LEHRPERSON', 'merkwert.planung@example.org', 'MERKWERT-GESPRAECHSORT', 'MERKWERT-WUNSCH', 'MERKWERT-WUNSCHGRUND',
     ];
@@ -109,6 +113,10 @@ final class NotEnteringTest extends TestCase
             'special_needs_completed_at' => now(),
         ])->forceFill(['submitted_at' => now(), 'special_needs_completed_at' => now()])->save();
         TransitionMeasure::factory()->create(['transition_student_id' => $this->student->id, 'detail' => 'MERKWERT-MASSNAHME']);
+        TransitionStudentDetail::query()->create([
+            'transition_student_id' => $this->student->id, 'gender' => 'female', 'isr' => 'no',
+            'personal' => ['colloquial_language' => 'MERKWERT-UMGANGSSPRACHE'], 'special' => ['health' => 'MERKWERT-K5-GESUNDHEIT'],
+        ]);
         PlacementDecision::factory()->create([
             'transition_student_id' => $this->student->id, 'stage' => 1, 'status' => 'submitted', 'division' => 'B',
             'parent_consent' => 'disagreed', 'conversation_remark' => 'MERKWERT-GESPRAECH',
@@ -181,7 +189,7 @@ final class NotEnteringTest extends TestCase
             if (is_array($json)) {
                 $add($json);
             }
-            foreach ([fn (string $v): string => Crypt::decryptString($v), fn (string $v): string => SpecialNeedsEncrypted::encrypter()->decryptString($v)] as $decrypt) {
+            foreach ([fn (string $v): string => Crypt::decryptString($v), fn (string $v): string => SpecialNeedsEncrypted::encrypter()->decryptString($v), fn (string $v): string => SpecialDetailsEncrypted::encrypter()->decryptString($v)] as $decrypt) {
                 try {
                     $strings[] = $decrypt($value);
                 } catch (Throwable) {
@@ -274,6 +282,8 @@ final class NotEnteringTest extends TestCase
         // Planung zweites Gespräch und Einteilungswünsche (#114, #115, Auflage 267)
         $this->assertSame(0, SecondTalkPlan::query()->where('transition_student_id', $student->id)->count());
         $this->assertSame(0, PlacementWish::query()->where('transition_student_id', $student->id)->count());
+        // Zusatzangaben der Gemeindeliste (#159 Teil B, K5)
+        $this->assertSame(0, TransitionStudentDetail::query()->where('transition_student_id', $student->id)->count());
         $form = TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail();
         foreach ([...NotEnteringService::FORM_COLUMNS, ...TransitionForm::SPECIAL_NEEDS_COLUMNS] as $column) {
             $this->assertNull($form->getAttribute($column), $column);
@@ -308,6 +318,7 @@ final class NotEnteringTest extends TestCase
         $this->assertSame(1, $details['signed_documents']);
         $this->assertSame(1, $details['second_talk_plans']);
         $this->assertSame(1, $details['wishes']);
+        $this->assertSame(1, $details['details']);
         $this->assertStringNotContainsString('Bärtschi', (string) $event->details);
 
         // Stand für alle sichtbar, ohne Zuteilung; keine Personalien mehr in der Ansicht

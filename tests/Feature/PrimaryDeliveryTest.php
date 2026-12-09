@@ -1,0 +1,271 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Auth\TwoFactor;
+use App\Models\ImportRun;
+use App\Models\MunicipalityDelivery;
+use App\Models\SendingMunicipality;
+use App\Models\SendingSchool;
+use App\Models\TransitionClass;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Models\TransitionStudentDetail;
+use App\Models\User;
+use App\Transition\Bista;
+use App\Transition\Import\ImportFields;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+/**
+ * Kinder der eigenen Gemeinde nach dem Hochladen (#159 Teil B, Paket I2): Liste mit BISTA-Ampel, Kinder «ohne Klasse»
+ * zuteilen, BISTA nachtragen, «Lieferung abschliessen» mit Sperre (Entscheide 1–3). Alle Namen und Nummern sind
+ * erfunden; die gültige AHV-Nummer entsteht aus einer erfundenen Basis (StudentsWithoutClassTest).
+ */
+final class PrimaryDeliveryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private TransitionRound $round;
+
+    private SendingMunicipality $municipality;
+
+    private SendingMunicipality $other;
+
+    private SendingSchool $school;
+
+    private TransitionClass $class;
+
+    private User $office;
+
+    private MunicipalityDelivery $delivery;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        $this->round = TransitionRound::factory()->open()->create(['school_year_start' => 2027]);
+        $this->municipality = SendingMunicipality::factory()->create(['name' => 'Primarschule Beispielhausen', 'contact_email' => 'schulverwaltung@beispielhausen.example']);
+        $this->other = SendingMunicipality::factory()->create(['name' => 'Primarschule Musterdorf', 'contact_email' => 'info@musterdorf.example']);
+        $this->school = SendingSchool::factory()->create(['sending_municipality_id' => $this->municipality->id, 'name' => 'Schulhaus Lindenhof']);
+        $this->class = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->school->id, 'name' => '6a']);
+        $this->office = User::factory()->withTwoFactor()->make(['email' => 'p.meier@beispielhausen.example', 'role' => 'primary_office']);
+        $this->office->forceFill(['sending_municipality_id' => $this->municipality->id, 'last_login_on' => today()])->save();
+        $this->delivery = new MunicipalityDelivery(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->municipality->id]);
+        $this->delivery->forceFill([
+            'due_on' => now()->addDays(10)->toDateString(), 'invited_at' => now(), 'invited_user_id' => $this->office->id,
+            'delivered_at' => now(), 'delivered_by_id' => $this->office->id,
+        ])->save();
+        $this->actingAs($this->office)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+    }
+
+    /** Kind der Gemeinde ohne Klasse; ohne weitere Angaben fehlen AHV, Geschlecht und ISR. */
+    private function student(string $family, ?SendingMunicipality $municipality = null, ?TransitionClass $class = null): TransitionStudent
+    {
+        return TransitionStudent::factory()->create([
+            'transition_class_id' => $class?->id,
+            'transition_round_id' => $this->round->id,
+            'sending_municipality_id' => ($municipality ?? $this->municipality)->id,
+            'family_name' => $family,
+            'given_name' => 'Mia',
+        ]);
+    }
+
+    /** Alle BISTA-Angaben vollständig (ISR «nein» zählt als gefüllt, Entscheid 1). */
+    private function complete(TransitionStudent $student): void
+    {
+        $student->forceFill(['social_security_number' => StudentsWithoutClassTest::validSocialSecurityNumber()])->save();
+        TransitionStudentDetail::query()->create(['transition_student_id' => $student->id, 'gender' => 'female', 'isr' => 'no']);
+    }
+
+    private function url(string $path = ''): string
+    {
+        return '/primar/einschulungen/'.$this->round->id.$path;
+    }
+
+    public function test_liste_zeigt_nur_kinder_der_eigenen_gemeinde_ohne_werte(): void
+    {
+        $this->student('Ohneklasse');
+        $this->student('Mitklasse', class: $this->class)->forceFill(['social_security_number' => StudentsWithoutClassTest::validSocialSecurityNumber()])->save();
+        $this->student('Fremdgemeinde', $this->other);
+
+        $response = $this->get($this->url('/kinder'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('primar/kinder')
+            ->has('students', 2)
+            ->where('students.0.family_name', 'Mitklasse')
+            ->where('students.0.class', '6a')
+            ->where('students.0.missing', ['gender', 'isr'])
+            ->where('students.1.family_name', 'Ohneklasse')
+            ->where('students.1.class_id', null)
+            ->where('students.1.missing', ['social_security_number', 'gender', 'isr'])
+            ->where('delivery.bista_incomplete', 2)
+            ->where('delivery.can_complete', false)
+            ->has('classes', 1));
+        // keine Werte aus K2/K3 in der Seite
+        $content = (string) $response->getContent();
+        $this->assertStringNotContainsString('Fremdgemeinde', $content);
+        $this->assertStringNotContainsString('756.0000', $content);
+        $this->assertStringNotContainsString('"CH"', $content);
+    }
+
+    public function test_ohne_lieferauftrag_oder_als_sek_kein_zugriff(): void
+    {
+        $student = $this->student('Ohneklasse');
+        $this->delivery->delete();
+        $this->get($this->url('/kinder'))->assertNotFound();
+        $this->post($this->url('/kinder/klasse'), ['student_ids' => [$student->id], 'class_id' => $this->class->id])->assertNotFound();
+        $this->put($this->url('/kinder/'.$student->id.'/bista'), ['gender' => 'female'])->assertNotFound();
+        $this->post($this->url('/abschliessen'))->assertNotFound();
+
+        $this->signIn('editor');
+        $this->get($this->url('/kinder'))->assertForbidden();
+    }
+
+    public function test_kinder_ohne_klasse_einer_bestehenden_klasse_zuteilen(): void
+    {
+        $first = $this->student('Erstes');
+        $second = $this->student('Zweites');
+
+        $this->post($this->url('/kinder/klasse'), ['student_ids' => [$first->id, $second->id], 'class_id' => $this->class->id])
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame($this->class->id, $first->refresh()->transition_class_id);
+        $this->assertSame($this->class->id, $second->refresh()->transition_class_id);
+        $this->get($this->url('/kinder'))->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.class', '6a'));
+    }
+
+    public function test_neue_klasse_im_neuen_schulhaus_und_gleicher_name_wird_verknuepft(): void
+    {
+        $first = $this->student('Erstes');
+        $second = $this->student('Zweites');
+
+        $this->post($this->url('/kinder/klasse'), ['student_ids' => [$first->id], 'class_name' => '6b', 'school_name' => 'Schulhaus Rebberg'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $class = TransitionClass::query()->where('name', '6b')->firstOrFail();
+        $this->assertSame($this->municipality->id, $class->sending_municipality_id);
+        $this->assertSame($class->id, $first->refresh()->transition_class_id);
+
+        // gleicher Name (normalisiert): bestehendes Schulhaus und bestehende Klasse
+        $this->post($this->url('/kinder/klasse'), ['student_ids' => [$second->id], 'class_name' => '6 B', 'school_name' => 'schulhaus rebberg'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame($class->id, $second->refresh()->transition_class_id);
+        $this->assertSame(2, SendingSchool::query()->where('sending_municipality_id', $this->municipality->id)->count());
+    }
+
+    public function test_zuteilen_nur_eigene_kinder_ohne_klasse_und_eigene_klassen(): void
+    {
+        $own = $this->student('Eigenes');
+        $foreign = $this->student('Fremdgemeinde', $this->other);
+        $assigned = $this->student('Mitklasse', class: $this->class);
+        $otherSchool = SendingSchool::factory()->create(['sending_municipality_id' => $this->other->id]);
+        $otherClass = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $otherSchool->id, 'name' => '6c']);
+
+        $this->post($this->url('/kinder/klasse'), ['student_ids' => [$own->id, $foreign->id], 'class_id' => $this->class->id])->assertNotFound();
+        $this->post($this->url('/kinder/klasse'), ['student_ids' => [$assigned->id], 'class_id' => $this->class->id])->assertNotFound();
+        $this->post($this->url('/kinder/klasse'), ['student_ids' => [$own->id], 'class_id' => $otherClass->id])->assertSessionHasErrors('class_id');
+        $this->post($this->url('/kinder/klasse'), ['student_ids' => [$own->id], 'class_name' => '6d', 'school_id' => $otherSchool->id])->assertSessionHasErrors('school_id');
+        $this->assertNull($own->refresh()->transition_class_id);
+        $this->assertNull($foreign->refresh()->transition_class_id);
+    }
+
+    public function test_bista_nur_fehlende_felder_nachtragen(): void
+    {
+        $student = $this->student('Nachtrag');
+        $this->assertSame(Bista::BITS['social_security_number'] | Bista::BITS['gender'] | Bista::BITS['isr'], $student->bista_missing_mask);
+
+        // falsche Prüfziffer wird abgelehnt
+        $this->put($this->url('/kinder/'.$student->id.'/bista'), ['social_security_number' => '756.0000.0000.00'])
+            ->assertSessionHasErrors('social_security_number');
+        // vorhandene Felder werden nicht überschrieben
+        $this->put($this->url('/kinder/'.$student->id.'/bista'), [
+            'family_name' => 'Anders', 'nationality_code' => 'DE', 'gender' => 'male',
+        ])->assertSessionHasNoErrors();
+        $student->refresh();
+        $this->assertSame('Nachtrag', $student->family_name);
+        $this->assertSame('CH', $student->nationality_code);
+        $this->assertSame('male', $student->details?->gender);
+        $this->assertSame(Bista::BITS['social_security_number'] | Bista::BITS['isr'], $student->bista_missing_mask);
+
+        $this->put($this->url('/kinder/'.$student->id.'/bista'), [
+            'social_security_number' => StudentsWithoutClassTest::validSocialSecurityNumber(), 'isr' => 'no',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(0, $student->refresh()->bista_missing_mask);
+
+        // nichts mehr offen
+        $this->put($this->url('/kinder/'.$student->id.'/bista'), ['gender' => 'female'])->assertSessionHasErrors('bista');
+        $this->assertSame('male', $student->refresh()->details?->gender);
+    }
+
+    public function test_abschliessen_gesperrt_bis_eintretende_kinder_vollstaendig(): void
+    {
+        $entering = $this->student('Eintretend');
+        $notEntering = $this->student('Nichteintretend');
+        $notEntering->forceFill(['not_entering_at' => now()])->save();
+
+        $this->post($this->url('/abschliessen'))->assertSessionHasErrors('delivery');
+        $this->assertNull($this->delivery->refresh()->completed_at);
+
+        // nicht eintretende Kinder zählen nicht (Entscheid 2); ISR «nein» zählt als gefüllt (Entscheid 1)
+        $this->complete($entering);
+        $this->get($this->url('/kinder'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('delivery.bista_incomplete', 0)->where('delivery.can_complete', true));
+        $this->post($this->url('/abschliessen'))->assertRedirect('/primar')->assertSessionHasNoErrors();
+
+        $this->delivery->refresh();
+        $this->assertNotNull($this->delivery->completed_at);
+        $this->assertSame($this->office->id, $this->delivery->completed_by_id);
+        $this->get('/primar')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('deliveries.0.completed_on', today()->toDateString())
+            ->where('deliveries.0.bista_incomplete', 0));
+    }
+
+    public function test_kinder_ohne_klasse_sperren_den_abschluss_nicht(): void
+    {
+        $this->complete($this->student('Ohneklasse'));
+        $this->post($this->url('/abschliessen'))->assertSessionHasNoErrors();
+        $this->assertNotNull($this->delivery->refresh()->completed_at);
+    }
+
+    public function test_abschliessen_erst_nach_dem_hochladen(): void
+    {
+        $this->delivery->forceFill(['delivered_at' => null, 'delivered_by_id' => null])->save();
+        $this->post($this->url('/abschliessen'))->assertSessionHasErrors('delivery');
+        $this->assertNull($this->delivery->refresh()->completed_at);
+    }
+
+    public function test_neuer_import_setzt_den_abschluss_zurueck(): void
+    {
+        $this->delivery->forceFill(['completed_at' => now(), 'completed_by_id' => $this->office->id])->save();
+        $content = "Name;Vorname;Geburtsdatum;Name Mutter\r\nNeuimport;Lou;12.03.2015;Elternteil\r\n";
+        $location = (string) $this->post($this->url('/liste'), [
+            'file' => UploadedFile::fake()->createWithContent('liste.csv', $content),
+        ])->assertRedirect()->headers->get('Location');
+        $run = ImportRun::query()->findOrFail(explode('/', $location)[5]);
+        $this->post('/primar/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null)])->assertRedirect();
+        $this->post('/primar/importe/'.$run->id.'/uebernehmen')->assertRedirect('/primar');
+
+        $this->delivery->refresh();
+        $this->assertNull($this->delivery->completed_at);
+        $this->assertNull($this->delivery->completed_by_id);
+        $this->assertNotNull($this->delivery->delivered_at);
+    }
+
+    public function test_import_der_sek_setzt_den_abschluss_zurueck(): void
+    {
+        $this->delivery->forceFill(['completed_at' => now(), 'completed_by_id' => $this->office->id])->save();
+        $this->signIn('editor');
+        $content = "Name;Vorname;Geburtsdatum;Name Mutter\r\nSekimport;Ida;12.03.2015;Elternteil\r\n";
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/import', [
+            'file' => UploadedFile::fake()->createWithContent('liste.csv', $content),
+            'sending_municipality_id' => $this->municipality->id,
+        ])->assertRedirect();
+        $run = ImportRun::query()->where('sending_municipality_id', $this->municipality->id)->firstOrFail();
+        $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null), 'confirmed' => ImportFields::keys()])->assertRedirect();
+        $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect();
+
+        $this->assertNull($this->delivery->refresh()->completed_at);
+    }
+}

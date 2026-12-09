@@ -7,7 +7,9 @@ use App\Models\ImportRow;
 use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
+use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Import\ImportApplier;
 use App\Transition\Import\ImportErrors;
 use App\Transition\Import\ImportFields;
@@ -324,7 +326,14 @@ class ImportController extends Controller
     /** Prüfung je Lauf; die Verwaltung Sek darf jeden Lauf ihrer Organisation (Recht imports.write an der Route). */
     protected function authorizeRun(Request $request, ImportRun $run): void {}
 
-    protected function afterApply(Request $request, ImportRun $run): void {}
+    /** Import der Sek: ein Abschluss der Lieferung der Gemeinde gilt nicht mehr (#159 Teil B, Entscheid 3). */
+    protected function afterApply(Request $request, ImportRun $run): void
+    {
+        $user = $request->user();
+        if ($user instanceof User) {
+            MunicipalityDeliveries::reopenAfterImport($run, $user);
+        }
+    }
 
     protected function afterDiscard(Request $request, ImportRun $run): void {}
 

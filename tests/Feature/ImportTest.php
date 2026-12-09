@@ -32,7 +32,10 @@ final class ImportTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const HEADER = ['Schulhaus', 'Klasse', 'Name', 'Vorname', 'Geburtsdatum', 'KLP Name', 'KLP Vorname', 'KLP Telefon', 'KLP E-Mail'];
+    private const BASE = ['Schulhaus', 'Klasse', 'Name', 'Vorname', 'Geburtsdatum', 'KLP Name', 'KLP Vorname', 'KLP Telefon', 'KLP E-Mail'];
+
+    /** mit einer erziehungsberechtigten Person (Pflicht je Kind, Paket I2) */
+    private const HEADER = [...self::BASE, 'Name Vater'];
 
     private TransitionRound $round;
 
@@ -73,7 +76,7 @@ final class ImportTest extends TestCase
         $location = (string) $this->upload($content, ['new_municipality_name' => $municipality])->assertRedirect()->headers->get('Location');
         $this->assertMatchesRegularExpression('#/verwaltung/importe/([0-9a-f-]{36})/zuordnung$#', $location);
         $run = ImportRun::query()->findOrFail(explode('/', $location)[5]);
-        $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null)])
+        $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null), 'confirmed' => ImportFields::keys()])
             ->assertRedirect('/verwaltung/importe/'.$run->id.'/vorschau');
 
         return $run->refresh();
@@ -82,7 +85,8 @@ final class ImportTest extends TestCase
     /** @return list<string> */
     private function row(string $family, string $given, string $born = '12.03.2015', string $class = '6a', string $school = 'Schulhaus Bühl', string $teacherEmail = 'k.kaelin@example.org'): array
     {
-        return [$school, $class, $family, $given, $born, 'Kälin', 'Jürg', '044 000 00 01', $teacherEmail];
+        // mindestens eine erziehungsberechtigte Person je Kind (Paket I2); erfundener Name
+        return [$school, $class, $family, $given, $born, 'Kälin', 'Jürg', '044 000 00 01', $teacherEmail, 'Elternteil'];
     }
 
     public function test_import_mit_semikolon_und_windows_1252(): void
@@ -90,7 +94,7 @@ final class ImportTest extends TestCase
         $content = $this->csv([
             $this->row('Bärtschi', 'Zoë'),
             $this->row('Testerin', 'Léa', '2014-11-30'),
-            ['Schulhaus Lättenwiesen', '6b', 'Beispiel', 'Noah', '01.07.2015', 'Frei', 'Anna', '', 'a.frei@example.org'],
+            ['Schulhaus Lättenwiesen', '6b', 'Beispiel', 'Noah', '01.07.2015', 'Frei', 'Anna', '', 'a.frei@example.org', 'Elternteil'],
         ]);
 
         $response = $this->upload($content);
@@ -107,7 +111,7 @@ final class ImportTest extends TestCase
             ->where('suggestion.teacher_email', 8)
             ->where('suggestion.external_ref', null));
 
-        $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null)])
+        $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null), 'confirmed' => ImportFields::keys()])
             ->assertRedirect('/verwaltung/importe/'.$run->id.'/vorschau');
         $this->get('/verwaltung/importe/'.$run->id.'/vorschau')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('verwaltung/import/preview')
@@ -161,35 +165,37 @@ final class ImportTest extends TestCase
 
     public function test_nicht_zugeordnete_spalten_werden_verworfen(): void
     {
-        // Allowlist (Auflage 51): unbekannte Spalten verwerfen, nur mit Namen melden; kein Geschlecht
-        $header = [...self::HEADER, 'Geschlecht', 'Religion', 'Erziehungsberechtigte 3 Name'];
-        $row = [...$this->row('Bärtschi', 'Zoë'), 'w', 'Erfunden', 'Dritte-Person'];
+        // Allowlist (Auflage 51): unbekannte Spalten verwerfen, nur mit Namen melden; Diagnosen nie (#159 Teil B)
+        $header = [...self::HEADER, 'Diagnose', 'Lieblingsfarbe', 'Erziehungsberechtigte 3 Name'];
+        $row = [...$this->row('Bärtschi', 'Zoë'), 'Erfunden', 'Erfunden-Farbe', 'Dritte-Person'];
         $run = $this->prepare($this->csv([$row], $header));
 
         $values = ImportRow::query()->where('import_run_id', $run->id)->firstOrFail()->values;
         $this->assertSame(ImportFields::keys(), array_keys($values));
         $this->assertNotContains('Erfunden', $values);
+        $this->assertNotContains('Erfunden-Farbe', $values);
         $this->assertNotContains('Dritte-Person', $values);
-        $this->assertNotContains('gender', Schema::getColumnListing('transition_students'));
+        $this->assertNotContains('gender', Schema::getColumnListing('transition_students'), 'Geschlecht nur in den Details');
 
         $this->get('/verwaltung/importe/'.$run->id.'/vorschau')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('ignoredColumns', ['Geschlecht', 'Religion', 'Erziehungsberechtigte 3 Name']));
-        $this->assertSame(['Geschlecht', 'Religion'], $run->dropped_columns);
-        $this->assertNotContains('Geschlecht', $run->source_columns);
+            ->where('ignoredColumns', ['Diagnose', 'Lieblingsfarbe', 'Erziehungsberechtigte 3 Name']));
+        $this->assertSame(['Diagnose'], $run->dropped_columns);
+        $this->assertNotContains('Diagnose', $run->source_columns);
         $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect();
-        $this->assertSame(0, TransitionGuardian::query()->count());
+        // nur die Person aus «Name Vater», nie eine dritte
+        $this->assertSame(1, TransitionGuardian::query()->count());
     }
 
     public function test_unzulaessige_spalten_werden_vor_dem_zwischenstand_verworfen(): void
     {
-        $this->upload($this->csv([[...$this->row('Bärtschi', 'Zoë'), 'w', 'Erfundene-Konfession', 'Erfundene-Diagnose']], [...self::HEADER, 'Geschlecht', 'Konfession', 'Diagnose']))
+        $this->upload($this->csv([[...$this->row('Bärtschi', 'Zoë'), 'Erfundene-Therapie', 'Erfundene-Diagnose']], [...self::HEADER, 'Therapie', 'Diagnose']))
             ->assertRedirect();
 
         $run = ImportRun::query()->firstOrFail();
-        $this->assertSame(['Geschlecht', 'Konfession', 'Diagnose'], $run->dropped_columns);
+        $this->assertSame(['Therapie', 'Diagnose'], $run->dropped_columns);
         foreach (DB::table('import_rows')->pluck('values') as $raw) {
             $plain = Crypt::decryptString((string) $raw);
-            $this->assertStringNotContainsString('Erfundene-Konfession', $plain);
+            $this->assertStringNotContainsString('Erfundene-Therapie', $plain);
             $this->assertStringNotContainsString('Erfundene-Diagnose', $plain);
         }
     }
@@ -203,28 +209,32 @@ final class ImportTest extends TestCase
             $this->row('Zualt', 'Lina', '12.03.1990'),
         ]));
 
-        $this->assertSame(3, $run->error_count);
+        // ungültige E-Mail der KLP ist seit Paket I2 nur ein Hinweis (KLP freiwillig)
+        $this->assertSame(2, $run->error_count);
         $this->get('/verwaltung/importe/'.$run->id.'/vorschau')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('summary.errors', 3)
-            ->where('summary.valid', 1)
-            ->has('errorRows', 3)
+            ->where('summary.errors', 2)
+            ->where('summary.valid', 2)
+            ->has('errorRows', 2)
             ->where('errorRows.0.line', 3)
             ->where('errorRows.0.errors.0.code', 'given_name.missing'));
 
         $codes = ImportRow::query()->where('import_run_id', $run->id)->orderBy('line_number')->pluck('error_codes', 'line_number')->all();
-        $this->assertSame(['teacher_email.invalid'], $codes[4]);
+        $this->assertNull($codes[4]);
+        $this->assertContains('teacher_email.invalid', ImportRow::query()->where('import_run_id', $run->id)->where('line_number', 4)->firstOrFail()->warning_codes ?? []);
         $this->assertSame(['born_on.implausible'], $codes[5]);
 
         $csv = $this->get('/verwaltung/importe/'.$run->id.'/fehler.csv')->assertOk()->streamedContent();
         $this->assertStringContainsString('Zeile;Fehlercode;Beschreibung', $csv);
         $this->assertStringContainsString('3;given_name.missing;', $csv);
-        $this->assertStringContainsString('4;teacher_email.invalid;', $csv);
+        $this->assertStringNotContainsString('4;teacher_email.invalid;', $csv);
         foreach (['Ohnevorname', 'Falschemail', 'Zualt', 'Lina', 'Ben', 'k.kaelin@example.org'] as $value) {
             $this->assertStringNotContainsString($value, $csv);
         }
 
         $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect();
-        $this->assertSame(['Gültig'], TransitionStudent::query()->pluck('family_name')->all());
+        $this->assertSame(['Falschemail', 'Gültig'], TransitionStudent::query()->orderBy('family_name')->pluck('family_name')->all());
+        // ohne gültige E-Mail keine neue Klassenlehrperson
+        $this->assertSame(['k.kaelin@example.org'], TransitionTeacher::query()->pluck('email')->all());
     }
 
     public function test_dubletten_in_der_datei(): void
@@ -291,6 +301,16 @@ final class ImportTest extends TestCase
         $this->assertSame('B', PlacementDecision::query()->where('transition_student_id', $zoe->id)->firstOrFail()->division);
     }
 
+    /**
+     * Zeile ohne erziehungsberechtigte Person (Spalten nach self::BASE) für Tests mit eigenen Elternspalten.
+     *
+     * @return list<string>
+     */
+    private function base(string $family, string $given): array
+    {
+        return array_slice($this->row($family, $given), 0, count(self::BASE));
+    }
+
     public function test_ahv_nummer_als_externe_id_wird_abgelehnt(): void
     {
         $header = ['ID', ...self::HEADER];
@@ -318,12 +338,12 @@ final class ImportTest extends TestCase
     public function test_personalien_und_eltern_werden_vorausgefuellt(): void
     {
         $ahv = TransitionStudentFactory::invalidSocialSecurityNumber();
-        $header = [...self::HEADER, 'AHV-Nummer', 'Nationalität', 'Erstsprache', 'Adresse', 'PLZ', 'Ort', 'Telefon',
+        $header = [...self::BASE, 'AHV-Nummer', 'Nationalität', 'Erstsprache', 'Adresse', 'PLZ', 'Ort', 'Telefon',
             'Name Mutter', 'Vorname Mutter', 'E-Mail Mutter', 'Mobile Mutter', 'Name Vater', 'Vorname Vater', 'E-Mail Vater', 'Mobile Vater'];
         $run = $this->prepare($this->csv([
-            [...$this->row('Bärtschi', 'Zoë'), $ahv, 'CH', 'de', 'Musterweg 1', '8000', 'Beispielstadt', '044 000 00 02',
+            [...$this->base('Bärtschi', 'Zoë'), $ahv, 'CH', 'de', 'Musterweg 1', '8000', 'Beispielstadt', '044 000 00 02',
                 'Bärtschi', 'Erika', 'e.baertschi@example.org', '079 000 00 01', 'Bärtschi', 'Hans', 'h.baertschi@example.org', '079 000 00 02'],
-            [...$this->row('Testerin', 'Léa'), '', 'it', 'it', '', '', '', '', 'Testerin', 'Maria', '', '', '', '', '', ''],
+            [...$this->base('Testerin', 'Léa'), '', 'it', 'it', '', '', '', '', 'Testerin', 'Maria', '', '', '', '', '', ''],
         ], $header));
 
         $this->assertSame(0, $run->error_count);
@@ -359,17 +379,41 @@ final class ImportTest extends TestCase
     {
         $run = $this->prepare($this->csv([[...$this->row('Bärtschi', 'Zoë'), '756.12']], [...self::HEADER, 'AHV-Nummer']));
 
+        // falsches Format: nur Hinweis, die Zeile bleibt (#159 Teil B, Plan 3.5)
         $row = ImportRow::query()->where('import_run_id', $run->id)->firstOrFail();
-        $this->assertSame(['social_security_number.invalid'], $row->error_codes);
+        $this->assertNull($row->error_codes);
+        $this->assertContains('social_security_number.invalid', $row->warning_codes ?? []);
         $this->assertNull($row->values['social_security_number']);
+    }
+
+    public function test_unbekannte_beziehung_wird_erziehungsberechtigt_nicht_aus_der_spalte(): void
+    {
+        $header = [...self::BASE, 'A_Name', 'A_Vorname', 'A_Beziehung', 'B_Name', 'B_Vorname', 'B_Beziehung'];
+        $run = $this->prepare($this->csv([[...$this->base('Bärtschi', 'Zoë'), 'Muster', 'Petra', 'Grossmutter', 'Muster', 'Hans', '']], $header));
+
+        $row = ImportRow::query()->where('import_run_id', $run->id)->firstOrFail();
+        $this->assertSame('guardian', $row->values['guardian1_relationship'], 'unbekannter Wortlaut → erziehungsberechtigt');
+        $this->assertContains('guardian1_relationship.invalid', $row->warning_codes ?? []);
+        $this->assertSame('father', $row->values['guardian2_relationship'], 'leere Zelle → aus der Spalte (B = Vater)');
+    }
+
+    public function test_e_mail_ohne_praefix_ist_die_der_klassenlehrperson(): void
+    {
+        $header = ['Schulhaus', 'Klasse', 'Name', 'Vorname', 'Geburtsdatum', 'KLP Name', 'KLP Vorname', 'E-Mail'];
+        $suggested = ImportFields::suggest($header, null);
+
+        $this->assertSame(7, $suggested['teacher_email'] ?? null);
+        $this->assertNull($suggested['email'] ?? null);
     }
 
     public function test_elternangaben_ohne_namen_sind_ein_fehler(): void
     {
-        $run = $this->prepare($this->csv([[...$this->row('Bärtschi', 'Zoë'), 'e.baertschi@example.org', 'Tante']], [...self::HEADER, 'E-Mail Mutter', 'Beziehung1']));
+        $run = $this->prepare($this->csv([[...$this->base('Bärtschi', 'Zoë'), 'e.baertschi@example.org', 'Tante']], [...self::BASE, 'E-Mail Mutter', 'Beziehung1']));
 
+        // unbekannte Beziehung ist nur ein Hinweis (→ erziehungsberechtigt, #159 Teil B); Name fehlt bleibt Fehler
         $row = ImportRow::query()->where('import_run_id', $run->id)->firstOrFail();
-        $this->assertSame(['guardian1_relationship.invalid', 'guardian1_last_name.missing'], $row->error_codes);
+        $this->assertSame(['guardian1_last_name.missing'], $row->error_codes);
+        $this->assertContains('guardian1_relationship.invalid', $row->warning_codes ?? []);
     }
 
     public function test_verwerfen_loescht_den_zwischenstand(): void
@@ -424,8 +468,8 @@ final class ImportTest extends TestCase
         $run = ImportRun::query()->firstOrFail();
         $map = ImportFields::suggest($run->source_columns, null);
 
-        $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => ['teacher_email' => null] + $map])
-            ->assertSessionHasErrors('map.teacher_email');
+        $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => ['family_name' => null] + $map])
+            ->assertSessionHasErrors('map.family_name');
         $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => ['given_name' => $map['family_name']] + $map])
             ->assertSessionHasErrors('map.given_name');
         $this->assertSame('mapping', $run->refresh()->status->value);

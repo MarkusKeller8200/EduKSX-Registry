@@ -66,14 +66,15 @@ export default function ImportCreate({
                 </Alert>
             ) : null}
             <Alert variant="info">
-                Excel-Datei (.xlsx, erstes Tabellenblatt) oder CSV-Datei
-                (Trennzeichen ; oder ,), bis {maxKilobytes / 1024} MB und{' '}
-                {maxRows} Zeilen. Die Datei wird nur gelesen und nicht
-                gespeichert. Übernommen werden nur die zugeordneten Spalten:
-                Angaben zum Kind (Name, Vorname, Geburtsdatum, Klasse,
-                Schulhaus, bei Bedarf Personalien), zu den
-                Erziehungsberechtigten und zur Klassenlehrperson (Name und
-                E-Mail).
+                Excel-Datei (.xlsx) oder CSV-Datei (Trennzeichen ; oder ,), bis{' '}
+                {maxKilobytes / 1024} MB und {maxRows} Zeilen. Die Datei wird
+                nur gelesen und nicht gespeichert. Übernommen werden nur die
+                zugeordneten Spalten: Angaben zum Kind, zu den
+                Erziehungsberechtigten und zur Klassenlehrperson. Nötig sind je
+                Kind Name, Vorname, Geburtsdatum und mindestens eine
+                erziehungsberechtigte Person. Schulhaus, Klasse und
+                Klassenlehrperson sind freiwillig; Kinder ohne Klasse werden
+                danach von Hand einer Klasse zugeteilt.
             </Alert>
             <form
                 onSubmit={submit}

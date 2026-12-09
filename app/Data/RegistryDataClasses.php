@@ -72,6 +72,9 @@ final class RegistryDataClasses
                 'delivered_at' => self::I,
                 'delivered_by_id' => self::I,
                 'import_run_id' => self::I,
+                // Abschluss der Lieferung (#159 Teil B, Paket I2)
+                'completed_at' => self::I,
+                'completed_by_id' => self::I,
                 'lock_version' => self::I,
             ],
             'role_requests' => $standard + [
@@ -132,11 +135,13 @@ final class RegistryDataClasses
             'sending_schools' => $standard + [
                 'sending_municipality_id' => self::I,
                 'name' => self::I,
+                'name_key' => self::I,
                 'platform_id' => self::I,
                 'lock_version' => self::I,
             ],
             'transition_teachers' => $standard + [
                 'transition_round_id' => self::I,
+                'sending_municipality_id' => self::I,
                 'family_name' => self::P,
                 'given_name' => self::P,
                 'phone' => self::P,
@@ -148,7 +153,9 @@ final class RegistryDataClasses
             'transition_classes' => $standard + [
                 'transition_round_id' => self::I,
                 'sending_school_id' => self::I,
+                'sending_municipality_id' => self::I,
                 'name' => self::I,
+                'name_key' => self::I,
                 'status' => self::I,
                 'deadline_extended_until' => self::I,
                 'platform_id' => self::I,
@@ -161,6 +168,9 @@ final class RegistryDataClasses
             'transition_students' => $standard + [
                 'transition_round_id' => self::I,
                 'transition_class_id' => self::I,
+                'sending_municipality_id' => self::I,
+                // BISTA-Ampel (#159 Teil B): nur ob Pflichtfelder fehlen, nie Werte
+                'bista_missing_mask' => self::P,
                 'import_run_id' => self::I,
                 'family_name' => self::P,
                 'given_name' => self::P,
@@ -187,6 +197,16 @@ final class RegistryDataClasses
                 // «nicht eintretend» (#67, U31): ohne Grund; Historie nur «changed» (Auflagen 93, 194)
                 'not_entering_at' => self::P,
             ],
+            // weitere Angaben der Gemeindeliste (#159 Teil B, Übernahme in Escola): Historie nur «changed»
+            'transition_student_details' => $standard + [
+                'transition_student_id' => self::I,
+                'gender' => self::S,
+                'isr' => self::S,
+                'personal' => self::P,
+                'schooling' => self::S,
+                'special' => self::S,
+                'lock_version' => self::I,
+            ],
             'transition_guardians' => $standard + [
                 'transition_student_id' => self::I,
                 'import_run_id' => self::I,
@@ -196,6 +216,7 @@ final class RegistryDataClasses
                 'first_name' => self::P,
                 'email' => self::P,
                 'mobile_phone' => self::P,
+                'details' => self::P,
                 'platform_id' => self::I,
                 'lock_version' => self::I,
             ],
@@ -254,6 +275,8 @@ final class RegistryDataClasses
                 'error_count' => self::I,
                 'duplicate_count' => self::I,
                 'created_count' => self::I,
+                'bista_incomplete_count' => self::I,
+                'unassigned_count' => self::I,
                 'applied_at' => self::I,
                 'discarded_at' => self::I,
                 'lock_version' => self::I,
@@ -267,6 +290,8 @@ final class RegistryDataClasses
                 'existing_student_id' => self::I,
                 'difference_codes' => self::I,
                 'warning_codes' => self::I,
+                // Abgleich Schulhaus/Klasse/KLP: nur Art und IDs (#159 Teil B, Paket I2)
+                'matches' => self::I,
             ],
             'access_links' => $standard + [
                 'transition_class_id' => self::I,

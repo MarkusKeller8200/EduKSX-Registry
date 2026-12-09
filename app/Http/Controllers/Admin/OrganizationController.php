@@ -68,7 +68,7 @@ class OrganizationController extends Controller
     {
         $profile = $municipality->import_column_map ?? [];
         $fields = [];
-        foreach (ImportFields::FIELDS as $key => $field) {
+        foreach (ImportFields::all() as $key => $field) {
             $fields[] = [
                 'key' => $key,
                 'label' => $field['label'],
@@ -155,7 +155,7 @@ class OrganizationController extends Controller
         $profile = [];
         foreach ((array) $data['columns'] as $key => $column) {
             $column = trim((string) $column);
-            if ($column !== '' && isset(ImportFields::FIELDS[(string) $key])) {
+            if ($column !== '' && isset(ImportFields::all()[(string) $key])) {
                 $profile[(string) $key] = $column;
             }
         }

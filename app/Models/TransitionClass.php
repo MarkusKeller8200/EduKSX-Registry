@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\ClassStatus;
+use App\Transition\NameKey;
 use Database\Factories\TransitionClassFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -23,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property string $organization_id
  * @property string $transition_round_id
  * @property string $sending_school_id
+ * @property string $sending_municipality_id Gemeinde des Schulhauses (gesetzt beim Speichern)
+ * @property string|null $name_key normalisierter Name für den Abgleich (App\Transition\NameKey)
  * @property string $name
  * @property ClassStatus $status
  * @property Carbon|null $deadline_extended_until verlängerte Frist der Klasse (H1, #21)
@@ -45,6 +48,27 @@ class TransitionClass extends Model
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'pending', 'lock_version' => 0];
+
+    protected static function booted(): void
+    {
+        static::saving(function (TransitionClass $class): void {
+            // nur bei geändertem Namen neu: Altbestand mit Kollision behält «key#id» aus der Migration 040100
+            if ($class->isDirty('name') || $class->getAttribute('name_key') === null) {
+                $class->name_key = NameKey::normalize($class->name);
+            }
+            if ($class->isDirty('sending_school_id') || $class->getAttribute('sending_municipality_id') === null) {
+                $school = SendingSchool::query()->find($class->sending_school_id);
+                if ($school instanceof SendingSchool) {
+                    $class->sending_municipality_id = $school->sending_municipality_id;
+                }
+            }
+        });
+        // Klasse löschen: Kinder bleiben und kommen auf «ohne Klasse» (#159 Teil B; Fremdschlüssel ohne Cascade)
+        static::deleting(function (TransitionClass $class): void {
+            TransitionStudent::query()->where('transition_class_id', $class->id)->get()
+                ->each(fn (TransitionStudent $student) => $student->forceFill(['transition_class_id' => null])->save());
+        });
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

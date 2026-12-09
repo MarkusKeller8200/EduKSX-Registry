@@ -6,7 +6,6 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\SchoolYear;
 use App\Transition\Process\EffectivePlacement;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 
@@ -48,8 +47,8 @@ final class PlacementExport
                     $student->given_name,
                     $student->born_on->format('Y-m-d'),
                     $placement->division->value,
-                    $student->transitionClass->school->name,
-                    $student->transitionClass->name,
+                    $student->schoolName(),
+                    $student->className(),
                     '',
                     '',
                 ],
@@ -91,7 +90,8 @@ final class PlacementExport
     private static function students(TransitionRound $round): Collection
     {
         return TransitionStudent::query()
-            ->whereHas('transitionClass', fn (Builder $q) => $q->where('transition_round_id', $round->id))
+            // Einschulung direkt am Kind, auch ohne Klasse (#159 Teil B)
+            ->where('transition_round_id', $round->id)
             ->with(['transitionClass.school', 'placementDecisions', 'form'])
             ->get();
     }

@@ -40,7 +40,7 @@ final class FormReopener
      */
     public function reopen(TransitionStudent $student, ReopenReason $reason, User $user, string $field = 'reason'): array
     {
-        RoundLock::assertWritable($student->transitionClass->round, $field);
+        RoundLock::assertWritable($student->round, $field);
         // «nicht eintretend» (#67, U31): kein Formular mehr zu bearbeiten
         if ($student->not_entering_at !== null) {
             throw ValidationException::withMessages([$field => TransitionClassController::NOT_ENTERING]);

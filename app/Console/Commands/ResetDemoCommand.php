@@ -47,7 +47,7 @@ class ResetDemoCommand extends Command
             return self::FAILURE;
         }
         DemoMailbox::clear();
-        // Sitzungen als Dateien (falls SESSION_DRIVER=file) mit löschen; in der Datenbank leert sie migrate:fresh (Auflage 454)
+        // Sitzungen als Dateien (falls SESSION_DRIVER=file) mit löschen; in der Datenbank leert sie migrate:fresh (Auflage 474)
         if (config('session.driver') === 'file') {
             File::cleanDirectory((string) config('session.files'));
         }

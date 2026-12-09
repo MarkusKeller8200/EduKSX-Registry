@@ -13,7 +13,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 Branch `claude/project-thread-mp57ct`. Demo-Instanz für interessierte Schulen (KONZEPT-ADMIN AD25), Entscheide 1–6 von
 Markus im Issue. Code: `app/Demo/`, `DemoController`, `EnsureDemoMode`/`EnsureNotDemo`, `registry:demo-zuruecksetzen`,
 Seiten `resources/js/pages/demo/`. Offen vor Inbetriebnahme: Einrichtung bei Infomaniak nach DEPLOY.md «Demo-Instanz»,
-Auflagen 454–456 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12 Monate für die Meldungen bestätigen.
+Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12 Monate für die Meldungen bestätigen.
 
 ## Start nächster Chat (Übergabe 2026-12-08, E-Mail-Versand)
 

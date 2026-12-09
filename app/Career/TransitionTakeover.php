@@ -89,7 +89,7 @@ final class TransitionTakeover
                     'division' => $placement->division->value,
                     // Anforderungsstufen je Niveaufach (#124); ohne Niveaus leer
                     'levels' => $placement->levels !== [] ? $placement->levels : null,
-                    'origin_school' => $student->transitionClass->school->name,
+                    'origin_school' => $student->schoolName(),
                     'recorded_by_id' => $userId,
                 ];
 

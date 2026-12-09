@@ -29,7 +29,7 @@ class FormReviewController extends Controller
         $students = TransitionStudent::query()->where('transition_students.transition_round_id', $round->id)->entering()
             ->whereHas('form', fn ($q) => $q->where(fn ($w) => $w->whereNotNull('submitted_at')->orWhereNotNull('reopened_at')))
             ->with(['form', 'transitionClass'])->orderBy('family_name')->orderBy('given_name')->get()
-            ->sortBy(fn (TransitionStudent $s): string => $s->transitionClass->name)->values();
+            ->sortBy(fn (TransitionStudent $s): string => $s->className())->values();
         // Leseprotokoll wie bei der Klassenansicht: Liste mit Stand je Kind, nur Anzahl (Auflagen 14, 47; Review P1)
         ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $round->id);
 
@@ -40,7 +40,7 @@ class FormReviewController extends Controller
 
                 return [
                     'id' => $s->id,
-                    'class' => $s->transitionClass->name,
+                    'class' => $s->className(),
                     'family_name' => $s->family_name,
                     'given_name' => $s->given_name,
                     'submitted_at' => $s->form?->submitted_at?->toIso8601String(),
@@ -64,7 +64,7 @@ class FormReviewController extends Controller
         if (! $user instanceof User) {
             abort(401);
         }
-        $student->loadMissing(['form', 'transitionClass.round']);
+        $student->loadMissing(['form', 'round']);
 
         switch ($data['result']) {
             case 'reviewed':

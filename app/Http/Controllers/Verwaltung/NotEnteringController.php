@@ -14,7 +14,7 @@ use InvalidArgumentException;
 /**
  * Kind als «nicht eintretend» markieren (#67, U31, Plan P6): Recht transition_students.mark_not_entering (admin,
  * school_head), frischer zweiter Faktor (Route), ausdrückliche Bestätigung (Feld confirm). Nicht rückgängig zu machen:
- * löscht K2–K4 sofort (NotEnteringService). Kein Grund wird erfragt oder gespeichert (Auflagen 93, 194).
+ * löscht K2–K5 sofort (NotEnteringService). Kein Grund wird erfragt oder gespeichert (Auflagen 93, 194).
  */
 class NotEnteringController extends Controller
 {

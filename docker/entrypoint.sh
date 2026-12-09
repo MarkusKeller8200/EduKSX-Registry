@@ -53,6 +53,13 @@ else
     schluessel REGISTRY_SPECIAL_NEEDS_KEY storage/app/.special_needs_key ja
 fi
 
+# REGISTRY_SPECIAL_DETAILS_KEY (besondere Angaben der Gemeindeliste, K5, #159 Teil B): gleiche Regel wie K4
+if [ "${APP_ENV:-production}" = "production" ]; then
+    schluessel REGISTRY_SPECIAL_DETAILS_KEY storage/app/.special_details_key nein
+else
+    schluessel REGISTRY_SPECIAL_DETAILS_KEY storage/app/.special_details_key ja
+fi
+
 # Rolle des Containers: «web» (Standard) sichert und migriert; «worker»/«scheduler» nur Konfiguration
 if [ "$ROLE" != "web" ]; then
     php artisan optimize --no-ansi

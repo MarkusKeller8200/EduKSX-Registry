@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Erfundenes Kind mit Personalien (U13). AHV-Nummer nur mit Zustand withSocialSecurityNumber(), immer mit absichtlich
- * falscher Prüfziffer (Auflage 39).
+ * falscher Prüfziffer (Auflage 39; gültige nur aus erfundener Basis, Auflage 466).
  *
  * @extends Factory<TransitionStudent>
  */

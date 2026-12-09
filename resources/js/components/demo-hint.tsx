@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { SharedProps } from '@/types/shared';
 
 /**
- * Hinweis in der Demo (#162, Auflage 453) an Stellen, an denen echte Personendaten besonders nahe liegen: Import der
+ * Hinweis in der Demo (#162, Auflage 473) an Stellen, an denen echte Personendaten besonders nahe liegen: Import der
  * Schülerlisten und Freitexte (u. a. sonderpädagogische Angaben). Ausserhalb der Demo ohne Wirkung.
  */
 export default function DemoHint({ children }: { children?: ReactNode }) {

@@ -59,12 +59,12 @@ final class DemoMode
         }
     }
 
-    /** Mindestlänge des Demo-Codes (Auflage 452); kürzer = kein Einstieg möglich. */
+    /** Mindestlänge des Demo-Codes (Auflage 472); kürzer = kein Einstieg möglich. */
     public const CODE_MIN_LENGTH = 12;
 
     /**
      * Konfiguration der Demo (beim Start, AppServiceProvider::register): Deepsign und Escola nur mit Fake-Treibern,
-     * keine Ereignisse an connect, E-Mail-Versand fest über die Umgebung (Auflage 450: keine Verbindungen und keine
+     * keine Ereignisse an connect, E-Mail-Versand fest über die Umgebung (Auflage 470: keine Verbindungen und keine
      * SMTP-Zugangsdaten in der gemeinsamen Demo; die Meldung lässt sich nicht umleiten) und eine erfundene Schule als
      * Vorgabe ohne Orts- oder Schulnamen und ohne Logo (in den Einstellungen änderbar, Entscheid 6).
      */
@@ -87,7 +87,7 @@ final class DemoMode
         ]);
     }
 
-    /** Demo-Code richtig (zeitkonstant); ohne gesetzten bzw. zu kurzen Code ist kein Einstieg möglich (Auflage 452). */
+    /** Demo-Code richtig (zeitkonstant); ohne gesetzten bzw. zu kurzen Code ist kein Einstieg möglich (Auflage 472). */
     public static function codeMatches(string $code): bool
     {
         $expected = trim((string) config('registry.demo.code'));
@@ -163,8 +163,8 @@ final class DemoMode
         $text = "Neuer Besuch in der Demo von EduKSX-Registry (Angaben ungeprüft)\n\n"
             ."Schule: {$school}\nName: {$name}\nE-Mail: {$email}\nZeit: ".Carbon::now()->timezone('Europe/Zurich')->format('d.m.Y H:i')."\n\n"
             ."Zweck: Rückfragen zur Demo. Keine Werbung, keine Weitergabe; löschen, sobald nicht mehr nötig.\n";
-        // Immer über den Mailer der Server-Einstellung (MAIL_*), nie über eine Verbindung aus der Oberfläche (Auflage 450);
-        // ohne Antwortadresse, weil die angegebene Adresse ungeprüft ist (Auflage 452)
+        // Immer über den Mailer der Server-Einstellung (MAIL_*), nie über eine Verbindung aus der Oberfläche (Auflage 470);
+        // ohne Antwortadresse, weil die angegebene Adresse ungeprüft ist (Auflage 472)
         $server = app()->bound(MailRouting::SERVER) ? (string) (app(MailRouting::SERVER)['mail.default'] ?? '') : '';
         self::$passThrough = true;
         try {

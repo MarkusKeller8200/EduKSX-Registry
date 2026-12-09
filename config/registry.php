@@ -32,6 +32,8 @@ return [
     | Rückseite nicht verfügbar. Trägt Projektverantwortliche:r je Umgebung ein.
     */
     'special_needs_key' => (string) env('REGISTRY_SPECIAL_NEEDS_KEY', ''),
+    // besondere Angaben der Gemeindeliste (K5, #159 Teil B): eigener Schlüssel, ungleich APP_KEY und K4-Schlüssel
+    'special_details_key' => (string) env('REGISTRY_SPECIAL_DETAILS_KEY', ''),
 
     /*
     | Zugang der Primar-Klassenlehrperson (U2, Konzept §3, Auflagen 4, 5, 7, 36): Link mit Token im URL-Fragment,

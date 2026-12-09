@@ -7,11 +7,14 @@ use App\Models\ImportRow;
 use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
+use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Import\ImportApplier;
 use App\Transition\Import\ImportErrors;
 use App\Transition\Import\ImportFields;
 use App\Transition\Import\ImportFileException;
+use App\Transition\Import\ImportMatcher;
 use App\Transition\Import\ImportPreparer;
 use App\Transition\Import\ImportStarter;
 use App\Transition\ImportStatus;
@@ -19,6 +22,7 @@ use App\Transition\RoundStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -117,20 +121,28 @@ class ImportController extends Controller
             return $this->continueRun($run);
         }
 
+        $suggestion = $this->suggestion($run);
+
         return Inertia::render('verwaltung/import/mapping', [
             'run' => $this->runProps($run),
             'urls' => $this->urls($run),
             'layout' => $this->layout(),
             'columns' => $run->source_columns,
             'droppedColumns' => $run->dropped_columns ?? [],
+            // bewusst nicht gespeicherte Spalten (berechnet oder doppelt) ohne «!» (#159 Teil B)
+            'knownIgnoredColumns' => array_values(array_filter($run->source_columns, ImportFields::isKnownIgnored(...))),
+            // Spalten ohne Namen (Trennspalten der Vorlage, «Spalte N»): nicht melden
+            'emptyColumns' => array_values(array_filter($run->source_columns, fn (string $c): bool => preg_match('/^Spalte \d+$/', $c) === 1)),
             'groups' => ImportFields::GROUPS,
-            'fields' => collect(ImportFields::FIELDS)->map(fn (array $field, string $key): array => [
+            'fields' => collect(ImportFields::all())->map(fn (array $field, string $key): array => [
                 'key' => $key,
                 'label' => $field['label'],
                 'group' => $field['group'],
                 'required' => $field['required'],
+                'bista' => $field['bista'],
             ])->values()->all(),
-            'suggestion' => ImportFields::suggest($run->source_columns, $run->municipality->import_column_map),
+            'suggestion' => $suggestion['map'],
+            'uncertain' => $suggestion['uncertain'],
         ]);
     }
 
@@ -142,9 +154,11 @@ class ImportController extends Controller
         }
         $count = count($run->source_columns);
         $rules = [];
-        foreach (ImportFields::FIELDS as $key => $field) {
+        foreach (ImportFields::all() as $key => $field) {
             $rules['map.'.$key] = [$field['required'] ? 'required' : 'nullable', 'integer', 'between:0,'.($count - 1)];
         }
+        $rules['confirmed'] = ['nullable', 'array'];
+        $rules['confirmed.*'] = ['string'];
         $data = $request->validate($rules, ['map.*.required' => 'Bitte eine Spalte wählen.']);
 
         /** @var array<string, int|null> $map */
@@ -161,9 +175,37 @@ class ImportController extends Controller
             }
         }
 
+        // unsichere Zuordnungen («!», #159 Teil B) nur nach Bestätigung; eine selbst gewählte Spalte gilt als geprüft
+        $suggestion = $this->suggestion($run);
+        $confirmed = array_map('strval', (array) ($data['confirmed'] ?? []));
+        $unconfirmed = [];
+        foreach ($suggestion['uncertain'] as $key) {
+            if ($map[$key] !== null && $map[$key] === $suggestion['map'][$key] && ! in_array($key, $confirmed, true)) {
+                $unconfirmed['map.'.$key] = 'Zuordnung unsicher: bitte Spalte prüfen und bestätigen.';
+            }
+        }
+        if ($unconfirmed !== []) {
+            throw ValidationException::withMessages($unconfirmed);
+        }
+
         $preparer->prepare($run, $map);
 
         return redirect()->route($this->route('preview'), $run);
+    }
+
+    /**
+     * Vorschlag mit Sicherheit: Spaltennamen (ImportFields) und Inhalt der ersten Zeilen (ImportPreparer). Nur
+     * Feldschlüssel und Spaltenindizes, nie Werte.
+     *
+     * @return array{map: array<string, int|null>, uncertain: list<string>}
+     */
+    private function suggestion(ImportRun $run): array
+    {
+        $suggestion = ImportFields::suggestWithCertainty($run->source_columns, $run->municipality->import_column_map);
+        $mismatches = app(ImportPreparer::class)->contentMismatches($run, $suggestion['map']);
+        $suggestion['uncertain'] = array_values(array_unique([...$suggestion['uncertain'], ...$mismatches]));
+
+        return $suggestion;
     }
 
     public function preview(Request $request, ImportRun $run, ImportPreparer $preparer): Response|RedirectResponse
@@ -189,7 +231,13 @@ class ImportController extends Controller
                 // Primar-Verwaltung: kein Abgleich mit Kindern, die die Sek schon erfasst hat (Hinweis Datenschutz H1, #111)
                 'missing' => $this->layout() === 'primary' ? 0 : $preparer->missingCount($run),
                 'warnings' => $rows->filter(fn (ImportRow $row): bool => ($row->warning_codes ?? []) !== [])->count(),
+                // BISTA (#159 Teil B): Zeilen ohne alle Pflichtfelder werden übernommen, aber markiert
+                'bista_incomplete' => $valid->filter(fn (ImportRow $row): bool => ImportPreparer::bistaMissing($row->values) !== [])->count(),
+                // Paket I2: Kinder, die ohne Klasse übernommen werden (Zuteilung danach von Hand)
+                'unassigned' => $valid->filter(fn (ImportRow $row): bool => ! self::withClass($row))->count(),
             ],
+            // ähnliche Namen («!») mit Vorschlag: nur bestätigte Vorschläge werden übernommen (Paket I2)
+            'suggestions' => $this->suggestions($run, $valid),
             // Allowlist (Auflage 51): verworfene Spalten nur mit Namen, nie mit Werten
             'ignoredColumns' => [...($run->dropped_columns ?? []), ...ImportFields::ignoredColumns($run->source_columns, $run->column_map ?? [])],
             'errorRows' => $rows->filter(fn (ImportRow $row): bool => $row->hasErrors())
@@ -239,6 +287,8 @@ class ImportController extends Controller
         $data = $request->validate([
             'include_duplicates' => ['nullable', 'array', 'max:2000'],
             'include_duplicates.*' => ['string', 'uuid'],
+            'accept_suggestions' => ['nullable', 'array', 'max:2000'],
+            'accept_suggestions.*' => ['string', 'max:200'],
         ]);
         $include = [];
         foreach ((array) ($data['include_duplicates'] ?? []) as $id) {
@@ -246,12 +296,14 @@ class ImportController extends Controller
                 $include[] = $id;
             }
         }
-        $counts = $applier->apply($run, $include);
+        $accepted = array_values(array_filter((array) ($data['accept_suggestions'] ?? []), is_string(...)));
+        $counts = $applier->apply($run, $include, $accepted);
         $this->afterApply($request, $run);
 
         return $this->finished($run)->with('status', sprintf(
-            'Import übernommen: %d Kinder, %d Erziehungsberechtigte, %d Klassen und %d Lehrpersonen neu; %d Zeilen nicht übernommen.',
-            $counts['students'] ?? 0, $counts['guardians'] ?? 0, $counts['classes'] ?? 0, $counts['teachers'] ?? 0, $counts['skipped'] ?? 0,
+            'Import übernommen: %d Kinder (davon %d ohne Klasse, %d mit BISTA-Lücken), %d Erziehungsberechtigte, %d Schulhäuser, %d Klassen und %d Lehrpersonen neu; %d Zeilen nicht übernommen.',
+            $counts['students'] ?? 0, $counts['unassigned'] ?? 0, $counts['bista_incomplete'] ?? 0, $counts['guardians'] ?? 0,
+            $counts['schools'] ?? 0, $counts['classes'] ?? 0, $counts['teachers'] ?? 0, $counts['skipped'] ?? 0,
         ));
     }
 
@@ -274,7 +326,14 @@ class ImportController extends Controller
     /** Prüfung je Lauf; die Verwaltung Sek darf jeden Lauf ihrer Organisation (Recht imports.write an der Route). */
     protected function authorizeRun(Request $request, ImportRun $run): void {}
 
-    protected function afterApply(Request $request, ImportRun $run): void {}
+    /** Import der Sek: ein Abschluss der Lieferung der Gemeinde gilt nicht mehr (#159 Teil B, Entscheid 3). */
+    protected function afterApply(Request $request, ImportRun $run): void
+    {
+        $user = $request->user();
+        if ($user instanceof User) {
+            MunicipalityDeliveries::reopenAfterImport($run, $user);
+        }
+    }
 
     protected function afterDiscard(Request $request, ImportRun $run): void {}
 
@@ -346,12 +405,73 @@ class ImportController extends Controller
             'guardians' => count(array_filter([$v['guardian1_last_name'] ?? null, $v['guardian2_last_name'] ?? null], fn (mixed $x): bool => $x !== null)),
             'class' => $v['class'] ?? null,
             'school' => $v['school'] ?? null,
-            'teacher' => trim(($v['teacher_given_name'] ?? '').' '.($v['teacher_family_name'] ?? '')),
+            'teacher' => self::teacherText($v),
             'teacher_email' => $v['teacher_email'] ?? null,
+            // Abgleich (Paket I2): nur Art je Feld (bestehend, neu, ähnlich …), keine Namen aus dem Bestand
+            'matches' => [
+                'school' => $row->matches['school']['kind'] ?? null,
+                'class' => $row->hasErrors() ? null : (self::withClass($row) ? ($row->matches['class']['kind'] ?? null) : 'none'),
+                'teacher' => $row->matches['teacher']['kind'] ?? null,
+            ],
             'errors' => array_map(fn (string $code): array => ['code' => $code, 'message' => ImportErrors::message($code)], $row->error_codes ?? []),
             'duplicate' => $row->duplicate_kind,
             'differences' => array_map(fn (string $code): string => ImportErrors::message($code), $row->difference_codes ?? []),
             'warnings' => array_map(fn (string $code): string => ImportErrors::message($code), $row->warning_codes ?? []),
+            'bista_missing' => array_map(ImportFields::label(...), ImportPreparer::bistaMissing($v)),
         ];
+    }
+
+    /** Klasse wird zugeordnet (bestehend, neu oder ähnlich mit Schulhaus); sonst kommt das Kind unter «ohne Klasse». */
+    private static function withClass(ImportRow $row): bool
+    {
+        return in_array($row->matches['class']['kind'] ?? null, ['existing', 'new', 'similar'], true);
+    }
+
+    /** @param  array<int|string, string|int|null>  $v */
+    private static function teacherText(array $v): string
+    {
+        $name = trim(($v['teacher_given_name'] ?? '').' '.($v['teacher_family_name'] ?? ''));
+
+        return $name !== '' ? $name : trim((string) ($v['teacher_text'] ?? ''));
+    }
+
+    /**
+     * Ähnliche Namen mit Vorschlag aus dem Bestand der Gemeinde (Paket I2), je Kennung einmal: Art, Wert der Datei,
+     * Vorschlag und Anzahl Zeilen. Nur Schulhaus, Klasse und Lehrperson – keine Angaben zu Kindern.
+     *
+     * @param  Collection<int, ImportRow>  $rows
+     * @return list<array{token: string, type: string, value: string, suggestion: string, rows: int}>
+     */
+    private function suggestions(ImportRun $run, Collection $rows): array
+    {
+        $matcher = null;
+        $result = [];
+        foreach ($rows as $row) {
+            foreach (['school', 'class', 'teacher'] as $type) {
+                $match = $row->matches[$type] ?? null;
+                if (($match['kind'] ?? null) !== 'similar' || ! isset($match['token'], $match['suggestion'])) {
+                    continue;
+                }
+                if (isset($result[$match['token']])) {
+                    $result[$match['token']]['rows']++;
+
+                    continue;
+                }
+                $matcher ??= new ImportMatcher($run->transition_round_id, $run->sending_municipality_id);
+                $suggestion = $matcher->name($type, $match['suggestion']);
+                if ($suggestion === null) {
+                    continue;
+                }
+                $result[$match['token']] = [
+                    'token' => $match['token'],
+                    'type' => $type,
+                    'value' => $type === 'teacher' ? self::teacherText($row->values) : (string) ($row->values[$type] ?? ''),
+                    'suggestion' => $suggestion,
+                    'rows' => 1,
+                ];
+            }
+        }
+
+        return array_values($result);
     }
 }

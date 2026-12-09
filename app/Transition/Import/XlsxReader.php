@@ -35,7 +35,12 @@ final class XlsxReader
     /** Obergrenze für gelesene Zeilen inkl. leerer (z. B. bis ganz unten formatierte Blätter). */
     private const MAX_LINES = 100000;
 
+    /** Leere Zeilen in Folge, nach denen das Blatt als zu Ende gilt. */
+    private const MAX_EMPTY_LINES = 1000;
+
     public const TOO_LARGE = 'Die Excel-Datei ist zu gross. Bitte nur die Schülerliste in eine neue Arbeitsmappe kopieren und diese hochladen.';
+
+    private const NO_HEADER = 'Die erste Zeile des Tabellenblatts mit der Schülerliste muss die Spaltennamen enthalten.';
 
     private const UNREADABLE = 'Die Datei konnte nicht gelesen werden. Erlaubt sind Excel-Dateien (.xlsx) und CSV-Dateien bis 2 MB.';
 
@@ -69,14 +74,31 @@ final class XlsxReader
             throw new ImportFileException(self::UNREADABLE);
         }
 
+        // Blatt mit den meisten bekannten Spaltennamen (#159 Teil B): die Vorlage der Sek hat vorne eine Anleitung und
+        // hinten Auswahllisten. Ausgeblendete Blätter nie; bei Gleichstand das vordere.
+        $best = null;
+        $bestScore = -1;
+        $firstError = null;
         try {
             foreach ($reader->getSheetIterator() as $sheet) {
-                // nur das erste sichtbare Tabellenblatt (Reihenfolge der Arbeitsmappe); ausgeblendete Blätter nie
                 if (! $sheet->isVisible()) {
                     continue;
                 }
+                try {
+                    $parsed = TableBuilder::build($this->lines($sheet), $this->maxRows, 'binary', '', self::NO_HEADER);
+                } catch (ImportFileException $e) {
+                    // Blatt, das nicht passt (Anleitung, Auswahlliste, zu gross), überspringen; Fehler merken.
+                    // Erst wenn kein Blatt passt, gilt der aussagekräftigste Fehler (nicht «keine Spaltennamen»).
+                    if ($firstError === null || ($firstError->getMessage() === self::NO_HEADER && $e->getMessage() !== self::NO_HEADER)) {
+                        $firstError = $e;
+                    }
 
-                return TableBuilder::build($this->lines($sheet), $this->maxRows, 'binary', '', 'Die erste Zeile des ersten Tabellenblatts muss die Spaltennamen enthalten.');
+                    continue;
+                }
+                $score = self::score($parsed->headers);
+                if ($score > $bestScore) {
+                    [$best, $bestScore] = [$parsed, $score];
+                }
             }
         } catch (ImportFileException $e) {
             throw $e;
@@ -85,8 +107,26 @@ final class XlsxReader
         } finally {
             $reader->close();
         }
+        if ($best !== null) {
+            return $best;
+        }
+        if ($firstError !== null) {
+            throw $firstError;
+        }
 
         throw new ImportFileException('Die Excel-Datei enthält kein Tabellenblatt.');
+    }
+
+    /**
+     * Anzahl Spaltennamen, die einem Feld der Allowlist entsprechen (nur Namen, keine Werte).
+     *
+     * @param  list<string>  $headers
+     */
+    private static function score(array $headers): int
+    {
+        $suggestion = ImportFields::suggest($headers, null);
+
+        return count(array_filter($suggestion, fn (?int $index): bool => $index !== null));
     }
 
     /** ZIP-Archiv vor dem Lesen prüfen: Anzahl Einträge und entpackte Grösse begrenzen. */
@@ -125,12 +165,19 @@ final class XlsxReader
     private function lines(Sheet $sheet): \Generator
     {
         $line = 0;
+        $empty = 0;
         foreach ($sheet->getRowIterator() as $row) {
             $line++;
+            $cells = $this->cells($row);
+            // formatierte, aber leere Zeilen bis ans Blattende (bis Zeile 1'048'576) nicht alle lesen
+            $empty = implode('', array_map('trim', $cells)) === '' ? $empty + 1 : 0;
+            if ($empty > self::MAX_EMPTY_LINES) {
+                return;
+            }
             if ($line > self::MAX_LINES) {
                 throw new ImportFileException('Das Tabellenblatt hat zu viele (auch leere) Zeilen. Bitte nur die Schülerliste in eine neue Arbeitsmappe kopieren.');
             }
-            yield $line => $this->cells($row);
+            yield $line => $cells;
         }
     }
 

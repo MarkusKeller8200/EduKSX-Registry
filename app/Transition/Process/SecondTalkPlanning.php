@@ -72,7 +72,7 @@ final class SecondTalkPlanning
             ->with(['transitionClass.school', 'transitionClass.teachers', 'form', 'placementDecisions', 'secondTalkPlan'])
             ->orderBy('family_name')->orderBy('given_name')->get();
         // Runde ist bekannt: nicht je Kind nachladen (notifyPending, RoundLock)
-        $students->each(fn (TransitionStudent $s) => $s->transitionClass->setRelation('round', $round));
+        $students->each(fn (TransitionStudent $s) => $s->setRelation('round', $round));
 
         return $students->filter(fn (TransitionStudent $s): bool => self::applies($s) || $s->secondTalkPlan !== null)->values();
     }
@@ -112,7 +112,7 @@ final class SecondTalkPlanning
      */
     public function save(TransitionStudent $student, array $data, int $version): SecondTalkPlan
     {
-        RoundLock::assertWritable($student->transitionClass->round, 'plan');
+        RoundLock::assertWritable($student->round, 'plan');
         try {
             $plan = DB::transaction(function () use ($student, $data, $version): SecondTalkPlan {
                 $fresh = $this->lockStudent($student);
@@ -160,7 +160,7 @@ final class SecondTalkPlanning
      */
     public function notify(TransitionStudent $student): array
     {
-        RoundLock::assertWritable($student->transitionClass->round, 'plan');
+        RoundLock::assertWritable($student->round, 'plan');
         try {
             $result = DB::transaction(function () use ($student): array {
                 $fresh = $this->lockStudent($student);
@@ -182,7 +182,7 @@ final class SecondTalkPlanning
                     $skipped++;
                 }
                 $fresh->load('transitionClass.teachers');
-                foreach ($fresh->transitionClass->teachers as $teacher) {
+                foreach ($fresh->transitionClass->teachers ?? [] as $teacher) {
                     /** @var TransitionTeacher $teacher */
                     if (TeacherEmailDomains::allows($teacher, $teacher->email)) {
                         $recipients[] = $teacher->id;

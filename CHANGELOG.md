@@ -12,10 +12,34 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Umgebung `demo`), Einstieg `/demo` mit Demo-Code und Angaben (Meldung an den Entwickler), Start als «Test Alle
   Rollen» mit Rollenwechsel über das Banner, Seite «Demo-Postfach» statt Mailversand, Deepsign und Escola simuliert,
   erfundene Beispieldateien für den Import, nächtliches Zurücksetzen (`registry:demo-zuruecksetzen`). Auf dev und in
-  Produktion ohne Wirkung. Datenschutz-Auflagen 450–459.
+  Produktion ohne Wirkung. Datenschutz-Auflagen 470–479.
 
 ### Geändert
 
+- Import der Gemeindelisten (#159 Teil B, Paket I2): Schulhaus, Klasse und Klassenlehrperson sind freiwillig; Pflicht
+  je Kind sind Name, Vorname, Geburtsdatum und mindestens eine erziehungsberechtigte Person. Schulhaus und Klasse
+  werden über den Namen abgeglichen (Gross-/Kleinschreibung, Umlaute und Leerzeichen zählen nicht): gleich =
+  verknüpfen, sonst neu anlegen; ähnliche Namen sind mit «!» markiert und werden erst nach Bestätigung verknüpft. Die
+  KLP wird zuerst über die E-Mail gesucht, sonst über den Namen; neu angelegt wird sie nur mit E-Mail, ohne Klasse an
+  die Gemeinde gebunden. Kinder ohne Klasse kommen «ohne Klasse» in die Gemeinde. Eine Klasse zu löschen löscht ihre
+  Kinder nicht mehr, sie kommen auf «ohne Klasse». Die Quittung «Klassen geprüft» geht erst, wenn kein eintretendes
+  Kind ohne Klasse ist. Neue Spalten und Migrationen `2026_12_11_040100` bis `040600` (u. a. BISTA-Ampel
+  `transition_students.bista_missing_mask`, `municipality_deliveries.completed_at`). Datenschutz-Auflagen 458–466.
+- Schulverwaltung Primarschule: neue Seite «Kinder prüfen» (`/primar/einschulungen/{Einschulung}/kinder`, Link auf
+  der Startseite nach dem Hochladen): Kinder ohne Klasse per Mehrfachauswahl einer Klasse zuteilen (bestehend oder
+  neu), BISTA-Ampel je Kind, fehlende BISTA-Angaben nachtragen und «Lieferung abschliessen». Abschliessen geht erst,
+  wenn kein eintretendes Kind BISTA-Lücken hat; ein neuer Import setzt den Abschluss zurück. Die Verwaltung Sek sieht
+  «Abgeschlossen am …» bzw. «noch nicht abgeschlossen» und die Zahl der Kinder ohne Klasse.
+- Import der Gemeindelisten (#159 Teil B, Paket I1): liest die Vorlage der Sek («SUS Eintritt (CMI Import)», mit
+  Anleitung und Auswahlliste) und den Escola-Export der Primar. Das Blatt mit der Liste wird selbst gefunden, formatierte
+  Leerzeilen bis ans Blattende stören nicht mehr. Alle Spalten werden übernommen (Entscheid U42): neue Tabelle
+  `transition_student_details` (Geschlecht, ISR, Personalien, Schule; besondere Angaben K5 mit eigenem Schlüssel
+  `REGISTRY_SPECIAL_DETAILS_KEY`, Recht `transition_students.read_special_details` nur Sekretariat) und
+  `transition_guardians.details` (Adresse, Telefone, sorge-/korrespondenzberechtigt). Die Zuordnung erkennt Präfixe
+  (`S_`, `A_` = Mutter, `B_` = Vater, «Vertreter 1/2») und Tippfehler; unsichere Zuordnungen sind mit «!» markiert und
+  müssen bestätigt werden. Nationalität und Erstsprache als Namen («Schweiz», «Albanisch») werden in Codes umgesetzt,
+  der Wortlaut bleibt. Die Vorschau zeigt, welche Kinder für die BISTA unvollständig sind. Diagnosen und Abklärungen
+  werden weiterhin nie gelesen. Datenschutz-Auflagen 450–457.
 - Schulverwaltung Primarschule: neue Seite «Gemeinde» (`/primar/gemeinde`, Link in der Kopfzeile) mit den Angaben der
   Gemeinde (nur lesend) und den Personen der eigenen Gemeinde (#159 Teil A). Neue Rolle «Schulverwaltung
   Primarschule – Admin» (`primary_office_admin`, Recht `primary_staff.manage`): erfasst neue Personen (nur Adressen der

@@ -54,7 +54,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->afterResolving(Settings::class, fn (Settings $settings) => RegistrySettings::define($settings));
 
         // Demo-Modus (#162): Deepsign, Escola und Ereignisse an connect aus, E-Mail-Versand fest über die Umgebung (Auflage
-        // 450), erfundene Schule als Vorgabe (DemoMode::applyConfig)
+        // 470), erfundene Schule als Vorgabe (DemoMode::applyConfig)
         if (DemoMode::enabled()) {
             DemoMode::applyConfig();
         }
@@ -104,7 +104,7 @@ class AppServiceProvider extends ServiceProvider
         DataClasses::define(RegistryDataClasses::map());
 
         // Escola (#17): eigene Grenzen je Konto – Anmeldung und Code bzw. übrige Schritte (nicht mit anderen Routen geteilt)
-        // Demo-Einstieg (#162, Auflage 452): je IP 5 je Minute und 20 je Tag, für die ganze Instanz 60 je Stunde
+        // Demo-Einstieg (#162, Auflage 472): je IP 5 je Minute und 20 je Tag, für die ganze Instanz 60 je Stunde
         RateLimiter::for('demo-enter', fn (Request $request): array => [
             Limit::perMinute(5)->by('demo-enter:'.$request->ip()),
             Limit::perDay(20)->by('demo-enter-day:'.$request->ip()),

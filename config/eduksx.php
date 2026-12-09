@@ -42,7 +42,8 @@ return [
     /*
     | Rechte und Rollen (KONZEPT-ROLLEN RO1–RO3), Übertritt Etappe 1. Geprüft wird immer das Recht (Gate), nie die
     | Rolle. Kategorien nach Datenschutz-Auflagen 33 ff.: K2 erweiterte Personalien und Eltern (read_personal),
-    | K3 AHV-Nummer (read_ahv), K4 Rückseite «Sonderpädagogische Massnahmen» (read_special_needs, U14/U15).
+    | K3 AHV-Nummer (read_ahv), K4 Rückseite «Sonderpädagogische Massnahmen» (read_special_needs, U14/U15),
+    | K5 besondere Angaben der Gemeindeliste (read_special_details, #159 Teil B, nur secretariat).
     | Besonders schützenswerte Rechte nie in reader oder editor (RO3). Fachrollen: school_head (Schulleitung Sek),
     | special_needs (SHP/Koordination Sonderpädagogik), secretariat (Sekretariat / Fachabteilung Lernende, #27).
     | Matrix: docs/ROLLEN-RECHTE.md (php artisan eduksx:rollen-rechte).
@@ -68,9 +69,11 @@ return [
             'transition_students.read_personal' => ['scope_action' => 'read', 'label' => 'Erweiterte Personalien und Eltern lesen (K2)'],
             'transition_students.read_ahv' => ['scope_action' => 'read', 'label' => 'AHV-Nummer lesen (K3)', 'sensitive' => true],
             'transition_students.read_special_needs' => ['scope_action' => 'read', 'label' => 'Sonderpädagogische Massnahmen lesen (K4)', 'sensitive' => true],
+            // besondere Angaben der Gemeindeliste (K5, #159 Teil B): Konfession, ISR, Gesundheit, Ernährung; nur secretariat
+            'transition_students.read_special_details' => ['scope_action' => 'read', 'label' => 'Besondere Angaben der Gemeindeliste lesen (K5)', 'sensitive' => true],
             'placement_decisions.board_write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Überweisung und Entscheid der Schulpflege erfassen'],
-            // «nicht eintretend» (#67, U31, Plan P6, Entscheid 2026-12-06): löscht K2–K4 endgültig, nur mit frischem zweitem Faktor
-            'transition_students.mark_not_entering' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Kind als nicht eintretend markieren (löscht K2–K4 endgültig)'],
+            // «nicht eintretend» (#67, U31, Plan P6, Entscheid 2026-12-06): löscht K2–K5 (K5 = besondere Angaben, #159) endgültig, nur mit frischem zweitem Faktor
+            'transition_students.mark_not_entering' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Kind als nicht eintretend markieren (löscht K2–K5 endgültig)'],
             // Digitale Unterschrift (#16): zurückziehen, erneut senden, Papier-Rückfall bestätigen
             'signature_requests.write' => ['scope_action' => 'write', 'label' => 'Digitale Unterschrift zurückziehen, erneut senden oder auf Papier bestätigen'],
             // Escola (#17, Entscheid E4 vom 2026-12-06): vorerst nur admin; überträgt auch die Rückseite (K4), ohne sie
@@ -141,7 +144,7 @@ return [
             'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs', 'career_measures.read', 'career_measures.write'],
             // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
             // nie die Rückseite K4 (U15)
-            'secretariat' => ['editor', 'transition_students.read_ahv', 'placement_wishes.write'],
+            'secretariat' => ['editor', 'transition_students.read_ahv', 'transition_students.read_special_details', 'placement_wishes.write'],
             // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die
             // eigene Startseite /primar und den Upload der eigenen Gemeinde (Auflage 250)
             'primary_office' => ['primary_deliveries.write'],

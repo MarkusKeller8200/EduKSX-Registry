@@ -2,11 +2,13 @@
 
 namespace App\Transition\Import;
 
+use App\Casts\SpecialDetailsEncrypted;
 use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Transition\ImportStatus;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Schritt «Datei»: Inhalt aus dem PHP-Temp lesen und als verschlüsselten Zwischenstand ablegen. Die Datei selbst wird
@@ -18,6 +20,12 @@ final class ImportStarter
     /** @param  string  $path  Pfad der hochgeladenen Datei im PHP-Temp */
     public function start(TransitionRound $round, SendingMunicipality $municipality, string $path, ?string $userId): ImportRun
     {
+        // Schlüssel K5 vor dem Upload prüfen: sonst scheitert erst die Übernahme (#159 Teil B)
+        try {
+            SpecialDetailsEncrypted::encrypter();
+        } catch (RuntimeException) {
+            throw new ImportFileException('Der Import ist zurzeit nicht möglich: der Schlüssel für besondere Angaben fehlt oder ist ungültig. Bitte Administration informieren.');
+        }
         $content = (string) file_get_contents($path);
         $maxRows = (int) config('registry.import.max_rows', 2000);
         if (XlsxReader::looksLikeOle($content)) {

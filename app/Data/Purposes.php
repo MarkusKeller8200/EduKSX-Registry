@@ -55,7 +55,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_teachers' => [
-                'purpose' => 'Zugang und Kontakt der Primar-Klassenlehrpersonen',
+                'purpose' => 'Zugang und Kontakt der Primar-Klassenlehrpersonen; Gemeinde für den Abgleich beim Import (#159 Teil B)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => '3 Monate nach Abschluss der Einschulung',
                 'proposal' => true,
@@ -73,9 +73,15 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_students' => [
-                'purpose' => self::TRANSITION.'; Personalien nach Formular Sek Bülach (U12, U13)',
+                'purpose' => self::TRANSITION.'; Personalien nach Formular Sek Bülach (U12, U13); Gemeinde und BISTA-Ampel auch ohne Klasse (#159 Teil B)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'K1: Übernahme in die Schullaufbahn, danach löschen; K2/K3 nach Übernahme in Connect bzw. 6 Monate nach Ende der Einschulung; K2–K4 sofort bei Nicht-Eintritt',
+                'proposal' => true,
+            ],
+            'transition_student_details' => [
+                'purpose' => 'Weitere Angaben der Gemeindeliste für die Übernahme in Escola und die BISTA (#159 Teil B, Entscheid 09.12.2026); K5 besondere Angaben nur Sekretariat',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 450–457)',
+                'retention' => 'nach dem Escola-Export bzw. Übernahme, spätestens wie K2; sofort bei Nicht-Eintritt (ZU PRÜFEN, Auflage 456)',
                 'proposal' => true,
             ],
             'transition_guardians' => [
@@ -158,7 +164,7 @@ final class Purposes
             ],
             // Lieferaufträge an die Primarschulgemeinden (#111, Auflage 256)
             'municipality_deliveries' => [
-                'purpose' => 'Einladung der Schulverwaltung einer Primarschulgemeinde zur Lieferung der Liste, Frist, Erinnerung und Stand «geliefert»',
+                'purpose' => 'Einladung der Schulverwaltung einer Primarschulgemeinde zur Lieferung der Liste, Frist, Erinnerung, Stand «geliefert» und «abgeschlossen» (BISTA vollständig, #159 Teil B)',
                 'legal_basis' => '§ 32 VSG, § 39 VSV (Übertritt); Rechtsgrundlage der direkten Lieferung ZU PRÜFEN (Auflage 257)',
                 'retention' => 'mit der Einschulung',
                 'proposal' => true,

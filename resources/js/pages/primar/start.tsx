@@ -21,12 +21,36 @@ type Delivery = {
     delivered_on: string | null;
     classes: number | null;
     students: number | null;
+    unassigned: number | null;
+    bista_incomplete: number | null;
+    completed_on: string | null;
     upload_url: string;
+    students_url: string | null;
 };
+
+/** Stand als Text (WCAG 1.4.1): offen, geliefert mit Zahlen, abgeschlossen. */
+function status(d: Delivery): string {
+    if (d.delivered_on === null) {
+        return 'Offen';
+    }
+    const counts = `${d.classes ?? 0} Klassen, ${d.students ?? 0} Kinder`;
+    if (d.completed_on !== null) {
+        return `Abgeschlossen am ${formatDate(d.completed_on)}, ${counts}`;
+    }
+    const open: string[] = [];
+    if ((d.unassigned ?? 0) > 0) {
+        open.push(`${d.unassigned} ohne Klasse`);
+    }
+    if ((d.bista_incomplete ?? 0) > 0) {
+        open.push(`${d.bista_incomplete} mit fehlenden BISTA-Angaben`);
+    }
+
+    return `Geliefert am ${formatDate(d.delivered_on)}, ${counts}${open.length > 0 ? ` (davon ${open.join(', ')})` : ''}; noch nicht abgeschlossen`;
+}
 
 /**
  * Startseite der Schulverwaltung einer Primarschulgemeinde (#111): Lieferaufträge der eigenen Gemeinde mit Frist und
- * Stand, «Liste hochladen». Stand immer als Text (WCAG 1.4.1).
+ * Stand, «Liste hochladen» und nach dem Hochladen «Kinder prüfen» (#159 Teil B). Stand immer als Text (WCAG 1.4.1).
  */
 export default function PrimaryStart({
     municipality,
@@ -79,26 +103,38 @@ export default function PrimaryStart({
                                     {formatDate(d.due_on)}
                                     {d.overdue ? ' (abgelaufen)' : ''}
                                 </TableCell>
+                                <TableCell>{status(d)}</TableCell>
                                 <TableCell>
-                                    {d.delivered_on !== null
-                                        ? `Geliefert am ${formatDate(d.delivered_on)}, ${d.classes ?? 0} Klassen, ${d.students ?? 0} Kinder`
-                                        : 'Offen'}
-                                </TableCell>
-                                <TableCell>
-                                    <Link
-                                        href={d.upload_url}
-                                        className={buttonClasses({
-                                            variant:
-                                                d.delivered_on !== null
-                                                    ? 'outline'
-                                                    : 'default',
-                                        })}
-                                        aria-label={`${d.delivered_on !== null ? 'Liste erneut hochladen' : 'Liste hochladen'}: ${d.round.name}`}
-                                    >
-                                        {d.delivered_on !== null
-                                            ? 'Liste erneut hochladen'
-                                            : 'Liste hochladen'}
-                                    </Link>
+                                    <div className="flex flex-wrap gap-2">
+                                        {d.students_url !== null ? (
+                                            <Link
+                                                href={d.students_url}
+                                                className={buttonClasses({
+                                                    variant:
+                                                        d.completed_on === null
+                                                            ? 'default'
+                                                            : 'outline',
+                                                })}
+                                                aria-label={`Kinder prüfen: ${d.round.name}`}
+                                            >
+                                                Kinder prüfen
+                                            </Link>
+                                        ) : null}
+                                        <Link
+                                            href={d.upload_url}
+                                            className={buttonClasses({
+                                                variant:
+                                                    d.delivered_on !== null
+                                                        ? 'outline'
+                                                        : 'default',
+                                            })}
+                                            aria-label={`${d.delivered_on !== null ? 'Liste erneut hochladen' : 'Liste hochladen'}: ${d.round.name}`}
+                                        >
+                                            {d.delivered_on !== null
+                                                ? 'Liste erneut hochladen'
+                                                : 'Liste hochladen'}
+                                        </Link>
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         ))

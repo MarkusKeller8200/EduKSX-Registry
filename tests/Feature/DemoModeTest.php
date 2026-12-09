@@ -215,7 +215,7 @@ final class DemoModeTest extends TestCase
     public function test_meldung_immer_ueber_die_server_einstellung_und_verbindungen_gesperrt(): void
     {
         $this->enable();
-        // Auflage 450: E-Mail-Versand fest über die Umgebung; eine andere Standard-Verbindung erhält die Meldung nie
+        // Auflage 470: E-Mail-Versand fest über die Umgebung; eine andere Standard-Verbindung erhält die Meldung nie
         $this->assertTrue(MailConnections::locked());
         config(['mail.default' => 'log']);
         $this->post('/demo', $this->entry())->assertRedirect();

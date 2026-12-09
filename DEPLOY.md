@@ -77,8 +77,9 @@ cat /root/registry-deploy-neu                      # → Secret VPS_SSH_KEY (gan
 5. Aufräumen: `shred -u /root/registry-deploy-neu` (privater Schlüssel nur noch in GitHub).
 
 Dienste: `app` (Web), `worker` (verschickt Mails aus der Warteschlange), `scheduler` (Aufräumen). `APP_KEY` und auf dev
-auch `REGISTRY_SPECIAL_NEEDS_KEY` (Rückseite) erzeugt der Container einmalig im Volume. In Produktion muss
-`REGISTRY_SPECIAL_NEEDS_KEY` als Secret gesetzt sein (Projektverantwortliche:r), sonst ist die Rückseite gesperrt.
+auch `REGISTRY_SPECIAL_NEEDS_KEY` (Rückseite) und `REGISTRY_SPECIAL_DETAILS_KEY` (besondere Angaben der
+Gemeindeliste, K5, #159 Teil B) erzeugt der Container einmalig im Volume. In Produktion müssen beide als Secret gesetzt
+sein (Projektverantwortliche:r), sonst sind Rückseite bzw. Import mit besonderen Angaben gesperrt.
 Digitale Unterschrift (#16): Ohne weitere Angaben läuft der Treiber `fake` (nichts geht an Deepsign). Für Tests mit
 der Connectors-API auf dev in `/docker/registry/.env` `REGISTRY_SIGNATURE_DRIVER=connectors`, `DEEPSIGN_CONNECTOR_URL`,
 `DEEPSIGN_CONNECTOR_API_KEY`, `DEEPSIGN_WEBHOOK_SECRET` und **`REGISTRY_SIGNATURE_TEST_RECIPIENT`** (Test-Postfach,
@@ -144,7 +145,7 @@ Zustand und Protokoll ohne Shell: `ssh deploy@76.13.156.138 status` bzw. `logs` 
 ## Demo-Instanz (Infomaniak, #162, KONZEPT-ADMIN AD25)
 
 Eigene Instanz für interessierte Schulen unter `registry.demo.eduksx.ch`, getrennt von dev und Produktion (eigene
-Datenbank, eigene `.env`, nie Daten oder Sicherungen aus dev bzw. Produktion). Checkliste (Auflage 455):
+Datenbank, eigene `.env`, nie Daten oder Sicherungen aus dev bzw. Produktion). Checkliste (Auflage 475):
 
 ```bash
 APP_ENV=demo
@@ -165,8 +166,8 @@ CACHE_STORE=database          # dauerhaft: die simulierte Unterschrift hält ihr
   Scheduler setzt die Demo jede Nacht um 02:30 zurück (`registry:demo-zuruecksetzen --force`); erstes Aufsetzen
   ebenfalls mit diesem Befehl.
 - Nur HTTPS mit HSTS, Suchmaschinen aussperren (`X-Robots-Tag: noindex`), `storage/logs` höchstens 7 Tage, keine bzw.
-  höchstens eintägige Sicherungen der Demo-Datenbank beim Hoster (Auflage 454).
-- Vor der Inbetriebnahme klären (Auflage 456): verantwortliche Stelle, Vertrag/Auftragsverarbeitung mit Infomaniak,
+  höchstens eintägige Sicherungen der Demo-Datenbank beim Hoster (Auflage 474).
+- Vor der Inbetriebnahme klären (Auflage 476): verantwortliche Stelle, Vertrag/Auftragsverarbeitung mit Infomaniak,
   Aufbewahrung der Meldungen.
 - Lokal: `REGISTRY_DEMO=true` mit `APP_ENV=local` und `APP_URL=http://localhost` startet die Demo ebenfalls; der
   Scheduler setzt dann auch die lokale Datenbank nachts zurück.

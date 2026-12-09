@@ -148,11 +148,9 @@ final class RoundStatistics
         $division = [];
         $totals = [];
 
-        // Gemeinde je Kind; nur eintretende Kinder (#67, U31)
+        // Gemeinde je Kind direkt am Kind, auch ohne Klasse (#159 Teil B); nur eintretende Kinder (#67, U31)
         $municipalityOf = $round->students()->entering()
-            ->join('transition_classes', 'transition_classes.id', '=', 'transition_students.transition_class_id')
-            ->join('sending_schools', 'sending_schools.id', '=', 'transition_classes.sending_school_id')
-            ->pluck('sending_schools.sending_municipality_id', 'transition_students.id')
+            ->pluck('transition_students.sending_municipality_id', 'transition_students.id')
             ->map(fn (mixed $id): string => (string) $id)
             ->all();
 

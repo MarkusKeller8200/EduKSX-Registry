@@ -27,7 +27,7 @@ final class StudentView
             'family_name' => $student->family_name,
             'given_name' => $student->given_name,
             'born_on' => $student->born_on->toDateString(),
-            'class' => $student->transitionClass->name,
+            'class' => $student->className(),
         ];
 
         if ($gate->allows('transition_students.read_personal')) {

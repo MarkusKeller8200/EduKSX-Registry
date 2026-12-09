@@ -246,7 +246,7 @@ class TransitionClassController extends Controller
      */
     public function reopen(Request $request, TransitionStudent $student, FormReopener $reopener): RedirectResponse
     {
-        RoundLock::assertWritable($student->transitionClass->round, 'reason');
+        RoundLock::assertWritable($student->round, 'reason');
         $data = $request->validate([
             'reason' => ['required', 'string', Rule::enum(ReopenReason::class)],
         ], [
@@ -301,12 +301,13 @@ class TransitionClassController extends Controller
     public function student(Request $request, TransitionStudent $student, NotEnteringService $notEntering): Response
     {
         $user = $this->user($request);
-        $student->load(['transitionClass.round', 'form', 'placementDecisions', 'signatureRequests.signees']);
+        $student->load(['round', 'form', 'placementDecisions', 'signatureRequests.signees']);
         $sensitive = Gate::forUser($user)->allows('placement_decisions.read_sensitive');
         $schoolForm = SchoolModel::schoolFormFor($student);
         $stage = StudentStage::of($student, $sensitive);
         $decisions = null;
-        $deadline = $sensitive && $student->form?->submitted_at !== null
+        // ohne Klasse (#159 Teil B): Frist der Einschulung
+        $deadline = ($sensitive && $student->form?->submitted_at !== null) || $student->transitionClass === null
             ? Deadline::forStudent($student)
             : Deadline::forClass($student->transitionClass);
         // Zuteilung und Elternerklärung erst nach dem Abschluss durch die Klassenlehrperson
@@ -358,7 +359,7 @@ class TransitionClassController extends Controller
                 'state_label' => ReviewState::of($student->form)->label(),
                 'reviewed_at' => ReviewState::of($student->form) === ReviewState::Reviewed ? $student->form?->reviewed_at?->toIso8601String() : null,
             ],
-            'round_closed' => $student->transitionClass->round->isClosed(),
+            'round_closed' => $student->round->isClosed(),
             // Frist je Kind verrät die Elternerklärung (ZE2 bei Uneinigkeit): nur mit read_sensitive nach Abschluss,
             // sonst die Frist der Klasse (Auflagen 14, 26)
             'due_on' => $deadline->toDateString(),
@@ -407,7 +408,7 @@ class TransitionClassController extends Controller
     {
         // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) nichts zu bestätigen; 404 ohne Hinweis (Auflage 332)
         abort_unless(SchoolModel::specialNeedsPageFor($student), 404);
-        RoundLock::assertWritable($student->transitionClass->round, 'form');
+        RoundLock::assertWritable($student->round, 'form');
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die unterschriebene Rückseite auf Papier vorliegt.']);
         if ($student->not_entering_at !== null) {
             throw ValidationException::withMessages(['form' => self::NOT_ENTERING]);
@@ -486,7 +487,7 @@ class TransitionClassController extends Controller
             'appeal_levels_label' => SchoolModel::describe($board?->appeal_levels),
             'appeal_reference' => $board?->appeal_reference,
             // Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer und Stufen für die Auswahl
-            'school_model' => SchoolModel::fromRound($student->transitionClass->round)->props(),
+            'school_model' => SchoolModel::fromRound($student->round)->props(),
         ];
     }
 

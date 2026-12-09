@@ -88,9 +88,9 @@ final class PrimaryOfficeTest extends TestCase
 
     private function csv(string ...$families): string
     {
-        $lines = ['Schulhaus;Klasse;Name;Vorname;Geburtsdatum;KLP Name;KLP Vorname;KLP Telefon;KLP E-Mail'];
+        $lines = ['Schulhaus;Klasse;Name;Vorname;Geburtsdatum;KLP Name;KLP Vorname;KLP Telefon;KLP E-Mail;Name Mutter'];
         foreach ($families as $i => $family) {
-            $lines[] = 'Schulhaus Bühl;6a;'.$family.';Lea'.$i.';12.03.2015;Kälin;Jürg;;k.kaelin@beispielhausen.example';
+            $lines[] = 'Schulhaus Bühl;6a;'.$family.';Lea'.$i.';12.03.2015;Kälin;Jürg;;k.kaelin@beispielhausen.example;Elternteil';
         }
 
         return implode("\r\n", $lines)."\r\n";

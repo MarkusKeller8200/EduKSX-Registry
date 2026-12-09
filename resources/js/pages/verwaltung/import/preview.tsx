@@ -33,6 +33,21 @@ type Row = {
     duplicate: 'in_file' | 'existing' | null;
     differences: string[];
     warnings: string[];
+    bista_missing: string[];
+    /** Abgleich mit dem Bestand (#159 Teil B, Paket I2): nur die Art je Feld */
+    matches: {
+        school: string | null;
+        class: string | null;
+        teacher: string | null;
+    };
+};
+
+type Suggestion = {
+    token: string;
+    type: 'school' | 'class' | 'teacher';
+    value: string;
+    suggestion: string;
+    rows: number;
 };
 
 type ImportUrls = {
@@ -62,11 +77,62 @@ type Props = {
         differences: number;
         missing: number;
         warnings: number;
+        bista_incomplete: number;
+        unassigned: number;
     };
+    suggestions: Suggestion[];
     ignoredColumns: string[];
     errorRows: Row[];
     duplicateRows: Row[];
     validRows: Row[];
+};
+
+/** Art des Abgleichs als kurzer Zusatz; «!» = unsicher, bitte prüfen. */
+function matchLabel(kind: string | null): string | null {
+    switch (kind) {
+        case 'new':
+            return 'neu';
+        case 'similar':
+            return '! ähnlich';
+        case 'none':
+        case 'no_school':
+            return 'ohne Klasse';
+        case 'ambiguous':
+            return '! mehrdeutig';
+        case 'not_found':
+            return '! nicht gefunden';
+        case 'incomplete':
+            return '! ohne Name';
+        default:
+            return null;
+    }
+}
+
+function WithMatch({
+    value,
+    kind,
+}: {
+    value: string | null;
+    kind: string | null;
+}) {
+    const label = matchLabel(kind);
+
+    return (
+        <>
+            {value !== null && value !== '' ? value : '–'}
+            {label !== null ? (
+                <span className="block text-xs text-muted-foreground">
+                    {label}
+                </span>
+            ) : null}
+        </>
+    );
+}
+
+const SUGGESTION_TYPE: Record<Suggestion['type'], string> = {
+    school: 'Schulhaus',
+    class: 'Klasse',
+    teacher: 'Klassenlehrperson',
 };
 
 function RowCells({ row }: { row: Row }) {
@@ -76,10 +142,25 @@ function RowCells({ row }: { row: Row }) {
             <TableCell>{row.family_name ?? '–'}</TableCell>
             <TableCell>{row.given_name ?? '–'}</TableCell>
             <TableCell>{formatDate(row.born_on)}</TableCell>
-            <TableCell>{row.class ?? '–'}</TableCell>
-            <TableCell>{row.school ?? '–'}</TableCell>
+            <TableCell>
+                <WithMatch value={row.class} kind={row.matches.class} />
+            </TableCell>
+            <TableCell>
+                <WithMatch value={row.school} kind={row.matches.school} />
+            </TableCell>
             <TableCell numeric>{row.guardians}</TableCell>
-            <TableCell>{row.teacher || '–'}</TableCell>
+            <TableCell>
+                <WithMatch value={row.teacher} kind={row.matches.teacher} />
+            </TableCell>
+            <TableCell>
+                {row.bista_missing.length > 0 ? (
+                    <span title={`Fehlt: ${row.bista_missing.join(', ')}`}>
+                        ! {row.bista_missing.length} fehlen
+                    </span>
+                ) : (
+                    'vollständig'
+                )}
+            </TableCell>
         </>
     );
 }
@@ -95,6 +176,7 @@ function RowHead() {
             <TableHead>Schulhaus</TableHead>
             <TableHead numeric>Eltern</TableHead>
             <TableHead>Klassenlehrperson</TableHead>
+            <TableHead>BISTA</TableHead>
         </>
     );
 }
@@ -109,11 +191,23 @@ export default function ImportPreview({
     duplicateRows,
     validRows,
     ignoredColumns,
+    suggestions,
 }: Props) {
     const [confirming, setConfirming] = useState(false);
-    const form = useForm<{ include_duplicates: string[] }>({
+    const form = useForm<{
+        include_duplicates: string[];
+        accept_suggestions: string[];
+    }>({
         include_duplicates: [],
+        accept_suggestions: [],
     });
+    const toggleSuggestion = (token: string, checked: boolean) => {
+        const current = form.data.accept_suggestions.filter((x) => x !== token);
+        form.setData(
+            'accept_suggestions',
+            checked ? [...current, token] : current,
+        );
+    };
     const toggle = (id: string, checked: boolean) => {
         const current = form.data.include_duplicates.filter((x) => x !== id);
         form.setData(
@@ -156,7 +250,52 @@ export default function ImportPreview({
                 </dd>
                 <dt className="font-medium">Nicht mehr in der Datei</dt>
                 <dd>{summary.missing}</dd>
+                <dt className="font-medium">Ohne Klasse übernommen</dt>
+                <dd>{summary.unassigned}</dd>
             </dl>
+            {summary.unassigned > 0 ? (
+                <Alert variant="info">
+                    {summary.unassigned === 1
+                        ? '1 Kind wird'
+                        : `${summary.unassigned} Kinder werden`}{' '}
+                    ohne Klasse übernommen (Klasse fehlt oder lässt sich nicht
+                    eindeutig zuordnen). Die Zuteilung zu einer Klasse folgt
+                    danach von Hand unter «Kinder ohne Klasse».
+                </Alert>
+            ) : null}
+            {suggestions.length > 0 ? (
+                <section
+                    aria-labelledby="aehnliche-namen"
+                    className="flex flex-col gap-2"
+                >
+                    <h2 id="aehnliche-namen" className="text-lg font-semibold">
+                        Ähnliche Namen prüfen («!»)
+                    </h2>
+                    <p className="text-sm">
+                        Diese Namen aus der Datei sind ähnlich wie bestehende.
+                        Ohne Häkchen wird ein neuer Eintrag angelegt bzw. bei
+                        der Klassenlehrperson keine zugeordnet.
+                    </p>
+                    <ul className="flex flex-col gap-2">
+                        {suggestions.map((s) => (
+                            <li key={s.token}>
+                                <Checkbox
+                                    label={`${SUGGESTION_TYPE[s.type]} «${s.value}» (${s.rows} ${s.rows === 1 ? 'Zeile' : 'Zeilen'}): bestehend «${s.suggestion}» verwenden`}
+                                    checked={form.data.accept_suggestions.includes(
+                                        s.token,
+                                    )}
+                                    onChange={(e) =>
+                                        toggleSuggestion(
+                                            s.token,
+                                            e.target.checked,
+                                        )
+                                    }
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ) : null}
             {ignoredColumns.length > 0 ? (
                 <Alert variant="info">
                     Diese Spalten der Datei wurden nicht übernommen und
@@ -168,6 +307,17 @@ export default function ImportPreview({
                     {summary.warnings} Zeilen mit Hinweisen (z. B. Prüfziffer
                     der AHV-Nummer). Sie werden übernommen; die
                     Klassenlehrperson prüft die Personalien.
+                </Alert>
+            ) : null}
+            {summary.bista_incomplete > 0 ? (
+                <Alert variant="warning">
+                    {summary.bista_incomplete === 1
+                        ? '1 Kind ist'
+                        : `${summary.bista_incomplete} Kinder sind`}{' '}
+                    für die BISTA unvollständig (AHV-Nummer, Name, Vorname,
+                    Geschlecht, Geburtsdatum, Nationalität, Erstsprache oder ISR
+                    fehlt). Sie werden übernommen und markiert; die Angaben
+                    müssen vor dem Abschluss der Liste ergänzt werden.
                 </Alert>
             ) : null}
             {summary.missing > 0 ? (
@@ -273,15 +423,29 @@ export default function ImportPreview({
                 <TableHeader>
                     <TableRow>
                         <RowHead />
+                        <TableHead>Hinweise</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {validRows.length === 0 ? (
-                        <TableEmpty colSpan={8}>Keine neuen Kinder.</TableEmpty>
+                        <TableEmpty colSpan={10}>
+                            Keine neuen Kinder.
+                        </TableEmpty>
                     ) : (
                         validRows.map((row) => (
                             <TableRow key={row.id}>
                                 <RowCells row={row} />
+                                <TableCell>
+                                    {row.warnings.length === 0 ? (
+                                        '–'
+                                    ) : (
+                                        <ul>
+                                            {row.warnings.map((text) => (
+                                                <li key={text}>{text}</li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </TableCell>
                             </TableRow>
                         ))
                     )}

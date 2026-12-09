@@ -20,7 +20,7 @@ final class DemoMailbox
     /** Höchstens so viele Mails; ältere fallen weg (Schutz vor Missbrauch des gemeinsamen Postfachs). */
     public const LIMIT = 500;
 
-    /** Höchstens so viel Platz für alle Mails zusammen (Auflage 452); ältere fallen weg. */
+    /** Höchstens so viel Platz für alle Mails zusammen (Auflage 472); ältere fallen weg. */
     public const TOTAL_MAX_BYTES = 200 * 1024 * 1024;
 
     /** Anhänge über dieser Grösse werden nur mit Namen gezeigt. */

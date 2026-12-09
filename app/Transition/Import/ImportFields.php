@@ -172,28 +172,38 @@ final class ImportFields
             return self::$fields;
         }
         $fields = [];
-        $add = function (string $key, array $d) use (&$fields): void {
-            $fields[$key] = [
-                'label' => $d[0], 'group' => $d[1], 'category' => $d[2], 'type' => $d[3], 'required' => $d[4], 'max' => $d[5],
-                'store' => $d[6], 'bista' => in_array($key, self::BISTA, true), 'synonyms' => $d[7], 'unscoped' => $d[8] ?? $d[7],
-            ];
-        };
         foreach (self::STUDENT_FIELDS as $key => $definition) {
-            $add($key, $definition);
+            $fields[$key] = self::entry($key, $definition);
         }
-        $fields['external_ref']['reject'] = ['ahv_not_allowed' => '/^756[.\s-]?\d{4}[.\s-]?\d{4}[.\s-]?\d{2}$/'];
         foreach ([1, 2] as $position) {
             foreach (self::GUARDIAN_BASE as $name => [$label, $type, $max, $store, $synonyms]) {
                 $legacy = self::GUARDIAN_LEGACY[$position][$name] ?? [];
                 // ohne Präfix nur die früheren, eindeutigen Namen («Name Mutter»), nie «Name» oder «Strasse»
-                $add('guardian'.$position.'_'.$name, [$label, 'guardian'.$position, 'K2', $type, false, $max, $store, $synonyms, $legacy]);
+                $fields['guardian'.$position.'_'.$name] = self::entry('guardian'.$position.'_'.$name, [$label, 'guardian'.$position, 'K2', $type, false, $max, $store, $synonyms, $legacy]);
             }
         }
         foreach (self::TEACHER_FIELDS as $key => $definition) {
-            $add($key, $definition);
+            $fields[$key] = self::entry($key, $definition);
         }
 
         return self::$fields = $fields;
+    }
+
+    /**
+     * @param  array{0: string, 1: string, 2: string, 3: string, 4: bool, 5: int, 6: string, 7: list<string>, 8?: list<string>}  $d
+     * @return array{label: string, group: string, category: string, type: string, required: bool, max: int, store: string, bista: bool, reject?: array<string, string>, synonyms: list<string>, unscoped: list<string>}
+     */
+    private static function entry(string $key, array $d): array
+    {
+        $entry = [
+            'label' => $d[0], 'group' => $d[1], 'category' => $d[2], 'type' => $d[3], 'required' => $d[4], 'max' => $d[5],
+            'store' => $d[6], 'bista' => in_array($key, self::BISTA, true), 'synonyms' => $d[7], 'unscoped' => $d[8] ?? $d[7],
+        ];
+        if ($key === 'external_ref') {
+            $entry['reject'] = ['ahv_not_allowed' => '/^756[.\s-]?\d{4}[.\s-]?\d{4}[.\s-]?\d{2}$/'];
+        }
+
+        return $entry;
     }
 
     public static function isForbiddenColumn(string $header): bool
@@ -273,7 +283,7 @@ final class ImportFields
         // 1. Profil der Gemeinde (bestätigte Spaltennamen)
         $normalizedHeaders = array_map(self::normalize(...), $headers);
         foreach ($profile ?? [] as $field => $column) {
-            if (! isset($fields[$field]) || ! is_string($column)) {
+            if (! isset($fields[$field])) {
                 continue;
             }
             $found = array_search(self::normalize($column), $normalizedHeaders, true);

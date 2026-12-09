@@ -46,12 +46,12 @@ final class SpecialDetailsEncrypted implements CastsAttributes
     public function set(Model $model, string $key, mixed $value, array $attributes): ?string
     {
         if ($this->type === 'array') {
-            $value = is_array($value) ? array_filter($value, fn (mixed $v): bool => $v !== null && $v !== '') : [];
-            if ($value === []) {
+            $items = is_array($value) ? array_filter($value, fn (mixed $v): bool => $v !== null && $v !== '') : [];
+            if ($items === []) {
                 return null;
             }
 
-            return self::encrypter()->encryptString((string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            return self::encrypter()->encryptString((string) json_encode($items, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         }
         if ($value === null || $value === '') {
             return null;

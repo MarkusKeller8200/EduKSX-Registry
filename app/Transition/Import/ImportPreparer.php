@@ -252,7 +252,7 @@ final class ImportPreparer
     /**
      * BISTA-Pflichtfelder, die in dieser Zeile fehlen (#159 Teil B). Nur Feldschlüssel, keine Werte.
      *
-     * @param  array<string, string|null>  $values
+     * @param  array<array-key, mixed>  $values
      * @return list<string>
      */
     public static function bistaMissing(array $values): array

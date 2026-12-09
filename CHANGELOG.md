@@ -8,6 +8,20 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Import der Gemeindelisten (#159 Teil B, Paket I2): Schulhaus, Klasse und Klassenlehrperson sind freiwillig; Pflicht
+  je Kind sind Name, Vorname, Geburtsdatum und mindestens eine erziehungsberechtigte Person. Schulhaus und Klasse
+  werden über den Namen abgeglichen (Gross-/Kleinschreibung, Umlaute und Leerzeichen zählen nicht): gleich =
+  verknüpfen, sonst neu anlegen; ähnliche Namen sind mit «!» markiert und werden erst nach Bestätigung verknüpft. Die
+  KLP wird zuerst über die E-Mail gesucht, sonst über den Namen; neu angelegt wird sie nur mit E-Mail, ohne Klasse an
+  die Gemeinde gebunden. Kinder ohne Klasse kommen «ohne Klasse» in die Gemeinde. Eine Klasse zu löschen löscht ihre
+  Kinder nicht mehr, sie kommen auf «ohne Klasse». Die Quittung «Klassen geprüft» geht erst, wenn kein eintretendes
+  Kind ohne Klasse ist. Neue Spalten und Migrationen `2026_12_11_040100` bis `040600` (u. a. BISTA-Ampel
+  `transition_students.bista_missing_mask`, `municipality_deliveries.completed_at`). Datenschutz-Auflagen 458–466.
+- Schulverwaltung Primarschule: neue Seite «Kinder prüfen» (`/primar/einschulungen/{Einschulung}/kinder`, Link auf
+  der Startseite nach dem Hochladen): Kinder ohne Klasse per Mehrfachauswahl einer Klasse zuteilen (bestehend oder
+  neu), BISTA-Ampel je Kind, fehlende BISTA-Angaben nachtragen und «Lieferung abschliessen». Abschliessen geht erst,
+  wenn kein eintretendes Kind BISTA-Lücken hat; ein neuer Import setzt den Abschluss zurück. Die Verwaltung Sek sieht
+  «Abgeschlossen am …» bzw. «noch nicht abgeschlossen» und die Zahl der Kinder ohne Klasse.
 - Import der Gemeindelisten (#159 Teil B, Paket I1): liest die Vorlage der Sek («SUS Eintritt (CMI Import)», mit
   Anleitung und Auswahlliste) und den Escola-Export der Primar. Das Blatt mit der Liste wird selbst gefunden, formatierte
   Leerzeilen bis ans Blattende stören nicht mehr. Alle Spalten werden übernommen (Entscheid U42): neue Tabelle

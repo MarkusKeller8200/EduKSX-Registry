@@ -16,6 +16,7 @@
 | Datenmodell Übertritt inkl. Formular Sek Bülach, Rückseite mit eigenem Schlüssel | main | – | U12–U14, Auflagen 32 ff. |
 | Einschulungen (B1) | main | – | Stories B1 |
 | CSV- und Excel-Import (.xlsx, #24) mit Allowlist, Personalien, Eltern, Dubletten, Fehlerliste ohne Namen | main (xlsx: Beta) | – | Stories A1–A3 |
+| Gemeindelisten Paket I2 (#159 Teil B): Schulhaus/Klasse/KLP freiwillig, Abgleich mit «!», Kinder «ohne Klasse», BISTA-Ampel, Primar «Kinder prüfen» mit Zuteilen, BISTA nachtragen, «Lieferung abschliessen» | Branch `i2-local` (auf PR #160, nicht gepusht) | Review, Datenschutzprüfung, Test unter PostgreSQL | Plan p159-i2, Entscheide 1–5 vom 09.12.2026, Auflagen 458–466 |
 | Einladungen und Zugang KLP (Link im Fragment, Einmalcode, Sperre, BOLA) | main | – | Konzept §3, Stories C1–C3 |
 | Formular je Kind (ZE1, Elterngespräch, ZE2), Rückseite mit Step-up, PDF-Dienst | main | – | Stories D1–D4, E1–E2, F1–F2 |
 | Verwaltung: Klassen, Zugänge, Stand, Kind nach Kategorie, Bestätigung Rückseite | main | – | Story G1 |

@@ -64,7 +64,7 @@ final class FormReviewService
 
     private function submittedForm(TransitionStudent $student): TransitionForm
     {
-        RoundLock::assertWritable($student->transitionClass->round, 'review');
+        RoundLock::assertWritable($student->round, 'review');
         if ($student->not_entering_at !== null) {
             throw ValidationException::withMessages(['review' => TransitionClassController::NOT_ENTERING]);
         }

@@ -439,8 +439,8 @@ final class ImportPreparer
                 'given_name' => $student->given_name,
                 'born_on' => $student->born_on->toDateString(),
                 'external_ref' => $student->external_ref,
-                'class' => $student->transitionClass->name,
-                'school' => $student->transitionClass->school->name,
+                'class' => $student->className(),
+                'school' => $student->schoolName(),
             ])
             ->values()
             ->all();

@@ -79,7 +79,7 @@ final class RoundSnapshot
             ->distinct()->count('sending_municipality_id'));
     }
 
-    /** @return array<string, array{classes: int, reviewed_at: Carbon|null, reviewer: string|null, stale: bool, valid: bool}> */
+    /** @return array<string, array{classes: int, unassigned: int, reviewed_at: Carbon|null, reviewer: string|null, stale: bool, valid: bool}> */
     public function municipalityReviews(): array
     {
         return $this->remember('municipality_reviews', fn (): array => $this->reviews->overview($this->round));

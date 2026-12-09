@@ -61,7 +61,7 @@ class EscolaBatchController extends Controller
             $groups[$state === EscolaRoundProgress::STATE_PARTIAL ? EscolaRoundProgress::STATE_READY : $state][] = [
                 'id' => $student->id,
                 'name' => $student->family_name.' '.$student->given_name,
-                'class_name' => $student->transitionClass->name,
+                'class_name' => $student->className(),
             ];
         }
         // zuerst die Anmeldung prüfen: ist sie abgelaufen, endet damit auch der Lauf (Review #116)
@@ -220,10 +220,9 @@ class EscolaBatchController extends Controller
         if ($state['phase'] !== $phase || ($phase === EscolaBatch::PHASE_TRANSFER && ! $state['confirmed'])) {
             return self::problem('wrong_phase', 409);
         }
-        $student->loadMissing('transitionClass');
         if (! in_array($student->id, $state['planned'], true)
             || $student->organization_id !== Organization::id()
-            || $student->transitionClass->transition_round_id !== $state['round_id']) {
+            || $student->transition_round_id !== $state['round_id']) {
             return self::problem('not_in_plan', 409);
         }
         // doppelter Schritt (Neuladen, zweiter Klick): nichts mehr an Escola
@@ -384,7 +383,7 @@ class EscolaBatchController extends Controller
         return self::json([
             'student_id' => $student->id,
             'name' => $anonymous ? null : $student->family_name.' '.$student->given_name,
-            'class_name' => $anonymous ? null : $student->transitionClass->name,
+            'class_name' => $anonymous ? null : $student->className(),
             'outcome' => $outcome,
             'error_code' => $code,
             'error' => $fatal && $code !== null && ! EscolaBatch::isFatal($code)
@@ -404,8 +403,8 @@ class EscolaBatchController extends Controller
      */
     private static function ordered(array $students): array
     {
-        usort($students, fn (TransitionStudent $a, TransitionStudent $b): int => [$a->transitionClass->name, $a->family_name, $a->given_name, $a->id]
-            <=> [$b->transitionClass->name, $b->family_name, $b->given_name, $b->id]);
+        usort($students, fn (TransitionStudent $a, TransitionStudent $b): int => [$a->className(), $a->family_name, $a->given_name, $a->id]
+            <=> [$b->className(), $b->family_name, $b->given_name, $b->id]);
 
         return $students;
     }

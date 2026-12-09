@@ -162,7 +162,7 @@ final class SignatureWorkflow
      */
     public function plan(TransitionStudent $student, ?TransitionTeacher $teacher): array
     {
-        $student->loadMissing(['form', 'guardians', 'placementDecisions', 'transitionClass.round']);
+        $student->loadMissing(['form', 'guardians', 'placementDecisions', 'round']);
         $schoolForm = SchoolModel::schoolFormFor($student);
         $plan = [];
         foreach (self::kinds($student) as $kind) {
@@ -298,7 +298,7 @@ final class SignatureWorkflow
 
             return;
         }
-        $student = $request->student()->with(['form', 'guardians', 'placementDecisions', 'transitionClass.round'])->firstOrFail();
+        $student = $request->student()->with(['form', 'guardians', 'placementDecisions', 'round'])->firstOrFail();
         // Formular der Sekundarschule oder VSA-Zuteilungsentscheide (#124, M6, Entscheid A); eingefrorene Kopie der Einschulung
         $schoolForm = SchoolModel::schoolFormFor($student);
         if ($request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! SchoolModel::specialNeedsPageFor($student)) {
@@ -810,7 +810,7 @@ final class SignatureWorkflow
             }
         }
 
-        return $student->transitionClass->teachers()->orderBy('family_name')->first();
+        return $student->transitionClass?->teachers()->orderBy('family_name')->first();
     }
 
     public static function pollMinutes(): int

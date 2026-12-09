@@ -92,7 +92,6 @@ class FormPdf
         $student->loadMissing(['transitionClass.school', 'transitionClass.teachers', 'guardians', 'placementDecisions', 'form']);
         $first = $this->decision($student, 1);
         $second = $this->decision($student, 2);
-        $class = $student->transitionClass;
 
         $values = [
             'family_name' => $student->family_name,
@@ -102,8 +101,8 @@ class FormPdf
             'gymnasium' => (bool) $student->form?->is_registered_gymnasium,
             'private_school' => (bool) $student->form?->is_registered_private_school,
             'school_class_teachers' => implode(' / ', array_filter([
-                $class->school->name,
-                $class->name,
+                $student->schoolName(),
+                $student->transitionClass?->name,
                 $this->teachers($student)->map(fn (TransitionTeacher $t): string => trim($t->given_name.' '.$t->family_name))->implode(', '),
             ])),
             // Hinweis auf die Rückseite, sobald die Klassenlehrperson sie ausgefüllt hat (Auflage 210)
@@ -151,7 +150,7 @@ class FormPdf
     /** @return array<string, string|bool|null> */
     public function specialNeedsValues(TransitionStudent $student): array
     {
-        $student->loadMissing(['transitionClass.round', 'measures', 'form']);
+        $student->loadMissing(['round', 'measures', 'form']);
         $form = $student->form;
         $values = [];
         // je Art die erste Massnahme (eine Zeile im Formular)
@@ -168,7 +167,7 @@ class FormPdf
                 $values[$key.'_'.$measure->recommendation] = true;
             }
         }
-        $due = $student->transitionClass->round->placement_requests_due_on;
+        $due = $student->round->placement_requests_due_on;
 
         return $values + self::specialNeedsSchoolValues($due?->format('d.m.Y')) + [
             'disadvantage_compensation' => (bool) $form?->disadvantage_compensation,
@@ -317,21 +316,21 @@ class FormPdf
     /** @return array<string, string|bool|null> */
     public function placementDecisionValues(TransitionStudent $student, int $stage): array
     {
-        $student->loadMissing(['transitionClass.school.municipality', 'transitionClass.teachers', 'placementDecisions']);
-        $class = $student->transitionClass;
+        $student->loadMissing(['municipality', 'transitionClass.school', 'transitionClass.teachers', 'placementDecisions']);
         $teachers = $this->teachers($student);
         $decision = $this->decision($student, $stage);
 
         $values = [
-            'municipality' => $class->school->municipality->name,
-            'school' => $class->school->name,
+            // Gemeinde direkt am Kind, auch ohne Klasse (#159 Teil B)
+            'municipality' => $student->municipality->name,
+            'school' => $student->schoolName(),
             'teacher_family_name' => $teachers->pluck('family_name')->implode(' / '),
             'teacher_given_name' => $teachers->pluck('given_name')->implode(' / '),
             'teacher_phone' => $teachers->pluck('phone')->filter()->first(),
             'family_name' => $student->family_name,
             'given_name' => $student->given_name,
             'birth_year' => $student->born_on->format('Y'),
-            'class' => $class->name,
+            'class' => $student->transitionClass?->name ?? '',
         ];
         if ($decision === null) {
             return $values;
@@ -402,7 +401,7 @@ class FormPdf
     /** @return Collection<int, TransitionTeacher> */
     private function teachers(TransitionStudent $student): Collection
     {
-        return $student->transitionClass->teachers->sortBy(['family_name', 'given_name'])->values();
+        return ($student->transitionClass->teachers ?? new Collection)->sortBy(['family_name', 'given_name'])->values();
     }
 
     /**

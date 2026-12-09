@@ -61,7 +61,7 @@ class SignatureController extends Controller
     {
         $documentKind = self::kind($kind);
         // abgeschlossene Einschulung: nur noch lesen (H2, #21); Zurückziehen bleibt möglich
-        RoundLock::assertWritable($student->transitionClass->round, 'signature');
+        RoundLock::assertWritable($student->round, 'signature');
         if ($student->form?->submitted_at === null) {
             throw ValidationException::withMessages(['signature' => 'Das Formular ist noch nicht abgeschlossen.']);
         }

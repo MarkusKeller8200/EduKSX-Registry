@@ -6,7 +6,6 @@ use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -65,14 +64,15 @@ final readonly class EscolaRoundProgress
     }
 
     /**
-     * Kinder der Einschulung (über die Klasse) mit Klasse und abgelegten signierten Dokumenten (ohne Inhalt).
+     * Kinder der Einschulung (auch ohne Klasse) mit Klasse und abgelegten signierten Dokumenten (ohne Inhalt).
      *
      * @return Collection<int, TransitionStudent>
      */
     public static function students(TransitionRound $round): Collection
     {
         return TransitionStudent::query()
-            ->whereHas('transitionClass', fn (Builder $q) => $q->where('transition_round_id', $round->id))
+            // Einschulung direkt am Kind, auch ohne Klasse (#159 Teil B)
+            ->where('transition_round_id', $round->id)
             // neueste Anfrage je Art zuerst (state() nimmt je Art die erste)
             ->with(['transitionClass', 'signatureRequests' => fn ($q) => $q->where('status', 'stored')
                 ->orderByDesc('created_at')->orderByDesc('id')

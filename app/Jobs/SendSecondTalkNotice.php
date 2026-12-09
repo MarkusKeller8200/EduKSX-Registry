@@ -73,8 +73,8 @@ final class SendSecondTalkNotice implements ShouldQueue
         $scheduled->locale('de');
         Mail::to($email)->send(new SecondTalkNoticeMail(
             trim($student->given_name).' '.mb_substr(trim($student->family_name), 0, 1).'.',
-            $student->transitionClass->name,
-            $student->transitionClass->school->name,
+            $student->className(),
+            $student->schoolName(),
             $scheduled->isoFormat('dddd, DD.MM.YYYY').', '.$scheduled->format('H:i').' Uhr',
             $plan->place ?? 'wird noch mitgeteilt',
             $plan->secondary_teacher_name,
@@ -129,7 +129,7 @@ final class SendSecondTalkNotice implements ShouldQueue
             return SecondTalkPlanning::allowsSecondaryEmail($plan->secondary_teacher_email) ? $plan->secondary_teacher_email : null;
         }
         /** @var TransitionTeacher|null $teacher nur Klassenlehrpersonen der Klasse des Kindes */
-        $teacher = $student->transitionClass->teachers->firstWhere('id', $this->recipient);
+        $teacher = $student->transitionClass?->teachers->firstWhere('id', $this->recipient);
 
         return $teacher !== null && TeacherEmailDomains::allows($teacher, $teacher->email) ? $teacher->email : null;
     }

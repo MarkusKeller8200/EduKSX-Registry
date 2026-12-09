@@ -25,7 +25,7 @@ class BoardDecisionController extends Controller
 
     public function board(Request $request, TransitionStudent $student, BoardDecisionService $service): RedirectResponse
     {
-        $model = SchoolModel::fromRound($student->transitionClass->round);
+        $model = SchoolModel::fromRound($student->round);
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
             'referred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
@@ -52,7 +52,7 @@ class BoardDecisionController extends Controller
 
     public function appeal(Request $request, TransitionStudent $student, BoardDecisionService $service): RedirectResponse
     {
-        $model = SchoolModel::fromRound($student->transitionClass->round);
+        $model = SchoolModel::fromRound($student->round);
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
             'appeal_filed_on' => ['nullable', 'required_with:appeal_decided_on,appeal_outcome,appeal_reference', 'date_format:Y-m-d', 'before_or_equal:today'],

@@ -60,7 +60,7 @@ class EscolaController extends Controller
                 return [
                     'id' => $student->id,
                     'name' => $student->family_name.' '.$student->given_name,
-                    'class_name' => $student->transitionClass->name,
+                    'class_name' => $student->className(),
                     'escola_student_id' => $student->escola_student_id,
                     'documents' => $documents->count(),
                     'transferred' => $documents->filter(fn (SignedDocument $d): bool => $d->transferred_at !== null)->count(),
@@ -92,7 +92,7 @@ class EscolaController extends Controller
             ->map(fn (EscolaTransfer $t): array => [
                 'id' => $t->id,
                 'student' => $t->student !== null ? $t->student->family_name.' '.$t->student->given_name : '–',
-                'class_name' => $t->student?->transitionClass->name ?? '–',
+                'class_name' => $t->student?->className() ?? '–',
                 'label' => EscolaTransfers::KIND_LABELS[$t->document_kind] ?? $t->document_kind,
                 'escola_student_id' => $t->escola_student_id,
                 'status_label' => $t->status === 'succeeded' ? 'übertragen' : 'übertragen, aber nicht vermerkt',
@@ -326,8 +326,8 @@ class EscolaController extends Controller
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
                 'born_on' => $student->born_on->toDateString(),
-                'class_name' => $student->transitionClass->name,
-                'school' => $student->transitionClass->school->name,
+                'class_name' => $student->className(),
+                'school' => $student->schoolName(),
             ],
             'link' => $student->escola_student_id !== null ? [
                 'escola_student_id' => $student->escola_student_id,

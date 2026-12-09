@@ -8,30 +8,32 @@ use App\Models\TransitionStudent;
 
 /**
  * Anzahl Klassen und Kinder je Gemeinde in einer Einschulung (nur Zahlen, K1) für Übersicht und Organisationen. Kinder
- * «nicht eintretend» (#67, U31) zählen nicht zu den Kindern, sondern als eigene Zahl (not_entering).
+ * «nicht eintretend» (#67, U31) zählen nicht zu den Kindern, sondern als eigene Zahl (not_entering). Kinder ohne Klasse
+ * (#159 Teil B) zählen zu den Kindern und zusätzlich als unassigned.
  */
 final class MunicipalityCounts
 {
-    /** @return array{classes: array<string, int>, students: array<string, int>, not_entering: array<string, int>} Gemeinde-ID → Anzahl */
+    /** @return array{classes: array<string, int>, students: array<string, int>, not_entering: array<string, int>, unassigned: array<string, int>} Gemeinde-ID → Anzahl; unassigned = eintretend ohne Klasse */
     public static function forRound(TransitionRound $round): array
     {
+        // Gemeinde direkt an Klasse und Kind (#159 Teil B): Kinder ohne Klasse zählen mit
         $classes = TransitionClass::query()
-            ->where('transition_classes.transition_round_id', $round->id)
-            ->join('sending_schools', 'sending_schools.id', '=', 'transition_classes.sending_school_id')
-            ->groupBy('sending_schools.sending_municipality_id')
-            ->selectRaw('sending_schools.sending_municipality_id as municipality_id, count(*) as aggregate')
+            ->where('transition_round_id', $round->id)
+            ->groupBy('sending_municipality_id')
+            ->selectRaw('sending_municipality_id as municipality_id, count(*) as aggregate')
             ->pluck('aggregate', 'municipality_id');
 
-        $perMunicipality = fn (bool $entering) => TransitionStudent::query()
-            ->where('transition_students.transition_round_id', $round->id)
-            ->when($entering, fn ($q) => $q->entering(), fn ($q) => $q->notEntering())
-            ->join('transition_classes', 'transition_classes.id', '=', 'transition_students.transition_class_id')
-            ->join('sending_schools', 'sending_schools.id', '=', 'transition_classes.sending_school_id')
-            ->groupBy('sending_schools.sending_municipality_id')
-            ->selectRaw('sending_schools.sending_municipality_id as municipality_id, count(*) as aggregate')
+        $perMunicipality = fn (string $kind) => TransitionStudent::query()
+            ->where('transition_round_id', $round->id)
+            ->when($kind === 'entering', fn ($q) => $q->entering())
+            ->when($kind === 'not_entering', fn ($q) => $q->notEntering())
+            ->when($kind === 'unassigned', fn ($q) => $q->entering()->withoutClass())
+            ->groupBy('sending_municipality_id')
+            ->selectRaw('sending_municipality_id as municipality_id, count(*) as aggregate')
             ->pluck('aggregate', 'municipality_id');
-        $students = $perMunicipality(true);
-        $notEntering = $perMunicipality(false);
+        $students = $perMunicipality('entering');
+        $notEntering = $perMunicipality('not_entering');
+        $unassigned = $perMunicipality('unassigned');
 
         $toInts = function (iterable $values): array {
             $result = [];
@@ -42,6 +44,6 @@ final class MunicipalityCounts
             return $result;
         };
 
-        return ['classes' => $toInts($classes), 'students' => $toInts($students), 'not_entering' => $toInts($notEntering)];
+        return ['classes' => $toInts($classes), 'students' => $toInts($students), 'not_entering' => $toInts($notEntering), 'unassigned' => $toInts($unassigned)];
     }
 }

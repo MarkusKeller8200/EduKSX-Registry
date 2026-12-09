@@ -79,6 +79,8 @@ class ClassReviewController extends Controller
                     'name' => $m->name,
                     'classes_count' => $list->count(),
                     'teachers_count' => $teachers->count(),
+                    // Kinder ohne Klasse (#159 Teil B): «geprüft» erst ohne solche Kinder (Entscheid 5)
+                    'unassigned_count' => $review['unassigned'],
                     'review' => [
                         'reviewed_at' => $review['reviewed_at']?->toIso8601String(),
                         'reviewer' => $review['reviewer'],

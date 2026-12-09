@@ -76,11 +76,11 @@ class TransitionRoundController extends Controller
     {
         $user = $request->user();
         // feste Zahl Abfragen, unabhängig von der Zahl der Gemeinden und Klassen (#26)
-        ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round);
+        ['classes' => $classes, 'students' => $students, 'unassigned' => $unassigned] = MunicipalityCounts::forRound($round);
         // Lieferaufträge der Primarschulgemeinden (#111): Stand je Gemeinde, eine Abfrage
         $deliveries = MunicipalityDelivery::query()->where('transition_round_id', $round->id)->with('invitedUser')->get()
             ->keyBy('sending_municipality_id');
-        $municipalities = SendingMunicipality::query()->orderBy('name')->get()->map(function (SendingMunicipality $municipality) use ($classes, $students, $deliveries): array {
+        $municipalities = SendingMunicipality::query()->orderBy('name')->get()->map(function (SendingMunicipality $municipality) use ($classes, $students, $unassigned, $deliveries): array {
             $delivery = $deliveries->get($municipality->id);
 
             return [
@@ -88,6 +88,7 @@ class TransitionRoundController extends Controller
                 'name' => $municipality->name,
                 'classes_count' => $classes[$municipality->id] ?? 0,
                 'students_count' => $students[$municipality->id] ?? 0,
+                'unassigned_count' => $unassigned[$municipality->id] ?? 0,
                 'archived' => $municipality->archived_at !== null,
                 'invite_domain' => AccountAdministration::primaryDomain($municipality),
                 'delivery' => $delivery instanceof MunicipalityDelivery ? [
@@ -97,6 +98,7 @@ class TransitionRoundController extends Controller
                     'invited_name' => $delivery->invitedUser?->name,
                     'last_reminded_on' => $delivery->last_reminded_at?->toDateString(),
                     'delivered_on' => $delivery->delivered_at?->toDateString(),
+                    'completed_on' => $delivery->completed_at?->toDateString(),
                     'overdue' => $delivery->isOverdue(),
                 ] : null,
             ];

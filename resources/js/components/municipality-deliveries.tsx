@@ -22,6 +22,8 @@ export type DeliveryMunicipality = {
     name: string;
     classes_count: number;
     students_count: number;
+    /** Kinder ohne Klasse (#159 Teil B) */
+    unassigned_count: number;
     archived: boolean;
     invite_domain: string | null;
     delivery: {
@@ -31,6 +33,7 @@ export type DeliveryMunicipality = {
         invited_name: string | null;
         last_reminded_on: string | null;
         delivered_on: string | null;
+        completed_on: string | null;
         overdue: boolean;
     } | null;
 };
@@ -39,8 +42,11 @@ function status(m: DeliveryMunicipality): string {
     if (m.delivery === null) {
         return 'Nicht eingeladen';
     }
+    if (m.delivery.completed_on !== null) {
+        return `Abgeschlossen am ${formatDate(m.delivery.completed_on)}`;
+    }
     if (m.delivery.delivered_on !== null) {
-        return `Geliefert am ${formatDate(m.delivery.delivered_on)}`;
+        return `Geliefert am ${formatDate(m.delivery.delivered_on)}, noch nicht abgeschlossen`;
     }
     const who =
         m.delivery.invited_name !== null ? ` (${m.delivery.invited_name})` : '';
@@ -116,6 +122,12 @@ export default function MunicipalityDeliveries({
                                 <TableCell numeric>{m.classes_count}</TableCell>
                                 <TableCell numeric>
                                     {m.students_count}
+                                    {m.unassigned_count > 0 ? (
+                                        <span className="block text-xs text-muted-foreground">
+                                            davon {m.unassigned_count} ohne
+                                            Klasse
+                                        </span>
+                                    ) : null}
                                 </TableCell>
                                 {canInvite ? (
                                     <TableCell>

@@ -66,13 +66,13 @@ final readonly class SchoolModel
     /** Verwendet die Einschulung des Kindes das Formular der Sekundarschule (M6)? */
     public static function schoolFormFor(TransitionStudent $student): bool
     {
-        return $student->transitionClass->round->school_form;
+        return $student->round->school_form;
     }
 
     /** Verwendet die Einschulung des Kindes die Rückseite «Sonderpädagogische Massnahmen» (K4, M6 Entscheid B)? */
     public static function specialNeedsPageFor(TransitionStudent $student): bool
     {
-        return $student->transitionClass->round->special_needs_page;
+        return $student->round->special_needs_page;
     }
 
     public static function fromStrings(string $divisions, string $subjects, string $levels, bool $schoolForm = true, bool $specialNeedsPage = true): self

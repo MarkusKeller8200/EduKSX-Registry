@@ -9,6 +9,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Transition\Bista;
+use App\Transition\MunicipalityCounts;
 use App\Transition\NameKey;
 use Database\Factories\TransitionStudentFactory;
 use Illuminate\Database\QueryException;
@@ -64,6 +65,23 @@ final class StudentsWithoutClassTest extends TestCase
         $this->assertSame(TransitionStudent::WITHOUT_CLASS, $student->className());
         $this->assertSame('', $student->schoolName());
         $this->assertSame(1, TransitionStudent::query()->withoutClass()->count());
+    }
+
+    public function test_zaehler_je_gemeinde_ueber_die_gemeinde_am_kind(): void
+    {
+        $student = TransitionStudent::factory()->create();
+        $class = $student->transitionClass;
+        $this->assertNotNull($class);
+        TransitionStudent::factory()->create([
+            'transition_class_id' => null, 'transition_round_id' => $class->transition_round_id,
+            'sending_municipality_id' => $class->sending_municipality_id,
+        ]);
+
+        $counts = MunicipalityCounts::forRound($class->round);
+
+        $this->assertSame(1, $counts['classes'][$class->sending_municipality_id]);
+        $this->assertSame(2, $counts['students'][$class->sending_municipality_id]);
+        $this->assertSame(1, $counts['unassigned'][$class->sending_municipality_id]);
     }
 
     public function test_kind_muss_zur_gemeinde_der_klasse_passen(): void

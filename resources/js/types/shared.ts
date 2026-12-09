@@ -10,6 +10,12 @@ export type SharedProps = {
     flash: { status: string | null };
     /** Fusszeile (#93): Angaben für `AppFooter` aus `@eduksx/ui`, ohne Personendaten. */
     footer: Omit<AppFooterProps, 'widthClassName' | 'className'>;
+    /** Seitenleiste (#165): Name der Schule aus den Einstellungen, kurzer Commit, Bezeichnung der Rolle. */
+    shell: {
+        organization: string;
+        build: string | null;
+        roleLabel: string;
+    } | null;
     /** Testmodus (KONZEPT-ADMIN AD23, nur dev); null ausser für festgelegte Tester:innen. */
     testMode?: {
         tester: string;

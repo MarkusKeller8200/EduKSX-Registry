@@ -8,6 +8,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Menü (#165, EDX-UI:menue, KONZEPT-BAUSTEINE §2.17/§2.17a): Verwaltung Sek, Administration und Schulverwaltung
+  Primarschule haben eine Seitenleiste aus `@eduksx/ui` 0.10.0 (`SidebarLayout`, `SideNav` in der Variante «Fläche»,
+  `SideNavHeader`, `SideNavVersion`, `SideNavUser`) statt der Links in der Kopfzeile. Menüs je nach Recht: Übertritt
+  (Vorbereitung und Planung, Schulen erfassen, Statistik), Schullaufbahn, Escola, Administration (Servicekonten als
+  «geplant»). Kopf mit Wortmarke und Name der Schule aus den Einstellungen, Fuss mit Version und Person (Hilfe,
+  Abmelden). Über dem Inhalt die klebende Pfad-Leiste (`Breadcrumbs`) mit Breite und hell/dunkel; einklappbar auf
+  Symbole (Ctrl/⌘ B), Breite ziehbar, auf dem Handy Seitenpanel. Neue gemeinsame Angabe `shell` (Schule, kurzer
+  Commit, Rolle als Text; nur für Angemeldete). Symbole aus `lucide-react` (neu, ISC; vorläufig, bis EduKSX-UI
+  Menü-Symbole liefert). Öffentliche Seiten, Anmeldung und der Zugang der Klassenlehrperson behalten die Kopfzeile.
+
 - Import der Gemeindelisten (#159 Teil B, Paket I2): Schulhaus, Klasse und Klassenlehrperson sind freiwillig; Pflicht
   je Kind sind Name, Vorname, Geburtsdatum und mindestens eine erziehungsberechtigte Person. Schulhaus und Klasse
   werden über den Namen abgeglichen (Gross-/Kleinschreibung, Umlaute und Leerzeichen zählen nicht): gleich =

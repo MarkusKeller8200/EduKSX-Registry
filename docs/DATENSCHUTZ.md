@@ -454,7 +454,7 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 463 | BISTA-Ampel `transition_students.bista_missing_mask` im Klartext: nur welche Felder fehlen (8 Bits), keine Werte; für Geschlecht und ISR wird dafür nichts entschlüsselt (Rohwert vorhanden ja/nein); AHV-Prüfziffer wird mit dem App-Schlüssel geprüft | `App\Transition\Bista` | umgesetzt (#159 Teil B) |
 | 464 | «Lieferung abschliessen» erst ohne BISTA-Lücken bei eintretenden Kindern (Entscheide 1, 2), mit Zeit und Person (`completed_at`, `completed_by_id`, Löschen der Person setzt NULL); neuer Import setzt den Abschluss zurück (Entscheid 3) | `MunicipalityDeliveries::complete`, `reopenAfterImport` | umgesetzt (#159 Teil B) |
 | 465 | Klasse löschen löscht keine Kinder mehr: die Kinder kommen auf «ohne Klasse» (vorher Kaskade). Löschfristen gelten unverändert über die Einschulung | `TransitionClass::deleting`, `StudentsWithoutClassTest` | umgesetzt (#159 Teil B) |
-| 466 | Testdaten mit gültiger AHV-Prüfziffer (für Abschluss und BISTA) nur aus einer erfundenen Basis (`756000000034`), keine Nummer aus echten Listen; Abweichung zu Auflage 39 «nie eine gültige Nummer in Testdaten» bestätigen | `StudentsWithoutClassTest::validSocialSecurityNumber` | ZU PRÜFEN – #45 |
+| 466 | Testdaten mit gültiger AHV-Prüfziffer (für Abschluss und BISTA) nur aus einer erfundenen Basis (`756000000034`), keine Nummer aus echten Listen; Auflage 39 entsprechend angepasst (Entscheid Markus 09.12.2026) | `StudentsWithoutClassTest::validSocialSecurityNumber` | umgesetzt |
 
 ## Entscheide
 

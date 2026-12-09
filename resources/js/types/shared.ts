@@ -14,8 +14,8 @@ export type SharedProps = {
     shell: {
         organization: string;
         build: string | null;
-        roleLabel: string | null;
-    };
+        roleLabel: string;
+    } | null;
     /** Testmodus (KONZEPT-ADMIN AD23, nur dev); null ausser für festgelegte Tester:innen. */
     testMode?: {
         tester: string;

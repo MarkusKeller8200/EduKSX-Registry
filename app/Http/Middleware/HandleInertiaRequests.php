@@ -44,8 +44,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // Fusszeile auf allen Seiten (#93): nur Version und feste Adressen, keine Personendaten
             'footer' => fn (): array => $this->footer(),
-            // Seitenleiste (#165, EDX-UI:menue): Name der Schule aus den Einstellungen, Build und Rolle als Text
-            'shell' => fn (): array => $this->shell($user),
+            // Seitenleiste (#165, EDX-UI:menue): nur angemeldet; öffentliche Seiten nennen die Schule nicht
+            'shell' => fn (): ?array => $user instanceof User ? $this->shell($user) : null,
         ];
     }
 
@@ -88,16 +88,16 @@ class HandleInertiaRequests extends Middleware
      * Angaben für Kopf und Fuss der Seitenleiste (KONZEPT-BAUSTEINE §2.17a): Name der Schule (nie ein fester Ortsname),
      * kurzer Commit des Images und Bezeichnung der Rolle. Keine weiteren Personendaten.
      *
-     * @return array{organization: string, build: string|null, roleLabel: string|null}
+     * @return array{organization: string, build: string|null, roleLabel: string}
      */
-    public function shell(?object $user = null): array
+    public function shell(User $user): array
     {
         $build = strtolower(trim((string) config('registry.footer.build')));
 
         return [
             'organization' => RegistrySettings::school()['name'],
             'build' => preg_match('/^[0-9a-f]{7,40}$/', $build) === 1 ? substr($build, 0, 7) : null,
-            'roleLabel' => $user instanceof User ? (User::ROLE_LABELS[$user->role] ?? $user->role) : null,
+            'roleLabel' => User::ROLE_LABELS[$user->role] ?? $user->role,
         ];
     }
 

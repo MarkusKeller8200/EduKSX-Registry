@@ -76,7 +76,7 @@ export default function SidebarShell({
                                 />
                             }
                             mark={<EduksxIcon name="registry" size={28} />}
-                            organization={shell.organization || undefined}
+                            organization={shell?.organization || undefined}
                             homeHref={homeHref}
                         />
                     </InertiaLinks>
@@ -95,7 +95,7 @@ export default function SidebarShell({
                     <>
                         <SideNavVersion
                             version={footer.version}
-                            build={shell.build ?? undefined}
+                            build={shell?.build ?? undefined}
                             stage="Beta"
                             href={
                                 footer.versionHref ??
@@ -106,7 +106,7 @@ export default function SidebarShell({
                         {auth ? (
                             <SideNavUser
                                 name={auth.user.name}
-                                detail={shell.roleLabel ?? undefined}
+                                detail={shell?.roleLabel}
                                 items={[
                                     {
                                         id: 'hilfe',

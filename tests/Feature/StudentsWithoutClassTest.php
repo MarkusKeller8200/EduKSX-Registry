@@ -204,7 +204,7 @@ final class StudentsWithoutClassTest extends TestCase
         DB::table('transition_classes')->where('id', $twin->id)->update(['name' => 'Erfunden 6A']);
         $this->artisan('migrate', ['--force' => true])->assertSuccessful();
 
-        $keys = DB::table('transition_classes')->whereIn('id', [$class->id, $twin->id])->pluck('name_key')->all();
+        $keys = DB::table('transition_classes')->whereIn('id', [$class->id, $twin->id])->orderBy('id')->pluck('name_key')->all();
         $this->assertCount(2, array_unique($keys));
         $this->assertCount(1, array_filter($keys, fn (?string $key): bool => str_contains((string) $key, '#')));
         $this->assertSame($class->sending_municipality_id, DB::table('transition_students')->where('id', $student->id)->value('sending_municipality_id'));
@@ -215,6 +215,6 @@ final class StudentsWithoutClassTest extends TestCase
             $model = TransitionClass::query()->findOrFail($id);
             $model->forceFill(['deadline_extended_until' => now()->addWeek()->toDateString()])->save();
         }
-        $this->assertSame($keys, DB::table('transition_classes')->whereIn('id', [$class->id, $twin->id])->pluck('name_key')->all());
+        $this->assertSame($keys, DB::table('transition_classes')->whereIn('id', [$class->id, $twin->id])->orderBy('id')->pluck('name_key')->all());
     }
 }

@@ -26,7 +26,8 @@ export function sekNav(can: Can): NavGroup[] {
                 label: 'Schulen erfassen',
                 href: '/verwaltung/schulen',
             },
-            has(can, 'statistics.read') && {
+            // Route liegt unter /admin: auch «Administration öffnen» nötig
+            has(can, 'administration.access', 'statistics.read') && {
                 id: 'statistik',
                 label: 'Statistik',
                 href: '/admin/statistik',
@@ -127,6 +128,19 @@ export function primaryNav(): NavGroup[] {
 }
 
 /** Treffer für die aktuelle Seite: Eintrag und Pfad von der Gruppe bis zum Eintrag. */
+/**
+ * Seiten ohne eigenen Menüeintrag, die fachlich unter einem Eintrag liegen (Pfad und markierter Eintrag, §2.17):
+ * Klassen, Kinder und Importe gehören zu «Vorbereitung und Planung».
+ */
+const ALIASES: Record<string, string[]> = {
+    vorbereitung: [
+        '/verwaltung/klassen',
+        '/verwaltung/kinder',
+        '/verwaltung/importe',
+    ],
+    'primar-start': ['/primar/einschulungen', '/primar/importe'],
+};
+
 export type NavMatch = {
     id: string;
     /** Adresse des Eintrags */
@@ -151,13 +165,21 @@ export function matchNav(groups: NavGroup[], path: string): NavMatch | null {
         const hit = path === href || path.startsWith(`${href}/`);
         // bei gleicher Länge gewinnt der tiefere Eintrag (Untereintrag vor seinem Eintrag)
         if (hit && (best === null || href.length >= best.length)) {
-            best = { id, href, trail, length: href.length };
+            best = {
+                id,
+                href: trail[trail.length - 1].href ?? href,
+                trail,
+                length: href.length,
+            };
         }
     };
     const walk = (links: NavLink[], trail: NavMatch['trail']): void => {
         for (const link of links) {
             const here = [...trail, { label: link.label, href: link.href }];
             consider(link.id, link.href, here);
+            for (const alias of ALIASES[link.id] ?? []) {
+                consider(link.id, alias, here);
+            }
             if (link.items) {
                 walk(link.items, here);
             }

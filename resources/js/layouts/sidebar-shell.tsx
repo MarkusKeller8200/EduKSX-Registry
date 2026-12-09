@@ -58,7 +58,7 @@ export default function SidebarShell({
             <a
                 href="#inhalt"
                 className={cn(
-                    'sr-only bg-background px-3 py-2 text-sm focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-(--layer-dialog)',
+                    'sr-only bg-background text-sm focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-(--layer-dialog) focus:px-3 focus:py-2 focus:shadow-md',
                     FOCUS_RING,
                 )}
             >
@@ -67,17 +67,19 @@ export default function SidebarShell({
             <SidebarLayout
                 sheetTitle="Menü"
                 header={
-                    <SideNavHeader
-                        brand={
-                            <BrandWordmark
-                                brand="education"
-                                suffix="Registry"
-                            />
-                        }
-                        mark={<EduksxIcon name="registry" size={28} />}
-                        organization={shell.organization || undefined}
-                        homeHref={homeHref}
-                    />
+                    <InertiaLinks>
+                        <SideNavHeader
+                            brand={
+                                <BrandWordmark
+                                    brand="education"
+                                    suffix="Registry"
+                                />
+                            }
+                            mark={<EduksxIcon name="registry" size={28} />}
+                            organization={shell.organization || undefined}
+                            homeHref={homeHref}
+                        />
+                    </InertiaLinks>
                 }
                 nav={
                     <InertiaLinks>
@@ -202,9 +204,10 @@ function Trail({
         } else if (sidebar.collapsed) {
             sidebar.setCollapsed(false);
         } else {
+            // aktuelle Seite; ist ihre Gruppe zu, der erste Eintrag der Seitenleiste
             document
                 .querySelector<HTMLElement>(
-                    '[data-slot="sidebar-nav"] [aria-current="page"]',
+                    '[data-slot="sidebar-nav"] [aria-current="page"], [data-slot="sidebar-nav"] a, [data-slot="sidebar-nav"] button',
                 )
                 ?.focus();
         }
@@ -250,7 +253,7 @@ function usePageTitle(): string {
 }
 
 /**
- * Links der Bausteine (`<a href>`) als Inertia-Besuch öffnen, damit die Seitenleiste beim Wechsel stehen bleibt. Neue
+ * Links der Bausteine (`<a href>`) als Inertia-Besuch öffnen, damit der Wechsel ohne vollen Seitenaufruf geht (Zustand der Leiste liegt im Browser). Neue
  * Tabs, Tastenkürzel, fremde Adressen und Downloads bleiben beim Browser.
  */
 function InertiaLinks({

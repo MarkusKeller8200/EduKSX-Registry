@@ -19,10 +19,16 @@ final class DemoResetTest extends TestCase
 {
     use DatabaseMigrations;
 
-    /** Nur aufbauen: die Migrationen lassen sich unter SQLite nicht vollständig zurückrollen; die Datenbank ist im Speicher. */
+    /** Nur aufbauen und am Ende leer neu aufbauen: die Migrationen lassen sich nicht vollständig zurückrollen. */
     public function runDatabaseMigrations(): void
     {
         $this->artisan('migrate:fresh');
+        // Danach leer neu aufbauen: Auf einer dauerhaften Datenbank (CI mit PostgreSQL) bleiben sonst Testpersonen,
+        // Gemeinden und die Markierung «Testinstanz» für die folgenden Tests stehen
+        $this->beforeApplicationDestroyed(function (): void {
+            $this->artisan('migrate:fresh');
+            DemoMailbox::clear();
+        });
     }
 
     private function enable(): void

@@ -156,11 +156,17 @@ final class MunicipalityDeliveries
      */
     public function delivered(MunicipalityDelivery $delivery, ImportRun $run, User $user): void
     {
-        $reopened = $delivery->completed_at !== null;
-        $delivery->forceFill([
-            'delivered_at' => now(), 'delivered_by_id' => $user->id, 'import_run_id' => $run->id,
-            'completed_at' => null, 'completed_by_id' => null,
-        ])->save();
+        // gesperrt neu laden: ein gleichzeitiger Abschluss darf das Zurücksetzen nicht verhindern (Entscheid 3)
+        [$delivery, $reopened] = DB::transaction(function () use ($delivery, $run, $user): array {
+            $locked = MunicipalityDelivery::query()->whereKey($delivery->id)->lockForUpdate()->firstOrFail();
+            $reopened = $locked->completed_at !== null;
+            $locked->forceFill([
+                'delivered_at' => now(), 'delivered_by_id' => $user->id, 'import_run_id' => $run->id,
+                'completed_at' => null, 'completed_by_id' => null,
+            ])->save();
+
+            return [$locked, $reopened];
+        });
         $round = $delivery->round;
         $counts = MunicipalityCounts::forRound($round);
         $office = trim((string) config('registry.teacher_email.office_email', ''));
@@ -185,14 +191,17 @@ final class MunicipalityDeliveries
      */
     public static function reopenAfterImport(ImportRun $run, User $user): void
     {
-        $delivery = MunicipalityDelivery::query()->where('transition_round_id', $run->transition_round_id)
-            ->where('sending_municipality_id', $run->sending_municipality_id)->whereNotNull('completed_at')->first();
-        if ($delivery instanceof MunicipalityDelivery) {
-            $delivery->forceFill(['completed_at' => null, 'completed_by_id' => null])->save();
-            SecurityLog::record('delivery.reopened', $delivery->organization_id, [
-                'delivery_id' => $delivery->id, 'import_run_id' => $run->id,
-            ], actor: new Actor('user', $user->id));
-        }
+        DB::transaction(function () use ($run, $user): void {
+            $delivery = MunicipalityDelivery::query()->where('transition_round_id', $run->transition_round_id)
+                ->where('sending_municipality_id', $run->sending_municipality_id)->whereNotNull('completed_at')
+                ->lockForUpdate()->first();
+            if ($delivery instanceof MunicipalityDelivery) {
+                $delivery->forceFill(['completed_at' => null, 'completed_by_id' => null])->save();
+                SecurityLog::record('delivery.reopened', $delivery->organization_id, [
+                    'delivery_id' => $delivery->id, 'import_run_id' => $run->id,
+                ], actor: new Actor('user', $user->id));
+            }
+        });
     }
 
     /**

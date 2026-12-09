@@ -185,4 +185,36 @@ final class StudentsWithoutClassTest extends TestCase
         $this->assertSame(0, (int) $raw['bista_missing_mask']);
         $this->assertFalse(Str::contains((string) $raw['social_security_number'], '756'));
     }
+
+    /** Migrationen I2 auf Bestand (SQLite): Kollision «6a»/«6A» im selben Schulhaus, danach normales Speichern ohne Fehler. */
+    public function test_migrationen_auf_bestand_mit_namenskollision(): void
+    {
+        $student = TransitionStudent::factory()->create();
+        $class = $student->transitionClass;
+        $this->assertNotNull($class);
+        $twin = TransitionClass::factory()->create([
+            'transition_round_id' => $class->transition_round_id, 'sending_school_id' => $class->sending_school_id, 'name' => 'Erfunden 9z',
+        ]);
+        $first = DB::table('migrations')->where('migration', '2026_12_11_040100_add_name_keys_to_schools_and_classes')->value('id');
+        $this->assertNotNull($first);
+        $steps = DB::table('migrations')->where('id', '>=', $first)->count();
+        $this->artisan('migrate:rollback', ['--step' => $steps, '--force' => true])->assertSuccessful();
+        // Altbestand: zwei Klassen, die nur in Gross-/Kleinschreibung abweichen (früher exakter Namensvergleich)
+        DB::table('transition_classes')->where('id', $class->id)->update(['name' => 'Erfunden 6a']);
+        DB::table('transition_classes')->where('id', $twin->id)->update(['name' => 'Erfunden 6A']);
+        $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+
+        $keys = DB::table('transition_classes')->whereIn('id', [$class->id, $twin->id])->pluck('name_key')->all();
+        $this->assertCount(2, array_unique($keys));
+        $this->assertCount(1, array_filter($keys, fn (?string $key): bool => str_contains((string) $key, '#')));
+        $this->assertSame($class->sending_municipality_id, DB::table('transition_students')->where('id', $student->id)->value('sending_municipality_id'));
+        $this->assertNotSame(0, (int) DB::table('transition_students')->where('id', $student->id)->value('bista_missing_mask'));
+
+        // normales Speichern (z. B. Status) darf den Schlüssel der Kollision nicht neu setzen
+        foreach ([$class->id, $twin->id] as $id) {
+            $model = TransitionClass::query()->findOrFail($id);
+            $model->forceFill(['deadline_extended_until' => now()->addWeek()->toDateString()])->save();
+        }
+        $this->assertSame($keys, DB::table('transition_classes')->whereIn('id', [$class->id, $twin->id])->pluck('name_key')->all());
+    }
 }

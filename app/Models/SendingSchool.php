@@ -41,7 +41,10 @@ class SendingSchool extends Model
     protected static function booted(): void
     {
         static::saving(function (SendingSchool $school): void {
-            $school->name_key = NameKey::normalize($school->name);
+            // nur bei geändertem Namen neu: Altbestand mit Kollision behält «key#id» aus der Migration 040100
+            if ($school->isDirty('name') || $school->getAttribute('name_key') === null) {
+                $school->name_key = NameKey::normalize($school->name);
+            }
         });
     }
 

@@ -52,7 +52,10 @@ class TransitionClass extends Model
     protected static function booted(): void
     {
         static::saving(function (TransitionClass $class): void {
-            $class->name_key = NameKey::normalize($class->name);
+            // nur bei geändertem Namen neu: Altbestand mit Kollision behält «key#id» aus der Migration 040100
+            if ($class->isDirty('name') || $class->getAttribute('name_key') === null) {
+                $class->name_key = NameKey::normalize($class->name);
+            }
             if ($class->isDirty('sending_school_id') || $class->getAttribute('sending_municipality_id') === null) {
                 $school = SendingSchool::query()->find($class->sending_school_id);
                 if ($school instanceof SendingSchool) {

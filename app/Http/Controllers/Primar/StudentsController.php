@@ -261,7 +261,7 @@ class StudentsController extends Controller
             ->where('sending_municipality_id', $delivery->sending_municipality_id);
     }
 
-    /** Lieferauftrag der eigenen Gemeinde; erst nach dem Hochladen gibt es Kinder (sonst 404, Auflage 250). */
+    /** Lieferauftrag der eigenen Gemeinde (sonst 404, Auflage 250); vor dem Hochladen ist die Liste der Kinder leer. */
     private function delivery(User $user, TransitionRound $round): MunicipalityDelivery
     {
         $delivery = MunicipalityDeliveries::openFor($user, $round);

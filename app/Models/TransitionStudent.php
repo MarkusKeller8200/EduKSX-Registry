@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\Bista;
 use Database\Factories\TransitionStudentFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -25,7 +26,9 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $organization_id
  * @property string $transition_round_id
- * @property string $transition_class_id
+ * @property string|null $transition_class_id leer = «ohne Klasse» (#159 Teil B, Paket I2)
+ * @property string $sending_municipality_id Gemeinde direkt am Kind (passt immer zur Klasse)
+ * @property int $bista_missing_mask fehlende BISTA-Pflichtfelder als Bitmaske (App\Transition\Bista), 0 = vollständig
  * @property string|null $import_run_id
  * @property string $family_name
  * @property string $given_name
@@ -49,7 +52,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $escola_link_confirmed_by_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * @property-read TransitionClass $transitionClass
+ * @property-read TransitionClass|null $transitionClass
+ * @property-read TransitionRound $round
+ * @property-read SendingMunicipality $municipality
  * @property-read TransitionForm|null $form
  * @property-read Collection<int, PlacementDecision> $placementDecisions
  * @property-read Collection<int, TransitionGuardian> $guardians
@@ -61,12 +66,15 @@ use Illuminate\Support\Carbon;
  */
 class TransitionStudent extends Model
 {
+    /** Anzeige für Kinder ohne Klasse */
+    public const WITHOUT_CLASS = 'ohne Klasse';
+
     /** @use HasFactory<TransitionStudentFactory> */
     use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges;
 
     /** @var list<string> */
     protected $fillable = [
-        'transition_round_id', 'transition_class_id', 'import_run_id', 'family_name', 'given_name', 'born_on',
+        'transition_round_id', 'transition_class_id', 'sending_municipality_id', 'import_run_id', 'family_name', 'given_name', 'born_on',
         'social_security_number', 'nationality_code', 'first_language_code', 'street_address', 'postal_code', 'locality',
         'phone', 'external_ref',
     ];
@@ -75,7 +83,23 @@ class TransitionStudent extends Model
     protected $hidden = ['social_security_number'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['lock_version' => 0];
+    protected $attributes = ['lock_version' => 0, 'bista_missing_mask' => Bista::ALL];
+
+    protected static function booted(): void
+    {
+        static::saving(function (TransitionStudent $student): void {
+            // Einschulung und Gemeinde aus der Klasse (der Fremdschlüssel verlangt, dass sie zur Klasse passen)
+            if ($student->transition_class_id !== null && ($student->isDirty('transition_class_id') || $student->getAttribute('sending_municipality_id') === null)) {
+                $class = TransitionClass::query()->find($student->transition_class_id);
+                if ($class instanceof TransitionClass) {
+                    $student->transition_round_id ??= $class->transition_round_id;
+                    $student->sending_municipality_id = $class->sending_municipality_id;
+                }
+            }
+            // BISTA-Ampel bei jedem Schreiben neu (Variante A)
+            $student->bista_missing_mask = Bista::forStudent($student);
+        });
+    }
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -95,6 +119,7 @@ class TransitionStudent extends Model
             'escola_link_confirmed_at' => 'datetime',
             'career_transferred_at' => 'datetime',
             'not_entering_at' => 'datetime',
+            'bista_missing_mask' => 'integer',
         ];
     }
 
@@ -120,10 +145,48 @@ class TransitionStudent extends Model
         return $this->not_entering_at !== null;
     }
 
-    /** @return BelongsTo<TransitionClass, $this> */
+    /**
+     * Kinder ohne Klasse (#159 Teil B): die Primar-Verwaltung teilt sie von Hand zu.
+     *
+     * @param  Builder<TransitionStudent>  $query
+     */
+    public function scopeWithoutClass(Builder $query): void
+    {
+        $query->whereNull($query->qualifyColumn('transition_class_id'));
+    }
+
+    /** @return BelongsTo<TransitionClass, $this> leer = «ohne Klasse» */
     public function transitionClass(): BelongsTo
     {
         return $this->belongsTo(TransitionClass::class, 'transition_class_id');
+    }
+
+    /** @return BelongsTo<TransitionRound, $this> Einschulung direkt am Kind (auch ohne Klasse) */
+    public function round(): BelongsTo
+    {
+        return $this->belongsTo(TransitionRound::class, 'transition_round_id');
+    }
+
+    /** @return BelongsTo<SendingMunicipality, $this> Gemeinde direkt am Kind (auch ohne Klasse) */
+    public function municipality(): BelongsTo
+    {
+        return $this->belongsTo(SendingMunicipality::class, 'sending_municipality_id');
+    }
+
+    /** Name der Klasse für Anzeigen; ohne Klasse «ohne Klasse». */
+    public function className(): string
+    {
+        $class = $this->transitionClass;
+
+        return $class === null ? self::WITHOUT_CLASS : $class->name;
+    }
+
+    /** Name des Schulhauses für Anzeigen; ohne Klasse leer. */
+    public function schoolName(): string
+    {
+        $class = $this->transitionClass;
+
+        return $class === null ? '' : $class->school->name;
     }
 
     /** @return HasMany<TransitionGuardian, $this> */

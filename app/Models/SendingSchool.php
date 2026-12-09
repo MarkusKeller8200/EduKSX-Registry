@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\NameKey;
 use Database\Factories\SendingSchoolFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -19,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $organization_id
  * @property string $sending_municipality_id
  * @property string $name
+ * @property string|null $name_key normalisierter Name für den Abgleich (App\Transition\NameKey)
  * @property string|null $platform_id
  * @property int $lock_version
  * @property Carbon|null $created_at
@@ -35,6 +37,13 @@ class SendingSchool extends Model
 
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0];
+
+    protected static function booted(): void
+    {
+        static::saving(function (SendingSchool $school): void {
+            $school->name_key = NameKey::normalize($school->name);
+        });
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

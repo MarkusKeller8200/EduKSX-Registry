@@ -34,6 +34,8 @@ use Illuminate\Support\Carbon;
  * @property int $error_count
  * @property int $duplicate_count
  * @property int $created_count
+ * @property int $bista_incomplete_count übernommene Kinder mit BISTA-Lücken (#159 Teil B)
+ * @property int $unassigned_count übernommene Kinder ohne Klasse (#159 Teil B)
  * @property Carbon|null $applied_at
  * @property Carbon|null $discarded_at
  * @property int $lock_version
@@ -69,6 +71,8 @@ class ImportRun extends Model
             'error_count' => 'integer',
             'duplicate_count' => 'integer',
             'created_count' => 'integer',
+            'bista_incomplete_count' => 'integer',
+            'unassigned_count' => 'integer',
             'applied_at' => 'datetime',
             'discarded_at' => 'datetime',
             'lock_version' => 'integer',

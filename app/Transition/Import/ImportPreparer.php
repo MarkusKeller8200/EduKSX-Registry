@@ -6,6 +6,7 @@ use App\Models\ImportRow;
 use App\Models\ImportRun;
 use App\Models\TransitionStudent;
 use App\Support\SocialSecurityNumber;
+use App\Transition\Bista;
 use App\Transition\ImportStatus;
 use App\Transition\RelationshipType;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,7 @@ use Illuminate\Support\Str;
 /**
  * Schritt «Spalten zuordnen» → «Vorschau» (Stories A1–A3, Formular Sek Bülach): Zeilen auf die Felder der Allowlist
  * kürzen (übrige Spalten werden verworfen), nach Typ prüfen, Dubletten in der Datei und gegenüber bestehenden Kindern
- * der Einschulung und Gemeinde erkennen. Schlüssel: externe ID, sonst Name + Vorname + Geburtsdatum + Klasse – nie die
+ * der Einschulung und Gemeinde erkennen. Schlüssel: externe ID, sonst Name + Vorname + Geburtsdatum (Paket I2) – nie die
  * AHV-Nummer (Auflage 39).
  */
 final class ImportPreparer
@@ -27,13 +28,15 @@ final class ImportPreparer
         $round = $run->round;
         $headers = $run->source_columns;
         $existing = $this->existingStudents($run);
+        // Abgleich Schulhaus/Klasse/KLP mit dem Bestand der Gemeinde (#159 Teil B, Paket I2)
+        $matcher = new ImportMatcher($run->transition_round_id, $run->sending_municipality_id);
         $seen = [];
         $errors = 0;
         $duplicates = 0;
         $skipped = 0;
 
-        DB::transaction(function () use ($run, $map, $round, $headers, $existing, &$seen, &$errors, &$duplicates, &$skipped): void {
-            $run->rows()->orderBy('line_number')->each(function (ImportRow $row) use ($map, $round, $headers, $existing, &$seen, &$errors, &$duplicates, &$skipped): void {
+        DB::transaction(function () use ($run, $map, $round, $headers, $existing, $matcher, &$seen, &$errors, &$duplicates, &$skipped): void {
+            $run->rows()->orderBy('line_number')->each(function (ImportRow $row) use ($map, $round, $headers, $existing, $matcher, &$seen, &$errors, &$duplicates, &$skipped): void {
                 [$values, $codes, $warnings] = $this->mapRow($row->values, $map, $round->school_year_start, $headers);
                 // vorbereitete Leerzeile (z. B. nur Schulgemeinde ausgefüllt): ohne Name, Vorname und Geburtsdatum weglassen
                 if (($values['family_name'] ?? null) === null && ($values['given_name'] ?? null) === null && ($values['born_on'] ?? null) === null) {
@@ -69,6 +72,8 @@ final class ImportPreparer
                 if ($duplicateKind !== null) {
                     $duplicates++;
                 }
+                $matched = $codes === [] ? $matcher->match($values) : ['matches' => [], 'warnings' => []];
+                $warnings = array_values(array_unique([...$warnings, ...$matched['warnings']]));
                 $row->forceFill([
                     'values' => $values,
                     'error_codes' => $codes === [] ? null : $codes,
@@ -76,6 +81,7 @@ final class ImportPreparer
                     'duplicate_kind' => $duplicateKind,
                     'existing_student_id' => $existingId,
                     'difference_codes' => $differences === [] ? null : $differences,
+                    'matches' => $matched['matches'] === [] ? null : $matched['matches'],
                 ])->save();
             });
 
@@ -164,7 +170,8 @@ final class ImportPreparer
         $missingColumns = false;
         foreach (ImportFields::all() as $field => $definition) {
             // Zusatzfelder (#159 Teil B): ein falscher Wert wird nicht übernommen und nur gemeldet, die Zeile bleibt
-            $soft = in_array($definition['store'], ['personal', 'schooling', 'special', 'guardian_details', 'gender', 'isr'], true);
+            // Schulhaus, Klasse und KLP sind freiwillig (Paket I2): ein falscher Wert lässt die Zeile ebenfalls stehen
+            $soft = in_array($definition['store'], ['personal', 'schooling', 'special', 'guardian_details', 'gender', 'isr', 'school', 'class', 'teacher'], true);
             $index = $map[$field] ?? null;
             if ($index !== null && ! array_key_exists($index, $cells)) {
                 $missingColumns = true;
@@ -242,6 +249,12 @@ final class ImportPreparer
             }
         }
 
+        // mindestens eine erziehungsberechtigte Person je Kind (Vorlage der Sek, Plan 3.4)
+        if (($values['guardian1_last_name'] ?? null) === null && ($values['guardian2_last_name'] ?? null) === null
+            && ! in_array('guardian1_last_name.missing', $codes, true) && ! in_array('guardian2_last_name.missing', $codes, true)) {
+            $codes[] = 'guardian.missing';
+        }
+
         if ($missingColumns) {
             $codes[] = 'row.column_count';
         }
@@ -250,14 +263,21 @@ final class ImportPreparer
     }
 
     /**
-     * BISTA-Pflichtfelder, die in dieser Zeile fehlen (#159 Teil B). Nur Feldschlüssel, keine Werte.
+     * BISTA-Pflichtfelder, die in dieser Zeile fehlen (#159 Teil B); eine AHV-Nummer mit falscher Prüfziffer gilt als
+     * fehlend, ISR «nein» als gefüllt (App\Transition\Bista). Nur Feldschlüssel, keine Werte.
      *
      * @param  array<array-key, mixed>  $values
      * @return list<string>
      */
     public static function bistaMissing(array $values): array
     {
-        return array_values(array_filter(ImportFields::BISTA, fn (string $field): bool => ($values[$field] ?? null) === null || $values[$field] === ''));
+        $plain = [];
+        foreach (ImportFields::BISTA as $field) {
+            $value = $values[$field] ?? null;
+            $plain[$field] = is_scalar($value) ? (string) $value : null;
+        }
+
+        return Bista::missing(Bista::mask($plain));
     }
 
     /**
@@ -401,7 +421,8 @@ final class ImportPreparer
     }
 
     /**
-     * Schlüssel für Dubletten: externe ID und Name + Vorname + Geburtsdatum + Klasse (nie die AHV-Nummer).
+     * Schlüssel für Dubletten: externe ID und Name + Vorname + Geburtsdatum (nie die AHV-Nummer). Ohne Klasse, weil die
+     * Klasse freiwillig ist (Paket I2): dasselbe Kind ohne bzw. mit Klasse ist eine Dublette, die Klasse eine Abweichung.
      *
      * @param  array<string, string|null>  $values
      * @return list<string>
@@ -417,7 +438,6 @@ final class ImportPreparer
             mb_strtolower((string) ($values['family_name'] ?? '')),
             mb_strtolower((string) ($values['given_name'] ?? '')),
             (string) ($values['born_on'] ?? ''),
-            mb_strtolower((string) ($values['class'] ?? '')),
         ]);
 
         return $keys;
@@ -430,7 +450,8 @@ final class ImportPreparer
     {
         return TransitionStudent::query()
             ->where('transition_round_id', $run->transition_round_id)
-            ->whereHas('transitionClass.school', fn ($query) => $query->where('sending_municipality_id', $run->sending_municipality_id))
+            // Gemeinde direkt am Kind: auch Kinder ohne Klasse (Paket I2)
+            ->where('sending_municipality_id', $run->sending_municipality_id)
             ->with(['transitionClass.school'])
             ->get()
             ->map(fn (TransitionStudent $student): array => [
@@ -439,7 +460,7 @@ final class ImportPreparer
                 'given_name' => $student->given_name,
                 'born_on' => $student->born_on->toDateString(),
                 'external_ref' => $student->external_ref,
-                'class' => $student->className(),
+                'class' => (string) $student->transitionClass?->name,
                 'school' => $student->schoolName(),
             ])
             ->values()
@@ -476,6 +497,10 @@ final class ImportPreparer
     {
         $codes = [];
         foreach (['family_name', 'given_name', 'born_on', 'class', 'school'] as $field) {
+            // fehlende Klasse bzw. fehlendes Schulhaus in der Datei ist keine Abweichung (freiwillig, Paket I2)
+            if (in_array($field, ['class', 'school'], true) && ($values[$field] ?? null) === null) {
+                continue;
+            }
             if (mb_strtolower($student[$field]) !== mb_strtolower((string) ($values[$field] ?? ''))) {
                 $codes[] = $field.'.changed';
             }

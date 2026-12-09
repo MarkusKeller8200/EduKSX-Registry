@@ -68,8 +68,9 @@ final class ImportFields
         'moved_in_on' => ['Zuzugsdatum', 'student', 'K2', 'any_date', false, 30, 'personal', ['zuzugsdatum']],
         'image_use' => ['Bildverwendung', 'student', 'K2', 'text', false, 100, 'personal', ['bildverwendung']],
         // Schule und Klasse
-        'school' => ['Schulhaus', 'school', 'K1', 'text', true, 120, 'school', ['schulhaus', 'aktuellesschulhaus', 'schule', 'schulort', 'standort']],
-        'class' => ['Klasse', 'school', 'K1', 'text', true, 40, 'class', ['klasse', 'klassenname', 'klassenbezeichnung']],
+        // Schulhaus, Klasse und KLP freiwillig (Entscheid Markus 09.12.2026, Paket I2): Abgleich mit Bestehendem
+        'school' => ['Schulhaus', 'school', 'K1', 'text', false, 120, 'school', ['schulhaus', 'aktuellesschulhaus', 'schule', 'schulort', 'standort']],
+        'class' => ['Klasse', 'school', 'K1', 'text', false, 40, 'class', ['klasse', 'klassenname', 'klassenbezeichnung']],
         'curriculum' => ['Klassenlehrplan', 'school', 'K2', 'text', false, 60, 'schooling', ['klassenlehrplan', 'lehrplan']],
         'division' => ['Abteilung (Niveau)', 'school', 'K2', 'text', false, 20, 'schooling', ['abteilung', 'niveau']],
         'curriculum_status' => ['Lehrplanstatus', 'school', 'K2', 'text', false, 100, 'schooling', ['lehrplanstatus']],
@@ -141,10 +142,10 @@ final class ImportFields
     ];
 
     private const TEACHER_FIELDS = [
-        'teacher_family_name' => ['Name', 'teacher', 'K1', 'text', true, 100, 'teacher', ['klpname', 'klpnachname', 'lehrpersonname', 'klassenlehrpersonname', 'lehrername']],
-        'teacher_given_name' => ['Vorname', 'teacher', 'K1', 'text', true, 100, 'teacher', ['klpvorname', 'lehrpersonvorname', 'klassenlehrpersonvorname', 'lehrervorname']],
+        'teacher_family_name' => ['Name', 'teacher', 'K1', 'text', false, 100, 'teacher', ['klpname', 'klpnachname', 'lehrpersonname', 'klassenlehrpersonname', 'lehrername']],
+        'teacher_given_name' => ['Vorname', 'teacher', 'K1', 'text', false, 100, 'teacher', ['klpvorname', 'lehrpersonvorname', 'klassenlehrpersonvorname', 'lehrervorname']],
         'teacher_phone' => ['Telefon', 'teacher', 'K1', 'text', false, 40, 'teacher', ['klptelefon', 'klptel', 'lehrpersontelefon']],
-        'teacher_email' => ['E-Mail', 'teacher', 'K1', 'email', true, 254, 'teacher', ['klpemail', 'klpmail', 'lehrpersonemail', 'klassenlehrpersonemail', 'email', 'mail']],
+        'teacher_email' => ['E-Mail', 'teacher', 'K1', 'email', false, 254, 'teacher', ['klpemail', 'klpmail', 'lehrpersonemail', 'klassenlehrpersonemail', 'email', 'mail']],
     ];
 
     /**

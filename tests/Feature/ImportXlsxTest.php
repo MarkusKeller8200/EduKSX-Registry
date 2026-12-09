@@ -32,7 +32,8 @@ final class ImportXlsxTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const HEADER = ['Schulhaus', 'Klasse', 'Name', 'Vorname', 'Geburtsdatum', 'KLP Name', 'KLP Vorname', 'KLP Telefon', 'KLP E-Mail'];
+    /** mit einer erziehungsberechtigten Person (Pflicht je Kind, #159 Teil B, Paket I2) */
+    private const HEADER = ['Schulhaus', 'Klasse', 'Name', 'Vorname', 'Geburtsdatum', 'KLP Name', 'KLP Vorname', 'KLP Telefon', 'KLP E-Mail', 'Name Vater'];
 
     private TransitionRound $round;
 
@@ -95,7 +96,7 @@ final class ImportXlsxTest extends TestCase
     /** @return list<mixed> */
     private function row(string $family, string $given, mixed $born = null, string $teacherEmail = 'k.kaelin@example.org'): array
     {
-        return ['Schulhaus Bühl', '6a', $family, $given, $born ?? new DateTimeImmutable('2015-03-12'), 'Kälin', 'Jürg', '044 000 00 01', $teacherEmail];
+        return ['Schulhaus Bühl', '6a', $family, $given, $born ?? new DateTimeImmutable('2015-03-12'), 'Kälin', 'Jürg', '044 000 00 01', $teacherEmail, 'Elternteil'];
     }
 
     /** @param  array<string, mixed>  $extra */
@@ -121,7 +122,7 @@ final class ImportXlsxTest extends TestCase
         $content = $this->xlsx([
             $this->row('Bärtschi', 'Zoë'),
             $this->row('Testerin', 'Léa', '30.11.2014'),   // Datum als Text
-            ['Schulhaus Lättenwiesen', '6b', 'Beispiel', 'Noah', new DateTimeImmutable('2015-07-01'), 'Frei', 'Anna', 440000002, 'a.frei@example.org'],
+            ['Schulhaus Lättenwiesen', '6b', 'Beispiel', 'Noah', new DateTimeImmutable('2015-07-01'), 'Frei', 'Anna', 440000002, 'a.frei@example.org', 'Elternteil'],
         ], self::HEADER, [['Name', 'Vorname'], ['Zweitesblatt', 'Erfunden']]);
 
         $response = $this->upload($content);
@@ -192,7 +193,8 @@ final class ImportXlsxTest extends TestCase
         $codes = ImportRow::query()->where('import_run_id', $run->id)->orderBy('line_number')->pluck('error_codes', 'line_number')->all();
         $this->assertArrayNotHasKey(3, $codes);
         $this->assertSame(['given_name.missing'], $codes[4]);
-        $this->assertSame(['teacher_email.invalid'], $codes[5]);
+        // ungültige E-Mail der KLP ist seit Paket I2 nur ein Hinweis
+        $this->assertNull($codes[5] ?? null);
         $this->assertSame(['born_on.implausible'], $codes[6]);
         $this->assertSame(['born_on.invalid'], $codes[7]);
 
@@ -252,7 +254,7 @@ final class ImportXlsxTest extends TestCase
 
     public function test_zahlen_ohne_nachkommastellen(): void
     {
-        $this->upload($this->xlsx([['Schulhaus Bühl', '6a', 'Bärtschi', 'Zoë', new DateTimeImmutable('2015-03-12'), 'Kälin', 'Jürg', 440000001, 'k.kaelin@example.org']]))
+        $this->upload($this->xlsx([['Schulhaus Bühl', '6a', 'Bärtschi', 'Zoë', new DateTimeImmutable('2015-03-12'), 'Kälin', 'Jürg', 440000001, 'k.kaelin@example.org', 'Elternteil']]))
             ->assertRedirect();
 
         $values = ImportRow::query()->firstOrFail()->values;

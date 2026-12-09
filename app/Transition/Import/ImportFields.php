@@ -36,11 +36,7 @@ final class ImportFields
     /** Felder, die für die Bildungsstatistik (BISTA) je Kind erfasst sein müssen (Entscheid Markus 09.12.2026). */
     public const BISTA = ['social_security_number', 'family_name', 'given_name', 'gender', 'born_on', 'nationality_code', 'first_language_code', 'isr'];
 
-    /**
-     * Felder der Kind-Seite ohne Erziehungsberechtigte und Klassenlehrperson.
-     *
-     * @var array<string, array{0: string, 1: string, 2: string, 3: string, 4: bool, 5: int, 6: string, 7: list<string>, 8?: list<string>}>
-     */
+    /** Felder der Kind-Seite ohne Erziehungsberechtigte und Klassenlehrperson. */
     private const STUDENT_FIELDS = [
         // Kind (K1)
         'family_name' => ['Name', 'student', 'K1', 'text', true, 100, 'student', ['name', 'nachname', 'familienname', 'namesus', 'schuelername']],
@@ -144,7 +140,6 @@ final class ImportFields
             'mobile_phone' => ['mobilevater', 'natelvater', 'eb2mobile']],
     ];
 
-    /** @var array<string, array{0: string, 1: string, 2: string, 3: string, 4: bool, 5: int, 6: string, 7: list<string>, 8?: list<string>}> */
     private const TEACHER_FIELDS = [
         'teacher_family_name' => ['Name', 'teacher', 'K1', 'text', true, 100, 'teacher', ['klpname', 'klpnachname', 'lehrpersonname', 'klassenlehrpersonname', 'lehrername']],
         'teacher_given_name' => ['Vorname', 'teacher', 'K1', 'text', true, 100, 'teacher', ['klpvorname', 'lehrpersonvorname', 'klassenlehrpersonvorname', 'lehrervorname']],
@@ -185,7 +180,12 @@ final class ImportFields
             return self::$fields;
         }
         $fields = [];
-        foreach (self::STUDENT_FIELDS as $key => $definition) {
+        // Typ als Hinweis: die Konstanten sind für phpstan zu gross, um die Form einzeln herzuleiten
+        /** @var array<string, array{0: string, 1: string, 2: string, 3: string, 4: bool, 5: int, 6: string, 7: list<string>, 8?: list<string>}> $own */
+        $own = [...self::STUDENT_FIELDS];
+        /** @var array<string, array{0: string, 1: string, 2: string, 3: string, 4: bool, 5: int, 6: string, 7: list<string>, 8?: list<string>}> $teacher */
+        $teacher = [...self::TEACHER_FIELDS];
+        foreach ($own as $key => $definition) {
             $fields[$key] = self::entry($key, $definition);
         }
         foreach ([1, 2] as $position) {
@@ -195,7 +195,7 @@ final class ImportFields
                 $fields['guardian'.$position.'_'.$name] = self::entry('guardian'.$position.'_'.$name, [$label, 'guardian'.$position, 'K2', $type, false, $max, $store, $synonyms, $legacy]);
             }
         }
-        foreach (self::TEACHER_FIELDS as $key => $definition) {
+        foreach ($teacher as $key => $definition) {
             $fields[$key] = self::entry($key, $definition);
         }
 

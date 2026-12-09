@@ -10,6 +10,7 @@ import {
     NativeSelect,
     Textarea,
 } from '@eduksx/ui';
+import DemoHint from '@/components/demo-hint';
 import { useState } from 'react';
 import { ChoiceGroup } from '@/components/choice-group';
 import {
@@ -362,6 +363,7 @@ export default function TransitionStudentForm(props: Props) {
     return (
         <TransitionLayout signedIn>
             <Head title="Formular – Übertritt" />
+            <DemoHint />
             <p className="text-sm">
                 <Link
                     href="/uebertritt/klasse"

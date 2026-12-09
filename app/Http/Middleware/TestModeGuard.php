@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Demo\DemoMode;
 use App\Models\User;
 use App\Testing\TestMode;
 use App\Transition\Access\TransitionSession;
@@ -37,7 +38,9 @@ final class TestModeGuard
 
             return $request->expectsJson() && ! $request->header('X-Inertia')
                 ? response()->json(['message' => 'Testmodus beendet. Bitte neu anmelden.'], 401)
-                : redirect('/anmelden')->with('status', 'Der Testmodus ist beendet. Bitte melden Sie sich neu an.');
+                : (DemoMode::enabled()
+                    ? redirect('/demo')->with('status', 'Die Demo-Sitzung ist beendet. Bitte starten Sie die Demo neu.')
+                    : redirect('/anmelden')->with('status', 'Der Testmodus ist beendet. Bitte melden Sie sich neu an.'));
         }
         // Sicht der Klassenlehrperson aus dem Testmodus: endet, sobald der Testmodus bzw. die Tester:in nicht mehr gilt
         $transition = is_string($request->session()->get(TestMode::SESSION_TRANSITION));

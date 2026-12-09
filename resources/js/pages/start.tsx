@@ -26,6 +26,8 @@ import type { SharedProps } from '@/types/shared';
 type Props = {
     /** Anmeldung der Verwaltung; null, wenn das lokale Login ausgeschaltet ist */
     loginUrl: string | null;
+    /** Demo-Modus (#162): Einstieg in die Demo; sonst null */
+    demoUrl?: string | null;
 };
 
 /**
@@ -66,7 +68,7 @@ const FEATURES: { title: string; text: string }[] = [
  * der Verwaltung und Hinweis für Klassenlehrpersonen (Zugang nur über den persönlichen Link). Angemeldet: Kacheln
  * «Verwaltung» und – nur mit Recht – «Administration»; keine automatische Weiterleitung.
  */
-export default function Start({ loginUrl }: Props) {
+export default function Start({ loginUrl, demoUrl = null }: Props) {
     const page = usePage<SharedProps>();
     const { auth } = page.props;
     const [view, setView] = useViewWidth();
@@ -131,7 +133,17 @@ export default function Start({ loginUrl }: Props) {
                             Kantons Zürich.
                         </Lead>
                         <p className="flex flex-wrap gap-3 pt-2">
-                            {!auth && loginUrl !== null ? (
+                            {!auth && demoUrl !== null ? (
+                                <Link
+                                    href={demoUrl}
+                                    className={buttonClasses({
+                                        variant: 'default',
+                                    })}
+                                >
+                                    Demo starten
+                                </Link>
+                            ) : null}
+                            {!auth && loginUrl !== null && demoUrl === null ? (
                                 <Link
                                     href={loginUrl}
                                     className={buttonClasses({

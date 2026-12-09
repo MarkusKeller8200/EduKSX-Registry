@@ -1,5 +1,8 @@
 <?php
 
+use App\Demo\DemoMode;
+use App\Http\Middleware\EnsureDemoMode;
+use App\Http\Middleware\EnsureNotDemo;
 use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Http\Middleware\EnsureTestMode;
 use App\Http\Middleware\EnsureTwoFactorConfirmed;
@@ -51,8 +54,11 @@ return Application::configure(basePath: dirname(__DIR__))
             // frische Bestätigung (≤ 10 Minuten) vor heiklen Aktionen der Administration (Auflage 85)
             'two-factor.fresh' => EnsureRecentTwoFactor::class,
             'test-mode' => EnsureTestMode::class,
+            'demo' => EnsureDemoMode::class,
+            'no-demo' => EnsureNotDemo::class,
         ]);
-        $middleware->redirectGuestsTo('/anmelden');
+        // Demo-Modus (#162): ohne eigenes Konto führt der Weg über den Einstieg der Demo
+        $middleware->redirectGuestsTo(fn (): string => DemoMode::enabled() ? '/demo' : '/anmelden');
         $middleware->redirectUsersTo('/verwaltung/runden');
     })
     ->withExceptions(function (Exceptions $exceptions): void {

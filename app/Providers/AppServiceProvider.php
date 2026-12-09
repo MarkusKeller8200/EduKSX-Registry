@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Data\RegistryDataClasses;
+use App\Demo\DemoMode;
 use App\Escola\ConnectorsEscolaClient;
 use App\Escola\EscolaAllowlist;
 use App\Escola\EscolaClient;
@@ -52,6 +53,12 @@ class AppServiceProvider extends ServiceProvider
         // Einstellungen der Administration (#63): Definitionen zum Baustein Settings von eduksx/core
         $this->app->afterResolving(Settings::class, fn (Settings $settings) => RegistrySettings::define($settings));
 
+        // Demo-Modus (#162): Deepsign, Escola und Ereignisse an connect aus, E-Mail-Versand fest über die Umgebung (Auflage
+        // 450), erfundene Schule als Vorgabe (DemoMode::applyConfig)
+        if (DemoMode::enabled()) {
+            DemoMode::applyConfig();
+        }
+
         // Signaturdienst (#16, Entscheid E1): Treiber aus registry.signature.driver; Tests und CI nur «fake»
         $this->app->singleton(SignatureService::class, fn (): SignatureService => match ((string) config('registry.signature.driver')) {
             'connectors' => new ConnectorsSignatureService(
@@ -97,6 +104,12 @@ class AppServiceProvider extends ServiceProvider
         DataClasses::define(RegistryDataClasses::map());
 
         // Escola (#17): eigene Grenzen je Konto – Anmeldung und Code bzw. übrige Schritte (nicht mit anderen Routen geteilt)
+        // Demo-Einstieg (#162, Auflage 452): je IP 5 je Minute und 20 je Tag, für die ganze Instanz 60 je Stunde
+        RateLimiter::for('demo-enter', fn (Request $request): array => [
+            Limit::perMinute(5)->by('demo-enter:'.$request->ip()),
+            Limit::perDay(20)->by('demo-enter-day:'.$request->ip()),
+            Limit::perHour(60)->by('demo-enter-all'),
+        ]);
         RateLimiter::for('escola-login', fn (Request $request): Limit => Limit::perMinute(10)->by('escola-login:'.self::limiterKey($request)));
         RateLimiter::for('escola', fn (Request $request): Limit => Limit::perMinute(60)->by('escola:'.self::limiterKey($request)));
         // Escola-Sammellauf (#116): je Kind eine Anfrage, eigene Grenze je Konto
@@ -137,13 +150,21 @@ class AppServiceProvider extends ServiceProvider
         // deshalb ersetzt der Listener Empfänger, Kopie und Blindkopie jeder Nachricht.
         // Der Listener prüft den Schalter bei jeder Mail (Konfiguration kann sich im Prozess ändern, z. B. in Tests).
         TestMode::assertNotInProduction();
-        if (TestMode::configured()) {
+        DemoMode::assertNotInProduction();
+        if (TestMode::configured() && ! DemoMode::enabled()) {
             Mail::alwaysTo(TestMode::MAIL_RECIPIENT);
         }
         Event::listen(function (MessageSending $event): void {
-            if (TestMode::configured()) {
+            if (TestMode::configured() && ! DemoMode::enabled()) {
                 TestMode::redirectMessage($event->message);
             }
+        });
+
+        // Demo-Modus (#162, AD25): keine Mail verlässt den Server, jede landet im Demo-Postfach (Entscheid 5); einzig die
+        // Meldung eines neuen Besuchs an REGISTRY_DEMO_NOTIFY_TO geht wirklich hinaus (DemoMode::sendNotice). false
+        // bricht den Versand ab (Mailer::shouldSendMessage).
+        Event::listen(function (MessageSending $event): ?bool {
+            return DemoMode::enabled() ? (DemoMode::intercept($event->message) ? null : false) : null;
         });
     }
 

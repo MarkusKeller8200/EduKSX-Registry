@@ -159,7 +159,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–345, 400–401 und 410–419
+## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–447 und 450–459
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -438,6 +438,16 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 438 | Personen derselben Primarschulgemeinde sehen gegenseitig die dienstliche E-Mail (Zusammenarbeit); die Sek nur bei «wartet auf Bestätigung» (#159) | `Primar\MunicipalityController` | BESCHLOSSEN – Markus 2026-12-09 (Karte): ja, innerhalb der Gemeinde |
 | 439 | Hinweis zur Notiz: sichtbar für alle Personen der Gemeinde, auch die betroffene (#159) | `primar/gemeinde.tsx` | umgesetzt (#159) |
 | 440 | Passwort zurücksetzen durch Primar-Admin mit eigener Drossel 5 je Minute (#159) | `routes/web.php` | umgesetzt (#159) |
+| 450 | Demo (#162): Meldung des Besuchs nur über den Mailer der Server-Einstellung; im Demo-Modus E-Mail-Versand fest über die Umgebung (`eduksx.mail.environment`), keine Verbindungen und keine SMTP-Zugangsdaten in der Oberfläche; keine Ereignisse an connect | `DemoMode::applyConfig`, `DemoMode::sendNotice` | umgesetzt (#162), Test `test_meldung_immer_ueber_die_server_einstellung_und_verbindungen_gesperrt` |
+| 451 | Demo: Information vor dem Absenden (Empfänger mit Kontakt über Hilfe, Zweck Rückfragen, keine Werbung oder Weitergabe, Aufbewahrung höchstens 12 Monate bzw. sofort auf Wunsch, Logs mit IP beim Hoster) | `pages/demo/start.tsx` | umgesetzt (#162); Frist 12 Monate ZU PRÜFEN (Markus) |
+| 452 | Demo: Missbrauch begrenzen – Demo-Code mindestens 12 Zeichen, Drossel Einstieg 5/Minute und 20/Tag je IP sowie 60/Stunde je Instanz, Postfach höchstens 500 Mails und 200 MB, Meldung «Angaben ungeprüft» ohne Antwortadresse | `DemoMode`, `DemoMailbox`, `AppServiceProvider` (`demo-enter`) | umgesetzt (#162) |
+| 453 | Demo: Hinweis «nur erfundene Daten» am Import und auf Formular und Rückseite der KLP (zusätzlich zum Banner auf jeder Seite) | `components/demo-hint.tsx` | umgesetzt (#162) |
+| 454 | Demo: vollständig zurücksetzen – Datenbank, Postfach, Cache und Datei-Sitzungen (umgesetzt, Test); `storage/logs` höchstens 7 Tage ohne Inhalte, keine bzw. höchstens 1 Tag Sicherungen der Demo beim Hoster | `ResetDemoCommand`, Betrieb | teilweise (#162), Betrieb OFFEN vor Inbetriebnahme |
+| 455 | Demo: Betriebs-Checkliste (APP_ENV=demo, APP_DEBUG=false, HTTPS/HSTS, Worker und Scheduler mit denselben Schaltern, kein REGISTRY_TEST_MODE, keine Connector-URLs/-Schlüssel und kein REGISTRY_EVENTS_TARGET_URL, nie Daten aus dev/Produktion, noindex) | `DEPLOY.md` «Demo-Instanz» | Checkliste umgesetzt (#162), Einrichtung OFFEN vor Inbetriebnahme |
+| 456 | Demo: verantwortliche Stelle festlegen (Schule → IDG, Entwickler privat → DSG), Vertrag/Auftragsverarbeitung mit Infomaniak (Standort, Unterauftragnehmer, Logs, Sicherungen), Mailanbieter der Meldung, Aufbewahrung beim Empfänger | organisatorisch | ZU PRÜFEN – vor Inbetriebnahme |
+| 457 | Demo: Doku AD25 in KONZEPT-ADMIN, Register, Datenschutzhinweis im Einstieg | `docs/KONZEPT-ADMIN.md`, dieses Register | umgesetzt (#162) |
+| 458 | Demo: Tests – Meldung nie über eine andere Standard-Verbindung, Angaben weder in Datenbank, Sicherheitsprotokoll noch Sitzung, Start mit Schalter auf staging/Produktion verhindert, Zurücksetzen ohne Zugangskonten und Postfach, Anhang als Download | `DemoModeTest`, `DemoResetTest` | umgesetzt (#162); Warteschlange (Mail aus dem Worker) und Einstellung `registry.test_instance` nicht eigens getestet |
+| 459 | Demo: keine Anmeldung mit eigenem Konto und keine Passwort-Einrichtung (Einladungslinks aus dem gemeinsamen Postfach); Weg nur über `/demo` | `EnsureNotDemo` (`no-demo`), `routes/web.php` | umgesetzt (#162) |
 
 ## Entscheide
 

@@ -17,6 +17,15 @@ export type SharedProps = {
         personas: { id: string; name: string; role: string; active: boolean }[];
         classes: { id: string; label: string }[];
         transition: boolean;
+        /** Demo-Modus (#162): Banner heisst «Demo», ohne «Zurück zu mir» */
+        demo?: boolean;
+    } | null;
+    /** Demo-Modus (#162): nur auf der Demo-Instanz */
+    demo?: {
+        entered: boolean;
+        mails: number;
+        /** aktueller Bestätigungscode (statt Authenticator-App) */
+        code: string | null;
     } | null;
 };
 

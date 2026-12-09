@@ -294,4 +294,16 @@ return [
         // Testinstanz; sonst gilt weiter die reservierte Domain (TestMode::mailRecipient).
         'mail_to' => (string) env('REGISTRY_TEST_MODE_MAIL_TO', ''),
     ],
+
+    // Demo-Modus (#162, KONZEPT-ADMIN AD25): eigene Demo-Instanz für interessierte Schulen. Nur in der Umgebung «demo»
+    // (bzw. local/testing) auf dem Demo-Host; in Produktion startet die Anwendung mit gesetztem Schalter nicht.
+    'demo' => [
+        'enabled' => (bool) env('REGISTRY_DEMO', false),
+        // Gemeinsamer Demo-Code (Entscheid 1); leer = kein Einstieg möglich
+        'code' => (string) env('REGISTRY_DEMO_CODE', ''),
+        // Empfänger der Meldung «neuer Demo-Besuch» (Schule, Name, E-Mail); einzige Mail, die die Demo wirklich versendet
+        'notify_to' => (string) env('REGISTRY_DEMO_NOTIFY_TO', ''),
+        // Host der Demo-Instanz (Entscheid 4)
+        'host' => (string) env('REGISTRY_DEMO_HOST', 'registry.demo.eduksx.ch'),
+    ],
 ];

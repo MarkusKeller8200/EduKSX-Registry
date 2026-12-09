@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Demo\DemoMailbox;
+use App\Demo\DemoMode;
 use App\Models\TransitionClass;
 use App\Models\User;
 use App\Testing\TestMode;
@@ -38,6 +40,7 @@ class HandleInertiaRequests extends Middleware
             ] : null,
             // Testmodus (KONZEPT-ADMIN AD23, nur dev): nur für festgelegte Tester:innen, sonst null
             'testMode' => $this->testMode($request),
+            'demo' => $this->demo($request),
             'flash' => [
                 'status' => $request->hasSession() ? $request->session()->get('status') : null,
             ],
@@ -93,6 +96,27 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Demo-Modus (#162): Banner auf jeder Seite, Zahl der Mails im Demo-Postfach und – nach dem Einstieg – der aktuelle
+     * Bestätigungscode des Demo-Zugangskontos (statt Authenticator-App).
+     *
+     * @return array{entered: bool, mails: int, code: string|null}|null
+     */
+    private function demo(Request $request): ?array
+    {
+        if (! DemoMode::enabled()) {
+            return null;
+        }
+        $entered = DemoMode::entered($request);
+        $tester = $entered ? TestMode::tester($request) : null;
+
+        return [
+            'entered' => $entered,
+            'mails' => $entered ? DemoMailbox::count() : 0,
+            'code' => $tester !== null ? DemoMode::confirmationCode($tester) : null,
+        ];
+    }
+
+    /**
      * Angaben für das Banner «Testmodus»: Tester:in, aktive Testperson, Testpersonen und Klassen offener Einschulungen
      * (für die Sicht der Klassenlehrperson). Nur Namen der Testpersonen, Klassen und Schulhäuser, keine Kinderdaten.
      *
@@ -123,6 +147,7 @@ class HandleInertiaRequests extends Middleware
                 ->map(fn (TransitionClass $c): array => ['id' => $c->id, 'label' => $c->name.' – '.$c->school->name.' ('.$c->round->name.')'])
                 ->values()->all(),
             'transition' => is_string($request->session()->get(TestMode::SESSION_TRANSITION)),
+            'demo' => DemoMode::enabled(),
         ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Testing;
 
 use App\Access\AccountAdministration;
+use App\Demo\DemoMode;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\Organization;
@@ -83,6 +84,11 @@ final class TestMode
      */
     public static function configured(): bool
     {
+        // Demo-Modus (#162, AD25): baut auf dem Testmodus auf, eigene Umgebung und eigener Host (DemoMode::enabled)
+        if (DemoMode::enabled()) {
+            return true;
+        }
+
         return config('registry.test_mode.enabled') === true
             && app()->environment(self::ENVIRONMENTS)
             && in_array(parse_url((string) config('app.url'), PHP_URL_HOST), self::HOSTS, true);
@@ -207,6 +213,10 @@ final class TestMode
     /** Festgelegtes Testerkonto (REGISTRY_TEST_MODE_TESTERS), nie eine Testperson. */
     public static function isTester(User $user): bool
     {
+        // Demo-Modus (#162): das Demo-Zugangskonto des Besuchs übernimmt die Rolle der Tester:in
+        if (DemoMode::enabled()) {
+            return self::enabled() && DemoMode::isAccessUser($user) && $user->isActive();
+        }
         /** @var list<string> $testers */
         $testers = config('registry.test_mode.testers', []);
 

@@ -187,6 +187,16 @@ final class RegistryDataClasses
                 // «nicht eintretend» (#67, U31): ohne Grund; Historie nur «changed» (Auflagen 93, 194)
                 'not_entering_at' => self::P,
             ],
+            // weitere Angaben der Gemeindeliste (#159 Teil B, Übernahme in Escola): Historie nur «changed»
+            'transition_student_details' => $standard + [
+                'transition_student_id' => self::I,
+                'gender' => self::S,
+                'isr' => self::S,
+                'personal' => self::P,
+                'schooling' => self::S,
+                'special' => self::S,
+                'lock_version' => self::I,
+            ],
             'transition_guardians' => $standard + [
                 'transition_student_id' => self::I,
                 'import_run_id' => self::I,
@@ -196,6 +206,7 @@ final class RegistryDataClasses
                 'first_name' => self::P,
                 'email' => self::P,
                 'mobile_phone' => self::P,
+                'details' => self::P,
                 'platform_id' => self::I,
                 'lock_version' => self::I,
             ],

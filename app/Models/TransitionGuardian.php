@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $first_name
  * @property string|null $email
  * @property string|null $mobile_phone
+ * @property array<string, string>|null $details weitere Angaben der Gemeindeliste (#159 Teil B)
  * @property string|null $platform_id
  * @property int $lock_version
  */
@@ -37,7 +38,10 @@ class TransitionGuardian extends Model
     public const MAX = 2;
 
     /** @var list<string> */
-    protected $fillable = ['transition_student_id', 'import_run_id', 'position', 'relationship_type', 'last_name', 'first_name', 'email', 'mobile_phone'];
+    protected $fillable = ['transition_student_id', 'import_run_id', 'position', 'relationship_type', 'last_name', 'first_name', 'email', 'mobile_phone', 'details'];
+
+    /** @var list<string> Zusatzangaben der Gemeindeliste nie in Ausgaben des Modells (#159 Teil B) */
+    protected $hidden = ['details'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0];
@@ -50,6 +54,8 @@ class TransitionGuardian extends Model
             'relationship_type' => RelationshipType::class,
             'email' => 'encrypted',
             'mobile_phone' => 'encrypted',
+            // weitere Angaben der Gemeindeliste (#159 Teil B): Adresse, Telefone, sorge-/korrespondenzberechtigt
+            'details' => 'encrypted:array',
             'lock_version' => 'integer',
         ];
     }

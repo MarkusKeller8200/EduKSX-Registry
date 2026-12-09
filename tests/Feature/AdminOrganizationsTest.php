@@ -122,7 +122,7 @@ final class AdminOrganizationsTest extends TestCase
         $this->signIn('admin');
 
         $this->put('/verwaltung/schulen/'.$municipality->id.'/import-profil', [
-            'columns' => ['family_name' => 'Nachname', 'given_name' => ' Vorname ', 'school' => '', 'religion' => 'Konfession'],
+            'columns' => ['family_name' => 'Nachname', 'given_name' => ' Vorname ', 'school' => '', 'hobby' => 'Lieblingsfarbe'],
             'lock_version' => $municipality->lock_version,
         ])->assertRedirect();
 

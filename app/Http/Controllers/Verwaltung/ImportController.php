@@ -117,20 +117,28 @@ class ImportController extends Controller
             return $this->continueRun($run);
         }
 
+        $suggestion = $this->suggestion($run);
+
         return Inertia::render('verwaltung/import/mapping', [
             'run' => $this->runProps($run),
             'urls' => $this->urls($run),
             'layout' => $this->layout(),
             'columns' => $run->source_columns,
             'droppedColumns' => $run->dropped_columns ?? [],
+            // bewusst nicht gespeicherte Spalten (berechnet oder doppelt) ohne «!» (#159 Teil B)
+            'knownIgnoredColumns' => array_values(array_filter($run->source_columns, ImportFields::isKnownIgnored(...))),
+            // Spalten ohne Namen (Trennspalten der Vorlage, «Spalte N»): nicht melden
+            'emptyColumns' => array_values(array_filter($run->source_columns, fn (string $c): bool => preg_match('/^Spalte \d+$/', $c) === 1)),
             'groups' => ImportFields::GROUPS,
-            'fields' => collect(ImportFields::FIELDS)->map(fn (array $field, string $key): array => [
+            'fields' => collect(ImportFields::all())->map(fn (array $field, string $key): array => [
                 'key' => $key,
                 'label' => $field['label'],
                 'group' => $field['group'],
                 'required' => $field['required'],
+                'bista' => $field['bista'],
             ])->values()->all(),
-            'suggestion' => ImportFields::suggest($run->source_columns, $run->municipality->import_column_map),
+            'suggestion' => $suggestion['map'],
+            'uncertain' => $suggestion['uncertain'],
         ]);
     }
 
@@ -142,9 +150,11 @@ class ImportController extends Controller
         }
         $count = count($run->source_columns);
         $rules = [];
-        foreach (ImportFields::FIELDS as $key => $field) {
+        foreach (ImportFields::all() as $key => $field) {
             $rules['map.'.$key] = [$field['required'] ? 'required' : 'nullable', 'integer', 'between:0,'.($count - 1)];
         }
+        $rules['confirmed'] = ['nullable', 'array'];
+        $rules['confirmed.*'] = ['string'];
         $data = $request->validate($rules, ['map.*.required' => 'Bitte eine Spalte wählen.']);
 
         /** @var array<string, int|null> $map */
@@ -161,9 +171,37 @@ class ImportController extends Controller
             }
         }
 
+        // unsichere Zuordnungen («!», #159 Teil B) nur nach Bestätigung; eine selbst gewählte Spalte gilt als geprüft
+        $suggestion = $this->suggestion($run);
+        $confirmed = array_map('strval', (array) ($data['confirmed'] ?? []));
+        $unconfirmed = [];
+        foreach ($suggestion['uncertain'] as $key) {
+            if ($map[$key] !== null && $map[$key] === $suggestion['map'][$key] && ! in_array($key, $confirmed, true)) {
+                $unconfirmed['map.'.$key] = 'Zuordnung unsicher: bitte Spalte prüfen und bestätigen.';
+            }
+        }
+        if ($unconfirmed !== []) {
+            throw ValidationException::withMessages($unconfirmed);
+        }
+
         $preparer->prepare($run, $map);
 
         return redirect()->route($this->route('preview'), $run);
+    }
+
+    /**
+     * Vorschlag mit Sicherheit: Spaltennamen (ImportFields) und Inhalt der ersten Zeilen (ImportPreparer). Nur
+     * Feldschlüssel und Spaltenindizes, nie Werte.
+     *
+     * @return array{map: array<string, int|null>, uncertain: list<string>}
+     */
+    private function suggestion(ImportRun $run): array
+    {
+        $suggestion = ImportFields::suggestWithCertainty($run->source_columns, $run->municipality->import_column_map);
+        $mismatches = app(ImportPreparer::class)->contentMismatches($run, $suggestion['map']);
+        $suggestion['uncertain'] = array_values(array_unique([...$suggestion['uncertain'], ...$mismatches]));
+
+        return $suggestion;
     }
 
     public function preview(Request $request, ImportRun $run, ImportPreparer $preparer): Response|RedirectResponse
@@ -189,6 +227,8 @@ class ImportController extends Controller
                 // Primar-Verwaltung: kein Abgleich mit Kindern, die die Sek schon erfasst hat (Hinweis Datenschutz H1, #111)
                 'missing' => $this->layout() === 'primary' ? 0 : $preparer->missingCount($run),
                 'warnings' => $rows->filter(fn (ImportRow $row): bool => ($row->warning_codes ?? []) !== [])->count(),
+                // BISTA (#159 Teil B): Zeilen ohne alle Pflichtfelder werden übernommen, aber markiert
+                'bista_incomplete' => $rows->filter(fn (ImportRow $row): bool => ! $row->hasErrors() && ImportPreparer::bistaMissing($row->values) !== [])->count(),
             ],
             // Allowlist (Auflage 51): verworfene Spalten nur mit Namen, nie mit Werten
             'ignoredColumns' => [...($run->dropped_columns ?? []), ...ImportFields::ignoredColumns($run->source_columns, $run->column_map ?? [])],
@@ -352,6 +392,7 @@ class ImportController extends Controller
             'duplicate' => $row->duplicate_kind,
             'differences' => array_map(fn (string $code): string => ImportErrors::message($code), $row->difference_codes ?? []),
             'warnings' => array_map(fn (string $code): string => ImportErrors::message($code), $row->warning_codes ?? []),
+            'bista_missing' => array_map(ImportFields::label(...), ImportPreparer::bistaMissing($v)),
         ];
     }
 }

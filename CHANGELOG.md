@@ -8,6 +8,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Import der Gemeindelisten (#159 Teil B, Paket I1): liest die Vorlage der Sek («SUS Eintritt (CMI Import)», mit
+  Anleitung und Auswahlliste) und den Escola-Export der Primar. Das Blatt mit der Liste wird selbst gefunden, formatierte
+  Leerzeilen bis ans Blattende stören nicht mehr. Alle Spalten werden übernommen (Entscheid U42): neue Tabelle
+  `transition_student_details` (Geschlecht, ISR, Personalien, Schule; besondere Angaben K5 mit eigenem Schlüssel
+  `REGISTRY_SPECIAL_DETAILS_KEY`, Recht `transition_students.read_special_details` nur Sekretariat) und
+  `transition_guardians.details` (Adresse, Telefone, sorge-/korrespondenzberechtigt). Die Zuordnung erkennt Präfixe
+  (`S_`, `A_` = Mutter, `B_` = Vater, «Vertreter 1/2») und Tippfehler; unsichere Zuordnungen sind mit «!» markiert und
+  müssen bestätigt werden. Nationalität und Erstsprache als Namen («Schweiz», «Albanisch») werden in Codes umgesetzt,
+  der Wortlaut bleibt. Die Vorschau zeigt, welche Kinder für die BISTA unvollständig sind. Diagnosen und Abklärungen
+  werden weiterhin nie gelesen. Datenschutz-Auflagen 450–457.
 - Schulverwaltung Primarschule: neue Seite «Gemeinde» (`/primar/gemeinde`, Link in der Kopfzeile) mit den Angaben der
   Gemeinde (nur lesend) und den Personen der eigenen Gemeinde (#159 Teil A). Neue Rolle «Schulverwaltung
   Primarschule – Admin» (`primary_office_admin`, Recht `primary_staff.manage`): erfasst neue Personen (nur Adressen der

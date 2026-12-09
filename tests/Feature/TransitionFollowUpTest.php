@@ -83,6 +83,8 @@ final class TransitionFollowUpTest extends TestCase
         config(['registry.teacher_email.office_email' => 'verwaltung@sek.example', 'registry.teacher_email.allowed_domains' => ['example.org']]);
         $this->inviteTeacher();
         $admin = $this->signIn('admin');
+        // fester Name: ein zufälliger Name könnte den Familiennamen des Kindes enthalten (Prüfung unten)
+        $admin->forceFill(['name' => 'Erika Verwaltung'])->save();
         $this->put($this->emailUrl(), ['email' => 'neu.klp@example.org'])->assertSessionHasNoErrors();
 
         Mail::assertQueued(TeacherEmailChangedMail::class, 2);

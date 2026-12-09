@@ -9,6 +9,7 @@ use App\Models\TransitionClass;
 use App\Models\TransitionClassTeacher;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Models\TransitionStudentDetail;
 use App\Models\TransitionTeacher;
 use App\Transition\ImportStatus;
 use App\Transition\RelationshipType;
@@ -17,7 +18,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Schritt «Übernehmen» (Stories A1–A3, U13 Vorausfüllen): fehlerfreie Zeilen in einer Transaktion übernehmen –
- * Kind mit Personalien, bis zu zwei Erziehungsberechtigte, Klasse und Klassenlehrperson(en) –, Historie mit Quelle
+ * Kind mit Personalien und weiteren Angaben der Gemeindeliste (#159 Teil B), bis zu zwei Erziehungsberechtigte, Klasse
+ * und Klassenlehrperson(en) –, Historie mit Quelle
  * «import». Bestehende Kinder werden nicht verändert und nichts wird gelöscht (erneuter Import ergänzt nur); Dubletten
  * in der Datei nur auf ausdrücklichen Wunsch. Danach wird der Zwischenstand gelöscht.
  */
@@ -114,11 +116,39 @@ final class ImportApplier
                 ]);
                 $counts['students']++;
 
+                // weitere Felder der Gemeindeliste (#159 Teil B): nur anlegen, wenn etwas da ist
+                $block = fn (string $store): array => array_filter(
+                    array_combine(ImportFields::stored($store), array_map($nullable, ImportFields::stored($store))),
+                    fn (?string $value): bool => $value !== null,
+                );
+                $personal = $block('personal') + array_filter([
+                    'nationality_text' => $nullable('nationality_code_text'),
+                    'first_language_text' => $nullable('first_language_code_text'),
+                ], fn (?string $value): bool => $value !== null);
+                $special = $block('special') + array_filter(['isr_text' => $nullable('isr_text')], fn (?string $value): bool => $value !== null);
+                $schooling = $block('schooling');
+                if ($personal !== [] || $special !== [] || $schooling !== [] || $nullable('gender') !== null || $nullable('isr') !== null) {
+                    TransitionStudentDetail::query()->create([
+                        'transition_student_id' => $student->id,
+                        'gender' => $nullable('gender'),
+                        'isr' => $nullable('isr'),
+                        'personal' => $personal === [] ? null : $personal,
+                        'schooling' => $schooling === [] ? null : $schooling,
+                        'special' => $special === [] ? null : $special,
+                    ]);
+                }
+
                 // höchstens zwei Erziehungsberechtigte (Position 1 und 2)
                 foreach ([1, 2] as $position) {
                     $prefix = 'guardian'.$position.'_';
                     if ($nullable($prefix.'last_name') === null) {
                         continue;
+                    }
+                    $details = [];
+                    foreach (ImportFields::GUARDIAN_FIELDS as $name) {
+                        if (ImportFields::all()[$prefix.$name]['store'] === 'guardian_details' && $nullable($prefix.$name) !== null) {
+                            $details[$name] = $nullable($prefix.$name);
+                        }
                     }
                     TransitionGuardian::query()->create([
                         'transition_student_id' => $student->id,
@@ -129,6 +159,7 @@ final class ImportApplier
                         'first_name' => $nullable($prefix.'first_name'),
                         'email' => $nullable($prefix.'email'),
                         'mobile_phone' => $nullable($prefix.'mobile_phone'),
+                        'details' => $details === [] ? null : $details,
                     ]);
                     $counts['guardians']++;
                 }

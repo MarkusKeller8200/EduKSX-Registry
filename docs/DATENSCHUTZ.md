@@ -438,6 +438,14 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 438 | Personen derselben Primarschulgemeinde sehen gegenseitig die dienstliche E-Mail (Zusammenarbeit); die Sek nur bei «wartet auf Bestätigung» (#159) | `Primar\MunicipalityController` | BESCHLOSSEN – Markus 2026-12-09 (Karte): ja, innerhalb der Gemeinde |
 | 439 | Hinweis zur Notiz: sichtbar für alle Personen der Gemeinde, auch die betroffene (#159) | `primar/gemeinde.tsx` | umgesetzt (#159) |
 | 440 | Passwort zurücksetzen durch Primar-Admin mit eigener Drossel 5 je Minute (#159) | `routes/web.php` | umgesetzt (#159) |
+| 450 | Alle Felder der Gemeindelisten übernehmen (#159 Teil B, Zweck Übernahme in Escola und BISTA): Rechtsgrundlage und Zweck je Feld festhalten; U7/U13 (kein Geschlecht, keine Religion/Gesundheit) sind damit aufgehoben | `ImportFields`, `App\Data\Purposes` (`transition_student_details`) | BESCHLOSSEN – Markus 2026-12-09 (Chat); Rechtsgrundlage ZU PRÜFEN – #45 |
+| 451 | Geschlecht von Kind und Erziehungsberechtigten: nur verschlüsselt (`transition_student_details.gender`, `transition_guardians.details`), Historie nur «changed» | `TransitionStudentDetail`, `RegistryDataClasses` | umgesetzt (#159 Teil B); Sichtbarkeit und Löschfrist ZU PRÜFEN – #45 |
+| 452 | K5 besondere Angaben (Konfession, ISR, Beschwerden, Allergien, Medikamente, Bemerkungen, Ernährung): eigener Schlüssel `REGISTRY_SPECIAL_DETAILS_KEY` (≠ APP_KEY, ≠ K4-Schlüssel), Recht `transition_students.read_special_details` nur `secretariat`, nie in Ausgaben des Modells. Ausnahme zum Nichtziel «Gesundheitsdaten» (AGENTS.md) | `SpecialDetailsEncrypted`, `config/eduksx.php` | umgesetzt (#159 Teil B); Leseprotokoll, DSFA/Vorabkontrolle ZU PRÜFEN – #45 |
+| 453 | AHV-Nummer aus allen Listen (K3): Ansicht weiterhin nur `secretariat`, nie Schlüssel (Auflage 39) | `ImportFields`, `ImportPreparer::keys` | umgesetzt |
+| 454 | Notfallkontakte (Dritte) und Adressen beider Erziehungsberechtigten: Information der Betroffenen, Löschfrist | `personal`, `transition_guardians.details` | OFFEN – #45 |
+| 455 | Escola-Export aller Felder (Paket I3): nur `admin`, Protokoll, Datei nicht dauerhaft speichern | – | OFFEN (I3) |
+| 456 | Löschfristen der neuen Felder nach Übergabe an Escola; bei «nicht eintretend» sofort (umgesetzt: Details-Zeile wird gelöscht) | `NotEnteringService` | teilweise (#159 Teil B), Frist nach Escola OFFEN – #45 |
+| 457 | Zwischenstand des Imports (`import_rows`, App-Schlüssel, ≤ 24 h) enthält K5-Werte; berechnete oder doppelte Spalten (z. B. Benutzername Primar) und Diagnosen werden nie gespeichert | `ImportStarter`, `ImportFields::KNOWN_IGNORED`, `FORBIDDEN_COLUMN_PARTS` | teilweise; K5 im Zwischenstand mit eigenem Schlüssel ZU PRÜFEN – #45 |
 
 ## Entscheide
 

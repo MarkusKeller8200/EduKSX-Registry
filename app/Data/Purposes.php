@@ -78,6 +78,12 @@ final class Purposes
                 'retention' => 'K1: Übernahme in die Schullaufbahn, danach löschen; K2/K3 nach Übernahme in Connect bzw. 6 Monate nach Ende der Einschulung; K2–K4 sofort bei Nicht-Eintritt',
                 'proposal' => true,
             ],
+            'transition_student_details' => [
+                'purpose' => 'Weitere Angaben der Gemeindeliste für die Übernahme in Escola und die BISTA (#159 Teil B, Entscheid 09.12.2026); K5 besondere Angaben nur Sekretariat',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 450–457)',
+                'retention' => 'nach dem Escola-Export bzw. Übernahme, spätestens wie K2; sofort bei Nicht-Eintritt (ZU PRÜFEN, Auflage 456)',
+                'proposal' => true,
+            ],
             'transition_guardians' => [
                 'purpose' => 'Erziehungsberechtigte und Kontakte (Formular Sek Bülach)',
                 'legal_basis' => self::LEGAL_BASIS,

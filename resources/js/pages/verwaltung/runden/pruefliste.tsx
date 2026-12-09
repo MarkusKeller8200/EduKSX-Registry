@@ -22,6 +22,8 @@ type Municipality = {
     name: string;
     classes_count: number;
     teachers_count: number;
+    /** eintretende Kinder ohne Klasse; «geprüft» erst bei 0 */
+    unassigned_count: number;
     review: {
         reviewed_at: string | null;
         reviewer: string | null;
@@ -174,6 +176,18 @@ export default function ClassReviewList({
                         <dd>{m.classes_count}</dd>
                         <dt className="font-medium">Klassenlehrpersonen</dt>
                         <dd>{m.teachers_count}</dd>
+                        {m.unassigned_count > 0 ? (
+                            <>
+                                <dt className="font-medium">
+                                    Kinder ohne Klasse
+                                </dt>
+                                <dd>
+                                    {m.unassigned_count} – «geprüft» ist erst
+                                    möglich, wenn alle Kinder einer Klasse
+                                    zugeteilt sind.
+                                </dd>
+                            </>
+                        ) : null}
                         <dt className="font-medium">Stand</dt>
                         <dd>{reviewText(m.review)}</dd>
                     </dl>

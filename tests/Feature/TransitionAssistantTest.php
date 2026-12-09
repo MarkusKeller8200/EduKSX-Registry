@@ -345,6 +345,34 @@ final class TransitionAssistantTest extends TestCase
         }
     }
 
+    /** «Klassen geprüft» erst, wenn kein eintretendes Kind der Gemeinde ohne Klasse ist (#159 Teil B, Entscheid 5). */
+    public function test_quittung_erst_ohne_kinder_ohne_klasse(): void
+    {
+        $unassigned = TransitionStudent::factory()->create([
+            'transition_class_id' => null, 'transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->ahorn->id,
+            'family_name' => 'Ohneklasse', 'given_name' => 'Mia',
+        ]);
+        $this->signIn('editor');
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/gemeinden/'.$this->ahorn->id.'/pruefung', ['confirm' => true])
+            ->assertSessionHasErrors('review');
+        $this->assertSame(0, TransitionMunicipalityReview::query()->count());
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('municipalities.0.unassigned_count', 1));
+
+        // zugeteilt: Quittung möglich
+        $unassigned->forceFill(['transition_class_id' => $this->class->id])->save();
+        $this->confirm($this->ahorn);
+        $this->assertSame(1, TransitionMunicipalityReview::query()->count());
+
+        // nicht eintretende Kinder ohne Klasse zählen nicht
+        TransitionStudent::factory()->create([
+            'transition_class_id' => null, 'transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->ahorn->id,
+        ])->forceFill(['not_entering_at' => now()])->save();
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('municipalities.0.unassigned_count', 0)
+                ->where('municipalities.0.review.valid', true));
+    }
+
     public function test_quittung_speichern_zuruecknehmen_und_protokollieren(): void
     {
         $this->signIn('reader');

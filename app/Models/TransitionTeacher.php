@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
  * @property string $id
  * @property string $organization_id
  * @property string $transition_round_id
+ * @property string|null $sending_municipality_id Gemeinde der LP (Import, Entscheid Markus 09.12. Nr. 4)
  * @property string $family_name
  * @property string $given_name
  * @property string|null $phone
@@ -35,7 +36,7 @@ class TransitionTeacher extends Model
     use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges;
 
     /** @var list<string> */
-    protected $fillable = ['transition_round_id', 'family_name', 'given_name', 'phone', 'email'];
+    protected $fillable = ['transition_round_id', 'sending_municipality_id', 'family_name', 'given_name', 'phone', 'email'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0];

@@ -27,6 +27,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $delivered_at
  * @property string|null $delivered_by_id
  * @property string|null $import_run_id
+ * @property Carbon|null $completed_at Lieferung abgeschlossen (#159 Teil B); ein neuer Import setzt zurück
+ * @property string|null $completed_by_id
  * @property int $lock_version
  * @property-read TransitionRound $round
  * @property-read SendingMunicipality $municipality
@@ -50,6 +52,7 @@ class MunicipalityDelivery extends Model
             'invited_at' => 'datetime',
             'last_reminded_at' => 'datetime',
             'delivered_at' => 'datetime',
+            'completed_at' => 'datetime',
             'lock_version' => 'integer',
         ];
     }

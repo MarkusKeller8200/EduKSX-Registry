@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\SpecialDetailsEncrypted;
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\Bista;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -41,6 +42,13 @@ class TransitionStudentDetail extends Model
 
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0];
+
+    protected static function booted(): void
+    {
+        // BISTA-Ampel des Kindes (Geschlecht, ISR) bei jedem Schreiben neu (#159 Teil B, Variante A)
+        static::saved(fn (TransitionStudentDetail $detail) => Bista::refresh($detail->transition_student_id));
+        static::deleted(fn (TransitionStudentDetail $detail) => Bista::refresh($detail->transition_student_id));
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

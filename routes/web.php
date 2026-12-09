@@ -14,6 +14,7 @@ use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
 use App\Http\Controllers\Primar\MunicipalityController as PrimaryMunicipalityController;
+use App\Http\Controllers\Primar\StudentsController as PrimaryStudentsController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TestModeController;
 use App\Http\Controllers\Uebertritt\AccessController;
@@ -142,6 +143,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/importe/{run}/fehler.csv', [DeliveryImportController::class, 'errors'])->whereUuid('run')->name('import.errors');
         Route::post('/importe/{run}/uebernehmen', [DeliveryImportController::class, 'apply'])->whereUuid('run')->name('import.apply');
         Route::post('/importe/{run}/verwerfen', [DeliveryImportController::class, 'discard'])->whereUuid('run')->name('import.discard');
+        // Kinder der Gemeinde nach dem Hochladen (#159 Teil B): «ohne Klasse» zuteilen, BISTA nachtragen, abschliessen
+        Route::get('/einschulungen/{round}/kinder', [PrimaryStudentsController::class, 'index'])->whereUuid('round')->name('kinder');
+        Route::middleware('throttle:60,1')->group(function (): void {
+            Route::post('/einschulungen/{round}/kinder/klasse', [PrimaryStudentsController::class, 'assign'])->whereUuid('round')->name('kinder.klasse');
+            Route::put('/einschulungen/{round}/kinder/{student}/bista', [PrimaryStudentsController::class, 'bista'])->whereUuid(['round', 'student'])->name('kinder.bista');
+            Route::post('/einschulungen/{round}/abschliessen', [PrimaryStudentsController::class, 'complete'])->whereUuid('round')->name('abschliessen');
+        });
         // Gemeinde und Personen (#159 Teil A): lesen alle der Gemeinde; erfassen nur Primar-Admin mit frischem 2. Faktor
         Route::get('/gemeinde', [PrimaryMunicipalityController::class, 'index'])->name('gemeinde');
         Route::middleware(['can:primary_staff.manage', 'two-factor.fresh', 'throttle:20,1'])->prefix('gemeinde/personen')->name('gemeinde.')->group(function (): void {

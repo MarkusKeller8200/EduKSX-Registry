@@ -12,6 +12,7 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\TransitionTeacher;
 use App\Transition\ImportStatus;
+use App\Transition\NameKey;
 use App\Transition\RelationshipType;
 use EduKSX\Core\Data\DataChanges;
 use Illuminate\Support\Facades\DB;
@@ -19,28 +20,26 @@ use Illuminate\Support\Facades\DB;
 /**
  * Schritt «Übernehmen» (Stories A1–A3, U13 Vorausfüllen): fehlerfreie Zeilen in einer Transaktion übernehmen –
  * Kind mit Personalien und weiteren Angaben der Gemeindeliste (#159 Teil B), bis zu zwei Erziehungsberechtigte, Klasse
- * und Klassenlehrperson(en) –, Historie mit Quelle
- * «import». Bestehende Kinder werden nicht verändert und nichts wird gelöscht (erneuter Import ergänzt nur); Dubletten
- * in der Datei nur auf ausdrücklichen Wunsch. Danach wird der Zwischenstand gelöscht.
+ * und Klassenlehrperson(en) –, Historie mit Quelle «import». Schulhaus, Klasse und KLP sind freiwillig und werden mit
+ * dem Bestand abgeglichen (ImportMatcher, Paket I2); ohne Klasse bleibt das Kind «ohne Klasse». Bestehende Kinder
+ * werden nicht verändert und nichts wird gelöscht (erneuter Import ergänzt nur); Dubletten in der Datei nur auf
+ * ausdrücklichen Wunsch. Danach wird der Zwischenstand gelöscht.
  */
 final class ImportApplier
 {
     /**
      * @param  list<string>  $includeDuplicateRowIds  Zeilen mit Dublette in der Datei, die trotzdem übernommen werden
-     * @return array<string, int> Zähler students, guardians, classes, teachers, skipped
+     * @param  list<string>  $acceptedSuggestions  bestätigte Vorschläge («!») für ähnliche Schulhäuser, Klassen und LP
+     * @return array<string, int> Zähler students, guardians, schools, classes, teachers, skipped, unassigned, bista_incomplete
      */
-    public function apply(ImportRun $run, array $includeDuplicateRowIds = []): array
+    public function apply(ImportRun $run, array $includeDuplicateRowIds = [], array $acceptedSuggestions = []): array
     {
-        return DataChanges::withSource('import', fn (): array => DB::transaction(function () use ($run, $includeDuplicateRowIds): array {
-            $counts = ['students' => 0, 'guardians' => 0, 'classes' => 0, 'teachers' => 0, 'skipped' => 0];
-            /** @var array<string, SendingSchool> $schools */
-            $schools = [];
-            /** @var array<string, TransitionTeacher> $teachers */
-            $teachers = [];
-            /** @var array<string, TransitionClass> $classes */
-            $classes = [];
+        return DataChanges::withSource('import', fn (): array => DB::transaction(function () use ($run, $includeDuplicateRowIds, $acceptedSuggestions): array {
+            $counts = ['students' => 0, 'guardians' => 0, 'schools' => 0, 'classes' => 0, 'teachers' => 0, 'skipped' => 0, 'unassigned' => 0, 'bista_incomplete' => 0];
+            // Bestand jetzt neu lesen (nicht dem Stand der Vorschau trauen); neu Angelegtes kommt dazu
+            $matcher = new ImportMatcher($run->transition_round_id, $run->sending_municipality_id);
 
-            $run->rows()->orderBy('line_number')->each(function (ImportRow $row) use ($run, $includeDuplicateRowIds, &$counts, &$schools, &$teachers, &$classes): void {
+            $run->rows()->orderBy('line_number')->each(function (ImportRow $row) use ($run, $includeDuplicateRowIds, $acceptedSuggestions, $matcher, &$counts): void {
                 $include = ! $row->hasErrors()
                     && ($row->duplicate_kind === null || ($row->duplicate_kind === 'in_file' && in_array($row->id, $includeDuplicateRowIds, true)));
                 if (! $include) {
@@ -50,57 +49,79 @@ final class ImportApplier
                 }
                 $v = array_map(fn (string|int|null $value): string => (string) $value, $row->values);
                 $nullable = fn (string $key): ?string => ($v[$key] ?? '') !== '' ? $v[$key] : null;
+                $matches = $matcher->match(array_map(fn (string $value): ?string => $value === '' ? null : $value, $v))['matches'];
+                $accepted = fn (string $type): ?string => isset($matches[$type]['token'], $matches[$type]['suggestion'])
+                    && in_array($matches[$type]['token'], $acceptedSuggestions, true) ? $matches[$type]['suggestion'] : null;
 
-                $schoolKey = mb_strtolower($v['school']);
-                $schools[$schoolKey] ??= SendingSchool::query()->firstOrCreate(
-                    ['sending_municipality_id' => $run->sending_municipality_id, 'name' => $v['school']],
-                );
+                // Schulhaus: bestehend, bestätigter Vorschlag oder neu (Paket I2)
+                $schoolId = null;
+                if (isset($matches['school'])) {
+                    $schoolId = $matches['school']['id'] ?? $accepted('school');
+                    if ($schoolId === null) {
+                        $school = SendingSchool::query()->create(['sending_municipality_id' => $run->sending_municipality_id, 'name' => $v['school']]);
+                        $matcher->addSchool($school);
+                        $schoolId = $school->id;
+                        $counts['schools']++;
+                    }
+                }
 
-                $email = TransitionTeacher::normalizeEmail($v['teacher_email']);
-                if (! isset($teachers[$email])) {
-                    $teacher = TransitionTeacher::query()
-                        ->where('transition_round_id', $run->transition_round_id)
-                        ->where('email_normalized', $email)
-                        ->first();
-                    if ($teacher === null) {
+                // Klasse: nur mit Schulhaus anlegen; ohne Schulhaus nur ein eindeutiger Treffer
+                $classId = null;
+                if (isset($matches['class'])) {
+                    $kind = $matches['class']['kind'];
+                    $classId = $matches['class']['id'] ?? $accepted('class');
+                    if ($classId === null && $schoolId !== null && in_array($kind, ['new', 'similar'], true)) {
+                        // neues Schulhaus in dieser Zeile: die Klasse kann schon aus einer früheren Zeile bestehen
+                        $class = TransitionClass::query()->where('transition_round_id', $run->transition_round_id)
+                            ->where('sending_school_id', $schoolId)->where('name_key', NameKey::normalize($v['class']))->first()
+                            ?? TransitionClass::query()->create([
+                                'transition_round_id' => $run->transition_round_id,
+                                'sending_school_id' => $schoolId,
+                                'name' => $v['class'],
+                            ]);
+                        if ($class->wasRecentlyCreated) {
+                            $counts['classes']++;
+                        }
+                        $matcher->addClass($class);
+                        $classId = $class->id;
+                    }
+                }
+
+                // KLP: E-Mail zuerst; neu nur mit E-Mail und Name, an die Gemeinde gebunden (Entscheid 4)
+                $teacherId = null;
+                if (isset($matches['teacher'])) {
+                    $teacherId = $matches['teacher']['id'] ?? $accepted('teacher');
+                    if ($teacherId === null && $matches['teacher']['kind'] === 'new') {
                         $teacher = TransitionTeacher::query()->create([
                             'transition_round_id' => $run->transition_round_id,
+                            'sending_municipality_id' => $run->sending_municipality_id,
                             'family_name' => $v['teacher_family_name'],
                             'given_name' => $v['teacher_given_name'],
                             'phone' => $nullable('teacher_phone'),
-                            'email' => $email,
+                            'email' => TransitionTeacher::normalizeEmail($v['teacher_email']),
                         ]);
+                        $matcher->addTeacher($teacher);
+                        $teacherId = $teacher->id;
                         $counts['teachers']++;
+                    } elseif ($teacherId !== null) {
+                        // bestehende LP ohne Gemeinde: an diese Gemeinde binden
+                        TransitionTeacher::query()->whereKey($teacherId)->whereNull('sending_municipality_id')
+                            ->update(['sending_municipality_id' => $run->sending_municipality_id]);
                     }
-                    $teachers[$email] = $teacher;
-                }
-
-                $classKey = $schools[$schoolKey]->id.'|'.mb_strtolower($v['class']);
-                if (! isset($classes[$classKey])) {
-                    $class = TransitionClass::query()
-                        ->where('transition_round_id', $run->transition_round_id)
-                        ->where('sending_school_id', $schools[$schoolKey]->id)
-                        ->where('name', $v['class'])
-                        ->first();
-                    if ($class === null) {
-                        $class = TransitionClass::query()->create([
-                            'transition_round_id' => $run->transition_round_id,
-                            'sending_school_id' => $schools[$schoolKey]->id,
-                            'name' => $v['class'],
-                        ]);
-                        $counts['classes']++;
-                    }
-                    $classes[$classKey] = $class;
                 }
                 // Klassenlehrperson(en) der Klasse; eine zweite Adresse ergibt eine zweite Lehrperson (Stellenteilung)
-                TransitionClassTeacher::query()->firstOrCreate([
-                    'transition_class_id' => $classes[$classKey]->id,
-                    'transition_teacher_id' => $teachers[$email]->id,
-                ]);
+                if ($classId !== null && $teacherId !== null) {
+                    TransitionClassTeacher::query()->firstOrCreate([
+                        'transition_class_id' => $classId,
+                        'transition_teacher_id' => $teacherId,
+                    ]);
+                }
 
                 $student = TransitionStudent::query()->create([
                     'transition_round_id' => $run->transition_round_id,
-                    'transition_class_id' => $classes[$classKey]->id,
+                    // ohne Klasse: «ohne Klasse», Gemeinde und Einschulung direkt am Kind (Paket I2)
+                    'transition_class_id' => $classId,
+                    'sending_municipality_id' => $run->sending_municipality_id,
                     'import_run_id' => $run->id,
                     'family_name' => $v['family_name'],
                     'given_name' => $v['given_name'],
@@ -115,6 +136,12 @@ final class ImportApplier
                     'external_ref' => $nullable('external_ref'),
                 ]);
                 $counts['students']++;
+                if ($classId === null) {
+                    $counts['unassigned']++;
+                }
+                if (ImportPreparer::bistaMissing($row->values) !== []) {
+                    $counts['bista_incomplete']++;
+                }
 
                 // weitere Felder der Gemeindeliste (#159 Teil B): nur anlegen, wenn etwas da ist
                 $block = fn (string $store): array => array_filter(
@@ -170,6 +197,8 @@ final class ImportApplier
             $run->forceFill([
                 'status' => ImportStatus::Applied,
                 'created_count' => $counts['students'],
+                'bista_incomplete_count' => $counts['bista_incomplete'],
+                'unassigned_count' => $counts['unassigned'],
                 'applied_at' => now(),
             ])->save();
 

@@ -27,8 +27,8 @@ final class Deadline
     /** Frist für ein Kind: ZE2, wenn die Eltern dem ZE1 nicht zugestimmt haben, sonst ZE1; Verlängerung der Klasse zählt. */
     public static function forStudent(TransitionStudent $student): Carbon
     {
-        $class = $student->transitionClass;
-        $round = $class->round;
+        // Einschulung direkt am Kind: auch ohne Klasse (#159 Teil B)
+        $round = $student->round;
         $base = $round->submission_due_on;
         /** @var PlacementDecision|null $first */
         $first = $student->placementDecisions->firstWhere('stage', 1);
@@ -36,7 +36,7 @@ final class Deadline
             $base = self::later($base, $round->second_submission_due_on);
         }
 
-        return self::later($base, $class->deadline_extended_until);
+        return self::later($base, $student->transitionClass?->deadline_extended_until);
     }
 
     public static function passed(Carbon $deadline, ?Carbon $now = null): bool

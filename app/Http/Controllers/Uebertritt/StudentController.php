@@ -43,14 +43,14 @@ class StudentController extends Controller
     public function show(Request $request, TransitionStudent $student): Response
     {
         $this->authorizeStudent($request, $student);
-        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school', 'transitionClass.round', 'secondTalkPlan']);
+        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school', 'round', 'secondTalkPlan']);
         $first = $student->placementDecisions->firstWhere('stage', 1);
         $second = $student->placementDecisions->firstWhere('stage', 2);
         // Planung der Sekundarschule (#114, Auflage 264): nur dieses Kind der eigenen Klasse, solange sie gilt
         $plan = SecondTalkPlanning::applies($student) ? $student->secondTalkPlan : null;
         $form = $student->form;
         $deadline = Deadline::forStudent($student);
-        $model = SchoolModel::fromRound($student->transitionClass->round);
+        $model = SchoolModel::fromRound($student->round);
         if ($student->social_security_number !== null) {
             ReadLog::socialSecurityNumbers('detail', [$student->id], $student->transition_round_id);
         }
@@ -59,8 +59,8 @@ class StudentController extends Controller
         return Inertia::render('uebertritt/kind', [
             'student' => [
                 'id' => $student->id,
-                'class' => $student->transitionClass->name,
-                'school' => $student->transitionClass->school->name,
+                'class' => $student->className(),
+                'school' => $student->schoolName(),
                 'submitted' => $form?->submitted_at !== null,
                 'special_needs_completed' => $form?->special_needs_completed_at !== null,
                 // Fristsperre (H1): nach Ablauf nur noch lesen und PDF
@@ -68,7 +68,7 @@ class StudentController extends Controller
                 'locked' => Deadline::passed($deadline),
                 'locked_message' => Deadline::passed($deadline) ? Deadline::lockedMessage($deadline) : null,
                 // Terminplan (#66): Gespräch voraussichtliche Zuteilung bis
-                'preliminary_talk_due_on' => $student->transitionClass->round->preliminary_talk_due_on?->toDateString(),
+                'preliminary_talk_due_on' => $student->round->preliminary_talk_due_on?->toDateString(),
                 // Rückfrage der Sek-Verwaltung (#113, Auflage 240): nur hier, für die eigene Klasse, Grund als festes Label
                 'query_reason' => ReviewState::of($form) === ReviewState::Query
                     ? (ReopenReason::tryFrom((string) $form?->reopen_reason_category)?->label() ?? 'Rückfrage der Verwaltung')
@@ -135,7 +135,7 @@ class StudentController extends Controller
     {
         $this->authorizeStudent($request, $student);
         self::assertOpen($student);
-        $data = $request->validate($this->rules(SchoolModel::fromRound($student->transitionClass->round)));
+        $data = $request->validate($this->rules(SchoolModel::fromRound($student->round)));
         $personal = (array) ($data['personal'] ?? []);
         if (is_string($personal['social_security_number'] ?? null) && $personal['social_security_number'] !== '') {
             $personal['social_security_number'] = SocialSecurityNumber::format((string) SocialSecurityNumber::digits($personal['social_security_number']));

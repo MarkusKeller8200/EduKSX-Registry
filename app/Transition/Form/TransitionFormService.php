@@ -141,7 +141,7 @@ final class TransitionFormService
             $form->save();
 
             // Anforderungsstufen nur der geführten Fächer (#124); ohne Niveaufächer bleibt levels leer
-            $model = SchoolModel::fromRound($student->transitionClass->round);
+            $model = SchoolModel::fromRound($student->round);
             foreach (['ze1', 'ze2'] as $stage) {
                 if (is_array($data[$stage] ?? null) && array_key_exists('levels', $data[$stage])) {
                     $levels = $model->cleanLevels(is_array($data[$stage]['levels']) ? $data[$stage]['levels'] : null);
@@ -180,7 +180,7 @@ final class TransitionFormService
         if ($student->personal_data_reviewed_at === null) {
             $missing['personal.reviewed'] = 'Bitte die Personalien prüfen und bestätigen.';
         }
-        $model = SchoolModel::fromRound($student->transitionClass->round);
+        $model = SchoolModel::fromRound($student->round);
         if ($first?->division === null) {
             $missing['ze1.division'] = 'Bitte die Abteilung wählen ('.$model->divisionList().').';
         }
@@ -273,7 +273,7 @@ final class TransitionFormService
             PlacementDecision::query()->where('transition_student_id', $student->id)->whereIn('stage', [1, 2])->get()
                 ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'draft', 'submitted_at' => null])->save());
             $class = $student->transitionClass;
-            if ($class->status === ClassStatus::Submitted) {
+            if ($class !== null && $class->status === ClassStatus::Submitted) {
                 $class->forceFill(['status' => ClassStatus::InProgress])->save();
             }
         });

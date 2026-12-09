@@ -14,7 +14,8 @@ use Inertia\Response;
 
 /**
  * Startseite der Schulverwaltung einer Primarschulgemeinde (#111): Lieferaufträge der eigenen Gemeinde in offenen
- * Einschulungen mit Frist und Stand (nur Zahlen der eigenen Gemeinde, Auflage 250).
+ * Einschulungen mit Frist und Stand (nur Zahlen der eigenen Gemeinde, Auflage 250); nach dem Hochladen Kinder ohne
+ * Klasse, BISTA-Lücken und «abgeschlossen» (#159 Teil B).
  */
 class HomeController extends Controller
 {
@@ -42,7 +43,11 @@ class HomeController extends Controller
                     'delivered_on' => $delivery->delivered_at?->toDateString(),
                     'classes' => $counts !== null ? ($counts['classes'][$delivery->sending_municipality_id] ?? 0) : null,
                     'students' => $counts !== null ? ($counts['students'][$delivery->sending_municipality_id] ?? 0) : null,
+                    'unassigned' => $counts !== null ? ($counts['unassigned'][$delivery->sending_municipality_id] ?? 0) : null,
+                    'bista_incomplete' => $counts !== null ? ($counts['bista_incomplete'][$delivery->sending_municipality_id] ?? 0) : null,
+                    'completed_on' => $delivery->completed_at?->toDateString(),
                     'upload_url' => route('primar.import.create', $delivery->round, false),
+                    'students_url' => $delivery->delivered_at !== null ? route('primar.kinder', $delivery->round, false) : null,
                 ];
             })->values()->all(),
         ]);

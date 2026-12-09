@@ -7,6 +7,7 @@ use App\Models\SendingMunicipality;
 use App\Models\TransitionClass;
 use App\Models\TransitionMunicipalityReview;
 use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\Organization;
 use App\Transition\ImportStatus;
@@ -29,11 +30,15 @@ final class MunicipalityReviewService
     /**
      * Stand je Gemeinde mit Klassen in dieser Einschulung (feste Zahl Abfragen).
      *
-     * @return array<string, array{classes: int, reviewed_at: Carbon|null, reviewer: string|null, stale: bool, valid: bool}>
+     * Gültig ist eine Quittung nur, solange kein eintretendes Kind der Gemeinde ohne Klasse ist (#159 Teil B,
+     * Entscheid Markus 09.12. Nr. 5).
+     *
+     * @return array<string, array{classes: int, unassigned: int, reviewed_at: Carbon|null, reviewer: string|null, stale: bool, valid: bool}>
      */
     public function overview(TransitionRound $round): array
     {
         $states = $this->states($round);
+        $unassigned = $this->unassigned($round);
         $imports = ImportRun::query()->where('transition_round_id', $round->id)->where('status', ImportStatus::Applied->value)
             ->groupBy('sending_municipality_id')->selectRaw('sending_municipality_id, max(applied_at) as applied')
             ->toBase()->pluck('applied', 'sending_municipality_id');
@@ -51,12 +56,14 @@ final class MunicipalityReviewService
                 ! hash_equals($review->classes_signature, $state['signature'])
                 || ($latest !== null && $latest->greaterThan($review->reviewed_at))
             );
+            $open = $unassigned[$id] ?? 0;
             $result[$id] = [
                 'classes' => $state['classes'],
+                'unassigned' => $open,
                 'reviewed_at' => $review?->reviewed_at,
                 'reviewer' => $review !== null ? self::nullableString($review->getAttribute('reviewer_name')) : null,
                 'stale' => $stale,
-                'valid' => $review !== null && ! $stale,
+                'valid' => $review !== null && ! $stale && $open === 0,
             ];
         }
 
@@ -79,6 +86,13 @@ final class MunicipalityReviewService
         $state = $this->states($round, $municipality->id)[$municipality->id] ?? null;
         if ($state === null) {
             throw ValidationException::withMessages(['review' => 'Diese Gemeinde hat in dieser Einschulung keine Klassen.']);
+        }
+        // erst, wenn kein eintretendes Kind ohne Klasse ist (#159 Teil B, Entscheid 5)
+        $open = $this->unassigned($round, $municipality->id)[$municipality->id] ?? 0;
+        if ($open > 0) {
+            throw ValidationException::withMessages(['review' => $open === 1
+                ? 'Ein Kind dieser Gemeinde ist noch ohne Klasse. «Geprüft» ist erst möglich, wenn alle Kinder einer Klasse zugeteilt sind.'
+                : $open.' Kinder dieser Gemeinde sind noch ohne Klasse. «Geprüft» ist erst möglich, wenn alle Kinder einer Klasse zugeteilt sind.']);
         }
         $values = ['reviewed_at' => now(), 'reviewed_by_id' => $user->id, 'classes_signature' => $state['signature']];
         $existing = $this->find($round, $municipality);
@@ -170,6 +184,25 @@ final class MunicipalityReviewService
                 'teachers_changed' => $teachersChanged[$municipality] ?? null,
                 'signature' => hash('sha256', implode("\n", $lines)),
             ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Eintretende Kinder ohne Klasse je Gemeinde (eine Abfrage, nur Zahlen).
+     *
+     * @return array<string, int>
+     */
+    private function unassigned(TransitionRound $round, ?string $municipalityId = null): array
+    {
+        $result = [];
+        $rows = TransitionStudent::query()->where('transition_round_id', $round->id)->entering()->withoutClass()
+            ->when($municipalityId !== null, fn ($q) => $q->where('sending_municipality_id', $municipalityId))
+            ->groupBy('sending_municipality_id')->selectRaw('sending_municipality_id, count(*) as aggregate')
+            ->toBase()->get();
+        foreach ($rows as $row) {
+            $result[(string) $row->sending_municipality_id] = (int) $row->aggregate;
         }
 
         return $result;

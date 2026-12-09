@@ -11,6 +11,7 @@ use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Transition\MunicipalityCounts;
 use App\Transition\RoundStatus;
@@ -149,10 +150,23 @@ final class MunicipalityDeliveries
         return $municipality;
     }
 
-    /** Nach dem Übernehmen eines Imports der Primar-Verwaltung: Stand «geliefert», Mitteilung an die Sek (ohne Namen). */
+    /**
+     * Nach dem Übernehmen eines Imports der Primar-Verwaltung: Stand «geliefert», Mitteilung an die Sek (ohne Namen).
+     * Ein neuer Import setzt einen Abschluss zurück (#159 Teil B, Entscheid 3).
+     */
     public function delivered(MunicipalityDelivery $delivery, ImportRun $run, User $user): void
     {
-        $delivery->forceFill(['delivered_at' => now(), 'delivered_by_id' => $user->id, 'import_run_id' => $run->id])->save();
+        // gesperrt neu laden: ein gleichzeitiger Abschluss darf das Zurücksetzen nicht verhindern (Entscheid 3)
+        [$delivery, $reopened] = DB::transaction(function () use ($delivery, $run, $user): array {
+            $locked = MunicipalityDelivery::query()->whereKey($delivery->id)->lockForUpdate()->firstOrFail();
+            $reopened = $locked->completed_at !== null;
+            $locked->forceFill([
+                'delivered_at' => now(), 'delivered_by_id' => $user->id, 'import_run_id' => $run->id,
+                'completed_at' => null, 'completed_by_id' => null,
+            ])->save();
+
+            return [$locked, $reopened];
+        });
         $round = $delivery->round;
         $counts = MunicipalityCounts::forRound($round);
         $office = trim((string) config('registry.teacher_email.office_email', ''));
@@ -167,8 +181,68 @@ final class MunicipalityDeliveries
             ));
         }
         SecurityLog::record('delivery.delivered', $round->organization_id, [
-            'delivery_id' => $delivery->id, 'import_run_id' => $run->id,
+            'delivery_id' => $delivery->id, 'import_run_id' => $run->id, 'reopened' => $reopened,
         ], actor: new Actor('user', $user->id));
+    }
+
+    /**
+     * Import der Verwaltung Sek für eine Gemeinde: ein Abschluss der Lieferung gilt nicht mehr (Entscheid 3). Der Stand
+     * «geliefert» bleibt.
+     */
+    public static function reopenAfterImport(ImportRun $run, User $user): void
+    {
+        DB::transaction(function () use ($run, $user): void {
+            $delivery = MunicipalityDelivery::query()->where('transition_round_id', $run->transition_round_id)
+                ->where('sending_municipality_id', $run->sending_municipality_id)->whereNotNull('completed_at')
+                ->lockForUpdate()->first();
+            if ($delivery instanceof MunicipalityDelivery) {
+                $delivery->forceFill(['completed_at' => null, 'completed_by_id' => null])->save();
+                SecurityLog::record('delivery.reopened', $delivery->organization_id, [
+                    'delivery_id' => $delivery->id, 'import_run_id' => $run->id,
+                ], actor: new Actor('user', $user->id));
+            }
+        });
+    }
+
+    /**
+     * Eintretende Kinder der Lieferung mit BISTA-Lücken; «nicht eintretend» zählt nicht (#159 Teil B, Entscheid 2).
+     */
+    public static function bistaIncomplete(MunicipalityDelivery $delivery): int
+    {
+        return TransitionStudent::query()->where('transition_round_id', $delivery->transition_round_id)
+            ->where('sending_municipality_id', $delivery->sending_municipality_id)
+            ->entering()->where('bista_missing_mask', '!=', 0)->count();
+    }
+
+    /**
+     * «Lieferung abschliessen» (#159 Teil B): nur nach dem Hochladen, in offener Einschulung und solange kein
+     * eintretendes Kind BISTA-Lücken hat. Kinder ohne Klasse sperren den Abschluss nicht (die Klassen prüft die Sek,
+     * Entscheid 5). Sicherheitsereignis nur mit IDs und Anzahl.
+     */
+    public function complete(User $user, MunicipalityDelivery $delivery): void
+    {
+        $this->denyClosed($delivery->round);
+        if ($delivery->delivered_at === null) {
+            $this->deny('delivery', 'Bitte zuerst die Liste hochladen.');
+        }
+        DB::transaction(function () use ($user, $delivery): void {
+            $locked = MunicipalityDelivery::query()->whereKey($delivery->id)->lockForUpdate()->firstOrFail();
+            if ($locked->completed_at !== null) {
+                return;
+            }
+            $missing = self::bistaIncomplete($locked);
+            if ($missing > 0) {
+                $this->deny('delivery', sprintf(
+                    'Bei %d %s fehlen noch Angaben für die Bildungsstatistik (BISTA). Bitte zuerst nachtragen.',
+                    $missing, $missing === 1 ? 'Kind' : 'Kindern',
+                ));
+            }
+            $locked->forceFill(['completed_at' => now(), 'completed_by_id' => $user->id])->save();
+            SecurityLog::record('delivery.completed', $locked->organization_id, [
+                'delivery_id' => $locked->id, 'round_id' => $locked->transition_round_id,
+                'municipality_id' => $locked->sending_municipality_id,
+            ], actor: new Actor('user', $user->id));
+        });
     }
 
     private function send(TransitionRound $round, string $type, string $recipient, Mailable $mail): void

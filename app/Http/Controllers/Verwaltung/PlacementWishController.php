@@ -52,7 +52,7 @@ class PlacementWishController extends Controller
         $wishes = [];
         foreach ($students as $student) {
             foreach ($student->placementWishes as $wish) {
-                $wishes[] = ['student_id' => $student->id, 'student' => $student->family_name.', '.$student->given_name, 'class' => $student->transitionClass->name]
+                $wishes[] = ['student_id' => $student->id, 'student' => $student->family_name.', '.$student->given_name, 'class' => $student->className()]
                     + self::wishProps($wish, $sensitive);
             }
         }
@@ -64,7 +64,7 @@ class PlacementWishController extends Controller
             'wishes' => $wishes,
             'open_count' => count(array_filter($wishes, fn (array $w): bool => $w['outcome'] === WishOutcome::Open->value)),
             'students' => $students->map(fn (TransitionStudent $s): array => [
-                'id' => $s->id, 'name' => $s->family_name.', '.$s->given_name, 'class' => $s->transitionClass->name,
+                'id' => $s->id, 'name' => $s->family_name.', '.$s->given_name, 'class' => $s->className(),
             ])->values()->all(),
             'kinds' => WishKind::options(),
             'outcomes' => WishOutcome::options(),
@@ -207,7 +207,7 @@ class PlacementWishController extends Controller
             return [
                 'id' => $student->id,
                 'name' => $student->family_name.', '.$student->given_name,
-                'class' => $student->transitionClass->name,
+                'class' => $student->className(),
                 'status' => $stage->value,
                 'status_label' => $stage->label(),
                 'referred_on' => $board?->referred_on?->toDateString(),

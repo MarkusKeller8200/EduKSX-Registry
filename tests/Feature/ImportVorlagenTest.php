@@ -64,7 +64,7 @@ final class ImportVorlagenTest extends TestCase
         'Bildverwendung',
     ];
 
-    /** Klassenlehrperson ist in I1 noch Pflicht: die Primar ergänzt sie als eigene Spalten. */
+    /** Klassenlehrperson als eigene Spalten (seit Paket I2 freiwillig): so ist die Zuordnung zur Klasse mitgeprüft. */
     private const KLP = ['KLP Name', 'KLP Vorname', 'KLP E-Mail'];
 
     private TransitionRound $round;
@@ -297,10 +297,10 @@ final class ImportVorlagenTest extends TestCase
 
     public function test_vorbereitete_leerzeilen_werden_weggelassen(): void
     {
-        $header = ['Schulgemeinde', 'Schulhaus', 'Klasse', 'Name', 'Vorname', 'Geburtsdatum', ...self::KLP];
+        $header = ['Schulgemeinde', 'Schulhaus', 'Klasse', 'Name', 'Vorname', 'Geburtsdatum', ...self::KLP, 'A_Name'];
         $csv = implode(';', $header)."\r\n"
-            .implode(';', ['Erfundene Schulgemeinde', 'Schulhaus Bühl', '6a', 'Bärtschi', 'Zoë', '12.03.2015', 'Kälin', 'Jürg', 'k.kaelin@example.org'])."\r\n"
-            .implode(';', ['Erfundene Schulgemeinde', '', '', '', '', '', '', '', ''])."\r\n";
+            .implode(';', ['Erfundene Schulgemeinde', 'Schulhaus Bühl', '6a', 'Bärtschi', 'Zoë', '12.03.2015', 'Kälin', 'Jürg', 'k.kaelin@example.org', 'Bärtschi'])."\r\n"
+            .implode(';', ['Erfundene Schulgemeinde', '', '', '', '', '', '', '', '', ''])."\r\n";
         $run = $this->upload($csv, 'liste.csv');
         $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null), 'confirmed' => ImportFields::keys()])
             ->assertRedirect('/verwaltung/importe/'.$run->id.'/vorschau');

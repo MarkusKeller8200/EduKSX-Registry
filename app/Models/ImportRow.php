@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $existing_student_id
  * @property list<string>|null $difference_codes
  * @property list<string>|null $warning_codes
+ * @property array<string, array{kind: string, id?: string, suggestion?: string, token?: string}>|null $matches Abgleich Schulhaus/Klasse/KLP: nur Art und IDs (#159 Teil B)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -44,6 +45,7 @@ class ImportRow extends Model
             'error_codes' => 'array',
             'difference_codes' => 'array',
             'warning_codes' => 'array',
+            'matches' => 'array',
         ];
     }
 

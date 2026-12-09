@@ -128,7 +128,7 @@ final class ImportAbgleichTest extends TestCase
         $this->assertContains('school.similar', $row->warning_codes ?? []);
         $token = (string) ($row->matches['school']['token'] ?? '');
         // nur Art und IDs im Zwischenstand, keine Namen
-        $this->assertStringNotContainsString('Lindenhof', (string) json_encode($row->matches));
+        $this->assertStringNotContainsString('lindenhof', strtolower((string) json_encode($row->matches)));
         $this->get('/verwaltung/importe/'.$run->id.'/vorschau')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('suggestions.0.token', $token)
             ->where('suggestions.0.type', 'school')

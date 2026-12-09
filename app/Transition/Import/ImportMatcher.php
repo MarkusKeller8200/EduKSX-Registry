@@ -178,7 +178,7 @@ final class ImportMatcher
         }
         $similar = array_values(array_filter($this->schools, fn (array $s): bool => NameKey::similarSchool($name, $s['name'])));
         if (count($similar) === 1) {
-            return ['kind' => 'similar', 'suggestion' => $similar[0]['id'], 'token' => 'school:'.$similar[0]['id'].':'.$key];
+            return ['kind' => 'similar', 'suggestion' => $similar[0]['id'], 'token' => self::token('school', $similar[0]['id'], $key)];
         }
 
         return ['kind' => 'new'];
@@ -201,7 +201,7 @@ final class ImportMatcher
             $similar = array_values(array_filter($inSchool, fn (array $c): bool => NameKey::similarClass($name, $c['name'])));
 
             return count($similar) === 1
-                ? ['kind' => 'similar', 'suggestion' => $similar[0]['id'], 'token' => 'class:'.$similar[0]['id'].':'.$key]
+                ? ['kind' => 'similar', 'suggestion' => $similar[0]['id'], 'token' => self::token('class', $similar[0]['id'], $key)]
                 : ['kind' => 'new'];
         }
         // ohne Schulhaus: nur ein eindeutiger Treffer in der Gemeinde
@@ -252,7 +252,7 @@ final class ImportMatcher
             || (strlen($key) >= 6 && $t['keys'] !== [] && min(array_map(fn (string $k): int => levenshtein($key, $k), $t['keys'])) <= 2)));
 
         return match (count($similar)) {
-            1 => ['kind' => 'similar', 'suggestion' => $similar[0]['id'], 'token' => 'teacher:'.$similar[0]['id'].':'.$key],
+            1 => ['kind' => 'similar', 'suggestion' => $similar[0]['id'], 'token' => self::token('teacher', $similar[0]['id'], $key)],
             0 => ['kind' => 'not_found'],
             default => ['kind' => 'ambiguous'],
         };
@@ -263,5 +263,14 @@ final class ImportMatcher
         $value = $value === null ? '' : trim($value);
 
         return $value === '' ? null : $value;
+    }
+
+    /**
+     * Kennung eines Vorschlags: Art, ID des Vorschlags und HMAC des normalisierten Werts (gleicher Wert = gleiche
+     * Kennung über alle Zeilen). Der Wert selbst – bei der KLP ein Name – steht nie im Zwischenstand (Auflage 458).
+     */
+    private static function token(string $type, string $id, string $key): string
+    {
+        return $type.':'.$id.':'.substr(hash_hmac('sha256', $key, (string) config('app.key')), 0, 20);
     }
 }

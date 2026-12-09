@@ -57,7 +57,7 @@ final class SpecialDetailsEncrypted implements CastsAttributes
             return null;
         }
 
-        return self::encrypter()->encryptString((string) $value);
+        return self::encrypter()->encryptString(is_scalar($value) ? (string) $value : (string) json_encode($value));
     }
 
     public static function encrypter(): Encrypter

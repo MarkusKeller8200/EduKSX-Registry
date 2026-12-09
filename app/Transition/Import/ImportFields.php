@@ -36,7 +36,11 @@ final class ImportFields
     /** Felder, die für die Bildungsstatistik (BISTA) je Kind erfasst sein müssen (Entscheid Markus 09.12.2026). */
     public const BISTA = ['social_security_number', 'family_name', 'given_name', 'gender', 'born_on', 'nationality_code', 'first_language_code', 'isr'];
 
-    /** Felder der Kind-Seite ohne Erziehungsberechtigte und Klassenlehrperson. */
+    /**
+     * Felder der Kind-Seite ohne Erziehungsberechtigte und Klassenlehrperson.
+     *
+     * @var array<string, array{0: string, 1: string, 2: string, 3: string, 4: bool, 5: int, 6: string, 7: list<string>, 8?: list<string>}>
+     */
     private const STUDENT_FIELDS = [
         // Kind (K1)
         'family_name' => ['Name', 'student', 'K1', 'text', true, 100, 'student', ['name', 'nachname', 'familienname', 'namesus', 'schuelername']],
@@ -97,7 +101,11 @@ final class ImportFields
         'diet_remarks' => ['Bemerkungen Ernährung', 'special', 'K5', 'text', false, 500, 'special', ['weiterebemerkungenernaehrung', 'bemerkungenernaehrung']],
     ];
 
-    /** Felder je erziehungsberechtigter Person (Präfix guardian1_/guardian2_); Spaltennamen ohne Präfix. */
+    /**
+     * Felder je erziehungsberechtigter Person (Präfix guardian1_/guardian2_); Spaltennamen ohne Präfix.
+     *
+     * @var array<string, array{0: string, 1: string, 2: int, 3: string, 4: list<string>}>
+     */
     private const GUARDIAN_BASE = [
         'relationship' => ['Beziehung', 'relationship', 40, 'guardian', ['beziehungsart', 'beziehung']],
         'last_name' => ['Name', 'text', 100, 'guardian', ['name', 'nachname']],
@@ -122,7 +130,11 @@ final class ImportFields
         'correspondence' => ['Korrespondenzberechtigt', 'yesno', 20, 'guardian_details', ['korrespondenzberechtigt']],
     ];
 
-    /** Frühere Spaltennamen ohne Präfix (Formular Sek, Stories A1–A3). */
+    /**
+     * Frühere Spaltennamen ohne Präfix (Formular Sek, Stories A1–A3).
+     *
+     * @var array<int, array<string, list<string>>>
+     */
     private const GUARDIAN_LEGACY = [
         1 => ['relationship' => ['beziehung1', 'eb1beziehung'], 'last_name' => ['mutter', 'namemutter', 'mutternachname', 'eb1name', 'erziehungsberechtigte1name'],
             'first_name' => ['vornamemutter', 'muttervorname', 'eb1vorname', 'erziehungsberechtigte1vorname'], 'email' => ['emailmutter', 'mailmutter', 'eb1email'],
@@ -132,6 +144,7 @@ final class ImportFields
             'mobile_phone' => ['mobilevater', 'natelvater', 'eb2mobile']],
     ];
 
+    /** @var array<string, array{0: string, 1: string, 2: string, 3: string, 4: bool, 5: int, 6: string, 7: list<string>, 8?: list<string>}> */
     private const TEACHER_FIELDS = [
         'teacher_family_name' => ['Name', 'teacher', 'K1', 'text', true, 100, 'teacher', ['klpname', 'klpnachname', 'lehrpersonname', 'klassenlehrpersonname', 'lehrername']],
         'teacher_given_name' => ['Vorname', 'teacher', 'K1', 'text', true, 100, 'teacher', ['klpvorname', 'lehrpersonvorname', 'klassenlehrpersonvorname', 'lehrervorname']],

@@ -7,7 +7,6 @@ use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Models\SignatureRequest;
 use App\Models\User;
-use App\Signature\FakeSignatureService;
 use App\Signature\SignatureException;
 use App\Signature\SignatureService;
 use App\Signature\SignatureWorkflow;
@@ -123,7 +122,12 @@ final class DemoController extends Controller
     {
         $this->ensureEntered($request);
         $found = DemoMailbox::find($mail);
-        $part = collect($found['attachments'] ?? [])->firstWhere('index', $index);
+        $part = null;
+        foreach (is_array($found['attachments'] ?? null) ? $found['attachments'] : [] as $candidate) {
+            if (is_array($candidate) && ($candidate['index'] ?? null) === $index) {
+                $part = $candidate;
+            }
+        }
         if (! is_array($part) || ! is_string($part['content'] ?? null)) {
             abort(404);
         }
@@ -153,7 +157,7 @@ final class DemoController extends Controller
     {
         $this->ensureEntered($request);
         $service = app(SignatureService::class);
-        if (! $service instanceof FakeSignatureService || $signature->provider !== 'fake' || $signature->provider_document_id === null
+        if ($service->provider() !== 'fake' || $signature->provider !== 'fake' || $signature->provider_document_id === null
             || ! in_array($signature->status, ['sent', 'partially_signed'], true)) {
             return back()->with('status', 'Dieser Auftrag lässt sich nicht mehr unterschreiben.');
         }
@@ -170,7 +174,7 @@ final class DemoController extends Controller
     /** @return list<array{id: string, kind: string, status: string, sent_at: string|null}> */
     private function openSignatures(): array
     {
-        return SignatureRequest::query()
+        return array_values(SignatureRequest::query()
             ->where('provider', 'fake')->whereIn('status', ['sent', 'partially_signed'])
             ->whereNotNull('provider_document_id')
             ->latest('sent_at')->limit(50)->get()
@@ -179,7 +183,7 @@ final class DemoController extends Controller
                 'kind' => SignatureWorkflow::kindLabel($s->document_kind),
                 'status' => $s->status === 'sent' ? 'versendet' : 'teilweise unterschrieben',
                 'sent_at' => $s->sent_at?->toIso8601String(),
-            ])->values()->all();
+            ])->all());
     }
 
     private function ensureEntered(Request $request): void

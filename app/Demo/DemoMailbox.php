@@ -119,7 +119,7 @@ final class DemoMailbox
         $files = glob(self::directory().'/*.json') ?: [];
         sort($files);
 
-        return array_values($files);
+        return $files;
     }
 
     /** Älteste Mails löschen, bis Anzahl und Gesamtgrösse unter den Grenzen liegen. */
@@ -148,12 +148,12 @@ final class DemoMailbox
     }
 
     /**
-     * @param  list<Address>  $addresses
+     * @param  array<Address>  $addresses
      * @return list<string>
      */
     private static function addresses(array $addresses): array
     {
-        return array_map(fn (Address $a): string => $a->toString(), $addresses);
+        return array_values(array_map(fn (Address $a): string => $a->toString(), $addresses));
     }
 
     private static function body(mixed $body): ?string

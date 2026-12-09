@@ -12,6 +12,7 @@ export type AdminNavItem = {
     children?: { href: string; label: string; recht: string }[];
 };
 
+// Statistik und Primarschulgemeinden stehen seit #155 unter Verwaltung › «1 – Vorbereitung und Planung» (gleiche Rechte).
 export const ADMIN_NAV: AdminNavItem[] = [
     { href: '/admin', label: 'Übersicht', recht: null, ready: true },
     {
@@ -51,11 +52,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
                 label: 'Benutzer',
                 recht: 'users.manage',
             },
-            {
-                href: '/admin/primarschulgemeinden',
-                label: 'Primarschulgemeinden',
-                recht: 'organizations.write',
-            },
         ],
     },
     // Entscheid S4: auch die Schulleitung bestätigt Rollenanträge, ohne Benutzerverwaltung
@@ -63,12 +59,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
         href: '/admin/rollenantraege',
         label: 'Rollenanträge',
         recht: 'roles.confirm',
-        ready: true,
-    },
-    {
-        href: '/admin/statistik',
-        label: 'Statistik',
-        recht: 'statistics.read',
         ready: true,
     },
 ];

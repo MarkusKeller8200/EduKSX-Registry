@@ -97,7 +97,7 @@ export default function AdminOverview({
                             href="/verwaltung/einschulungen"
                             className="underline underline-offset-4"
                         >
-                            Zu den Einschulungen
+                            Zu Vorbereitung und Planung
                         </Link>
                     </Alert>
                 ) : (

@@ -2,12 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Access\AccountAdministration;
 use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
-use App\Models\TransitionClass;
 use App\Models\TransitionRound;
-use App\Models\TransitionStudent;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -25,10 +24,15 @@ final class AdminOrganizationsTest extends TestCase
 
     public function test_gast_und_ohne_recht_kein_zugriff(): void
     {
-        $this->get('/admin/primarschulgemeinden')->assertRedirect('/anmelden');
-        foreach (['reader', 'editor', 'school_head', 'special_needs', 'secretariat'] as $role) {
+        $this->get('/verwaltung/schulen')->assertRedirect('/anmelden');
+        foreach (['reader', 'school_head', 'special_needs'] as $role) {
             $this->signIn($role);
-            $this->get('/admin/primarschulgemeinden')->assertForbidden();
+            $this->get('/verwaltung/schulen')->assertForbidden();
+        }
+        // Schulen erfassen (#158): auch die Schulverwaltung Sek
+        foreach (['editor', 'secretariat', 'admin'] as $role) {
+            $this->signIn($role);
+            $this->get('/verwaltung/schulen')->assertOk();
         }
     }
 
@@ -43,36 +47,32 @@ final class AdminOrganizationsTest extends TestCase
         );
     }
 
-    public function test_liste_mit_zahlen_der_aktuellen_runde_ohne_namen(): void
+    public function test_domain_bestimmt_die_adressen_der_konten(): void
     {
-        $round = TransitionRound::factory()->open()->create(['school_year_start' => 2031]);
-        $other = TransitionRound::factory()->create(['school_year_start' => 2032]);
-        $municipality = SendingMunicipality::factory()->create(['name' => 'Testgemeinde A']);
-        $school = SendingSchool::factory()->create(['sending_municipality_id' => $municipality->id]);
-        $class = TransitionClass::factory()->create(['transition_round_id' => $round->id, 'sending_school_id' => $school->id]);
-        TransitionStudent::factory()->count(3)->create(['transition_class_id' => $class->id, 'family_name' => 'Erfundenname']);
-        $otherClass = TransitionClass::factory()->create(['transition_round_id' => $other->id, 'sending_school_id' => $school->id]);
-        TransitionStudent::factory()->count(2)->create(['transition_class_id' => $otherClass->id]);
-        ImportRun::factory()->create(['transition_round_id' => $round->id, 'sending_municipality_id' => $municipality->id]);
-        SendingMunicipality::factory()->create(['name' => 'Testgemeinde B']);
-        $this->signIn('admin');
+        $municipality = SendingMunicipality::factory()->create(['name' => 'Testgemeinde D', 'contact_email' => 'info@gemeinde-d.example']);
+        $this->signIn('editor');
+        $data = [
+            'name' => 'Testgemeinde D', 'contact_email' => 'info@gemeinde-d.example', 'contact_phone' => '',
+            'has_agreement' => false, 'agreement_signed_on' => '', 'agreement_location' => '', 'platform_id' => '',
+            'archived' => false, 'sort_order' => 0, 'lock_version' => $municipality->lock_version,
+        ];
 
-        $response = $this->get('/admin/primarschulgemeinden')->assertOk();
-        $response->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('admin/organisationen/index')
-            ->where('roundName', $round->name)
-            ->where('municipalities', function ($rows): bool {
-                $byName = collect($rows)->keyBy('name');
+        $this->put('/verwaltung/schulen/'.$municipality->id, ['domain' => 'gmail.com'] + $data)->assertSessionHasErrors('domain');
+        $this->put('/verwaltung/schulen/'.$municipality->id, ['domain' => 'p@schule-d.example'] + $data)->assertSessionHasErrors('domain');
+        $this->put('/verwaltung/schulen/'.$municipality->id, ['domain' => 'Schule-D.example'] + $data)->assertSessionHasNoErrors();
 
-                return $byName['Testgemeinde A']['schools_count'] === 1
-                    && $byName['Testgemeinde A']['classes_count'] === 1
-                    // Kleinzahlregel (#55): 3 Kinder → «< 5»
-                    && $byName['Testgemeinde A']['students_count'] === ['suppressed' => 'small']
-                    && $byName['Testgemeinde A']['last_import_on'] !== null
-                    && $byName['Testgemeinde B']['students_count'] === 0
-                    && $byName['Testgemeinde B']['last_import_on'] === null;
-            }));
-        $this->assertStringNotContainsString('Erfundenname', (string) $response->getContent());
+        $municipality->refresh();
+        $this->assertSame('schule-d.example', $municipality->domain);
+        $this->assertSame('schule-d.example', AccountAdministration::primaryDomain($municipality));
+        $this->assertTrue(AccountAdministration::isAllowedPrimaryEmail($municipality, 'p.muster@schule-d.example'));
+        $this->assertFalse(AccountAdministration::isAllowedPrimaryEmail($municipality, 'p.muster@gemeinde-d.example'));
+        $this->assertTrue(DB::table('security_events')->where('action', 'municipality.domain_changed')->exists());
+        $this->get('/verwaltung/schulen')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('verwaltung/schulen/index')
+            ->where('municipalities.0.domain', 'schule-d.example')
+            ->where('municipalities.0.contact_email', 'info@gemeinde-d.example'));
+        $this->get('/verwaltung/schulen/'.$municipality->id.'/importprofil')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/schulen/importprofil')->has('profile'));
     }
 
     public function test_bearbeiten_mit_vereinbarung_und_historie(): void
@@ -92,9 +92,9 @@ final class AdminOrganizationsTest extends TestCase
             'lock_version' => $municipality->lock_version,
         ];
 
-        $this->put('/admin/primarschulgemeinden/'.$municipality->id, $data)->assertSessionHasErrors('agreement_signed_on');
-        $this->put('/admin/primarschulgemeinden/'.$municipality->id, ['contact_phone' => 'Frau Muster'] + $data)->assertSessionHasErrors('contact_phone');
-        $this->put('/admin/primarschulgemeinden/'.$municipality->id, ['agreement_signed_on' => '2026-11-30'] + $data)->assertRedirect();
+        $this->put('/verwaltung/schulen/'.$municipality->id, $data)->assertSessionHasErrors('agreement_signed_on');
+        $this->put('/verwaltung/schulen/'.$municipality->id, ['contact_phone' => 'Frau Muster'] + $data)->assertSessionHasErrors('contact_phone');
+        $this->put('/verwaltung/schulen/'.$municipality->id, ['agreement_signed_on' => '2026-11-30'] + $data)->assertRedirect();
 
         $municipality->refresh();
         $this->assertTrue($municipality->has_agreement);
@@ -104,11 +104,11 @@ final class AdminOrganizationsTest extends TestCase
         $this->assertTrue(DB::table('data_changes')->where('subject_type', 'sending_municipalities')->where('action', 'updated')->exists());
 
         // veralteter Stand wird abgewiesen
-        $this->put('/admin/primarschulgemeinden/'.$municipality->id, ['agreement_signed_on' => '2026-11-30', 'lock_version' => 0] + $data)
+        $this->put('/verwaltung/schulen/'.$municipality->id, ['agreement_signed_on' => '2026-11-30', 'lock_version' => 0] + $data)
             ->assertSessionHasErrors('lock_version');
 
         // ohne Vereinbarung werden Datum und Ablageort geleert; archivieren
-        $this->put('/admin/primarschulgemeinden/'.$municipality->id, ['has_agreement' => false, 'archived' => true, 'lock_version' => $municipality->lock_version] + $data)
+        $this->put('/verwaltung/schulen/'.$municipality->id, ['has_agreement' => false, 'archived' => true, 'lock_version' => $municipality->lock_version] + $data)
             ->assertRedirect();
         $municipality->refresh();
         $this->assertNull($municipality->agreement_signed_on);
@@ -121,7 +121,7 @@ final class AdminOrganizationsTest extends TestCase
         $municipality = SendingMunicipality::factory()->create();
         $this->signIn('admin');
 
-        $this->put('/admin/primarschulgemeinden/'.$municipality->id.'/import-profil', [
+        $this->put('/verwaltung/schulen/'.$municipality->id.'/import-profil', [
             'columns' => ['family_name' => 'Nachname', 'given_name' => ' Vorname ', 'school' => '', 'religion' => 'Konfession'],
             'lock_version' => $municipality->lock_version,
         ])->assertRedirect();
@@ -138,9 +138,9 @@ final class AdminOrganizationsTest extends TestCase
         $empty = SendingMunicipality::factory()->create();
         $this->signIn('admin');
 
-        $this->delete('/admin/primarschulgemeinden/'.$withSchool->id)->assertSessionHasErrors('municipality');
-        $this->delete('/admin/primarschulgemeinden/'.$withImport->id)->assertSessionHasErrors('municipality');
-        $this->delete('/admin/primarschulgemeinden/'.$empty->id)->assertRedirect('/admin/primarschulgemeinden');
+        $this->delete('/verwaltung/schulen/'.$withSchool->id)->assertSessionHasErrors('municipality');
+        $this->delete('/verwaltung/schulen/'.$withImport->id)->assertSessionHasErrors('municipality');
+        $this->delete('/verwaltung/schulen/'.$empty->id)->assertRedirect('/verwaltung/schulen');
 
         $this->assertNotNull(SendingMunicipality::query()->find($withSchool->id));
         $this->assertNull(SendingMunicipality::query()->find($empty->id));
@@ -178,8 +178,8 @@ final class AdminOrganizationsTest extends TestCase
         $this->signIn('admin');
         $municipality = SendingMunicipality::factory()->create();
 
-        $this->get('/admin/organisationen')->assertRedirect('/admin/primarschulgemeinden');
-        $this->get('/admin/organisationen/'.$municipality->id)->assertRedirect('/admin/primarschulgemeinden/'.$municipality->id);
+        $this->get('/admin/organisationen')->assertRedirect('/verwaltung/schulen');
+        $this->get('/admin/organisationen/'.$municipality->id)->assertRedirect('/verwaltung/schulen/'.$municipality->id);
     }
 
     public function test_ohne_vereinbarung_kein_datum_und_kein_ablageort_in_der_datenbank(): void
@@ -196,7 +196,7 @@ final class AdminOrganizationsTest extends TestCase
         DB::table('sending_municipalities')->where('id', $foreign->id)->update(['organization_id' => '01937a00-0000-7000-8000-0000000000ff']);
         $this->signIn('admin');
 
-        $this->get('/admin/primarschulgemeinden/'.$foreign->id)->assertNotFound();
-        $this->delete('/admin/primarschulgemeinden/'.$foreign->id)->assertNotFound();
+        $this->get('/verwaltung/schulen/'.$foreign->id)->assertNotFound();
+        $this->delete('/verwaltung/schulen/'.$foreign->id)->assertNotFound();
     }
 }

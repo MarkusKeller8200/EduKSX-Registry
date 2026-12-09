@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $platform_id
  * @property array<string, string>|null $import_column_map
  * @property string|null $contact_email
+ * @property string|null $domain
  * @property string|null $contact_phone
  * @property bool $has_agreement
  * @property Carbon|null $agreement_signed_on

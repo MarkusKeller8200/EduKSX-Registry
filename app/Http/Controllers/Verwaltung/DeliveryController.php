@@ -7,6 +7,7 @@ use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Transition\Delivery\InvitationText;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,13 +28,25 @@ class DeliveryController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:254'],
             'due_on' => ['required', 'date_format:Y-m-d'],
+            // bearbeiteter Einladungstext (#157); fehlt er, gilt der feste Text wie bisher
+            'subject' => ['nullable', 'required_with:message', 'string', 'max:'.InvitationText::MAX_SUBJECT],
+            'message' => ['nullable', 'required_with:subject', 'string', 'max:'.InvitationText::MAX_TEXT],
         ], [
             'name.required' => 'Bitte den Namen angeben.',
             'email.required' => 'Bitte die E-Mail-Adresse angeben.',
             'email.email' => 'Bitte eine gültige E-Mail-Adresse angeben.',
             'due_on.required' => 'Bitte eine Frist angeben.',
+            'subject.required_with' => 'Bitte einen Betreff angeben.',
+            'subject.max' => 'Der Betreff ist zu lang (höchstens '.InvitationText::MAX_SUBJECT.' Zeichen).',
+            'message.required_with' => 'Bitte einen Text angeben.',
+            'message.max' => 'Der Text ist zu lang (höchstens '.InvitationText::MAX_TEXT.' Zeichen).',
         ]);
-        $this->deliveries->invite($this->actor($request), $round, $municipality, trim((string) $data['name']), (string) $data['email'], Carbon::parse((string) $data['due_on']));
+        $subject = isset($data['subject']) ? trim((string) $data['subject']) : null;
+        $message = isset($data['message']) ? trim((string) $data['message']) : null;
+        $this->deliveries->invite(
+            $this->actor($request), $round, $municipality, trim((string) $data['name']), (string) $data['email'],
+            Carbon::parse((string) $data['due_on']), $subject !== '' ? $subject : null, $message !== '' ? $message : null,
+        );
 
         return back()->with('status', 'Einladung an die Schulverwaltung von '.$municipality->name.' versendet.');
     }

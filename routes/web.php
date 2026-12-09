@@ -13,6 +13,7 @@ use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
+use App\Http\Controllers\Primar\MunicipalityController as PrimaryMunicipalityController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TestModeController;
 use App\Http\Controllers\Uebertritt\AccessController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\PlacementExportController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
+use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
 use App\Http\Controllers\Verwaltung\SecondTalkController;
 use App\Http\Controllers\Verwaltung\SignatureController;
@@ -140,6 +142,14 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/importe/{run}/fehler.csv', [DeliveryImportController::class, 'errors'])->whereUuid('run')->name('import.errors');
         Route::post('/importe/{run}/uebernehmen', [DeliveryImportController::class, 'apply'])->whereUuid('run')->name('import.apply');
         Route::post('/importe/{run}/verwerfen', [DeliveryImportController::class, 'discard'])->whereUuid('run')->name('import.discard');
+        // Gemeinde und Personen (#159 Teil A): lesen alle der Gemeinde; erfassen nur Primar-Admin mit frischem 2. Faktor
+        Route::get('/gemeinde', [PrimaryMunicipalityController::class, 'index'])->name('gemeinde');
+        Route::middleware(['can:primary_staff.manage', 'two-factor.fresh', 'throttle:20,1'])->prefix('gemeinde/personen')->name('gemeinde.')->group(function (): void {
+            Route::post('/', [PrimaryMunicipalityController::class, 'store'])->name('store');
+            Route::put('/{person}', [PrimaryMunicipalityController::class, 'update'])->whereUuid('person')->name('update');
+            // engere Drossel für Passwort-Resets (Auflage 440)
+            Route::post('/{person}/passwort', [PrimaryMunicipalityController::class, 'resetPassword'])->whereUuid('person')->middleware('throttle:5,1,primary-reset')->name('password');
+        });
     });
 
     /*
@@ -171,6 +181,26 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/importe/{run}/fehler.csv', [ImportController::class, 'errors'])->name('import.errors');
             Route::post('/importe/{run}/uebernehmen', [ImportController::class, 'apply'])->name('import.apply');
             Route::post('/importe/{run}/verwerfen', [ImportController::class, 'discard'])->name('import.discard');
+        });
+        // Schulen erfassen (#157, #158): Primarschulgemeinden mit Domain, Konten der Schulverwaltung und Einladung.
+        // Recht organizations.write (admin, Schulverwaltung Sek); Lesen und Schreiben wie bisher (#44, AD15)
+        Route::middleware('can:organizations.write')->prefix('schulen')->name('schulen.')->group(function (): void {
+            Route::get('/', [PrimaryOfficeController::class, 'index'])->name('index');
+            Route::get('/{municipality}', [OrganizationController::class, 'show'])->whereUuid('municipality')->name('show');
+            Route::get('/{municipality}/importprofil', [OrganizationController::class, 'profilePage'])->whereUuid('municipality')->name('profile.show');
+            Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->whereUuid('municipality')->name('profile');
+            // Personen der Primar-Verwaltung (#159 Teil A): bestätigen, ablehnen, Admin – Kontoänderung (Auflage 432)
+            Route::middleware(['can:primary_offices.invite', 'two-factor.fresh', 'throttle:20,1'])->prefix('konten/{user}')->whereUuid('user')->name('konten.')->group(function (): void {
+                Route::post('/bestaetigen', [PrimaryOfficeController::class, 'confirm'])->name('confirm');
+                Route::post('/ablehnen', [PrimaryOfficeController::class, 'reject'])->name('reject');
+                Route::put('/admin', [PrimaryOfficeController::class, 'admin'])->name('admin');
+            });
+            // Domain bestimmt, wer ein Konto erhält; Archivieren sperrt Konten: frischer zweiter Faktor (Auflage 423)
+            Route::middleware('two-factor.fresh')->group(function (): void {
+                Route::post('/', [OrganizationController::class, 'store'])->name('store');
+                Route::put('/{municipality}', [OrganizationController::class, 'update'])->whereUuid('municipality')->name('update');
+                Route::delete('/{municipality}', [OrganizationController::class, 'destroy'])->whereUuid('municipality')->name('destroy');
+            });
         });
         // Lieferung der Listen durch die Primarschulgemeinden (#111): einladen, erinnern, Frist – Kontoänderung (AD8)
         Route::middleware(['can:primary_offices.invite', 'two-factor.fresh'])->group(function (): void {
@@ -358,17 +388,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/{user}/einladung', [UserController::class, 'invitation'])->name('invitation');
             });
         });
-        // Primarschulgemeinden = Kreisgemeinden (#44, AD15): Lesen und Schreiben mit organizations.write
-        Route::middleware('can:organizations.write')->prefix('primarschulgemeinden')->name('primarschulgemeinden.')->group(function (): void {
-            Route::get('/', [OrganizationController::class, 'index'])->name('index');
-            Route::post('/', [OrganizationController::class, 'store'])->name('store');
-            Route::get('/{municipality}', [OrganizationController::class, 'show'])->name('show');
-            Route::put('/{municipality}', [OrganizationController::class, 'update'])->name('update');
-            Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->name('profile');
-            Route::delete('/{municipality}', [OrganizationController::class, 'destroy'])->name('destroy');
-        });
-        // früherer Pfad /admin/organisationen (bis AD15) leitet weiter
-        Route::get('/organisationen/{path?}', fn (?string $path = null) => redirect('/admin/primarschulgemeinden'.($path !== null ? '/'.$path : ''), 301))
+        // Primarschulgemeinden (#44) seit #158 unter /verwaltung/schulen; frühere Pfade leiten dauerhaft weiter
+        Route::get('/primarschulgemeinden/{path?}', fn (?string $path = null) => redirect('/verwaltung/schulen'.($path !== null ? '/'.$path : ''), 301))
+            ->where('path', '.*')->name('primarschulgemeinden.redirect');
+        Route::get('/organisationen/{path?}', fn (?string $path = null) => redirect('/verwaltung/schulen'.($path !== null ? '/'.$path : ''), 301))
             ->where('path', '.*')->name('organisationen.redirect');
         // Einstellungen, System, Entwickler (#63, KONZEPT-ADMIN AD11–AD13) und Statistik (#64, AD17, AD18)
         Route::get('/einstellungen', [SettingsController::class, 'show'])->middleware('can:settings.write')->name('einstellungen');

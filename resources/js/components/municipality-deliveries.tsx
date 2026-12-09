@@ -1,4 +1,4 @@
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import {
     AlertDialog,
     Button,
@@ -57,25 +57,20 @@ function status(m: DeliveryMunicipality): string {
 
 /**
  * Listen der Primarschulgemeinden (#111, Schritte 2 und 3 des Assistenten #110): Stand je Gemeinde als Text, Klassen
- * und Kinder; mit Recht «einladen», «erinnern» und «Frist ändern». Einladen legt bei Bedarf ein persönliches Konto an.
+ * und Kinder; mit Recht «erinnern» und «Frist ändern». «Einladen» führt seit #157 zu «Vorbereitung und Planung» ›
+ * Schulverwaltungen (Text aus der Vorlage, vor dem Versand bearbeitbar).
  */
 export default function MunicipalityDeliveries({
-    roundId,
     municipalities,
-    defaultDue,
     canInvite,
 }: {
-    roundId: string;
     municipalities: DeliveryMunicipality[];
-    defaultDue: string;
     canInvite: boolean;
 }) {
-    const [inviting, setInviting] = useState<DeliveryMunicipality | null>(null);
     const [dueFor, setDueFor] = useState<DeliveryMunicipality | null>(null);
     const [remindFor, setRemindFor] = useState<DeliveryMunicipality | null>(
         null,
     );
-    const invite = useForm({ name: '', email: '', due_on: defaultDue });
     const due = useForm({ due_on: '' });
     const today = new Date().toLocaleDateString('sv-SE');
     const visible = municipalities.filter(
@@ -106,7 +101,7 @@ export default function MunicipalityDeliveries({
                     {visible.length === 0 ? (
                         <TableEmpty colSpan={canInvite ? 6 : 5}>
                             Keine aktive Primarschulgemeinde. Erfassen Sie
-                            Gemeinden in der Administration.
+                            Gemeinden unter «Vorbereitung und Planung».
                         </TableEmpty>
                     ) : (
                         visible.map((m) => (
@@ -125,29 +120,17 @@ export default function MunicipalityDeliveries({
                                 {canInvite ? (
                                     <TableCell>
                                         <div className="flex flex-wrap gap-2">
-                                            {m.archived ? null : m.invite_domain ===
-                                              null ? (
-                                                <span className="text-sm">
-                                                    Funktionsadresse der
-                                                    Gemeinde fehlt – in der
-                                                    Administration unter
-                                                    Primarschulgemeinden
-                                                    ergänzen
-                                                </span>
-                                            ) : (
-                                                <Button
-                                                    variant="outline"
+                                            {/* Einladen seit #157 unter «Vorbereitung und Planung» › Schulverwaltungen */}
+                                            {m.archived ? null : (
+                                                <Link
+                                                    href={`/verwaltung/schulen#gemeinde-${m.id}`}
                                                     aria-label={`Schulverwaltung von ${m.name} einladen`}
-                                                    onClick={() => {
-                                                        invite.reset();
-                                                        invite.clearErrors();
-                                                        setInviting(m);
-                                                    }}
+                                                    className="inline-flex items-center text-sm underline underline-offset-4"
                                                 >
                                                     {m.delivery === null
                                                         ? 'Einladen …'
                                                         : 'Erneut einladen …'}
-                                                </Button>
+                                                </Link>
                                             )}
                                             {m.delivery !== null &&
                                             m.delivery.delivered_on === null ? (
@@ -186,77 +169,6 @@ export default function MunicipalityDeliveries({
                     )}
                 </TableBody>
             </Table>
-
-            <Dialog
-                open={inviting !== null}
-                onOpenChange={(open) => (open ? null : setInviting(null))}
-                title="Schulverwaltung einladen"
-                description={`Die Person erhält eine E-Mail mit dem Auftrag, die Liste der 6. Klassen von ${inviting?.name ?? ''} hochzuladen. Hat sie noch kein Konto, wird ein persönliches Konto angelegt.`}
-                footer={
-                    <>
-                        <Button
-                            variant="outline"
-                            onClick={() => setInviting(null)}
-                        >
-                            Abbrechen
-                        </Button>
-                        <Button
-                            loading={invite.processing}
-                            onClick={() =>
-                                inviting !== null &&
-                                invite.post(
-                                    `/verwaltung/einschulungen/${roundId}/gemeinden/${inviting.id}/einladung`,
-                                    {
-                                        preserveScroll: true,
-                                        onSuccess: () => setInviting(null),
-                                    },
-                                )
-                            }
-                        >
-                            Einladung senden
-                        </Button>
-                    </>
-                }
-            >
-                <div className="flex flex-col gap-4">
-                    <Field label="Name" error={invite.errors.name} required>
-                        <Input
-                            autoComplete="name"
-                            maxLength={120}
-                            value={invite.data.name}
-                            onChange={(e) =>
-                                invite.setData('name', e.target.value)
-                            }
-                        />
-                    </Field>
-                    <Field
-                        label="E-Mail"
-                        error={invite.errors.email}
-                        hint={`Persönliche Adresse der Schulverwaltung in der Domain ${inviting?.invite_domain ?? ''}, kein Sammelpostfach und keine private Adresse.`}
-                        required
-                    >
-                        <Input
-                            type="email"
-                            autoComplete="email"
-                            maxLength={254}
-                            value={invite.data.email}
-                            onChange={(e) =>
-                                invite.setData('email', e.target.value)
-                            }
-                        />
-                    </Field>
-                    <Field label="Frist" error={invite.errors.due_on} required>
-                        <Input
-                            type="date"
-                            min={today}
-                            value={invite.data.due_on}
-                            onChange={(e) =>
-                                invite.setData('due_on', e.target.value)
-                            }
-                        />
-                    </Field>
-                </div>
-            </Dialog>
 
             <Dialog
                 open={dueFor !== null}

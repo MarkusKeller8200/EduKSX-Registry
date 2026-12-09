@@ -164,7 +164,7 @@ export default function RoundShow({
                     href="/verwaltung/einschulungen"
                     className="underline underline-offset-4"
                 >
-                    Einschulungen
+                    Vorbereitung und Planung
                 </Link>
             </p>
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -327,9 +327,7 @@ export default function RoundShow({
             </section>
 
             <MunicipalityDeliveries
-                roundId={round.id}
                 municipalities={municipalities}
-                defaultDue={round.delivery_default_due}
                 canInvite={canInvite && !closed}
             />
 

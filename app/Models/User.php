@@ -9,6 +9,7 @@ use EduKSX\Core\Data\RecordsDataChanges;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
 
@@ -17,6 +18,7 @@ use Illuminate\Support\Carbon;
  * registry:konto-anlegen. Eine Rolle je Konto (reader, editor, admin, school_head, special_needs, secretariat); geprüft wird immer das Recht (Gate).
  * Dazu Konten der Schulverwaltung einer Primarschulgemeinde (primary_office, #111): nur über die Einladung der Sek
  * angelegt, an genau eine Gemeinde gebunden (sending_municipality_id), nie per Rollenwechsel oder Antrag (Auflage 253).
+ * Seit #159 zusätzlich primary_office_admin (Personen der eigenen Gemeinde erfassen) und ein Profil (primaryProfile).
  *
  * @property string $id
  * @property string $organization_id
@@ -42,10 +44,19 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use BelongsToOrganization, HasFactory, HasUuids, RecordsDataChanges;
 
-    public const ROLES = ['reader', 'editor', 'admin', 'school_head', 'special_needs', 'secretariat', 'primary_office'];
+    public const ROLES = ['reader', 'editor', 'admin', 'school_head', 'special_needs', 'secretariat', 'primary_office', 'primary_office_admin'];
 
     /** Rolle der Schulverwaltung einer Primarschulgemeinde (#111): nur über die Einladung, an eine Gemeinde gebunden. */
     public const PRIMARY_OFFICE = 'primary_office';
+
+    /**
+     * Schulverwaltung Primarschule mit Admin (#159 Teil A): wie PRIMARY_OFFICE, dazu Personen der eigenen Gemeinde
+     * erfassen (primary_staff.manage). Vergibt und entzieht nur die Schulverwaltung Sek (Auflage 432).
+     */
+    public const PRIMARY_OFFICE_ADMIN = 'primary_office_admin';
+
+    /** Beide Rollen der Primar-Verwaltung: an eine Gemeinde gebunden, nie per Rollenwechsel oder Antrag (Auflage 253). */
+    public const PRIMARY_OFFICE_ROLES = [self::PRIMARY_OFFICE, self::PRIMARY_OFFICE_ADMIN];
 
     /**
      * Super-Testperson «Test Alle Rollen» (Testmodus, nur dev; KONZEPT-ADMIN AD23, Auflagen 410–419): vereinigt die Rechte
@@ -76,6 +87,7 @@ class User extends Authenticatable
         'special_needs' => 'Sonderpädagogik',
         'secretariat' => 'Sekretariat / Fachabteilung Lernende',
         'primary_office' => 'Schulverwaltung Primarschule',
+        'primary_office_admin' => 'Schulverwaltung Primarschule – Admin',
         'test_all' => 'Alle Rollen Sek (nur Test)',
     ];
 
@@ -115,9 +127,21 @@ class User extends Authenticatable
         return $this->disabled_at === null;
     }
 
+    /** Konto der Primar-Verwaltung (beide Rollen, #159). */
     public function isPrimaryOffice(): bool
     {
-        return $this->role === self::PRIMARY_OFFICE;
+        return in_array($this->role, self::PRIMARY_OFFICE_ROLES, true);
+    }
+
+    public function isPrimaryOfficeAdmin(): bool
+    {
+        return $this->role === self::PRIMARY_OFFICE_ADMIN;
+    }
+
+    /** @return HasOne<PrimaryOfficeProfile, $this> */
+    public function primaryProfile(): HasOne
+    {
+        return $this->hasOne(PrimaryOfficeProfile::class, 'user_id');
     }
 
     /** @return BelongsTo<SendingMunicipality, $this> */

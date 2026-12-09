@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     Alert,
     Field,
@@ -16,7 +16,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import type { StatValue } from '@eduksx/ui';
-import AdministrationLayout from '@/layouts/administration-layout';
+import AdminLayout from '@/layouts/admin-layout';
 
 type RoundOption = { id: string; name: string; school_year: string };
 
@@ -69,8 +69,16 @@ export default function AdminStatistics({
     threshold: number;
 }) {
     return (
-        <AdministrationLayout>
-            <Head title="Administration – Statistik" />
+        <AdminLayout>
+            <Head title="Vorbereitung und Planung – Statistik" />
+            <p>
+                <Link
+                    href="/verwaltung/einschulungen"
+                    className="text-sm underline underline-offset-4"
+                >
+                    Zurück zu Vorbereitung und Planung
+                </Link>
+            </p>
             <h1 className="text-2xl font-semibold tracking-tight">Statistik</h1>
             <p className="text-muted-foreground">
                 Nur Anzahlen, keine Namen. Werte von 1 bis {threshold - 1}{' '}
@@ -146,7 +154,7 @@ export default function AdminStatistics({
                     </p>
                 </>
             )}
-        </AdministrationLayout>
+        </AdminLayout>
     );
 }
 

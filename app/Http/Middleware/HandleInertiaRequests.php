@@ -6,6 +6,7 @@ use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Models\TransitionClass;
 use App\Models\User;
+use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Access\Abilities;
@@ -46,6 +47,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // Fusszeile auf allen Seiten (#93): nur Version und feste Adressen, keine Personendaten
             'footer' => fn (): array => $this->footer(),
+            // Seitenleiste (#165, EDX-UI:menue): nur angemeldet; öffentliche Seiten nennen die Schule nicht
+            'shell' => fn (): ?array => $user instanceof User ? $this->shell($user) : null,
         ];
     }
 
@@ -81,6 +84,23 @@ class HandleInertiaRequests extends Middleware
             // Je Umgebung (REGISTRY_ISSUES_URL, Auflage 168); leer = Link entfällt
             'issuesUrl' => $issues !== '' ? $issues : null,
             'links' => $links,
+        ];
+    }
+
+    /**
+     * Angaben für Kopf und Fuss der Seitenleiste (KONZEPT-BAUSTEINE §2.17a): Name der Schule (nie ein fester Ortsname),
+     * kurzer Commit des Images und Bezeichnung der Rolle. Keine weiteren Personendaten.
+     *
+     * @return array{organization: string, build: string|null, roleLabel: string}
+     */
+    public function shell(User $user): array
+    {
+        $build = strtolower(trim((string) config('registry.footer.build')));
+
+        return [
+            'organization' => RegistrySettings::school()['name'],
+            'build' => preg_match('/^[0-9a-f]{7,40}$/', $build) === 1 ? substr($build, 0, 7) : null,
+            'roleLabel' => User::ROLE_LABELS[$user->role] ?? $user->role,
         ];
     }
 

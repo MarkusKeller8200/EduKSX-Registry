@@ -445,7 +445,7 @@ class ClassesController extends Controller
      *
      * @param  Collection<int, AccessLink>  $links
      * @param  array<int, mixed>  $ownIds
-     * @return list<array{id: string, name: string|null, own: bool, invited_on: string|null, detachable: bool}>
+     * @return array<int, array{id: string, name: string|null, own: bool, invited_on: string|null, detachable: bool}>
      */
     private static function teacherRows(TransitionClass $class, Collection $links, array $ownIds): array
     {

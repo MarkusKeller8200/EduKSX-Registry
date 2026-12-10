@@ -3,16 +3,21 @@
 namespace Tests\Feature;
 
 use App\Career\CareerEventType;
+use App\Models\CareerClassAssignment;
 use App\Models\CareerEvent;
 use App\Models\Learner;
 use App\Models\OutboxEvent;
 use App\Models\PlacementDecision;
+use App\Models\SecondaryClass;
+use App\Models\SecondaryClassAssignment;
+use App\Models\SecondarySchoolHouse;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Transition\ClassAssignment\ClassAssignmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
@@ -264,5 +269,78 @@ final class CareerTakeoverTest extends TestCase
         // Schullaufbahn bleibt
         $this->assertSame(2, Learner::query()->count());
         $this->assertTrue(DB::table('security_events')->where('action', 'career.transition_data_deleted')->exists());
+    }
+
+    /** Einteilung direkt setzen (Schulhaus, Klasse optional), ohne Oberfläche. */
+    private function assignTo(TransitionStudent $student, SecondarySchoolHouse $house, ?SecondaryClass $class): void
+    {
+        (new SecondaryClassAssignment)->forceFill([
+            'transition_round_id' => $this->round->id, 'transition_student_id' => $student->id,
+            'secondary_school_house_id' => $house->id, 'secondary_class_id' => $class?->id,
+            'division_at_assignment' => 'A', 'assigned_at' => now(),
+        ])->save();
+    }
+
+    public function test_uebernahme_legt_klassenzuteilung_an_ohne_abteilung_und_zaehlt_ohne_klasse(): void
+    {
+        // #31, K8, Auflage 534
+        $house = SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus Ahorn']);
+        $class = SecondaryClass::factory()->create(['transition_round_id' => $this->round->id, 'secondary_school_house_id' => $house->id, 'name' => '1a']);
+        $anna = $this->child('Testkind', 'Anna', '2015-02-03', 'A');
+        $ben = $this->child('Musterkind', 'Ben', '2015-04-05', 'B');
+        $this->child('Ohneklasse', 'Cleo', '2015-05-06', 'A');
+        $this->assignTo($anna, $house, $class);
+        $this->assignTo($ben, $house, null);
+        $this->signIn('admin');
+
+        $this->post('/verwaltung/schullaufbahn/uebernahme/'.$this->round->id)
+            ->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'neu erfasst 3') && str_contains($s, 'übernommen ohne Klasse 2'));
+
+        $this->assertSame(2, CareerClassAssignment::query()->count());
+        $learnerAnna = Learner::query()->where('given_name', 'Anna')->firstOrFail();
+        $row = CareerClassAssignment::query()->where('learner_id', $learnerAnna->id)->firstOrFail();
+        $this->assertSame('2027-08-01', $row->starts_on->toDateString());
+        $this->assertNull($row->ends_on);
+        $this->assertSame(2027, $row->school_year_start);
+        $this->assertSame('Schulhaus Ahorn', $row->school_house_name);
+        $this->assertSame('1a', $row->class_name);
+        $this->assertArrayNotHasKey('division', $row->getAttributes(), 'keine Abteilung in der Zuteilung');
+        $learnerBen = Learner::query()->where('given_name', 'Ben')->firstOrFail();
+        $this->assertNull(CareerClassAssignment::query()->where('learner_id', $learnerBen->id)->value('class_name'));
+
+        // Seite der Schullaufbahn zeigt Schulhaus und Klasse, auch ohne Recht auf Abteilung
+        $this->signIn('reader');
+        $this->get('/verwaltung/schullaufbahn/'.$learnerAnna->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('verwaltung/schullaufbahn/show')
+            ->has('class_assignments', 1)
+            ->where('class_assignments.0.school_house_name', 'Schulhaus Ahorn')
+            ->where('class_assignments.0.class_name', '1a')
+            ->where('class_assignments.0.starts_on', '2027-08-01')
+            ->where('class_assignments.0.ends_on', null)
+            ->missing('class_assignments.0.division'));
+    }
+
+    public function test_nachtrag_nach_der_uebernahme_aendert_und_entfernt_die_klassenzuteilung(): void
+    {
+        $house = SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus Ahorn']);
+        $other = SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus Birke']);
+        $class = SecondaryClass::factory()->create(['transition_round_id' => $this->round->id, 'secondary_school_house_id' => $house->id, 'name' => '1a']);
+        $target = SecondaryClass::factory()->create(['transition_round_id' => $this->round->id, 'secondary_school_house_id' => $other->id, 'name' => '2b']);
+        $anna = $this->child('Testkind', 'Anna', '2015-02-03', 'A');
+        $this->assignTo($anna, $house, $class);
+        $admin = $this->signIn('admin');
+        $this->post('/verwaltung/schullaufbahn/uebernahme/'.$this->round->id);
+        $learner = Learner::query()->where('given_name', 'Anna')->firstOrFail();
+
+        $service = app(ClassAssignmentService::class);
+        $anna->refresh();
+        $service->assign($this->round, [$anna->id => $anna->classAssignment?->lock_version], $other->id, $target->id, $admin);
+        $row = CareerClassAssignment::query()->where('learner_id', $learner->id)->sole();
+        $this->assertSame('Schulhaus Birke', $row->school_house_name);
+        $this->assertSame('2b', $row->class_name);
+
+        $anna->refresh();
+        $service->remove($this->round, [$anna->id => $anna->classAssignment?->lock_version], $admin);
+        $this->assertSame(0, CareerClassAssignment::query()->where('learner_id', $learner->id)->count());
     }
 }

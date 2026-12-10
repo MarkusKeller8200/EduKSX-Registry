@@ -8,6 +8,7 @@ use App\Career\CareerTimeline;
 use App\Career\MeasureReadLog;
 use App\Career\SchoolLevel;
 use App\Http\Controllers\Controller;
+use App\Models\CareerClassAssignment;
 use App\Models\CareerEvent;
 use App\Models\CareerMeasure;
 use App\Models\Learner;
@@ -122,6 +123,16 @@ class CareerController extends Controller
             'sensitive' => $sensitive,
             'options' => $this->options(),
             'today' => now('Europe/Zurich')->toDateString(),
+            // Klasseneinteilung (#31, K8): Schulhaus und Klasse je Zeitraum, ohne Abteilung (Datenklasse P)
+            'class_assignments' => $learner->classAssignments()->orderByDesc('starts_on')->orderBy('id')->get()
+                ->map(fn (CareerClassAssignment $a): array => [
+                    'id' => $a->id,
+                    'school_year' => SchoolYear::format($a->school_year_start),
+                    'starts_on' => $a->starts_on->toDateString(),
+                    'ends_on' => $a->ends_on?->toDateString(),
+                    'school_house_name' => $a->school_house_name,
+                    'class_name' => $a->class_name,
+                ])->values()->all(),
             // #83: nur mit career_measures.read, sonst gar nicht geliefert (auch nicht über Partial Reload)
             'measures' => Gate::allows('career_measures.read') ? Inertia::always(fn (): array => $this->measures($learner)) : null,
         ]);

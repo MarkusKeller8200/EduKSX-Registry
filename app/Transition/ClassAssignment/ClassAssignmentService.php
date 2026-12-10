@@ -229,20 +229,29 @@ final class ClassAssignmentService
         if ($student->career_transferred_at === null || $student->learner_id === null) {
             return;
         }
-        $existing = CareerClassAssignment::query()->where('learner_id', $student->learner_id)->whereDate('starts_on', $begin)->first();
+        self::writeCareer($student->learner_id, $begin, $house, $class, $user->id);
+    }
+
+    /**
+     * Klassenzuteilung der Schullaufbahn ab $begin anlegen, nachführen oder (ohne Schulhaus) löschen (K8, Auflage 534):
+     * Abschrift von Schulhaus- und Klassenname, keine Abteilung. Genutzt bei der Übernahme und beim Nachtrag.
+     */
+    public static function writeCareer(string $learnerId, string $begin, ?SecondarySchoolHouse $house, ?SecondaryClass $class, ?string $userId): void
+    {
+        $existing = CareerClassAssignment::query()->where('learner_id', $learnerId)->whereDate('starts_on', $begin)->first();
         if ($house === null) {
             $existing?->delete();
 
             return;
         }
         ($existing ?? new CareerClassAssignment)->forceFill([
-            'learner_id' => $student->learner_id,
+            'learner_id' => $learnerId,
             'school_year_start' => (int) substr($begin, 0, 4),
             'starts_on' => $begin,
             'secondary_school_house_id' => $house->id,
             'school_house_name' => $house->name,
             'class_name' => $class?->name,
-            'recorded_by_id' => $user->id,
+            'recorded_by_id' => $userId,
         ])->save();
     }
 }

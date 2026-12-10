@@ -107,6 +107,19 @@ final class AccessTest extends TestCase
         $this->assertTrue(Gate::forUser($editor)->allows('imports.write'));
     }
 
+    public function test_klasseneinteilung_nur_admin_und_schulleitung_und_immer_mit_zuteilung(): void
+    {
+        // #31, Entscheid F2, Auflage 520: nur admin und school_head; wer einteilt, liest die Zuteilung (Auflage 521)
+        $roles = Abilities::roles();
+        $with = array_keys(array_filter($roles, fn (array $abilities): bool => in_array('class_assignments.write', $abilities, true)));
+        sort($with);
+        $this->assertSame(['admin', 'school_head'], $with);
+        foreach ($with as $role) {
+            $this->assertContains('placement_decisions.read_sensitive', $roles[$role], $role);
+        }
+        $this->assertNotContains('class_assignments.write', $roles['secretariat']);
+    }
+
     public function test_steckbrief_nennt_rollen_und_rechte(): void
     {
         $this->get('/.well-known/eduksx-module.json')

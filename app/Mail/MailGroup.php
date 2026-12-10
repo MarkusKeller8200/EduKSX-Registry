@@ -37,7 +37,7 @@ enum MailGroup: string
     public function hint(): string
     {
         return match ($this) {
-            self::Account => 'Einmalcodes, Passwort, Konten und Rollen; immer über die Standard-Verbindung.',
+            self::Account => 'Einmalcodes, Passwort, Konten und Rollen.',
             self::Invitations => 'Zugänge der Klassenlehrpersonen und Einladungen der Schulverwaltungen Primar.',
             self::Reminders => 'Erinnerungen an Fristen.',
             self::Notices => 'Eingang der Listen und Mitteilungen zum zweiten Gespräch.',

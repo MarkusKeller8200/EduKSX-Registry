@@ -427,8 +427,10 @@ export default function RoundShow({
                         </p>
                     )}
                     <Alert variant="info">
-                        Die Spalten Schulhaus und Klasse sind leer, weil die
-                        Klasseneinteilung der Sekundarschule noch nicht erfasst
+                        Die Spalten «Schulhaus Sek» und «Klasse Sek» kommen aus
+                        der Schulhaus- und Klasseneinteilung (Schritt 11). Sie
+                        bleiben leer für Kinder, die noch nicht eingeteilt sind,
+                        bzw. «Klasse Sek» für Kinder, deren Klasse noch offen
                         ist.
                     </Alert>
                     <div className="text-sm">

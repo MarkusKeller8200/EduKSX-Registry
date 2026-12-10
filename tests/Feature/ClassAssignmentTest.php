@@ -409,4 +409,16 @@ final class ClassAssignmentTest extends TestCase
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/sek-klassen')->assertInertia(fn (AssertableInertia $page) => $page
             ->has('houses', 2));
     }
+
+    public function test_filter_aus_der_adresse(): void
+    {
+        $this->signIn('admin');
+        $this->get($this->assignmentUrl().'?division=A&house='.$this->houseA->id.'&state=unassigned&open_wishes=1&unbekannt=x')
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('filters', ['division' => 'A', 'house' => $this->houseA->id, 'class' => '', 'state' => 'unassigned', 'school' => '', 'open_wishes' => true]));
+        // Speichern kehrt mit den Filtern in der Adresse zurück (back() über die Herkunft)
+        $url = $this->assignmentUrl().'?state=unassigned';
+        $this->from($url)->post($this->assignmentUrl(), ['versions' => $this->versionsOf([$this->kids['Anna']]), 'house_id' => $this->houseA->id, 'class_id' => null])
+            ->assertRedirect($url);
+    }
 }

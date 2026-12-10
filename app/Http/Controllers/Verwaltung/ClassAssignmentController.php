@@ -102,7 +102,32 @@ class ClassAssignmentController extends Controller
             'houses' => $this->houseOptions($houses),
             'divisions' => SchoolModel::fromRound($round)->divisionValues(),
             'show_wishes' => $wishes,
+            'filters' => $this->filters($request),
         ]);
+    }
+
+    /**
+     * Filter der Einteilungsseite aus der Adresse (Neuladen, Zurück, Speichern mit back()). Nur Werte zur Auswahl,
+     * keine Personendaten; die Seite filtert selbst.
+     *
+     * @return array{division: string, house: string, class: string, state: string, school: string, open_wishes: bool}
+     */
+    private function filters(Request $request): array
+    {
+        $text = function (string $key) use ($request): string {
+            $value = $request->query($key);
+
+            return is_string($value) ? mb_substr($value, 0, 120) : '';
+        };
+
+        return [
+            'division' => $text('division'),
+            'house' => $text('house'),
+            'class' => $text('class'),
+            'state' => $text('state'),
+            'school' => $text('school'),
+            'open_wishes' => $request->query('open_wishes') === '1',
+        ];
     }
 
     public function assign(Request $request, TransitionRound $round): RedirectResponse

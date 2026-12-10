@@ -16,7 +16,7 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder, kindern } from '@/lib/kinder';
 import { formatDate } from '@/types/shared';
@@ -70,9 +70,10 @@ type Props = {
     houses: HouseOption[];
     divisions: string[];
     show_wishes: boolean;
+    filters: Filters;
 };
 
-/** Ziel einer Zuteilung: «h:<Schulhaus>» (Klasse offen), «c:<Klasse>» oder leer (nicht eingeteilt). */
+/** Ziel einer Zuteilung: «h:<Schulhaus>» (Klasse noch offen), «c:<Klasse>» oder leer (nicht eingeteilt). */
 function targetOf(row: Row): string {
     if (row.class_id) {
         return `c:${row.class_id}`;
@@ -88,7 +89,7 @@ function TargetOptions({ houses }: { houses: HouseOption[] }) {
                 <optgroup key={h.id} label={h.name}>
                     {h.archived ? null : (
                         <option value={`h:${h.id}`}>
-                            {`${h.name} – Klasse offen`}
+                            {`${h.name} – Klasse noch offen`}
                         </option>
                     )}
                     {h.classes.map((c) => (
@@ -105,16 +106,89 @@ function TargetOptions({ houses }: { houses: HouseOption[] }) {
 const STATES = [
     { value: '', label: 'Alle' },
     { value: 'unassigned', label: 'Noch nicht eingeteilt' },
-    { value: 'house_only', label: 'Nur Schulhaus, Klasse offen' },
+    { value: 'house_only', label: 'Nur Schulhaus, Klasse noch offen' },
     { value: 'with_class', label: 'Mit Klasse' },
     { value: 'changed', label: 'Abteilung geändert seit Einteilung' },
 ];
+
+/** Filter der Seite; stehen auch in der Adresse (Neuladen, Zurück, nach dem Speichern). */
+type Filters = {
+    division: string;
+    house: string;
+    class: string;
+    state: string;
+    school: string;
+    open_wishes: boolean;
+};
+
+function matches(s: Row, f: Filters): boolean {
+    if (f.division && s.division !== f.division) {
+        return false;
+    }
+    if (
+        f.house === 'none'
+            ? s.house_id !== null
+            : f.house && s.house_id !== f.house
+    ) {
+        return false;
+    }
+    if (
+        f.class === 'open'
+            ? s.class_id !== null || s.house_id === null
+            : f.class && s.class_id !== f.class
+    ) {
+        return false;
+    }
+    if (f.state === 'unassigned' && s.house_id !== null) {
+        return false;
+    }
+    if (
+        f.state === 'house_only' &&
+        (s.house_id === null || s.class_id !== null)
+    ) {
+        return false;
+    }
+    if (f.state === 'with_class' && s.class_id === null) {
+        return false;
+    }
+    if (f.state === 'changed' && !s.division_changed) {
+        return false;
+    }
+    if (f.school && s.primary_school !== f.school) {
+        return false;
+    }
+
+    return !(
+        f.open_wishes && !(s.wishes ?? []).some((w) => w.outcome === 'open')
+    );
+}
+
+/** Adresse mit Filtern (leere Werte weggelassen). */
+function filterUrl(path: string, f: Filters): string {
+    const params = new URLSearchParams();
+    (['division', 'house', 'class', 'state', 'school'] as const).forEach(
+        (key) => {
+            if (f[key]) {
+                params.set(key, f[key]);
+            }
+        },
+    );
+    if (f.open_wishes) {
+        params.set('open_wishes', '1');
+    }
+    const query = params.toString();
+
+    return query ? `${path}?${query}` : path;
+}
+
+const selectId = (id: string) => `einteilung-${id}`;
 
 /**
  * Klasseneinteilung einer Einschulung (#31, K2, K3, K7): nur mit «Einteilen» und «Zuteilung lesen» (Auflage 522).
  * Einzeln je Zeile wählen und speichern oder mehrere Kinder markieren und über die Sammelleiste zuteilen; kein
  * automatisches Speichern. Merkmale immer als Text. Wunsch-Merkmal nur Art und Ergebnis, der Text steht beim Kind
- * (Auflage 523). Kinder ohne massgebende Zuteilung erscheinen nur als Zahl.
+ * (Auflage 523). Kinder ohne massgebende Zuteilung erscheinen nur als Zahl. Filter stehen in der Adresse und bleiben
+ * nach dem Speichern erhalten; die Auswahl umfasst nur angezeigte Kinder.
  */
 export default function ClassAssignment({
     round,
@@ -123,8 +197,10 @@ export default function ClassAssignment({
     houses,
     divisions,
     show_wishes,
+    filters: initialFilters,
 }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const path = `/verwaltung/einschulungen/${round.id}/klasseneinteilung`;
     const classHouse = useMemo(() => {
         const map: Record<string, string> = {};
         houses.forEach((h) => h.classes.forEach((c) => (map[c.id] = h.id)));
@@ -139,78 +215,60 @@ export default function ClassAssignment({
         [students],
     );
 
-    const [division, setDivision] = useState('');
-    const [house, setHouse] = useState('');
-    const [sekClass, setSekClass] = useState('');
-    const [state, setState] = useState('');
-    const [school, setSchool] = useState('');
-    const [openWishes, setOpenWishes] = useState(false);
+    const [filters, setFilters] = useState<Filters>(initialFilters);
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [bulkTarget, setBulkTarget] = useState('');
     const [bulkError, setBulkError] = useState<string | null>(null);
     const [rowTargets, setRowTargets] = useState<Record<string, string>>({});
     const [completing, setCompleting] = useState(false);
+    const [removing, setRemoving] = useState(false);
     const [processing, setProcessing] = useState(false);
+    const [savingRow, setSavingRow] = useState<string | null>(null);
+    const statusRef = useRef<HTMLParagraphElement>(null);
 
-    const shown = students.filter((s) => {
-        if (division && s.division !== division) {
-            return false;
-        }
-        if (
-            house === 'none'
-                ? s.house_id !== null
-                : house && s.house_id !== house
-        ) {
-            return false;
-        }
-        if (
-            sekClass === 'open'
-                ? s.class_id !== null || s.house_id === null
-                : sekClass && s.class_id !== sekClass
-        ) {
-            return false;
-        }
-        if (state === 'unassigned' && s.house_id !== null) {
-            return false;
-        }
-        if (
-            state === 'house_only' &&
-            (s.house_id === null || s.class_id !== null)
-        ) {
-            return false;
-        }
-        if (state === 'with_class' && s.class_id === null) {
-            return false;
-        }
-        if (state === 'changed' && !s.division_changed) {
-            return false;
-        }
-        if (school && s.primary_school !== school) {
-            return false;
-        }
-        if (openWishes && !(s.wishes ?? []).some((w) => w.outcome === 'open')) {
-            return false;
-        }
-
-        return true;
-    });
-    const shownSelected = shown.filter((s) => selected.has(s.id));
+    const shown = students.filter((s) => matches(s, filters));
+    // nur angezeigte Kinder bleiben ausgewählt (beim Filterwechsel und nach dem Speichern)
+    const selectedRows = shown.filter((s) => selected.has(s.id));
     const allShownSelected =
-        shown.length > 0 && shownSelected.length === shown.length;
+        shown.length > 0 && selectedRows.length === shown.length;
+
+    const setFilter = (patch: Partial<Filters>) => {
+        const next = { ...filters, ...patch };
+        setFilters(next);
+        setSelected(
+            (prev) =>
+                new Set(
+                    students
+                        .filter((s) => prev.has(s.id) && matches(s, next))
+                        .map((s) => s.id),
+                ),
+        );
+        router.replace({
+            url: filterUrl(path, next),
+            preserveState: true,
+            preserveScroll: true,
+        });
+    };
 
     const versions = (rows: Row[]) =>
         Object.fromEntries(rows.map((r) => [r.id, r.lock_version]));
 
-    const submit = (rows: Row[], target: string, onDone?: () => void) => {
+    const focusStatus = () => statusRef.current?.focus();
+
+    const submit = (rows: Row[], target: string, onDone: () => void) => {
         const done = {
+            preserveState: true,
             preserveScroll: true,
             onStart: () => setProcessing(true),
-            onFinish: () => setProcessing(false),
-            onSuccess: () => onDone?.(),
+            onFinish: () => {
+                setProcessing(false);
+                setSavingRow(null);
+            },
+            onSuccess: onDone,
         };
         if (target === '') {
             router.post(
-                `/verwaltung/einschulungen/${round.id}/klasseneinteilung/entfernen`,
+                `${path}/entfernen`,
                 { versions: versions(rows) },
                 done,
             );
@@ -219,7 +277,7 @@ export default function ClassAssignment({
         }
         const [kind, id] = target.split(':');
         router.post(
-            `/verwaltung/einschulungen/${round.id}/klasseneinteilung`,
+            path,
             {
                 versions: versions(rows),
                 house_id: kind === 'c' ? classHouse[id] : id,
@@ -227,6 +285,32 @@ export default function ClassAssignment({
             },
             done,
         );
+    };
+
+    const afterBulk = () => {
+        setSelected(new Set());
+        setRowTargets({});
+        setBulkTarget('');
+        // Fokus auf die Statuszeile: Ergebnis wird angesagt, Fokus geht nicht verloren
+        window.setTimeout(focusStatus, 0);
+    };
+
+    const afterRow = (id: string) => {
+        setRowTargets((prev) => {
+            const next = { ...prev };
+            delete next[id];
+
+            return next;
+        });
+        // Fokus zurück auf das Auswahlfeld der Zeile; ist sie ausgefiltert, auf die Statuszeile
+        window.setTimeout(() => {
+            const select = document.getElementById(selectId(id));
+            if (select) {
+                select.focus();
+            } else {
+                focusStatus();
+            }
+        }, 0);
     };
 
     const toggle = (id: string, on: boolean) =>
@@ -242,7 +326,12 @@ export default function ClassAssignment({
         });
 
     const classOptions = houses
-        .filter((h) => !house || house === 'none' || h.id === house)
+        .filter(
+            (h) =>
+                !filters.house ||
+                filters.house === 'none' ||
+                h.id === filters.house,
+        )
         .flatMap((h) => h.classes.map((c) => ({ ...c, house: h.name })));
     const columns = 8 + (show_wishes ? 1 : 0);
     const pageError =
@@ -271,10 +360,10 @@ export default function ClassAssignment({
                         href={`/verwaltung/einschulungen/${round.id}/sek-klassen`}
                         className={buttonClasses({ variant: 'outline' })}
                     >
-                        Schulhäuser und Klassen
+                        Schulhäuser und Sek-Klassen
                     </Link>
                     <Link
-                        href={`/verwaltung/einschulungen/${round.id}/klasseneinteilung/uebersicht`}
+                        href={`${path}/uebersicht`}
                         className={buttonClasses({ variant: 'outline' })}
                     >
                         Übersicht je Klasse
@@ -283,11 +372,27 @@ export default function ClassAssignment({
             </div>
 
             <p>
-                {`${counts.with_class} von ${kindern(counts.eligible)} mit Klasse eingeteilt, ${counts.house_only} nur mit Schulhaus, ${counts.unassigned} noch nicht eingeteilt.`}
+                {`${counts.with_class} von ${kindern(counts.eligible)} mit Klasse eingeteilt, ${counts.house_only} nur mit Schulhaus (Klasse noch offen), ${counts.unassigned} noch nicht eingeteilt.`}
                 {counts.placement_open > 0
                     ? ` Zuteilung noch offen: ${kinder(counts.placement_open)} (erscheinen hier, sobald die Zuteilung massgebend ist).`
                     : ''}
             </p>
+
+            {houses.length === 0 ? (
+                <Alert
+                    variant="warning"
+                    title="Noch kein Schulhaus der Sek erfasst"
+                >
+                    Zuerst die Schulhäuser und Klassen erfassen:{' '}
+                    <Link
+                        href={`/verwaltung/einschulungen/${round.id}/sek-klassen`}
+                        className="underline underline-offset-4"
+                    >
+                        Schulhäuser und Sek-Klassen
+                    </Link>
+                    .
+                </Alert>
+            ) : null}
 
             {round.completed_at ? (
                 <Alert variant="info">
@@ -318,8 +423,10 @@ export default function ClassAssignment({
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     <Field label="Abteilung">
                         <NativeSelect
-                            value={division}
-                            onChange={(e) => setDivision(e.target.value)}
+                            value={filters.division}
+                            onChange={(e) =>
+                                setFilter({ division: e.target.value })
+                            }
                         >
                             <option value="">Alle</option>
                             {divisions.map((d) => (
@@ -331,11 +438,13 @@ export default function ClassAssignment({
                     </Field>
                     <Field label="Schulhaus Sek">
                         <NativeSelect
-                            value={house}
-                            onChange={(e) => {
-                                setHouse(e.target.value);
-                                setSekClass('');
-                            }}
+                            value={filters.house}
+                            onChange={(e) =>
+                                setFilter({
+                                    house: e.target.value,
+                                    class: '',
+                                })
+                            }
                         >
                             <option value="">Alle</option>
                             <option value="none">Ohne Schulhaus</option>
@@ -348,11 +457,13 @@ export default function ClassAssignment({
                     </Field>
                     <Field label="Klasse Sek">
                         <NativeSelect
-                            value={sekClass}
-                            onChange={(e) => setSekClass(e.target.value)}
+                            value={filters.class}
+                            onChange={(e) =>
+                                setFilter({ class: e.target.value })
+                            }
                         >
                             <option value="">Alle</option>
-                            <option value="open">Klasse offen</option>
+                            <option value="open">Klasse noch offen</option>
                             {classOptions.map((c) => (
                                 <option key={c.id} value={c.id}>
                                     {`${c.house} – ${c.name}`}
@@ -362,8 +473,10 @@ export default function ClassAssignment({
                     </Field>
                     <Field label="Stand">
                         <NativeSelect
-                            value={state}
-                            onChange={(e) => setState(e.target.value)}
+                            value={filters.state}
+                            onChange={(e) =>
+                                setFilter({ state: e.target.value })
+                            }
                         >
                             {STATES.map((s) => (
                                 <option key={s.value} value={s.value}>
@@ -374,8 +487,10 @@ export default function ClassAssignment({
                     </Field>
                     <Field label="Primarschule">
                         <NativeSelect
-                            value={school}
-                            onChange={(e) => setSchool(e.target.value)}
+                            value={filters.school}
+                            onChange={(e) =>
+                                setFilter({ school: e.target.value })
+                            }
                         >
                             <option value="">Alle</option>
                             {schools.map((s) => (
@@ -389,25 +504,33 @@ export default function ClassAssignment({
                         <div className="flex items-end">
                             <Checkbox
                                 label="Nur mit offenen Wünschen"
-                                checked={openWishes}
+                                checked={filters.open_wishes}
                                 onChange={(e) =>
-                                    setOpenWishes(e.target.checked)
+                                    setFilter({
+                                        open_wishes: e.target.checked,
+                                    })
                                 }
                             />
                         </div>
                     ) : null}
                 </div>
             </fieldset>
-            <p className="text-sm" role="status" aria-live="polite">
-                {`${kinder(shown.length)} angezeigt, ${selected.size} ausgewählt.`}
+            <p
+                ref={statusRef}
+                tabIndex={-1}
+                className="text-sm"
+                role="status"
+                aria-live="polite"
+            >
+                {`${kinder(shown.length)} angezeigt, ${selectedRows.length} ausgewählt.`}
             </p>
 
-            {selected.size > 0 ? (
+            {selectedRows.length > 0 ? (
                 <section
                     aria-label="Sammelauswahl"
-                    className="sticky top-12 z-10 flex flex-wrap items-end gap-3 rounded-md border bg-background p-3 shadow-sm"
+                    className="z-10 flex flex-wrap items-end gap-3 rounded-md border bg-background p-3 shadow-sm sm:sticky sm:top-[3.25rem]"
                 >
-                    <p className="font-semibold">{`${kinder(selected.size)} ausgewählt`}</p>
+                    <p className="font-semibold">{`${kinder(selectedRows.length)} ausgewählt`}</p>
                     <Field label="Zuteilen zu …" error={bulkError ?? undefined}>
                         <NativeSelect
                             placeholder="Bitte wählen"
@@ -421,7 +544,8 @@ export default function ClassAssignment({
                         </NativeSelect>
                     </Field>
                     <Button
-                        loading={processing}
+                        loading={processing && savingRow === null}
+                        disabled={processing}
                         onClick={() => {
                             if (bulkTarget === '') {
                                 setBulkError(
@@ -430,14 +554,7 @@ export default function ClassAssignment({
 
                                 return;
                             }
-                            submit(
-                                students.filter((s) => selected.has(s.id)),
-                                bulkTarget,
-                                () => {
-                                    setSelected(new Set());
-                                    setRowTargets({});
-                                },
-                            );
+                            submit(selectedRows, bulkTarget, afterBulk);
                         }}
                     >
                         Zuteilen
@@ -445,22 +562,16 @@ export default function ClassAssignment({
                     <Button
                         variant="outline"
                         disabled={processing}
-                        onClick={() =>
-                            submit(
-                                students.filter((s) => selected.has(s.id)),
-                                '',
-                                () => {
-                                    setSelected(new Set());
-                                    setRowTargets({});
-                                },
-                            )
-                        }
+                        onClick={() => setRemoving(true)}
                     >
                         Einteilung entfernen
                     </Button>
                     <Button
                         variant="ghost"
-                        onClick={() => setSelected(new Set())}
+                        onClick={() => {
+                            setSelected(new Set());
+                            focusStatus();
+                        }}
                     >
                         Auswahl aufheben
                     </Button>
@@ -482,21 +593,16 @@ export default function ClassAssignment({
                                     </span>
                                 }
                                 checked={allShownSelected}
+                                disabled={shown.length === 0}
                                 indeterminate={
-                                    shownSelected.length > 0 &&
-                                    !allShownSelected
+                                    selectedRows.length > 0 && !allShownSelected
                                 }
                                 onChange={(e) =>
-                                    setSelected((prev) => {
-                                        const next = new Set(prev);
-                                        shown.forEach((s) =>
-                                            e.target.checked
-                                                ? next.add(s.id)
-                                                : next.delete(s.id),
-                                        );
-
-                                        return next;
-                                    })
+                                    setSelected(
+                                        e.target.checked
+                                            ? new Set(shown.map((s) => s.id))
+                                            : new Set(),
+                                    )
                                 }
                             />
                         </TableHead>
@@ -515,7 +621,9 @@ export default function ClassAssignment({
                 <TableBody>
                     {shown.length === 0 ? (
                         <TableEmpty colSpan={columns}>
-                            Keine Kinder für diese Auswahl.
+                            {students.length === 0
+                                ? 'Noch keine Kinder mit massgebender Zuteilung.'
+                                : 'Keine Kinder für diese Auswahl.'}
                         </TableEmpty>
                     ) : (
                         shown.map((s) => {
@@ -581,6 +689,7 @@ export default function ClassAssignment({
                                     <TableCell>
                                         <div className="flex flex-wrap items-center gap-2">
                                             <NativeSelect
+                                                id={selectId(s.id)}
                                                 aria-label={`Einteilung für ${name}`}
                                                 value={target}
                                                 disabled={
@@ -604,29 +713,20 @@ export default function ClassAssignment({
                                                 ) : null}
                                             </NativeSelect>
                                             <Button
-                                                size="sm"
                                                 variant="outline"
+                                                loading={savingRow === s.id}
                                                 disabled={
                                                     target === current ||
-                                                    processing
+                                                    (processing &&
+                                                        savingRow !== s.id)
                                                 }
                                                 aria-label={`Einteilung für ${name} speichern`}
-                                                onClick={() =>
+                                                onClick={() => {
+                                                    setSavingRow(s.id);
                                                     submit([s], target, () =>
-                                                        setRowTargets(
-                                                            (prev) => {
-                                                                const next = {
-                                                                    ...prev,
-                                                                };
-                                                                delete next[
-                                                                    s.id
-                                                                ];
-
-                                                                return next;
-                                                            },
-                                                        ),
-                                                    )
-                                                }
+                                                        afterRow(s.id),
+                                                    );
+                                                }}
                                             >
                                                 Speichern
                                             </Button>
@@ -645,6 +745,18 @@ export default function ClassAssignment({
             </Table>
 
             <AlertDialog
+                open={removing}
+                onOpenChange={(open) => (open ? null : setRemoving(false))}
+                title={`Einteilung von ${kindern(selectedRows.length)} entfernen?`}
+                description="Schulhaus und Klasse der ausgewählten Kinder werden entfernt; sie erscheinen danach als «noch nicht eingeteilt». Bei Kindern, die schon in die Schullaufbahn übernommen sind, entfällt dort die Klassenzuteilung."
+                confirmLabel="Einteilung entfernen"
+                tone="destructive"
+                onConfirm={() => {
+                    setRemoving(false);
+                    submit(selectedRows, '', afterBulk);
+                }}
+            />
+            <AlertDialog
                 open={completing}
                 onOpenChange={(open) => (open ? null : setCompleting(false))}
                 title="Einteilung abschliessen?"
@@ -652,9 +764,9 @@ export default function ClassAssignment({
                 confirmLabel="Abschliessen"
                 onConfirm={() => {
                     router.post(
-                        `/verwaltung/einschulungen/${round.id}/klasseneinteilung/abschliessen`,
+                        `${path}/abschliessen`,
                         { lock_version: round.lock_version },
-                        { preserveScroll: true },
+                        { preserveState: true, preserveScroll: true },
                     );
                     setCompleting(false);
                 }}

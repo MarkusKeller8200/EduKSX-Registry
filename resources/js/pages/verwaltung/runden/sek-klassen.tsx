@@ -324,7 +324,7 @@ export default function SecondaryClasses({
                                 {house.archived ? (
                                     <Button
                                         variant="outline"
-                                        size="sm"
+                                        aria-label={`Schulhaus ${house.name} wieder aktivieren`}
                                         onClick={() =>
                                             router.post(
                                                 `/verwaltung/sek-schulhaeuser/${house.id}/reaktivieren`,
@@ -342,7 +342,7 @@ export default function SecondaryClasses({
                                     <>
                                         <Button
                                             variant="outline"
-                                            size="sm"
+                                            aria-label={`Klasse hinzufügen im Schulhaus ${house.name}`}
                                             onClick={() =>
                                                 setClassDialog({
                                                     house,
@@ -354,7 +354,6 @@ export default function SecondaryClasses({
                                         </Button>
                                         <Button
                                             variant="outline"
-                                            size="sm"
                                             aria-label={`Schulhaus ${house.name} umbenennen`}
                                             onClick={() =>
                                                 setHouseDialog(house)
@@ -364,7 +363,6 @@ export default function SecondaryClasses({
                                         </Button>
                                         <Button
                                             variant="outline"
-                                            size="sm"
                                             aria-label={`Schulhaus ${house.name} ${house.has_classes ? 'archivieren' : 'löschen'}`}
                                             onClick={() =>
                                                 setDeleteHouse(house)
@@ -378,15 +376,15 @@ export default function SecondaryClasses({
                                 )}
                             </div>
                         </div>
-                        <Table scrollLabel={`Klassen ${house.name}`}>
+                        <Table scrollLabel={`Klassen – ${house.name}`}>
                             <TableCaption>
-                                {`Klassen im ${house.name} (${kinder(house.assigned)} eingeteilt)`}
+                                {`Klassen – ${house.name} (${kinder(house.assigned)} eingeteilt)`}
                             </TableCaption>
                             <TableHeader>
                                 <TableRow>
                                     <TableHead scope="col">Klasse</TableHead>
                                     <TableHead scope="col">Abteilung</TableHead>
-                                    <TableHead scope="col">
+                                    <TableHead scope="col" numeric>
                                         Zugeteilte Kinder
                                     </TableHead>
                                     <TableHead scope="col">Aktion</TableHead>
@@ -408,12 +406,13 @@ export default function SecondaryClasses({
                                                     ? `Abteilung ${c.division}`
                                                     : 'gemischt'}
                                             </TableCell>
-                                            <TableCell>{c.assigned}</TableCell>
+                                            <TableCell numeric>
+                                                {c.assigned}
+                                            </TableCell>
                                             <TableCell>
                                                 <div className="flex flex-wrap gap-2">
                                                     <Button
                                                         variant="outline"
-                                                        size="sm"
                                                         aria-label={`Klasse ${c.name} ändern`}
                                                         onClick={() =>
                                                             setClassDialog({
@@ -424,16 +423,24 @@ export default function SecondaryClasses({
                                                     >
                                                         Ändern
                                                     </Button>
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        aria-label={`Klasse ${c.name} löschen`}
-                                                        onClick={() =>
-                                                            setDeleteClass(c)
-                                                        }
-                                                    >
-                                                        Löschen
-                                                    </Button>
+                                                    {c.assigned > 0 ? (
+                                                        // mit Kindern nicht löschbar: Grund statt Knopf
+                                                        <span className="self-center text-sm text-muted-foreground">
+                                                            {`Löschen erst ohne Kinder (${kinder(c.assigned)} zugeteilt)`}
+                                                        </span>
+                                                    ) : (
+                                                        <Button
+                                                            variant="outline"
+                                                            aria-label={`Klasse ${c.name} löschen`}
+                                                            onClick={() =>
+                                                                setDeleteClass(
+                                                                    c,
+                                                                )
+                                                            }
+                                                        >
+                                                            Löschen
+                                                        </Button>
+                                                    )}
                                                 </div>
                                             </TableCell>
                                         </TableRow>
@@ -477,7 +484,7 @@ export default function SecondaryClasses({
                 confirmLabel={
                     deleteHouse?.has_classes ? 'Archivieren' : 'Löschen'
                 }
-                tone="destructive"
+                tone={deleteHouse?.has_classes ? 'default' : 'destructive'}
                 onConfirm={() => {
                     if (deleteHouse) {
                         router.delete(
@@ -492,11 +499,7 @@ export default function SecondaryClasses({
                 open={deleteClass !== null}
                 onOpenChange={(open) => (open ? null : setDeleteClass(null))}
                 title="Klasse löschen?"
-                description={
-                    deleteClass && deleteClass.assigned > 0
-                        ? `Der Klasse ${deleteClass.name} sind ${kinder(deleteClass.assigned)} zugeteilt. Sie lässt sich erst löschen, wenn die Kinder umgeteilt sind.`
-                        : `Die Klasse ${deleteClass?.name ?? ''} wird gelöscht.`
-                }
+                description={`Die Klasse ${deleteClass?.name ?? ''} wird gelöscht.`}
                 confirmLabel="Löschen"
                 tone="destructive"
                 onConfirm={() => {

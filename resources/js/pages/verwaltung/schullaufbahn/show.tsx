@@ -329,7 +329,7 @@ export default function CareerShow({
                                     </TableCell>
                                     <TableCell>{a.school_house_name}</TableCell>
                                     <TableCell>
-                                        {a.class_name ?? 'Klasse offen'}
+                                        {a.class_name ?? 'Klasse noch offen'}
                                     </TableCell>
                                 </TableRow>
                             ))}

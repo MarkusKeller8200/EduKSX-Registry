@@ -61,7 +61,7 @@ export default function ClassList({ round, class: sekClass, students }: Props) {
                 {`${round.name}, ${kinder(students.length)}${sekClass.division ? `, Klasse der Abteilung ${sekClass.division}` : ''}. Vertraulich – nur für den internen Gebrauch.`}
             </p>
             <Table scrollLabel={title}>
-                <TableCaption>{`Kinder der Klasse ${sekClass.name}`}</TableCaption>
+                <TableCaption>{`Kinder der Klasse ${sekClass.name} – ${sekClass.house}`}</TableCaption>
                 <TableHeader>
                     <TableRow>
                         <TableHead scope="col">Name</TableHead>
@@ -83,7 +83,11 @@ export default function ClassList({ round, class: sekClass, students }: Props) {
                                 </TableHead>
                                 <TableCell>{s.given_name}</TableCell>
                                 <TableCell>{s.primary_school}</TableCell>
-                                <TableCell>{s.division ?? '–'}</TableCell>
+                                <TableCell>
+                                    {s.division
+                                        ? `Abteilung ${s.division}`
+                                        : '–'}
+                                </TableCell>
                             </TableRow>
                         ))
                     )}

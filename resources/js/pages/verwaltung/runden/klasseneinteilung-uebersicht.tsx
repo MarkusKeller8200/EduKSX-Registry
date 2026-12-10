@@ -14,6 +14,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import AdminLayout from '@/layouts/admin-layout';
+import { kinder } from '@/lib/kinder';
 import { formatDate } from '@/types/shared';
 
 type ClassRow = {
@@ -46,7 +47,8 @@ type Props = {
     /** null ohne «Zuteilung lesen»: keine Spalten je Abteilung (Auflage 524) */
     divisions: string[] | null;
     totals: {
-        entering: number;
+        /** null ohne «Zuteilung lesen»: sonst liesse sich «Zuteilung offen» errechnen (Auflage 527) */
+        entering: number | null;
         with_class: number;
         house_only: number;
         /** null ohne «Zuteilung lesen» (Auflage 527) */
@@ -111,11 +113,15 @@ export default function ClassAssignmentOverview({
                     Gesamt
                 </h2>
                 <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[auto_auto]">
-                    <dt>Eintretende Kinder</dt>
-                    <dd className="font-semibold">{totals.entering}</dd>
+                    {totals.entering !== null ? (
+                        <>
+                            <dt>Eintretende Kinder</dt>
+                            <dd className="font-semibold">{totals.entering}</dd>
+                        </>
+                    ) : null}
                     <dt>Mit Klasse eingeteilt</dt>
                     <dd className="font-semibold">{totals.with_class}</dd>
-                    <dt>Nur Schulhaus, Klasse offen</dt>
+                    <dt>Nur Schulhaus, Klasse noch offen</dt>
                     <dd className="font-semibold">{totals.house_only}</dd>
                     {totals.unassigned !== null ? (
                         <>
@@ -137,7 +143,21 @@ export default function ClassAssignmentOverview({
             </section>
 
             {houses.length === 0 ? (
-                <p>Noch keine Schulhäuser erfasst.</p>
+                <p>
+                    Noch keine Schulhäuser der Sek erfasst.
+                    {can_list ? (
+                        <>
+                            {' '}
+                            <Link
+                                href={`/verwaltung/einschulungen/${round.id}/sek-klassen`}
+                                className="underline underline-offset-4"
+                                data-print="hide"
+                            >
+                                Schulhäuser und Sek-Klassen erfassen
+                            </Link>
+                        </>
+                    ) : null}
+                </p>
             ) : null}
             {houses.map((house) => (
                 <section
@@ -155,16 +175,18 @@ export default function ClassAssignmentOverview({
                         ) : null}
                     </h2>
                     <p className="text-sm">
-                        {`${house.class_count} Klassen, ${house.with_class} Kinder mit Klasse, ${house.house_only} nur Schulhaus (Klasse offen)`}
+                        {`${house.class_count === 1 ? '1 Klasse' : `${house.class_count} Klassen`}, ${kinder(house.with_class)} mit Klasse, ${house.house_only} nur Schulhaus (Klasse noch offen)`}
                     </p>
-                    <Table scrollLabel={`Übersicht ${house.name}`}>
-                        <TableCaption>{`Kinder je Klasse im ${house.name}`}</TableCaption>
+                    <Table scrollLabel={`Übersicht – ${house.name}`}>
+                        <TableCaption>{`Kinder je Klasse – ${house.name}`}</TableCaption>
                         <TableHeader>
                             <TableRow>
                                 <TableHead scope="col">Klasse</TableHead>
-                                <TableHead scope="col">Kinder</TableHead>
+                                <TableHead scope="col" numeric>
+                                    Kinder
+                                </TableHead>
                                 {divisions?.map((d) => (
-                                    <TableHead key={d} scope="col">
+                                    <TableHead key={d} scope="col" numeric>
                                         {`Abteilung ${d}`}
                                     </TableHead>
                                 ))}
@@ -195,9 +217,9 @@ export default function ClassAssignmentOverview({
                                                 </span>
                                             ) : null}
                                         </TableHead>
-                                        <TableCell>{c.count}</TableCell>
+                                        <TableCell numeric>{c.count}</TableCell>
                                         {divisions?.map((d) => (
-                                            <TableCell key={d}>
+                                            <TableCell key={d} numeric>
                                                 {c.by_division?.[d] ?? 0}
                                             </TableCell>
                                         ))}
@@ -211,9 +233,11 @@ export default function ClassAssignmentOverview({
                                     <TableHead scope="row">
                                         Total mit Klasse
                                     </TableHead>
-                                    <TableCell>{house.with_class}</TableCell>
+                                    <TableCell numeric>
+                                        {house.with_class}
+                                    </TableCell>
                                     {divisions?.map((d) => (
-                                        <TableCell key={d}>
+                                        <TableCell key={d} numeric>
                                             {house.classes.reduce(
                                                 (sum, c) =>
                                                     sum +

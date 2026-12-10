@@ -23,6 +23,7 @@ use Illuminate\Support\Str;
  * @property string $family_name
  * @property string $given_name
  * @property string|null $phone
+ * @property string|null $note dienstliche Notiz der Primar (#180), verschlüsselt, nie in Ausgaben des Modells
  * @property string $email
  * @property string $email_normalized
  * @property string|null $platform_id
@@ -36,7 +37,10 @@ class TransitionTeacher extends Model
     use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges;
 
     /** @var list<string> */
-    protected $fillable = ['transition_round_id', 'sending_municipality_id', 'family_name', 'given_name', 'phone', 'email'];
+    protected $fillable = ['transition_round_id', 'sending_municipality_id', 'family_name', 'given_name', 'phone', 'email', 'note'];
+
+    /** @var list<string> Notiz nie in Ausgaben des Modells, API oder Exporten (Auflage 505) */
+    protected $hidden = ['note'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0];
@@ -56,7 +60,7 @@ class TransitionTeacher extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['lock_version' => 'integer'];
+        return ['lock_version' => 'integer', 'note' => 'encrypted'];
     }
 
     /** @return BelongsTo<TransitionRound, $this> */

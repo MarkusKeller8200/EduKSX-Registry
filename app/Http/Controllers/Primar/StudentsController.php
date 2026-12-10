@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
@@ -15,7 +16,10 @@ use App\Transition\Bista;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Import\CodeLists;
 use App\Transition\Import\ImportFields;
+use App\Transition\Manual\ManualEntry;
+use App\Transition\Manual\StudentInput;
 use App\Transition\NameKey;
+use App\Transition\RelationshipType;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,9 +38,18 @@ use Inertia\Response;
  * abschliessen. Gemeinde und Lieferauftrag kommen aus dem Konto (MunicipalityDeliveries::openFor), sonst 404
  * (Auflage 250). Angezeigt werden nur Name, Vorname, Klasse und welche BISTA-Felder fehlen – nie vorhandene Werte der
  * Kategorien K2, K3 und K5 (Auflage 460). Sicherheitsereignisse nur mit IDs, Anzahl und Feldnamen (Auflage 461).
+ *
+ * Von Hand (#180): Kind erfassen, ändern und löschen auf einer eigenen Seite je Kind (Entscheid D1). Ausnahme zu
+ * Auflage 460 (Entscheid D2, Auflage 503): Die Seite eines einzelnen Kindes zeigt vor dem Abschluss die gelieferten
+ * Angaben K1/K2 und die Erziehungsberechtigten – nie in der Liste, nie K3/K5, Geschlecht oder ISR; das Öffnen wird
+ * protokolliert. Ändern setzt nur die Felder des Formulars; AHV-Nummer, Geschlecht und ISR bleiben (Entscheid D3).
  */
 class StudentsController extends Controller
 {
+    public const CLASS_LOCKED = 'Die Klasse ändert die Sekundarschule, weil die Einladung schon versendet ist.';
+
+    public function __construct(private readonly ManualEntry $entry) {}
+
     public function index(Request $request, TransitionRound $round): Response
     {
         $user = $this->user($request);
@@ -63,12 +76,14 @@ class StudentsController extends Controller
                 'completed_on' => $delivery->completed_at?->toDateString(),
                 'bista_incomplete' => $missing,
                 'can_complete' => $delivery->delivered_at !== null && $delivery->completed_at === null && $missing === 0,
+                'editable' => ManualEntry::editable($delivery),
             ],
             'students' => $students->map(fn (TransitionStudent $student): array => [
                 'id' => $student->id,
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
                 'class_id' => $student->transition_class_id,
+                'class_locked' => ! self::classChangeable($student),
                 'class' => $student->className(),
                 'school' => $student->schoolName(),
                 'not_entering' => $student->isNotEntering(),
@@ -205,6 +220,255 @@ class StudentsController extends Controller
         ], actor: new Actor('user', $user->id));
 
         return back()->with('status', 'BISTA-Angaben gespeichert.');
+    }
+
+    /** Kind von Hand erfassen (#180): eigene Seite. */
+    public function create(Request $request, TransitionRound $round): Response|RedirectResponse
+    {
+        $delivery = ManualEntry::delivery($this->user($request), $round);
+        if (! ManualEntry::editable($delivery)) {
+            return redirect()->route('primar.kinder', $round)->withErrors(['delivery' => ManualEntry::COMPLETED]);
+        }
+
+        return $this->page($round, $delivery, null);
+    }
+
+    public function store(Request $request, TransitionRound $round): RedirectResponse
+    {
+        $user = $this->user($request);
+        $delivery = ManualEntry::delivery($user, $round);
+        $input = StudentInput::validated($request, $round);
+        // erstes Kind von Hand: Stand «geliefert» und Mitteilung an die Sek höchstens einmal (Auflage 512)
+        $student = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($input): TransitionStudent {
+            StudentInput::assertNoDuplicate($delivery, $input['student']);
+            $classId = $this->classId($delivery, $input['class_id']);
+            $student = new TransitionStudent([
+                'transition_round_id' => $delivery->transition_round_id,
+                'sending_municipality_id' => $delivery->sending_municipality_id,
+                'transition_class_id' => $classId,
+            ] + $input['student']);
+            $student->save();
+            $this->saveGuardians($student, $input['guardians']);
+
+            return $student;
+        }, deliver: true);
+        ManualEntry::log('student_created', $this->user($request), $delivery, [
+            'student_id' => $student->id,
+            'fields' => array_keys(array_filter($input['student'], fn (?string $v): bool => $v !== null)),
+            'guardians' => count($input['guardians']),
+        ]);
+
+        return redirect()->route('primar.kinder', $round)->with('status', 'Kind erfasst.');
+    }
+
+    /** Seite eines Kindes mit den gelieferten Angaben K1/K2 (Entscheid D2, Auflage 503); das Öffnen wird protokolliert. */
+    public function edit(Request $request, TransitionRound $round, string $student): Response|RedirectResponse
+    {
+        $user = $this->user($request);
+        $delivery = ManualEntry::delivery($user, $round);
+        $target = ManualEntry::students($delivery)->whereKey($student)->firstOrFail();
+        if (! ManualEntry::editable($delivery)) {
+            return redirect()->route('primar.kinder', $round)->withErrors(['delivery' => ManualEntry::COMPLETED]);
+        }
+        ManualEntry::log('student_read', $user, $delivery, ['student_id' => $target->id]);
+
+        return $this->page($round, $delivery, $target);
+    }
+
+    public function update(Request $request, TransitionRound $round, string $student): RedirectResponse
+    {
+        $user = $this->user($request);
+        $delivery = ManualEntry::delivery($user, $round);
+        $target = ManualEntry::students($delivery)->whereKey($student)->firstOrFail();
+        $input = StudentInput::validated($request, $round);
+        $fields = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target, $input, $request): array {
+            $fresh = ManualEntry::students($delivery)->whereKey($target->id)->lockForUpdate()->firstOrFail();
+            $fresh->assertLockVersion($request->input('lock_version'));
+            StudentInput::assertNoDuplicate($delivery, $input['student'], $fresh->id);
+            $classId = $this->classId($delivery, $input['class_id']);
+            // Klasse wechseln nur, solange die bisherige Klasse offen und ohne Einladung ist und beim Kind nichts begonnen
+            // ist; sonst ändert die Sek die Zuteilung (#180)
+            if ($classId !== $fresh->transition_class_id && ! self::classChangeable($fresh)) {
+                throw ValidationException::withMessages(['class_id' => self::CLASS_LOCKED]);
+            }
+            // nur Felder des Formulars: AHV-Nummer, Geschlecht, ISR und weitere Angaben bleiben (Entscheid D3)
+            $fresh->fill($input['student'] + ['transition_class_id' => $classId]);
+            $fields = array_keys($fresh->getDirty());
+            $fresh->save();
+            if ($this->saveGuardians($fresh, $input['guardians'])) {
+                $fields[] = 'guardians';
+            }
+
+            return $fields;
+        });
+        ManualEntry::log('student_updated', $user, $delivery, ['student_id' => $target->id, 'fields' => $fields]);
+
+        return redirect()->route('primar.kinder', $round)->with('status', 'Angaben gespeichert.');
+    }
+
+    /**
+     * Kind löschen, solange nichts begonnen ist (Auflage 508): kein Formular, kein Entscheid, keine Unterschrift, kein
+     * Gespräch, kein Wunsch, keine Massnahme, Personalien nicht geprüft und nicht aus einem Import. Erziehungsberechtigte
+     * und weitere Angaben werden mitgelöscht.
+     */
+    public function destroy(Request $request, TransitionRound $round, string $student): RedirectResponse
+    {
+        $user = $this->user($request);
+        $delivery = ManualEntry::delivery($user, $round);
+        $target = ManualEntry::students($delivery)->whereKey($student)->firstOrFail();
+        $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target): void {
+            $fresh = ManualEntry::students($delivery)->whereKey($target->id)->lockForUpdate()->firstOrFail();
+            if (! self::deletable($fresh)) {
+                throw ValidationException::withMessages(['student' => 'Dieses Kind lässt sich nicht löschen: Es stammt aus der hochgeladenen Liste oder die Arbeit am Übertritt hat schon begonnen.']);
+            }
+            $fresh->guardians()->get()->each(fn (TransitionGuardian $guardian) => $guardian->delete());
+            $fresh->details()->first()?->delete();
+            $fresh->delete();
+        });
+        ManualEntry::log('student_deleted', $user, $delivery, ['student_id' => $target->id]);
+
+        return redirect()->route('primar.kinder', $round)->with('status', 'Kind gelöscht.');
+    }
+
+    public static function deletable(TransitionStudent $student): bool
+    {
+        return $student->import_run_id === null && ! self::begun($student);
+    }
+
+    /** Hat die Arbeit am Übertritt begonnen (Formular, Entscheid, Unterschrift, Gespräch, Wunsch, Massnahme, Personalien geprüft)? */
+    private static function begun(TransitionStudent $student): bool
+    {
+        return $student->personal_data_reviewed_at !== null
+            || $student->form()->exists() || $student->placementDecisions()->exists()
+            || $student->signatureRequests()->exists() || $student->secondTalkPlan()->exists()
+            || $student->placementWishes()->exists() || $student->measures()->exists();
+    }
+
+    /**
+     * Darf die Gemeinde die Klasse des Kindes wechseln? Ohne Klasse immer (wie «Klasse zuteilen» in der Liste); sonst nur
+     * aus einer offenen Klasse ohne Einladung und nur, solange beim Kind nichts begonnen ist (gleiche Bedingungen wie
+     * beim Löschen von Klasse bzw. Kind).
+     */
+    public static function classChangeable(TransitionStudent $student): bool
+    {
+        $class = $student->transition_class_id === null ? null : TransitionClass::query()->find($student->transition_class_id);
+
+        return $class === null || (ManualEntry::classLocked($class) === null && ! self::begun($student));
+    }
+
+    private function page(TransitionRound $round, MunicipalityDelivery $delivery, ?TransitionStudent $student): Response
+    {
+        $classes = ManualEntry::classes($delivery)->with('school')->get()
+            ->sortBy(fn (TransitionClass $class): string => $class->school->name.' '.$class->name)->values();
+        $guardians = $student?->guardians()->get() ?? collect();
+
+        return Inertia::render('primar/kind', [
+            'round' => ['id' => $round->id, 'name' => $round->name],
+            'municipality' => $delivery->municipality->name,
+            'classes' => $classes->map(fn (TransitionClass $class): array => [
+                'id' => $class->id, 'name' => $class->name, 'school' => $class->school->name,
+            ])->all(),
+            'student' => $student === null ? null : [
+                'id' => $student->id,
+                'lock_version' => $student->lock_version,
+                'deletable' => self::deletable($student),
+                'from_import' => $student->import_run_id !== null,
+                'class_id' => $student->transition_class_id,
+                'class_locked' => ! self::classChangeable($student),
+                // K1/K2 nur auf dieser Seite (Auflage 503); nie AHV-Nummer, Geschlecht, ISR oder K5
+                'values' => [
+                    'family_name' => $student->family_name,
+                    'given_name' => $student->given_name,
+                    'born_on' => $student->born_on->toDateString(),
+                    'external_ref' => $student->external_ref,
+                    'nationality_code' => $student->nationality_code,
+                    'first_language_code' => $student->first_language_code,
+                    'street_address' => $student->street_address,
+                    'postal_code' => $student->postal_code,
+                    'locality' => $student->locality,
+                    'phone' => $student->phone,
+                ],
+                'guardians' => $guardians->map(fn (TransitionGuardian $guardian): array => [
+                    'relationship' => $guardian->relationship_type->value,
+                    'last_name' => $guardian->last_name,
+                    'first_name' => $guardian->first_name,
+                    'email' => $guardian->email,
+                    'mobile_phone' => $guardian->mobile_phone,
+                ])->values()->all(),
+            ],
+            'relationships' => collect(RelationshipType::cases())->map(fn (RelationshipType $type): array => [
+                'value' => $type->value, 'label' => $type->label(),
+            ])->all(),
+            'labels' => collect(StudentInput::STUDENT_FIELDS)->mapWithKeys(fn (string $key): array => [$key => ImportFields::label($key)])->all(),
+        ]);
+    }
+
+    /** Klasse der Gemeinde in dieser Einschulung (sonst Fehler am Feld); leer = «ohne Klasse». */
+    private function classId(MunicipalityDelivery $delivery, ?string $classId): ?string
+    {
+        if ($classId === null) {
+            return null;
+        }
+        if (! ManualEntry::classes($delivery)->whereKey($classId)->exists()) {
+            throw ValidationException::withMessages(['class_id' => 'Diese Klasse gibt es in Ihrer Gemeinde nicht.']);
+        }
+
+        return $classId;
+    }
+
+    /**
+     * Erziehungsberechtigte je Position (1, 2) setzen. Dieselbe Person (Name und Vorname gleich) wird geändert, damit
+     * die weiteren Angaben aus der Liste bleiben; eine andere Person ersetzt die bisherige: zuerst löschen, dann anlegen
+     * (Eindeutigkeit Kind + Position). Gibt zurück, ob sich etwas geändert hat.
+     *
+     * @param  array<int, array<string, string|null>>  $guardians
+     */
+    private function saveGuardians(TransitionStudent $student, array $guardians): bool
+    {
+        $changed = false;
+        $existing = $student->guardians()->get()->keyBy('position');
+        // ohne Lücke: die zweite Person rückt auf Position 1, wenn die erste fehlt
+        $byPosition = [];
+        foreach (array_values($guardians) as $index => $values) {
+            $byPosition[$index + 1] = $values;
+        }
+        foreach ([1, 2] as $position) {
+            /** @var TransitionGuardian|null $current */
+            $current = $existing->get($position);
+            $values = $byPosition[$position] ?? null;
+            if ($values === null) {
+                if ($current !== null) {
+                    $current->delete();
+                    $changed = true;
+                }
+
+                continue;
+            }
+            $attributes = [
+                'relationship_type' => $values['relationship'] ?? RelationshipType::Guardian->value,
+                'last_name' => $values['last_name'],
+                'first_name' => $values['first_name'],
+                'email' => $values['email'],
+                'mobile_phone' => $values['mobile_phone'],
+            ];
+            if ($current !== null && mb_strtolower($current->last_name) === mb_strtolower((string) $values['last_name'])
+                && mb_strtolower((string) $current->first_name) === mb_strtolower((string) $values['first_name'])) {
+                $current->fill($attributes);
+                if ($current->isDirty()) {
+                    $current->save();
+                    $changed = true;
+                }
+
+                continue;
+            }
+            if ($current !== null) {
+                $current->delete();
+            }
+            TransitionGuardian::query()->create($attributes + ['transition_student_id' => $student->id, 'position' => $position]);
+            $changed = true;
+        }
+
+        return $changed;
     }
 
     public function complete(Request $request, TransitionRound $round, MunicipalityDeliveries $deliveries): RedirectResponse

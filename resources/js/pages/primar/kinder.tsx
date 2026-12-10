@@ -52,6 +52,7 @@ type Props = {
         completed_on: string | null;
         bista_incomplete: number;
         can_complete: boolean;
+        editable: boolean;
     };
     students: Student[];
     classes: { id: string; name: string; school: string }[];
@@ -87,7 +88,8 @@ function bistaText(student: Student, labels: Props['labels']): string {
 /**
  * Kinder der eigenen Gemeinde nach dem Hochladen (#159 Teil B): Kinder «ohne Klasse» einer Klasse zuteilen
  * (Mehrfachauswahl), fehlende BISTA-Angaben nachtragen (nur leere Felder, vorhandene Werte werden nie angezeigt) und
- * die Lieferung abschliessen. Abschliessen geht erst, wenn kein eintretendes Kind BISTA-Lücken hat.
+ * die Lieferung abschliessen. Abschliessen geht erst, wenn kein eintretendes Kind BISTA-Lücken hat. Vor dem Abschluss
+ * Kinder auch von Hand erfassen und bearbeiten (#180, eigene Seite je Kind).
  */
 export default function PrimaryStudents({
     round,
@@ -184,6 +186,30 @@ export default function PrimaryStudents({
                     </Link>
                 </p>
             </div>
+            <div className="flex flex-wrap gap-2">
+                {delivery.editable ? (
+                    <Link
+                        href={`${base}/kinder/neu`}
+                        className={buttonClasses({ variant: 'default' })}
+                    >
+                        Kind erfassen
+                    </Link>
+                ) : null}
+                <Link
+                    href={`${base}/klassen`}
+                    className={buttonClasses({ variant: 'outline' })}
+                >
+                    Schulhäuser und Klassen
+                </Link>
+                {delivery.delivered_on === null ? (
+                    <Link
+                        href={`${base}/liste`}
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        Liste hochladen
+                    </Link>
+                ) : null}
+            </div>
 
             {delivery.completed_on !== null ? (
                 <Alert variant="success">
@@ -275,7 +301,8 @@ export default function PrimaryStudents({
                 <TableBody>
                     {students.length === 0 ? (
                         <TableEmpty colSpan={5}>
-                            Noch keine Kinder. Bitte zuerst die Liste hochladen.
+                            Noch keine Kinder. Laden Sie die Liste hoch oder
+                            erfassen Sie die Kinder einzeln.
                         </TableEmpty>
                     ) : (
                         students.map((s) => (
@@ -302,15 +329,28 @@ export default function PrimaryStudents({
                                     </span>
                                 </TableCell>
                                 <TableCell>
-                                    {s.missing.length > 0 ? (
-                                        <Button
-                                            variant="outline"
-                                            onClick={() => openBista(s)}
-                                            aria-label={`BISTA-Angaben nachtragen: ${s.family_name} ${s.given_name}`}
-                                        >
-                                            Nachtragen …
-                                        </Button>
-                                    ) : null}
+                                    <div className="flex flex-wrap gap-2">
+                                        {delivery.editable ? (
+                                            <Link
+                                                href={`${base}/kinder/${s.id}`}
+                                                className={buttonClasses({
+                                                    variant: 'outline',
+                                                })}
+                                                aria-label={`Bearbeiten: ${s.family_name} ${s.given_name}`}
+                                            >
+                                                Bearbeiten
+                                            </Link>
+                                        ) : null}
+                                        {s.missing.length > 0 ? (
+                                            <Button
+                                                variant="outline"
+                                                onClick={() => openBista(s)}
+                                                aria-label={`BISTA-Angaben nachtragen: ${s.family_name} ${s.given_name}`}
+                                            >
+                                                Nachtragen …
+                                            </Button>
+                                        ) : null}
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         ))
@@ -318,7 +358,8 @@ export default function PrimaryStudents({
                 </TableBody>
             </Table>
 
-            {delivery.completed_on === null ? (
+            {delivery.completed_on === null &&
+            delivery.delivered_on !== null ? (
                 <section className="flex flex-col gap-2">
                     <h2 className="text-xl font-semibold">
                         Lieferung abschliessen
@@ -342,7 +383,7 @@ export default function PrimaryStudents({
                         </p>
                     ) : null}
                 </section>
-            ) : (
+            ) : delivery.completed_on !== null ? (
                 <p>
                     <Link
                         href={`${base}/liste`}
@@ -351,7 +392,7 @@ export default function PrimaryStudents({
                         Liste erneut hochladen
                     </Link>
                 </p>
-            )}
+            ) : null}
 
             <Dialog
                 open={assigning}

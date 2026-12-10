@@ -18,6 +18,20 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Rollen» mit Rollenwechsel über das Banner, Seite «Demo-Postfach» statt Mailversand, Deepsign und Escola simuliert,
   erfundene Beispieldateien für den Import, nächtliches Zurücksetzen (`registry:demo-zuruecksetzen`). Auf dev und in
   Produktion ohne Wirkung. Datenschutz-Auflagen 470–479.
+- Primar-Verwaltung erfasst von Hand (#180, Teil B von #159): neue Seite «Schulhäuser und Klassen» je Einschulung
+  (`/primar/einschulungen/{round}/klassen`) mit Schulhäusern, Klassen und Klassenlehrpersonen (Stellenteilung,
+  dienstliche Notiz); Kind erfassen und bearbeiten auf eigener Seite (`…/kinder/neu`, `…/kinder/{id}`) mit
+  Personalien, weiteren Angaben, bis zwei Erziehungsberechtigten und Klasse. Gleiche Prüfungen und gleiches Ergebnis
+  wie der Import (Dubletten in der Gemeinde, Codelisten, BISTA-Ampel); AHV-Nummer, Geschlecht und ISR weiterhin über
+  «BISTA nachtragen». Das erste Kind setzt «geliefert» (Mitteilung an die Sek höchstens einmal). Löschen nur, solange
+  nichts daran hängt; nach dem Abschluss nur lesen. Startseite zeigt «Von Hand erfassen» schon vor dem ersten
+  Hochladen, die Seite «Gemeinde» verlinkt die Klassen je offener Einschulung. Die Sek sieht die Notiz zur
+  Lehrperson in der Klassenansicht nur mit `invitations.write`. Migration `2026_12_12_010100` (`transition_teachers.note`,
+  verschlüsselt). Nach einer Einladung (oder wenn die Klasse nicht mehr offen ist) ändert die Sek Bezeichnung und
+  Schulhaus der Klasse sowie die Klasse eines Kindes; das Formular zeigt die Klasse dann nur lesend. Lehrpersonen ohne
+  Gemeinde, die auch einer Klasse einer anderen Gemeinde zugeordnet sind, gelten als fremd. E-Mail-Prüfung
+  `email:rfc,filter`; Mitteilung «geliefert» erst nach dem Speichern; Meldungen ohne Namen des Kindes.
+  Datenschutz-Auflagen 500–516.
 
 ### Geändert
 

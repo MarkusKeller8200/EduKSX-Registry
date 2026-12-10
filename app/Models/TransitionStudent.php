@@ -63,6 +63,7 @@ use Illuminate\Support\Carbon;
  * @property-read SecondTalkPlan|null $secondTalkPlan
  * @property-read TransitionStudentDetail|null $details
  * @property-read Collection<int, PlacementWish> $placementWishes
+ * @property-read SecondaryClassAssignment|null $classAssignment Klasseneinteilung (#31)
  */
 class TransitionStudent extends Model
 {
@@ -193,6 +194,12 @@ class TransitionStudent extends Model
     public function guardians(): HasMany
     {
         return $this->hasMany(TransitionGuardian::class)->orderBy('position');
+    }
+
+    /** @return HasOne<SecondaryClassAssignment, $this> Einteilung in Sek-Schulhaus und Sek-Klasse (#31) */
+    public function classAssignment(): HasOne
+    {
+        return $this->hasOne(SecondaryClassAssignment::class);
     }
 
     /** @return HasOne<TransitionStudentDetail, $this> weitere Angaben der Gemeindeliste (#159 Teil B), nie in $with */

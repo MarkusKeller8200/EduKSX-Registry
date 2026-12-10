@@ -116,6 +116,9 @@ final class RegistryDataClasses
                 'school_form' => self::I,
                 // Rückseite K4 der Einschulung (#124, M6, Entscheid B)
                 'special_needs_page' => self::I,
+                // Abschlussvermerk der Klasseneinteilung (#31, F8, Auflage 531)
+                'placement_completed_at' => self::I,
+                'placement_completed_by_id' => self::I,
             ],
             'sending_municipalities' => $standard + [
                 'name' => self::I,
@@ -530,6 +533,52 @@ final class RegistryDataClasses
                 'outcome' => self::P,
                 'outcome_reason' => self::S,
                 'created_by_id' => self::I,
+                'lock_version' => self::I,
+            ],
+            // Klasseneinteilung (#31, Auflage 531): Schulhäuser und Klassen der Sek sind Stammdaten der Schule (I); die
+            // Abteilung einer Klasse P (verrät mit der Einteilung die Abteilung der Kinder, Anzeige nur mit
+            // read_sensitive, Auflage 524), Historie nur «changed»
+            'secondary_school_houses' => $standard + [
+                'name' => self::I,
+                'name_key' => self::I,
+                'sort_order' => self::I,
+                'archived_at' => self::I,
+                'platform_id' => self::I,
+                'lock_version' => self::I,
+            ],
+            'secondary_classes' => $standard + [
+                'transition_round_id' => self::I,
+                'secondary_school_house_id' => self::I,
+                'name' => self::I,
+                'name_key' => self::I,
+                'division' => self::P,
+                'sort_order' => self::I,
+                'platform_id' => self::I,
+                'lock_version' => self::I,
+            ],
+            // Einteilung je Kind: Schulhaus und Klasse eines Kindes sind Personendaten (P), die Abteilung beim Einteilen
+            // besonders schützenswert (S, verschlüsselt)
+            'secondary_class_assignments' => $standard + [
+                'transition_round_id' => self::I,
+                'transition_student_id' => self::I,
+                'secondary_school_house_id' => self::P,
+                'secondary_class_id' => self::P,
+                'division_at_assignment' => self::S,
+                'assigned_at' => self::I,
+                'assigned_by_id' => self::I,
+                'changed_after_completion_at' => self::P,
+                'lock_version' => self::I,
+            ],
+            // Schullaufbahn (#31, K8): Zuteilung mit Zeitraum, ohne Abteilung (Auflage 534)
+            'career_class_assignments' => $standard + [
+                'learner_id' => self::I,
+                'school_year_start' => self::P,
+                'starts_on' => self::P,
+                'ends_on' => self::P,
+                'secondary_school_house_id' => self::P,
+                'school_house_name' => self::P,
+                'class_name' => self::P,
+                'recorded_by_id' => self::I,
                 'lock_version' => self::I,
             ],
         ];

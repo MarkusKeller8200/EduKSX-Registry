@@ -9,6 +9,7 @@ use App\Mail\MailGroup;
 use EduKSX\Core\Mail\MailConnection;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Settings\Settings;
+use Illuminate\Contracts\Mail\Mailable as MailableContract;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Str;
@@ -191,9 +192,9 @@ final class MailRouting
      * Mailart der tatsächlich gewählte (`RoutedMail`), sonst der Standard-Mailer. Nur die Kennung (`eduksx-<id>`,
      * `smtp` …), nie Host, Benutzer oder Absender (Auflage 554).
      */
-    public static function currentMailer(?Mailable $mailable = null): string
+    public static function currentMailer(?MailableContract $mailable = null): string
     {
-        $mailer = $mailable !== null && (string) $mailable->mailer !== '' ? (string) $mailable->mailer : (string) config('mail.default');
+        $mailer = $mailable instanceof Mailable && (string) $mailable->mailer !== '' ? (string) $mailable->mailer : (string) config('mail.default');
 
         return Str::limit($mailer, 64, '');
     }

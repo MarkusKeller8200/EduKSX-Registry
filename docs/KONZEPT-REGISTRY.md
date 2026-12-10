@@ -18,8 +18,8 @@ Kanton Zürich. Es arbeitet mit den Stammdaten, die `connect` führt (Personen, 
 
 - keine eigene Führung der Kontakt- und Stammdaten – das tut `connect` (W1, W2); registry hält nur die
   Personenreferenz aus Core (C7) (BESCHLOSSEN 28.11.2026)
-- keine Gesundheitsdaten – Modul `health` (W7) (BESCHLOSSEN 28.11.2026); befristete Ausnahme für die Rückseite des
-  Übertrittsformulars, bis `health` besteht (U14, BESCHLOSSEN 2026-12-04)
+- keine Gesundheitsdaten – Modul `healthcare` (W7; Schlüssel `healthcare` statt `health`, EduKSX-Architektur #127,
+  10.12.2026) (BESCHLOSSEN 28.11.2026); befristete Ausnahme für die Rückseite des Übertrittsformulars, bis `healthcare` besteht (U14, BESCHLOSSEN 2026-12-04)
 - keine Anmeldung und Konten – Modul `ident` (BESCHLOSSEN)
 - ~~keine sonderpädagogischen Massnahmen im Detail~~ – sonderpädagogische Massnahmen gehören **in registry**; Werte wo nötig verschlüsselt, mindestens mit Rollen geschützt (weicht von der Gegenprobe ENTWURF-DATENMODELL §5 ab; EduKSX-Architektur #151) (BESCHLOSSEN 2026-12-06 (22:49))
 
@@ -36,7 +36,7 @@ Kanton Zürich. Es arbeitet mit den Stammdaten, die `connect` führt (Personen, 
 
 | Nr. | Frage | Optionen | Entscheid | Status |
 |---|---|---|---|---|
-| R1 | Modulschlüssel | `registry` | `registry`, Status «geplant» im Modulregister | BESCHLOSSEN 28.11.2026 (W7); Eintrag in REGISTER-MODULE.md auf `main` steht noch aus (EduKSX-Architektur #127, #151) |
+| R1 | Modulschlüssel | `registry` | `registry` im Modulregister | BESCHLOSSEN 28.11.2026 (W7); eingetragen am 10.12.2026 mit Status «aktiv» (EduKSX-Architektur #127, #151, PR #171) |
 | R2 | Höchste Datenklasse | personenbezogen / besonders schützenswert | **besonders schützenswert** (Schullaufbahn, Massnahmen-Entscheide); Steckbrief `confidential` | BESCHLOSSEN 03.12.2026 (Chat) |
 | R3 | Sichtbarkeit und Lizenz | öffentlich / privat | öffentlich, AGPL-3.0-or-later (Module AGPL, Plattform §9.7) | BESCHLOSSEN 03.12.2026 (Chat) |
 | R4 | Aufbau | Modulvorlage / eigener Stack | wie EduKSX-Glossary: Laravel 13, Inertia, React, TypeScript, Tailwind, `@eduksx/ui`, Docker | BESCHLOSSEN 03.12.2026 (Chat) |

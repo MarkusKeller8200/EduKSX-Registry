@@ -235,7 +235,7 @@ Akzeptanzkriterien:
   vorausgefüllt; Telefon kann ich ergänzen bzw. korrigieren.
 - Je Kind wähle ich genau eine Abteilung (A, B oder C) und je geführtes Fach eine Anforderungsstufe (I, II, III).
 - Bemerkung als Freitext mit Längenbegrenzung und Hinweis, keine Gesundheits- oder sonderpädagogischen Details
-  einzutragen (Hinweistext mit privacy-reviewer abstimmen; Nichtziel health).
+  einzutragen (Hinweistext mit privacy-reviewer abstimmen; Nichtziel healthcare).
 - Datum des Antrags wird erfasst (Vorschlag: heute, änderbar).
 - Speichern ist als Entwurf möglich; der Status wechselt auf `Antrag erfasst`, sobald Abteilung und alle Stufen
   ausgefüllt sind.

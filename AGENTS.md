@@ -74,7 +74,7 @@ Aus dem GitHub-Blueprint, Details in `docs/GITHUB-ABLAUF.md`.
 - Schutzbedarf «vertraulich»: nur erfundene Testdaten; keine echten Daten in Issues, Commits oder Bildschirmfotos
 - Barrierefreiheit: Oberfläche nach WCAG 2.1 AA (eCH-0059) gestalten und prüfen
 - Nichtziel: keine eigene Führung der Kontakt- und Stammdaten (Personen, Klassen, Schulhäuser führt connect)
-- Nichtziel: keine Gesundheitsdaten (Modul health) – befristete Ausnahmen: Rückseite des Übertrittsformulars (sonderpädagogische Massnahmen), Entscheid U14, und besondere Angaben der Gemeindeliste (K5, eigener Schlüssel, nur Sekretariat), Entscheid U42 in docs/KONZEPT-UEBERTRITT.md
+- Nichtziel: keine Gesundheitsdaten (Modul healthcare) – befristete Ausnahmen: Rückseite des Übertrittsformulars (sonderpädagogische Massnahmen), Entscheid U14, und besondere Angaben der Gemeindeliste (K5, eigener Schlüssel, nur Sekretariat), Entscheid U42 in docs/KONZEPT-UEBERTRITT.md
 - Nichtziel: keine Anmeldung und Konten (Modul ident)
 
 <!-- /blueprint:github-ablauf -->

@@ -16,6 +16,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Doku: Gesundheitsmodul heisst `healthcare` statt `health` (EduKSX-Architektur #127); `registry` steht im Modulregister
+  (README, KONZEPT-REGISTRY R1) (#178).
 - Menü (#165, EDX-UI:menue, KONZEPT-BAUSTEINE §2.17/§2.17a): Verwaltung Sek, Administration und Schulverwaltung
   Primarschule haben eine Seitenleiste aus `@eduksx/ui` 0.10.0 (`SidebarLayout`, `SideNav` in der Variante «Fläche»,
   `SideNavHeader`, `SideNavVersion`, `SideNavUser`) statt der Links in der Kopfzeile. Menüs je nach Recht: Übertritt

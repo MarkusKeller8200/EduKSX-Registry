@@ -12,7 +12,7 @@ Fachmodul registry der EduKSX-Plattform: Klasseneinteilung, Schullaufbahn und St
 **Nichtziele:**
 
 - keine eigene Führung der Kontakt- und Stammdaten (Personen, Klassen, Schulhäuser führt connect)
-- keine Gesundheitsdaten (Modul health)
+- keine Gesundheitsdaten (Modul healthcare)
 - keine Anmeldung und Konten (Modul ident)
 
 ## Datenschutz
@@ -30,7 +30,7 @@ Datenschutzstelle einbeziehen (z. B. Vorabkontrolle bzw. Datenschutz-Folgenabsch
 |---|---|
 | Wie heisst das Projekt (voller Name)? | EduKSX-Registry |
 | Was soll das Projekt leisten, und für wen? (ein bis zwei Sätze) | Fachmodul registry der EduKSX-Plattform: Klasseneinteilung, Schullaufbahn und Statistik der Lernenden für Schulen im Kanton Zürich. Arbeitet mit den Stammdaten (Personen, Klassen, Schulhäuser) aus EduKSX-Connect. |
-| Was gehört ausdrücklich nicht dazu (Nichtziele)? | keine eigene Führung der Kontakt- und Stammdaten (Personen, Klassen, Schulhäuser führt connect), keine Gesundheitsdaten (Modul health), keine Anmeldung und Konten (Modul ident) |
+| Was gehört ausdrücklich nicht dazu (Nichtziele)? | keine eigene Führung der Kontakt- und Stammdaten (Personen, Klassen, Schulhäuser führt connect), keine Gesundheitsdaten (Modul healthcare), keine Anmeldung und Konten (Modul ident) |
 | Welcher Kurzname soll in den Release-Titeln stehen? | Registry |
 | Ist es eine Web-Anwendung, eine Desktop-Anwendung oder beides? | web |
 | Wer nutzt die Anwendung? | öffentliche Organe |

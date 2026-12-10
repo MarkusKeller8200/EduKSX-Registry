@@ -2,9 +2,9 @@
 
 Fachmodul registry der EduKSX-Plattform: Klasseneinteilung, Schullaufbahn und Statistik der Lernenden für Schulen im Kanton Zürich. Arbeitet mit den Stammdaten (Personen, Klassen, Schulhäuser) aus EduKSX-Connect.
 
-> **Stand:** Grundgerüst ohne Fachfunktionen. Das Modul ist im Konzept-Entwurf
-> ([docs/KONZEPT-REGISTRY.md](docs/KONZEPT-REGISTRY.md)); die Aufnahme ins Modulregister der
-> [EduKSX-Architektur](https://github.com/MarkusKeller8200/EduKSX-Architektur) ist beschlossen (Status «geplant»).
+> **Stand:** Grundgerüst ohne Fachfunktionen. Konzept:
+> [docs/KONZEPT-REGISTRY.md](docs/KONZEPT-REGISTRY.md); im Modulregister der
+> [EduKSX-Architektur](https://github.com/MarkusKeller8200/EduKSX-Architektur) eingetragen (Status «aktiv», 10.12.2026).
 
 ## Technik
 

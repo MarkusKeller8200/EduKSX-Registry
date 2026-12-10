@@ -27,7 +27,7 @@ final class RegistrySettings
 {
     public const GROUP_ROUND = 'Neue Einschulung';
 
-    public const GROUP_MAIL = 'Absender der E-Mails';
+    public const GROUP_MAIL = 'Absender für die Server-Einstellung (Rückfall)';
 
     public const GROUP_SCHOOL = 'Sekundarschule (Formular)';
 
@@ -103,12 +103,12 @@ final class RegistrySettings
         $settings->define('mail.from_name', [
             'type' => 'text', 'label' => 'Absendername', 'max' => 100,
             'default' => fn (): string => (string) config('mail.from.name'),
-            'group' => self::GROUP_MAIL, 'hint' => 'Vorgabe aus MAIL_FROM_NAME.',
+            'group' => self::GROUP_MAIL, 'hint' => 'Gilt nur, solange keine geprüfte Verbindung versendet. Vorgabe aus MAIL_FROM_NAME.',
         ]);
         $settings->define('mail.from_address', [
             'type' => 'email', 'label' => 'Absenderadresse',
             'default' => fn (): string => (string) config('mail.from.address'),
-            'group' => self::GROUP_MAIL, 'hint' => 'Funktionsadresse der Schule (nur erlaubte Domains); Vorgabe aus MAIL_FROM_ADDRESS. Der Mailserver muss sie zulassen.',
+            'group' => self::GROUP_MAIL, 'hint' => 'Gilt nur, solange keine geprüfte Verbindung versendet. Funktionsadresse der Schule (nur erlaubte Domains); Vorgabe aus MAIL_FROM_ADDRESS. Der Mailserver muss sie zulassen.',
         ]);
         $school = [
             'school.name' => ['Name der Schule', 'Im Kopf (ohne Logo), im Hinweis der Rückseite und bei den Einteilungsgesuchen.', 'text'],

@@ -16,6 +16,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- E-Mail-Versand (#131, Entscheid Markus 10.12.2026): Der Absender in den Einstellungen bleibt als Rückfall für den
+  Versand über die Server-Einstellung; die Gruppe heisst «Absender für die Server-Einstellung (Rückfall)», die Hinweise
+  sagen, dass er nur gilt, solange keine geprüfte Verbindung versendet.
 - Doku: Gesundheitsmodul heisst `healthcare` statt `health` (EduKSX-Architektur #127); `registry` steht im Modulregister
   (README, KONZEPT-REGISTRY R1) (#178).
 - Menü (#165, EDX-UI:menue, KONZEPT-BAUSTEINE §2.17/§2.17a): Verwaltung Sek, Administration und Schulverwaltung

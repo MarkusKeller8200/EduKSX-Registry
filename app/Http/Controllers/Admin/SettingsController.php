@@ -27,8 +27,8 @@ use InvalidArgumentException;
  *
  * Darunter der Abschnitt «E-Mail-Versand» (#107, #108): Verbindungen über den Baustein von eduksx/core, eigene
  * Endpunkte (JSON, `admin.mail.*`). Versendet registry über eine geprüfte Standard-Verbindung (`MailRouting`), ist
- * deren Absender massgebend; `mail.from_*` sind dann schreibgeschützt (Entscheid 3, Auflage 283; Entfernen in einer
- * Folgeversion). Bis dahin gelten Server-Einstellung (MAIL_*) und Absender aus den Einstellungen.
+ * deren Absender massgebend; `mail.from_*` sind dann schreibgeschützt (Entscheid 3, Auflage 283). `mail.from_*` bleiben
+ * als Rückfall für den Versand über die Server-Einstellung (Entscheid Markus 10.12.2026, #131): Bis dahin gelten Server-Einstellung (MAIL_*) und Absender aus den Einstellungen.
  */
 class SettingsController extends Controller
 {

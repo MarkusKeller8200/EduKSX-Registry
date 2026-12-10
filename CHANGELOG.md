@@ -107,6 +107,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   angemeldet: für die KLP unter `/uebertritt/leitfaden` (Link auf der Klassenseite), für die Verwaltung unter
   `/info/lehrpersonen/details`.
 
+### Behoben
+
+- Composer (#172, wie EduKSX-Core#138): `laravel/framework` mindestens 13.46; die zwei Packagist-Warnungen mit
+  fehlerhafter Versionsangabe (`PKSA-4hy6-m98j-dz9f`, `PKSA-8qx3-n5y5-vvnd`) sind in `composer.json` ausgenommen, bis
+  Packagist sie korrigiert. Sonst sperrt Composer 2.11 jede Laravel-Version.
+- Tests (#105): Factories für Schulhäuser und Klassen bilden eindeutige Namen (`fake()->unique()`), damit der volle
+  Testlauf nicht zufällig an UNIQUE-Bedingungen scheitert.
+
 ## [0.2.0] – 2026-12-08
 
 ### Neu

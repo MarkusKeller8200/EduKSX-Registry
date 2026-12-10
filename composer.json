@@ -15,7 +15,7 @@
         "php": "^8.5",
         "eduksx/core": "^0.7.0",
         "inertiajs/inertia-laravel": "^3.0",
-        "laravel/framework": "^13.17",
+        "laravel/framework": "^13.46",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
         "openspout/openspout": "^5.15",
@@ -103,6 +103,14 @@
     },
     "config": {
         "optimize-autoloader": true,
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-4hy6-m98j-dz9f": "Fehlerhafte Versionsangabe bei Packagist (>=12.45.0|<13.27.0 trifft jede Version); tatsächlich betroffen <13.27.0, verlangt ^13.46 (EduKSX-Core#138)",
+                    "PKSA-8qx3-n5y5-vvnd": "Fehlerhafte Versionsangabe bei Packagist (<11.44.1|>=12|<12.1.1 trifft jede Version); tatsächlich betroffen <12.1.1, verlangt ^13.46 (EduKSX-Core#138)"
+                }
+            }
+        },
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {

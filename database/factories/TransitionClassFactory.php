@@ -17,7 +17,7 @@ class TransitionClassFactory extends Factory
         return [
             'transition_round_id' => TransitionRound::factory(),
             'sending_school_id' => SendingSchool::factory(),
-            'name' => '6'.fake()->randomElement(['a', 'b', 'c', 'd']).fake()->numberBetween(1, 99),
+            'name' => '6'.fake()->randomElement(['a', 'b', 'c', 'd']).fake()->unique()->numberBetween(1, 99999),
             'status' => 'pending',
         ];
     }

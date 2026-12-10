@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- **Core-Updates per Renovate (#173):** `.github/renovate.json` lässt Renovate wöchentlich nach einer neuen Version von
+  `eduksx/core` fragen und schlägt sie als Pull Request vor (Versionsangabe und composer.lock angepasst); übernommen
+  wird erst mit dem Merge. Andere Pakete bleiben bei Dependabot. Der CI-Job `core-version` warnt, solange eine
+  neuere Core-Version vorliegt (kein Abbruch). Im Composer-Eintrag für Core steht dafür `"name": "eduksx/core"`.
+  Einrichten: Renovate-App (github.com/apps/renovate) nur für dieses Repository installieren.
 - Demo-Modus für interessierte Schulen (#162, KONZEPT-ADMIN AD25): eigene Demo-Instanz (`REGISTRY_DEMO=true`,
   Umgebung `demo`), Einstieg `/demo` mit Demo-Code und Angaben (Meldung an den Entwickler), Start als «Test Alle
   Rollen» mit Rollenwechsel über das Banner, Seite «Demo-Postfach» statt Mailversand, Deepsign und Escola simuliert,

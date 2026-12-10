@@ -121,6 +121,7 @@ werden im Sicherheitsprotokoll festgehalten und der betroffenen Person per E-Mai
 | EduKSX-Connectors | Anbindung Deepsign und Escola (U21) | Hosting, Betreiberin, Protokollierung ohne Personendaten |
 | Mailversand | Einladungen, Codes, Hinweise (U4) | Konto der Sek, Microsoft Graph bzw. Mail-Relay, Datenstandort, US CLOUD Act |
 | EduKSX-Glossary (glossary.eduksx.ch) | Abkürzungen hervorheben (U37) | Betreiberin, Hosting, Aufbewahrung der Webserver-Protokolle, Vertrag § 25 IDV (Auflagen 103–105); Text unten |
+| Renovate (Mend.io, GitHub-App) | nur Entwicklung: schlägt neue Versionen von `eduksx/core` als Pull Request vor (#173) | liest das öffentliche Repository und legt Branches und Pull Requests an; keine Personendaten, keine Produktivdaten, keine Secrets der Anwendung, daher kein Bearbeiten im Auftrag; App nur für dieses Repository installieren, kein Automerge, Merge nur per PR auf das geschützte `main` – **Status: OFFEN** (Installation und Rechte bestätigt Projektverantwortliche:r) |
 
 **EduKSX-Glossary (U37) – Status: OFFEN.** Das Script (feste Version mit SRI, `async`; ab 1.2.0 markiert es ohne
 Umbau des Texts und zeigt einen Knopf «Begriffe auf dieser Seite») wird ohne Referrer geladen. Herkunft nur

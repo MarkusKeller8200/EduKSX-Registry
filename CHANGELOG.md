@@ -8,6 +8,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Schulhaus- und Klasseneinteilung (#31, Schritt 11, KONZEPT-UEBERTRITT U43): Sek-Schulhäuser dauerhaft je Schule,
+  Sek-Klassen je Einschulung (`/verwaltung/einschulungen/{round}/sek-klassen`, mit «Aus letzter Einschulung
+  übernehmen»); Einteilungsseite mit Filtern, Mehrfachauswahl und Sammelleiste «Zuteilen zu …», erst Schulhaus, Klasse
+  später möglich, Warnung bei abweichender Abteilung, Abschlussvermerk «abgeschlossen am … durch …» (Umteilungen danach
+  erlaubt und markiert); Übersicht je Schulhaus und Klasse mit Druckansicht (ohne Abteilung und ohne «Zuteilung offen»
+  für Rollen ohne `placement_decisions.read_sensitive`); druckbare Klassenliste. Neues Recht `class_assignments.write`
+  (Administration, Schulleitung), Einteilung zusätzlich nur mit `placement_decisions.read_sensitive`. Der CSV-Export
+  füllt «Schulhaus Sek» und «Klasse Sek»; die Übernahme in die Schullaufbahn legt Klassenzuteilungen mit Zeitraum an
+  (ohne Abteilung), die Seite der Person zeigt Schulhaus und Klasse. «Nicht eintretend» löscht die Einteilung.
+  Migrationen `2026_12_12_020100`–`020600`, Leseprotokoll-Kontext `class_list`, 15 geplante API-Operationen.
+  Datenschutz-Auflagen 520–540.
 - Demo-Modus für interessierte Schulen (#162, KONZEPT-ADMIN AD25): eigene Demo-Instanz (`REGISTRY_DEMO=true`,
   Umgebung `demo`), Einstieg `/demo` mit Demo-Code und Angaben (Meldung an den Entwickler), Start als «Test Alle
   Rollen» mit Rollenwechsel über das Banner, Seite «Demo-Postfach» statt Mailversand, Deepsign und Escola simuliert,

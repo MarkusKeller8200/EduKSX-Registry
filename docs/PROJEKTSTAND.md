@@ -4,9 +4,11 @@
 > (P1–P4, #110–#116), Formular Sek Bülach SJ 27/28 (PR #109), E-Mail-Versand (PR #129, #107, #108), Mehrere
 > Sekundarschulen (T1, PR #122) und Abteilungen/Niveaus je Schule (T2, PRs #133–#135), Test-Postfach im Testmodus
 > (PR #136), Vorlage «eine Schule, eine Instanz» (T3, PR #139), Super-Testperson «Alle Rollen» (PR #138). Issues auf `_3 Beta-Test`. Deepsign/Escola weiter mit Treiber `fake` (Treiber `connectors` wartet auf
-> EduKSX-Connectors PR #80). Klasseneinteilung (#31) nicht freigegeben, geplant für 0.3.0. Älteres: PROJEKTSTAND-ARCHIV.md.
+> EduKSX-Connectors PR #80). Klasseneinteilung (#31) freigegeben 2026-12-10, umgesetzt auf Branch (Review offen). Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
+
+> 2026-12-10: Klasseneinteilung (#31, Schritt 11) auf Branch `claude/project-thread-igqfij`: Sek-Schulhäuser und -Klassen, Einteilung mit Sammelleiste, Übersicht und Klassenliste (Druck), Abschlussvermerk, Export «Schulhaus/Klasse Sek», Klassenzuteilungen in der Schullaufbahn. Recht `class_assignments.write`, Auflagen 520–540 (537/539 ZU PRÜFEN, #45).
 
 > 2026-12-09: Demo-Modus (#162, PR folgt) auf Branch `claude/project-thread-mp57ct`: eigene Demo-Instanz auf Basis des Testmodus, Demo-Postfach, Deepsign/Escola simuliert, nächtliches Zurücksetzen. Auflagen 470–479; Inbetriebnahme bei Infomaniak offen (474–476).
 
@@ -57,8 +59,7 @@
 - E-Mail-Versand (#107, #108): Sichtprüfung `@eduksx/ui` 0.9.0 (z-Index, Druck); Handtest unter Apache (POST ohne
   Schrägstrich am Pfadende). Betrieb: dev bleibt `EDUKSX_MAIL_ENVIRONMENT=true`, in Produktion `MAIL_MAILER` nie
   `log`. Folge-Issues EduKSX-UI #189, EduKSX-Core #117, registry #131 (Triage).
-- Klasseneinteilung (#31, Schritt 11 im Assistenten): nicht freigegeben, Story und Plan fehlen. Bis dahin bleiben
-  Schulhaus und Klasse Sek im Export leer.
+- Klasseneinteilung (#31): Review, Bildschirmfotos und Sichtprüfung offen; Zusammenführen mit Paket H (#180).
 - Release 0.2.0-beta.2: Release-Thread, nur nach Freigabe.
 - Offene Entscheide Assistent: Bedeutung «geprüft» ohne `placement_decisions.read_sensitive` (Auflage 246) und
   Abgrenzung Grund der Rückfrage (240) bei Markus; Exportformat CMI bzw. Escola-Vorlage, Export für `school_head`

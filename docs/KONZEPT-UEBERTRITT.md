@@ -390,13 +390,50 @@ Plan P4; Datenschutz-Auflagen 270–279 (DATENSCHUTZ § 8).
   Lernenden (CSV)» auf der Seite der Einschulung; Route `GET /verwaltung/einschulungen/{round}/export/einteilung.csv`
   mit `transition_students.export`, `placement_decisions.read_sensitive` und frischem zweitem Faktor. Spalten
   `Escola-ID;Nachname;Vorname;Geburtsdatum;Abteilung;Primarschule;Klasse Primar;Schulhaus Sek;Klasse Sek`; Schulhaus
-  und Klasse der Sek bleiben leer bis #31 (Klasseneinteilung). Nur eintretende Kinder mit massgebender Abteilung,
+  und Klasse der Sek kommen seit #31 aus der Klasseneinteilung (leer, solange ein Kind nicht eingeteilt ist). Nur eintretende Kinder mit massgebender Abteilung,
   Escola-ID nur bei bestätigter Zuordnung; ohne AHV-Nummer, Rückseite und Quelle der Zuteilung. Leseprotokoll
   «export», Sicherheitsereignis `transition_students.exported` (Einschulung, Anzahl).
 - **Entscheide 08.12.2026 (Markus):** Exportformat neutrales CSV, Escola-Vorlage später; Abteilung im Export ja
   (Ausnahme zu KONZEPT-REGISTRY W5, Auflage 274), Recht nur `admin`.
 - **Offen:** CMI-Export (OFFEN, nicht umgesetzt); Export für `school_head` und Spalte `platform_id` (OFFEN);
   Rechtsgrundlage der Abteilung im Export, Umgang mit der Datei und DSFA (Auflagen 274, 276, 277, #45).
+
+## Umsetzungsnotizen Klasseneinteilung (#31)
+
+Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in U43); Datenschutz-Auflagen 520–540
+(DATENSCHUTZ § 8).
+
+- **Datenmodell:** Migrationen `2026_12_12_020100`–`020600`: `secondary_school_houses` (dauerhaft je Schule,
+  archivierbar), `secondary_classes` (je Einschulung und Schulhaus, Abteilung optional), UNIQUE
+  `transition_students (organization_id, transition_round_id, id)` als Ziel des zusammengesetzten Fremdschlüssels,
+  `secondary_class_assignments` (eine Zeile je Kind; Klasse leer = nur Schulhaus; `division_at_assignment` verschlüsselt
+  für «Abteilung geändert seit Einteilung»; `changed_after_completion_at`), `transition_rounds.placement_completed_at`
+  /`_by_id` (Abschlussvermerk F8) und `career_class_assignments` (Schullaufbahn, Zeitraum, Abschrift der Namen, ohne
+  Abteilung). Primar-Tabellen (`transition_classes`, `sending_schools`) bleiben unverändert (Paket H, #180). Paket H
+  muss den UNIQUE aus `020300` erhalten, falls es `transition_students` unter SQLite neu aufbaut.
+- **Rechte (F2, Auflagen 520–525):** `class_assignments.write` nur `admin` und `school_head`. Seite «Schulhäuser und
+  Sek-Klassen», Einteilungsseite, Klassenliste und alle Änderungen zusätzlich nur mit
+  `placement_decisions.read_sensitive`; die Übersicht genügt `transition_rounds.read`, ohne `read_sensitive` ohne
+  Abteilungen und ohne «Zuteilung noch offen». Wunsch-Merkmal nur zusätzlich mit `placement_wishes.write`.
+- **Seiten:** `/verwaltung/einschulungen/{round}/sek-klassen`, `…/klasseneinteilung` (Filter, Sammelleiste, je Zeile
+  Auswahl und Speichern, Rückmeldung über `aria-live`), `…/klasseneinteilung/uebersicht` (Druckansicht «Vertraulich»),
+  `/verwaltung/sek-klassen/{class}/liste`. Link auf der Seite der Einschulung; Abschnitt «Klasseneinteilung Sek» auf
+  der Seite des Kindes (nur mit beiden Rechten). Schulhaus mit Klassen wird archiviert statt gelöscht; Klasse mit
+  Kindern lässt sich nicht löschen (Meldung mit Anzahl).
+- **Dienste:** `ClassAssignmentService` (einteilen, entfernen, abschliessen; je Transaktion mit Sperre und
+  `lock_version`; Nachtrag in die Schullaufbahn, wenn das Kind schon übernommen ist), `ClassAssignmentOverview`
+  (Zahlen ohne Entschlüsselung, Abteilungen in PHP über `EffectivePlacement`). Protokolle: `data_changes`,
+  Sicherheitsereignisse `class_assignment.assigned`/`removed`/`completed` nur mit IDs und Anzahl, Leseprotokoll
+  `class_assignments.read` mit den Kontexten `list` und `class_list`.
+- **Folgen in anderen Teilen:** «nicht eintretend» löscht die Einteilung (Auflage 535); der CSV-Export füllt
+  «Schulhaus Sek» und «Klasse Sek» (Auflage 533); die Übernahme in die Schullaufbahn legt je eingeteiltem Kind eine
+  Klassenzuteilung ab Beginn des Schuljahres an und zählt «übernommen ohne Klasse» (Auflage 534).
+- **Abweichungen zum Plan:** Nach dem Abschlussvermerk gibt es kein Wiedereröffnen (Umteilungen bleiben erlaubt und
+  werden markiert). Schritt 11 zeigt schon vor der ersten Einteilung «läuft». Das Wunsch-Merkmal steht als Text in der
+  Tabelle; Wunschtext und Ergebnis nur auf der Seite des Kindes. Der Verweis von `career_class_assignments` auf das
+  Schulhaus ist ein einfacher Fremdschlüssel mit SET NULL (zusammengesetzt würde auch `organization_id` geleert).
+- **OFFEN:** Rechtsgrundlage (Auflage 537) und DSFA (Auflage 539) mit #45; Löschjob #22 und Auskunft #23; Zugang
+  der KLP Sek zur eigenen Klasse (F10, eigenes Issue).
 
 ## Verlauf
 
@@ -422,6 +459,7 @@ Plan P4; Datenschutz-Auflagen 270–279 (DATENSCHUTZ § 8).
   Koordinaten neu, #65). Inhalt unverändert, nur Adresse/E-Mail im Kopf neu. Entscheid Markus: Angaben der Schule
   (Kopf mit Logo, Hinweis Rückseite, Adresse für Einteilungsgesuche) als Platzhalter aus den Einstellungen, Logo als
   Datei je Instanz, damit andere Sekundarschulen das Formular nutzen können.
+- 2026-12-10: #31 Schulhaus- und Klasseneinteilung umgesetzt (U43, Schritt 11); Vermerk zu U15 (Auflage 538).
 
 ## Datenschutz-Erweiterung
 
@@ -462,7 +500,10 @@ Freigabe Paket P1 durch Markus am 2026-12-08; Plan P1 mit Entscheiden der Teamle
   sonst neutral «offen» (Auflagen 242, 261). Schritt 10 (P3, #115): Stand aus den Wünschen (Ergebnis gesetzt), Zahl der
   Wünsche mit `placement_wishes.write`, Schulpflege und Rekurs nur mit `placement_decisions.read_sensitive` (Auflagen 242, 266). Links nur mit dem Recht der Zielseite. Die Einschulung zeigt «Ablauf» als erste Schaltfläche und
   «Nächster Schritt: …». Fristen: Schritt 6 Gespräch voraussichtliche Zuteilung, 7 Frist ZE1, 9 Frist ZE2, 10 Frist
-  Einteilungsgesuche.
+  Einteilungsgesuche. Schritt 11 (#31): «Schulhaus- und Klasseneinteilung», «läuft» mit «n von m Kindern eingeteilt» (mit
+  `placement_decisions.read_sensitive` bezogen auf die einteilbaren Kinder und mit «noch ohne Klasse», sonst bezogen
+  auf alle eintretenden Kinder, ohne «Zuteilung offen», Auflage 527), «erledigt» ab dem Abschlussvermerk; Link nur mit
+  `class_assignments.write` und `read_sensitive`.
 - **Checkliste KLP (#110, Auflage 248):** `Uebertritt\ClassController` liefert je Kind `checklist` (Gespräch, Formular,
   Unterschrift, Abschluss, Rückfrage) nur als Ja/Nein (`TeacherChecklist`); Zusammenfassung über der Tabelle, Hinweis
   mit Link bei Rückfrage. Keine neue Route.

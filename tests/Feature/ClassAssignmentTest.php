@@ -273,4 +273,55 @@ final class ClassAssignmentTest extends TestCase
         $this->assign([$this->kids['Anna']], $this->houseA->id, $this->class1a->id)->assertSessionHasNoErrors();
         $this->assertSame(1, SecondaryClassAssignment::query()->count());
     }
+
+    /** @return array<string, mixed> */
+    private function step(): array
+    {
+        $steps = [];
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertOk()
+            ->assertInertia(function (AssertableInertia $page) use (&$steps): void {
+                $steps = $page->toArray()['props']['steps'];
+            });
+
+        return collect($steps)->firstWhere('key', 'school_assignment');
+    }
+
+    public function test_schritt_11_im_ablauf(): void
+    {
+        // ohne Zuteilung lesen: nur Zahlen ohne «Zuteilung offen», kein Link (K5, Auflage 527)
+        $this->signIn('reader');
+        $step = $this->step();
+        $this->assertSame(['Schulhaus- und Klasseneinteilung', 'running', '0 von 7 Kindern eingeteilt', null], [$step['label'], $step['state'], $step['progress'], $step['link']]);
+
+        $this->signIn('school_head');
+        $step = $this->step();
+        $this->assertSame('0 von 6 Kindern eingeteilt, 6 noch ohne Klasse', $step['progress']);
+        $this->assertSame('/verwaltung/einschulungen/'.$this->round->id.'/klasseneinteilung', $step['link']['href']);
+
+        $this->assign(array_values($this->kids), $this->houseA->id, $this->class1a->id)->assertSessionHasNoErrors();
+        $this->assertSame('6 von 6 Kindern eingeteilt, 0 noch ohne Klasse', $this->step()['progress']);
+        $this->assertSame('running', $this->step()['state']);
+        $this->post($this->assignmentUrl('/abschliessen'), ['lock_version' => $this->round->fresh()?->lock_version])->assertSessionHasNoErrors();
+        $this->assertSame('done', $this->step()['state']);
+
+        // Link auf der Seite der Einschulung nur mit Recht (über auth.can in der Oberfläche)
+        $this->signIn('secretariat');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('auth.can', fn ($can): bool => ($can['class_assignments.write'] ?? null) === false));
+    }
+
+    public function test_kinderseite_zeigt_einteilung_nur_mit_recht(): void
+    {
+        $this->signIn('admin');
+        $this->assign([$this->kids['Anna']], $this->houseA->id, $this->class1b->id)->assertSessionHasNoErrors();
+        $url = '/verwaltung/kinder/'.$this->kids['Anna']->id;
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('class_assignment', ['house' => 'Schulhaus Ahorn', 'class' => '1b', 'division_changed' => false, 'changed_after_completion' => false]));
+        $this->get('/verwaltung/kinder/'.$this->kids['Ben']->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('class_assignment', ['house' => null, 'class' => null, 'division_changed' => false, 'changed_after_completion' => false]));
+        foreach (['reader', 'secretariat'] as $role) {
+            $this->signIn($role);
+            $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('class_assignment', null));
+        }
+    }
 }

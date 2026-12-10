@@ -131,7 +131,7 @@ final class TransitionAssistantTest extends TestCase
             ->has('steps', 12)
             ->where('steps.0.number', 1)->where('steps.0.total', 12)->where('steps.0.office', 'Verwaltung Sek')
             ->where('steps.1.state', 'open')->where('steps.1.link', null)
-            ->where('steps.10.state', 'planned')->where('steps.10.link', null)
+            ->where('steps.10.state', 'running')->where('steps.10.label', 'Schulhaus- und Klasseneinteilung')->where('steps.10.link', null)
             // Escola nur mit escola_transfers.write verlinkt
             ->where('steps.11.link', null));
         $content = (string) $response->getContent();

@@ -373,7 +373,31 @@ class TransitionClassController extends Controller
             'wish_kinds' => WishKind::options(),
             'wish_outcomes' => WishOutcome::options(),
             'wish_hint' => PlacementWishController::CONTENT_HINT,
+            // Klasseneinteilung (#31): nur mit class_assignments.write und read_sensitive (Auflagen 522, 525)
+            'class_assignment' => $this->classAssignmentProps($user, $student),
         ]);
+    }
+
+    /**
+     * Schulhaus und Klasse der Sek mit Hinweisen (#31, K2.9); null ohne Recht oder für Kinder «nicht eintretend».
+     *
+     * @return array{house: string|null, class: string|null, division_changed: bool, changed_after_completion: bool}|null
+     */
+    private function classAssignmentProps(User $user, TransitionStudent $student): ?array
+    {
+        $gate = Gate::forUser($user);
+        if ($student->not_entering_at !== null || ! $gate->allows('class_assignments.write') || ! $gate->allows('placement_decisions.read_sensitive')) {
+            return null;
+        }
+        $assignment = $student->classAssignment()->with(['house', 'secondaryClass'])->first();
+        $division = EffectivePlacement::of($student)?->division->value;
+
+        return [
+            'house' => $assignment?->house->name,
+            'class' => $assignment?->secondaryClass?->name,
+            'division_changed' => $assignment !== null && $assignment->division_at_assignment !== null && $assignment->division_at_assignment !== $division,
+            'changed_after_completion' => $assignment?->changed_after_completion_at !== null,
+        ];
     }
 
     /**

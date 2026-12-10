@@ -169,7 +169,7 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - **Offen (Folge-Issues):** Core – Protokoll in MailConnections, getrennte Middleware Lesen/Ändern, Anbieter-Liste,
   Prüfung interner Hosts im Transport (DNS-Rebinding), Testmail bei Sperre in Core abweisen, Zurücksetzen von
   `mail.default` beim Löschen der Standard-Verbindung; UI – Text «Bis dahin werden keine E-Mails verschickt»
-  anpassbar, CHANGELOG 0.7.0, Pfad ohne Schrägstrich (registry: eigenes fetch im Wrapper), onChange; registry – Mailarten je Verbindung (#131). `mail.from_*` bleiben als Rückfall
+  anpassbar, CHANGELOG 0.7.0, Pfad ohne Schrägstrich (registry: eigenes fetch im Wrapper), onChange; registry – Versand nach Mailart umgesetzt (#131, Auflagen 550–559; `MailGroup`, `RoutedMail`, `MailRoutes`). `mail.from_*` bleiben als Rückfall
   für den Versand über die Server-Einstellung (Entscheid Markus 10.12.2026). Vor dem Echtbetrieb: Auflagen 286–289.
 
 ### Datenschutz und Sicherheit

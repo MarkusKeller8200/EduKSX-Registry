@@ -17,6 +17,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class PrimaryPasswordResetMail extends Mailable implements ShouldBeEncrypted
 {
     use Queueable;
+    use RoutedMail;
 
     public function __construct(
         public readonly string $accountName,
@@ -36,5 +37,10 @@ final class PrimaryPasswordResetMail extends Mailable implements ShouldBeEncrypt
             'school' => RegistrySettings::school()['name'],
             'contact' => (string) config('registry.contact.office'),
         ]);
+    }
+
+    public function mailGroup(): MailGroup
+    {
+        return MailGroup::Account;
     }
 }

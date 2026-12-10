@@ -18,6 +18,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class AccountInvitationMail extends Mailable implements ShouldBeEncrypted
 {
     use Queueable;
+    use RoutedMail;
 
     public function __construct(
         public readonly string $accountName,
@@ -71,5 +72,10 @@ final class AccountInvitationMail extends Mailable implements ShouldBeEncrypted
             'frist' => (string) $this->dueOn,
             'kontakt' => (string) config('registry.contact.office'),
         ];
+    }
+
+    public function mailGroup(): MailGroup
+    {
+        return MailGroup::Account;
     }
 }

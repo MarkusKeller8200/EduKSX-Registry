@@ -14,6 +14,8 @@ use Illuminate\Mail\Mailables\Envelope;
  */
 final class DeliveryInvitationMail extends Mailable
 {
+    use RoutedMail;
+
     public function __construct(
         public readonly string $accountName,
         public readonly string $municipality,
@@ -60,5 +62,11 @@ final class DeliveryInvitationMail extends Mailable
             'frist' => $this->dueOn,
             'kontakt' => (string) config('registry.contact.office'),
         ];
+    }
+
+    /** Erinnerung (reminder) oder erste Einladung. */
+    public function mailGroup(): MailGroup
+    {
+        return $this->reminder ? MailGroup::Reminders : MailGroup::Invitations;
     }
 }

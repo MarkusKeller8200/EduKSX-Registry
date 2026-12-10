@@ -167,7 +167,9 @@ Unter Administration › Einstellungen:
 4. **Neue Einschulung** (Fristen) und **Absender für die Server-Einstellung** (nur Rückfall, solange keine geprüfte
    Verbindung versendet).
 5. **E-Mail-Versand:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb). Der
-   Absender kommt dann aus der Verbindung.
+   Absender kommt dann aus der Verbindung. Unter «Versand nach Mailart» lassen sich Erinnerungen, Einladungen und Mitteilungen
+   einer weiteren geprüften Verbindung zuordnen (Einladungen und Erinnerungen in Produktion erst nach Auflage 286);
+   je Absenderpostfach «Gesendete Elemente» regeln (Auflage 558).
 6. **Primarschulgemeinden** unter Administration › Primarschulgemeinden selbst anlegen.
 
 ## 9. Prüfliste «keine Daten von Bülach»

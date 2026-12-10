@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Access\AccountAdministration;
 use App\Support\MailHostGuard;
+use App\Support\MailRoutes;
 use App\Support\MailRouting;
 use App\Support\Organization;
 use Closure;
@@ -101,6 +102,10 @@ final class MailConnectionAudit
             $details['status'] = $response->getStatusCode();
         }
         SecurityLog::record('mail.connection_'.$action, Organization::id(), $details);
+        // Gelöschte Verbindung aus dem Versand nach Mailart nehmen (#131, Auflage 553)
+        if ($ok && $action === 'deleted' && is_string($details['connection'])) {
+            MailRoutes::forget($details['connection'], (string) $request->user()?->getAuthIdentifier());
+        }
 
         // auch nach einer erfolgreichen Testmail: «geprüft» schaltet die Standard-Verbindung für den Versand frei
         if ($ok) {

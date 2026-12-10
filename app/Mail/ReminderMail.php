@@ -13,6 +13,8 @@ use Illuminate\Mail\Mailables\Envelope;
  */
 final class ReminderMail extends Mailable
 {
+    use RoutedMail;
+
     public function __construct(
         public readonly string $teacherName,
         public readonly string $className,
@@ -32,5 +34,10 @@ final class ReminderMail extends Mailable
             'contact' => (string) config('registry.contact.office'),
             'school' => RegistrySettings::school()['name'],
         ]);
+    }
+
+    public function mailGroup(): MailGroup
+    {
+        return MailGroup::Reminders;
     }
 }

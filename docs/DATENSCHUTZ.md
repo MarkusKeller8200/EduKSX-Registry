@@ -465,6 +465,16 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 477 | Demo: Doku AD25 in KONZEPT-ADMIN, Register, Datenschutzhinweis im Einstieg | `docs/KONZEPT-ADMIN.md`, dieses Register | umgesetzt (#162) |
 | 478 | Demo: Tests – Meldung nie über eine andere Standard-Verbindung, Angaben weder in Datenbank, Sicherheitsprotokoll noch Sitzung, Start mit Schalter auf staging/Produktion verhindert, Zurücksetzen ohne Zugangskonten und Postfach, Anhang als Download | `DemoModeTest`, `DemoResetTest` | umgesetzt (#162); Warteschlange (Mail aus dem Worker) und Einstellung `registry.test_instance` nicht eigens getestet |
 | 479 | Demo: keine Anmeldung mit eigenem Konto und keine Passwort-Einrichtung (Einladungslinks aus dem gemeinsamen Postfach); Weg nur über `/demo` | `EnsureNotDemo` (`no-demo`), `routes/web.php` | umgesetzt (#162) |
+| 550 | Versand nach Mailart (#131): «Anmeldung und Konto» (Einmalcodes, Passwort, Konten, Rollen) ist nie zuordenbar, immer Standard-Verbindung, sonst Server-Einstellung | `MailGroup::Account` ohne Einstellung, `MailRouting::mailerFor`; Test `test_anmeldung_und_konto_nie_umgeleitet` | umgesetzt (#131) |
+| 551 | «Einladungen» und «Erinnerungen» (Zugangslinks) erst zuordenbar, wenn 286 umgesetzt ist; bis dahin nur in local, staging (dev) und testing (Entscheid Markus 10.12.2026) | `MailGroup::routable` (`LINK_ROUTING_ENVIRONMENTS`); Test `test_linkmails_in_produktion_nicht_zuordenbar` | umgesetzt (#131); Freigabe in Produktion mit 286 |
+| 552 | Jede Änderung an `mail.route.*` und an Verbindungen ergibt eine Mitteilung an Admins und Schulleitung über die Server-Einstellung; 286 um «Zuordnung je Mailart» ergänzt; Vier-Augen ZU PRÜFEN (Projektleitung) | mit 286 (#45) | OFFEN – vor Echtbetrieb (mit 286) |
+| 553 | Sicherheitsprotokoll: `settings.updated` mit `mail_route_changed` und `routes` (Gruppe → ID), ohne Adressen; auch beim Leeren nach dem Löschen einer Verbindung (`reason: connection_deleted`) | `MailRoutes::save`, `MailRoutes::forget`, `MailConnectionAudit`; Tests | umgesetzt (#131) |
+| 554 | `email_dispatches.mailer` nur Kennung des tatsächlich verwendeten Mailers (`eduksx-<uuid>`, `smtp` …), nie Host, Benutzer oder Absender | `RoutedMail`, `MailRouting::currentMailer`; Test `test_mitteilungen_ueber_zweitverbindung_mit_eigenem_absender_und_protokoll` | umgesetzt (#131) |
+| 555 | Absender der zugeordneten Verbindung beim Senden gegen die erlaubten Domains prüfen, sonst Rückfall (ohne Adresse im Protokoll) | `MailRouting::assigned`; Test `test_rueckfall_bei_inaktiver_ungepruefter_oder_unerlaubter_verbindung` | umgesetzt (#131) |
+| 556 | Demo: keine Zuordnung, Versand wie ohne Mailart | `MailRouting::mailerFor`; Test `test_demo_und_testmodus` | umgesetzt (#131) |
+| 557 | Verbindung erst zuordenbar, wenn Anbieter, Standort und Vertrag (§ 25 IDV, 287) je Verbindung erfasst sind | organisatorisch / Betrieb | OFFEN – vor Echtbetrieb |
+| 558 | «Gesendete Elemente» je Absenderpostfach: Kopie aus oder Löschfrist, Zugriff festlegen (288) | `docs/BETRIEB-SCHULE.md` | OFFEN – vor Echtbetrieb |
+| 559 | Jede Mail von registry hat eine Mailart (Architekturtest); Testmail von Core und Demo-Meldung haben keine; ohne Mailart gilt der Standard-Mailer | `RoutedMail`; Test `test_jede_mail_hat_eine_mailart` | umgesetzt (#131) |
 
 ## Entscheide
 

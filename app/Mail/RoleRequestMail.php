@@ -18,6 +18,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class RoleRequestMail extends Mailable implements ShouldQueue
 {
     use Queueable;
+    use RoutedMail;
 
     public const SUBJECTS = [
         'requested' => 'Rolle beantragt',
@@ -44,5 +45,10 @@ final class RoleRequestMail extends Mailable implements ShouldQueue
             'school' => RegistrySettings::school()['name'],
             'days' => RoleRequests::validDays(),
         ]);
+    }
+
+    public function mailGroup(): MailGroup
+    {
+        return MailGroup::Account;
     }
 }

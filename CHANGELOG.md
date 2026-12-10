@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Versand nach Mailart (#131): In Einstellungen › E-Mail-Versand lassen sich «Einladungen», «Erinnerungen» und
+  «Mitteilungen» einer weiteren aktiven, geprüften Verbindung zuordnen; sonst gilt die Standard-Verbindung bzw. die
+  Server-Einstellung. «Anmeldung und Konto» geht immer über die Standard-Verbindung; Mails mit Zugangslinks sind in
+  Produktion erst nach Auflage 286 zuordenbar. Der Mailer wird erst beim Senden gewählt, das Mail-Protokoll zeigt die
+  tatsächlich verwendete Verbindung, Mails über eine Zweitverbindung tragen deren Absender. Datenschutz-Auflagen 550–559.
 - Demo-Modus für interessierte Schulen (#162, KONZEPT-ADMIN AD25): eigene Demo-Instanz (`REGISTRY_DEMO=true`,
   Umgebung `demo`), Einstieg `/demo` mit Demo-Code und Angaben (Meldung an den Entwickler), Start als «Test Alle
   Rollen» mit Rollenwechsel über das Banner, Seite «Demo-Postfach» statt Mailversand, Deepsign und Escola simuliert,

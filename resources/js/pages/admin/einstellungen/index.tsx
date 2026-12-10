@@ -10,6 +10,8 @@ import {
     Textarea,
 } from '@eduksx/ui';
 import { ChoiceGroup } from '@/components/choice-group';
+import MailRoutes from '@/components/mail-routes';
+import type { MailRoute, MailRouteOption } from '@/components/mail-routes';
 import SettingsTabs from '@/components/settings-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { createRegistryMailClient } from '@/lib/mail-client';
@@ -49,6 +51,10 @@ type Mail = {
     test_recipient: string;
     /** Bezeichnung der Gruppe mit dem Absender aus den Einstellungen */
     sender_group: string;
+    /** Versand nach Mailart (#131) */
+    routes: MailRoute[];
+    route_options: MailRouteOption[];
+    routes_url: string;
 };
 
 /** Teile der Seite, die nach einer Änderung am E-Mail-Versand neu geladen werden (Absendersperre). */
@@ -157,6 +163,13 @@ export default function SettingsIndex({
                 <MailConnections
                     client={mailClient}
                     testRecipient={mail.test_recipient}
+                />
+                <MailRoutes
+                    key={JSON.stringify([mail.routes, mail.route_options])}
+                    routes={mail.routes}
+                    options={mail.route_options}
+                    url={mail.routes_url}
+                    disabled={mail.locked || !mail.step_up_fresh}
                 />
             </section>
         </AdministrationLayout>

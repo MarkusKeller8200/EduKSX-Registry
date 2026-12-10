@@ -133,6 +133,13 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(function (MessageSending $event): void {
             $mailer = $event->data['mailer'] ?? null;
             if (is_string($mailer) && str_starts_with($mailer, MailConnections::MAILER_PREFIX)) {
+                // Absender der Verbindung, über die die Mail tatsächlich geht (#131): Core setzt nur den Absender der
+                // Standard-Verbindung global; eine zugeordnete Zweitverbindung trüge sonst deren Absender
+                $sender = MailRouting::connectionSender($mailer);
+                if ($sender !== null) {
+                    $event->message->from(new Address($sender['address'], $sender['name']));
+                }
+
                 return;
             }
             $from = RegistrySettings::mailFrom();

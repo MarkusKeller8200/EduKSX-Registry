@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
 use App\Models\SecondaryClassAssignment;
+use App\Models\TransitionClass;
+use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\ReadLog;
@@ -116,7 +118,12 @@ final class ClassAssignmentTest extends TestCase
         $this->assign([$this->kids['Anna']], $this->houseB->id, $this->class1a->id)->assertSessionHasErrors('class_id');
         // Kind ohne massgebende Zuteilung (F4) bzw. aus einer anderen Einschulung: ganzer Auftrag abgelehnt
         $this->assign([$this->kids['Anna'], $this->openPlacement], $this->houseA->id, null)->assertSessionHasErrors('student_ids');
-        $other = TransitionStudent::factory()->create(['family_name' => 'Fremd', 'given_name' => 'Runde']);
+        // andere Einschulung mit festem Jahr (die Fabrik könnte sonst 2027 wählen, UNIQUE je Organisation und Jahr)
+        $otherRound = TransitionRound::factory()->open()->create(['school_year_start' => 2031]);
+        $other = TransitionStudent::factory()->create([
+            'transition_class_id' => TransitionClass::factory()->create(['transition_round_id' => $otherRound->id])->id,
+            'family_name' => 'Fremd', 'given_name' => 'Runde',
+        ]);
         $this->assign([$this->kids['Anna'], $other], $this->houseA->id, null)->assertSessionHasErrors('student_ids');
         $this->post($this->assignmentUrl(), ['versions' => ['kein-uuid' => null], 'house_id' => $this->houseA->id])->assertSessionHasErrors('versions');
         $this->assertSame(0, SecondaryClassAssignment::query()->count());

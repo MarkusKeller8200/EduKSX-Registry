@@ -1,0 +1,41 @@
+name: Pakete aus Releases
+
+# GitHub-Blueprint: Pakete, die das Projekt als Datei aus einem GitHub-Release bezieht (tgz-Adresse in package.json),
+# erkennt Dependabot nicht. Täglich das neueste Release prüfen und eine neuere Version als Pull Request
+# «<Paket> X.Y.Z übernehmen» vorschlagen – mit den CHANGELOG-Einträgen seit der eigenen Version, «Übernahme nötig» oben.
+# Pakete: [paket_releases] pakete in .github/blueprint.toml. Token: Secret BLUEPRINT_ADMIN_TOKEN mit «Contents» und
+# «Pull requests» (Read and write), dann laufen die Prüfungen im PR; ohne Secret der GITHUB_TOKEN (PR ohne Prüfungen,
+# braucht «Allow GitHub Actions to create and approve pull requests»). Im Blueprint selbst passiert nichts.
+on:
+  schedule:
+    - cron: "41 5 * * *" # täglich
+  workflow_dispatch:
+    inputs:
+      probelauf:
+        description: "Nur anzeigen, was sich ändern würde"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: paket-releases
+  cancel-in-progress: false
+
+jobs:
+  pakete:
+    if: ${{ !github.event.repository.is_template }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Neue Versionen vorschlagen
+        env:
+          GH_TOKEN: ${{ secrets.BLUEPRINT_ADMIN_TOKEN || github.token }}
+          BLUEPRINT_ADMIN_TOKEN_DA: ${{ secrets.BLUEPRINT_ADMIN_TOKEN != '' && '1' || '' }}
+          PROBELAUF: ${{ inputs.probelauf && '1' || '' }}
+        run: python3 .github/blueprint/paket_releases.py

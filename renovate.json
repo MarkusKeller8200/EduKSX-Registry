@@ -1,0 +1,22 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "description": "GitHub-Blueprint, [renovate] in .github/blueprint.toml: nur interne Pakete; alles andere macht Dependabot",
+    "labels": ["abhaengigkeiten"],
+    "automerge": false,
+    "rangeStrategy": "bump",
+    "dependencyDashboard": false,
+    "timezone": "Europe/Zurich",
+    "schedule": ["before 6am on monday"],
+    "packageRules": [
+        {
+            "description": "Alles ausser den internen Paketen bleibt bei Dependabot",
+            "matchPackageNames": ["*"],
+            "enabled": false
+        },
+        {
+            "description": "Interne Pakete",
+            "matchPackageNames": ["eduksx/core"],
+            "enabled": true
+        }
+    ]
+}

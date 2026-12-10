@@ -23,6 +23,8 @@ updates:
     groups:
       composer:
         patterns: ["*"]
+    ignore:
+      - dependency-name: "eduksx/core"
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
@@ -34,3 +36,5 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      - dependency-name: "eduksx/core"

@@ -4,8 +4,8 @@ name: Pakete aus Releases
 # erkennt Dependabot nicht. Täglich das neueste Release prüfen und eine neuere Version als Pull Request
 # «<Paket> X.Y.Z übernehmen» vorschlagen – mit den CHANGELOG-Einträgen seit der eigenen Version, «Übernahme nötig» oben.
 # Pakete: [paket_releases] pakete in .github/blueprint.toml. Token: Secret BLUEPRINT_ADMIN_TOKEN mit «Contents» und
-# «Pull requests» (Read and write), dann laufen die Prüfungen im PR; ohne Secret der GITHUB_TOKEN (PR ohne Prüfungen,
-# braucht «Allow GitHub Actions to create and approve pull requests»). Im Blueprint selbst passiert nichts.
+# «Pull requests» (Read and write), dann laufen die Prüfungen im PR; ohne Secret kein PR, nur
+# ein Hinweis (der GITHUB_TOKEN darf keine PRs anlegen, siehe advanced.py). Im Blueprint selbst passiert nichts.
 on:
   schedule:
     - cron: "41 5 * * *" # täglich

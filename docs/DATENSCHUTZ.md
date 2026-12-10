@@ -471,8 +471,8 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 553 | Sicherheitsprotokoll: `settings.updated` mit `mail_route_changed` und `routes` (Gruppe → ID), ohne Adressen; auch beim Leeren nach dem Löschen einer Verbindung (`reason: connection_deleted`) | `MailRoutes::save`, `MailRoutes::forget`, `MailConnectionAudit`; Tests | umgesetzt (#131) |
 | 554 | `email_dispatches.mailer` nur Kennung des tatsächlich verwendeten Mailers (`eduksx-<uuid>`, `smtp` …), nie Host, Benutzer oder Absender | `RoutedMail`, `MailRouting::currentMailer`; Test `test_mitteilungen_ueber_zweitverbindung_mit_eigenem_absender_und_protokoll` | umgesetzt (#131) |
 | 555 | Absender der zugeordneten Verbindung beim Senden gegen die erlaubten Domains prüfen, sonst Rückfall (ohne Adresse im Protokoll) | `MailRouting::assigned`; Test `test_rueckfall_bei_inaktiver_ungepruefter_oder_unerlaubter_verbindung` | umgesetzt (#131) |
-| 556 | Demo: keine Zuordnung, Versand wie ohne Mailart | `MailRouting::mailerFor`; Test `test_demo_und_testmodus` | umgesetzt (#131) |
-| 557 | Verbindung erst zuordenbar, wenn Anbieter, Standort und Vertrag (§ 25 IDV, 287) je Verbindung erfasst sind | organisatorisch / Betrieb | OFFEN – vor Echtbetrieb |
+| 556 | Demo: keine Zuordnung, immer Server-Einstellung | `MailRouting::mailerFor`; Test `test_demo_und_testmodus` | umgesetzt (#131) |
+| 557 | Verbindung erst zuordenbar, wenn Anbieter, Standort und Vertrag (§ 25 IDV, 287) je Verbindung erfasst sind; «Mitteilungen» sind nach Entscheid Markus (10.12.2026) auch in Produktion zuordenbar, Produktion gibt es erst nach Freigabe Datenschutz | organisatorisch / Betrieb | OFFEN – vor Echtbetrieb (blockierend, mit 552) |
 | 558 | «Gesendete Elemente» je Absenderpostfach: Kopie aus oder Löschfrist, Zugriff festlegen (288) | `docs/BETRIEB-SCHULE.md` | OFFEN – vor Echtbetrieb |
 | 559 | Jede Mail von registry hat eine Mailart (Architekturtest); Testmail von Core und Demo-Meldung haben keine; ohne Mailart gilt der Standard-Mailer | `RoutedMail`; Test `test_jede_mail_hat_eine_mailart` | umgesetzt (#131) |
 

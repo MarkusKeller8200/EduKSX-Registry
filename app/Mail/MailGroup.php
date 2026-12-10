@@ -55,7 +55,7 @@ enum MailGroup: string
     {
         return match ($this) {
             self::Account => false,
-            self::Invitations, self::Reminders => app()->environment(self::LINK_ROUTING_ENVIRONMENTS),
+            self::Invitations, self::Reminders => app()->environment(self::LINK_ROUTING_ENVIRONMENTS) === true,
             self::Notices => true,
         };
     }

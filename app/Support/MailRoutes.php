@@ -89,6 +89,9 @@ final class MailRoutes
                 continue;
             }
             $value = is_string($input[$group->value]) ? trim($input[$group->value]) : '';
+            if (app(Settings::class)->locked((string) $group->settingKey()) !== null) {
+                continue;
+            }
             if (! $group->routable() || MailConnections::locked()) {
                 if ($value !== '') {
                     $errors[$group->value] = '«'.$group->label().'»: '.($group->lockedReason() ?? 'nicht zuordenbar.');

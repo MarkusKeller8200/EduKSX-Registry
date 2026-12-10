@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Access\AccountAdministration;
 use App\Demo\DemoMode;
 use App\Http\Middleware\MailConnectionAudit;
 use App\Mail\MailGroup;
@@ -80,21 +81,26 @@ final class MailRouting
     /**
      * Mailer für eine Mailart (#131): die zugeordnete Verbindung, wenn die Gruppe zuordenbar ist (Auflagen 550, 551) und
      * die Verbindung verwendbar ist und ihr Absender in den erlaubten Domains liegt (Auflage 555); sonst die geprüfte
-     * Standard-Verbindung, sonst die Server-Einstellung. Bei Sperre über die Umgebung immer die Server-Einstellung; im
-     * Demo-Modus zählt keine Zuordnung (Auflage 556).
+     * Standard-Verbindung, sonst die Server-Einstellung. Bei Sperre über die Umgebung und im Demo-Modus immer die
+     * Server-Einstellung (Auflage 556). Ist der Mailer einer Verbindung in diesem Prozess noch nicht übernommen (z. B.
+     * ein Worker, der vor dem Anlegen gestartet ist), übernimmt Core die Verbindungen neu; sonst Server-Einstellung.
      */
     public static function mailerFor(MailGroup $group): string
     {
-        if (MailConnections::locked()) {
+        if (MailConnections::locked() || DemoMode::enabled()) {
             return self::serverMailer();
         }
         MailConnections::apply();
-        $routed = DemoMode::enabled() ? null : self::assigned($group);
-        if ($routed !== null) {
-            return $routed->mailer();
+        $mailer = self::assigned($group)?->mailer() ?? self::activeConnection()?->mailer();
+        if ($mailer === null) {
+            return self::serverMailer();
+        }
+        if (config('mail.mailers.'.$mailer) === null) {
+            MailConnections::apply(force: true);
+            self::enforce();
         }
 
-        return self::activeConnection()?->mailer() ?? self::serverMailer();
+        return config('mail.mailers.'.$mailer) !== null ? $mailer : self::serverMailer();
     }
 
     /** Zugeordnete, verwendbare Verbindung einer Mailart; null = keine (dann Standard). */
@@ -113,7 +119,7 @@ final class MailRouting
         } catch (Throwable) {
             return null;
         }
-        if (! $connection instanceof MailConnection || ! self::usable($connection) || ! self::allowedSender($connection->from_address)) {
+        if (! $connection instanceof MailConnection || ! self::usable($connection) || ! AccountAdministration::isAllowedEmail($connection->from_address)) {
             return null;
         }
 
@@ -152,18 +158,6 @@ final class MailRouting
         return $mailer !== '' ? $mailer : (string) config('mail.default');
     }
 
-    /** Absender in den erlaubten Domains (Auflage 555, wie 186/283); leere Liste = alle. */
-    private static function allowedSender(string $address): bool
-    {
-        /** @var list<string> $domains */
-        $domains = (array) config('registry.accounts.allowed_domains', []);
-        if ($domains === []) {
-            return true;
-        }
-
-        return in_array(strtolower(substr((string) strrchr($address, '@'), 1)), $domains, true);
-    }
-
     /** Ohne geprüfte Standard-Verbindung: `mail.default` und Absender wieder aus der Umgebung. */
     public static function enforce(): void
     {
@@ -199,7 +193,7 @@ final class MailRouting
      */
     public static function currentMailer(?Mailable $mailable = null): string
     {
-        $mailer = $mailable !== null && is_string($mailable->mailer) && $mailable->mailer !== '' ? $mailable->mailer : (string) config('mail.default');
+        $mailer = $mailable !== null && (string) $mailable->mailer !== '' ? (string) $mailable->mailer : (string) config('mail.default');
 
         return Str::limit($mailer, 64, '');
     }

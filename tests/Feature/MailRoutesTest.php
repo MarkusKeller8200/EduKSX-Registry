@@ -13,13 +13,18 @@ use App\Support\MailRouting;
 use App\Testing\TestMode;
 use EduKSX\Core\Mail\MailConnection;
 use EduKSX\Core\Settings\Settings;
+use Illuminate\Contracts\Mail\Factory as MailFactory;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Mail\SendQueuedMailable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\Mime\Email;
 use Tests\TestCase;
@@ -235,9 +240,10 @@ final class MailRoutesTest extends TestCase
         $this->assertSame([TestMode::MAIL_RECIPIENT], array_map(fn ($a) => $a->getAddress(), $sent[0]['message']->getTo()));
         config(['registry.test_mode.enabled' => false]);
 
-        // Demo: keine Zuordnung (Auflage 556)
+        // Demo: keine Zuordnung, immer Server-Einstellung (Auflage 556)
         config(['registry.demo.enabled' => true]);
-        $this->assertSame('eduksx-'.$default, MailRouting::mailerFor(MailGroup::Notices));
+        $this->assertSame(MailRouting::serverMailer(), MailRouting::mailerFor(MailGroup::Notices));
+        $this->assertNotSame('eduksx-'.$default, MailRouting::serverMailer());
     }
 
     /** Auflage 559: jede Mail von registry hat eine Mailart. */
@@ -251,5 +257,44 @@ final class MailRoutesTest extends TestCase
             $this->assertContains(RoutedMail::class, class_uses($class), $class);
         }
         $this->assertSame(['invitations', 'reminders', 'notices'], array_map(fn (MailGroup $g): string => $g->value, MailGroup::assignable()));
+    }
+
+    /** Mail aus der Warteschlange: Mailer erst beim Ausführen wählen; nicht übernommener Mailer wird nachgeladen. */
+    public function test_warteschlange_waehlt_beim_senden(): void
+    {
+        [$default, $second] = $this->twoConnections();
+        $this->put(self::ROUTES, ['routes' => ['notices' => $second]])->assertSessionHasNoErrors();
+        Queue::fake();
+        Mail::to('klp@schule.example')->queue(new class extends Mailable implements ShouldQueue
+        {
+            use RoutedMail;
+
+            public function mailGroup(): MailGroup
+            {
+                return MailGroup::Notices;
+            }
+
+            public function envelope(): Envelope
+            {
+                return new Envelope(subject: 'Erfundener Betreff');
+            }
+
+            public function content(): Content
+            {
+                return new Content(htmlString: '<p>Erfundener Inhalt.</p>');
+            }
+        });
+        $jobs = Queue::pushedJobs()[SendQueuedMailable::class] ?? [];
+        $this->assertCount(1, $jobs);
+        /** @var SendQueuedMailable $job */
+        $job = $jobs[0]['job'];
+
+        // nach dem Einreihen: Zuordnung geleert und Mailer der Standard-Verbindung in diesem Prozess vergessen
+        $this->put(self::ROUTES, ['routes' => ['notices' => '']])->assertSessionHasNoErrors();
+        config(['mail.mailers.eduksx-'.$default => null]);
+        $sent = $this->recordSent();
+        $job->handle(app(MailFactory::class));
+        $this->assertSame('eduksx-'.$default, $sent[0]['mailer']);
+        $this->assertSame('versand@schule.example', $sent[0]['message']->getFrom()[0]->getAddress());
     }
 }

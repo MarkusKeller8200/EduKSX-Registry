@@ -107,7 +107,7 @@ return [
             // Lieferung der Listen durch die Primarschulgemeinden (#111, Entscheid Markus 2026-12-08): Einladen ist eine
             // Kontoänderung und verlangt einen frischen zweiten Faktor (Route, Auflage 252)
             'primary_offices.invite' => ['scope_action' => 'write', 'label' => 'Schulverwaltung einer Primarschulgemeinde einladen und erinnern'],
-            'primary_deliveries.write' => ['scope_action' => 'write', 'label' => 'Liste der eigenen Primarschulgemeinde hochladen'],
+            'primary_deliveries.write' => ['scope_action' => 'write', 'label' => 'Liste der eigenen Primarschulgemeinde hochladen oder von Hand erfassen'],
             // Personen der eigenen Primarschulgemeinde (#159 Teil A): neue Person (wartet auf Bestätigung der Sek),
             // bearbeiten ohne E-Mail, Passwort zurücksetzen; frischer zweiter Faktor an der Route (Auflagen 432, 433)
             'primary_staff.manage' => ['scope_action' => 'write', 'label' => 'Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen'],

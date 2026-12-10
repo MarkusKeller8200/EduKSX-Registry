@@ -74,11 +74,13 @@ const EMPTY = {
 export default function PrimaryMunicipality({
     municipality,
     people,
+    rounds,
     can_manage: canManage,
     pending_days: pendingDays,
 }: {
     municipality: Municipality | null;
     people: Person[];
+    rounds: { name: string; classes_url: string }[];
     can_manage: boolean;
     pending_days: number;
 }) {
@@ -165,6 +167,36 @@ export default function PrimaryMunicipality({
                     </p>
                 </section>
             )}
+
+            {municipality !== null ? (
+                <section
+                    aria-labelledby="klassen"
+                    className="flex flex-col gap-2"
+                >
+                    <h2 id="klassen" className="text-lg font-semibold">
+                        Schulhäuser und Klassen
+                    </h2>
+                    {rounds.length === 0 ? (
+                        <p>
+                            Zurzeit gibt es keine offene Einschulung.
+                            Schulhäuser und Klassen erfassen Sie je Einschulung.
+                        </p>
+                    ) : (
+                        <ul className="flex flex-col gap-1">
+                            {rounds.map((r) => (
+                                <li key={r.classes_url}>
+                                    <Link
+                                        href={r.classes_url}
+                                        className="underline underline-offset-4"
+                                    >
+                                        Schulhäuser und Klassen: {r.name}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            ) : null}
 
             {municipality !== null ? (
                 <section

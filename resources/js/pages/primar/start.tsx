@@ -25,7 +25,8 @@ type Delivery = {
     bista_incomplete: number | null;
     completed_on: string | null;
     upload_url: string;
-    students_url: string | null;
+    students_url: string;
+    classes_url: string;
 };
 
 /** Stand als Text (WCAG 1.4.1): offen, geliefert mit Zahlen, abgeschlossen. */
@@ -50,7 +51,8 @@ function status(d: Delivery): string {
 
 /**
  * Startseite der Schulverwaltung einer Primarschulgemeinde (#111): Lieferaufträge der eigenen Gemeinde mit Frist und
- * Stand, «Liste hochladen» und nach dem Hochladen «Kinder prüfen» (#159 Teil B). Stand immer als Text (WCAG 1.4.1).
+ * Stand, «Liste hochladen» und nach dem Hochladen «Kinder prüfen» (#159 Teil B). Vor dem Hochladen «Von Hand
+ * erfassen», immer «Schulhäuser und Klassen» (#180). Stand immer als Text (WCAG 1.4.1).
  */
 export default function PrimaryStart({
     municipality,
@@ -106,20 +108,30 @@ export default function PrimaryStart({
                                 <TableCell>{status(d)}</TableCell>
                                 <TableCell>
                                     <div className="flex flex-wrap gap-2">
-                                        {d.students_url !== null ? (
-                                            <Link
-                                                href={d.students_url}
-                                                className={buttonClasses({
-                                                    variant:
-                                                        d.completed_on === null
-                                                            ? 'default'
-                                                            : 'outline',
-                                                })}
-                                                aria-label={`Kinder prüfen: ${d.round.name}`}
-                                            >
-                                                Kinder prüfen
-                                            </Link>
-                                        ) : null}
+                                        <Link
+                                            href={d.students_url}
+                                            className={buttonClasses({
+                                                variant:
+                                                    d.delivered_on !== null &&
+                                                    d.completed_on === null
+                                                        ? 'default'
+                                                        : 'outline',
+                                            })}
+                                            aria-label={`${d.delivered_on !== null ? 'Kinder prüfen' : 'Von Hand erfassen'}: ${d.round.name}`}
+                                        >
+                                            {d.delivered_on !== null
+                                                ? 'Kinder prüfen'
+                                                : 'Von Hand erfassen'}
+                                        </Link>
+                                        <Link
+                                            href={d.classes_url}
+                                            className={buttonClasses({
+                                                variant: 'outline',
+                                            })}
+                                            aria-label={`Schulhäuser und Klassen: ${d.round.name}`}
+                                        >
+                                            Schulhäuser und Klassen
+                                        </Link>
                                         <Link
                                             href={d.upload_url}
                                             className={buttonClasses({

@@ -22,6 +22,8 @@ type Teacher = {
     id: string;
     name: string;
     email: string;
+    /** dienstliche Notiz der Primar (#180), nur mit Verwaltungsrecht */
+    note: string | null;
     link: {
         id: string;
         sent_at: string | null;
@@ -332,6 +334,12 @@ export default function RoundClasses({
                                             <li key={teacher.id}>
                                                 {teacher.name} ({teacher.email}
                                                 ): {linkState(teacher)}
+                                                {teacher.note !== null ? (
+                                                    <span className="block text-sm text-muted-foreground">
+                                                        Notiz der Primar:{' '}
+                                                        {teacher.note}
+                                                    </span>
+                                                ) : null}
                                                 {canInvite ? (
                                                     <span className="ml-2 inline-flex flex-wrap gap-2">
                                                         <Button

@@ -1,0 +1,927 @@
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import {
+    Alert,
+    AlertDialog,
+    Button,
+    Dialog,
+    Field,
+    Input,
+    NativeSelect,
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+    Textarea,
+} from '@eduksx/ui';
+import { useState } from 'react';
+import PrimaryLayout from '@/layouts/primary-layout';
+import type { SharedProps } from '@/types/shared';
+import { formatDate } from '@/types/shared';
+
+type ClassTeacher = {
+    id: string;
+    name: string | null;
+    own: boolean;
+    invited_on: string | null;
+    detachable: boolean;
+};
+
+type Klass = {
+    id: string;
+    name: string;
+    students: number;
+    lock_version: number;
+    deletable: boolean;
+    teachers: ClassTeacher[];
+};
+
+type School = {
+    id: string;
+    name: string;
+    deletable: boolean;
+    renamable: boolean;
+    classes: Klass[];
+};
+
+type Teacher = {
+    id: string;
+    given_name: string;
+    family_name: string;
+    email: string;
+    phone: string | null;
+    note: string | null;
+    lock_version: number;
+    invited: boolean;
+    classes: string[];
+    deletable: boolean;
+};
+
+type Props = {
+    round: { id: string; name: string };
+    municipality: string;
+    editable: boolean;
+    completed_on: string | null;
+    schools: School[];
+    teachers: Teacher[];
+    domains: string[];
+};
+
+type Confirm = {
+    title: string;
+    description: string;
+    label: string;
+    url: string;
+};
+
+const NEW = 'neu';
+
+const NOTE_HINT =
+    'Nur dienstliche Angaben, z. B. Stellenteilung oder Erreichbarkeit. Keine Angaben zu Kindern, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; sichtbar für Ihre Gemeinde und die Sekundarschule.';
+
+const EMPTY_TEACHER = {
+    teacher_id: '',
+    given_name: '',
+    family_name: '',
+    email: '',
+    phone: '',
+    note: '',
+};
+
+/** Lehrperson in einer Klasse als Text (WCAG 1.4.1): Name und Stand der Einladung. */
+function teacherText(t: ClassTeacher): string {
+    const name = t.name ?? 'Lehrperson einer anderen Gemeinde';
+
+    return t.invited_on !== null
+        ? `${name} (Einladung versendet am ${formatDate(t.invited_on)})`
+        : name;
+}
+
+/**
+ * Schulhäuser und Klassen einer Einschulung (#180, Entscheid D1): Schulhäuser der Gemeinde, Klassen mit
+ * Klassenlehrperson(en) und Anzahl Kinder, Lehrpersonen der Gemeinde mit dienstlicher Notiz. Nach dem Abschluss nur
+ * lesen. Lehrpersonen anderer Gemeinden erscheinen ohne Namen.
+ */
+export default function PrimaryClasses({
+    round,
+    municipality,
+    editable,
+    completed_on: completedOn,
+    schools,
+    teachers,
+    domains,
+}: Props) {
+    const { errors } = usePage<
+        SharedProps & { errors: Record<string, string | undefined> }
+    >().props;
+    const base = `/primar/einschulungen/${round.id}`;
+    const [schoolEditing, setSchoolEditing] = useState<School | 'new' | null>(
+        null,
+    );
+    const [classEditing, setClassEditing] = useState<{
+        klass: Klass | null;
+    } | null>(null);
+    const [assigning, setAssigning] = useState<Klass | null>(null);
+    const [teacherEditing, setTeacherEditing] = useState<Teacher | null>(null);
+    const [confirm, setConfirm] = useState<Confirm | null>(null);
+    const schoolForm = useForm({ name: '' });
+    const classForm = useForm({
+        name: '',
+        school_id: '',
+        lock_version: 0 as number,
+    });
+    const assignForm = useForm({ ...EMPTY_TEACHER });
+    const teacherForm = useForm({
+        given_name: '',
+        family_name: '',
+        email: '',
+        phone: '',
+        note: '',
+        lock_version: 0 as number,
+    });
+    const pageError =
+        errors.delivery ?? errors.school ?? errors.class ?? errors.teacher;
+    const domainHint =
+        domains.length > 0
+            ? `Dienstliche Adresse (${domains.join(', ')}). Mit ihr erhält die Lehrperson den Zugang zum Formular.`
+            : 'Dienstliche Adresse. Mit ihr erhält die Lehrperson den Zugang zum Formular.';
+    const options = (close: () => void) => ({
+        preserveScroll: true,
+        onSuccess: close,
+    });
+
+    const openSchool = (school: School | 'new') => {
+        schoolForm.clearErrors();
+        schoolForm.setData({ name: school === 'new' ? '' : school.name });
+        setSchoolEditing(school);
+    };
+    const saveSchool = () => {
+        const close = options(() => setSchoolEditing(null));
+        if (schoolEditing === 'new') {
+            schoolForm.post(`${base}/schulhaeuser`, close);
+        } else if (schoolEditing !== null) {
+            schoolForm.put(`${base}/schulhaeuser/${schoolEditing.id}`, close);
+        }
+    };
+
+    const openClass = (schoolId: string, klass: Klass | null) => {
+        classForm.clearErrors();
+        classForm.setData({
+            name: klass?.name ?? '',
+            school_id: schoolId,
+            lock_version: klass?.lock_version ?? 0,
+        });
+        setClassEditing({ klass });
+    };
+    const saveClass = () => {
+        const close = options(() => setClassEditing(null));
+        if (classEditing?.klass === null) {
+            classForm.post(`${base}/klassen`, close);
+        } else if (classEditing !== null) {
+            classForm.put(`${base}/klassen/${classEditing.klass.id}`, close);
+        }
+    };
+
+    const openAssign = (klass: Klass) => {
+        assignForm.clearErrors();
+        assignForm.setData({
+            ...EMPTY_TEACHER,
+            teacher_id: teachers.length > 0 ? '' : NEW,
+        });
+        setAssigning(klass);
+    };
+    const saveAssign = () => {
+        if (assigning === null) {
+            return;
+        }
+        assignForm.transform((data) =>
+            data.teacher_id !== NEW
+                ? { teacher_id: data.teacher_id }
+                : { ...data, teacher_id: '' },
+        );
+        assignForm.post(
+            `${base}/klassen/${assigning.id}/lehrpersonen`,
+            options(() => setAssigning(null)),
+        );
+    };
+
+    const openTeacher = (t: Teacher) => {
+        teacherForm.clearErrors();
+        teacherForm.setData({
+            given_name: t.given_name,
+            family_name: t.family_name,
+            email: t.email,
+            phone: t.phone ?? '',
+            note: t.note ?? '',
+            lock_version: t.lock_version,
+        });
+        setTeacherEditing(t);
+    };
+    const saveTeacher = () => {
+        if (teacherEditing === null) {
+            return;
+        }
+        teacherForm.transform((data) =>
+            teacherEditing.invited ? { ...data, email: '' } : data,
+        );
+        teacherForm.put(
+            `${base}/lehrpersonen/${teacherEditing.id}`,
+            options(() => setTeacherEditing(null)),
+        );
+    };
+
+    const classErrors = classForm.errors as Record<string, string | undefined>;
+    const assignErrors = assignForm.errors as Record<
+        string,
+        string | undefined
+    >;
+    const teacherErrors = teacherForm.errors as Record<
+        string,
+        string | undefined
+    >;
+
+    return (
+        <PrimaryLayout>
+            <Head title="Schulhäuser und Klassen" />
+            <div className="flex flex-col gap-1">
+                <h1 className="text-2xl font-semibold tracking-tight">
+                    Schulhäuser und Klassen
+                </h1>
+                <p>
+                    {round.name} · Gemeinde: {municipality}
+                </p>
+                <p className="flex flex-wrap gap-4">
+                    <Link href="/primar" className="underline">
+                        Zurück zur Übersicht
+                    </Link>
+                    <Link href={`${base}/kinder`} className="underline">
+                        Kinder prüfen
+                    </Link>
+                </p>
+            </div>
+
+            {completedOn !== null ? (
+                <Alert variant="info">
+                    Lieferung abgeschlossen am {formatDate(completedOn)}. Die
+                    Angaben lassen sich nicht mehr ändern.
+                </Alert>
+            ) : (
+                <p>
+                    Erfassen Sie die Schulhäuser, die 6. Klassen dieser
+                    Einschulung und ihre Klassenlehrpersonen. Die Sekundarschule
+                    lädt die Klassenlehrpersonen später zum Formular ein.
+                </p>
+            )}
+            {pageError !== undefined ? (
+                <Alert variant="destructive">{pageError}</Alert>
+            ) : null}
+
+            {editable ? (
+                <div>
+                    <Button onClick={() => openSchool('new')}>
+                        Neues Schulhaus
+                    </Button>
+                </div>
+            ) : null}
+
+            {schools.length === 0 ? (
+                <p>Noch keine Schulhäuser erfasst.</p>
+            ) : null}
+
+            {schools.map((school) => (
+                <section
+                    key={school.id}
+                    aria-labelledby={`schulhaus-${school.id}`}
+                    className="flex flex-col gap-3"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h2
+                            id={`schulhaus-${school.id}`}
+                            className="text-xl font-semibold"
+                        >
+                            {school.name}
+                        </h2>
+                        {editable ? (
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    onClick={() => openClass(school.id, null)}
+                                    aria-label={`Neue Klasse im ${school.name}`}
+                                >
+                                    Neue Klasse
+                                </Button>
+                                {school.renamable ? (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => openSchool(school)}
+                                        aria-label={`${school.name} umbenennen`}
+                                    >
+                                        Umbenennen …
+                                    </Button>
+                                ) : null}
+                                {school.deletable ? (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() =>
+                                            setConfirm({
+                                                title: 'Schulhaus löschen?',
+                                                description: `${school.name} wird gelöscht.`,
+                                                label: 'Löschen',
+                                                url: `${base}/schulhaeuser/${school.id}`,
+                                            })
+                                        }
+                                        aria-label={`${school.name} löschen`}
+                                    >
+                                        Löschen …
+                                    </Button>
+                                ) : null}
+                            </div>
+                        ) : null}
+                    </div>
+                    <Table scrollLabel={`Klassen im ${school.name}`}>
+                        <TableCaption>Klassen im {school.name}</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Klasse</TableHead>
+                                <TableHead>Lehrpersonen</TableHead>
+                                <TableHead>Kinder</TableHead>
+                                {editable ? (
+                                    <TableHead>Aktionen</TableHead>
+                                ) : null}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {school.classes.length === 0 ? (
+                                <TableEmpty colSpan={editable ? 4 : 3}>
+                                    Noch keine Klasse in dieser Einschulung.
+                                </TableEmpty>
+                            ) : (
+                                school.classes.map((klass) => (
+                                    <TableRow key={klass.id}>
+                                        <TableCell>{klass.name}</TableCell>
+                                        <TableCell>
+                                            {klass.teachers.length === 0 ? (
+                                                'keine'
+                                            ) : (
+                                                <ul className="flex flex-col gap-1">
+                                                    {klass.teachers.map((t) => (
+                                                        <li
+                                                            key={t.id}
+                                                            className="flex flex-wrap items-center gap-2"
+                                                        >
+                                                            <span>
+                                                                {teacherText(t)}
+                                                            </span>
+                                                            {editable &&
+                                                            t.detachable ? (
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    aria-label={`${t.name ?? 'Lehrperson'} aus Klasse ${klass.name} lösen`}
+                                                                    onClick={() =>
+                                                                        setConfirm(
+                                                                            {
+                                                                                title: 'Lehrperson aus der Klasse lösen?',
+                                                                                description: `${t.name ?? 'Die Lehrperson'} ist danach nicht mehr Klassenlehrperson der Klasse ${klass.name}.`,
+                                                                                label: 'Lösen',
+                                                                                url: `${base}/klassen/${klass.id}/lehrpersonen/${t.id}`,
+                                                                            },
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    Lösen …
+                                                                </Button>
+                                                            ) : null}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>{klass.students}</TableCell>
+                                        {editable ? (
+                                            <TableCell>
+                                                <div className="flex flex-wrap gap-2">
+                                                    <Button
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            openAssign(klass)
+                                                        }
+                                                        aria-label={`Lehrperson zuordnen: Klasse ${klass.name}`}
+                                                    >
+                                                        Lehrperson zuordnen …
+                                                    </Button>
+                                                    {klass.deletable ? (
+                                                        <Button
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                openClass(
+                                                                    school.id,
+                                                                    klass,
+                                                                )
+                                                            }
+                                                            aria-label={`Klasse ${klass.name} bearbeiten`}
+                                                        >
+                                                            Bearbeiten …
+                                                        </Button>
+                                                    ) : null}
+                                                    {klass.deletable ? (
+                                                        <Button
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                setConfirm({
+                                                                    title: 'Klasse löschen?',
+                                                                    description:
+                                                                        klass.students >
+                                                                        0
+                                                                            ? `Die Klasse ${klass.name} wird gelöscht. ${klass.students} ${klass.students === 1 ? 'Kind kommt' : 'Kinder kommen'} auf «ohne Klasse».`
+                                                                            : `Die Klasse ${klass.name} wird gelöscht.`,
+                                                                    label: 'Löschen',
+                                                                    url: `${base}/klassen/${klass.id}`,
+                                                                })
+                                                            }
+                                                            aria-label={`Klasse ${klass.name} löschen`}
+                                                        >
+                                                            Löschen …
+                                                        </Button>
+                                                    ) : (
+                                                        <span className="self-center text-sm text-muted-foreground">
+                                                            Bezeichnung und
+                                                            Schulhaus ändert
+                                                            jetzt die
+                                                            Sekundarschule.
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </TableCell>
+                                        ) : null}
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </section>
+            ))}
+
+            <section
+                aria-labelledby="lehrpersonen"
+                className="flex flex-col gap-3"
+            >
+                <h2 id="lehrpersonen" className="text-xl font-semibold">
+                    Lehrpersonen
+                </h2>
+                <Table scrollLabel="Lehrpersonen der Gemeinde">
+                    <TableCaption>
+                        Klassenlehrpersonen Ihrer Gemeinde in dieser Einschulung
+                    </TableCaption>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Kontakt</TableHead>
+                            <TableHead>Notiz</TableHead>
+                            <TableHead>Klassen</TableHead>
+                            {editable ? <TableHead>Aktionen</TableHead> : null}
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {teachers.length === 0 ? (
+                            <TableEmpty colSpan={editable ? 5 : 4}>
+                                Noch keine Lehrperson erfasst. Ordnen Sie einer
+                                Klasse eine Lehrperson zu.
+                            </TableEmpty>
+                        ) : (
+                            teachers.map((t) => (
+                                <TableRow key={t.id}>
+                                    <TableCell>
+                                        {t.given_name} {t.family_name}
+                                        {t.invited ? (
+                                            <span className="block text-sm text-muted-foreground">
+                                                eingeladen
+                                            </span>
+                                        ) : null}
+                                    </TableCell>
+                                    <TableCell>
+                                        <span className="flex flex-col">
+                                            <span>{t.email}</span>
+                                            {t.phone !== null ? (
+                                                <span className="text-sm text-muted-foreground">
+                                                    {t.phone}
+                                                </span>
+                                            ) : null}
+                                        </span>
+                                    </TableCell>
+                                    <TableCell>{t.note ?? '–'}</TableCell>
+                                    <TableCell>
+                                        {t.classes.length > 0
+                                            ? t.classes.join(', ')
+                                            : 'keine'}
+                                    </TableCell>
+                                    {editable ? (
+                                        <TableCell>
+                                            <div className="flex flex-wrap gap-2">
+                                                <Button
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        openTeacher(t)
+                                                    }
+                                                    aria-label={`${t.given_name} ${t.family_name} bearbeiten`}
+                                                >
+                                                    Bearbeiten …
+                                                </Button>
+                                                {t.deletable ? (
+                                                    <Button
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            setConfirm({
+                                                                title: 'Lehrperson löschen?',
+                                                                description: `${t.given_name} ${t.family_name} wird gelöscht.`,
+                                                                label: 'Löschen',
+                                                                url: `${base}/lehrpersonen/${t.id}`,
+                                                            })
+                                                        }
+                                                        aria-label={`${t.given_name} ${t.family_name} löschen`}
+                                                    >
+                                                        Löschen …
+                                                    </Button>
+                                                ) : null}
+                                            </div>
+                                        </TableCell>
+                                    ) : null}
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </section>
+
+            <Dialog
+                open={schoolEditing !== null}
+                onOpenChange={(o) => (o ? null : setSchoolEditing(null))}
+                title={
+                    schoolEditing === 'new'
+                        ? 'Neues Schulhaus'
+                        : 'Schulhaus umbenennen'
+                }
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setSchoolEditing(null)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            loading={schoolForm.processing}
+                            onClick={saveSchool}
+                        >
+                            Speichern
+                        </Button>
+                    </>
+                }
+            >
+                <Field
+                    label="Name des Schulhauses"
+                    error={schoolForm.errors.name}
+                    required
+                >
+                    <Input
+                        maxLength={120}
+                        value={schoolForm.data.name}
+                        onChange={(e) =>
+                            schoolForm.setData('name', e.target.value)
+                        }
+                    />
+                </Field>
+            </Dialog>
+
+            <Dialog
+                open={classEditing !== null}
+                onOpenChange={(o) => (o ? null : setClassEditing(null))}
+                title={
+                    classEditing?.klass === null
+                        ? 'Neue Klasse'
+                        : 'Klasse bearbeiten'
+                }
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setClassEditing(null)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            loading={classForm.processing}
+                            onClick={saveClass}
+                        >
+                            Speichern
+                        </Button>
+                    </>
+                }
+            >
+                <div className="flex flex-col gap-4">
+                    {(classErrors.class ?? classErrors.delivery) !==
+                    undefined ? (
+                        <Alert variant="destructive">
+                            {classErrors.class ?? classErrors.delivery}
+                        </Alert>
+                    ) : null}
+                    <Field
+                        label="Bezeichnung der Klasse"
+                        hint="Zum Beispiel 6a."
+                        error={classErrors.name}
+                        required
+                    >
+                        <Input
+                            maxLength={40}
+                            value={classForm.data.name}
+                            onChange={(e) =>
+                                classForm.setData('name', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Schulhaus"
+                        error={classErrors.school_id}
+                        required
+                    >
+                        <NativeSelect
+                            value={classForm.data.school_id}
+                            onChange={(e) =>
+                                classForm.setData('school_id', e.target.value)
+                            }
+                        >
+                            {schools.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                    {s.name}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                </div>
+            </Dialog>
+
+            <Dialog
+                open={assigning !== null}
+                onOpenChange={(o) => (o ? null : setAssigning(null))}
+                title={`Lehrperson zuordnen: Klasse ${assigning?.name ?? ''}`}
+                description="Bei Stellenteilung ordnen Sie jede Lehrperson einzeln zu."
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setAssigning(null)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            loading={assignForm.processing}
+                            onClick={saveAssign}
+                        >
+                            Zuordnen
+                        </Button>
+                    </>
+                }
+            >
+                <div className="flex flex-col gap-4">
+                    <Field
+                        label="Lehrperson"
+                        error={assignErrors.teacher_id}
+                        required
+                    >
+                        <NativeSelect
+                            placeholder="Bitte wählen"
+                            value={assignForm.data.teacher_id}
+                            onChange={(e) =>
+                                assignForm.setData('teacher_id', e.target.value)
+                            }
+                        >
+                            {teachers.map((t) => (
+                                <option key={t.id} value={t.id}>
+                                    {t.given_name} {t.family_name} ({t.email})
+                                </option>
+                            ))}
+                            <option value={NEW}>Neue Lehrperson …</option>
+                        </NativeSelect>
+                    </Field>
+                    {assignForm.data.teacher_id === NEW ? (
+                        <>
+                            <Field
+                                label="Vorname"
+                                error={assignErrors.given_name}
+                                required
+                            >
+                                <Input
+                                    maxLength={100}
+                                    autoComplete="off"
+                                    value={assignForm.data.given_name}
+                                    onChange={(e) =>
+                                        assignForm.setData(
+                                            'given_name',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </Field>
+                            <Field
+                                label="Name"
+                                error={assignErrors.family_name}
+                                required
+                            >
+                                <Input
+                                    maxLength={100}
+                                    autoComplete="off"
+                                    value={assignForm.data.family_name}
+                                    onChange={(e) =>
+                                        assignForm.setData(
+                                            'family_name',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </Field>
+                            <Field
+                                label="E-Mail"
+                                hint={domainHint}
+                                error={assignErrors.email}
+                                required
+                            >
+                                <Input
+                                    type="email"
+                                    maxLength={254}
+                                    autoComplete="off"
+                                    value={assignForm.data.email}
+                                    onChange={(e) =>
+                                        assignForm.setData(
+                                            'email',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </Field>
+                            <Field label="Telefon" error={assignErrors.phone}>
+                                <Input
+                                    type="tel"
+                                    maxLength={40}
+                                    autoComplete="off"
+                                    value={assignForm.data.phone}
+                                    onChange={(e) =>
+                                        assignForm.setData(
+                                            'phone',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </Field>
+                            <Field
+                                label="Notiz"
+                                hint={NOTE_HINT}
+                                error={assignErrors.note}
+                            >
+                                <Textarea
+                                    maxLength={200}
+                                    rows={2}
+                                    value={assignForm.data.note}
+                                    onChange={(e) =>
+                                        assignForm.setData(
+                                            'note',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </Field>
+                        </>
+                    ) : null}
+                </div>
+            </Dialog>
+
+            <Dialog
+                open={teacherEditing !== null}
+                onOpenChange={(o) => (o ? null : setTeacherEditing(null))}
+                title={`Lehrperson bearbeiten: ${teacherEditing?.given_name ?? ''} ${teacherEditing?.family_name ?? ''}`}
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setTeacherEditing(null)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            loading={teacherForm.processing}
+                            onClick={saveTeacher}
+                        >
+                            Speichern
+                        </Button>
+                    </>
+                }
+            >
+                <div className="flex flex-col gap-4">
+                    <Field
+                        label="Vorname"
+                        error={teacherErrors.given_name}
+                        required
+                    >
+                        <Input
+                            maxLength={100}
+                            autoComplete="off"
+                            value={teacherForm.data.given_name}
+                            onChange={(e) =>
+                                teacherForm.setData(
+                                    'given_name',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Name"
+                        error={teacherErrors.family_name}
+                        required
+                    >
+                        <Input
+                            maxLength={100}
+                            autoComplete="off"
+                            value={teacherForm.data.family_name}
+                            onChange={(e) =>
+                                teacherForm.setData(
+                                    'family_name',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="E-Mail"
+                        hint={
+                            teacherEditing?.invited
+                                ? 'Die Lehrperson ist schon eingeladen. Die Adresse ändert jetzt nur die Sekundarschule.'
+                                : domainHint
+                        }
+                        error={teacherErrors.email}
+                        required={!teacherEditing?.invited}
+                    >
+                        <Input
+                            type="email"
+                            maxLength={254}
+                            autoComplete="off"
+                            readOnly={teacherEditing?.invited ?? false}
+                            value={teacherForm.data.email}
+                            onChange={(e) =>
+                                teacherForm.setData('email', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field label="Telefon" error={teacherErrors.phone}>
+                        <Input
+                            type="tel"
+                            maxLength={40}
+                            autoComplete="off"
+                            value={teacherForm.data.phone}
+                            onChange={(e) =>
+                                teacherForm.setData('phone', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Notiz"
+                        hint={NOTE_HINT}
+                        error={teacherErrors.note}
+                    >
+                        <Textarea
+                            maxLength={200}
+                            rows={2}
+                            value={teacherForm.data.note}
+                            onChange={(e) =>
+                                teacherForm.setData('note', e.target.value)
+                            }
+                        />
+                    </Field>
+                    {teacherErrors.delivery !== undefined ? (
+                        <Alert variant="destructive">
+                            {teacherErrors.delivery}
+                        </Alert>
+                    ) : null}
+                </div>
+            </Dialog>
+
+            <AlertDialog
+                open={confirm !== null}
+                onOpenChange={(o) => (o ? null : setConfirm(null))}
+                title={confirm?.title ?? ''}
+                description={confirm?.description ?? ''}
+                confirmLabel={confirm?.label ?? 'Löschen'}
+                tone="destructive"
+                onConfirm={() => {
+                    if (confirm !== null) {
+                        router.delete(confirm.url, {
+                            preserveScroll: true,
+                            onFinish: () => setConfirm(null),
+                        });
+                    }
+                }}
+            />
+        </PrimaryLayout>
+    );
+}

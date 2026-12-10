@@ -13,6 +13,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\DemoController;
+use App\Http\Controllers\Primar\ClassesController as PrimaryClassesController;
 use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
 use App\Http\Controllers\Primar\MunicipalityController as PrimaryMunicipalityController;
@@ -170,6 +171,25 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/einschulungen/{round}/kinder/klasse', [PrimaryStudentsController::class, 'assign'])->whereUuid('round')->name('kinder.klasse');
             Route::put('/einschulungen/{round}/kinder/{student}/bista', [PrimaryStudentsController::class, 'bista'])->whereUuid(['round', 'student'])->name('kinder.bista');
             Route::post('/einschulungen/{round}/abschliessen', [PrimaryStudentsController::class, 'complete'])->whereUuid('round')->name('abschliessen');
+        });
+        // Von Hand erfassen (#180): Schulhäuser, Klassen und Lehrpersonen je Einschulung, Kinder auf eigener Seite
+        Route::get('/einschulungen/{round}/klassen', [PrimaryClassesController::class, 'index'])->whereUuid('round')->name('klassen');
+        Route::get('/einschulungen/{round}/kinder/neu', [PrimaryStudentsController::class, 'create'])->whereUuid('round')->name('kinder.create');
+        Route::get('/einschulungen/{round}/kinder/{student}', [PrimaryStudentsController::class, 'edit'])->whereUuid(['round', 'student'])->name('kinder.edit');
+        Route::middleware('throttle:60,1')->prefix('einschulungen/{round}')->whereUuid('round')->group(function (): void {
+            Route::post('/schulhaeuser', [PrimaryClassesController::class, 'storeSchool'])->name('schulhaeuser.store');
+            Route::put('/schulhaeuser/{school}', [PrimaryClassesController::class, 'updateSchool'])->whereUuid('school')->name('schulhaeuser.update');
+            Route::delete('/schulhaeuser/{school}', [PrimaryClassesController::class, 'destroySchool'])->whereUuid('school')->name('schulhaeuser.destroy');
+            Route::post('/klassen', [PrimaryClassesController::class, 'storeClass'])->name('klassen.store');
+            Route::put('/klassen/{class}', [PrimaryClassesController::class, 'updateClass'])->whereUuid('class')->name('klassen.update');
+            Route::delete('/klassen/{class}', [PrimaryClassesController::class, 'destroyClass'])->whereUuid('class')->name('klassen.destroy');
+            Route::post('/klassen/{class}/lehrpersonen', [PrimaryClassesController::class, 'assignTeacher'])->whereUuid('class')->name('klassen.lehrpersonen.store');
+            Route::delete('/klassen/{class}/lehrpersonen/{teacher}', [PrimaryClassesController::class, 'detachTeacher'])->whereUuid(['class', 'teacher'])->name('klassen.lehrpersonen.destroy');
+            Route::put('/lehrpersonen/{teacher}', [PrimaryClassesController::class, 'updateTeacher'])->whereUuid('teacher')->name('lehrpersonen.update');
+            Route::delete('/lehrpersonen/{teacher}', [PrimaryClassesController::class, 'destroyTeacher'])->whereUuid('teacher')->name('lehrpersonen.destroy');
+            Route::post('/kinder', [PrimaryStudentsController::class, 'store'])->name('kinder.store');
+            Route::put('/kinder/{student}', [PrimaryStudentsController::class, 'update'])->whereUuid('student')->name('kinder.update');
+            Route::delete('/kinder/{student}', [PrimaryStudentsController::class, 'destroy'])->whereUuid('student')->name('kinder.destroy');
         });
         // Gemeinde und Personen (#159 Teil A): lesen alle der Gemeinde; erfassen nur Primar-Admin mit frischem 2. Faktor
         Route::get('/gemeinde', [PrimaryMunicipalityController::class, 'index'])->name('gemeinde');

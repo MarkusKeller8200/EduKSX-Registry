@@ -32,6 +32,7 @@ Nur erfundene Testdaten verwenden – das Modul bearbeitet besonders schützensw
 | `/verwaltung/runden` | Übertritt: Runden, Import, Klassen, Zugänge und Stand |
 | `/admin` | Administration: Übersicht (nur Zahlen), Benutzer, Primarschulgemeinden, Einstellungen (mit E-Mail-Versand), System, Statistik; Servicekonten folgen |
 | `/uebertritt` | Zugang der Primar-Klassenlehrperson (persönlicher Link aus der E-Mail und Einmalcode) |
+| `/primar` | Schulverwaltung einer Primarschulgemeinde: Liste hochladen oder Kinder, Schulhäuser, Klassen und Klassenlehrpersonen von Hand erfassen, Kinder prüfen, Gemeinde und Personen |
 
 ### Übertritt Primar → Sek (Etappe 1, in Arbeit)
 

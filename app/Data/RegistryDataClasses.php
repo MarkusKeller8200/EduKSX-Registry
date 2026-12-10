@@ -150,6 +150,8 @@ final class RegistryDataClasses
                 'phone' => self::P,
                 'email' => self::P,
                 'email_normalized' => self::P,
+                // dienstliche Notiz der Primar (#180): verschlüsselt, in der Historie nur «geändert» (Auflage 511)
+                'note' => self::S,
                 'platform_id' => self::I,
                 'lock_version' => self::I,
             ],

@@ -8,7 +8,7 @@
 
 ## Umgesetzt
 
-> 2026-12-10: Klasseneinteilung (#31, Schritt 11) auf Branch `claude/project-thread-igqfij`: Sek-Schulhäuser und -Klassen, Einteilung mit Sammelleiste, Übersicht und Klassenliste (Druck), Abschlussvermerk, Export «Schulhaus/Klasse Sek», Klassenzuteilungen in der Schullaufbahn. Recht `class_assignments.write`, Auflagen 520–540 (537/539 ZU PRÜFEN, #45).
+> 2026-12-10: Klasseneinteilung (#31, Schritt 11) auf Branch `claude/project-thread-igqfij`: Sek-Schulhäuser und -Klassen, Einteilung mit Sammelleiste, Übersicht und Klassenliste (Druck), Abschlussvermerk, Export «Schulhaus/Klasse Sek», Klassenzuteilungen in der Schullaufbahn. Recht `class_assignments.write`, Auflagen 520–542 (537/539 ZU PRÜFEN, #45); Befunde des Reviews eingearbeitet.
 
 > 2026-12-09: Demo-Modus (#162, PR folgt) auf Branch `claude/project-thread-mp57ct`: eigene Demo-Instanz auf Basis des Testmodus, Demo-Postfach, Deepsign/Escola simuliert, nächtliches Zurücksetzen. Auflagen 470–479; Inbetriebnahme bei Infomaniak offen (474–476).
 
@@ -59,7 +59,8 @@
 - E-Mail-Versand (#107, #108): Sichtprüfung `@eduksx/ui` 0.9.0 (z-Index, Druck); Handtest unter Apache (POST ohne
   Schrägstrich am Pfadende). Betrieb: dev bleibt `EDUKSX_MAIL_ENVIRONMENT=true`, in Produktion `MAIL_MAILER` nie
   `log`. Folge-Issues EduKSX-UI #189, EduKSX-Core #117, registry #131 (Triage).
-- Klasseneinteilung (#31): Review, Bildschirmfotos und Sichtprüfung offen; Zusammenführen mit Paket H (#180).
+- Klasseneinteilung (#31): Review eingearbeitet; Bildschirmfotos und Sichtprüfung offen; Zusammenführen mit Paket H
+  (#180); Nichtziel-Ausnahme R6/U43 in AGENTS.md (Blueprint-Block) offen.
 - Release 0.2.0-beta.2: Release-Thread, nur nach Freigabe.
 - Offene Entscheide Assistent: Bedeutung «geprüft» ohne `placement_decisions.read_sensitive` (Auflage 246) und
   Abgrenzung Grund der Rückfrage (240) bei Markus; Exportformat CMI bzw. Escola-Vorlage, Export für `school_head`

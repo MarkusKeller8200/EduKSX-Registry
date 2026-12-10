@@ -6342,7 +6342,11 @@
                         "type": "object",
                         "properties": {
                             "entering": {
-                                "type": "integer"
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "Nur mit placement_decisions.read_sensitive, sonst null: zusammen mit with_class und house_only liesse sich sonst «Zuteilung offen» errechnen (Auflage 527)."
                             },
                             "with_class": {
                                 "type": "integer"

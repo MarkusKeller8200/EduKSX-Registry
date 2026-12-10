@@ -159,7 +159,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–466, 470–479 und 520–540
+## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–466, 470–479 und 520–542
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -171,7 +171,8 @@ vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBE
 E-Mail-Versand (#107, #108) vom 2026-12-08, Urteil «mit Auflagen»; 280–285 vor dem Merge (Beta), 286–289 vor dem
 Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08. Auflagen 520–540: Planprüfung #31
 (Klasseneinteilung) vom 2026-12-10, Urteil «mit Auflagen»; blockierend vor dem Merge 522, 524, 525, 529; 537 und 539
-ZU PRÜFEN mit #45.
+ZU PRÜFEN mit #45. Auflagen 541–542 und Nachschärfung 527: Review der Umsetzung #31 vom 2026-12-10, Urteil «mit
+Auflagen», Blocker erfüllt.
 
 | Nr. | Kurztext | Fundstelle / Umsetzung | Status |
 |---|---|---|---|
@@ -470,11 +471,11 @@ ZU PRÜFEN mit #45.
 | 520 | Recht `class_assignments.write` nur für `admin` und `school_head` (kein Super-Admin, kein Sekretariat) | `config/eduksx.php`, `docs/ROLLEN-RECHTE.md`, `AccessTest` | umgesetzt (#31) |
 | 521 | Alle Schreibrouten der Klasseneinteilung mit `class_assignments.write` **und** `placement_decisions.read_sensitive`, Mandant über den Global Scope und zusammengesetzte Fremdschlüssel; Kinder-IDs der Anfrage werden gegen die Einschulung geprüft | `routes/web.php`, `ClassAssignmentController`, `SecondarySchoolController` | umgesetzt (#31) |
 | 522 | Einteilungsseite (Kernseite) nur mit beiden Rechten aus 521 (blockierend) | `routes/web.php`, `ClassAssignmentTest` | umgesetzt (#31) |
-| 523 | Wunsch-Merkmal in der Einteilung nur zusätzlich mit `placement_wishes.write`; Wunschtext und Ergebnis nur auf der Seite des Kindes | `ClassAssignmentController::index` | umgesetzt (#31) |
+| 523 | Wunsch-Merkmal in der Einteilung nur zusätzlich mit `placement_wishes.write`; Wunschtext nur auf der Seite des Kindes; Merkmal mit Art und Ergebnis (Ergebnis nur mit `placement_decisions.read_sensitive`) | `ClassAssignmentController::index` | umgesetzt (#31) |
 | 524 | Abteilung einer Klasse und Abteilungsverteilung nirgends ohne `placement_decisions.read_sensitive` (Übersicht, Schritt 11, API) (blockierend) | `ClassAssignmentOverview`, `SchoolAssignment`, `ClassAssignmentTest` | umgesetzt (#31) |
 | 525 | Klassenlisten mit Namen (Bildschirm und Druck) nur mit den Rechten aus 521 (blockierend) | `ClassAssignmentController::classList` | umgesetzt (#31) |
 | 526 | Hinweis bei der Klassenbezeichnung: keine Abteilung im Namen | `sek-klassen.tsx`, `SecondarySchoolController::CLASS_NAME_HINT` | umgesetzt (#31) |
-| 527 | Ohne `read_sensitive` keine Zahl «Zuteilung noch offen» und keine Restgrösse, aus der sie sich errechnen liesse | `ClassAssignmentOverview::basicCounts`, `SchoolAssignment` | umgesetzt (#31) |
+| 527 | Ohne `read_sensitive` keine Zahl «Zuteilung noch offen» und keine Restgrösse, aus der sie sich errechnen liesse: auch keine Gesamtzahl «eintretend» neben «mit Klasse» und «nur Schulhaus» (Übersicht, Schritt 11; ohne Recht nur «N Kinder mit Klasse, M nur mit Schulhaus») | `ClassAssignmentOverview::basicCounts`, `ClassAssignmentController::overview`, `SchoolAssignment`, `ClassAssignmentTest` (reader nach Abschluss) | umgesetzt (#31, nach Prüfung nachgeschärft) |
 | 528 | Keine Kleinzahlregel in der Arbeitsübersicht (F12) nur intern; nicht in Statistik, Export oder API | `klasseneinteilung-uebersicht.tsx` | umgesetzt (#31) |
 | 529 | Leseprotokoll für Seiten mit Kindernamen: Kontext `list` (Einteilungsseite) und neu `class_list` (Klassenliste), nur IDs (blockierend) | `ReadLog::classAssignments` | umgesetzt (#31) |
 | 530 | Kein Geschlecht in der Klasseneinteilung in 0.3.0 (F7) | – | umgesetzt (#31) |
@@ -488,6 +489,8 @@ ZU PRÜFEN mit #45.
 | 538 | Vermerk in U15: «nach der Klasseneinteilung» = Abschlussvermerk `placement_completed_at`; der Vermerk gewährt noch keinen Zugang der KLP Sek | `docs/KONZEPT-UEBERTRITT.md` U15 | umgesetzt (#31) |
 | 539 | DSFA bzw. Vorabkontrolle um die Klasseneinteilung ergänzen | #45 | ZU PRÜFEN |
 | 540 | Nur erfundene Testdaten (feste, erfundene Namen und Schulhäuser, keine Ortsnamen) | `ClassAssignmentFixtures`, Factories | umgesetzt (#31) |
+| 541 | Seite des Kindes: Anzeige von Schulhaus und Klasse der Sek im Leseprotokoll (`ReadLog::classAssignments`, Kontext `detail`, nur ID) | `TransitionClassController::classAssignmentProps`, `ClassAssignmentTest` | umgesetzt (#31) |
+| 542 | «Nicht eintretend» löscht auch die aus der Einteilung übernommene Klassenzuteilung der Schullaufbahn (Markieren nach der Übernahme bleibt gesperrt; greift bei Wiederholung); die Vorschau im Dialog nennt die Einteilung (nur ja/nein) | `NotEnteringService::mark`, `NotEnteringService::preview`, `CareerTakeoverTest` | umgesetzt (#31) |
 
 ## Entscheide
 

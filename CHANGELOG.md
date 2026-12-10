@@ -18,7 +18,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   füllt «Schulhaus Sek» und «Klasse Sek»; die Übernahme in die Schullaufbahn legt Klassenzuteilungen mit Zeitraum an
   (ohne Abteilung), die Seite der Person zeigt Schulhaus und Klasse. «Nicht eintretend» löscht die Einteilung.
   Migrationen `2026_12_12_020100`–`020600`, Leseprotokoll-Kontext `class_list`, 15 geplante API-Operationen.
-  Datenschutz-Auflagen 520–540.
+  Datenschutz-Auflagen 520–542 (Seite des Kindes im Leseprotokoll; «nicht eintretend» bereinigt auch die
+  Klassenzuteilung der Schullaufbahn; ohne `read_sensitive` keine Gesamtzahl «eintretend» in Übersicht und Schritt 11).
+  Filter der Einteilungsseite stehen in der Adresse und bleiben nach dem Speichern erhalten; «Einteilung entfernen»
+  als Sammelaktion mit Bestätigung; Umbenennen von Schulhaus bzw. Klasse führt die Abschrift in der Schullaufbahn nach.
 - Demo-Modus für interessierte Schulen (#162, KONZEPT-ADMIN AD25): eigene Demo-Instanz (`REGISTRY_DEMO=true`,
   Umgebung `demo`), Einstieg `/demo` mit Demo-Code und Angaben (Meldung an den Entwickler), Start als «Test Alle
   Rollen» mit Rollenwechsel über das Banner, Seite «Demo-Postfach» statt Mailversand, Deepsign und Escola simuliert,

@@ -12,9 +12,11 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 Branch `claude/project-thread-igqfij`, Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», U43, Auflagen 520–540).
 Sek-Schulhäuser und -Klassen, Einteilung, Übersicht, Klassenliste, Abschlussvermerk, Schritt 11, Export und Übernahme
-in die Schullaufbahn; Details in KONZEPT-UEBERTRITT «Umsetzungsnotizen Klasseneinteilung (#31)». Offen: Review
-(reviewer, privacy-reviewer, ui-designer, database-designer), Bildschirmfotos und Sichtprüfung, Zusammenführen mit
-Paket H (#180: gleiche Dateien, UNIQUE `020300` erhalten), Auflagen 537/539 mit #45. Merge erst auf Markus' Wort.
+in die Schullaufbahn; Details in KONZEPT-UEBERTRITT «Umsetzungsnotizen Klasseneinteilung (#31)». Review (reviewer,
+privacy-reviewer «mit Auflagen», ui-designer, database-designer) eingearbeitet; neue Auflagen 541/542 umgesetzt.
+Offen: Bildschirmfotos und Sichtprüfung, Zusammenführen mit Paket H (#180: gleiche Dateien, UNIQUE `020300`
+erhalten), Auflagen 537/539 mit #45; Nichtziel-Ausnahme «Sek-Schulhäuser und Sek-Klassen (R6/U43)» in AGENTS.md steht
+im Blueprint-Block und ist dort nicht eingetragen (Entscheid Projektverantwortliche:r). Merge erst auf Markus' Wort.
 
 ## Nachtrag 2026-12-09: Demo-Modus (#162)
 

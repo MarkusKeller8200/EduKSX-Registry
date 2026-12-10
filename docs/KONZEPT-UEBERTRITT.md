@@ -400,7 +400,7 @@ Plan P4; Datenschutz-Auflagen 270–279 (DATENSCHUTZ § 8).
 
 ## Umsetzungsnotizen Klasseneinteilung (#31)
 
-Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in U43); Datenschutz-Auflagen 520–540
+Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in U43); Datenschutz-Auflagen 520–542
 (DATENSCHUTZ § 8).
 
 - **Datenmodell:** Migrationen `2026_12_12_020100`–`020600`: `secondary_school_houses` (dauerhaft je Schule,
@@ -414,24 +414,32 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - **Rechte (F2, Auflagen 520–525):** `class_assignments.write` nur `admin` und `school_head`. Seite «Schulhäuser und
   Sek-Klassen», Einteilungsseite, Klassenliste und alle Änderungen zusätzlich nur mit
   `placement_decisions.read_sensitive`; die Übersicht genügt `transition_rounds.read`, ohne `read_sensitive` ohne
-  Abteilungen und ohne «Zuteilung noch offen». Wunsch-Merkmal nur zusätzlich mit `placement_wishes.write`.
-- **Seiten:** `/verwaltung/einschulungen/{round}/sek-klassen`, `…/klasseneinteilung` (Filter, Sammelleiste, je Zeile
-  Auswahl und Speichern, Rückmeldung über `aria-live`), `…/klasseneinteilung/uebersicht` (Druckansicht «Vertraulich»),
+  Abteilungen, ohne «Zuteilung noch offen» und ohne Gesamtzahl «eintretend» (nur «mit Klasse» und «nur Schulhaus»,
+  Auflage 527; ebenso Schritt 11). Wunsch-Merkmal nur zusätzlich mit `placement_wishes.write`.
+- **Seiten:** `/verwaltung/einschulungen/{round}/sek-klassen`, `…/klasseneinteilung` (Filter auch in der Adresse,
+  Sammelleiste mit «Zuteilen» und «Einteilung entfernen» mit Bestätigung, je Zeile Auswahl und Speichern, Rückmeldung
+  über `aria-live`, Fokus nach dem Speichern auf Statuszeile bzw. Auswahlfeld der Zeile), `…/klasseneinteilung/uebersicht` (Druckansicht «Vertraulich»),
   `/verwaltung/sek-klassen/{class}/liste`. Link auf der Seite der Einschulung; Abschnitt «Klasseneinteilung Sek» auf
-  der Seite des Kindes (nur mit beiden Rechten). Schulhaus mit Klassen wird archiviert statt gelöscht; Klasse mit
-  Kindern lässt sich nicht löschen (Meldung mit Anzahl).
+  der Seite des Kindes (nur mit beiden Rechten, im Leseprotokoll mit Kontext `detail`, Auflage 541). Schulhaus mit
+  Klassen wird archiviert statt gelöscht (Meldung mit Anzahl); Klasse mit Kindern lässt sich nicht löschen (Grund mit
+  Anzahl statt Knopf). Umbenennen führt die Abschrift in der Schullaufbahn nach.
 - **Dienste:** `ClassAssignmentService` (einteilen, entfernen, abschliessen; je Transaktion mit Sperre und
-  `lock_version`; Nachtrag in die Schullaufbahn, wenn das Kind schon übernommen ist), `ClassAssignmentOverview`
+  `lock_version`; Schulhaus und Klasse in der Transaktion gesperrt; Speichern ohne Änderung schreibt nichts; Nachtrag
+  in die Schullaufbahn, wenn das Kind schon übernommen ist), `ClassAssignmentOverview`
   (Zahlen ohne Entschlüsselung, Abteilungen in PHP über `EffectivePlacement`). Protokolle: `data_changes`,
   Sicherheitsereignisse `class_assignment.assigned`/`removed`/`completed` nur mit IDs und Anzahl, Leseprotokoll
-  `class_assignments.read` mit den Kontexten `list` und `class_list`.
-- **Folgen in anderen Teilen:** «nicht eintretend» löscht die Einteilung (Auflage 535); der CSV-Export füllt
+  `class_assignments.read` mit den Kontexten `list`, `class_list` und `detail`.
+- **Folgen in anderen Teilen:** «nicht eintretend» löscht die Einteilung und eine daraus übernommene
+  Klassenzuteilung der Schullaufbahn, die Vorschau nennt sie (Auflagen 535, 542); der CSV-Export füllt
   «Schulhaus Sek» und «Klasse Sek» (Auflage 533); die Übernahme in die Schullaufbahn legt je eingeteiltem Kind eine
   Klassenzuteilung ab Beginn des Schuljahres an und zählt «übernommen ohne Klasse» (Auflage 534).
 - **Abweichungen zum Plan:** Nach dem Abschlussvermerk gibt es kein Wiedereröffnen (Umteilungen bleiben erlaubt und
   werden markiert). Schritt 11 zeigt schon vor der ersten Einteilung «läuft». Das Wunsch-Merkmal steht als Text in der
   Tabelle; Wunschtext und Ergebnis nur auf der Seite des Kindes. Der Verweis von `career_class_assignments` auf das
   Schulhaus ist ein einfacher Fremdschlüssel mit SET NULL (zusammengesetzt würde auch `organization_id` geleert).
+  Die beiden Klassen-Fremdschlüssel der Einteilung sind unter PostgreSQL `DEFERRABLE INITIALLY DEFERRED`, damit die
+  Kaskade beim Löschen einer Einschulung nicht von der Reihenfolge der Trigger abhängt. Schritt 11 nennt nach dem
+  Abschluss neu dazugekommene Kinder ohne Klasse («n Kinder seit Abschluss ohne Klasse», nur mit `read_sensitive`).
 - **OFFEN:** Rechtsgrundlage (Auflage 537) und DSFA (Auflage 539) mit #45; Löschjob #22 und Auskunft #23; Zugang
   der KLP Sek zur eigenen Klasse (F10, eigenes Issue).
 

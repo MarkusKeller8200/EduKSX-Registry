@@ -2,7 +2,9 @@
 
 namespace App\Transition\Process;
 
+use App\Career\TransitionTakeover;
 use App\Escola\EscolaTransfers;
+use App\Models\CareerClassAssignment;
 use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
@@ -28,7 +30,8 @@ use InvalidArgumentException;
  * - Löscht sofort und endgültig K2 (erweiterte Personalien, Erziehungsberechtigte), K3 (AHV-Nummer) und K4 (Rückseite,
  *   Massnahmen), dazu Bemerkungen, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, Gesprächsbemerkung
  *   und Adressen ZE2 sowie die signierten PDFs, die Planung des zweiten Gesprächs und die Einteilungswünsche (#114,
- *   #115, Auflage 267) und die Klasseneinteilung (#31, Auflage 535). K1 (Name, Vorname, Geburtsdatum, Klasse) bleibt bis zur ordentlichen
+ *   #115, Auflage 267) und die Klasseneinteilung samt daraus übernommener Klassenzuteilung der Schullaufbahn (#31,
+ *   Auflagen 535, 542). K1 (Name, Vorname, Geburtsdatum, Klasse) bleibt bis zur ordentlichen
  *   Löschfrist (#22). Kein Grund gespeichert; die Angaben «angemeldet am Gymnasium/an einer Privatschule» werden
  *   zurückgesetzt, weil ihr Zweck entfällt und sie sonst faktisch den Grund nennen (Auflage 203).
  * - Markieren ist auch in einer abgeschlossenen Einschulung erlaubt (wie die Erfassung der Schulpflege, Plan P7):
@@ -66,7 +69,10 @@ final class NotEnteringService
     /**
      * Was beim Markieren geschieht, nur Zahlen (Dialog der Verwaltung).
      *
-     * @return array{signatures_running: int, signed_documents: int, escola_files: int}
+     * class_assignment: das Kind ist einem Sek-Schulhaus bzw. einer Sek-Klasse eingeteilt (nur ja/nein, ohne Namen;
+     * Auflage 542).
+     *
+     * @return array{signatures_running: int, signed_documents: int, escola_files: int, class_assignment: bool}
      */
     public function preview(TransitionStudent $student): array
     {
@@ -76,13 +82,15 @@ final class NotEnteringService
             'signatures_running' => (clone $requests)->whereIn('status', SignatureRequest::WITHDRAWABLE)->count(),
             'signed_documents' => SignedDocument::query()->whereIn('signature_request_id', (clone $requests)->select('id'))->count(),
             'escola_files' => EscolaTransfer::query()->where('transition_student_id', $student->id)->removable()->count(),
+            'class_assignment' => SecondaryClassAssignment::query()->where('transition_round_id', $student->transition_round_id)
+                ->where('transition_student_id', $student->id)->exists(),
         ];
     }
 
     /**
      * Kind als «nicht eintretend» markieren und K2–K5 löschen.
      *
-     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, wishes: int, class_assignments: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, wishes: int, class_assignments: int, career_class_assignments: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
      * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
@@ -140,6 +148,16 @@ final class NotEnteringService
                 $assignment->delete();
                 $classAssignments++;
             }
+            // ebenso die daraus übernommene Klassenzuteilung der Schullaufbahn (Auflage 542). Markieren nach der
+            // Übernahme ist gesperrt; das greift bei einer Wiederholung bzw. bei Altbeständen mit Verknüpfung.
+            $careerClassAssignments = 0;
+            if ($fresh->learner_id !== null) {
+                $begin = TransitionTakeover::schoolYearBegin($fresh->round)->toDateString();
+                foreach (CareerClassAssignment::query()->where('learner_id', $fresh->learner_id)->whereDate('starts_on', $begin)->get() as $career) {
+                    $career->delete();
+                    $careerClassAssignments++;
+                }
+            }
 
             $form = TransitionForm::query()->where('transition_student_id', $fresh->id)->first();
             if ($form !== null) {
@@ -167,6 +185,7 @@ final class NotEnteringService
                 'second_talk_plans' => $plans,
                 'wishes' => $wishes,
                 'class_assignments' => $classAssignments,
+                'career_class_assignments' => $careerClassAssignments,
                 'signatures_withdrawn' => $recall['withdrawn'],
                 'signatures_not_withdrawn' => $recall['not_withdrawn'],
                 'signed_documents' => $recall['documents'],

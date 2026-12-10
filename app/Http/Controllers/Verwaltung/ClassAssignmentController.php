@@ -32,9 +32,10 @@ use Inertia\Response;
  * - Einteilungsseite, Klassenliste (mit Druck) und alle Änderungen nur mit class_assignments.write UND
  *   placement_decisions.read_sensitive (Route); Leseprotokoll für Abteilung und Namensliste (Auflage 529).
  * - Übersicht mit transition_rounds.read: ohne read_sensitive nur Kinderzahlen je Klasse, keine Abteilung (auch nicht
- *   die der Klasse) und keine Zahl «Zuteilung offen» bzw. «nicht eingeteilt» – serverseitig nicht geliefert.
+ *   die der Klasse), keine Zahl «Zuteilung offen» bzw. «nicht eingeteilt» und keine Gesamtzahl «eintretend», aus der
+ *   sie sich errechnen liesse – serverseitig nicht geliefert.
  * - Wunsch-Merkmal (Art und Ergebnis, nie der Text) nur zusätzlich mit placement_wishes.write (Auflage 523); den Text
- *   zeigt die Seite des Kindes.
+ *   zeigt nur die Seite des Kindes.
  */
 class ClassAssignmentController extends Controller
 {
@@ -116,7 +117,15 @@ class ClassAssignmentController extends Controller
             'house_id.required' => 'Bitte ein Schulhaus oder eine Klasse wählen.',
         ]);
         $result = $this->service->assign($round, $this->versions($data['versions']), (string) $data['house_id'], $data['class_id'] ?? null, $this->user($request));
-        $message = $result['assigned'] === 1 ? '1 Kind zugeteilt.' : $result['assigned'].' Kinder zugeteilt.';
+        $unchanged = $result['assigned'] - $result['changed'];
+        if ($result['changed'] === 0) {
+            $message = 'Keine Änderung: Die Einteilung war bereits so gespeichert.';
+        } else {
+            $message = $result['changed'] === 1 ? '1 Kind zugeteilt.' : $result['changed'].' Kinder zugeteilt.';
+            if ($unchanged > 0) {
+                $message .= ' Bei '.($unchanged === 1 ? '1 Kind' : $unchanged.' Kindern').' war die Einteilung schon so gespeichert.';
+            }
+        }
         if ($result['division_mismatch'] > 0) {
             $message .= ' Achtung: Bei '.($result['division_mismatch'] === 1 ? '1 Kind' : $result['division_mismatch'].' Kindern')
                 .' passt die Abteilung nicht zur Abteilung der Klasse (gespeichert).';
@@ -149,9 +158,10 @@ class ClassAssignmentController extends Controller
     {
         $gate = Gate::forUser($this->user($request));
         $sensitive = $gate->allows('placement_decisions.read_sensitive');
-        $overview = ClassAssignmentOverview::byClass($round, $sensitive);
         if ($sensitive) {
+            // Kinder nur einmal laden und entschlüsseln (Übersicht und Zahlen)
             $students = ClassAssignmentOverview::students($round);
+            $overview = ClassAssignmentOverview::byClass($round, $students);
             $counts = ClassAssignmentOverview::counts($round, $students);
             $assigned = $students->filter(fn (TransitionStudent $s): bool => $s->classAssignment !== null)->pluck('id')->values()->all();
             if ($assigned !== []) {
@@ -165,8 +175,9 @@ class ClassAssignmentController extends Controller
                 'placement_open' => $counts['placement_open'],
             ];
         } else {
-            $basic = ClassAssignmentOverview::basicCounts($round);
-            $totals = $basic + ['unassigned' => null, 'placement_open' => null];
+            // ohne Gesamtzahl «eintretend»: sonst liesse sich «Zuteilung offen» errechnen (Auflage 527)
+            $overview = ClassAssignmentOverview::byClass($round);
+            $totals = ClassAssignmentOverview::basicCounts($round) + ['entering' => null, 'unassigned' => null, 'placement_open' => null];
         }
 
         return Inertia::render('verwaltung/runden/klasseneinteilung-uebersicht', [
@@ -183,8 +194,9 @@ class ClassAssignmentController extends Controller
     public function classList(SecondaryClass $class): Response
     {
         $round = $class->round;
-        $students = TransitionStudent::query()->entering()
-            ->whereIn('id', SecondaryClassAssignment::query()->where('secondary_class_id', $class->id)->select('transition_student_id'))
+        $students = TransitionStudent::query()->entering()->where('transition_round_id', $class->transition_round_id)
+            ->whereIn('id', SecondaryClassAssignment::query()->where('transition_round_id', $class->transition_round_id)
+                ->where('secondary_class_id', $class->id)->select('transition_student_id'))
             ->with(['placementDecisions', 'form', 'transitionClass.school', 'municipality'])
             ->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
         $ids = $students->pluck('id')->values()->all();
@@ -221,7 +233,7 @@ class ClassAssignmentController extends Controller
             'name' => $round->name,
             'lock_version' => $round->lock_version,
             'completed_at' => $round->placement_completed_at?->toIso8601String(),
-            'completed_by' => $round->placement_completed_at !== null ? ($by?->name ?? 'gelöschte Person') : null,
+            'completed_by' => $round->placement_completed_at !== null ? ($by->name ?? 'gelöschte Person') : null,
         ];
     }
 

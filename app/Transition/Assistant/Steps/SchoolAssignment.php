@@ -10,8 +10,10 @@ use App\Transition\ClassAssignment\ClassAssignmentOverview;
 /**
  * Schritt 11: Schulhaus- und Klasseneinteilung (#31, K5, Entscheide F8, F9). «erledigt» = Abschlussvermerk gesetzt,
  * sonst «läuft». Fortschritt nur als Zahlen ohne Abteilungen: mit placement_decisions.read_sensitive «N von M Kindern
- * eingeteilt» (M = einteilbar, mit massgebender Zuteilung), ohne das Recht nur «N von T eintretenden Kindern» (keine
- * Zahl «Zuteilung offen», Auflage 527). Link nur mit class_assignments.write und read_sensitive.
+ * eingeteilt» (M = einteilbar, mit massgebender Zuteilung), nach dem Abschluss zusätzlich Kinder, die seither ohne
+ * Klasse dazugekommen sind. Ohne das Recht nur «N Kinder mit Klasse, M nur mit Schulhaus», ohne Gesamtzahl der
+ * eintretenden Kinder (sonst liesse sich «Zuteilung offen» errechnen, Auflage 527). Link nur mit
+ * class_assignments.write und read_sensitive.
  */
 final class SchoolAssignment extends BaseStep
 {
@@ -45,12 +47,18 @@ final class SchoolAssignment extends BaseStep
         if ($snapshot->sensitive()) {
             $counts = $snapshot->remember('class_assignment_counts', fn (): array => ClassAssignmentOverview::counts($snapshot->round));
             $open = $counts['eligible'] - $counts['with_class'];
+            $progress = $counts['with_class'].' von '.self::children($counts['eligible']).' eingeteilt';
+            if ($snapshot->round->placement_completed_at === null) {
+                return $progress.', '.$open.' noch ohne Klasse';
+            }
 
-            return $counts['with_class'].' von '.self::children($counts['eligible']).' eingeteilt, '.$open.' noch ohne Klasse';
+            // nach dem Abschluss nur noch Kinder nennen, die seither ohne Klasse dazugekommen sind (F8)
+            return $open > 0 ? $progress.', '.($open === 1 ? '1 Kind' : $open.' Kinder').' seit Abschluss ohne Klasse' : $progress;
         }
+        // ohne Gesamtzahl der eintretenden Kinder (Auflage 527)
         $basic = $snapshot->remember('class_assignment_basic', fn (): array => ClassAssignmentOverview::basicCounts($snapshot->round));
 
-        return $basic['with_class'].' von '.self::children($basic['entering']).' eingeteilt';
+        return self::nominative($basic['with_class']).' mit Klasse, '.$basic['house_only'].' nur mit Schulhaus';
     }
 
     public function link(RoundSnapshot $snapshot): ?array
@@ -67,6 +75,11 @@ final class SchoolAssignment extends BaseStep
         return $completed !== null
             ? 'Abgeschlossen am '.$completed->timezone('Europe/Zurich')->format('d.m.Y').'. Spätere Umteilungen werden markiert.'
             : 'Kinder mit massgebender Zuteilung einem Schulhaus und einer Klasse der Sek zuteilen, danach abschliessen.';
+    }
+
+    private static function nominative(int $count): string
+    {
+        return $count === 1 ? '1 Kind' : $count.' Kinder';
     }
 
     private static function children(int $count): string

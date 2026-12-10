@@ -4,10 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
+use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
+use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Support\Organization;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\ReadLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -217,7 +220,8 @@ final class ClassAssignmentTest extends TestCase
                 ->where('houses.0.classes.0.by_division', null)
                 ->where('houses.0.classes.1.division', null)
                 ->where('houses.0.by_division', null)
-                ->where('totals', ['entering' => 7, 'with_class' => 3, 'house_only' => 1, 'unassigned' => null, 'placement_open' => null])
+                // ohne Gesamtzahl «eintretend», sonst liesse sich «Zuteilung offen» errechnen (Auflage 527)
+                ->where('totals', ['entering' => null, 'with_class' => 3, 'house_only' => 1, 'unassigned' => null, 'placement_open' => null])
                 ->where('can_list', false));
             $this->assertStringNotContainsString('Erfundenkind', (string) $response->getContent());
         }
@@ -298,7 +302,7 @@ final class ClassAssignmentTest extends TestCase
         // ohne Zuteilung lesen: nur Zahlen ohne «Zuteilung offen», kein Link (K5, Auflage 527)
         $this->signIn('reader');
         $step = $this->step();
-        $this->assertSame(['Schulhaus- und Klasseneinteilung', 'running', '0 von 7 Kindern eingeteilt', null], [$step['label'], $step['state'], $step['progress'], $step['link']]);
+        $this->assertSame(['Schulhaus- und Klasseneinteilung', 'running', '0 Kinder mit Klasse, 0 nur mit Schulhaus', null], [$step['label'], $step['state'], $step['progress'], $step['link']]);
 
         $this->signIn('school_head');
         $step = $this->step();
@@ -310,6 +314,19 @@ final class ClassAssignmentTest extends TestCase
         $this->assertSame('running', $this->step()['state']);
         $this->post($this->assignmentUrl('/abschliessen'), ['lock_version' => $this->round->fresh()?->lock_version])->assertSessionHasNoErrors();
         $this->assertSame('done', $this->step()['state']);
+        $this->assertSame('6 von 6 Kindern eingeteilt', $this->step()['progress']);
+
+        // nach dem Abschluss kommt ein Kind mit massgebender Zuteilung dazu (F8)
+        $this->placedStudent('Nachzuegler', 'Nina', 'A');
+        $this->assertSame('6 von 7 Kindern eingeteilt, 1 Kind seit Abschluss ohne Klasse', $this->step()['progress']);
+
+        // ohne Zuteilung lesen auch nach dem Abschluss keine Gesamtzahl (Auflage 527): 8 eintretend, davon 6 mit Klasse
+        $this->signIn('reader');
+        $step = $this->step();
+        $this->assertSame('6 Kinder mit Klasse, 0 nur mit Schulhaus', $step['progress']);
+        $this->assertSame('done', $step['state']);
+        $this->assertStringNotContainsString('8', $step['progress'].$step['note']);
+        $this->assertStringNotContainsString('ohne Klasse', $step['progress']);
 
         // Link auf der Seite der Einschulung nur mit Recht (über auth.can in der Oberfläche)
         $this->signIn('secretariat');
@@ -322,13 +339,74 @@ final class ClassAssignmentTest extends TestCase
         $this->signIn('admin');
         $this->assign([$this->kids['Anna']], $this->houseA->id, $this->class1b->id)->assertSessionHasNoErrors();
         $url = '/verwaltung/kinder/'.$this->kids['Anna']->id;
+        DB::table('security_events')->delete();
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('class_assignment', ['house' => 'Schulhaus Ahorn', 'class' => '1b', 'division_changed' => false, 'changed_after_completion' => false]));
+        // Anzeige der Einteilung im Leseprotokoll (Auflage 541), nur ID
+        $logged = DB::table('security_events')->where('action', ReadLog::ACTION_CLASS_ASSIGNMENTS)->pluck('details')->implode(' ');
+        $this->assertStringContainsString('"context":"detail"', $logged);
+        $this->assertStringContainsString($this->kids['Anna']->id, $logged);
+        $this->assertStringNotContainsString('Ahorn', $logged);
         $this->get('/verwaltung/kinder/'.$this->kids['Ben']->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('class_assignment', ['house' => null, 'class' => null, 'division_changed' => false, 'changed_after_completion' => false]));
         foreach (['reader', 'secretariat'] as $role) {
             $this->signIn($role);
+            DB::table('security_events')->delete();
             $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('class_assignment', null));
+            $this->assertSame(0, DB::table('security_events')->where('action', ReadLog::ACTION_CLASS_ASSIGNMENTS)->count());
         }
+    }
+
+    public function test_speichern_ohne_aenderung_schreibt_nichts(): void
+    {
+        $this->signIn('admin');
+        $this->assign([$this->kids['Anna'], $this->kids['Ben']], $this->houseA->id, $this->class1a->id)->assertSessionHasNoErrors();
+        $before = SecondaryClassAssignment::query()->orderBy('id')->get(['id', 'lock_version', 'updated_at'])->toArray();
+        $events = DB::table('security_events')->where('action', 'class_assignment.assigned')->count();
+
+        $this->assign([$this->kids['Anna'], $this->kids['Ben']], $this->houseA->id, $this->class1a->id)->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'Keine Änderung: Die Einteilung war bereits so gespeichert.');
+        $this->assertSame($before, SecondaryClassAssignment::query()->orderBy('id')->get(['id', 'lock_version', 'updated_at'])->toArray());
+        $this->assertSame($events, DB::table('security_events')->where('action', 'class_assignment.assigned')->count());
+
+        // gemischter Sammelauftrag: nur das geänderte Kind wird geschrieben
+        $this->assign([$this->kids['Anna'], $this->kids['Cleo']], $this->houseA->id, $this->class1a->id)->assertSessionHasNoErrors()
+            ->assertSessionHas('status', '1 Kind zugeteilt. Bei 1 Kind war die Einteilung schon so gespeichert.');
+        $this->assertSame(0, $this->kids['Anna']->classAssignment()->value('lock_version'));
+    }
+
+    public function test_schulhaus_und_klassen_einer_anderen_schule_sind_nicht_erreichbar(): void
+    {
+        $other = '01937a00-0000-7000-8000-0000000000b2';
+        [$foreignHouse, $foreignClass] = Organization::run($other, function (): array {
+            $round = TransitionRound::factory()->open()->create(['school_year_start' => 2027]);
+            $house = SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus Fremd']);
+            $class = SecondaryClass::factory()->create(['transition_round_id' => $round->id, 'secondary_school_house_id' => $house->id, 'name' => '9z']);
+
+            return [$house, $class];
+        });
+        $this->signIn('admin');
+
+        // Einteilen in Schulhaus bzw. Klasse der anderen Schule: Validierungsfehler, nichts gespeichert
+        $this->assign([$this->kids['Anna']], $foreignHouse->id, null)->assertSessionHasErrors('house_id');
+        $this->assign([$this->kids['Anna']], $this->houseA->id, $foreignClass->id)->assertSessionHasErrors('class_id');
+        $this->assign([$this->kids['Anna']], $foreignHouse->id, $foreignClass->id)->assertSessionHasErrors('house_id');
+        $this->assertSame(0, SecondaryClassAssignment::query()->count());
+
+        // Klasse in fremdem Schulhaus anlegen: Validierungsfehler
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/sek-klassen', ['house_id' => $foreignHouse->id, 'name' => '1x', 'division' => null])
+            ->assertSessionHasErrors('house_id');
+        // fremde Klasse bzw. fremdes Schulhaus ändern, löschen, Klassenliste: nicht gefunden
+        $this->put('/verwaltung/sek-klassen/'.$foreignClass->id, ['name' => '1y', 'division' => null, 'lock_version' => 0])->assertNotFound();
+        $this->delete('/verwaltung/sek-klassen/'.$foreignClass->id.'?lock_version=0')->assertNotFound();
+        $this->get('/verwaltung/sek-klassen/'.$foreignClass->id.'/liste')->assertNotFound();
+        $this->put('/verwaltung/sek-schulhaeuser/'.$foreignHouse->id, ['name' => 'Übernommen', 'lock_version' => 0])->assertNotFound();
+        $this->delete('/verwaltung/sek-schulhaeuser/'.$foreignHouse->id.'?lock_version=0')->assertNotFound();
+
+        $this->assertSame('9z', SecondaryClass::query()->withoutGlobalScopes()->whereKey($foreignClass->id)->value('name'));
+        $this->assertSame('Schulhaus Fremd', SecondarySchoolHouse::query()->withoutGlobalScopes()->whereKey($foreignHouse->id)->value('name'));
+        // die eigene Seite zeigt nichts von der anderen Schule
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/sek-klassen')->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('houses', 2));
     }
 }

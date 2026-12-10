@@ -138,6 +138,8 @@ type NotEntering = {
         signatures_running: number;
         signed_documents: number;
         escola_files: number;
+        /** eingeteilt in Sek-Schulhaus bzw. Sek-Klasse (#31, Auflage 542) */
+        class_assignment: boolean;
     } | null;
     escola_open: number;
     deepsign_open: number;
@@ -954,6 +956,11 @@ export default function AdminStudentShow(props: Props) {
                                 Zuteilungsentscheid 2
                             </li>
                             <li>Signierte Dokumente in der Registry</li>
+                            {preview?.class_assignment ? (
+                                <li>
+                                    Einteilung in Schulhaus und Klasse der Sek
+                                </li>
+                            ) : null}
                         </ul>
                     </div>
                     <div>

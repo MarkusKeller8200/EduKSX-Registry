@@ -379,7 +379,8 @@ class TransitionClassController extends Controller
     }
 
     /**
-     * Schulhaus und Klasse der Sek mit Hinweisen (#31, K2.9); null ohne Recht oder für Kinder «nicht eintretend».
+     * Schulhaus und Klasse der Sek mit Hinweisen (#31, K2.9); null ohne Recht oder für Kinder «nicht eintretend». Die
+     * Anzeige kommt ins Leseprotokoll (Kontext detail, Auflage 541).
      *
      * @return array{house: string|null, class: string|null, division_changed: bool, changed_after_completion: bool}|null
      */
@@ -391,6 +392,8 @@ class TransitionClassController extends Controller
         }
         $assignment = $student->classAssignment()->with(['house', 'secondaryClass'])->first();
         $division = EffectivePlacement::of($student)?->division->value;
+        // Anzeige der Einteilung im Leseprotokoll (Auflage 541), wie Einteilungsseite und Klassenliste
+        ReadLog::classAssignments('detail', [$student->id], $student->transition_round_id);
 
         return [
             'house' => $assignment?->house->name,
@@ -404,7 +407,7 @@ class TransitionClassController extends Controller
      * Abschnitt «Kind tritt nicht in die Sekundarschule ein» (#67): Rückruf-Zahlen vom Server (nur Mengen). Ohne Recht nur
      * der Zeitpunkt, wenn das Kind schon markiert ist.
      *
-     * @return array{at: string|null, can_mark: bool, preview: array{signatures_running: int, signed_documents: int, escola_files: int}|null, escola_open: int, deepsign_open: int}
+     * @return array{at: string|null, can_mark: bool, preview: array{signatures_running: int, signed_documents: int, escola_files: int, class_assignment: bool}|null, escola_open: int, deepsign_open: int}
      */
     private function notEnteringProps(User $user, TransitionStudent $student, NotEnteringService $service): array
     {

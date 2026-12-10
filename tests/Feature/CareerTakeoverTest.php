@@ -18,9 +18,11 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Transition\ClassAssignment\ClassAssignmentService;
+use App\Transition\Process\NotEnteringService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
+use InvalidArgumentException;
 use Tests\TestCase;
 
 /**
@@ -342,5 +344,62 @@ final class CareerTakeoverTest extends TestCase
         $anna->refresh();
         $service->remove($this->round, [$anna->id => $anna->classAssignment?->lock_version], $admin);
         $this->assertSame(0, CareerClassAssignment::query()->where('learner_id', $learner->id)->count());
+    }
+
+    public function test_umbenennen_fuehrt_die_abschrift_in_der_schullaufbahn_nach(): void
+    {
+        $house = SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus Ahorn']);
+        $class = SecondaryClass::factory()->create(['transition_round_id' => $this->round->id, 'secondary_school_house_id' => $house->id, 'name' => '1a']);
+        $other = SecondaryClass::factory()->create(['transition_round_id' => $this->round->id, 'secondary_school_house_id' => $house->id, 'name' => '1b']);
+        $anna = $this->child('Testkind', 'Anna', '2015-02-03', 'A');
+        $ben = $this->child('Musterkind', 'Ben', '2015-04-05', 'B');
+        $this->assignTo($anna, $house, $class);
+        $this->assignTo($ben, $house, $other);
+        $this->signIn('admin');
+        $this->post('/verwaltung/schullaufbahn/uebernahme/'.$this->round->id)->assertSessionHasNoErrors();
+        $learnerAnna = Learner::query()->where('given_name', 'Anna')->firstOrFail();
+        $learnerBen = Learner::query()->where('given_name', 'Ben')->firstOrFail();
+
+        $class->refresh();
+        $this->put('/verwaltung/sek-klassen/'.$class->id, ['name' => '1c', 'division' => null, 'lock_version' => $class->lock_version])->assertSessionHasNoErrors();
+        $this->assertSame('1c', CareerClassAssignment::query()->where('learner_id', $learnerAnna->id)->value('class_name'));
+        $this->assertSame('1b', CareerClassAssignment::query()->where('learner_id', $learnerBen->id)->value('class_name'), 'andere Klasse unverändert');
+
+        $house->refresh();
+        $this->put('/verwaltung/sek-schulhaeuser/'.$house->id, ['name' => 'Schulhaus Eiche', 'lock_version' => $house->lock_version])->assertSessionHasNoErrors();
+        $this->assertSame(['Schulhaus Eiche'], CareerClassAssignment::query()->distinct()->pluck('school_house_name')->all());
+        $this->assertSame('1c', CareerClassAssignment::query()->where('learner_id', $learnerAnna->id)->value('class_name'));
+    }
+
+    public function test_nicht_eintretend_bereinigt_die_klassenzuteilung_der_schullaufbahn(): void
+    {
+        // Auflage 542: Markieren nach der Übernahme ist gesperrt; bei einer Wiederholung (Kind schon «nicht eintretend»,
+        // aber verknüpft) räumt der Dienst die Klassenzuteilung trotzdem ab
+        $house = SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus Ahorn']);
+        $class = SecondaryClass::factory()->create(['transition_round_id' => $this->round->id, 'secondary_school_house_id' => $house->id, 'name' => '1a']);
+        $anna = $this->child('Testkind', 'Anna', '2015-02-03', 'A');
+        $this->assignTo($anna, $house, $class);
+        $this->signIn('admin');
+        $this->post('/verwaltung/schullaufbahn/uebernahme/'.$this->round->id)->assertSessionHasNoErrors();
+        $learner = Learner::query()->where('given_name', 'Anna')->firstOrFail();
+        $this->assertSame(1, CareerClassAssignment::query()->where('learner_id', $learner->id)->count());
+
+        $service = app(NotEnteringService::class);
+        $anna->refresh();
+        $this->assertTrue($service->preview($anna)['class_assignment']);
+        try {
+            $service->mark($anna);
+            $this->fail('Markieren nach der Übernahme');
+        } catch (InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
+        $this->assertSame(1, CareerClassAssignment::query()->where('learner_id', $learner->id)->count());
+
+        DB::table('transition_students')->where('id', $anna->id)->update(['not_entering_at' => now()]);
+        $result = $service->mark($anna->refresh());
+        $this->assertSame(1, $result['class_assignments']);
+        $this->assertSame(1, $result['career_class_assignments']);
+        $this->assertSame(0, CareerClassAssignment::query()->where('learner_id', $learner->id)->count());
+        $this->assertSame(0, SecondaryClassAssignment::query()->where('transition_student_id', $anna->id)->count());
     }
 }

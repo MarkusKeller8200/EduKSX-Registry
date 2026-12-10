@@ -51,7 +51,7 @@ final class PlacementExport
                     $student->schoolName(),
                     $student->className(),
                     $student->classAssignment?->house->name ?? '',
-                    $student->classAssignment?->secondaryClass?->name ?? '',
+                    $student->classAssignment?->secondaryClass->name ?? '',
                 ],
             ];
         }

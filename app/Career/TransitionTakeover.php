@@ -3,6 +3,7 @@
 namespace App\Career;
 
 use App\Models\Learner;
+use App\Models\SecondaryClassAssignment;
 use App\Models\SignatureRequest;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
@@ -47,7 +48,7 @@ final class TransitionTakeover
         $entryDate = self::schoolYearBegin($round)->toDateString();
 
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)
-            ->with(['placementDecisions', 'form', 'transitionClass.school', 'classAssignment.house', 'classAssignment.secondaryClass'])->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
+            ->with(['placementDecisions', 'form', 'transitionClass.school'])->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
 
         foreach ($students as $student) {
             // «nicht eintretend» (#67, U31): nicht in die Schullaufbahn übernehmen
@@ -136,8 +137,10 @@ final class TransitionTakeover
 
                 $fresh->forceFill(['learner_id' => $learner->id, 'career_transferred_at' => now()])->save();
 
-                // Klasseneinteilung übernehmen (K8); ohne Klasse nur zählen
-                $assignment = $student->classAssignment;
+                // Klasseneinteilung übernehmen (K8); ohne Klasse nur zählen. Nach der Sperre des Kindes frisch laden:
+                // Einteilen sperrt zuerst das Kind, eine gleichzeitige Umteilung ist damit abgeschlossen.
+                $assignment = SecondaryClassAssignment::query()->where('transition_round_id', $fresh->transition_round_id)
+                    ->where('transition_student_id', $fresh->id)->with(['house', 'secondaryClass'])->first();
                 if ($assignment !== null) {
                     ClassAssignmentService::writeCareer($learner->id, $entryDate, $assignment->house, $assignment->secondaryClass, $userId);
                 }

@@ -42,28 +42,21 @@ final class ClassAssignmentService
      * Kinder einem Schulhaus und optional einer Klasse zuteilen.
      *
      * @param  array<string, int|null>  $versions  Kind-ID → gelesener Stand der Einteilung (null = nicht eingeteilt)
-     * @return array{assigned: int, division_mismatch: int}
+     * @return array{assigned: int, changed: int, division_mismatch: int}
      *
      * @throws ValidationException
      */
     public function assign(TransitionRound $round, array $versions, string $houseId, ?string $classId, User $user): array
     {
-        $house = SecondarySchoolHouse::query()->find($houseId);
-        if (! $house instanceof SecondarySchoolHouse || $house->archived_at !== null) {
-            throw ValidationException::withMessages(['house_id' => 'Bitte ein Schulhaus wählen.']);
-        }
-        $class = null;
-        if ($classId !== null) {
-            $class = SecondaryClass::query()->where('transition_round_id', $round->id)->find($classId);
-            if (! $class instanceof SecondaryClass || $class->secondary_school_house_id !== $house->id) {
-                throw ValidationException::withMessages(['class_id' => 'Die Klasse gehört nicht zu diesem Schulhaus bzw. zu dieser Einschulung.']);
-            }
-        }
+        $this->target($round, $houseId, $classId);
 
         $mismatch = 0;
+        $written = 0;
         try {
-            DB::transaction(function () use ($round, $versions, $house, $class, $user, &$mismatch): void {
+            DB::transaction(function () use ($round, $versions, $houseId, $classId, $user, &$mismatch, &$written): void {
                 $students = $this->lockStudents($round, array_keys($versions));
+                // Schulhaus und Klasse erneut prüfen und gegen gleichzeitiges Löschen bzw. Archivieren sperren
+                [$house, $class] = $this->target($round, $houseId, $classId, lock: true);
                 $completed = TransitionRound::query()->whereKey($round->id)->value('placement_completed_at') !== null;
                 $begin = TransitionTakeover::schoolYearBegin($round)->toDateString();
                 foreach ($students as $student) {
@@ -71,11 +64,19 @@ final class ClassAssignmentService
                     /** @var SecondaryClassAssignment|null $assignment */
                     $assignment = $student->classAssignment;
                     $this->assertVersion($assignment, $versions[$student->id] ?? null);
+                    if ($class?->division !== null && $class->division !== $placement->division->value) {
+                        $mismatch++;
+                    }
 
                     $assignment ??= new SecondaryClassAssignment;
                     $changed = ! $assignment->exists
                         || $assignment->secondary_school_house_id !== $house->id
                         || $assignment->secondary_class_id !== $class?->id;
+                    // gleiches Ziel und gleiche Abteilung: nichts schreiben (kein neuer Stand, keine Historie). Gleiches Ziel
+                    // bei geänderter Abteilung bestätigt die Einteilung und löscht den Hinweis «Abteilung geändert».
+                    if (! $changed && $assignment->division_at_assignment === $placement->division->value) {
+                        continue;
+                    }
                     $assignment->forceFill([
                         'transition_round_id' => $round->id,
                         'transition_student_id' => $student->id,
@@ -89,10 +90,10 @@ final class ClassAssignmentService
                         $assignment->changed_after_completion_at = now();
                     }
                     $assignment->save();
-                    if ($class?->division !== null && $class->division !== $placement->division->value) {
-                        $mismatch++;
+                    $written++;
+                    if ($changed) {
+                        $this->syncCareer($student, $house, $class, $begin, $user);
                     }
-                    $this->syncCareer($student, $house, $class, $begin, $user);
                 }
             });
         } catch (StaleModel|UniqueConstraintViolationException) {
@@ -100,14 +101,43 @@ final class ClassAssignmentService
             throw ValidationException::withMessages(['versions' => self::STALE]);
         }
 
-        SecurityLog::record('class_assignment.assigned', Organization::id(), [
-            'round_id' => $round->id,
-            'house_id' => $house->id,
-            'class_id' => $class?->id,
-            'count' => count($versions),
-        ]);
+        if ($written > 0) {
+            SecurityLog::record('class_assignment.assigned', Organization::id(), [
+                'round_id' => $round->id,
+                'house_id' => $houseId,
+                'class_id' => $classId,
+                'count' => $written,
+            ]);
+        }
 
-        return ['assigned' => count($versions), 'division_mismatch' => $mismatch];
+        return ['assigned' => count($versions), 'changed' => $written, 'division_mismatch' => $mismatch];
+    }
+
+    /**
+     * Ziel der Einteilung: aktives Schulhaus der Organisation, Klasse derselben Einschulung und desselben Schulhauses.
+     * Mit $lock in der Transaktion gesperrt (FOR SHARE), damit Löschen oder Archivieren nicht dazwischenkommt.
+     *
+     * @return array{0: SecondarySchoolHouse, 1: SecondaryClass|null}
+     *
+     * @throws ValidationException
+     */
+    private function target(TransitionRound $round, string $houseId, ?string $classId, bool $lock = false): array
+    {
+        $houses = SecondarySchoolHouse::query()->whereKey($houseId);
+        $house = ($lock ? $houses->sharedLock() : $houses)->first();
+        if (! $house instanceof SecondarySchoolHouse || $house->archived_at !== null) {
+            throw ValidationException::withMessages(['house_id' => 'Bitte ein Schulhaus wählen.']);
+        }
+        $class = null;
+        if ($classId !== null) {
+            $classes = SecondaryClass::query()->where('transition_round_id', $round->id)->whereKey($classId);
+            $class = ($lock ? $classes->sharedLock() : $classes)->first();
+            if (! $class instanceof SecondaryClass || $class->secondary_school_house_id !== $house->id) {
+                throw ValidationException::withMessages(['class_id' => 'Die Klasse gehört nicht zu diesem Schulhaus bzw. zu dieser Einschulung. Bitte die Seite neu laden.']);
+            }
+        }
+
+        return [$house, $class];
     }
 
     /**
@@ -230,6 +260,48 @@ final class ClassAssignmentService
             return;
         }
         self::writeCareer($student->learner_id, $begin, $house, $class, $user->id);
+    }
+
+    /**
+     * Abschrift von Schulhaus- und Klassenname in der Schullaufbahn nachführen, wenn ein Schulhaus oder eine Klasse
+     * umbenannt wird (Auflage 534): nur für Kinder, die schon übernommen sind und deren Zuteilung noch auf dieses
+     * Schulhaus zeigt. In der Transaktion der Umbenennung aufrufen.
+     *
+     * @return int Anzahl nachgeführter Zuteilungen
+     */
+    public static function renameCareer(SecondarySchoolHouse $house, ?SecondaryClass $class = null): int
+    {
+        $query = SecondaryClassAssignment::query()->where('secondary_school_house_id', $house->id);
+        if ($class !== null) {
+            $query->where('transition_round_id', $class->transition_round_id)->where('secondary_class_id', $class->id);
+        }
+        $assignments = $query->whereHas('student', fn ($q) => $q->whereNotNull('career_transferred_at')->whereNotNull('learner_id'))
+            ->with(['student.round', 'secondaryClass'])->get();
+        if ($assignments->isEmpty()) {
+            return 0;
+        }
+        $careers = CareerClassAssignment::query()->where('secondary_school_house_id', $house->id)
+            ->whereIn('learner_id', $assignments->map(fn (SecondaryClassAssignment $a): ?string => $a->student->learner_id)->filter()->values()->all())
+            ->get()->groupBy('learner_id');
+
+        $updated = 0;
+        foreach ($assignments as $assignment) {
+            $student = $assignment->student;
+            $begin = TransitionTakeover::schoolYearBegin($student->round)->toDateString();
+            foreach ($careers->get((string) $student->learner_id, []) as $career) {
+                /** @var CareerClassAssignment $career */
+                if ($career->starts_on->toDateString() !== $begin) {
+                    continue;
+                }
+                $career->forceFill(['school_house_name' => $house->name, 'class_name' => $assignment->secondaryClass?->name]);
+                if ($career->isDirty()) {
+                    $career->save();
+                    $updated++;
+                }
+            }
+        }
+
+        return $updated;
     }
 
     /**

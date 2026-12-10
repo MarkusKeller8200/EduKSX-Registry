@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Collection;
  *
  * Methoden mit Abteilung bzw. «Zuteilung offen» lesen verschlüsselte Zuteilungen: nur mit
  * placement_decisions.read_sensitive verwenden und protokollieren (ReadLog, Auflagen 524, 527, 529). basicCounts()
- * kommt ohne Zuteilung aus (für alle mit transition_rounds.read).
+ * kommt ohne Zuteilung und ohne Gesamtzahl aus (für alle mit transition_rounds.read).
  */
 final class ClassAssignmentOverview
 {
@@ -36,23 +36,24 @@ final class ClassAssignmentOverview
     }
 
     /**
-     * Ohne Zuteilung (keine Entschlüsselung): eintretende Kinder, davon mit Klasse und nur mit Schulhaus.
+     * Ohne Zuteilung (keine Entschlüsselung): eintretende Kinder mit Klasse und nur mit Schulhaus. Bewusst ohne Gesamtzahl
+     * der eintretenden Kinder: Zusammen mit ihr liesse sich «nicht eingeteilt» bzw. «Zuteilung offen» errechnen
+     * (Auflage 527).
      *
-     * @return array{entering: int, with_class: int, house_only: int}
+     * @return array{with_class: int, house_only: int}
      */
     public static function basicCounts(TransitionRound $round): array
     {
-        $row = TransitionStudent::query()->where('transition_students.transition_round_id', $round->id)->entering()
-            ->leftJoin('secondary_class_assignments', fn ($j) => $j->on('secondary_class_assignments.organization_id', '=', 'transition_students.organization_id')
-                ->on('secondary_class_assignments.transition_student_id', '=', 'transition_students.id'))
+        $row = SecondaryClassAssignment::query()->where('secondary_class_assignments.transition_round_id', $round->id)
+            ->join('transition_students', fn ($j) => $j->on('transition_students.organization_id', '=', 'secondary_class_assignments.organization_id')
+                ->on('transition_students.id', '=', 'secondary_class_assignments.transition_student_id'))
+            ->whereNull('transition_students.not_entering_at')
             ->selectRaw(implode(', ', [
-                'count(*) as entering',
                 'sum(case when secondary_class_assignments.secondary_class_id is not null then 1 else 0 end) as with_class',
-                'sum(case when secondary_class_assignments.id is not null and secondary_class_assignments.secondary_class_id is null then 1 else 0 end) as house_only',
+                'sum(case when secondary_class_assignments.secondary_class_id is null then 1 else 0 end) as house_only',
             ]))->toBase()->first();
 
         return [
-            'entering' => (int) ($row->entering ?? 0),
             'with_class' => (int) ($row->with_class ?? 0),
             'house_only' => (int) ($row->house_only ?? 0),
         ];
@@ -110,21 +111,22 @@ final class ClassAssignmentOverview
     }
 
     /**
-     * Übersicht je Schulhaus und Klasse (K4): Anzahl Kinder; Verteilung nach Abteilung nur mit $sensitive. Ohne
-     * $sensitive wird keine Zuteilung gelesen (Auflagen 524, 527).
+     * Übersicht je Schulhaus und Klasse (K4): Anzahl Kinder; Verteilung nach Abteilung nur mit $students (nur mit
+     * read_sensitive, aus students(), damit die Kinder nur einmal geladen und entschlüsselt werden). Ohne $students wird
+     * keine Zuteilung gelesen (Auflagen 524, 527).
      *
+     * @param  Collection<int, TransitionStudent>|null  $students
      * @return array{houses: list<array<string, mixed>>, divisions: list<string>|null}
      */
-    public static function byClass(TransitionRound $round, bool $sensitive): array
+    public static function byClass(TransitionRound $round, ?Collection $students = null): array
     {
+        $sensitive = $students !== null;
         $assignments = SecondaryClassAssignment::query()->where('transition_round_id', $round->id)
             ->whereHas('student', fn ($q) => $q->whereNull('not_entering_at'))->get();
         $divisions = $sensitive ? SchoolModel::fromRound($round)->divisionValues() : null;
         $byStudent = [];
-        if ($sensitive) {
-            foreach (self::students($round) as $student) {
-                $byStudent[$student->id] = EffectivePlacement::of($student)?->division->value;
-            }
+        foreach ($students ?? [] as $student) {
+            $byStudent[$student->id] = EffectivePlacement::of($student)?->division->value;
         }
 
         $houses = [];

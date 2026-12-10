@@ -112,7 +112,8 @@ final class SecondaryClassesTest extends TestCase
         $this->assertNull($this->class2a->fresh());
 
         // Schulhaus mit Klassen: archivieren statt löschen
-        $this->delete('/verwaltung/sek-schulhaeuser/'.$this->houseA->id.'?lock_version='.$this->houseA->lock_version)->assertSessionHasNoErrors();
+        $this->delete('/verwaltung/sek-schulhaeuser/'.$this->houseA->id.'?lock_version='.$this->houseA->lock_version)->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'Schulhaus archiviert statt gelöscht: Es hat 2 Klassen (alle Einschulungen) und 1 eingeteiltes Kind. Es nimmt keine neuen Kinder auf; bestehende Einteilungen bleiben.');
         $this->assertNotNull($this->houseA->fresh()?->archived_at);
         $this->assertSame(1, SecondaryClassAssignment::query()->count());
         // archiviert: keine neuen Kinder
@@ -147,5 +148,19 @@ final class SecondaryClassesTest extends TestCase
 
         // ohne frühere Einschulung mit Klassen
         $this->post('/verwaltung/einschulungen/'.$this->round->id.'/sek-klassen/uebernehmen')->assertSessionHasErrors('copy');
+    }
+
+    public function test_uebernehmen_nennt_uebersprungene_archivierte_schulhaeuser(): void
+    {
+        $this->signIn('admin');
+        $this->houseB->forceFill(['archived_at' => now()])->save();
+        $next = TransitionRound::factory()->open()->create(['school_year_start' => 2028]);
+
+        $this->post('/verwaltung/einschulungen/'.$next->id.'/sek-klassen/uebernehmen')->assertSessionHasNoErrors()
+            ->assertSessionHas('status', '2 Klassen übernommen. Nicht übernommen (archiviert): Schulhaus Birke.');
+        $this->assertSame(['1a', '1b'], SecondaryClass::query()->where('transition_round_id', $next->id)->orderBy('name')->pluck('name')->all());
+        // zweiter Aufruf: alles schon da, nichts doppelt
+        $this->post('/verwaltung/einschulungen/'.$next->id.'/sek-klassen/uebernehmen')->assertSessionHasNoErrors()
+            ->assertSessionHas('status', '0 Klassen übernommen. Nicht übernommen (archiviert): Schulhaus Birke.');
     }
 }

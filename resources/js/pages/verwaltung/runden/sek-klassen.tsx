@@ -1,0 +1,529 @@
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import {
+    Alert,
+    AlertDialog,
+    Badge,
+    Button,
+    buttonClasses,
+    Dialog,
+    Field,
+    Input,
+    NativeSelect,
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@eduksx/ui';
+import { useState } from 'react';
+import AdminLayout from '@/layouts/admin-layout';
+import { kinder } from '@/lib/kinder';
+
+type SekClass = {
+    id: string;
+    name: string;
+    division: string | null;
+    lock_version: number;
+    assigned: number;
+};
+
+type House = {
+    id: string;
+    name: string;
+    archived: boolean;
+    lock_version: number;
+    assigned: number;
+    has_classes: boolean;
+    classes: SekClass[];
+};
+
+type Props = {
+    round: { id: string; name: string };
+    houses: House[];
+    divisions: string[];
+    previous_round: { id: string; name: string } | null;
+    class_name_hint: string;
+};
+
+/** Dialog Schulhaus anlegen bzw. umbenennen. */
+function HouseDialog({
+    house,
+    onClose,
+}: {
+    house: House | null;
+    onClose: () => void;
+}) {
+    const form = useForm({
+        name: house?.name ?? '',
+        lock_version: house?.lock_version ?? 0,
+    });
+    const errors = form.errors as Record<string, string | undefined>;
+
+    return (
+        <Dialog
+            open
+            onOpenChange={(open) => (open ? null : onClose())}
+            title={
+                house
+                    ? `Schulhaus umbenennen: ${house.name}`
+                    : 'Schulhaus hinzufügen'
+            }
+            footer={
+                <>
+                    <Button variant="outline" onClick={onClose}>
+                        Abbrechen
+                    </Button>
+                    <Button
+                        loading={form.processing}
+                        onClick={() =>
+                            house
+                                ? form.put(
+                                      `/verwaltung/sek-schulhaeuser/${house.id}`,
+                                      {
+                                          preserveScroll: true,
+                                          onSuccess: onClose,
+                                      },
+                                  )
+                                : form.post('/verwaltung/sek-schulhaeuser', {
+                                      preserveScroll: true,
+                                      onSuccess: onClose,
+                                  })
+                        }
+                    >
+                        Speichern
+                    </Button>
+                </>
+            }
+        >
+            <div className="flex flex-col gap-4">
+                {errors.lock_version ? (
+                    <Alert variant="destructive" announce>
+                        {errors.lock_version}
+                    </Alert>
+                ) : null}
+                <Field
+                    label="Name des Schulhauses"
+                    hint="Gilt für alle Einschulungen. Höchstens 120 Zeichen."
+                    error={form.errors.name}
+                    required
+                >
+                    <Input
+                        maxLength={120}
+                        value={form.data.name}
+                        onChange={(e) => form.setData('name', e.target.value)}
+                    />
+                </Field>
+            </div>
+        </Dialog>
+    );
+}
+
+/** Dialog Klasse anlegen bzw. ändern (Bezeichnung, Abteilung optional, Hinweis Auflage 526). */
+function ClassDialog({
+    roundId,
+    house,
+    sekClass,
+    divisions,
+    hint,
+    onClose,
+}: {
+    roundId: string;
+    house: House;
+    sekClass: SekClass | null;
+    divisions: string[];
+    hint: string;
+    onClose: () => void;
+}) {
+    const form = useForm({
+        house_id: house.id,
+        name: sekClass?.name ?? '',
+        division: sekClass?.division ?? '',
+        lock_version: sekClass?.lock_version ?? 0,
+    });
+    const errors = form.errors as Record<string, string | undefined>;
+    const submit = () => {
+        form.transform((data) => ({
+            ...data,
+            division: data.division === '' ? null : data.division,
+        }));
+        if (sekClass) {
+            form.put(`/verwaltung/sek-klassen/${sekClass.id}`, {
+                preserveScroll: true,
+                onSuccess: onClose,
+            });
+        } else {
+            form.post(`/verwaltung/einschulungen/${roundId}/sek-klassen`, {
+                preserveScroll: true,
+                onSuccess: onClose,
+            });
+        }
+    };
+
+    return (
+        <Dialog
+            open
+            onOpenChange={(open) => (open ? null : onClose())}
+            title={
+                sekClass
+                    ? `Klasse ändern: ${sekClass.name}`
+                    : `Klasse hinzufügen: ${house.name}`
+            }
+            footer={
+                <>
+                    <Button variant="outline" onClick={onClose}>
+                        Abbrechen
+                    </Button>
+                    <Button loading={form.processing} onClick={submit}>
+                        Speichern
+                    </Button>
+                </>
+            }
+        >
+            <div className="flex flex-col gap-4">
+                {errors.lock_version || errors.house_id ? (
+                    <Alert variant="destructive" announce>
+                        {errors.lock_version ?? errors.house_id}
+                    </Alert>
+                ) : null}
+                <Field
+                    label="Bezeichnung"
+                    hint={`${hint} Höchstens 40 Zeichen.`}
+                    error={form.errors.name}
+                    required
+                >
+                    <Input
+                        maxLength={40}
+                        value={form.data.name}
+                        onChange={(e) => form.setData('name', e.target.value)}
+                    />
+                </Field>
+                <Field
+                    label="Abteilung der Klasse (optional)"
+                    hint="Nur, wenn die Schule nach Abteilungen getrennte Klassen führt. Passt die Abteilung eines Kindes nicht, erscheint beim Einteilen eine Warnung."
+                    error={form.errors.division}
+                >
+                    <NativeSelect
+                        value={form.data.division}
+                        onChange={(e) =>
+                            form.setData('division', e.target.value)
+                        }
+                    >
+                        <option value="">gemischt (keine Abteilung)</option>
+                        {divisions.map((d) => (
+                            <option key={d} value={d}>
+                                {`Abteilung ${d}`}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </Field>
+            </div>
+        </Dialog>
+    );
+}
+
+/**
+ * Schulhäuser und Sek-Klassen einer Einschulung (#31, K1): Schulhäuser gelten dauerhaft (mit Klassen nur archivieren),
+ * Klassen je Einschulung. Übergangslösung, bis connect Schulhäuser und Klassen liefert (KONZEPT-REGISTRY R6). Nur mit
+ * «Einteilen» und «Zuteilung lesen» erreichbar (Auflage 521).
+ */
+export default function SecondaryClasses({
+    round,
+    houses,
+    divisions,
+    previous_round,
+    class_name_hint,
+}: Props) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const [houseDialog, setHouseDialog] = useState<House | 'new' | null>(null);
+    const [classDialog, setClassDialog] = useState<{
+        house: House;
+        sekClass: SekClass | null;
+    } | null>(null);
+    const [deleteHouse, setDeleteHouse] = useState<House | null>(null);
+    const [deleteClass, setDeleteClass] = useState<SekClass | null>(null);
+    const [copying, setCopying] = useState(false);
+    const pageError =
+        errors.class ?? errors.copy ?? errors.lock_version ?? errors.house_id;
+
+    return (
+        <AdminLayout>
+            <Head title={`Schulhäuser und Sek-Klassen – ${round.name}`} />
+            <p className="text-sm">
+                <Link
+                    href={`/verwaltung/einschulungen/${round.id}`}
+                    className="underline underline-offset-4"
+                >
+                    {round.name}
+                </Link>
+            </p>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <h1 className="text-2xl font-semibold tracking-tight">
+                    Schulhäuser und Sek-Klassen
+                </h1>
+                <div className="flex flex-wrap gap-2">
+                    <Link
+                        href={`/verwaltung/einschulungen/${round.id}/klasseneinteilung`}
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        Zur Klasseneinteilung
+                    </Link>
+                    {previous_round ? (
+                        <Button
+                            variant="outline"
+                            onClick={() => setCopying(true)}
+                        >
+                            Aus letzter Einschulung übernehmen
+                        </Button>
+                    ) : null}
+                    <Button onClick={() => setHouseDialog('new')}>
+                        Schulhaus hinzufügen
+                    </Button>
+                </div>
+            </div>
+            <Alert variant="info">
+                Übergangslösung: Schulhäuser und Klassen kommen später aus
+                connect. Schulhäuser gelten für alle Einschulungen, die Klassen
+                nur für diese Einschulung.
+            </Alert>
+            {pageError ? (
+                <Alert variant="destructive" announce>
+                    {pageError}
+                </Alert>
+            ) : null}
+
+            {houses.length === 0 ? (
+                <p>
+                    Noch kein Schulhaus erfasst. Zuerst die Schulhäuser der
+                    Sekundarschule hinzufügen, dann je Schulhaus die Klassen.
+                </p>
+            ) : null}
+
+            {houses.map((house) => {
+                const headingId = `house-${house.id}`;
+
+                return (
+                    <section
+                        key={house.id}
+                        className="flex flex-col gap-3"
+                        aria-labelledby={headingId}
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2
+                                id={headingId}
+                                className="text-lg font-semibold"
+                            >
+                                {house.name}{' '}
+                                {house.archived ? (
+                                    <Badge variant="outline">archiviert</Badge>
+                                ) : null}
+                            </h2>
+                            <div className="flex flex-wrap gap-2">
+                                {house.archived ? (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            router.post(
+                                                `/verwaltung/sek-schulhaeuser/${house.id}/reaktivieren`,
+                                                {
+                                                    lock_version:
+                                                        house.lock_version,
+                                                },
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        Wieder aktivieren
+                                    </Button>
+                                ) : (
+                                    <>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() =>
+                                                setClassDialog({
+                                                    house,
+                                                    sekClass: null,
+                                                })
+                                            }
+                                        >
+                                            Klasse hinzufügen
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            aria-label={`Schulhaus ${house.name} umbenennen`}
+                                            onClick={() =>
+                                                setHouseDialog(house)
+                                            }
+                                        >
+                                            Umbenennen
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            aria-label={`Schulhaus ${house.name} ${house.has_classes ? 'archivieren' : 'löschen'}`}
+                                            onClick={() =>
+                                                setDeleteHouse(house)
+                                            }
+                                        >
+                                            {house.has_classes
+                                                ? 'Archivieren'
+                                                : 'Löschen'}
+                                        </Button>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                        <Table scrollLabel={`Klassen ${house.name}`}>
+                            <TableCaption>
+                                {`Klassen im ${house.name} (${kinder(house.assigned)} eingeteilt)`}
+                            </TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead scope="col">Klasse</TableHead>
+                                    <TableHead scope="col">Abteilung</TableHead>
+                                    <TableHead scope="col">
+                                        Zugeteilte Kinder
+                                    </TableHead>
+                                    <TableHead scope="col">Aktion</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {house.classes.length === 0 ? (
+                                    <TableEmpty colSpan={4}>
+                                        Noch keine Klasse in dieser Einschulung.
+                                    </TableEmpty>
+                                ) : (
+                                    house.classes.map((c) => (
+                                        <TableRow key={c.id}>
+                                            <TableHead scope="row">
+                                                {c.name}
+                                            </TableHead>
+                                            <TableCell>
+                                                {c.division
+                                                    ? `Abteilung ${c.division}`
+                                                    : 'gemischt'}
+                                            </TableCell>
+                                            <TableCell>{c.assigned}</TableCell>
+                                            <TableCell>
+                                                <div className="flex flex-wrap gap-2">
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`Klasse ${c.name} ändern`}
+                                                        onClick={() =>
+                                                            setClassDialog({
+                                                                house,
+                                                                sekClass: c,
+                                                            })
+                                                        }
+                                                    >
+                                                        Ändern
+                                                    </Button>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`Klasse ${c.name} löschen`}
+                                                        onClick={() =>
+                                                            setDeleteClass(c)
+                                                        }
+                                                    >
+                                                        Löschen
+                                                    </Button>
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </section>
+                );
+            })}
+
+            {houseDialog !== null ? (
+                <HouseDialog
+                    house={houseDialog === 'new' ? null : houseDialog}
+                    onClose={() => setHouseDialog(null)}
+                />
+            ) : null}
+            {classDialog !== null ? (
+                <ClassDialog
+                    roundId={round.id}
+                    house={classDialog.house}
+                    sekClass={classDialog.sekClass}
+                    divisions={divisions}
+                    hint={class_name_hint}
+                    onClose={() => setClassDialog(null)}
+                />
+            ) : null}
+            <AlertDialog
+                open={deleteHouse !== null}
+                onOpenChange={(open) => (open ? null : setDeleteHouse(null))}
+                title={
+                    deleteHouse?.has_classes
+                        ? 'Schulhaus archivieren?'
+                        : 'Schulhaus löschen?'
+                }
+                description={
+                    deleteHouse?.has_classes
+                        ? `${deleteHouse.name} hat Klassen und wird deshalb archiviert: Es nimmt keine neuen Kinder auf, bestehende Einteilungen bleiben.`
+                        : `${deleteHouse?.name ?? ''} wird endgültig gelöscht.`
+                }
+                confirmLabel={
+                    deleteHouse?.has_classes ? 'Archivieren' : 'Löschen'
+                }
+                tone="destructive"
+                onConfirm={() => {
+                    if (deleteHouse) {
+                        router.delete(
+                            `/verwaltung/sek-schulhaeuser/${deleteHouse.id}?lock_version=${deleteHouse.lock_version}`,
+                            { preserveScroll: true },
+                        );
+                    }
+                    setDeleteHouse(null);
+                }}
+            />
+            <AlertDialog
+                open={deleteClass !== null}
+                onOpenChange={(open) => (open ? null : setDeleteClass(null))}
+                title="Klasse löschen?"
+                description={
+                    deleteClass && deleteClass.assigned > 0
+                        ? `Der Klasse ${deleteClass.name} sind ${kinder(deleteClass.assigned)} zugeteilt. Sie lässt sich erst löschen, wenn die Kinder umgeteilt sind.`
+                        : `Die Klasse ${deleteClass?.name ?? ''} wird gelöscht.`
+                }
+                confirmLabel="Löschen"
+                tone="destructive"
+                onConfirm={() => {
+                    if (deleteClass) {
+                        router.delete(
+                            `/verwaltung/sek-klassen/${deleteClass.id}?lock_version=${deleteClass.lock_version}`,
+                            { preserveScroll: true },
+                        );
+                    }
+                    setDeleteClass(null);
+                }}
+            />
+            <AlertDialog
+                open={copying}
+                onOpenChange={(open) => (open ? null : setCopying(false))}
+                title="Klassen übernehmen?"
+                description={`Die Klassen aus «${previous_round?.name ?? ''}» werden in diese Einschulung übernommen (ohne Kinder). Klassen, die es hier schon gibt, und Klassen archivierter Schulhäuser werden übersprungen.`}
+                confirmLabel="Übernehmen"
+                onConfirm={() => {
+                    router.post(
+                        `/verwaltung/einschulungen/${round.id}/sek-klassen/uebernehmen`,
+                        {},
+                        { preserveScroll: true },
+                    );
+                    setCopying(false);
+                }}
+            />
+        </AdminLayout>
+    );
+}

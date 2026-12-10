@@ -1,0 +1,286 @@
+<?php
+
+namespace App\Http\Controllers\Verwaltung;
+
+use App\Http\Controllers\Controller;
+use App\Models\SecondaryClass;
+use App\Models\SecondaryClassAssignment;
+use App\Models\SecondarySchoolHouse;
+use App\Models\TransitionRound;
+use App\Support\Organization;
+use App\Transition\NameKey;
+use App\Transition\SchoolModel;
+use EduKSX\Core\Eloquent\StaleModel;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Schulhäuser und Sek-Klassen je Einschulung (#31, K1, Entscheid F1): befristet, bis connect sie liefert (Ausnahme zu
+ * KONZEPT-REGISTRY R6). Schulhäuser gelten dauerhaft je Schule, Klassen je Einschulung.
+ *
+ * - Seite und alle Änderungen nur mit class_assignments.write und placement_decisions.read_sensitive (Route, Auflage
+ *   521); die Abteilung einer Klasse verrät die Abteilung der Kinder (Auflage 524).
+ * - Schulhaus löschen: ohne Klassen endgültig, mit Klassen nur archivieren (keine neuen Kinder, bestehende Einteilungen
+ *   bleiben). Klasse löschen nur ohne zugeteilte Kinder (Meldung mit Anzahl).
+ * - «Aus letzter Einschulung übernehmen»: Klassen der letzten Einschulung mit Klassen, ohne Kinder; bestehende Namen
+ *   werden übersprungen.
+ * - Hinweis am Feld: keine Abteilung im Klassennamen (Auflage 526). Sicherheitsprotokoll nur mit IDs (Auflage 532).
+ */
+class SecondarySchoolController extends Controller
+{
+    public const STALE = 'Die Angaben wurden inzwischen geändert. Bitte die Seite neu laden.';
+
+    /** Feldhinweis Klassenbezeichnung (Auflage 526) */
+    public const CLASS_NAME_HINT = 'Ohne Abteilung im Namen (z. B. «1a», nicht «1A-B»); die Abteilung der Klasse separat wählen.';
+
+    public function index(TransitionRound $round): Response
+    {
+        $counts = SecondaryClassAssignment::query()->where('transition_round_id', $round->id)
+            ->selectRaw('secondary_class_id, secondary_school_house_id, count(*) as n')
+            ->groupBy('secondary_class_id', 'secondary_school_house_id')->toBase()->get();
+        $byClass = [];
+        $byHouse = [];
+        foreach ($counts as $row) {
+            if ($row->secondary_class_id !== null) {
+                $byClass[$row->secondary_class_id] = (int) $row->n;
+            }
+            $byHouse[$row->secondary_school_house_id] = ($byHouse[$row->secondary_school_house_id] ?? 0) + (int) $row->n;
+        }
+        $classesInRounds = SecondaryClass::query()->selectRaw('secondary_school_house_id, count(*) as n')->groupBy('secondary_school_house_id')
+            ->toBase()->pluck('n', 'secondary_school_house_id');
+
+        $houses = SecondarySchoolHouse::query()->ordered()->get();
+        $classes = SecondaryClass::query()->where('transition_round_id', $round->id)->ordered()->get()->groupBy('secondary_school_house_id');
+
+        return Inertia::render('verwaltung/runden/sek-klassen', [
+            'round' => ['id' => $round->id, 'name' => $round->name],
+            'houses' => $houses->map(fn (SecondarySchoolHouse $house): array => [
+                'id' => $house->id,
+                'name' => $house->name,
+                'archived' => $house->archived_at !== null,
+                'lock_version' => $house->lock_version,
+                'assigned' => $byHouse[$house->id] ?? 0,
+                // Klassen in allen Einschulungen: mit Klassen nur archivieren
+                'has_classes' => (int) ($classesInRounds[$house->id] ?? 0) > 0,
+                'classes' => $classes->get($house->id, collect())->map(fn (SecondaryClass $class): array => [
+                    'id' => $class->id,
+                    'name' => $class->name,
+                    'division' => $class->division,
+                    'lock_version' => $class->lock_version,
+                    'assigned' => $byClass[$class->id] ?? 0,
+                ])->values()->all(),
+            ])->values()->all(),
+            'divisions' => SchoolModel::fromRound($round)->divisionValues(),
+            'previous_round' => $this->previousRound($round)?->only(['id', 'name']),
+            'class_name_hint' => self::CLASS_NAME_HINT,
+        ]);
+    }
+
+    public function storeHouse(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['name' => $this->houseNameRules()]);
+        $house = new SecondarySchoolHouse;
+        $house->forceFill(['name' => (string) $data['name'], 'sort_order' => $this->nextHouseOrder()]);
+        $this->saveUnique($house, 'name', 'Dieses Schulhaus gibt es schon.');
+        SecurityLog::record('class_assignment.house_created', Organization::id(), ['house_id' => $house->id]);
+
+        return back()->with('status', 'Schulhaus angelegt.');
+    }
+
+    public function updateHouse(Request $request, SecondarySchoolHouse $house): RedirectResponse
+    {
+        $data = $request->validate(['name' => $this->houseNameRules(), 'lock_version' => ['required', 'integer', 'min:0']]);
+        $this->guarded(function () use ($house, $data): void {
+            $house->assertLockVersion($data['lock_version']);
+            $house->forceFill(['name' => (string) $data['name']]);
+            $this->saveUnique($house, 'name', 'Dieses Schulhaus gibt es schon.');
+        });
+        SecurityLog::record('class_assignment.house_updated', Organization::id(), ['house_id' => $house->id]);
+
+        return back()->with('status', 'Schulhaus umbenannt.');
+    }
+
+    /** Ohne Klassen löschen, mit Klassen archivieren (bleibt in bestehenden Einschulungen sichtbar). */
+    public function destroyHouse(Request $request, SecondarySchoolHouse $house): RedirectResponse
+    {
+        $data = $request->validate(['lock_version' => ['required', 'integer', 'min:0']]);
+        $archived = false;
+        $this->guarded(function () use ($house, $data, &$archived): void {
+            DB::transaction(function () use ($house, $data, &$archived): void {
+                /** @var SecondarySchoolHouse $fresh */
+                $fresh = SecondarySchoolHouse::query()->whereKey($house->id)->lockForUpdate()->firstOrFail();
+                $fresh->assertLockVersion($data['lock_version']);
+                if (SecondaryClass::query()->where('secondary_school_house_id', $fresh->id)->exists()
+                    || SecondaryClassAssignment::query()->where('secondary_school_house_id', $fresh->id)->exists()) {
+                    $fresh->forceFill(['archived_at' => now()])->save();
+                    $archived = true;
+                } else {
+                    $fresh->delete();
+                }
+            });
+        });
+        SecurityLog::record($archived ? 'class_assignment.house_archived' : 'class_assignment.house_deleted', Organization::id(), ['house_id' => $house->id]);
+
+        return back()->with('status', $archived
+            ? 'Das Schulhaus hat Klassen und wurde deshalb archiviert statt gelöscht. Es nimmt keine neuen Kinder auf.'
+            : 'Schulhaus gelöscht.');
+    }
+
+    public function restoreHouse(Request $request, SecondarySchoolHouse $house): RedirectResponse
+    {
+        $data = $request->validate(['lock_version' => ['required', 'integer', 'min:0']]);
+        $this->guarded(function () use ($house, $data): void {
+            $house->assertLockVersion($data['lock_version']);
+            $house->forceFill(['archived_at' => null])->save();
+        });
+        SecurityLog::record('class_assignment.house_restored', Organization::id(), ['house_id' => $house->id]);
+
+        return back()->with('status', 'Schulhaus wieder aktiv.');
+    }
+
+    public function storeClass(Request $request, TransitionRound $round): RedirectResponse
+    {
+        $data = $request->validate($this->classRules($round) + [
+            'house_id' => ['required', 'uuid'],
+        ]);
+        $house = SecondarySchoolHouse::query()->active()->find((string) $data['house_id']);
+        if (! $house instanceof SecondarySchoolHouse) {
+            throw ValidationException::withMessages(['house_id' => 'Bitte ein aktives Schulhaus wählen.']);
+        }
+        $class = new SecondaryClass;
+        $class->forceFill([
+            'transition_round_id' => $round->id,
+            'secondary_school_house_id' => $house->id,
+            'name' => (string) $data['name'],
+            'division' => $data['division'] ?? null,
+            'sort_order' => (int) SecondaryClass::query()->where('transition_round_id', $round->id)->where('secondary_school_house_id', $house->id)->count(),
+        ]);
+        $this->saveUnique($class, 'name', 'Diese Klasse gibt es in diesem Schulhaus schon.');
+        SecurityLog::record('class_assignment.class_created', Organization::id(), ['round_id' => $round->id, 'class_id' => $class->id]);
+
+        return back()->with('status', 'Klasse angelegt.');
+    }
+
+    public function updateClass(Request $request, SecondaryClass $class): RedirectResponse
+    {
+        $data = $request->validate($this->classRules($class->round) + ['lock_version' => ['required', 'integer', 'min:0']]);
+        $this->guarded(function () use ($class, $data): void {
+            $class->assertLockVersion($data['lock_version']);
+            $class->forceFill(['name' => (string) $data['name'], 'division' => $data['division'] ?? null]);
+            $this->saveUnique($class, 'name', 'Diese Klasse gibt es in diesem Schulhaus schon.');
+        });
+        SecurityLog::record('class_assignment.class_updated', Organization::id(), ['round_id' => $class->transition_round_id, 'class_id' => $class->id]);
+
+        return back()->with('status', 'Klasse geändert.');
+    }
+
+    public function destroyClass(Request $request, SecondaryClass $class): RedirectResponse
+    {
+        $data = $request->validate(['lock_version' => ['required', 'integer', 'min:0']]);
+        $this->guarded(function () use ($class, $data): void {
+            DB::transaction(function () use ($class, $data): void {
+                /** @var SecondaryClass $fresh */
+                $fresh = SecondaryClass::query()->whereKey($class->id)->lockForUpdate()->firstOrFail();
+                $fresh->assertLockVersion($data['lock_version']);
+                $assigned = SecondaryClassAssignment::query()->where('secondary_class_id', $fresh->id)->count();
+                if ($assigned > 0) {
+                    throw ValidationException::withMessages(['class' => $assigned === 1
+                        ? 'Der Klasse ist 1 Kind zugeteilt. Bitte das Kind zuerst umteilen.'
+                        : 'Der Klasse sind '.$assigned.' Kinder zugeteilt. Bitte die Kinder zuerst umteilen.']);
+                }
+                $fresh->delete();
+            });
+        });
+        SecurityLog::record('class_assignment.class_deleted', Organization::id(), ['round_id' => $class->transition_round_id, 'class_id' => $class->id]);
+
+        return back()->with('status', 'Klasse gelöscht.');
+    }
+
+    /** Klassen der letzten Einschulung übernehmen (K1.5): Namen, Abteilung, Reihenfolge; ohne Kinder. */
+    public function copyFromPrevious(TransitionRound $round): RedirectResponse
+    {
+        $previous = $this->previousRound($round);
+        if ($previous === null) {
+            throw ValidationException::withMessages(['copy' => 'Keine frühere Einschulung mit Klassen gefunden.']);
+        }
+        $created = 0;
+        DB::transaction(function () use ($round, $previous, &$created): void {
+            $existing = SecondaryClass::query()->where('transition_round_id', $round->id)->get()
+                ->map(fn (SecondaryClass $c): string => $c->secondary_school_house_id.'|'.$c->name_key)->flip();
+            $active = SecondarySchoolHouse::query()->active()->pluck('id')->flip();
+            foreach (SecondaryClass::query()->where('transition_round_id', $previous->id)->ordered()->get() as $source) {
+                if (! $active->has($source->secondary_school_house_id) || $existing->has($source->secondary_school_house_id.'|'.mb_substr(NameKey::normalize($source->name), 0, SecondaryClass::MAX_NAME))) {
+                    continue;
+                }
+                $class = new SecondaryClass;
+                $class->forceFill([
+                    'transition_round_id' => $round->id,
+                    'secondary_school_house_id' => $source->secondary_school_house_id,
+                    'name' => $source->name,
+                    'division' => $source->division,
+                    'sort_order' => $source->sort_order,
+                ])->save();
+                $created++;
+            }
+        });
+        SecurityLog::record('class_assignment.classes_copied', Organization::id(), ['round_id' => $round->id, 'source_round_id' => $previous->id, 'count' => $created]);
+
+        return back()->with('status', $created === 1 ? '1 Klasse übernommen.' : $created.' Klassen übernommen.');
+    }
+
+    /** Letzte andere Einschulung mit Klassen (früheres Schuljahr bzw. früher angelegt). */
+    private function previousRound(TransitionRound $round): ?TransitionRound
+    {
+        return TransitionRound::query()->whereKeyNot($round->id)
+            ->whereHas('secondaryClasses')
+            ->where(fn ($q) => $q->where('school_year_start', '<', $round->school_year_start)
+                ->orWhere(fn ($q) => $q->where('school_year_start', $round->school_year_start)->where('created_at', '<', $round->created_at)))
+            ->orderByDesc('school_year_start')->orderByDesc('created_at')->first();
+    }
+
+    /** @return list<mixed> */
+    private function houseNameRules(): array
+    {
+        return ['required', 'string', 'max:'.SecondarySchoolHouse::MAX_NAME, 'not_regex:/^\s*$/'];
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function classRules(TransitionRound $round): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:'.SecondaryClass::MAX_NAME, 'not_regex:/^\s*$/'],
+            'division' => ['nullable', Rule::in(SchoolModel::fromRound($round)->divisionValues())],
+        ];
+    }
+
+    private function nextHouseOrder(): int
+    {
+        return (int) SecondarySchoolHouse::query()->max('sort_order') + 1;
+    }
+
+    /** Speichern; doppelter Name (UNIQUE name_key) als Hinweis am Feld. */
+    private function saveUnique(SecondarySchoolHouse|SecondaryClass $model, string $field, string $message): void
+    {
+        try {
+            DB::transaction(fn () => $model->save());
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([$field => $message]);
+        }
+    }
+
+    private function guarded(callable $write): void
+    {
+        try {
+            $write();
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['lock_version' => self::STALE]);
+        }
+    }
+}

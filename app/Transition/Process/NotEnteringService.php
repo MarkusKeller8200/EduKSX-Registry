@@ -6,6 +6,7 @@ use App\Escola\EscolaTransfers;
 use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
+use App\Models\SecondaryClassAssignment;
 use App\Models\SecondTalkPlan;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
@@ -27,7 +28,7 @@ use InvalidArgumentException;
  * - Löscht sofort und endgültig K2 (erweiterte Personalien, Erziehungsberechtigte), K3 (AHV-Nummer) und K4 (Rückseite,
  *   Massnahmen), dazu Bemerkungen, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, Gesprächsbemerkung
  *   und Adressen ZE2 sowie die signierten PDFs, die Planung des zweiten Gesprächs und die Einteilungswünsche (#114,
- *   #115, Auflage 267). K1 (Name, Vorname, Geburtsdatum, Klasse) bleibt bis zur ordentlichen
+ *   #115, Auflage 267) und die Klasseneinteilung (#31, Auflage 535). K1 (Name, Vorname, Geburtsdatum, Klasse) bleibt bis zur ordentlichen
  *   Löschfrist (#22). Kein Grund gespeichert; die Angaben «angemeldet am Gymnasium/an einer Privatschule» werden
  *   zurückgesetzt, weil ihr Zweck entfällt und sie sonst faktisch den Grund nennen (Auflage 203).
  * - Markieren ist auch in einer abgeschlossenen Einschulung erlaubt (wie die Erfassung der Schulpflege, Plan P7):
@@ -81,7 +82,7 @@ final class NotEnteringService
     /**
      * Kind als «nicht eintretend» markieren und K2–K5 löschen.
      *
-     * @return array{already: bool, guardians: int, measures: int, second_talk_plans: int, wishes: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, wishes: int, class_assignments: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
      * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
@@ -133,6 +134,12 @@ final class NotEnteringService
                 $wish->delete();
                 $wishes++;
             }
+            // Klasseneinteilung (#31, Auflage 535): das Kind fällt aus der Einteilung heraus
+            $classAssignments = 0;
+            foreach (SecondaryClassAssignment::query()->where('transition_student_id', $fresh->id)->get() as $assignment) {
+                $assignment->delete();
+                $classAssignments++;
+            }
 
             $form = TransitionForm::query()->where('transition_student_id', $fresh->id)->first();
             if ($form !== null) {
@@ -159,6 +166,7 @@ final class NotEnteringService
                 'measures' => $measures,
                 'second_talk_plans' => $plans,
                 'wishes' => $wishes,
+                'class_assignments' => $classAssignments,
                 'signatures_withdrawn' => $recall['withdrawn'],
                 'signatures_not_withdrawn' => $recall['not_withdrawn'],
                 'signed_documents' => $recall['documents'],

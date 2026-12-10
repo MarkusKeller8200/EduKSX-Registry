@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\PlacementDecision;
+use App\Models\SecondaryClass;
+use App\Models\SecondaryClassAssignment;
+use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionClass;
 use App\Models\TransitionForm;
 use App\Models\TransitionRound;
@@ -142,6 +145,28 @@ final class PlacementExportTest extends TestCase
             $this->assertNotSame('', $marker);
             $this->assertStringNotContainsString($marker, $content);
         }
+    }
+
+    public function test_schulhaus_und_klasse_sek_aus_der_einteilung(): void
+    {
+        // #31, K6, Auflage 533: Schulhaus und Klasse Sek gefüllt, nicht eingeteilte Kinder leer, keine Abteilung der Klasse
+        $house = SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus Ahorn']);
+        $class = SecondaryClass::factory()->create(['transition_round_id' => $this->round->id, 'secondary_school_house_id' => $house->id, 'name' => '1d', 'division' => 'B']);
+        $this->signIn('admin');
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/klasseneinteilung', [
+            'versions' => [$this->student->id => null], 'house_id' => $house->id, 'class_id' => $class->id,
+        ])->assertSessionHasNoErrors();
+        $testerin = TransitionStudent::query()->where('family_name', 'Testerin')->firstOrFail();
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/klasseneinteilung', [
+            'versions' => [$testerin->id => null], 'house_id' => $house->id, 'class_id' => null,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(2, SecondaryClassAssignment::query()->count());
+
+        $lines = explode("\n", rtrim(substr($this->content($this->get($this->url())->assertOk()), 3), "\n"));
+        $school = $this->class->school->name;
+        $this->assertContains('650;Bärtschi;Zoë;2015-03-12;B;"'.$school.'";6a;"Schulhaus Ahorn";1d', $lines);
+        $this->assertContains(';Testerin;Léa;'.$testerin->born_on->format('Y-m-d').';A;"'.$school.'";6a;"Schulhaus Ahorn";', $lines);
+        $this->assertContains(';Rekurs;Rea;2015-01-02;C;"'.$school.'";6a;;', $lines);
     }
 
     public function test_download_wird_protokolliert(): void

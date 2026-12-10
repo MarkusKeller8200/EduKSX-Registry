@@ -10,8 +10,9 @@ Lockfile nachgeführt, im Text die Einträge aus dem CHANGELOG des Pakets seit d
 (`EDX-UI:<seite>`) im eigenen Code vorkommen. Die Prüfungen des Projekts zeigen im PR, ob etwas bricht.
 
 Token in GH_TOKEN: BLUEPRINT_ADMIN_TOKEN mit «Contents» und «Pull requests» (Read and write) – dann laufen die
-Prüfungen im PR. Mit dem GITHUB_TOKEN allein entsteht der PR auch, startet aber keine Workflows (Einschränkung von
-GitHub); braucht «Allow GitHub Actions to create and approve pull requests». PROBELAUF=1 zeigt nur an.
+Prüfungen im PR. Ohne dieses Secret entsteht kein PR: Der Lauf nennt die neue Version nur als Hinweis und bleibt
+grün, denn mit dem GITHUB_TOKEN bräuchte es «Allow GitHub Actions to create and approve pull requests», und das
+schaltet der Blueprint bewusst aus (advanced.py). PROBELAUF=1 zeigt nur an.
 Nur Python-Standardbibliothek.
 """
 from __future__ import annotations
@@ -173,6 +174,11 @@ def main() -> int:
             summary(f"### {titel} (Probelauf)\n\n{text}")
             print(text)
             continue
+        if not workflows_laufen:
+            print(f"::notice title=Pakete aus Releases::{name} {neu} ist verfügbar – kein Pull Request ohne Secret "
+                  "BLUEPRINT_ADMIN_TOKEN («Contents» und «Pull requests»: Read and write).")
+            summary(f"### {titel}\n\nℹ Ohne Secret `BLUEPRINT_ADMIN_TOKEN` kein Pull Request.\n\n{text}")
+            continue
         run("git", "switch", "--quiet", "-C", branch)
         roh = pfad.read_text(encoding="utf-8")
         pfad.write_text(roh.replace(json.dumps(url), json.dumps(url_neu)), encoding="utf-8")
@@ -194,8 +200,8 @@ def main() -> int:
         p = gh(f"repos/{repo}/pulls", "-X", "POST", "-f", f"title={titel}", "-f", f"head={branch}", "-f", f"base={basis}",
                "-f", f"body={text}")
         if p.returncode != 0:
-            print(f"::error title=Pakete aus Releases::Pull Request nicht angelegt ({p.stderr.strip()[:300]}). Mit dem "
-                  "GITHUB_TOKEN braucht es «Allow GitHub Actions to create and approve pull requests».")
+            print(f"::error title=Pakete aus Releases::Pull Request nicht angelegt ({p.stderr.strip()[:300]}). "
+                  "Braucht BLUEPRINT_ADMIN_TOKEN «Pull requests: Read and write»?")
             fehler += 1
             continue
         nummer = json.loads(p.stdout).get("number")

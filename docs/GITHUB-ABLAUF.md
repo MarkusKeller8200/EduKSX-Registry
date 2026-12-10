@@ -84,12 +84,28 @@ eines Issues ist keine Release-Freigabe.
    kein höherer offen ist); dessen Titel bei Bedarf um das Thema ergänzen. Ausschalten:
    `versionierung.meilenstein_pflicht = false`.
 
+**Eigener Release-Workflow** (#124): Legt das Projekt Tag und Release selbst an, etwa ein Desktop-Projekt, dessen
+Installer-Workflow das Release erstellt, steht dessen Datei in `versionierung.release_workflow` (z. B.
+`"installer.yml"`). Dann kommt `release.yml` nicht ins Projekt. Die Release-Regel übernimmt der eigene Workflow mit
+zwei Aufrufen (Umgebung `GH_TOKEN: ${{ github.token }}`, `GH_REPO: ${{ github.repository }}`, Rechte `issues: write`):
+
+```bash
+python3 .github/blueprint/release.py regel-pruefen X.Y.Z            # vor dem Release; Exit 1 = kein Release
+python3 .github/blueprint/release.py meilenstein-abschliessen X.Y.Z  # nach dem finalen Release
+```
+
+Ohne diese Aufrufe gilt die Release-Regel im Projekt nicht. Der Workflow «Konformität prüfen» meldet darum
+«Release-Regel im eigenen Workflow» als nicht bestanden, solange einer der beiden Aufrufe fehlt (ausser mit
+`versionierung.meilenstein_pflicht = false`).
+
 **Release-Dateien** (`[release_dateien]`, vor allem Installer von Desktop-Anwendungen): Ein Workflow aus
 `release_nach` baut die Dateien und lädt sie mit `actions/upload-artifact` hoch, z. B. als `installer-windows` und
 `installer-macos`. Der Workflow **release** holt die Artefakte mit passendem Namen (`artefakte = ["installer-*"]`) aus
 genau diesen Läufen, legt `SHA256SUMS.txt` dazu und prüft die Dateien auf Wunsch bei VirusTotal (Secret
 `VIRUSTOTAL_API_KEY`). Meldet ein Scanner etwas, entsteht **kein** Release. Jedes Release erhält ausserdem
-`sbom.spdx.json` (Stückliste der Abhängigkeiten aus dem Abhängigkeitsgraphen von GitHub, `release_dateien.sbom`);
+`sbom.spdx.json` (Stückliste der Abhängigkeiten aus dem Abhängigkeitsgraphen von GitHub, `release_dateien.sbom`;
+fehlt sie, entsteht kein Release, bis sie verfügbar ist). Gibt es den Tag schon, aber kein Release, holt der nächste
+Lauf das Release zum Tag nach;
 Installer öffentlicher Repositorys bekommen einen Herkunftsnachweis, prüfbar mit
 `gh attestation verify DATEI --repo MarkusKeller8200/EduKSX-Registry` (`release_dateien.herkunftsnachweis`). Mit
 `versionierung.vorabversionen_aufraeumen = true` verschwinden nach einer finalen Version die Release-Einträge ihrer
@@ -182,8 +198,9 @@ Jede Umgebung hat eigene Variablen und Secrets (GitHub → Settings → Environm
 
 ## 6. Prüfungen, Sicherheit und Pflege
 
-Alle Workflows bleiben in jedem Projekt gleich; was sie tun, steht in `.github/blueprint.toml`. Ohne Eintrag passiert
-nichts.
+Ins Projekt kommen nur die eingeschalteten Workflows; was sie tun, steht in `.github/blueprint.toml`. Workflows, die
+Pull Requests anlegen, brauchen das Secret `BLUEPRINT_ADMIN_TOKEN`; ohne Secret melden sie nur einen Hinweis, weil der
+`GITHUB_TOKEN` keine Pull Requests anlegen darf.
 
 | Workflow | Was | Schalter |
 | --- | --- | --- |
@@ -192,6 +209,11 @@ nichts.
 | **Fremdkomponenten prüfen** | Monatlich: neue Versionen, Lizenzwechsel, archivierte Repositorys der verwendeten Bibliotheken (pypi, npm, Composer, NuGet, crates, GitHub) als ein Issue zum Abhaken. | `[fremdkomponenten]` |
 | **Konformität prüfen** | Monatlich die Pflichtregeln des Blueprints: About (Beschreibung, Website, Topics), README/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT, Formulare, Labels und Meilensteine, Versionierung, Umgebungen, KI-Übergabe. Abweichungen in einem Issue (Label `blueprint`), das sich schliesst, sobald alles erfüllt ist. | `[konformitaet]` |
 | **Aufräumen** | Wöchentlich alte Workflow-Durchläufe löschen; von Hand erledigte Vorabversionen. | `[aufraeumen]` |
+| **Branch aufräumen** | Gemergte Branches löschen: nach dem Merge, sonntags und von Hand. | immer |
+| **Einstellungen anwenden** | Nach einer Änderung an `.github/blueprint.toml` auf main die Repository-Einstellungen setzen (Secret `BLUEPRINT_ADMIN_TOKEN`). | `[einstellungen]` |
+| **Blueprint aktualisieren** | Montags: neuer Blueprint-Stand als Pull Request mit Release-Notes; im Projekt angepasste Dateien als Konflikt (`.github/blueprint/DATEIEN`, Ausnahmen in `eigene_dateien`). | `[aktualisieren]` |
+| **Pakete aus Releases** | Täglich: Pakete, die als Datei aus einem GitHub-Release kommen (hier `@eduksx/ui`), bei neuer Version als Pull Request mit den CHANGELOG-Einträgen. | `[paket_releases]` |
+| **Renovate** (App, kein Workflow) | Interne Pakete aus eigenen Repositorys (hier `eduksx/core`) über `renovate.json`; Dependabot nimmt sie aus. Die Renovate-App wird von Hand installiert. | `[renovate]` |
 
 **Desktop und Web** (`projekt.art`):
 

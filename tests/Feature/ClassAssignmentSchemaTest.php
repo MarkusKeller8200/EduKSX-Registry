@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Learner;
 use App\Models\SecondaryClass;
 use App\Models\SecondarySchoolHouse;
+use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
@@ -12,6 +13,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\TestCase;
@@ -95,8 +97,14 @@ final class ClassAssignmentSchemaTest extends TestCase
         $class = SecondaryClass::factory()->create(['transition_round_id' => $round->id, 'secondary_school_house_id' => $house->id]);
         $otherRoundClass = SecondaryClass::factory()->create(['secondary_school_house_id' => $house->id]);
 
-        $this->assertRejected(fn () => $this->assign($this->student($round), $otherHouse, $class), 'Klasse eines anderen Schulhauses');
-        $this->assertRejected(fn () => $this->assign($this->student($round), $house, $otherRoundClass), 'Klasse einer anderen Einschulung');
+        $this->assertRejected(function () use ($round, $otherHouse, $class): void {
+            $this->assign($this->student($round), $otherHouse, $class);
+            $this->checkDeferred();
+        }, 'Klasse eines anderen Schulhauses');
+        $this->assertRejected(function () use ($round, $house, $otherRoundClass): void {
+            $this->assign($this->student($round), $house, $otherRoundClass);
+            $this->checkDeferred();
+        }, 'Klasse einer anderen Einschulung');
         $this->assertRejected(fn () => $this->assign($this->student($round), $house, $class, ['organization_id' => self::OTHER_ORGANIZATION]), 'andere Organisation');
         // Kind und Einschulung müssen zusammenpassen
         $student = $this->student($round);
@@ -118,7 +126,10 @@ final class ClassAssignmentSchemaTest extends TestCase
         $this->assign($student, $house, $class);
 
         $this->assertRejected(fn () => DB::table('secondary_school_houses')->where('id', $house->id)->delete(), 'Schulhaus mit Klassen gelöscht');
-        $this->assertRejected(fn () => DB::table('secondary_classes')->where('id', $class->id)->delete(), 'Klasse mit Kindern gelöscht');
+        $this->assertRejected(function () use ($class): void {
+            DB::table('secondary_classes')->where('id', $class->id)->delete();
+            $this->checkDeferred();
+        }, 'Klasse mit Kindern gelöscht');
 
         // Kaskade über Kinder und Klassen in einer Anweisung (NO ACTION statt RESTRICT)
         DB::table('transition_rounds')->where('id', $round->id)->delete();
@@ -128,6 +139,54 @@ final class ClassAssignmentSchemaTest extends TestCase
         // das Schulhaus bleibt (dauerhaft je Schule) und ist ohne Klassen löschbar
         $this->assertSame(1, DB::table('secondary_school_houses')->count());
         DB::table('secondary_school_houses')->where('id', $house->id)->delete();
+    }
+
+    /**
+     * Kind mit Primarklasse derselben Einschulung: die Kaskade läuft über zwei Wege (Einschulung → Primarklasse → Kind
+     * und Einschulung → Kind) und zusätzlich über die Sek-Klassen. Unter PostgreSQL hängt das ohne aufgeschobene
+     * Fremdschlüssel von der Reihenfolge der Trigger ab.
+     */
+    public function test_einschulung_mit_primarklasse_loescht_kinder_klassen_und_einteilungen(): void
+    {
+        $round = TransitionRound::factory()->create();
+        $house = SecondarySchoolHouse::factory()->create();
+        $class = SecondaryClass::factory()->create(['transition_round_id' => $round->id, 'secondary_school_house_id' => $house->id]);
+        $primary = TransitionClass::factory()->create(['transition_round_id' => $round->id]);
+        $withPrimary = TransitionStudent::factory()->create(['transition_class_id' => $primary->id, 'family_name' => 'Erfunden', 'given_name' => 'Primar']);
+        $this->assertSame($round->id, $withPrimary->transition_round_id);
+        $this->assign($withPrimary, $house, $class);
+        $this->assign($this->student($round), $house, $class);
+
+        DB::transaction(function () use ($round): void {
+            DB::table('transition_rounds')->where('id', $round->id)->delete();
+            $this->checkDeferred();
+        });
+        $this->assertSame(0, DB::table('secondary_class_assignments')->count());
+        $this->assertSame(0, DB::table('secondary_classes')->count());
+        $this->assertSame(0, DB::table('transition_students')->where('transition_round_id', $round->id)->count());
+        $this->assertSame(0, DB::table('transition_classes')->where('id', $primary->id)->count());
+    }
+
+    /**
+     * Aufgeschobene Fremdschlüssel (PostgreSQL) sofort prüfen; die Testtransaktion wird nie bestätigt. Danach wieder
+     * aufschieben (Ausgangslage), auch wenn die Prüfung scheitert und der Sicherungspunkt zurückgerollt wird.
+     */
+    private function checkDeferred(): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+            DB::statement('SET CONSTRAINTS ALL DEFERRED');
+        }
+    }
+
+    public function test_klassen_fremdschluessel_sind_unter_postgresql_aufgeschoben(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Nur PostgreSQL kennt aufgeschobene Fremdschlüssel.');
+        }
+        $deferred = DB::table('pg_constraint')->whereIn('conname', ['secondary_class_assignments_class_round_fk', 'secondary_class_assignments_class_house_fk'])
+            ->where('condeferrable', true)->where('condeferred', true)->count();
+        $this->assertSame(2, $deferred);
     }
 
     public function test_klassenzuteilung_der_schullaufbahn(): void
@@ -179,5 +238,49 @@ final class ClassAssignmentSchemaTest extends TestCase
             }
         }
         $this->assertSame(1, DB::table('secondary_class_assignments')->count());
+    }
+
+    public function test_rueckbau_ohne_daten_und_erneuter_aufbau(): void
+    {
+        $names = [
+            '020100_create_secondary_school_houses',
+            '020200_create_secondary_classes',
+            '020300_add_round_unique_to_transition_students',
+            '020400_create_secondary_class_assignments',
+            '020500_add_placement_completion_to_transition_rounds',
+            '020600_create_career_class_assignments',
+        ];
+        $migrations = [];
+        foreach ($names as $name) {
+            $migrations[$name] = require base_path('database/migrations/2026_12_12_'.$name.'.php');
+        }
+        $tables = ['secondary_school_houses', 'secondary_classes', 'secondary_class_assignments', 'career_class_assignments'];
+
+        foreach (array_reverse($migrations) as $migration) {
+            /** @var Migration $migration */
+            $migration->down();
+        }
+        foreach ($tables as $table) {
+            $this->assertFalse(Schema::hasTable($table), $table);
+        }
+        $this->assertFalse(Schema::hasColumn('transition_rounds', 'placement_completed_at'));
+        $this->assertFalse(Schema::hasIndex('transition_students', 'transition_students_round_id_unique'));
+
+        foreach ($migrations as $migration) {
+            /** @var Migration $migration */
+            $migration->up();
+        }
+        foreach ($tables as $table) {
+            $this->assertTrue(Schema::hasTable($table), $table);
+        }
+        $this->assertTrue(Schema::hasColumn('transition_rounds', 'placement_completed_by_id'));
+        $this->assertTrue(Schema::hasIndex('transition_students', 'transition_students_round_id_unique'));
+
+        // nach dem Aufbau wieder nutzbar, Fremdschlüssel greifen
+        $round = TransitionRound::factory()->create();
+        $house = SecondarySchoolHouse::factory()->create();
+        $class = SecondaryClass::factory()->create(['transition_round_id' => $round->id, 'secondary_school_house_id' => $house->id]);
+        $this->assign($this->student($round), $house, $class);
+        $this->assertRejected(fn () => DB::table('secondary_school_houses')->where('id', $house->id)->delete(), 'Schulhaus mit Klassen gelöscht');
     }
 }

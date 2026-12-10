@@ -46,7 +46,7 @@ class SecondarySchoolHouse extends Model
     {
         static::saving(function (SecondarySchoolHouse $house): void {
             $house->name = trim($house->name);
-            $house->name_key = NameKey::normalize($house->name);
+            $house->name_key = mb_substr(NameKey::normalize($house->name), 0, self::MAX_NAME);
         });
     }
 

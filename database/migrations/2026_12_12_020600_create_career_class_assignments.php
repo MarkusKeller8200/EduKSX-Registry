@@ -12,7 +12,12 @@ use Illuminate\Support\Facades\Schema;
 |
 | - Person «cascade» (gelöscht mit der Person, Frist der Schullaufbahn, F13)
 | - Schulhaus als einfacher Verweis mit SET NULL (zusammengesetzt würde «set null» auch organization_id leeren); dazu
-|   Abschrift von Schulhaus- und Klassenname, damit die Zuteilung das Löschen der Einschulung und ihrer Klassen überdauert
+|   Abschrift von Schulhaus- und Klassenname, damit die Zuteilung das Löschen der Einschulung und ihrer Klassen überdauert.
+|   Bewusst nicht mandantengebunden wie die übrigen Verweise (DB-Standard: zusammengesetzt mit organization_id): Der
+|   Verweis dient nur dem späteren Abgleich mit connect, angezeigt wird die Abschrift. Die Mandantengleichheit sichert der
+|   Code (ClassAssignmentService::writeCareer nimmt nur Schulhäuser aus dem Global Scope der Organisation), die ID ist
+|   eine UUID. Ab PostgreSQL 15 wäre «ON DELETE SET NULL (secondary_school_house_id)» zusammengesetzt möglich; SQLite
+|   kennt das nicht – deshalb vorerst der einfache Fremdschlüssel.
 | - keine Abteilung (Auflage 534): die Abteilung steht verschlüsselt im Eintrittsereignis (career_events)
 | - ends_on leer = offen; UNIQUE je Person und Beginn
 |

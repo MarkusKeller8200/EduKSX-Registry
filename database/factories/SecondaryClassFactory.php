@@ -23,7 +23,7 @@ class SecondaryClassFactory extends Factory
         return [
             'transition_round_id' => TransitionRound::factory(),
             'secondary_school_house_id' => SecondarySchoolHouse::factory(),
-            'name' => '1'.chr(ord('a') + $index % 26).($index >= 26 ? (string) intdiv($index, 26) : ''),
+            'name' => '1'.chr(97 + abs($index) % 26).($index >= 26 ? (string) intdiv($index, 26) : ''),
             'division' => null,
             'sort_order' => 0,
         ];

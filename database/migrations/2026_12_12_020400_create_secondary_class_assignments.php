@@ -16,6 +16,11 @@ use Illuminate\Support\Facades\Schema;
 |   gleiche Einschulung (organization_id, transition_round_id, secondary_class_id) und gleiches Schulhaus
 |   (organization_id, secondary_school_house_id, secondary_class_id). Alle «no action» (nicht RESTRICT): Beim Löschen der
 |   Einschulung entfernt die Kaskade Kinder, Klassen und Einteilungen in derselben Anweisung.
+| - Die beiden Klassen-Fremdschlüssel sind unter PostgreSQL DEFERRABLE INITIALLY DEFERRED (geprüft beim Commit): Die
+|   Kaskade Einschulung → Sek-Klasse und Einschulung → (Primarklasse →) Kind → Einteilung läuft über verschiedene
+|   Trigger; ohne Aufschub hinge das Gelingen von deren Reihenfolge ab. SQLite prüft ohnehin am Ende der Anweisung und
+|   kennt die Angabe hier nicht (Grammatik lässt sie weg). Eine Klasse mit Kindern lässt sich trotzdem nicht löschen:
+|   Die Anweisung gelingt, der Commit scheitert (der Code prüft vorher und meldet die Anzahl).
 | - division_at_assignment: massgebende Abteilung beim Einteilen, verschlüsselt (besonders schützenswert), nur für den
 |   Hinweis «Abteilung geändert seit Einteilung» (K2.9)
 | - assigned_at/assigned_by_id: letzte Änderung; Person als einfacher Verweis mit SET NULL (zusammengesetzt würde
@@ -55,9 +60,11 @@ return new class extends Migration
             $t->foreign(['organization_id', 'secondary_school_house_id'], 'secondary_class_assignments_house_fk')
                 ->references(['organization_id', 'id'])->on('secondary_school_houses')->noActionOnDelete();
             $t->foreign(['organization_id', 'transition_round_id', 'secondary_class_id'], 'secondary_class_assignments_class_round_fk')
-                ->references(['organization_id', 'transition_round_id', 'id'])->on('secondary_classes')->noActionOnDelete();
+                ->references(['organization_id', 'transition_round_id', 'id'])->on('secondary_classes')->noActionOnDelete()
+                ->deferrable()->initiallyImmediate(false);
             $t->foreign(['organization_id', 'secondary_school_house_id', 'secondary_class_id'], 'secondary_class_assignments_class_house_fk')
-                ->references(['organization_id', 'secondary_school_house_id', 'id'])->on('secondary_classes')->noActionOnDelete();
+                ->references(['organization_id', 'secondary_school_house_id', 'id'])->on('secondary_classes')->noActionOnDelete()
+                ->deferrable()->initiallyImmediate(false);
             $t->foreign('assigned_by_id', 'secondary_class_assignments_assigned_by_fk')
                 ->references('id')->on('users')->nullOnDelete();
         });

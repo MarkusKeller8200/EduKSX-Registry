@@ -66,6 +66,8 @@ class ClassesController extends Controller
                     'id' => $class->id,
                     'name' => $class->name,
                     'students' => (int) $class->getAttribute('students_count'),
+                    'lock_version' => $class->lock_version,
+                    // Ändern und Löschen nur offen und ohne Einladung (Auflage 509)
                     'deletable' => $class->status === ClassStatus::Pending && ! $links->contains('transition_class_id', $class->id),
                     'teachers' => $class->teachers->map(function (TransitionTeacher $teacher) use ($class, $links, $ownIds): array {
                         $classLinks = $links->where('transition_class_id', $class->id)->where('transition_teacher_id', $teacher->id);
@@ -175,18 +177,25 @@ class ClassesController extends Controller
         $delivery = ManualEntry::delivery($user, $round);
         $target = ManualEntry::transitionClass($delivery, $class);
         [$name, $schoolId] = $this->classInput($request);
-        $fields = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target, $name, $schoolId): array {
+        $fields = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target, $name, $schoolId, $request): array {
+            $fresh = TransitionClass::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
+            $fresh->assertLockVersion($request->input('lock_version'));
+            // nur offen und ohne Einladung; sonst ändert die Sek (Auflage 509)
+            $locked = ManualEntry::classLocked($fresh);
+            if ($locked !== null) {
+                throw ValidationException::withMessages(['class' => $locked]);
+            }
             $school = $this->ownSchool($delivery, $schoolId);
-            $this->assertClassNameFree($delivery, $school, $name, $target->id);
-            $target->fill(['name' => $name, 'sending_school_id' => $school->id]);
-            $fields = array_values(array_intersect(array_keys($target->getDirty()), ['name', 'sending_school_id']));
-            ManualEntry::unique('name', 'Diese Klasse gibt es im Schulhaus schon.', fn () => $target->save());
+            $this->assertClassNameFree($delivery, $school, $name, $fresh->id);
+            $fresh->fill(['name' => $name, 'sending_school_id' => $school->id]);
+            $fields = array_values(array_intersect(array_keys($fresh->getDirty()), ['name', 'sending_school_id']));
+            ManualEntry::unique('name', 'Diese Klasse gibt es im Schulhaus schon.', fn () => $fresh->save());
 
             return $fields;
         });
         ManualEntry::log('class_updated', $user, $delivery, ['class_id' => $target->id, 'fields' => $fields]);
 
-        return back()->with('status', 'Klasse '.$target->name.' gespeichert.');
+        return back()->with('status', 'Klasse '.$name.' gespeichert.');
     }
 
     /** Nur offene Klasse ohne Einladung (sonst Kaskade auf Zugänge und Versand); Kinder kommen auf «ohne Klasse». */
@@ -197,8 +206,9 @@ class ClassesController extends Controller
         $target = ManualEntry::transitionClass($delivery, $class);
         $students = $this->entry->write($user, $delivery, function () use ($target): int {
             $fresh = TransitionClass::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
-            if ($fresh->status !== ClassStatus::Pending || AccessLink::query()->where('transition_class_id', $fresh->id)->exists()) {
-                throw ValidationException::withMessages(['class' => 'Für diese Klasse ist schon eine Einladung versendet. Löschen kann sie nur die Sekundarschule.']);
+            $locked = ManualEntry::classLocked($fresh);
+            if ($locked !== null) {
+                throw ValidationException::withMessages(['class' => $locked]);
             }
             $students = $fresh->students()->count();
             $fresh->delete();
@@ -254,7 +264,9 @@ class ClassesController extends Controller
                     $created = true;
                 }
             }
-            TransitionClassTeacher::query()->firstOrCreate(['transition_class_id' => $target->id, 'transition_teacher_id' => $teacher->id]);
+            // gleichzeitige Zuordnung derselben LP: Fehler am Feld statt Fehler 500
+            ManualEntry::unique('teacher_id', 'Die Lehrperson wurde gerade zugeordnet. Bitte die Seite neu laden.',
+                fn (): TransitionClassTeacher => TransitionClassTeacher::query()->firstOrCreate(['transition_class_id' => $target->id, 'transition_teacher_id' => $teacher->id]));
 
             return [$teacher, $created, $existing];
         });
@@ -317,8 +329,14 @@ class ClassesController extends Controller
                 'given_name' => $data['given_name'], 'family_name' => $data['family_name'],
                 'phone' => $data['phone'] ?? null, 'note' => $data['note'] ?? null,
             ]);
-            // ältere LP ohne Gemeinde: an die Gemeinde binden (wie beim Import)
-            $fresh->sending_municipality_id ??= $delivery->sending_municipality_id;
+            // ältere LP ohne Gemeinde: an die Gemeinde binden (wie beim Import) – nur wenn sie keiner Klasse einer anderen
+            // Gemeinde zugeordnet ist (Auflage 515); sonst wie fremde LP
+            if ($fresh->sending_municipality_id === null) {
+                if (ManualEntry::assignedElsewhere($delivery, $fresh)) {
+                    abort(404);
+                }
+                $fresh->sending_municipality_id = $delivery->sending_municipality_id;
+            }
             $fields = array_values(array_intersect(array_keys($fresh->getDirty()), ['given_name', 'family_name', 'phone', 'note', 'email']));
             ManualEntry::unique('email', self::EMAIL_TAKEN, fn () => $fresh->save());
 
@@ -383,7 +401,7 @@ class ClassesController extends Controller
         $data = $request->validate([
             'given_name' => ['required', 'string', 'max:100'],
             'family_name' => ['required', 'string', 'max:100'],
-            'email' => [$new ? 'required' : 'nullable', 'string', 'email:rfc', 'max:254'],
+            'email' => [$new ? 'required' : 'nullable', 'string', 'email:rfc,filter', 'max:254'],
             'phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9 +()\/.\-]{3,40}$/'],
             'note' => ['nullable', 'string', 'max:200'],
         ], [

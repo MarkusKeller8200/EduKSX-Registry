@@ -43,6 +43,7 @@ type Props = {
         deletable: boolean;
         from_import: boolean;
         class_id: string | null;
+        class_locked: boolean;
         values: Record<StudentField, string | null>;
         guardians: {
             relationship: string;
@@ -391,26 +392,48 @@ export default function PrimaryStudent({
 
                 <fieldset className="flex flex-col gap-4 rounded-lg border border-border p-4">
                     <legend className="px-1 font-medium">Klasse</legend>
-                    <Field
-                        id={id('class_id')}
-                        label="Klasse"
-                        hint="Ohne Klasse können Sie das Kind später in der Liste zuteilen. Neue Klassen erfassen Sie unter «Schulhäuser und Klassen»."
-                        error={errors.class_id}
-                    >
-                        <NativeSelect
-                            value={form.data.class_id}
-                            onChange={(e) =>
-                                form.setData('class_id', e.target.value)
-                            }
+                    {student !== null && student.class_locked ? (
+                        <Field
+                            id={id('class_id')}
+                            label="Klasse"
+                            hint="Die Klasse ändert die Sekundarschule, weil die Einladung schon versendet ist."
+                            error={errors.class_id}
                         >
-                            <option value="">ohne Klasse</option>
-                            {classes.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.school}, {c.name}
-                                </option>
-                            ))}
-                        </NativeSelect>
-                    </Field>
+                            <Input
+                                readOnly
+                                value={
+                                    classes
+                                        .filter(
+                                            (c) => c.id === student.class_id,
+                                        )
+                                        .map(
+                                            (c) => `${c.school}, ${c.name}`,
+                                        )[0] ?? 'ohne Klasse'
+                                }
+                            />
+                        </Field>
+                    ) : (
+                        <Field
+                            id={id('class_id')}
+                            label="Klasse"
+                            hint="Ohne Klasse können Sie das Kind später in der Liste zuteilen. Neue Klassen erfassen Sie unter «Schulhäuser und Klassen»."
+                            error={errors.class_id}
+                        >
+                            <NativeSelect
+                                value={form.data.class_id}
+                                onChange={(e) =>
+                                    form.setData('class_id', e.target.value)
+                                }
+                            >
+                                <option value="">ohne Klasse</option>
+                                {classes.map((c) => (
+                                    <option key={c.id} value={c.id}>
+                                        {c.school}, {c.name}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        </Field>
+                    )}
                 </fieldset>
 
                 <FormActions

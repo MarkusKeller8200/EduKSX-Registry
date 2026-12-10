@@ -12,6 +12,7 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Transition\Access\TeacherEmailDomains;
+use App\Transition\ClassStatus;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\RoundStatus;
 use Closure;
@@ -36,6 +37,10 @@ use Illuminate\Validation\ValidationException;
 final class ManualEntry
 {
     public const COMPLETED = 'Die Lieferung ist abgeschlossen. Änderungen sind nicht mehr möglich; mit einer neu hochgeladenen Liste ist sie wieder offen.';
+
+    public const CLASS_INVITED = 'Für diese Klasse ist schon eine Einladung versendet. Ändern oder löschen kann sie nur die Sekundarschule.';
+
+    public const CLASS_NOT_PENDING = 'Die Klasse ist nicht mehr offen. Ändern oder löschen kann sie nur die Sekundarschule.';
 
     public const STALE = 'Die Angaben wurden gerade geändert. Bitte die Seite neu laden und erneut versuchen.';
 
@@ -70,7 +75,8 @@ final class ManualEntry
     public function write(User $user, MunicipalityDelivery $delivery, Closure $callback, bool $deliver = false): mixed
     {
         try {
-            return DB::transaction(function () use ($user, $delivery, $callback, $deliver): mixed {
+            /** @var array{0: T, 1: MunicipalityDelivery|null} $outcome */
+            $outcome = DB::transaction(function () use ($user, $delivery, $callback, $deliver): array {
                 $locked = MunicipalityDelivery::query()->whereKey($delivery->id)->lockForUpdate()->first();
                 $round = TransitionRound::query()->whereKey($delivery->transition_round_id)->first();
                 if (! $locked instanceof MunicipalityDelivery || ! $round instanceof TransitionRound || $round->status === RoundStatus::Closed
@@ -80,16 +86,19 @@ final class ManualEntry
                 if ($locked->completed_at !== null) {
                     throw ValidationException::withMessages(['delivery' => self::COMPLETED]);
                 }
-                $result = $callback($locked);
-                if ($deliver && $locked->delivered_at === null) {
-                    $this->deliveries->delivered($locked, null, $user);
-                }
 
-                return $result;
+                return [$callback($locked), $deliver && $locked->delivered_at === null ? $locked : null];
             });
         } catch (StaleModel) {
             throw ValidationException::withMessages(['delivery' => self::STALE]);
         }
+        // erst nach dem Commit: Mitteilung und Sicherheitsereignis nicht innerhalb der Sperre; delivered() sperrt selbst
+        // neu und setzt «geliefert» höchstens einmal (Auflage 512)
+        if ($outcome[1] !== null) {
+            $this->deliveries->delivered($outcome[1], null, $user);
+        }
+
+        return $outcome[0];
     }
 
     /**
@@ -132,7 +141,31 @@ final class ManualEntry
         return TransitionTeacher::query()->where('transition_round_id', $delivery->transition_round_id)
             ->where(fn (Builder $q) => $q->where('sending_municipality_id', $delivery->sending_municipality_id)
                 ->orWhere(fn (Builder $q) => $q->whereNull('sending_municipality_id')
-                    ->whereIn('id', TransitionClassTeacher::query()->whereIn('transition_class_id', self::classes($delivery)->select('id'))->select('transition_teacher_id'))));
+                    ->whereIn('id', TransitionClassTeacher::query()->whereIn('transition_class_id', self::classes($delivery)->select('id'))->select('transition_teacher_id'))
+                    // LP ohne Gemeinde, die auch einer Klasse einer anderen Gemeinde zugeordnet ist: wie fremde LP (Auflage 515)
+                    ->whereNotIn('id', self::foreignClassTeachers($delivery))));
+    }
+
+    /**
+     * Ist die Lehrperson einer Klasse einer anderen Gemeinde zugeordnet? Dann wird eine LP ohne Gemeinde nicht an die
+     * eigene Gemeinde gebunden und nicht angezeigt oder geändert (Auflage 515).
+     */
+    public static function assignedElsewhere(MunicipalityDelivery $delivery, TransitionTeacher $teacher): bool
+    {
+        return TransitionClassTeacher::query()->where('transition_teacher_id', $teacher->id)
+            ->whereIn('transition_class_id', self::foreignClasses($delivery))->exists();
+    }
+
+    /** @return Builder<TransitionClass> Klassen anderer Gemeinden (Spalte id) */
+    private static function foreignClasses(MunicipalityDelivery $delivery): Builder
+    {
+        return TransitionClass::query()->where('sending_municipality_id', '!=', $delivery->sending_municipality_id)->select('id');
+    }
+
+    /** @return Builder<TransitionClassTeacher> Lehrpersonen in Klassen anderer Gemeinden (Spalte transition_teacher_id) */
+    private static function foreignClassTeachers(MunicipalityDelivery $delivery): Builder
+    {
+        return TransitionClassTeacher::query()->whereIn('transition_class_id', self::foreignClasses($delivery))->select('transition_teacher_id');
     }
 
     /** Lehrperson der Gemeinde, sonst 404. */
@@ -146,6 +179,22 @@ final class ManualEntry
     {
         return TransitionStudent::query()->where('transition_round_id', $delivery->transition_round_id)
             ->where('sending_municipality_id', $delivery->sending_municipality_id);
+    }
+
+    /**
+     * Grund, weshalb die Gemeinde eine Klasse nicht mehr ändern oder löschen darf, oder null: Status nicht «offen» oder
+     * schon ein Zugang (Einladung) für die Klasse (Auflage 509). Den Rest erledigt die Sek.
+     */
+    public static function classLocked(TransitionClass $class): ?string
+    {
+        if (AccessLink::query()->where('transition_class_id', $class->id)->exists()) {
+            return self::CLASS_INVITED;
+        }
+        if ($class->status !== ClassStatus::Pending) {
+            return self::CLASS_NOT_PENDING;
+        }
+
+        return null;
     }
 
     /** Hat die Lehrperson einen Zugang (auch widerrufen)? Dann ändert nur die Sek die Adresse (Auflage 502, 509). */

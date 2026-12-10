@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Auth\TwoFactor;
+use App\Http\Controllers\Primar\StudentsController;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\ImportRun;
@@ -19,11 +20,15 @@ use App\Models\TransitionStudentDetail;
 use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Transition\Bista;
+use App\Transition\ClassStatus;
+use App\Transition\Manual\ManualEntry;
 use App\Transition\RoundStatus;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -110,7 +115,9 @@ final class PrimaryManualEntryTest extends TestCase
 
     public function test_kind_erfassen_ergibt_dasselbe_wie_ein_import_und_setzt_geliefert_einmal(): void
     {
-        $this->post($this->url('/kinder'), $this->child())->assertRedirect($this->url('/kinder'))->assertSessionHasNoErrors();
+        // Meldung ohne Namen des Kindes
+        $this->post($this->url('/kinder'), $this->child())->assertRedirect($this->url('/kinder'))->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'Kind erfasst.');
 
         $student = TransitionStudent::query()->sole();
         $this->assertSame($this->class->id, $student->transition_class_id);
@@ -238,7 +245,9 @@ final class PrimaryManualEntryTest extends TestCase
         $this->post($this->url('/klassen'), ['name' => '6 B', 'school_id' => $ahorn->id])->assertSessionHasErrors('name');
         $class = TransitionClass::query()->where('name', '6b')->sole();
         $this->assertSame($this->municipality->id, $class->sending_municipality_id);
-        $this->put($this->url('/klassen/'.$class->id), ['name' => '6c', 'school_id' => $this->school->id])->assertSessionHasNoErrors();
+        $this->put($this->url('/klassen/'.$class->id), ['name' => '6c', 'school_id' => $this->school->id, 'lock_version' => $class->lock_version])->assertSessionHasNoErrors();
+        // veralteter Stand: Meldung statt Überschreiben
+        $this->put($this->url('/klassen/'.$class->id), ['name' => '6d', 'school_id' => $this->school->id, 'lock_version' => 0])->assertSessionHasErrors('delivery');
         $this->assertSame('6c', $class->refresh()->name);
         $this->assertSame($this->school->id, $class->sending_school_id);
         $this->put($this->url('/schulhaeuser/'.$ahorn->id), ['name' => 'Schulhaus Ahornweg'])->assertSessionHasNoErrors();
@@ -270,8 +279,12 @@ final class PrimaryManualEntryTest extends TestCase
         TransitionClassTeacher::query()->create(['transition_class_id' => $this->class->id, 'transition_teacher_id' => $teacher->id]);
         AccessLink::factory()->create(['transition_class_id' => $this->class->id, 'transition_teacher_id' => $teacher->id, 'sent_at' => now()]);
 
-        $this->delete($this->url('/klassen/'.$this->class->id))->assertSessionHasErrors('class');
+        $this->delete($this->url('/klassen/'.$this->class->id))->assertSessionHasErrors(['class' => ManualEntry::CLASS_INVITED]);
         $this->assertNotNull(TransitionClass::query()->find($this->class->id));
+        // Name und Schulhaus ändert jetzt die Sek
+        $this->put($this->url('/klassen/'.$this->class->id), ['name' => '6z', 'school_id' => $this->school->id, 'lock_version' => $this->class->lock_version])
+            ->assertSessionHasErrors(['class' => ManualEntry::CLASS_INVITED]);
+        $this->assertSame('6a', $this->class->refresh()->name);
         // eingeladene LP: nicht lösen, nicht löschen, Adresse nicht ändern
         $this->delete($this->url('/klassen/'.$this->class->id.'/lehrpersonen/'.$teacher->id))->assertSessionHasErrors('teacher');
         $this->delete($this->url('/lehrpersonen/'.$teacher->id))->assertSessionHasErrors('teacher');
@@ -414,7 +427,7 @@ final class PrimaryManualEntryTest extends TestCase
                 ['relationship' => 'father', 'last_name' => 'Sonnenberg', 'first_name' => 'Max'],
                 ['relationship' => 'mother', 'last_name' => 'Sonnenberg', 'first_name' => 'Eva', 'email' => 'eva.sonnenberg@familie.example'],
             ],
-        ]))->assertSessionHasNoErrors();
+        ]))->assertSessionHasNoErrors()->assertSessionHas('status', 'Angaben gespeichert.');
         $student->refresh();
         $this->assertNull($student->transition_class_id);
         $this->assertSame('Musterort', $student->locality);
@@ -439,9 +452,13 @@ final class PrimaryManualEntryTest extends TestCase
         $this->assertNotNull(TransitionStudent::query()->find($student->id));
 
         TransitionForm::query()->delete();
-        $this->delete($this->url('/kinder/'.$student->id))->assertRedirect($this->url('/kinder'))->assertSessionHasNoErrors();
+        TransitionStudentDetail::query()->create(['transition_student_id' => $student->id, 'gender' => 'female', 'isr' => 'no']);
+        $this->delete($this->url('/kinder/'.$student->id))->assertRedirect($this->url('/kinder'))
+            ->assertSessionHasNoErrors()->assertSessionHas('status', 'Kind gelöscht.');
         $this->assertSame(0, TransitionStudent::query()->count());
         $this->assertSame(0, TransitionGuardian::query()->count());
+        // weitere Angaben (Geschlecht, ISR) werden mitgelöscht (Auflage 508)
+        $this->assertSame(0, TransitionStudentDetail::query()->count());
 
         // Kinder aus einem Import: nicht löschen
         $imported = TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'family_name' => 'Importkind']);
@@ -461,5 +478,133 @@ final class PrimaryManualEntryTest extends TestCase
             ->where('editable', true)->has('schools', 1)->where('schools.0.classes.0.name', '6a')->where('schools.0.deletable', false));
         $this->get('/primar/gemeinde')->assertInertia(fn (AssertableInertia $page) => $page->where('rounds.0.classes_url', $this->url('/klassen')));
         $this->assertSame(1, DB::table('security_events')->where('action', 'delivery.classes_read')->count());
+    }
+
+    public function test_klasse_nicht_offen_ohne_einladung_meldet_den_status(): void
+    {
+        $this->class->forceFill(['status' => ClassStatus::InProgress])->save();
+        $this->put($this->url('/klassen/'.$this->class->id), ['name' => '6z', 'school_id' => $this->school->id])
+            ->assertSessionHasErrors(['class' => ManualEntry::CLASS_NOT_PENDING]);
+        $this->delete($this->url('/klassen/'.$this->class->id))->assertSessionHasErrors(['class' => ManualEntry::CLASS_NOT_PENDING]);
+        $this->assertSame('6a', $this->class->refresh()->name);
+        $this->get($this->url('/klassen'))->assertInertia(fn (AssertableInertia $page) => $page->where('schools.0.classes.0.deletable', false));
+    }
+
+    public function test_lp_ohne_gemeinde_in_klasse_einer_anderen_gemeinde_bleibt_fremd(): void
+    {
+        $otherSchool = SendingSchool::factory()->create(['sending_municipality_id' => $this->other->id, 'name' => 'Schulhaus Erle']);
+        $otherClass = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $otherSchool->id, 'name' => '6b']);
+        // ältere Sek-LP ohne Gemeinde, einer Klasse von Gemeinde B und der eigenen Klasse zugeordnet (Stellenteilung)
+        $shared = TransitionTeacher::query()->create([
+            'transition_round_id' => $this->round->id, 'sending_municipality_id' => null,
+            'family_name' => 'Fernhaus', 'given_name' => 'Ola', 'email' => 'o.fernhaus@musterdorf.example',
+        ]);
+        $shared->forceFill(['note' => 'Notiz der anderen Gemeinde'])->save();
+        TransitionClassTeacher::query()->create(['transition_class_id' => $otherClass->id, 'transition_teacher_id' => $shared->id]);
+        TransitionClassTeacher::query()->create(['transition_class_id' => $this->class->id, 'transition_teacher_id' => $shared->id]);
+
+        $response = $this->get($this->url('/klassen'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('teachers', 0)
+            ->where('schools.0.classes.0.teachers.0.name', null)
+            ->where('schools.0.classes.0.teachers.0.own', false));
+        $content = (string) $response->getContent();
+        $this->assertStringNotContainsString('Fernhaus', $content);
+        $this->assertStringNotContainsString('o.fernhaus@', $content);
+        $this->assertStringNotContainsString('Notiz der anderen', $content);
+        // weder ändern noch an die eigene Gemeinde binden, weder löschen noch per ID zuordnen
+        $this->put($this->url('/lehrpersonen/'.$shared->id), ['given_name' => 'X', 'family_name' => 'Y', 'note' => 'überschreiben'])->assertNotFound();
+        $this->delete($this->url('/lehrpersonen/'.$shared->id))->assertNotFound();
+        $shared->refresh();
+        $this->assertNull($shared->sending_municipality_id);
+        $this->assertSame('Fernhaus', $shared->family_name);
+        $this->assertSame('Notiz der anderen Gemeinde', $shared->note);
+
+        // nur der eigenen Klasse zugeordnet: gehört zur Gemeinde und wird beim Ändern gebunden
+        TransitionClassTeacher::query()->where('transition_class_id', $otherClass->id)->delete();
+        $this->get($this->url('/klassen'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('teachers', 1)->where('schools.0.classes.0.teachers.0.own', true));
+        $this->put($this->url('/lehrpersonen/'.$shared->id), ['given_name' => 'Ola', 'family_name' => 'Fernhaus'])->assertSessionHasNoErrors();
+        $this->assertSame($this->municipality->id, $shared->refresh()->sending_municipality_id);
+    }
+
+    public function test_klassenwechsel_eines_eingeladenen_kindes_abgelehnt(): void
+    {
+        $this->post($this->url('/kinder'), $this->child())->assertSessionHasNoErrors();
+        $student = TransitionStudent::query()->sole();
+        $class6b = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->school->id, 'name' => '6b']);
+        $teacher = $this->teacher($this->municipality);
+        AccessLink::factory()->create(['transition_class_id' => $this->class->id, 'transition_teacher_id' => $teacher->id, 'sent_at' => now()]);
+
+        $this->get($this->url('/kinder/'.$student->id))->assertInertia(fn (AssertableInertia $page) => $page->where('student.class_locked', true));
+        $this->put($this->url('/kinder/'.$student->id), $this->child(['class_id' => $class6b->id]))
+            ->assertSessionHasErrors(['class_id' => StudentsController::CLASS_LOCKED]);
+        $this->put($this->url('/kinder/'.$student->id), $this->child(['class_id' => '']))->assertSessionHasErrors('class_id');
+        $this->assertSame($this->class->id, $student->refresh()->transition_class_id);
+        // gleiche Klasse: übrige Angaben lassen sich ändern
+        $this->put($this->url('/kinder/'.$student->id), $this->child(['locality' => 'Musterort']))->assertSessionHasNoErrors();
+        $this->assertSame('Musterort', $student->refresh()->locality);
+
+        // offene Klasse, aber Arbeit am Übertritt begonnen: ebenfalls kein Wechsel
+        $other = TransitionStudent::factory()->create(['transition_class_id' => $class6b->id, 'family_name' => 'Talweg']);
+        TransitionForm::factory()->create(['transition_student_id' => $other->id]);
+        $this->put($this->url('/kinder/'.$other->id), $this->child(['family_name' => 'Talweg', 'external_ref' => 'E-2001', 'class_id' => '']))
+            ->assertSessionHasErrors('class_id');
+        $this->assertSame($class6b->id, $other->refresh()->transition_class_id);
+    }
+
+    public function test_abschluss_waehrend_einer_eingabe_lehnt_die_eingabe_ab(): void
+    {
+        // Lieferauftrag vor dem Abschluss geladen (Eingabe beginnt), dann schliesst ein anderes Konto ab
+        $loaded = MunicipalityDelivery::query()->findOrFail($this->delivery->id);
+        $this->delivery->forceFill(['delivered_at' => now(), 'completed_at' => now(), 'completed_by_id' => $this->office->id])->save();
+        $called = false;
+
+        try {
+            app(ManualEntry::class)->write($this->office, $loaded, function () use (&$called): void {
+                $called = true;
+            }, deliver: true);
+            $this->fail('Eingabe nach dem Abschluss angenommen');
+        } catch (ValidationException $e) {
+            $this->assertSame([ManualEntry::COMPLETED], $e->errors()['delivery']);
+        }
+        $this->assertFalse($called);
+        $this->assertSame(0, EmailDispatch::query()->where('message_type', 'delivery_received')->count());
+        $this->assertSame(0, DB::table('security_events')->where('action', 'delivery.delivered')->count());
+    }
+
+    public function test_geliefert_erst_nach_dem_commit(): void
+    {
+        $levels = [];
+        DB::listen(function (QueryExecuted $query) use (&$levels): void {
+            if (str_contains($query->sql, 'security_events') && in_array('delivery.delivered', $query->bindings, true)) {
+                $levels[] = DB::transactionLevel();
+            }
+        });
+        $base = DB::transactionLevel();
+        $this->post($this->url('/kinder'), $this->child())->assertSessionHasNoErrors();
+        $this->assertNotNull($this->delivery->refresh()->delivered_at);
+        // Mitteilung und Sicherheitsereignis erst nach dem Commit der Eingabe, nicht innerhalb der Sperre
+        // (SecurityLog schreibt in einer eigenen Transaktion: eine Stufe über der Testtransaktion)
+        $this->assertSame([$base + 1], $levels);
+    }
+
+    public function test_e_mail_adressen_rfc_und_filter(): void
+    {
+        $this->post($this->url('/klassen/'.$this->class->id.'/lehrpersonen'), [
+            'given_name' => 'Anna', 'family_name' => 'Blum', 'email' => 'anna@localhost',
+        ])->assertSessionHasErrors('email');
+        $this->post($this->url('/kinder'), $this->child(['guardians' => [
+            ['relationship' => 'mother', 'last_name' => 'Sonnenberg', 'first_name' => 'Eva', 'email' => '"eva s"@familie.example'],
+        ]]))->assertSessionHasErrors('guardians.0.email');
+        $this->assertSame(0, TransitionTeacher::query()->count());
+        $this->assertSame(0, TransitionStudent::query()->count());
+    }
+
+    public function test_lehrperson_zweimal_zuordnen_ohne_fehler(): void
+    {
+        $teacher = $this->teacher($this->municipality);
+        $this->post($this->url('/klassen/'.$this->class->id.'/lehrpersonen'), ['teacher_id' => $teacher->id])->assertSessionHasNoErrors();
+        $this->post($this->url('/klassen/'.$this->class->id.'/lehrpersonen'), ['teacher_id' => $teacher->id])->assertSessionHasNoErrors();
+        $this->assertSame(1, TransitionClassTeacher::query()->count());
     }
 }

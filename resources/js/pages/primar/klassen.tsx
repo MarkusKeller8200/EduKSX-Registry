@@ -34,6 +34,7 @@ type Klass = {
     id: string;
     name: string;
     students: number;
+    lock_version: number;
     deletable: boolean;
     teachers: ClassTeacher[];
 };
@@ -127,7 +128,11 @@ export default function PrimaryClasses({
     const [teacherEditing, setTeacherEditing] = useState<Teacher | null>(null);
     const [confirm, setConfirm] = useState<Confirm | null>(null);
     const schoolForm = useForm({ name: '' });
-    const classForm = useForm({ name: '', school_id: '' });
+    const classForm = useForm({
+        name: '',
+        school_id: '',
+        lock_version: 0 as number,
+    });
     const assignForm = useForm({ ...EMPTY_TEACHER });
     const teacherForm = useForm({
         given_name: '',
@@ -164,7 +169,11 @@ export default function PrimaryClasses({
 
     const openClass = (schoolId: string, klass: Klass | null) => {
         classForm.clearErrors();
-        classForm.setData({ name: klass?.name ?? '', school_id: schoolId });
+        classForm.setData({
+            name: klass?.name ?? '',
+            school_id: schoolId,
+            lock_version: klass?.lock_version ?? 0,
+        });
         setClassEditing({ klass });
     };
     const saveClass = () => {
@@ -403,18 +412,20 @@ export default function PrimaryClasses({
                                                     >
                                                         Lehrperson zuordnen …
                                                     </Button>
-                                                    <Button
-                                                        variant="outline"
-                                                        onClick={() =>
-                                                            openClass(
-                                                                school.id,
-                                                                klass,
-                                                            )
-                                                        }
-                                                        aria-label={`Klasse ${klass.name} bearbeiten`}
-                                                    >
-                                                        Bearbeiten …
-                                                    </Button>
+                                                    {klass.deletable ? (
+                                                        <Button
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                openClass(
+                                                                    school.id,
+                                                                    klass,
+                                                                )
+                                                            }
+                                                            aria-label={`Klasse ${klass.name} bearbeiten`}
+                                                        >
+                                                            Bearbeiten …
+                                                        </Button>
+                                                    ) : null}
                                                     {klass.deletable ? (
                                                         <Button
                                                             variant="outline"
@@ -434,7 +445,14 @@ export default function PrimaryClasses({
                                                         >
                                                             Löschen …
                                                         </Button>
-                                                    ) : null}
+                                                    ) : (
+                                                        <span className="self-center text-sm text-muted-foreground">
+                                                            Bezeichnung und
+                                                            Schulhaus ändert
+                                                            jetzt die
+                                                            Sekundarschule.
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </TableCell>
                                         ) : null}
@@ -603,6 +621,12 @@ export default function PrimaryClasses({
                 }
             >
                 <div className="flex flex-col gap-4">
+                    {(classErrors.class ?? classErrors.delivery) !==
+                    undefined ? (
+                        <Alert variant="destructive">
+                            {classErrors.class ?? classErrors.delivery}
+                        </Alert>
+                    ) : null}
                     <Field
                         label="Bezeichnung der Klasse"
                         hint="Zum Beispiel 6a."

@@ -159,7 +159,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–466, 470–479 und 500–514
+## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–466, 470–479 und 500–516
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -474,12 +474,14 @@ Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08.
 | 506 | Notiz in der Klassenansicht der Sek nur mit Verwaltungsrecht (`invitations.write`), nicht mit `placement_decisions.read` allein | `Verwaltung\TransitionClassController::index`, Test Rolle `reader` | umgesetzt (#180) |
 | 507 | Auskunft: Die Lehrperson kann ihre Notiz erhalten; gelöscht wird sie mit der Lehrperson bzw. der Einschulung | Kaskade `transition_teachers` | Löschung umgesetzt; Auskunftsweg OFFEN – #45 |
 | 508 | Kind löschen nur, solange nichts begonnen ist (kein Formular, Entscheid, Unterschrift, ZE2-Plan, Wunsch, Massnahme; Personalien nicht geprüft; nicht aus einem Import); Erziehungsberechtigte und weitere Angaben werden mitgelöscht | `StudentsController::destroy`, `deletable()` | umgesetzt (#180) |
-| 509 | Lehrperson löschen nur ohne Klasse und ohne Einladung, unter Sperre geprüft; aus einer Klasse lösen nur ohne gültigen Zugang für diese Klasse (den widerruft die Sek). Klasse löschen nur Status «offen» und ohne Einladung | `ClassesController::destroyTeacher`, `detachTeacher`, `destroyClass` | umgesetzt (#180) |
+| 509 | Lehrperson löschen nur ohne Klasse und ohne Einladung, unter Sperre geprüft; aus einer Klasse lösen nur ohne gültigen Zugang für diese Klasse (den widerruft die Sek). Klasse ändern (Name, Schulhaus, mit `lock_version`) und löschen nur Status «offen» und ohne Einladung; Klasse eines Kindes wechseln nur aus einer solchen Klasse und solange beim Kind nichts begonnen ist | `ClassesController::destroyTeacher`, `detachTeacher`, `updateClass`, `destroyClass`, `ManualEntry::classLocked`, `StudentsController::classChangeable` | umgesetzt (#180) |
 | 510 | Sicherheitsereignisse der Handerfassung nur mit IDs, Anzahl und Feldnamen: `delivery.school_*`, `delivery.class_*`, `delivery.classes_read`, `delivery.teacher_*`, `delivery.student_created/updated/deleted/read` | `ManualEntry::log` | umgesetzt (#180) |
 | 511 | Historie: Quelle «web» (keine neue Quelle in der Datenbankregel), Herkunft «von Hand» = `import_run_id` leer; verschlüsselte Felder und Notiz nur «changed» | `RegistryDataClasses` (`note` = besonders schützenswert) | umgesetzt (#180) |
 | 512 | Erstes von Hand erfasstes Kind setzt «geliefert» (unter Sperre der Lieferungszeile); Mitteilung an die Sek (nur Zahlen) höchstens einmal | `MunicipalityDeliveries::delivered` (ohne Import) | umgesetzt (#180) |
 | 513 | Löschfristen unverändert (Übertrittsdaten je Einschulung, U5); DSFA um die Handerfassung ergänzen | – | OFFEN – #45 |
 | 514 | Tests und Bildschirmfotos nur mit erfundenen Daten (E-Mails `.example`, gültige AHV nur aus Basis `756000000034`) | `PrimaryManualEntryTest` | umgesetzt (#180); Bildschirmfoto OFFEN |
+| 515 | Lehrperson ohne Gemeinde (ältere Daten): Notiz, Anzeige und Bearbeiten nur, wenn die LP keiner Klasse einer anderen Gemeinde zugeordnet ist; sonst wie fremde LP nur zuordnen (Auflage 502). An die eigene Gemeinde gebunden wird sie beim Ändern nur unter derselben Bedingung | `ManualEntry::teachers`, `ManualEntry::assignedElsewhere`, `ClassesController::updateTeacher`; Test `test_lp_ohne_gemeinde_in_klasse_einer_anderen_gemeinde_bleibt_fremd` | umgesetzt (#180) |
+| 516 | Zuordnen einer Lehrperson einer anderen Gemeinde zur eigenen Klasse ist möglich (Stellenteilung über Gemeinden); die Sek prüft die Zuordnung vor dem Einladungsversand | `ClassesController::assignTeacher` | ZU PRÜFEN – Markus |
 
 ## Entscheide
 

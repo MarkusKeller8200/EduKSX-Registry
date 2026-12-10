@@ -46,6 +46,8 @@ use Inertia\Response;
  */
 class StudentsController extends Controller
 {
+    public const CLASS_LOCKED = 'Die Klasse ändert die Sekundarschule, weil die Einladung schon versendet ist.';
+
     public function __construct(private readonly ManualEntry $entry) {}
 
     public function index(Request $request, TransitionRound $round): Response
@@ -81,6 +83,7 @@ class StudentsController extends Controller
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
                 'class_id' => $student->transition_class_id,
+                'class_locked' => ! self::classChangeable($student),
                 'class' => $student->className(),
                 'school' => $student->schoolName(),
                 'not_entering' => $student->isNotEntering(),
@@ -255,7 +258,7 @@ class StudentsController extends Controller
             'guardians' => count($input['guardians']),
         ]);
 
-        return redirect()->route('primar.kinder', $round)->with('status', 'Kind erfasst: '.$student->family_name.' '.$student->given_name.'.');
+        return redirect()->route('primar.kinder', $round)->with('status', 'Kind erfasst.');
     }
 
     /** Seite eines Kindes mit den gelieferten Angaben K1/K2 (Entscheid D2, Auflage 503); das Öffnen wird protokolliert. */
@@ -282,8 +285,14 @@ class StudentsController extends Controller
             $fresh = ManualEntry::students($delivery)->whereKey($target->id)->lockForUpdate()->firstOrFail();
             $fresh->assertLockVersion($request->input('lock_version'));
             StudentInput::assertNoDuplicate($delivery, $input['student'], $fresh->id);
+            $classId = $this->classId($delivery, $input['class_id']);
+            // Klasse wechseln nur, solange die bisherige Klasse offen und ohne Einladung ist und beim Kind nichts begonnen
+            // ist; sonst ändert die Sek die Zuteilung (#180)
+            if ($classId !== $fresh->transition_class_id && ! self::classChangeable($fresh)) {
+                throw ValidationException::withMessages(['class_id' => self::CLASS_LOCKED]);
+            }
             // nur Felder des Formulars: AHV-Nummer, Geschlecht, ISR und weitere Angaben bleiben (Entscheid D3)
-            $fresh->fill($input['student'] + ['transition_class_id' => $this->classId($delivery, $input['class_id'])]);
+            $fresh->fill($input['student'] + ['transition_class_id' => $classId]);
             $fields = array_keys($fresh->getDirty());
             $fresh->save();
             if ($this->saveGuardians($fresh, $input['guardians'])) {
@@ -294,7 +303,7 @@ class StudentsController extends Controller
         });
         ManualEntry::log('student_updated', $user, $delivery, ['student_id' => $target->id, 'fields' => $fields]);
 
-        return redirect()->route('primar.kinder', $round)->with('status', 'Angaben von '.$target->family_name.' '.$target->given_name.' gespeichert.');
+        return redirect()->route('primar.kinder', $round)->with('status', 'Angaben gespeichert.');
     }
 
     /**
@@ -323,10 +332,28 @@ class StudentsController extends Controller
 
     public static function deletable(TransitionStudent $student): bool
     {
-        return $student->import_run_id === null && $student->personal_data_reviewed_at === null
-            && ! $student->form()->exists() && ! $student->placementDecisions()->exists()
-            && ! $student->signatureRequests()->exists() && ! $student->secondTalkPlan()->exists()
-            && ! $student->placementWishes()->exists() && ! $student->measures()->exists();
+        return $student->import_run_id === null && ! self::begun($student);
+    }
+
+    /** Hat die Arbeit am Übertritt begonnen (Formular, Entscheid, Unterschrift, Gespräch, Wunsch, Massnahme, Personalien geprüft)? */
+    private static function begun(TransitionStudent $student): bool
+    {
+        return $student->personal_data_reviewed_at !== null
+            || $student->form()->exists() || $student->placementDecisions()->exists()
+            || $student->signatureRequests()->exists() || $student->secondTalkPlan()->exists()
+            || $student->placementWishes()->exists() || $student->measures()->exists();
+    }
+
+    /**
+     * Darf die Gemeinde die Klasse des Kindes wechseln? Ohne Klasse immer (wie «Klasse zuteilen» in der Liste); sonst nur
+     * aus einer offenen Klasse ohne Einladung und nur, solange beim Kind nichts begonnen ist (gleiche Bedingungen wie
+     * beim Löschen von Klasse bzw. Kind).
+     */
+    public static function classChangeable(TransitionStudent $student): bool
+    {
+        $class = $student->transition_class_id === null ? null : TransitionClass::query()->find($student->transition_class_id);
+
+        return $class === null || (ManualEntry::classLocked($class) === null && ! self::begun($student));
     }
 
     private function page(TransitionRound $round, MunicipalityDelivery $delivery, ?TransitionStudent $student): Response
@@ -347,6 +374,7 @@ class StudentsController extends Controller
                 'deletable' => self::deletable($student),
                 'from_import' => $student->import_run_id !== null,
                 'class_id' => $student->transition_class_id,
+                'class_locked' => ! self::classChangeable($student),
                 // K1/K2 nur auf dieser Seite (Auflage 503); nie AHV-Nummer, Geschlecht, ISR oder K5
                 'values' => [
                     'family_name' => $student->family_name,

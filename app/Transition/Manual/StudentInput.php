@@ -61,7 +61,7 @@ final class StudentInput
             'guardians.*.relationship' => ['nullable', Rule::enum(RelationshipType::class)],
             'guardians.*.last_name' => ['nullable', 'string', $max('guardian1_last_name')],
             'guardians.*.first_name' => ['nullable', 'string', $max('guardian1_first_name')],
-            'guardians.*.email' => ['nullable', 'string', 'email:rfc', $max('guardian1_email')],
+            'guardians.*.email' => ['nullable', 'string', 'email:rfc,filter', $max('guardian1_email')],
             'guardians.*.mobile_phone' => ['nullable', 'string', $max('guardian1_mobile_phone')],
         ];
         $messages = [

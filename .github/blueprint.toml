@@ -162,6 +162,10 @@ nachtragen_datei = ""
 # Nach einer finalen Version die Release-Einträge ihrer Vorabversionen (X.Y.Z-beta.N) samt Dateien entfernen;
 # Tags bleiben. Empfohlen für Desktop-Anwendungen mit Beta-Installern (wie TagStudio).
 vorabversionen_aufraeumen = false
+# Release-Regel (#120): eine finale Version erst, wenn ihr Release-Meilenstein «X.Y.Z – …» existiert, keine offenen
+# Issues mehr hat und keines auf «_3 Beta-Test» steht; danach schliesst release.yml den Meilenstein und legt den
+# nächsten an. Vorabversionen brauchen nur den Meilenstein, DEV-Versionen (X.Y.Z-dev.N) bekommen nie ein Release.
+meilenstein_pflicht = true
 
 [release_dateien]
 # Dateien am Release, vor allem Installer von Desktop-Anwendungen. Ein Workflow aus versionierung.release_nach lädt
@@ -247,7 +251,7 @@ ohne_rollen = []                  # Rollen weglassen, z. B. ["ui-designer"] für
 # ein; die Rollen oben arbeiten dann als Teammates parallel und schreiben sich gegenseitig. Kostet deutlich mehr Tokens;
 # benannte Subagents starten dann als Teammates. CLAUDE.md erhält den Abschnitt «Entwicklungsteam» mit den Regeln.
 agent_team = false
-regeln = ["Schutzbedarf «vertraulich»: nur erfundene Testdaten; keine echten Daten in Issues, Commits oder Bildschirmfotos", "Barrierefreiheit: Oberfläche nach WCAG 2.1 AA (eCH-0059) gestalten und prüfen", "Nichtziel: keine eigene Führung der Kontakt- und Stammdaten (Personen, Klassen, Schulhäuser führt connect)", "Nichtziel: keine Gesundheitsdaten (Modul health) – befristete Ausnahme: Rückseite des Übertrittsformulars (sonderpädagogische Massnahmen), Entscheid U14 in docs/KONZEPT-UEBERTRITT.md", "Nichtziel: keine Anmeldung und Konten (Modul ident)"] # eigene Leitplanken für AGENTS.md, z. B. ["Keine neue Pflicht-Abhängigkeit im Kern"]
+regeln = ["Schutzbedarf «vertraulich»: nur erfundene Testdaten; keine echten Daten in Issues, Commits oder Bildschirmfotos", "Barrierefreiheit: Oberfläche nach WCAG 2.1 AA (eCH-0059) gestalten und prüfen", "Nichtziel: keine eigene Führung der Kontakt- und Stammdaten (Personen, Klassen, Schulhäuser führt connect)", "Nichtziel: keine Gesundheitsdaten (Modul health) – befristete Ausnahmen: Rückseite des Übertrittsformulars (sonderpädagogische Massnahmen), Entscheid U14, und besondere Angaben der Gemeindeliste (K5, eigener Schlüssel, nur Sekretariat), Entscheid U42 in docs/KONZEPT-UEBERTRITT.md", "Nichtziel: keine Anmeldung und Konten (Modul ident)"] # eigene Leitplanken für AGENTS.md, z. B. ["Keine neue Pflicht-Abhängigkeit im Kern"]
 
 [betrieb]
 # Trennung von Entwicklung, Test und Produktion (Start-Checkliste: Frage «Umgebungen»).
@@ -421,3 +425,15 @@ oeffentlicher_schluessel = ""     # z. B. "~/.ssh/projekt-server.pub"
 # vorschlagen (Release-Notes, Konflikte bei im Projekt angepassten Dateien). Token: BLUEPRINT_ADMIN_TOKEN zusätzlich mit
 # «Contents», «Pull requests» und «Workflows» (Read and write), sonst ohne Workflow-Dateien.
 workflow = true
+# Kanal (#120): «stabil» = nur finale Blueprint-Versionen; «beta» = auch Vorabversionen X.Y.Z-beta.N (nur für ein
+# Testprojekt, Beta gehört auf TEST, nie in alle Projekte).
+kanal = "stabil"
+
+[paket_releases]
+# Pakete, die das Projekt als Datei aus einem GitHub-Release bezieht (Adresse …/releases/download/vX.Y.Z/…tgz in
+# package.json). Dependabot erkennt sie nicht; der Workflow «Pakete aus Releases» prüft täglich das neueste Release und
+# schlägt eine neuere Version als PR vor (CHANGELOG-Einträge, «**Übernahme nötig**» oben). Leer = Workflow nicht
+# einrichten. «kennung»: Präfix der Baustein-Kennungen im CHANGELOG des Pakets (z. B. "EDX-UI"); Einträge, deren
+# Kennung im eigenen Code vorkommt, werden im PR hervorgehoben.
+# Beispiel: pakete = [{ name = "@eduksx/ui", repo = "MarkusKeller8200/EduKSX-UI", kennung = "EDX-UI" }]
+pakete = [{ name = "@eduksx/ui", repo = "MarkusKeller8200/EduKSX-UI", kennung = "EDX-UI" }]

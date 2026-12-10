@@ -153,20 +153,35 @@ final class MunicipalityDeliveries
     /**
      * Nach dem Übernehmen eines Imports der Primar-Verwaltung: Stand «geliefert», Mitteilung an die Sek (ohne Namen).
      * Ein neuer Import setzt einen Abschluss zurück (#159 Teil B, Entscheid 3).
+     *
+     * Ohne Import (`$run` null, Erfassung von Hand #180, Auflage 512): nur die erste Erfassung setzt «geliefert» – unter
+     * Sperre der Lieferungszeile, damit die Mitteilung höchstens einmal geht. Ist die Lieferung schon geliefert, ändert
+     * sich nichts (auch kein Zurücksetzen eines Abschlusses).
      */
-    public function delivered(MunicipalityDelivery $delivery, ImportRun $run, User $user): void
+    public function delivered(MunicipalityDelivery $delivery, ?ImportRun $run, User $user): void
     {
         // gesperrt neu laden: ein gleichzeitiger Abschluss darf das Zurücksetzen nicht verhindern (Entscheid 3)
-        [$delivery, $reopened] = DB::transaction(function () use ($delivery, $run, $user): array {
+        [$delivery, $reopened, $changed] = DB::transaction(function () use ($delivery, $run, $user): array {
             $locked = MunicipalityDelivery::query()->whereKey($delivery->id)->lockForUpdate()->firstOrFail();
+            if ($run === null) {
+                if ($locked->delivered_at !== null) {
+                    return [$locked, false, false];
+                }
+                $locked->forceFill(['delivered_at' => now(), 'delivered_by_id' => $user->id])->save();
+
+                return [$locked, false, true];
+            }
             $reopened = $locked->completed_at !== null;
             $locked->forceFill([
                 'delivered_at' => now(), 'delivered_by_id' => $user->id, 'import_run_id' => $run->id,
                 'completed_at' => null, 'completed_by_id' => null,
             ])->save();
 
-            return [$locked, $reopened];
+            return [$locked, $reopened, true];
         });
+        if (! $changed) {
+            return;
+        }
         $round = $delivery->round;
         $counts = MunicipalityCounts::forRound($round);
         $office = trim((string) config('registry.teacher_email.office_email', ''));
@@ -181,7 +196,7 @@ final class MunicipalityDeliveries
             ));
         }
         SecurityLog::record('delivery.delivered', $round->organization_id, [
-            'delivery_id' => $delivery->id, 'import_run_id' => $run->id, 'reopened' => $reopened,
+            'delivery_id' => $delivery->id, 'import_run_id' => $run?->id, 'manual' => $run === null, 'reopened' => $reopened,
         ], actor: new Actor('user', $user->id));
     }
 

@@ -1,0 +1,458 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import {
+    Alert,
+    AlertDialog,
+    Button,
+    ErrorSummary,
+    Field,
+    FormActions,
+    Input,
+    NativeSelect,
+} from '@eduksx/ui';
+import type { FormEvent } from 'react';
+import { useState } from 'react';
+import PrimaryLayout from '@/layouts/primary-layout';
+
+type StudentField =
+    | 'family_name'
+    | 'given_name'
+    | 'born_on'
+    | 'external_ref'
+    | 'nationality_code'
+    | 'first_language_code'
+    | 'street_address'
+    | 'postal_code'
+    | 'locality'
+    | 'phone';
+
+type Guardian = {
+    relationship: string;
+    last_name: string;
+    first_name: string;
+    email: string;
+    mobile_phone: string;
+};
+
+type Props = {
+    round: { id: string; name: string };
+    municipality: string;
+    classes: { id: string; name: string; school: string }[];
+    student: {
+        id: string;
+        lock_version: number;
+        deletable: boolean;
+        from_import: boolean;
+        class_id: string | null;
+        values: Record<StudentField, string | null>;
+        guardians: {
+            relationship: string;
+            last_name: string;
+            first_name: string | null;
+            email: string | null;
+            mobile_phone: string | null;
+        }[];
+    } | null;
+    relationships: { value: string; label: string }[];
+    labels: Record<StudentField, string>;
+};
+
+const EMPTY_GUARDIAN: Guardian = {
+    relationship: '',
+    last_name: '',
+    first_name: '',
+    email: '',
+    mobile_phone: '',
+};
+
+const GUARDIAN_LABELS: Record<keyof Guardian, string> = {
+    relationship: 'Beziehung',
+    last_name: 'Name',
+    first_name: 'Vorname',
+    email: 'E-Mail',
+    mobile_phone: 'Mobile',
+};
+
+const HINTS: Partial<Record<StudentField, string>> = {
+    external_ref: 'Zum Beispiel die Escola-ID. Keine AHV-Nummer.',
+    nationality_code: 'Name des Landes oder Code, z. B. CH.',
+    first_language_code: 'Name der Sprache oder Code, z. B. de.',
+};
+
+const PERSONAL: StudentField[] = [
+    'family_name',
+    'given_name',
+    'born_on',
+    'external_ref',
+];
+
+const MORE: StudentField[] = [
+    'nationality_code',
+    'first_language_code',
+    'street_address',
+    'postal_code',
+    'locality',
+    'phone',
+];
+
+const MAX: Record<StudentField, number> = {
+    family_name: 100,
+    given_name: 100,
+    born_on: 10,
+    external_ref: 64,
+    nationality_code: 60,
+    first_language_code: 60,
+    street_address: 200,
+    postal_code: 10,
+    locality: 100,
+    phone: 40,
+};
+
+const id = (field: string) => `f-${field.replaceAll('.', '-')}`;
+
+/**
+ * Kind von Hand erfassen oder bearbeiten (#180, Entscheid D1): eigene Seite mit den Abschnitten Personalien, weitere
+ * Angaben, Erziehungsberechtigte (zweite Person über Knopf) und Klasse; Fehlerzusammenfassung oben. Beim Bearbeiten
+ * zeigt die Seite die gelieferten Angaben dieses Kindes (Entscheid D2). AHV-Nummer, Geschlecht und ISR ergänzt die
+ * Schulverwaltung über «BISTA nachtragen» (Entscheid D3).
+ */
+export default function PrimaryStudent({
+    round,
+    municipality,
+    classes,
+    student,
+    relationships,
+    labels,
+}: Props) {
+    const base = `/primar/einschulungen/${round.id}`;
+    const initialGuardians: Guardian[] =
+        student !== null && student.guardians.length > 0
+            ? student.guardians.map((g) => ({
+                  relationship: g.relationship,
+                  last_name: g.last_name,
+                  first_name: g.first_name ?? '',
+                  email: g.email ?? '',
+                  mobile_phone: g.mobile_phone ?? '',
+              }))
+            : [{ ...EMPTY_GUARDIAN }];
+    const values = student?.values;
+    const form = useForm({
+        family_name: values?.family_name ?? '',
+        given_name: values?.given_name ?? '',
+        born_on: values?.born_on ?? '',
+        external_ref: values?.external_ref ?? '',
+        nationality_code: values?.nationality_code ?? '',
+        first_language_code: values?.first_language_code ?? '',
+        street_address: values?.street_address ?? '',
+        postal_code: values?.postal_code ?? '',
+        locality: values?.locality ?? '',
+        phone: values?.phone ?? '',
+        class_id: student?.class_id ?? '',
+        guardians: initialGuardians,
+        lock_version: student?.lock_version ?? 0,
+    });
+    const [attempt, setAttempt] = useState(0);
+    const [deleting, setDeleting] = useState(false);
+    const errors = form.errors as Record<string, string | undefined>;
+    const title =
+        student === null
+            ? 'Kind erfassen'
+            : `Kind bearbeiten: ${values?.family_name ?? ''} ${values?.given_name ?? ''}`;
+
+    const label = (field: string): string => {
+        const match = /^guardians\.(\d)\.(\w+)$/.exec(field);
+        if (match !== null) {
+            return `Erziehungsberechtigte Person ${Number(match[1]) + 1}: ${GUARDIAN_LABELS[match[2] as keyof Guardian] ?? match[2]}`;
+        }
+
+        return (
+            labels[field as StudentField] ??
+            (field === 'class_id' ? 'Klasse' : field)
+        );
+    };
+    const summary = Object.entries(errors)
+        .filter(
+            ([field, message]) =>
+                message !== undefined &&
+                field !== 'delivery' &&
+                field !== 'student',
+        )
+        .map(([field, message]) => ({
+            field: id(field),
+            message: `${label(field)}: ${message ?? ''}`,
+        }));
+
+    const setGuardian = (index: number, field: keyof Guardian, value: string) =>
+        form.setData(
+            'guardians',
+            form.data.guardians.map((g, i) =>
+                i === index ? { ...g, [field]: value } : g,
+            ),
+        );
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        setAttempt((a) => a + 1);
+        const options = { preserveScroll: true };
+        if (student === null) {
+            form.post(`${base}/kinder`, options);
+        } else {
+            form.put(`${base}/kinder/${student.id}`, options);
+        }
+    };
+
+    const field = (name: StudentField) => (
+        <Field
+            key={name}
+            id={id(name)}
+            label={labels[name]}
+            hint={HINTS[name]}
+            error={errors[name]}
+            required={
+                name === 'family_name' ||
+                name === 'given_name' ||
+                name === 'born_on'
+            }
+        >
+            <Input
+                type={
+                    name === 'born_on'
+                        ? 'date'
+                        : name === 'phone'
+                          ? 'tel'
+                          : 'text'
+                }
+                autoComplete="off"
+                maxLength={MAX[name]}
+                value={form.data[name]}
+                onChange={(e) => form.setData(name, e.target.value)}
+            />
+        </Field>
+    );
+
+    return (
+        <PrimaryLayout>
+            <Head
+                title={student === null ? 'Kind erfassen' : 'Kind bearbeiten'}
+            />
+            <div className="flex flex-col gap-1">
+                <h1 className="text-2xl font-semibold tracking-tight">
+                    {title}
+                </h1>
+                <p>
+                    {round.name} · Gemeinde: {municipality}
+                </p>
+                <p>
+                    <Link href={`${base}/kinder`} className="underline">
+                        Zurück zu den Kindern
+                    </Link>
+                </p>
+            </div>
+            <ErrorSummary errors={summary} attempt={attempt} />
+            {errors.delivery !== undefined ? (
+                <Alert variant="destructive">{errors.delivery}</Alert>
+            ) : null}
+            {errors.student !== undefined ? (
+                <Alert variant="destructive">{errors.student}</Alert>
+            ) : null}
+            <p className="text-sm text-muted-foreground">
+                Pflichtfelder sind mit * markiert. AHV-Nummer, Geschlecht und
+                ISR erfassen Sie danach in der Liste über «Nachtragen».
+            </p>
+
+            <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
+                <fieldset className="flex flex-col gap-4 rounded-lg border border-border p-4">
+                    <legend className="px-1 font-medium">Personalien</legend>
+                    {PERSONAL.map(field)}
+                </fieldset>
+
+                <fieldset className="flex flex-col gap-4 rounded-lg border border-border p-4">
+                    <legend className="px-1 font-medium">
+                        Weitere Angaben
+                    </legend>
+                    <p className="text-sm text-muted-foreground">
+                        Freiwillig. Die Angaben füllen das Übertrittsformular
+                        vor.
+                    </p>
+                    {MORE.map(field)}
+                </fieldset>
+
+                <fieldset className="flex flex-col gap-4 rounded-lg border border-border p-4">
+                    <legend className="px-1 font-medium">
+                        Erziehungsberechtigte
+                    </legend>
+                    {form.data.guardians.map((g, index) => (
+                        <fieldset key={index} className="flex flex-col gap-4">
+                            <legend className="mb-1 text-sm font-medium">
+                                Person {index + 1}
+                            </legend>
+                            <Field
+                                id={id(`guardians.${index}.relationship`)}
+                                label="Beziehung"
+                                error={
+                                    errors[`guardians.${index}.relationship`]
+                                }
+                            >
+                                <NativeSelect
+                                    placeholder="Bitte wählen"
+                                    value={g.relationship}
+                                    onChange={(e) =>
+                                        setGuardian(
+                                            index,
+                                            'relationship',
+                                            e.target.value,
+                                        )
+                                    }
+                                >
+                                    {relationships.map((r) => (
+                                        <option key={r.value} value={r.value}>
+                                            {r.label}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            </Field>
+                            {(
+                                [
+                                    'last_name',
+                                    'first_name',
+                                    'email',
+                                    'mobile_phone',
+                                ] as const
+                            ).map((name) => (
+                                <Field
+                                    key={name}
+                                    id={id(`guardians.${index}.${name}`)}
+                                    label={GUARDIAN_LABELS[name]}
+                                    error={errors[`guardians.${index}.${name}`]}
+                                >
+                                    <Input
+                                        type={
+                                            name === 'email'
+                                                ? 'email'
+                                                : name === 'mobile_phone'
+                                                  ? 'tel'
+                                                  : 'text'
+                                        }
+                                        autoComplete="off"
+                                        maxLength={
+                                            name === 'email'
+                                                ? 254
+                                                : name === 'mobile_phone'
+                                                  ? 40
+                                                  : 100
+                                        }
+                                        value={g[name]}
+                                        onChange={(e) =>
+                                            setGuardian(
+                                                index,
+                                                name,
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </Field>
+                            ))}
+                            <div>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        form.setData(
+                                            'guardians',
+                                            form.data.guardians.filter(
+                                                (_, i) => i !== index,
+                                            ),
+                                        )
+                                    }
+                                >
+                                    Person {index + 1} entfernen
+                                </Button>
+                            </div>
+                        </fieldset>
+                    ))}
+                    {form.data.guardians.length < 2 ? (
+                        <div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() =>
+                                    form.setData('guardians', [
+                                        ...form.data.guardians,
+                                        { ...EMPTY_GUARDIAN },
+                                    ])
+                                }
+                            >
+                                {form.data.guardians.length === 0
+                                    ? 'Erziehungsberechtigte Person hinzufügen'
+                                    : 'Zweite Person hinzufügen'}
+                            </Button>
+                        </div>
+                    ) : null}
+                </fieldset>
+
+                <fieldset className="flex flex-col gap-4 rounded-lg border border-border p-4">
+                    <legend className="px-1 font-medium">Klasse</legend>
+                    <Field
+                        id={id('class_id')}
+                        label="Klasse"
+                        hint="Ohne Klasse können Sie das Kind später in der Liste zuteilen. Neue Klassen erfassen Sie unter «Schulhäuser und Klassen»."
+                        error={errors.class_id}
+                    >
+                        <NativeSelect
+                            value={form.data.class_id}
+                            onChange={(e) =>
+                                form.setData('class_id', e.target.value)
+                            }
+                        >
+                            <option value="">ohne Klasse</option>
+                            {classes.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                    {c.school}, {c.name}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                </fieldset>
+
+                <FormActions
+                    saving={form.processing}
+                    dirty={form.isDirty}
+                    onCancel={() => router.visit(`${base}/kinder`)}
+                    extra={
+                        student !== null && student.deletable ? (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setDeleting(true)}
+                            >
+                                Kind löschen …
+                            </Button>
+                        ) : null
+                    }
+                />
+                {student !== null && !student.deletable ? (
+                    <p className="text-sm text-muted-foreground">
+                        {student.from_import
+                            ? 'Kinder aus der hochgeladenen Liste lassen sich hier nicht löschen.'
+                            : 'Die Arbeit am Übertritt hat schon begonnen; das Kind lässt sich nicht mehr löschen.'}
+                    </p>
+                ) : null}
+            </form>
+
+            <AlertDialog
+                open={deleting}
+                onOpenChange={(o) => setDeleting(o)}
+                title="Kind löschen?"
+                description="Das Kind wird mit seinen Erziehungsberechtigten und weiteren Angaben gelöscht."
+                confirmLabel="Löschen"
+                tone="destructive"
+                onConfirm={() => {
+                    if (student !== null) {
+                        router.delete(`${base}/kinder/${student.id}`, {
+                            onFinish: () => setDeleting(false),
+                        });
+                    }
+                }}
+            />
+        </PrimaryLayout>
+    );
+}

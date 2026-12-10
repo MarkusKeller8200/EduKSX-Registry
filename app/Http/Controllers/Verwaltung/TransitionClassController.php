@@ -65,8 +65,10 @@ class TransitionClassController extends Controller
     /** Absage für Kinder «nicht eintretend» (#67, U31). */
     public const NOT_ENTERING = 'Das Kind tritt nicht in die Sekundarschule ein. Das Formular lässt sich nicht mehr bearbeiten.';
 
-    public function index(TransitionRound $round): Response
+    public function index(Request $request, TransitionRound $round): Response
     {
+        // Notiz der Primar zur Lehrperson (#180) nur mit Verwaltungsrecht, nicht mit placement_decisions.read allein (Auflage 506)
+        $withNote = Gate::forUser($this->user($request))->allows('invitations.write');
         $classes = $round->classes()->with(['school.municipality', 'teachers', 'students.form', 'students.placementDecisions'])
             ->orderBy('name')->get();
         $links = AccessLink::query()->whereIn('transition_class_id', $classes->pluck('id'))->orderByDesc('created_at')->get()
@@ -94,7 +96,7 @@ class TransitionClassController extends Controller
                 'students' => $class->students->whereNull('not_entering_at')->count(),
                 'submitted' => $class->students->filter(fn (TransitionStudent $s): bool => $s->not_entering_at === null && $s->form?->submitted_at !== null)->count(),
                 'not_entering' => $class->students->whereNotNull('not_entering_at')->count(),
-                'teachers' => $class->teachers->map(function (TransitionTeacher $teacher) use ($class, $links, $reminders): array {
+                'teachers' => $class->teachers->map(function (TransitionTeacher $teacher) use ($class, $links, $reminders, $withNote): array {
                     /** @var AccessLink|null $link */
                     $link = $links->get($class->id.'|'.$teacher->id)?->first();
 
@@ -102,6 +104,7 @@ class TransitionClassController extends Controller
                         'id' => $teacher->id,
                         'name' => trim($teacher->given_name.' '.$teacher->family_name),
                         'email' => $teacher->email,
+                        'note' => $withNote ? $teacher->note : null,
                         'link' => $link === null ? null : [
                             'id' => $link->id,
                             'sent_at' => $link->sent_at?->toIso8601String(),

@@ -21,7 +21,7 @@
 | `placement_decisions.read` | Stand der Zuteilungsentscheide lesen | `registry:placement_decisions.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |
 | `placement_decisions.read_sensitive` | Zuteilung, Elternerklärung und Bemerkungen lesen | `registry:placement_decisions.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  |  |  | – |
 | `placement_wishes.write` | Ein- und Umteilungswünsche der Eltern erfassen, ändern und löschen | `registry:placement_wishes.write` | normal |  |  | ✓ | ✓ |  | ✓ |  |  | ✓ |
-| `primary_deliveries.write` | Liste der eigenen Primarschulgemeinde hochladen | `registry:primary_deliveries.write` | normal |  |  |  |  |  |  | ✓ | ✓ | ✓ |
+| `primary_deliveries.write` | Liste der eigenen Primarschulgemeinde hochladen oder von Hand erfassen | `registry:primary_deliveries.write` | normal |  |  |  |  |  |  | ✓ | ✓ | ✓ |
 | `primary_offices.invite` | Schulverwaltung einer Primarschulgemeinde einladen und erinnern | `registry:primary_offices.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  | ✓ |
 | `primary_staff.manage` | Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen | `registry:primary_staff.write` | normal |  |  |  |  |  |  |  | ✓ | ✓ |
 | `roles.confirm` | Rollenanträge bestätigen oder ablehnen (Vier-Augen) | `registry:roles.admin` | privileged |  |  | ✓ | ✓ |  |  |  |  | ✓ |

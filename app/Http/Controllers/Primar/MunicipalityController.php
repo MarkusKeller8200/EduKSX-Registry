@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Primar;
 
 use App\Access\PrimaryStaff;
 use App\Http\Controllers\Controller;
+use App\Models\MunicipalityDelivery;
 use App\Models\PrimaryOfficeProfile;
 use App\Models\User;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\RoundStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -57,6 +59,13 @@ class MunicipalityController extends Controller
                     'self' => $person->is($user),
                 ];
             })->values()->all(),
+            // Schulhäuser und Klassen je offener Einschulung (#180)
+            'rounds' => $municipality === null ? [] : MunicipalityDelivery::query()->where('sending_municipality_id', $municipality->id)
+                ->whereHas('round', fn ($q) => $q->where('status', '!=', RoundStatus::Closed->value))->with('round')->get()
+                ->sortBy(fn (MunicipalityDelivery $d): string => $d->due_on->toDateString())
+                ->map(fn (MunicipalityDelivery $d): array => [
+                    'name' => $d->round->name, 'classes_url' => route('primar.klassen', $d->round, false),
+                ])->values()->all(),
             'can_manage' => $municipality !== null && $user->isPrimaryOfficeAdmin(),
             'pending_days' => PrimaryStaff::PENDING_DAYS,
         ]);

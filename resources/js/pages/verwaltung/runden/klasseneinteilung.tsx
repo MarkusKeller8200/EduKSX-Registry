@@ -669,7 +669,7 @@ export default function ClassAssignment({
                                     <TableCell>{s.given_name}</TableCell>
                                     <TableCell>{s.primary_school}</TableCell>
                                     <TableCell>{s.primary_class}</TableCell>
-                                    <TableCell>
+                                    <TableCell className="whitespace-nowrap">
                                         {s.division
                                             ? `Abteilung ${s.division}`
                                             : '–'}
@@ -687,8 +687,9 @@ export default function ClassAssignment({
                                         </TableCell>
                                     ) : null}
                                     <TableCell>
-                                        <div className="flex flex-wrap items-center gap-2">
+                                        <div className="flex items-center gap-2">
                                             <NativeSelect
+                                                className="min-w-64"
                                                 id={selectId(s.id)}
                                                 aria-label={`Einteilung für ${name}`}
                                                 value={target}

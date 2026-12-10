@@ -112,7 +112,7 @@ export default function ClassAssignmentOverview({
                 <h2 id="totals-heading" className="text-lg font-semibold">
                     Gesamt
                 </h2>
-                <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[auto_auto]">
+                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
                     {totals.entering !== null ? (
                         <>
                             <dt>Eintretende Kinder</dt>

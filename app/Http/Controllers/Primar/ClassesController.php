@@ -16,6 +16,7 @@ use App\Transition\Manual\ManualEntry;
 use App\Transition\NameKey;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -69,20 +70,7 @@ class ClassesController extends Controller
                     'lock_version' => $class->lock_version,
                     // Ändern und Löschen nur offen und ohne Einladung (Auflage 509)
                     'deletable' => $class->status === ClassStatus::Pending && ! $links->contains('transition_class_id', $class->id),
-                    'teachers' => $class->teachers->map(function (TransitionTeacher $teacher) use ($class, $links, $ownIds): array {
-                        $classLinks = $links->where('transition_class_id', $class->id)->where('transition_teacher_id', $teacher->id);
-                        $sent = $classLinks->max(fn (AccessLink $l) => $l->sent_at?->toDateString());
-                        $own = in_array($teacher->id, $ownIds, true);
-
-                        return [
-                            'id' => $teacher->id,
-                            // LP einer anderen Gemeinde: weder Name noch Adresse (Auflage 502)
-                            'name' => $own ? trim($teacher->given_name.' '.$teacher->family_name) : null,
-                            'own' => $own,
-                            'invited_on' => is_string($sent) ? $sent : null,
-                            'detachable' => ! $classLinks->contains(fn (AccessLink $l): bool => $l->revoked_at === null),
-                        ];
-                    })->values()->all(),
+                    'teachers' => self::teacherRows($class, $links, $ownIds),
                 ])->values()->all(),
             ])->values()->all(),
             'teachers' => $teachers->map(fn (TransitionTeacher $teacher): array => [
@@ -450,5 +438,30 @@ class ClassesController extends Controller
         }
 
         return $user;
+    }
+
+    /**
+     * Lehrpersonen einer Klasse für die Seite; LP einer anderen Gemeinde ohne Name (Auflage 502).
+     *
+     * @param  Collection<int, AccessLink>  $links
+     * @param  array<int, mixed>  $ownIds
+     * @return list<array{id: string, name: string|null, own: bool, invited_on: string|null, detachable: bool}>
+     */
+    private static function teacherRows(TransitionClass $class, Collection $links, array $ownIds): array
+    {
+        return $class->teachers->map(function (TransitionTeacher $teacher) use ($class, $links, $ownIds): array {
+            $classLinks = $links->where('transition_class_id', $class->id)->where('transition_teacher_id', $teacher->id);
+            $sent = $classLinks->max(fn (AccessLink $l) => $l->sent_at?->toDateString());
+            $own = in_array($teacher->id, $ownIds, true);
+
+            return [
+                'id' => $teacher->id,
+                // LP einer anderen Gemeinde: weder Name noch Adresse (Auflage 502)
+                'name' => $own ? trim($teacher->given_name.' '.$teacher->family_name) : null,
+                'own' => $own,
+                'invited_on' => is_string($sent) ? $sent : null,
+                'detachable' => ! $classLinks->contains(fn (AccessLink $l): bool => $l->revoked_at === null),
+            ];
+        })->values()->all();
     }
 }

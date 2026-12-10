@@ -103,7 +103,7 @@ final class StudentInput
         $guardians = [];
         /** @var list<array<string, mixed>> $rows */
         $rows = $data['guardians'] ?? [];
-        foreach (array_values($rows) as $index => $row) {
+        foreach ($rows as $index => $row) {
             $values = [];
             foreach (self::GUARDIAN_FIELDS as $field) {
                 $value = $row[$field] ?? null;

@@ -29,3 +29,6 @@ Nicht öffentlich: Die PDFs entstehen nur über `App\Transition\Form\FormPdf` (A
   Deepsign (ZE2 nur bei Nichteinigung), die Felder stehen je auf Seite 1. Prüfen: Vorlage mit den Kästchen als PNG rendern
   (z. B. FPDI-Rechtecke, dann `pdftoppm -png`) und ansehen.
 - Anforderungsstufen I/II/III der VSA-Formulare haben bewusst kein Feld (U9).
+- Dokumentcode (#199): `code` im Layout nennt die Stelle für QR (`qr`: x, y, size in mm) und Zeile (`text`: x, y,
+  `rotate` 0 oder 90 = senkrecht von unten nach oben, x/y = Anfang unten links). Nur auf freien Rand der Vorlage, nie
+  über Felder oder Unterschriftsfelder (Test `PaperCodeTest`, mit 3 mm Ruhezone um den QR).

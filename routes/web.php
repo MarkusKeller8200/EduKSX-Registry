@@ -40,6 +40,7 @@ use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
+use App\Http\Controllers\Verwaltung\PaperCodeController;
 use App\Http\Controllers\Verwaltung\PlacementExportController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
@@ -219,6 +220,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Bereich «Zuteilung» (#192, Z1 aus #189): Übersicht und feste Menüadressen auf die laufende Einschulung
         Route::middleware('can:transition_rounds.read')->prefix('zuteilung')->name('zuteilung.')->group(function (): void {
             Route::get('/', [AllocationController::class, 'index'])->name('index');
+            // Papier zuordnen (#199, Z5): Dokumentcode prüfen und «Papier liegt vor» bestätigen (Auflage 615)
+            Route::middleware('can:signature_requests.write')->prefix('papier')->group(function (): void {
+                Route::get('/', [PaperCodeController::class, 'show'])->name('papier');
+                Route::post('/', [PaperCodeController::class, 'check'])->middleware('throttle:paper-code')->name('papier.check');
+                Route::post('/bestaetigen', [PaperCodeController::class, 'confirm'])->middleware('throttle:paper-code')->name('papier.confirm');
+            });
             Route::get('/{part}', [AllocationController::class, 'go'])->whereIn('part', ['klassen', 'ze1', 'ze2', 'schulpflege', 'wuensche'])->name('go');
         });
 

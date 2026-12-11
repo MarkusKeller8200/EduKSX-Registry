@@ -246,6 +246,13 @@ final class Purposes
                 'retention' => 'mit dem Kind bzw. den Übertrittsdaten der Einschulung (Löschvorschlag nach der Übernahme, R9); sofort bei «nicht eintretend» (U31, Auflage 535)',
                 'proposal' => true,
             ],
+            // Dokumentcodes (#199, Z5 aus #189, Auflagen 614–618)
+            'document_codes' => [
+                'purpose' => 'Zuordnung von Hand unterschriebener Blätter (Formular, Rückseite, ZE1, ZE2) zu Kind und Stand über einen zufälligen Code auf dem Blatt (Papier-Rückfall der Unterschrift)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'proposal' => true,
+            ],
             'career_class_assignments' => [
                 'purpose' => 'Klassenzuteilung mit Zeitraum in der Schullaufbahn (#31, K8, R6)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 537)',

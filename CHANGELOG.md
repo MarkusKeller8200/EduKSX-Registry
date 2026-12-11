@@ -32,6 +32,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Neue Tabelle `conversation_appointments` (eine Zeile je Kind, `lock_version`, Migration `2026_12_13_030100`),
   gelöscht mit der Einschulung und sofort bei «nicht eintretend»; getrennt von der ZE2-Planung. Kein Versand an die
   Eltern. Datenschutz-Auflagen 603–605.
+- Dokumentcode auf jedem Blatt und «Papier zuordnen» (#199, Paket Z5 aus #189): Formular, Rückseite, ZE1 und ZE2
+  eines Kindes tragen unten bzw. im Rand jeder Seite «Dokumentcode (für die Verwaltung): XXXX-XXXX-XXXX» (Monospace
+  11 pt) und einen QR-Code nur mit dem Code. Der Code ist zufällig (55 Bit, Crockford-Zeichensatz mit Prüfzeichen,
+  ohne Dokumentart), gilt je Kind, Dokument und Stand (erneut drucken ergibt denselben Code, geänderte Einträge einen
+  neuen) und liegt verschlüsselt in der neuen Tabelle `document_codes` (Migration `2026_12_13_050100`, Suche über
+  HMAC). Neuer Eintrag «Papier zuordnen» unter «Zuteilung» (`/verwaltung/zuteilung/papier`, Recht
+  `signature_requests.write`, Rate-Limit): Code eingeben oder scannen (Gross/klein, Leerzeichen, Bindestriche, O → 0,
+  I/L → 1 egal), Vorschau mit Kind, Klasse, Dokument und Stand; für die Rückseite setzt «Papier liegt vor» die
+  Bestätigung wie auf der Seite des Kindes. Älterer Stand und unbekannter Code mit eigenem Hinweis; Protokoll ohne
+  Code; Codes werden bei «nicht eintretend» gelöscht. Datenschutz-Auflagen 614–617 (618 Scan-Upload: eigenes Paket).
 
 ## [0.3.0] – 2026-12-11
 

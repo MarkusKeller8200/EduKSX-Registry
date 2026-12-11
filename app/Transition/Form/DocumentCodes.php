@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Transition\Form;
+
+use App\Models\DocumentCode as DocumentCodeModel;
+use App\Models\TransitionStudent;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use RuntimeException;
+
+/**
+ * Dokumentcodes je Kind, Dokument und Stand (#199, Z5 aus #189, Entscheid D3, Auflagen 614–618).
+ *
+ * Der Stand ist der Inhalt des Dokuments: ein HMAC über die Einträge (ohne die Angaben der Schule im Kopf und in den
+ * Hinweisen, ohne AHV-Nummer und unabhängig von den Rechten der druckenden Person). Gleicher Stand → derselbe Code
+ * (erneut drucken ergibt dasselbe Blatt), geänderter Stand → neuer Code. Der Code ist zufällig (DocumentCode), nicht
+ * aus dem Stand abgeleitet; er liegt verschlüsselt in document_codes, gesucht wird über seinen HMAC.
+ */
+final class DocumentCodes
+{
+    public const FORM = 'formular';
+
+    public const SPECIAL_NEEDS = 'rueckseite';
+
+    public const FIRST_DECISION = 'ze1';
+
+    public const SECOND_DECISION = 'ze2';
+
+    /** @var array<string, string> Dokument → Bezeichnung für die Oberfläche */
+    public const LABELS = [
+        self::FORM => 'Übertrittsformular',
+        self::SPECIAL_NEEDS => 'Rückseite (Sonderpädagogische Massnahmen)',
+        self::FIRST_DECISION => 'Zuteilungsentscheid 1',
+        self::SECOND_DECISION => 'Zuteilungsentscheid 2',
+    ];
+
+    /** Angaben der Schule (Einstellungen), kein Teil des Stands eines Kindes. */
+    private const SCHOOL_KEYS = ['special_needs_note', 'placement_requests'];
+
+    /** Einträge, die je nach Recht der druckenden Person fehlen und nicht zum Stand gehören. */
+    private const VIEWER_KEYS = ['social_security_number'];
+
+    /**
+     * Code (kompakt) für Kind, Dokument und Stand; legt ihn beim ersten Druck an.
+     *
+     * @param  array<string, string|bool|null>  $values  Einträge des Dokuments (wie für das PDF)
+     */
+    public function codeFor(TransitionStudent $student, string $document, array $values): string
+    {
+        if (! isset(self::LABELS[$document])) {
+            throw new InvalidArgumentException("Dokument {$document} gibt es nicht.");
+        }
+        $state = self::stateHash($values);
+        $existing = $this->existing($student, $document, $state);
+        if ($existing !== null) {
+            return $existing;
+        }
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $code = DocumentCode::generate();
+            try {
+                // eigene (Teil-)Transaktion: unter PostgreSQL bricht eine Verletzung von UNIQUE sonst eine äussere
+                // Transaktion ab (Sicherungspunkt)
+                DB::transaction(fn () => DocumentCodeModel::query()->create([
+                    'transition_student_id' => $student->id,
+                    'document' => $document,
+                    'state_hash' => $state,
+                    'code' => $code,
+                    'code_hash' => DocumentCode::hash($code),
+                ]));
+
+                return $code;
+            } catch (UniqueConstraintViolationException) {
+                // gleichzeitig gedruckt (gleicher Stand) oder – äusserst selten – gleicher Code: neu lesen bzw. ziehen
+                $existing = $this->existing($student, $document, $state);
+                if ($existing !== null) {
+                    return $existing;
+                }
+            }
+        }
+
+        throw new RuntimeException('Kein freier Dokumentcode gefunden.');
+    }
+
+    /**
+     * Stand der Einträge als HMAC (ohne Angaben der Schule und ohne rechteabhängige Einträge).
+     *
+     * @param  array<string, string|bool|null>  $values
+     */
+    public static function stateHash(array $values): string
+    {
+        $relevant = array_filter(
+            $values,
+            fn (string $key): bool => ! str_starts_with($key, 'header_') && ! in_array($key, [...self::SCHOOL_KEYS, ...self::VIEWER_KEYS], true),
+            ARRAY_FILTER_USE_KEY,
+        );
+        // leere Einträge zählen wie fehlende (das PDF zeigt beide gleich)
+        $relevant = array_filter($relevant, fn (mixed $value): bool => $value !== null && $value !== false && $value !== '');
+        ksort($relevant);
+
+        return hash_hmac('sha256', 'document-state|'.json_encode($relevant, JSON_THROW_ON_ERROR), (string) config('app.key'));
+    }
+
+    /** Code-Zeile zur (tolerant vereinheitlichten) Eingabe oder null. */
+    public static function find(string $input): ?DocumentCodeModel
+    {
+        $code = DocumentCode::normalize($input);
+        if ($code === null) {
+            return null;
+        }
+
+        return DocumentCodeModel::query()->where('code_hash', DocumentCode::hash($code))->first();
+    }
+
+    /** Alle Codes eines Kindes löschen («nicht eintretend», U31); Anzahl. */
+    public static function forget(TransitionStudent $student): int
+    {
+        return DocumentCodeModel::query()->where('transition_student_id', $student->id)->delete();
+    }
+
+    private function existing(TransitionStudent $student, string $document, string $state): ?string
+    {
+        $row = DocumentCodeModel::query()->where('transition_student_id', $student->id)
+            ->where('document', $document)->where('state_hash', $state)->first();
+
+        return $row?->code;
+    }
+}

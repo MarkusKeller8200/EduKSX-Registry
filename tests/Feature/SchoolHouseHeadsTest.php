@@ -29,15 +29,15 @@ final class SchoolHouseHeadsTest extends TestCase
         return '/verwaltung/sek-schulhaeuser/'.$this->houseA->id.'/schulleitung';
     }
 
-    private function head(string $name, string $role = 'school_head'): User
+    private function headAccount(string $name, string $role = 'school_head'): User
     {
         return User::factory()->role($role)->create(['name' => $name]);
     }
 
     public function test_nur_konten_mit_rolle_schulleitung(): void
     {
-        $head = $this->head('Erfundene Schulleitung');
-        $other = $this->head('Erfundene Lehrperson', 'editor');
+        $head = $this->headAccount('Erfundene Schulleitung');
+        $other = $this->headAccount('Erfundene Lehrperson', 'editor');
         foreach (['reader', 'editor', 'secretariat', 'special_needs'] as $role) {
             $this->signIn($role);
             $this->put($this->url(), ['user_ids' => [$head->id]])->assertForbidden();
@@ -59,7 +59,7 @@ final class SchoolHouseHeadsTest extends TestCase
                 && ! collect($candidates)->pluck('id')->contains($other->id)));
 
         // ersetzen und leeren
-        $second = $this->head('Erfundene Zweitleitung');
+        $second = $this->headAccount('Erfundene Zweitleitung');
         $this->put($this->url(), ['user_ids' => [$second->id]])->assertSessionHasNoErrors();
         $this->assertSame([$second->id], SecondarySchoolHouseHeads::for($this->houseA)->pluck('id')->all());
         $this->put($this->url(), ['user_ids' => []])->assertSessionHasNoErrors();
@@ -72,7 +72,7 @@ final class SchoolHouseHeadsTest extends TestCase
 
     public function test_rolle_entzogen_zaehlt_nicht(): void
     {
-        $head = $this->head('Erfundene Schulleitung');
+        $head = $this->headAccount('Erfundene Schulleitung');
         $this->signIn('school_head');
         $this->put($this->url(), ['user_ids' => [$head->id]])->assertSessionHasNoErrors();
 

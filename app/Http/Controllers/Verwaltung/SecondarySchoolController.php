@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondarySchoolHouse;
+use App\Models\SecondarySchoolHouseHead;
 use App\Models\TransitionRound;
+use App\Models\User;
 use App\Support\Organization;
 use App\Transition\ClassAssignment\ClassAssignmentService;
+use App\Transition\ClassAssignment\SecondarySchoolHouseHeads;
 use App\Transition\NameKey;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -59,6 +62,9 @@ class SecondarySchoolController extends Controller
             ->toBase()->pluck('n', 'secondary_school_house_id');
 
         $houses = SecondarySchoolHouse::query()->ordered()->get();
+        // Schulleitung je Schulhaus (#221): nur Konten mit Rolle Schulleitung, gesperrte bzw. ohne Rolle markiert
+        $candidates = SecondarySchoolHouseHeads::candidates();
+        $heads = SecondarySchoolHouseHead::query()->with('user')->get()->groupBy('secondary_school_house_id');
         $classes = SecondaryClass::query()->where('transition_round_id', $round->id)->ordered()->get()->groupBy('secondary_school_house_id');
 
         return Inertia::render('verwaltung/runden/sek-klassen', [
@@ -71,6 +77,12 @@ class SecondarySchoolController extends Controller
                 'assigned' => $byHouse[$house->id] ?? 0,
                 // Klassen in allen Einschulungen: mit Klassen nur archivieren
                 'has_classes' => (int) ($classesInRounds[$house->id] ?? 0) > 0,
+                'heads' => $heads->get($house->id, collect())->map(fn (SecondarySchoolHouseHead $head): array => [
+                    'id' => $head->user_id,
+                    'name' => $head->user->name,
+                    // Rolle entzogen oder gesperrt: zählt nicht für die Weiterleitung (Auflage 702)
+                    'active' => $head->user->role === SecondarySchoolHouseHeads::ROLE && $head->user->disabled_at === null,
+                ])->sortBy('name')->values()->all(),
                 'classes' => $classes->get($house->id, collect())->map(fn (SecondaryClass $class): array => [
                     'id' => $class->id,
                     'name' => $class->name,
@@ -82,7 +94,22 @@ class SecondarySchoolController extends Controller
             'divisions' => SchoolModel::fromRound($round)->divisionValues(),
             'previous_round' => $this->previousRound($round)?->only(['id', 'name']),
             'class_name_hint' => self::CLASS_NAME_HINT,
+            'head_candidates' => $candidates->map(fn (User $user): array => ['id' => $user->id, 'name' => $user->name])->values()->all(),
         ]);
+    }
+
+    /** Schulleitung des Schulhauses festlegen (#221): ersetzt die bisherige Zuordnung. */
+    public function heads(Request $request, SecondarySchoolHouse $house, SecondarySchoolHouseHeads $heads): RedirectResponse
+    {
+        $data = $request->validate([
+            'user_ids' => ['present', 'array', 'max:20'],
+            'user_ids.*' => ['uuid', 'distinct'],
+        ]);
+        /** @var list<string> $ids */
+        $ids = array_values($data['user_ids']);
+        $heads->assign($house, $ids);
+
+        return back()->with('status', 'Schulleitung gespeichert.');
     }
 
     public function storeHouse(Request $request): RedirectResponse

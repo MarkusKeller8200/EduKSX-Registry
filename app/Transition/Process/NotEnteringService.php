@@ -11,6 +11,7 @@ use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondTalkPlan;
+use App\Models\SecondTalkRequest;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Models\TransitionForm;
@@ -147,6 +148,10 @@ final class NotEnteringService
             foreach (SecondTalkPlan::query()->where('transition_student_id', $fresh->id)->get() as $plan) {
                 $plan->delete();
                 $plans++;
+            }
+            // Anfrage der Klassenlehrperson für ein Zweitgespräch (#229, Auflage 721)
+            foreach (SecondTalkRequest::query()->where('transition_student_id', $fresh->id)->get() as $request) {
+                $request->delete();
             }
             // Termin des Zuteilungsgesprächs (#198, Auflage 603)
             $appointments = 0;

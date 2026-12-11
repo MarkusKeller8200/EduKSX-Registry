@@ -216,9 +216,16 @@ final class Purposes
             ],
             // Lehrpersonen für Zweitgespräche (#216, U52, Auflagen 682–684, 691); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
             'second_talk_teachers' => [
-                'purpose' => 'Liste der Lehrpersonen der Sekundarschule, die die Schulleitung Sek für Zweitgespräche meldet (Name, dienstliche Adresse), zur Auswahl in der Planung des zweiten Gesprächs (#216); befristet bis connect Lehrpersonen liefert',
+                'purpose' => 'Liste der Lehrpersonen der Sekundarschule, die die Schulleitung Sek für Zweitgespräche meldet (Name, dienstliche Adresse, optional dienstliches Telefon und Erreichbarkeit, #222), zur Auswahl in der Planung des zweiten Gesprächs (#216); befristet bis connect Lehrpersonen liefert',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
                 'retention' => 'mit der Einschulung; Eintrag sofort beim Entfernen durch die Schulleitung',
+                'proposal' => true,
+            ],
+            // Anfrage Zweitgespräch der Klassenlehrperson (#229, Auflagen 715–722); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
+            'second_talk_requests' => [
+                'purpose' => 'Anfrage der Klassenlehrperson für ein Zweitgespräch mit kurzer Nachricht und Weiterleitung an die zuständige Schulleitung bzw. die Verwaltung Sek (#229); Stand offen, geplant, erledigt',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
+                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             // Gespräche planen (#198, Paket Z3, Auflage 603); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
@@ -253,6 +260,20 @@ final class Purposes
                 'purpose' => 'Schulhäuser der Sekundarschule für die Klasseneinteilung (#31), befristet bis connect sie liefert (KONZEPT-REGISTRY R6)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'solange das Schulhaus zur Schule gehört; nicht mehr genutzte archivieren; ablösen, sobald connect Schulhäuser liefert',
+                'proposal' => true,
+            ],
+            // Schulleitung je Schulhaus (#221, Auflagen 700–703)
+            'secondary_school_house_heads' => [
+                'purpose' => 'Zuständige Schulleitung je Schulhaus der Sekundarschule (Konto mit Rolle Schulleitung), für die Weiterleitung von Anfragen zu Zweitgesprächen an die zuständige Schulleitung (#221, #229)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'solange die Zuständigkeit gilt; gelöscht mit dem Konto bzw. dem Schulhaus',
+                'proposal' => true,
+            ],
+            // Regel Primarschulhaus → Sek-Schulhaus (#223, Auflagen 708–711): keine Personendaten
+            'secondary_house_rules' => [
+                'purpose' => 'Optionale Regel je Einschulung, welches Sek-Schulhaus für Kinder eines Primarschulhauses vorgeschlagen wird (nur Vorschlag beim Einteilen, #223)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Einschulung',
                 'proposal' => true,
             ],
             'secondary_classes' => [

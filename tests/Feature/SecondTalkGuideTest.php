@@ -374,6 +374,55 @@ final class SecondTalkGuideTest extends TestCase
         $this->post($url, ['name' => 'Erfundene Person D', 'email' => 'd@example.org'])->assertSessionHasErrors('teacher');
     }
 
+    // ── Telefon und Erreichbarkeit (#222, Auflagen 704–706) ──────────────────────────────────────────────────────────
+
+    public function test_telefon_und_erreichbarkeit(): void
+    {
+        $url = '/verwaltung/einschulungen/'.$this->round->id.'/ze2-lehrpersonen';
+        $this->signIn('school_head');
+        // optional
+        $this->post($url, ['name' => 'Erfundene Person', 'email' => 'person@example.org'])->assertSessionHasNoErrors();
+        $this->assertNull(SecondTalkTeacher::query()->sole()->phone);
+        // Telefon nur mit Ziffern, Länge begrenzt
+        $this->post($url, ['name' => 'Erfundene Sek-Lehrperson', 'email' => self::SEK_EMAIL, 'phone' => 'abc'])->assertSessionHasErrors('phone');
+        // mindestens 6 Ziffern (Review PR #232)
+        $this->post($url, ['name' => 'Erfundene Sek-Lehrperson', 'email' => self::SEK_EMAIL, 'phone' => '------'])->assertSessionHasErrors('phone');
+        $this->post($url, ['name' => 'Erfundene Sek-Lehrperson', 'email' => self::SEK_EMAIL, 'phone' => '(((((( 12'])->assertSessionHasErrors('phone');
+        $this->post($url, ['name' => 'Erfundene Sek-Lehrperson', 'email' => self::SEK_EMAIL, 'phone' => str_repeat('0', 41)])->assertSessionHasErrors('phone');
+        $this->post($url, ['name' => 'Erfundene Sek-Lehrperson', 'email' => self::SEK_EMAIL, 'availability' => str_repeat('x', 201)])->assertSessionHasErrors('availability');
+        $this->post($url, ['name' => 'Erfundene Sek-Lehrperson', 'email' => self::SEK_EMAIL, 'phone' => '044 000 00 00', 'availability' => 'Mo und Do ab 15 Uhr'])
+            ->assertSessionHasNoErrors();
+        $teacher = SecondTalkTeacher::query()->where('email_hash', SecondTalkTeacher::emailHash(self::SEK_EMAIL))->sole();
+        $this->assertSame(['044 000 00 00', 'Mo und Do ab 15 Uhr'], [$teacher->phone, $teacher->availability]);
+        // Telefon verschlüsselt, nicht im Protokoll (Auflage 704)
+        $this->assertStringNotContainsString('044', (string) DB::table('second_talk_teachers')->where('id', $teacher->id)->value('phone'));
+        $events = DB::table('security_events')->where('action', 'like', 'second_talk_teacher.%')->pluck('details')->implode(' ');
+        $this->assertStringNotContainsString('044', $events);
+        $this->assertStringNotContainsString('Mo und Do', $events);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('teachers.1.phone', '044 000 00 00')
+            ->where('teachers.1.availability', 'Mo und Do ab 15 Uhr'));
+        // leeren
+        $this->put('/verwaltung/ze2-lehrpersonen/'.$teacher->id, ['lock_version' => $teacher->lock_version, 'name' => $teacher->name, 'email' => self::SEK_EMAIL, 'phone' => '  ', 'availability' => ''])
+            ->assertSessionHasNoErrors();
+        $this->assertSame([null, null], [$teacher->refresh()->phone, $teacher->availability]);
+        $this->put('/verwaltung/ze2-lehrpersonen/'.$teacher->id, ['lock_version' => $teacher->lock_version, 'name' => $teacher->name, 'email' => self::SEK_EMAIL, 'phone' => '+41 44 000 00 00', 'availability' => 'Di'])
+            ->assertSessionHasNoErrors();
+
+        // ZE2-Planung: Angaben bei der Auswahl
+        $this->firstDecision($this->student);
+        $this->assignTeacher();
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('teachers', fn ($teachers): bool => collect($teachers)->firstWhere('email', self::SEK_EMAIL)['phone'] === '+41 44 000 00 00'));
+
+        // KLP: nur die zugeteilte Lehrperson ihres Kindes (Auflage 706)
+        $this->signInTeacher();
+        $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('second_talk.secondary_teacher_name', 'Erfundene Sek-Lehrperson')
+            ->where('second_talk.secondary_teacher_phone', '+41 44 000 00 00')
+            ->where('second_talk.secondary_teacher_availability', 'Di'));
+    }
+
     public function test_lehrperson_einer_anderen_organisation_nicht_erreichbar(): void
     {
         $this->signIn('school_head');

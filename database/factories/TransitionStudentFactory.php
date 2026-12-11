@@ -4,7 +4,7 @@ namespace Database\Factories;
 
 use App\Models\TransitionClass;
 use App\Models\TransitionStudent;
-use App\Support\SocialSecurityNumber;
+use EduKSX\Core\Data\SocialSecurityNumber;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -44,8 +44,8 @@ class TransitionStudentFactory extends Factory
         do {
             $digits = '756'.str_pad((string) fake()->numberBetween(0, 999999999), 9, '0', STR_PAD_LEFT);
             $digits .= (string) fake()->numberBetween(0, 9);
-        } while (SocialSecurityNumber::hasValidCheckDigit($digits));
+        } while (SocialSecurityNumber::isValid($digits));
 
-        return SocialSecurityNumber::format($digits);
+        return (string) SocialSecurityNumber::format($digits);
     }
 }

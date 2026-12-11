@@ -190,7 +190,9 @@ Schullaufbahn (#32), nicht zum Übertritt.
 - Delta Sek-Formular umgesetzt (Teil A2): Migrationen direkt angepasst (Ausnahme A5, kein produktives Release).
   Kategorien K1–K4 im Baustein `App\Transition\StudentView`; K4 mit eigenem Schlüssel
   (`App\Casts\SpecialNeedsEncrypted`, `REGISTRY_SPECIAL_NEEDS_KEY`). Falsche AHV-Prüfziffer im Import nur als
-  Hinweis, weil Testdaten absichtlich falsche Prüfziffern haben (Auflage 39). Nach Review (U15): `admin` ohne K3/K4;
+  Hinweis, weil Testdaten absichtlich falsche Prüfziffern haben (Auflage 39). AHV-Prüfung seit #161 aus eduksx/core;
+  im Formular der KLP wird eine falsche Prüfziffer gespeichert, sperrt aber den Abschluss (Entscheid Markus
+  09.12.2026, `TransitionFormService::missing`). Nach Review (U15): `admin` ohne K3/K4;
   K4 (`read_special_needs`) nur `school_head` und `special_needs`; K3 (`read_ahv`) nur `secretariat` (Entscheid
   2026-12-06, U17, #27; bis dahin `school_head`). Lösch-Job für K4 (31.10.) folgt mit Etappe 2.
 - Teil B: Zugang KLP (`App\Transition\Access\*`), Formular (`App\Transition\Form\TransitionFormService`), PDF-Dienst

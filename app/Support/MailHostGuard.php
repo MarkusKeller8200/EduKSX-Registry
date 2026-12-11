@@ -15,7 +15,7 @@ use Closure;
  *
  * Ein Name, der sich (noch) nicht auflösen lässt, gilt als zulässig – der Versand scheitert dann ohnehin. Die Prüfung
  * ersetzt keine Netzregel: zwischen Prüfung und Versand kann sich die Auflösung ändern (DNS-Rebinding); die
- * dauerhafte Prüfung im Transport ist als Folge-Issue in eduksx/core vorgeschlagen.
+ * Prüfung im Transport übernimmt seit 0.8 eduksx/core (`SmtpHost`, `eduksx.mail.smtp_private_hosts` aus).
  */
 final class MailHostGuard
 {

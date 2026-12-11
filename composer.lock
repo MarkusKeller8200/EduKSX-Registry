@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2e7b21897d4eaafb4cd8664d458002da",
+    "content-hash": "0edd6fbacd335d50b9eb48dd50f156d2",
     "packages": [
         {
             "name": "brick/math",
@@ -446,20 +446,20 @@
         },
         {
             "name": "eduksx/core",
-            "version": "v0.7.0",
+            "version": "v0.8.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MarkusKeller8200/EduKSX-Core",
-                "reference": "7da8818d4b2f1439bd9e8350bbb2b1cc64566510"
+                "reference": "106548c979f7274609781c05554bfbbc1cbe69f3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/7da8818d4b2f1439bd9e8350bbb2b1cc64566510",
-                "reference": "7da8818d4b2f1439bd9e8350bbb2b1cc64566510",
+                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/106548c979f7274609781c05554bfbbc1cbe69f3",
+                "reference": "106548c979f7274609781c05554bfbbc1cbe69f3",
                 "shasum": ""
             },
             "require": {
-                "laravel/framework": "^13.0",
+                "laravel/framework": "^13.46",
                 "opis/json-schema": "^2.6",
                 "php": "^8.5"
             },
@@ -536,12 +536,19 @@
                 "ci:check": [
                     "python3 .github/blueprint/release.py check",
                     "@spec:check",
+                    "@bereiche:check",
                     "@lint",
                     "@analyse",
                     "@test:coverage"
                 ],
                 "spec:check": [
                     "@php bin/spec.php check"
+                ],
+                "bereiche": [
+                    "@php bin/bereiche.php update"
+                ],
+                "bereiche:check": [
+                    "@php bin/bereiche.php check"
                 ]
             },
             "license": [
@@ -553,7 +560,7 @@
                 }
             ],
             "description": "Gemeinsame Bausteine der EduKSX-Plattform für Laravel-Module (Fehler, Sicherheit, Datenbank, Listen, Prüfungen, Steckbrief, Ereignisse, Historie).",
-            "time": "2026-12-08T08:48:34+00:00"
+            "time": "2026-12-10T22:50:21+00:00"
         },
         {
             "name": "egulias/email-validator",

@@ -144,9 +144,11 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - **Middleware `MailConnectionAudit`:** Absender, Antwortadresse und Testmail-Empfänger nur aus
   `registry.accounts.allowed_domains` (422 mit `message`, `errors`); SMTP-Server ohne IP-Adresse, ohne Namen ohne
   Punkt, ohne Auflösung auf Loopback, private, link-local oder ULA-Adressen, nur Ports 25/465/587/2525
-  (`App\Support\MailHostGuard`, beim Speichern und vor der Testmail); `security_events` `mail.connection_created`,
-  `_updated`, `_deleted`, `_default_changed`, `_activation_changed`, `_tested`, `_rejected` nur mit ID, Anbieter und
-  Ergebnis; nach jeder erfolgreichen Änderung und Testmail `queue:restart` (Core übernimmt Verbindungen einmal je
+  (`App\Support\MailHostGuard`, beim Speichern und vor der Testmail; seit eduksx/core 0.8 prüft Core zusätzlich im
+  Transport); `security_events` `mail.connection_rejected` nur mit Aktion, ID und Feldnamen. Die übrigen Einträge
+  (`mail.connection_created`, `_updated`, `_default_set`, `_activated`, `_deactivated`, `_deleted`, `_tested`,
+  `_test_failed`) schreibt seit 0.8 Core selbst, ebenso die Sperre der Testmail (409) und den Absender je Verbindung
+  (#168); nach jeder erfolgreichen Änderung und Testmail `queue:restart` (Core übernimmt Verbindungen einmal je
   Prozess; die Testmail schaltet die Standard-Verbindung frei).
   Anbieter «log» (ganze Mail ins Server-Log) nur in local, staging (dev) und testing (422, Auflage 290); Testmail bei
   `EDUKSX_MAIL_ENVIRONMENT=true` 409.

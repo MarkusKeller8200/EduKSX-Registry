@@ -529,11 +529,17 @@ export default function TransitionStudentForm(props: Props) {
         section: 'personal' | 'remarks',
         key: string,
         label: string,
-        options: { type?: string; max?: number; required?: boolean } = {},
+        options: {
+            type?: string;
+            max?: number;
+            required?: boolean;
+            hint?: string;
+        } = {},
     ) => (
         <Field
             label={label}
             required={options.required}
+            hint={options.hint}
             error={errors[`${section}.${key}`]}
         >
             <Input
@@ -727,6 +733,10 @@ export default function TransitionStudentForm(props: Props) {
                                     'AHV-Nummer',
                                     {
                                         max: 16,
+                                        // Prüfziffer falsch (#161): Hinweis vom Server, Abschluss erst nach Korrektur
+                                        hint: missing[
+                                            'personal.social_security_number'
+                                        ],
                                     },
                                 )}
                                 {text(

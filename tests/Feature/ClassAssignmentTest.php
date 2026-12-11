@@ -174,23 +174,33 @@ final class ClassAssignmentTest extends TestCase
             ->has('students', 5)->where('counts.entering', 6));
     }
 
-    public function test_wunsch_merkmal_ohne_text_und_nur_mit_recht_fuer_wuensche(): void
+    public function test_wunsch_hinweis_mit_auswahl_ohne_freitext(): void
     {
+        // bisheriger Freitext: nur Art und Ergebnis (Auflage 523)
         PlacementWish::factory()->create(['transition_student_id' => $this->kids['Dario']->id, 'kind' => 'school_house', 'content' => 'ERFUNDENER-WUNSCHTEXT']);
+        // Auswahl (#204): Schulhaus und Kind als Hinweis
+        $wish = new PlacementWish;
+        $wish->forceFill(['transition_student_id' => $this->kids['Anna']->id, 'kind' => 'school_house', 'secondary_school_house_id' => $this->houseB->id])->save();
+        $negative = new PlacementWish;
+        $negative->forceFill(['transition_student_id' => $this->kids['Anna']->id, 'kind' => 'not_with_student', 'target_student_id' => $this->kids['Ben']->id])->save();
         $this->signIn('admin');
         $this->get($this->assignmentUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->where('show_wishes', true)
             ->where('students.3.given_name', 'Dario')
-            ->where('students.3.wishes', [['kind_label' => 'Schulhaus', 'outcome' => 'open', 'outcome_label' => 'Offen']])
-            ->where('students.0.wishes', []));
+            ->where('students.3.wishes', [['kind' => 'school_house', 'kind_label' => 'Schulhaus', 'detail' => null, 'outcome' => 'open', 'outcome_label' => 'Offen']])
+            ->where('students.0.given_name', 'Anna')
+            ->where('students.0.wishes.0.detail', $this->houseB->name)
+            ->where('students.0.wishes.1.kind', 'not_with_student')
+            ->where('students.0.wishes.1.detail', fn (string $detail): bool => str_starts_with($detail, $this->kids['Ben']->family_name.', '))
+            ->where('students.1.wishes', []));
         $this->assertStringNotContainsString('ERFUNDENER-WUNSCHTEXT', (string) $this->get($this->assignmentUrl())->getContent());
 
-        // ohne placement_wishes.write kein Merkmal (Auflage 523)
+        // auch ohne placement_wishes.write: Hinweis für alle mit Zugang zur Einteilung (#204, U46)
         $roles = (array) config('eduksx.access.roles.school_head');
         config(['eduksx.access.roles.school_head' => array_values(array_diff($roles, ['placement_wishes.write']))]);
         $this->signIn('school_head');
         $this->get($this->assignmentUrl())->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('show_wishes', false)->where('students.3.wishes', null));
+            ->where('show_wishes', true)->has('students.0.wishes', 2));
     }
 
     public function test_uebersicht_mit_und_ohne_zuteilung_lesen(): void

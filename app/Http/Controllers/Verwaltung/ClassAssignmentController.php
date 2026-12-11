@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Transition\ClassAssignment\ClassAssignmentOverview;
 use App\Transition\ClassAssignment\ClassAssignmentService;
 use App\Transition\Process\EffectivePlacement;
+use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
 use App\Transition\ReadLog;
@@ -34,8 +35,10 @@ use Inertia\Response;
  * - Übersicht mit transition_rounds.read: ohne read_sensitive nur Kinderzahlen je Klasse, keine Abteilung (auch nicht
  *   die der Klasse), keine Zahl «Zuteilung offen» bzw. «nicht eingeteilt» und keine Gesamtzahl «eintretend», aus der
  *   sie sich errechnen liesse – serverseitig nicht geliefert.
- * - Wunsch-Merkmal (Art und Ergebnis, nie der Text) nur zusätzlich mit placement_wishes.write (Auflage 523); den Text
- *   zeigt nur die Seite des Kindes.
+ * - Zuteilungswünsche als Hinweis je Kind (#204, Z9, U46), ohne Automatik: Art, Auswahl (Schulhaus, Kind, Lehrperson)
+ *   und Ergebnis für alle mit Zugang zur Einteilungsseite; «nicht mit Kind» nur zusätzlich mit
+ *   placement_decisions.read_sensitive (Auflage 642). Bisheriger Freitext nie hier, nur auf der Seite des Kindes
+ *   (Auflage 523).
  */
 class ClassAssignmentController extends Controller
 {
@@ -44,8 +47,11 @@ class ClassAssignmentController extends Controller
     public function index(Request $request, TransitionRound $round): Response
     {
         $user = $this->user($request);
-        $wishes = Gate::forUser($user)->allows('placement_wishes.write');
-        $students = ClassAssignmentOverview::students($round, ['transitionClass.school', 'municipality', ...($wishes ? ['placementWishes'] : [])]);
+        $sensitive = Gate::forUser($user)->allows('placement_decisions.read_sensitive');
+        $students = ClassAssignmentOverview::students($round, [
+            'transitionClass.school', 'municipality',
+            'placementWishes' => fn ($q) => $q->visibleTo($sensitive)->with(['house', 'target.transitionClass']),
+        ]);
         $counts = ClassAssignmentOverview::counts($round, $students);
         $houses = ClassAssignmentOverview::houses($round);
         $classNames = [];
@@ -82,11 +88,14 @@ class ClassAssignmentController extends Controller
                 'division_mismatch' => $class?->division !== null && $placement !== null && $class->division !== $placement->division->value,
                 'changed_after_completion' => $assignment?->changed_after_completion_at !== null,
                 'eligible' => $placement !== null,
-                'wishes' => $wishes ? array_values($student->placementWishes->map(fn (PlacementWish $w): array => [
+                'wishes' => array_values($student->placementWishes->map(fn (PlacementWish $w): array => [
+                    'kind' => $w->kind,
                     'kind_label' => WishKind::tryFrom($w->kind)?->label() ?? $w->kind,
+                    // Auswahl als Hinweis; bisheriger Freitext nicht (Auflage 523)
+                    'detail' => $w->content !== null ? null : PlacementWishes::detail($w),
                     'outcome' => $w->outcome,
                     'outcome_label' => WishOutcome::tryFrom($w->outcome)?->label() ?? $w->outcome,
-                ])->all()) : null,
+                ])->all()),
             ];
         }
         $ids = array_column($rows, 'id');
@@ -101,7 +110,7 @@ class ClassAssignmentController extends Controller
             'counts' => $counts,
             'houses' => $this->houseOptions($houses),
             'divisions' => SchoolModel::fromRound($round)->divisionValues(),
-            'show_wishes' => $wishes,
+            'show_wishes' => true,
             'filters' => $this->filters($request),
         ]);
     }

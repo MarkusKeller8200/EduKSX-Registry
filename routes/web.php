@@ -27,6 +27,7 @@ use App\Http\Controllers\Uebertritt\OnsiteSignatureController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
+use App\Http\Controllers\Uebertritt\WishController as TransitionWishController;
 use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Http\Controllers\Verwaltung\AssistantController;
 use App\Http\Controllers\Verwaltung\BoardDecisionController;
@@ -554,6 +555,9 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         // Unterschrift vor Ort (#201, Z4, U44): nach dem Abschluss, Bild oder eingetippter Name je Person und Dokument
         Route::post('/kinder/{student}/unterschrift-vor-ort', [OnsiteSignatureController::class, 'store'])->middleware('throttle:30,1')->name('uebertritt.student.onsite');
         Route::get('/kinder/{student}/unterschrift-vor-ort/code', [OnsiteSignatureController::class, 'code'])->name('uebertritt.student.onsite.code');
+        // Zuteilungswünsche der Eltern im Gespräch (#204, Z9): nur Kinder der eigenen Klasse
+        Route::post('/kinder/{student}/wuensche', [TransitionWishController::class, 'store'])->middleware('throttle:60,1')->name('uebertritt.student.wishes.store');
+        Route::delete('/kinder/{student}/wuensche/{wish}', [TransitionWishController::class, 'destroy'])->whereUuid('wish')->middleware('throttle:60,1')->name('uebertritt.student.wishes.destroy');
         Route::get('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'show'])->name('uebertritt.special-needs');
         Route::put('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'update'])->name('uebertritt.special-needs.update');
         Route::get('/kinder/{student}/rueckseite.pdf', [SpecialNeedsController::class, 'pdf'])->name('uebertritt.special-needs.pdf');

@@ -8,14 +8,13 @@ use App\Models\PlacementWish;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
-use App\Support\Organization;
 use App\Transition\Process\EffectivePlacement;
+use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\StudentStage;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
 use App\Transition\ReadLog;
 use EduKSX\Core\Eloquent\StaleModel;
-use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +30,10 @@ use Inertia\Response;
  * - Seite und Wünsche erfassen, ändern, löschen: placement_wishes.write (admin, school_head, secretariat).
  * - Abschnitt Schulpflege/Rekurs, Ergebnis setzen und Grund lesen/schreiben nur mit placement_decisions.read_sensitive,
  *   auch nicht über Partial Reload oder die Kinderseite (Auflagen 196, 266); Abschnitt mit Leseprotokoll.
- * - Wunsch und Grund verschlüsselt, höchstens 500 Zeichen (Auflage 265). Sicherheitsprotokoll placement_wish.* nur mit IDs.
+ * - Wünsche mit Auswahl (#204, Z9, U46): Schulhaus, mit / nicht mit Kind derselben Einschulung, bei Lehrperson; «nicht
+ *   mit Kind» nur mit placement_decisions.read_sensitive – ohne das Recht weder gezeigt noch erfassbar, Zugriff 404
+ *   (Auflage 642). Bisherige Freitext-Wünsche bleiben lesbar; Ändern überführt sie in die Auswahl.
+ * - Freitext, Lehrperson und Grund verschlüsselt (Auflage 265). Sicherheitsprotokoll placement_wish.* nur mit IDs.
  * - Auch nach Abschluss der Einschulung möglich (Wünsche und Rekurse kommen bis zur Klasseneinteilung), nicht für Kinder
  *   «nicht eintretend».
  */
@@ -39,14 +41,14 @@ class PlacementWishController extends Controller
 {
     public const STALE = 'Der Wunsch wurde inzwischen geändert. Bitte die Seite neu laden und erneut erfassen.';
 
-    /** Hinweis am Feld (Auflage 265) */
-    public const CONTENT_HINT = 'Nur den Wunsch, keine Begründung oder Gesundheitsangaben.';
+    /** Hinweis am Formular (Auflagen 265, 640) */
+    public const CONTENT_HINT = PlacementWishes::HINT;
 
     public function index(Request $request, TransitionRound $round): Response
     {
         $sensitive = Gate::forUser($this->user($request))->allows('placement_decisions.read_sensitive');
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
-            ->with(['transitionClass', 'placementWishes'])
+            ->with(['transitionClass', 'placementWishes' => fn ($q) => $q->visibleTo($sensitive)->with(['house', 'target.transitionClass'])])
             ->orderBy('family_name')->orderBy('given_name')->get();
 
         $wishes = [];
@@ -66,7 +68,9 @@ class PlacementWishController extends Controller
             'students' => $students->map(fn (TransitionStudent $s): array => [
                 'id' => $s->id, 'name' => $s->family_name.', '.$s->given_name, 'class' => $s->className(),
             ])->values()->all(),
-            'kinds' => WishKind::options(),
+            // «nicht mit Kind» nur mit read_sensitive (Auflage 642)
+            'kinds' => WishKind::options($sensitive),
+            'houses' => PlacementWishes::houseOptions(),
             'outcomes' => WishOutcome::options(),
             'content_hint' => self::CONTENT_HINT,
         ]);
@@ -75,31 +79,33 @@ class PlacementWishController extends Controller
     public function store(Request $request, TransitionStudent $student): RedirectResponse
     {
         $this->assertEntering($student);
-        $data = $request->validate($this->rules());
+        $sensitive = Gate::forUser($this->user($request))->allows('placement_decisions.read_sensitive');
+        $received = $request->validate($this->receivedRules());
+        $values = PlacementWishes::validated($request->all(), $student, $sensitive);
         $wish = new PlacementWish;
-        $wish->forceFill([
+        $wish->forceFill($values + [
             'transition_student_id' => $student->id,
-            'kind' => $data['kind'],
-            'content' => trim((string) $data['content']),
-            'received_on' => $data['received_on'] ?? null,
+            'received_on' => $received['received_on'] ?? null,
+            'source' => PlacementWish::SOURCE_SCHOOL,
             'created_by_id' => $this->user($request)->id,
         ])->save();
-        $this->log('placement_wish.created', $wish, $student);
+        PlacementWishes::log('placement_wish.created', $wish, $student);
 
         return back()->with('status', 'Wunsch erfasst.');
     }
 
     public function update(Request $request, PlacementWish $wish): RedirectResponse
     {
+        $sensitive = $this->assertVisible($request, $wish);
         $student = $wish->student;
         $this->assertEntering($student);
-        $data = $request->validate($this->rules() + ['lock_version' => ['required', 'integer', 'min:0']]);
-        $this->write($wish, (int) $data['lock_version'], [
-            'kind' => $data['kind'],
-            'content' => trim((string) $data['content']),
+        $data = $request->validate($this->receivedRules() + ['lock_version' => ['required', 'integer', 'min:0']]);
+        // bisherige Freitext-Wünsche werden beim Ändern in die Auswahl überführt (Freitext geleert)
+        $values = PlacementWishes::validated($request->all(), $student, $sensitive);
+        $this->write($wish, (int) $data['lock_version'], $values + [
             'received_on' => $data['received_on'] ?? null,
         ], resetOutcomeOnNewContent: true);
-        $this->log('placement_wish.updated', $wish, $student);
+        PlacementWishes::log('placement_wish.updated', $wish, $student);
 
         return back()->with('status', 'Wunsch geändert.');
     }
@@ -107,6 +113,7 @@ class PlacementWishController extends Controller
     /** Ergebnis und Grund: nur mit placement_decisions.read_sensitive (Route, Auflage 266). */
     public function outcome(Request $request, PlacementWish $wish): RedirectResponse
     {
+        $this->assertVisible($request, $wish);
         $student = $wish->student;
         $this->assertEntering($student);
         $request->merge(['outcome_reason' => trim((string) $request->input('outcome_reason'))]);
@@ -123,13 +130,14 @@ class PlacementWishController extends Controller
             'outcome' => $data['outcome'],
             'outcome_reason' => $reason !== '' ? $reason : null,
         ]);
-        $this->log('placement_wish.outcome_set', $wish, $student);
+        PlacementWishes::log('placement_wish.outcome_set', $wish, $student);
 
         return back()->with('status', 'Ergebnis gespeichert.');
     }
 
     public function destroy(Request $request, PlacementWish $wish): RedirectResponse
     {
+        $this->assertVisible($request, $wish);
         $student = $wish->student;
         $this->assertEntering($student);
         $data = $request->validate(['lock_version' => ['required', 'integer', 'min:0']]);
@@ -147,7 +155,7 @@ class PlacementWishController extends Controller
         } catch (StaleModel) {
             throw ValidationException::withMessages(['lock_version' => self::STALE]);
         }
-        $this->log('placement_wish.deleted', $wish, $student);
+        PlacementWishes::log('placement_wish.deleted', $wish, $student);
 
         return back()->with('status', 'Wunsch gelöscht.');
     }
@@ -165,7 +173,8 @@ class PlacementWishController extends Controller
         }
         $sensitive = $gate->allows('placement_decisions.read_sensitive');
 
-        return array_values($student->placementWishes()->get()->map(fn (PlacementWish $w): array => self::wishProps($w, $sensitive))->all());
+        return array_values($student->placementWishes()->visibleTo($sensitive)->with(['house', 'target.transitionClass'])->get()
+            ->map(fn (PlacementWish $w): array => self::wishProps($w, $sensitive))->all());
     }
 
     /** @return array<string, mixed> */
@@ -175,7 +184,13 @@ class PlacementWishController extends Controller
             'id' => $wish->id,
             'kind' => $wish->kind,
             'kind_label' => WishKind::tryFrom($wish->kind)?->label() ?? $wish->kind,
-            'content' => $wish->content,
+            // Anzeige: Schulhaus, Kind, Lehrperson oder bisheriger Freitext
+            'detail' => PlacementWishes::detail($wish),
+            'legacy' => WishKind::tryFrom($wish->kind)?->isLegacy() ?? false,
+            'secondary_school_house_id' => $wish->secondary_school_house_id,
+            'target_student_id' => $wish->target_student_id,
+            'teacher_name' => $wish->teacher_name,
+            'source_label' => $wish->source === PlacementWish::SOURCE_CLASS_TEACHER ? 'Klassenlehrperson' : 'Verwaltung',
             'received_on' => $wish->received_on?->toDateString(),
             'outcome' => $wish->outcome,
             'outcome_label' => WishOutcome::tryFrom($wish->outcome)?->label() ?? $wish->outcome,
@@ -221,19 +236,32 @@ class PlacementWishController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function rules(): array
+    private function receivedRules(): array
     {
         return [
-            'kind' => ['required', Rule::enum(WishKind::class)],
-            'content' => ['required', 'string', 'max:'.PlacementWish::MAX_LENGTH],
             'received_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
         ];
     }
 
     /**
+     * «Nicht mit Kind» ohne read_sensitive wie nicht vorhanden (404, Auflage 642).
+     *
+     * @return bool read_sensitive
+     */
+    private function assertVisible(Request $request, PlacementWish $wish): bool
+    {
+        $sensitive = Gate::forUser($this->user($request))->allows('placement_decisions.read_sensitive');
+        if ($wish->isNegative() && ! $sensitive) {
+            abort(404);
+        }
+
+        return $sensitive;
+    }
+
+    /**
      * @param  array<string, mixed>  $values
-     * @param  bool  $resetOutcomeOnNewContent  geänderter Wunschtext setzt ein gesetztes Ergebnis auf «offen» zurück und
-     *                                          leert den Grund (das Ergebnis galt dem alten Wunsch)
+     * @param  bool  $resetOutcomeOnNewContent  geänderter Wunsch (Art, Auswahl, Freitext) setzt ein gesetztes Ergebnis auf
+     *                                          «offen» zurück und leert den Grund (das Ergebnis galt dem alten Wunsch)
      */
     private function write(PlacementWish $wish, int $version, array $values, bool $resetOutcomeOnNewContent = false): void
     {
@@ -242,7 +270,11 @@ class PlacementWishController extends Controller
                 /** @var PlacementWish $fresh */
                 $fresh = PlacementWish::query()->whereKey($wish->id)->lockForUpdate()->firstOrFail();
                 $fresh->assertLockVersion($version);
-                if ($resetOutcomeOnNewContent && $fresh->outcome !== WishOutcome::Open->value && $fresh->content !== ($values['content'] ?? $fresh->content)) {
+                $changed = false;
+                foreach (['kind', 'secondary_school_house_id', 'target_student_id', 'teacher_name', 'content'] as $key) {
+                    $changed = $changed || (array_key_exists($key, $values) && $fresh->getAttribute($key) !== $values[$key]);
+                }
+                if ($resetOutcomeOnNewContent && $fresh->outcome !== WishOutcome::Open->value && $changed) {
                     $values += ['outcome' => WishOutcome::Open->value, 'outcome_reason' => null];
                 }
                 $fresh->forceFill($values)->save();
@@ -258,15 +290,6 @@ class PlacementWishController extends Controller
         if ($student->not_entering_at !== null) {
             throw ValidationException::withMessages(['wish' => 'Das Kind tritt nicht in die Sekundarschule ein. Wünsche lassen sich nicht mehr erfassen.']);
         }
-    }
-
-    private function log(string $action, PlacementWish $wish, TransitionStudent $student): void
-    {
-        SecurityLog::record($action, Organization::id(), [
-            'wish_id' => $wish->id,
-            'student_id' => $student->id,
-            'round_id' => $student->transition_round_id,
-        ]);
     }
 
     private function user(Request $request): User

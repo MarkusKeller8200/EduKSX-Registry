@@ -28,6 +28,7 @@ use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\ConversationMode;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\Process\NotEnteringService;
+use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\StudentStage;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
@@ -380,8 +381,13 @@ class TransitionClassController extends Controller
             // «nicht eintretend» (#67, U31): Stand, und für Berechtigte die Zahlen für den Dialog bzw. was noch offen ist
             'not_entering' => $this->notEnteringProps($user, $student, $notEntering),
             // Einteilungswünsche (#115): nur mit placement_wishes.write, Grund nur mit read_sensitive (Auflage 266)
-            'wishes' => PlacementWishController::forStudent($user, $student),
-            'wish_kinds' => WishKind::options(),
+            // Auswahl (#204, Z9): «nicht mit Kind» nur mit read_sensitive (Auflage 642); Listen nur mit dem Abschnitt
+            'wishes' => $wishes = PlacementWishController::forStudent($user, $student),
+            'wish_kinds' => WishKind::options(Gate::forUser($user)->allows('placement_decisions.read_sensitive')),
+            'wish_houses' => $wishes === null ? [] : PlacementWishes::houseOptions(),
+            'wish_students' => $wishes === null ? [] : PlacementWishes::studentOptions(
+                PlacementWishes::targets($student)->with('transitionClass')->orderBy('family_name')->orderBy('given_name')->get()
+            ),
             'wish_outcomes' => WishOutcome::options(),
             'wish_hint' => PlacementWishController::CONTENT_HINT,
             // Klasseneinteilung (#31): nur mit class_assignments.write und read_sensitive (Auflagen 522, 525)

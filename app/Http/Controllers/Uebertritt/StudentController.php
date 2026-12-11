@@ -130,6 +130,8 @@ class StudentController extends Controller
                 'place' => $plan->place,
                 'secondary_teacher_name' => $plan->secondary_teacher_name,
             ],
+            // Zuteilungswünsche der Eltern im Gespräch (#204, Z9): nur selbst erfasste, Auswahl nur eigene Klasse (641)
+            'wishes' => WishController::props($student),
             'remarks' => $model->schoolForm ? [
                 'remarks' => $form->remarks ?? '',
                 'remarks_signed_place' => $form->remarks_signed_place ?? '',

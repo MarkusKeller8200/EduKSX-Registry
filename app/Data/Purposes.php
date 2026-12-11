@@ -222,9 +222,9 @@ final class Purposes
                 'proposal' => true,
             ],
             'placement_wishes' => [
-                'purpose' => 'Ein- und Umteilungswünsche der Eltern als Grundlage der Klasseneinteilung (#115, #31)',
-                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
-                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31); Vorschlag: nach der Klasseneinteilung (#31) und Ablauf der Rekursfrist (ZU PRÜFEN, Auflage 268, #22)',
+                'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31); erfasst durch die Verwaltung Sek und die Klassenlehrperson im Gespräch (U46)',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260; «nicht mit Kind» Erforderlichkeit ZU PRÜFEN, Auflage 640)',
+                'retention' => 'mit dem Kind (Einschulung) und mit dem genannten Kind; sofort bei «nicht eintretend» des Kindes oder des genannten Kindes (U31, Auflage 644); Vorschlag: nach der Klasseneinteilung (#31) und Ablauf der Rekursfrist (offen, Auflagen 268, 644, #22)',
                 'proposal' => true,
             ],
             // Klasseneinteilung (#31, F13, Auflage 536): Fristen mit den Übertrittsdaten bzw. mit der Person

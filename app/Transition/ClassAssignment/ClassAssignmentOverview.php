@@ -25,7 +25,7 @@ final class ClassAssignmentOverview
     /**
      * Eintretende Kinder der Einschulung mit Einteilung und Zuteilung.
      *
-     * @param  list<string>  $with  weitere Beziehungen
+     * @param  array<int|string, mixed>  $with  weitere Beziehungen (auch mit Einschränkung: Name → Closure)
      * @return Collection<int, TransitionStudent>
      */
     public static function students(TransitionRound $round, array $with = []): Collection

@@ -1,9 +1,9 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-08 (Version 0.2.0)** – Release 0.2.0, nächste Version 0.3.0 (Meilenstein Nr. 7). Seit beta.1: Assistent Übertritt (P1–P4), Formular Sek Bülach
-SJ 27/28, E-Mail-Versand, Mehrere Sekundarschulen (T1) und Abteilungen/Niveaus je Schule (T2, PRs #133–#135),
-Test-Postfach (PR #136), Vorlage «eine Schule, eine Instanz» (T3, PR #139), Super-Testperson und Schnellwechsel
-(PR #138). DEV wird bei jedem Push auf `main` ausgerollt.
+Stand: **2026-12-11 (Version 0.3.0)** – Release 0.3.0, nächste Version 0.4.0 (Meilenstein Nr. 8). Neu in 0.3.0:
+Klasseneinteilung (#31), Primar-Verwaltung von Hand (#180), Versand nach Mailart (#131), Vorbereitung und Planung
+(#155–#159), Demo-Modus (#162), Info-Seiten, Core-Updates per Renovate (#173), Wartung (#105, #172, #2). DEV wird bei
+jedem Push auf `main` ausgerollt.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
@@ -24,6 +24,16 @@ Branch `claude/project-thread-mp57ct`. Demo-Instanz für interessierte Schulen (
 Markus im Issue. Code: `app/Demo/`, `DemoController`, `EnsureDemoMode`/`EnsureNotDemo`, `registry:demo-zuruecksetzen`,
 Seiten `resources/js/pages/demo/`. Offen vor Inbetriebnahme: Einrichtung bei Infomaniak nach DEPLOY.md «Demo-Instanz»,
 Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12 Monate für die Meldungen bestätigen.
+
+## Start nächster Chat (Übergabe 2026-12-11, Version 0.3.0)
+
+- 0.3.0 ist veröffentlicht, alle Issues des Meilensteins von Markus getestet und geschlossen.
+- Meilenstein **0.4.0** (Nr. 8): #127 Mandanten T4 (Bedarf und Vorabkontrolle), #143 Fehlergrund Testmail (braucht
+  `MailFailure` in EduKSX-Core), #161 AHV-Prüfziffer (braucht EduKSX-Core #119), #189 Menü «Zuteilung». Core-Arbeit im Core-Projekt.
+- Offen vor dem Echtbetrieb (#45): Auflagen 552, 557, 558 (Versand nach Mailart), 516 ZU PRÜFEN, 537/539
+  (Klasseneinteilung) sowie die älteren offenen Auflagen.
+- Dependabot-PRs #174–#176 offen; #174 bringt TCPDF 7 und braucht eine Prüfung der erzeugten PDF.
+- #181 (Blueprint 0.11.0) steht ohne Meilenstein auf `_3 Beta-Test`.
 
 ## Start nächster Chat (Übergabe 2026-12-08, E-Mail-Versand)
 

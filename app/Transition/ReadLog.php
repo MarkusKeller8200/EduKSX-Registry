@@ -7,7 +7,7 @@ use EduKSX\Core\Security\SecurityLog;
 
 /**
  * Leseprotokoll (DB B11, Datenschutz-Auflagen 14 und 47): jeder Lesezugriff auf Zuteilungsentscheide, AHV-Nummern (K3)
- * und die Rückseite (K4) – Detail, Listen, PDF, Export – kommt ins Sicherheitsprotokoll; nur IDs und Anzahl, nie
+ * die Rückseite (K4) und die besonderen Angaben der Gemeindeliste (K5, #142) – Detail, Listen, PDF, Export – kommt ins Sicherheitsprotokoll; nur IDs und Anzahl, nie
  * Inhalte. Dazu die Namenslisten der Klasseneinteilung (#31, Auflage 529).
  */
 final class ReadLog
@@ -17,6 +17,9 @@ final class ReadLog
     public const ACTION_SOCIAL_SECURITY_NUMBER = 'social_security_numbers.read';
 
     public const ACTION_SPECIAL_NEEDS = 'special_needs.read';
+
+    /** Besondere Angaben der Gemeindeliste (K5, #159 Teil B) ausgegeben, z. B. in der Escola-Importdatei (#142, Auflage 781) */
+    public const ACTION_SPECIAL_DETAILS = 'special_details.read';
 
     /** Namenslisten der Klasseneinteilung (#31, Auflage 529): wer welche Kinder mit Schulhaus und Klasse gesehen hat */
     public const ACTION_CLASS_ASSIGNMENTS = 'class_assignments.read';
@@ -61,6 +64,16 @@ final class ReadLog
     public static function classAssignments(string $context, array $studentIds, ?string $roundId = null): string
     {
         return self::record(self::ACTION_CLASS_ASSIGNMENTS, $context, $studentIds, $roundId);
+    }
+
+    /**
+     * Besondere Angaben der Gemeindeliste (K5) ausgegeben (#142, Auflage 781).
+     *
+     * @param  array<int, mixed>  $studentIds
+     */
+    public static function specialDetails(string $context, array $studentIds, ?string $roundId = null): string
+    {
+        return self::record(self::ACTION_SPECIAL_DETAILS, $context, $studentIds, $roundId);
     }
 
     /** @param  array<int, mixed>  $studentIds */

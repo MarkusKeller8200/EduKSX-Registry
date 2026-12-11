@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Escola-Importdatei (#142): Nach dem Abschluss der Klasseneinteilung lädt die Administration auf der Seite der
+  Einschulung eine CSV-Datei mit allen Angaben der Gemeindelisten der eintretenden Kinder (mit Sek-Schulhaus,
+  Sek-Klasse, AHV-Nummer und besonderen Angaben) herunter, wahlweise mit den Spalten des Escola-Exports (64) oder der
+  Vorlage der Sek «SUS Eintritt» (102, mit Abteilung). Frischer zweiter Faktor, Leseprotokoll; Auflagen 780–789.
 - Jede Eingabeseite hat einen Menüpunkt: Ablauf, Kinder importieren, Klassenlisten prüfen, die Gruppe
   «Klasseneinteilung» (Klassen der Sekundarschule, Kinder einteilen, Stand der Einteilung) und Escola › Sammellauf
   über feste Adressen `/verwaltung/einschulung/…` (laufende Einschulung); Primarschule mit Kinder, Schulhäuser und

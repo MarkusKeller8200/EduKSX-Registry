@@ -130,6 +130,14 @@ class AppServiceProvider extends ServiceProvider
             Limit::perDay(200)->by('paper-code-day:'.self::limiterKey($request)),
         ]);
 
+        // Elternzugang (#224, F1): Link übernehmen, Code prüfen und Adresse bestätigen je IP 10 je Minute und 100 je Tag,
+        // für die ganze Instanz 600 je Stunde (Obergrenze gegen verteiltes Raten)
+        RateLimiter::for('parent-access', fn (Request $request): array => [
+            Limit::perMinute(10)->by('parent-access:'.$request->ip()),
+            Limit::perDay(100)->by('parent-access-day:'.$request->ip()),
+            Limit::perHour(600)->by('parent-access-all'),
+        ]);
+
         // Rechte aus config/eduksx.php (access); Rollen der lokalen Konten aus der Spalte users.role
         Abilities::registerGates(fn (mixed $user): array => $user instanceof User ? $user->roleNames() : []);
 

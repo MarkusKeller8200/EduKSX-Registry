@@ -77,6 +77,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U52 | Liste der Sek-Lehrpersonen für Zweitgespräche (L4, #216) | Die Schulleitung Sek meldet je Einschulung die Lehrpersonen für Zweitgespräche (`second_talk_teachers`: Name, dienstliche Adresse verschlüsselt); neues Recht `second_talk_teachers.write` (`school_head`, `admin`); die ZE2-Planung wählt daraus, «andere Lehrperson» von Hand bleibt. **Befristete Ausnahme vom Nichtziel** «keine eigene Führung der Stammdaten» wie U40; Ablösung durch connect **ZU PRÜFEN**. Auflagen 681–684, 691 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29); umgesetzt #216 |
 | U53 | Unterschrift vor Ort auch Schulleitung und Sek-LP (L5, #217) | Beim ZE2 bzw. beim Formular mit ZE2 unterschreiben vor Ort zusätzlich die Lehrperson der Sekundarschule und die Schulleitung (Namen aus dem ZE2, Felder wie bei Deepsign); übrige Regeln von U44 (Auflagen 606–613) unverändert. Ergänzt U44. Auflagen 685–688 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29); umgesetzt #217 |
 | U54 | Hilfetexte und Link «Leitfaden der Schule» (L6, #218) | Leitfaden für Lehrpersonen um das Gespräch ohne Einigung ergänzt (Rollen, Ablauf, Checkliste; keine Schnitte nennen, Zeugnisnoten ja; Unterlagen direkt an die Sek-LP, nicht über die Registry), Info für Eltern (wer teilnimmt, Unterschrift auch später). Einstellung «Leitfaden der Schule (Link)» (`school.guide_url`, nur https) in der Gruppe der Schulangaben, verlinkt im Leitfaden für Lehrpersonen. Ohne Ortsnamen. Auflagen 689, 690 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29); umgesetzt #218 |
+| U55 | Elternzugang ohne Konto (#224, Paket E) | Ausnahme zum Nichtziel «keine Anmeldung und Konten» (analog U2 für die KLP): Erziehungsberechtigte erhalten je Kind **und** je Person einen Zugang ohne Benutzername und Passwort, nur mit dem Link aus der Mail (an eine per Double-Opt-in bestätigte Adresse) **und** dem Papiercode vom Brief. Ohne bestätigte Mail kein Online-Zugang (F2). Je Person eigener Zugang, die andere Person nur «erfasst ja/nein» (F4). Code nur als Hash, Nachdruck = neuer Code (F5). Vermerk «kein Elternzugang» je Person ohne Grund. Gültigkeit und Sperre nach F1 (Link bis Termin + 7 Tage, höchstens 30 Tage; Sitzung 15 Min./1 h; Sperre nach 10 Fehlversuchen). Schalter `REGISTRY_PARENT_ACCESS`, Vorgabe aus. Auflagen 730–750 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 21:37, Karte «Freigeben wie empfohlen»); E1 umgesetzt #224, Einschalten erst nach 731–733, 739, 746, 286–288, 558, 654 |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -486,6 +487,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-11: U48 PDF ZE1/ZE2 per E-Mail an die Eltern (D6), umgesetzt mit #205 (Paket Z6), Vorgabe abgeschaltet.
 - 2026-12-11: U49–U54 Leitfaden Zweitgespräche (L1–L6), umgesetzt mit #213–#218 (Umsetzungsnotizen unten); U51
   ergänzt U40, U53 ergänzt U44.
+- 2026-12-11: U55 Elternzugang ohne Konto (Paket E), E1 umgesetzt mit #224 (Umsetzungsnotizen unten), Schalter aus.
 
 ## Datenschutz-Erweiterung
 
@@ -932,3 +934,48 @@ Echtbetrieb (#45): 671 (Auflagen 260/269 erweitern), 688, 690, 691.
 - **Offen:** 671 (Rechtsgrundlage und DSFA erweitern), 688 (Text und Rechtswirkung mit 610), 690 (Übermittlungsweg der
   Unterlagen mit der Schule abstimmen), 691 (Information der Lehrpersonen der Liste); Ablösung der Liste durch connect
   (U52, ZU PRÜFEN).
+
+## Umsetzungsnotizen Elternzugang (#224, Paket E1)
+
+Entscheid U55 (Freigabe Markus 11.12.2026, 21:37, «Freigeben wie empfohlen»; Plan `p224-elternzugang-plan.md` und
+Stories `p224-elternzugang-stories.md` im Claude-Projekt), Entscheide F1, F2, F4, F5 wie empfohlen. Auflagen 730–750 in
+DATENSCHUTZ.md § 8. E2–E5 (#225–#228) folgen in einem eigenen Durchgang.
+
+- **Schalter:** `REGISTRY_PARENT_ACCESS` (`registry.parents.enabled`, Vorgabe aus). Middleware
+  `EnsureParentAccessEnabled` an allen Routen `/eltern…`, `/uebertritt/eltern…` und `/verwaltung/…/elternzugaenge`
+  (404). Aus: `auth.can.parent_access.write` ist false (kein Menüeintrag) und die gemeinsame Angabe `parentAccess`
+  (Menüpunkt «Eltern» der KLP) fehlt.
+- **Datenmodell:** Migrationen `2026_12_16_030100` (UNIQUE `(organization_id, transition_student_id, id)` auf
+  `transition_guardians`; ein künftiger Neuaufbau der Tabelle unter SQLite muss ihn erhalten), `030200`
+  `parent_accesses` (je Person, FK auf die Person «cascade»; `email_hash`/`email_confirmed_at`,
+  `confirm_token_hash`/`confirm_expires_at`/`confirm_sent_at`, `link_token_hash`/`link_expires_at`/`link_sent_at`,
+  `code_hash`/`code_issued_at`, `failed_attempts`, `locked_at`, `revoked_at`, `last_used_at`, `session_version`,
+  `no_access_at`, für E2/E3 bereits `personal_data_confirmed_at`, `invited_at`, `invited_for`; `lock_version`), `030600`
+  (Mailarten `parent_email_confirm`, `parent_access_link`, `parent_invitation`, `parent_booking`). **Abweichung vom
+  Plan § 3:** kein verschlüsselter Code (Entscheid F5), dafür `no_access_at`, `confirm_sent_at` und `code_issued_at`.
+  `030300`–`030500` (E2, E4, E5) folgen.
+- **Code:** `app/Transition/Parents/Access/` – `ParentAccessToken` (Präfixe `registry_par_` Link, `registry_pec_`
+  Bestätigung), `ParentCode` (Crockford, 10 Zeichen + Prüfzeichen mod 31, `ABCDE-FGHJK-M`, HMAC), `EmailConfirmations`
+  (Double-Opt-in, 72 h, Bestätigung per Knopf), `ParentAccessService` (Link senden, Code ausstellen, anmelden,
+  widerrufen, entsperren, Vermerk, löschen, Stand), `ParentSession` (15 Min./1 h, `session_version`). Middleware
+  `EnsureParentSession` setzt den Zugang als Request-Attribut: E2–E5 lesen Kind und Zugang nur über
+  `ParentSession::access()` bzw. `ParentSession::student()`, nie aus der Adresse.
+- **Mails:** Mailgruppe `MailGroup::ParentAccess` (nur ausserhalb der Produktion zuordenbar, wie 551), Mails
+  `ParentConfirmMail` und `ParentAccessMail` (nur «Guten Tag <Vorname>», kein Kind, keine Klasse, kein Code, kein Name
+  der Schule), Auftrag `SendParentMail` (verschlüsselt, liest die Adresse beim Senden, prüft Schalter, Bestätigung,
+  Widerruf, Vermerk und aktuelles Token; sonst `failed` mit `skipped_<grund>`). Höchstens 1 Mail je Minute und 5 je Tag
+  und Person.
+- **Brief:** `ParentLetterPdf` (TCPDF, DejaVu): Anrede, Vorname des Kindes, Termin (Z3) falls vorhanden, Adresse
+  `/eltern` ohne Token, Code gross, Gültigkeit, «nicht weitergeben», Zweck/Freiwilligkeit/Löschung. Ohne bestätigte
+  Adresse ohne Code. Ein zweiter Code nur mit Rückfrage («Neuer Code», `new_code`); der alte Brief gilt dann nicht mehr.
+  Abgerufen per `fetch` (POST), weil der Code beim Erzeugen entsteht.
+- **Seiten:** Eltern `/eltern` (Einstieg und Code), `/eltern/adresse`, `/eltern/code`, `/eltern/abgemeldet`,
+  `/eltern/uebersicht` (Grundgerüst: Vorname des Kindes, Abschnitte Angaben, Gesprächstermin, Rückmeldung), Layout
+  `layouts/parent-layout.tsx` mit Warnung 2 Minuten vor Ablauf («Angemeldet bleiben»). KLP: Menüpunkt «Eltern»
+  (`/uebertritt/eltern`, Seite `uebertritt/eltern.tsx`). Verwaltung: Menü Übertritt › «Elternzugänge»
+  (`/verwaltung/einschulung/elternzugaenge` → `/verwaltung/einschulungen/{round}/elternzugaenge`), Entsperren und
+  Widerrufen mit frischem zweitem Faktor, neues Recht `parent_access.write` (Sekretariat, Administration).
+- **Löschen:** Cascade mit Person, Kind und Einschulung; `NotEnteringService` und der Abschluss der Einschulung löschen
+  ausdrücklich (Auflage 744).
+- **Offen:** 731 (Nachtrag Nichtziel im Blueprint-Block), 732, 733, 739 (Sorgerecht), 745 (Core-IP), 746 (Wortlaut mit
+  der Schule), strenge CSP aus 734; Bildschirmfotos `registry/elternzugang/`.

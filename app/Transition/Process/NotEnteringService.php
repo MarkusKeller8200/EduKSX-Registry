@@ -22,6 +22,7 @@ use App\Signature\OnsiteSignatures;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Parents\Access\ParentAccessService;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
@@ -100,7 +101,7 @@ final class NotEnteringService
     /**
      * Kind als «nicht eintretend» markieren und K2–K5 löschen.
      *
-     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, board_hearings: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, parent_mail_requests: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, board_hearings: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, parent_mail_requests: int, parent_accesses: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
      * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
@@ -122,6 +123,8 @@ final class NotEnteringService
             $escolaFiles = EscolaTransfer::query()->where('transition_student_id', $fresh->id)->removable()->count();
             $recall = $this->signatures->recall($fresh);
 
+            // Elternzugänge (#224, Auflage 744): ausdrücklich vor den Personen (sonst nur über den Fremdschlüssel)
+            $parentAccesses = ParentAccessService::forgetStudent($fresh);
             $guardians = 0;
             foreach (TransitionGuardian::query()->where('transition_student_id', $fresh->id)->get() as $guardian) {
                 // FK signature_signees.transition_guardian_id: nullOnDelete
@@ -219,6 +222,7 @@ final class NotEnteringService
                 'document_codes' => $documentCodes,
                 'onsite_signatures' => $onsiteSignatures,
                 'parent_mail_requests' => $parentMailRequests,
+                'parent_accesses' => $parentAccesses,
                 'signatures_withdrawn' => $recall['withdrawn'],
                 'signatures_not_withdrawn' => $recall['not_withdrawn'],
                 'signed_documents' => $recall['documents'],

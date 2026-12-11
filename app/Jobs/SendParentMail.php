@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Jobs\Middleware\InOrganization;
+use App\Mail\ParentAccessMail;
+use App\Mail\ParentConfirmMail;
+use App\Models\EmailDispatch;
+use App\Models\ParentAccess;
+use App\Support\MailRouting;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Access\ParentAccessToken;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * Versand einer Mail des Elternzugangs (#224, Auflage 740). Der Auftrag ist verschlüsselt (er trägt das Token des
+ * Links); er enthält keine Adresse. Beim Ausführen liest er die Adresse frisch bei der Person und prüft erneut:
+ * Schalter an, Zugang besteht, kein Widerruf, kein Vermerk «kein Elternzugang», Kind eintretend, Einschulung offen,
+ * Token noch das aktuelle (sonst ist eine neuere Mail unterwegs) und Adresse unverändert (Bestätigung: gleicher HMAC
+ * wie beim Auslösen; Zugangslink: Adresse bestätigt). Sonst wird nichts gesendet; Versandprotokoll «failed» mit Grund
+ * `skipped_<grund>`, Sicherheitsprotokoll nur mit IDs.
+ *
+ * E3/E4 docken hier an: weitere Arten (`parent_invitation`, `parent_booking`) mit eigener Mail und denselben
+ * Prüfungen (Adresse bestätigt).
+ */
+final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
+{
+    use Queueable;
+
+    public const EMAIL_CONFIRM = 'parent_email_confirm';
+
+    public const ACCESS_LINK = 'parent_access_link';
+
+    public int $tries = 5;
+
+    public function __construct(
+        public readonly string $dispatchId,
+        public readonly string $organizationId,
+        public readonly string $accessId,
+        public readonly string $type,
+        #[\SensitiveParameter]
+        public readonly string $token,
+    ) {}
+
+    /** @return list<object> */
+    public function middleware(): array
+    {
+        return [new InOrganization($this->organizationId)];
+    }
+
+    public function handle(): void
+    {
+        $dispatch = EmailDispatch::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $this->organizationId)->find($this->dispatchId);
+        if ($dispatch === null) {
+            return;
+        }
+        /** @var ParentAccess|null $access */
+        $access = ParentAccess::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $this->organizationId)->with(['guardian', 'student.round', 'student.conversationAppointment'])
+            ->find($this->accessId);
+        $reason = $this->skipReason($access);
+        if ($reason !== null || $access === null) {
+            $this->skip($dispatch, $reason ?? 'access');
+
+            return;
+        }
+        $email = trim((string) $access->guardian->email);
+        $mail = $this->type === self::EMAIL_CONFIRM
+            ? new ParentConfirmMail($access->guardian->first_name, url('/eltern/adresse').'#t='.$this->token, (int) config('registry.parents.confirm_hours', 72))
+            : new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $access->link_expires_at?->copy()->setTimezone('Europe/Zurich')->format('d.m.Y') ?? '');
+        $sent = Mail::to($email)->send($mail);
+        $dispatch->forceFill([
+            'status' => 'sent',
+            'mailer' => MailRouting::currentMailer($mail),
+            'sent_at' => now(),
+            'smtp_message_id' => $sent !== null ? Str::limit($sent->getMessageId(), 250, '') : null,
+            'error_code' => null,
+        ])->save();
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        EmailDispatch::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $this->organizationId)->whereKey($this->dispatchId)
+            ->update(['status' => 'failed', 'error_code' => $exception !== null ? Str::limit(class_basename($exception), 60, '') : 'unknown']);
+    }
+
+    /** Grund, warum nicht (mehr) gesendet werden darf; null = senden. */
+    private function skipReason(?ParentAccess $access): ?string
+    {
+        if (! ParentAccessService::enabled()) {
+            return 'disabled';
+        }
+        if ($access === null) {
+            return 'access';
+        }
+        if ($access->revoked_at !== null || $access->no_access_at !== null || ! ParentAccessService::studentOpen($access->student)) {
+            return 'revoked';
+        }
+        if (! ParentAccessService::validEmail($access->guardian->email)) {
+            return 'address';
+        }
+        $hash = ParentAccessToken::hash($this->token);
+        if ($this->type === self::EMAIL_CONFIRM) {
+            if ($access->confirm_token_hash === null || ! hash_equals($access->confirm_token_hash, $hash)) {
+                return 'stale';
+            }
+
+            return $access->email_hash !== null && hash_equals($access->email_hash, ParentAccessService::emailHash((string) $access->guardian->email))
+                ? null : 'address';
+        }
+        if ($this->type === self::ACCESS_LINK) {
+            if ($access->link_token_hash === null || ! hash_equals($access->link_token_hash, $hash)) {
+                return 'stale';
+            }
+
+            return ParentAccessService::confirmed($access, $access->guardian) ? null : 'address';
+        }
+
+        return 'type';
+    }
+
+    private function skip(EmailDispatch $dispatch, string $reason): void
+    {
+        $dispatch->forceFill(['status' => 'failed', 'error_code' => 'skipped_'.$reason])->save();
+        SecurityLog::record('parent_access.mail_skipped', $this->organizationId, [
+            'parent_access_id' => $this->accessId,
+            'type' => $this->type,
+            'reason' => $reason,
+        ]);
+    }
+}

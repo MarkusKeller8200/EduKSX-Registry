@@ -40,6 +40,8 @@ final class ParentDecisionMailTest extends TestCase
 
     private const DISPATCH_MIGRATION = 'database/migrations/2026_12_14_060100_add_decision_pdf_parents_to_email_dispatches.php';
 
+    private const PARENT_ACCESS_DISPATCH_MIGRATION = 'database/migrations/2026_12_16_030600_add_parent_access_to_email_dispatches.php';
+
     private TransitionGuardian $mother;
 
     private TransitionGuardian $father;
@@ -331,6 +333,10 @@ final class ParentDecisionMailTest extends TestCase
             'message_type' => $type, 'recipient_email' => 'e…@eltern.example', 'status' => 'sent',
         ];
         DB::table('email_dispatches')->insert($row(ParentDecisionMail::MESSAGE_TYPE));
+        // spätere Erweiterung des CHECK (#224 Elternzugang) zuerst zurücknehmen
+        /** @var Migration $parentAccess */
+        $parentAccess = require base_path(self::PARENT_ACCESS_DISPATCH_MIGRATION);
+        $parentAccess->down();
         /** @var Migration $migration */
         $migration = require base_path(self::DISPATCH_MIGRATION);
         try {
@@ -351,6 +357,7 @@ final class ParentDecisionMailTest extends TestCase
         $migration->up();
         DB::table('email_dispatches')->insert($row(ParentDecisionMail::MESSAGE_TYPE));
         $this->assertSame(2, DB::table('email_dispatches')->count());
+        $parentAccess->up();
     }
 
     public function test_migration_hin_und_zurueck(): void

@@ -70,7 +70,8 @@ Pflicht in `.env`:
 Nicht ändern: `APP_KEY` bleibt leer, `REGISTRY_TENANTS` leer, `REGISTRY_TEST_MODE=false`, `REGISTRY_FORM_LOGO` leer
 (kein Logo der Sek Bülach), Unterschrift und Escola `fake`, `REGISTRY_ESCOLA_WRITE_ALLOWLIST` leer,
 `REGISTRY_PARENT_DECISION_MAIL=false` (PDF an die Eltern per E-Mail, #205: erst nach den Mail-Auflagen 286, 287 und
-558 einschalten, Auflage 623).
+558 einschalten, Auflage 623), `REGISTRY_PARENT_ACCESS=false` (Elternzugang, #224: erst nach den Auflagen 731–733, 739,
+746, 286–288, 558 und 654 einschalten, Auflage 730).
 
 ## 4. Eigener Schlüssel, eigene Datenbank
 

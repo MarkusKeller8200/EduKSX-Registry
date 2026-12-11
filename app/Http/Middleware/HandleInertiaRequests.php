@@ -8,6 +8,7 @@ use App\Models\TransitionClass;
 use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
+use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Access\Abilities;
 use Illuminate\Http\Request;
@@ -49,6 +50,9 @@ class HandleInertiaRequests extends Middleware
             'footer' => fn (): array => $this->footer(),
             // Seitenleiste (#165, EDX-UI:menue): nur angemeldet; öffentliche Seiten nennen die Schule nicht
             'shell' => fn (): ?array => $user instanceof User ? $this->shell($user) : null,
+            // Menüpunkt «Eltern» der Klassenlehrperson (#224): nur mit eingeschaltetem Elternzugang, sonst fehlt die
+            // Angabe ganz (Auflage 730)
+            ...(ParentAccessService::enabled() && $request->is('uebertritt', 'uebertritt/*') ? ['parentAccess' => true] : []),
         ];
     }
 
@@ -110,6 +114,10 @@ class HandleInertiaRequests extends Middleware
         $can = [];
         foreach (array_keys(Abilities::all()) as $ability) {
             $can[$ability] = Gate::forUser($user)->allows($ability);
+        }
+        // Elternzugang aus (#224, Auflage 730): kein Menüeintrag, obwohl die Rolle das Recht hat
+        if (! ParentAccessService::enabled()) {
+            $can['parent_access.write'] = false;
         }
 
         return $can;

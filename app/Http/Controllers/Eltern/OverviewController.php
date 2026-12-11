@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Controllers\Eltern;
+
+use App\Http\Controllers\Controller;
+use App\Models\TransitionGuardian;
+use App\Transition\Parents\Access\ParentSession;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Übersicht des Elternzugangs (#224 E1b): Grundgerüst mit dem Vornamen des Kindes und Abschnitten für Angaben (E2),
+ * Termin (E4) und Rückmeldung (E5). Nur Angaben aus der Allowlist (Auflage 737): nie AHV, Rückseite, besondere
+ * Angaben, Abteilung, ZE2, Klasse oder andere Kinder; von der anderen erziehungsberechtigten Person nur «erfasst ja/nein»
+ * (Auflage 738). Kind und Zugang kommen aus der Sitzung, nie aus der Adresse.
+ */
+class OverviewController extends Controller
+{
+    /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
+    public const PROPS = ['child', 'person', 'other_person', 'appointment', 'sections', 'session'];
+
+    public function show(Request $request): Response
+    {
+        $access = ParentSession::access($request);
+        $student = $access->student;
+        $other = TransitionGuardian::query()->where('transition_student_id', $student->id)
+            ->where('id', '!=', $access->transition_guardian_id)->exists();
+        $appointment = $student->conversationAppointment;
+        $at = $appointment?->scheduled_at->copy()->setTimezone('Europe/Zurich');
+
+        return Inertia::render('eltern/uebersicht', [
+            'child' => ['given_name' => trim($student->given_name)],
+            'person' => ['first_name' => $access->guardian->first_name],
+            'other_person' => ['recorded' => $other],
+            'appointment' => $at !== null ? [
+                'date' => $at->toDateString(),
+                'time' => $at->format('H:i'),
+                'place' => $appointment?->place,
+            ] : null,
+            // Abschnitte, die E2–E5 füllen; bis dahin nur Platzhalter
+            'sections' => ['details' => false, 'booking' => false, 'response' => false],
+            'session' => ParentSession::remaining($request),
+        ]);
+    }
+}

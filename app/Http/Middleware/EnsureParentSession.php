@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\ParentAccess;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Access\ParentSession;
+use Closure;
+use EduKSX\Core\Data\DataChanges;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Sitzung des Elternzugangs (#224 E1b, Auflage 736): gültiger Zugang, gleiche `session_version`, 15 Minuten Leerlauf,
+ * 1 Stunde absolut. Sonst endet die Sitzung (Historie geleert) und die Person landet auf «Abgemeldet». Handelnde Person
+ * in der Historie ist der Zugang (Actor «parent_access»). Seiten mit Sitzung tragen keine Kind-ID in der Adresse.
+ */
+final class EnsureParentSession
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $data = ParentSession::data($request);
+        /** @var ParentAccess|null $access */
+        $access = $data !== null ? ParentAccess::query()->with(['guardian', 'student.round'])->find($data['access_id']) : null;
+        $expired = $data !== null && ParentSession::expired($data);
+        if ($data === null || $access === null || $expired || $access->session_version !== $data['version'] || ! ParentAccessService::usable($access)) {
+            if ($data !== null) {
+                ParentSession::end($request);
+                if ($expired && $access !== null) {
+                    SecurityLog::record('session.expired', $access->organization_id, ['parent_access_id' => $access->id, 'area' => 'parents'], null, ParentAccessService::actor($access));
+                }
+            }
+
+            return $request->expectsJson() && ! $request->header('X-Inertia')
+                ? response()->json(['message' => 'Bitte neu anmelden.'], 401)
+                : redirect('/eltern/abgemeldet')->with('status', $data !== null
+                    ? 'Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und geben Sie den Code ein.'
+                    : 'Bitte öffnen Sie den Link aus der E-Mail und geben Sie den Code vom Brief ein.');
+        }
+
+        $data['seen_at'] = now()->getTimestamp();
+        $request->session()->put(ParentSession::KEY, $data);
+        $request->attributes->set(ParentSession::ATTRIBUTE, $access);
+
+        DataChanges::resolveActorUsing(fn () => ParentAccessService::actor($access));
+        try {
+            return $next($request);
+        } finally {
+            DataChanges::resolveActorUsing(null);
+        }
+    }
+}

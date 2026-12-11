@@ -1,0 +1,71 @@
+/**
+ * POST mit PDF als Antwort (z. B. Brief des Elternzugangs mit neuem Code, #224): Der Code entsteht beim Erzeugen und
+ * wird nicht gespeichert, darum kein GET-Link. Gleiche Herkunft, CSRF-Schutz über das Cookie XSRF-TOKEN, Antwort nie
+ * aus dem Zwischenspeicher. Das PDF wird im Browser als Datei gespeichert; Fehler kommen als JSON (422).
+ */
+export type PdfResult = { ok: boolean; message: string | null };
+
+function xsrfToken(): string {
+    const match = document.cookie
+        .split('; ')
+        .find((part) => part.startsWith('XSRF-TOKEN='));
+
+    return match ? decodeURIComponent(match.slice('XSRF-TOKEN='.length)) : '';
+}
+
+export async function postPdf(
+    url: string,
+    body: Record<string, unknown>,
+    filename: string,
+): Promise<PdfResult> {
+    let response: Response;
+    try {
+        response = await fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-XSRF-TOKEN': xsrfToken(),
+            },
+            body: JSON.stringify(body),
+        });
+    } catch {
+        return { ok: false, message: null };
+    }
+    if (
+        !response.ok ||
+        !(response.headers.get('Content-Type') ?? '').includes(
+            'application/pdf',
+        )
+    ) {
+        let message: string | null = null;
+        try {
+            const data = (await response.json()) as {
+                message?: string;
+                errors?: Record<string, string[]>;
+            };
+            message =
+                Object.values(data.errors ?? {})[0]?.[0] ??
+                data.message ??
+                null;
+        } catch {
+            message = null;
+        }
+
+        return { ok: false, message };
+    }
+    const blob = await response.blob();
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(href), 60_000);
+
+    return { ok: true, message: null };
+}

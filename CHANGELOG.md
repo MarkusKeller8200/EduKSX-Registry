@@ -8,6 +8,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Elternzugang ohne Konto, Teil E1 (#224, Entscheid U55): Erziehungsberechtigte bestätigen ihre E-Mail-Adresse per
+  Knopf (Double-Opt-in) und melden sich mit dem Link aus der Mail **und** dem Code vom Brief an; je Kind und Person ein
+  eigener Zugang, Sitzung 15 Minuten Leerlauf und höchstens 1 Stunde, Sperre nach 10 Fehlversuchen. Die
+  Klassenlehrperson hat den neuen Menüpunkt «Eltern» (Bestätigung anfordern, Zugang senden, Brief als PDF, Neuer Code,
+  Widerrufen, Vermerk «kein Elternzugang»), die Verwaltung die Seite «Elternzugänge» (Entsperren, Widerrufen; neues
+  Recht `parent_access.write` für Sekretariat und Administration). Migrationen `2026_12_16_030100`, `030200`, `030600`.
+  **Vorgabe abgeschaltet** (`REGISTRY_PARENT_ACCESS=false`); einschalten erst nach den Auflagen 731–733, 739, 746 sowie
+  286, 287, 288, 558 und 654 (docs/DATENSCHUTZ.md § 8).
 - Jede Eingabeseite hat einen Menüpunkt: Ablauf, Kinder importieren, Klassenlisten prüfen, die Gruppe
   «Klasseneinteilung» (Klassen der Sekundarschule, Kinder einteilen, Stand der Einteilung) und Escola › Sammellauf
   über feste Adressen `/verwaltung/einschulung/…` (laufende Einschulung); Primarschule mit Kinder, Schulhäuser und

@@ -37,6 +37,8 @@ final class PlacementPlanningSchemaTest extends TestCase
     /** noch spätere Erweiterung des CHECK (#205, PDF an die Eltern) */
     private const LATEST_DISPATCH_MIGRATION = 'database/migrations/2026_12_14_060100_add_decision_pdf_parents_to_email_dispatches.php';
 
+    private const PARENT_ACCESS_DISPATCH_MIGRATION = 'database/migrations/2026_12_16_030600_add_parent_access_to_email_dispatches.php';
+
     /** @param  array<string, mixed>  $values */
     private function insert(string $table, array $values, ?TransitionStudent $student = null): void
     {
@@ -176,6 +178,9 @@ final class PlacementPlanningSchemaTest extends TestCase
         }
 
         // spätere Erweiterungen des CHECK (#205 PDF an die Eltern, #203 Einladung zum Gesprächstermin) zuerst zurücknehmen
+        /** @var Migration $parentAccess Elternzugang (#224) */
+        $parentAccess = require base_path(self::PARENT_ACCESS_DISPATCH_MIGRATION);
+        $parentAccess->down();
         /** @var Migration $latest */
         $latest = require base_path(self::LATEST_DISPATCH_MIGRATION);
         $latest->down();
@@ -205,5 +210,6 @@ final class PlacementPlanningSchemaTest extends TestCase
         $this->assertSame(2, DB::table('email_dispatches')->count());
         $later->up();
         $latest->up();
+        $parentAccess->up();
     }
 }

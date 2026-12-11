@@ -51,6 +51,8 @@ final class BoardHearingTest extends TestCase
     /** spätere Erweiterung des CHECK (#205, PDF an die Eltern) */
     private const LATER_DISPATCH_MIGRATION = 'database/migrations/2026_12_14_060100_add_decision_pdf_parents_to_email_dispatches.php';
 
+    private const PARENT_ACCESS_DISPATCH_MIGRATION = 'database/migrations/2026_12_16_030600_add_parent_access_to_email_dispatches.php';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -486,7 +488,10 @@ final class BoardHearingTest extends TestCase
         DB::table('email_dispatches')->insert($row('hearing_invitation'));
         DB::table('email_dispatches')->insert($row('second_talk_notice'));
 
-        // spätere Erweiterung des CHECK (#205) zuerst zurücknehmen
+        // spätere Erweiterungen des CHECK (#224 Elternzugang, #205) zuerst zurücknehmen
+        /** @var Migration $parentAccess */
+        $parentAccess = require base_path(self::PARENT_ACCESS_DISPATCH_MIGRATION);
+        $parentAccess->down();
         /** @var Migration $later */
         $later = require base_path(self::LATER_DISPATCH_MIGRATION);
         $later->down();
@@ -513,5 +518,6 @@ final class BoardHearingTest extends TestCase
         DB::table('email_dispatches')->insert($row('hearing_invitation'));
         $this->assertSame(3, DB::table('email_dispatches')->count());
         $later->up();
+        $parentAccess->up();
     }
 }

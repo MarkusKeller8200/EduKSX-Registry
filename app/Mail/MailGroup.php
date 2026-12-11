@@ -14,6 +14,8 @@ namespace App\Mail;
  *   auch eine falsch benannte Produktion sperrt.
  * - «Dokumente an Eltern» (#205, Z6): PDF des Zuteilungsentscheids mit Passwort an die Erziehungsberechtigten;
  *   wie Linkmails nur ausserhalb der Produktion zuordenbar (Auflage 627), in Produktion immer die Standard-Verbindung.
+ * - «Elternzugang» (#224, Paket E): Bestätigung der Adresse, Zugangslinks und Einladungen an die Eltern; Mails mit
+ *   Zugangslinks, darum wie «Einladungen» nur ausserhalb der Produktion zuordenbar (Auflage 551).
  * - Nicht in einer Gruppe: die Testmail von eduksx/core und die Demo-Meldung (Server, Auflage 470).
  */
 enum MailGroup: string
@@ -23,6 +25,7 @@ enum MailGroup: string
     case Reminders = 'reminders';
     case Notices = 'notices';
     case Parents = 'parents';
+    case ParentAccess = 'parent_access';
 
     /** Umgebungen, in denen Mails mit Zugangslinks umgeleitet werden dürfen, solange Auflage 286 offen ist. */
     public const LINK_ROUTING_ENVIRONMENTS = ['local', 'staging', 'testing'];
@@ -35,6 +38,7 @@ enum MailGroup: string
             self::Reminders => 'Erinnerungen',
             self::Notices => 'Mitteilungen',
             self::Parents => 'Dokumente an Eltern',
+            self::ParentAccess => 'Elternzugang',
         };
     }
 
@@ -46,6 +50,7 @@ enum MailGroup: string
             self::Reminders => 'Erinnerungen an Fristen.',
             self::Notices => 'Eingang der Listen, Mitteilungen zum zweiten Gespräch und Einladungen zu Gesprächsterminen.',
             self::Parents => 'Zuteilungsentscheid als PDF mit Passwort auf Wunsch der Eltern.',
+            self::ParentAccess => 'Bestätigung der Adresse, Zugangslinks und Einladungen an die Eltern.',
         };
     }
 
@@ -60,7 +65,7 @@ enum MailGroup: string
     {
         return match ($this) {
             self::Account => false,
-            self::Invitations, self::Reminders, self::Parents => app()->environment(self::LINK_ROUTING_ENVIRONMENTS) === true,
+            self::Invitations, self::Reminders, self::Parents, self::ParentAccess => app()->environment(self::LINK_ROUTING_ENVIRONMENTS) === true,
             self::Notices => true,
         };
     }
@@ -74,7 +79,7 @@ enum MailGroup: string
 
         return match ($this) {
             self::Account => 'Immer über die Standard-Verbindung.',
-            self::Parents => 'Mails an Eltern gehen bis auf Weiteres über die Standard-Verbindung.',
+            self::Parents, self::ParentAccess => 'Mails an Eltern gehen bis auf Weiteres über die Standard-Verbindung.',
             default => 'Mails mit Zugangslinks gehen bis auf Weiteres über die Standard-Verbindung.',
         };
     }

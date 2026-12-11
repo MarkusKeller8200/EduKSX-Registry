@@ -160,7 +160,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663 und 670–691
+## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691 und 730–750
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -178,7 +178,10 @@ Pakete Z1–Z9; 623–630 gehören zu Paket Z6 (#205, PDF ZE1/ZE2 per E-Mail an 
 «bedenklich» → gebaut, aber abgeschaltet bis 623 erfüllt ist). Auflagen 660–663: Übernahme eduksx/core 0.8 (#161,
 #168) vom 2026-12-11, von der Entwicklung vorgeschlagen; Prüfung durch den privacy-reviewer OFFEN. Auflagen 670–691:
 Planprüfung «Leitfaden Zweitgespräche» (#213–#218, L1–L6) vom 2026-12-11, Urteil «mit Auflagen»; Abschlussprüfung der
-Umsetzung «unbedenklich»: vor dem Merge 670 und 672–687, 689 erfüllt; vor dem Echtbetrieb (#45) offen 671, 688, 690, 691.
+Umsetzung «unbedenklich»: vor dem Merge 670 und 672–687, 689 erfüllt; vor dem Echtbetrieb (#45) offen 671, 688, 690, 691. Auflagen
+730–750: Planprüfung Paket E «Elternzugang» (#224–#228) vom 2026-12-11, Urteil «mit Auflagen»: mergebar als Beta mit
+Schalter aus; einschalten erst nach 731–733, 739, 746 sowie 286, 287, 288, 558, 654. Umsetzung E1 (#224) siehe Status
+je Zeile; 741, 743, 748, 750 betreffen E2–E5 (#225–#228).
 
 | Nr. | Kurztext | Fundstelle / Umsetzung | Status |
 |---|---|---|---|
@@ -606,6 +609,27 @@ Umsetzung «unbedenklich»: vor dem Merge 670 und 672–687, 689 erfüllt; vor d
 | 689 | Link «Leitfaden der Schule» L6 (#218): nur https, serverseitig geprüft (Einstellung und Ausgabe); `rel="noopener noreferrer"`; kein Referrer auf `/info/lehrpersonen/details` über das Meta-Element `referrer` und das Attribut am Link (die Kopfzeile `Referrer-Policy` setzt Core global; `/uebertritt` bleibt bei `no-referrer`) | `RegistrySettings::GUIDE_URL/guideUrl`, `resources/views/app.blade.php`, `components/teacher-guide.tsx`; `SecondTalkGuideTest::test_leitfaden_link_nur_https` | umgesetzt (#218) |
 | 690 | Hilfetext: Unterlagen (Gesamtbeurteilung, Zeugnis) nur persönlich oder über die dienstliche Adresse an die Sek-LP, nie über private Mail und nicht über die Registry; Übermittlungsweg vor dem Echtbetrieb mit der Schule abstimmen | `components/teacher-guide.tsx` (Checkliste zweites Gespräch) | Hilfetext umgesetzt (#218); Abstimmung mit der Schule OFFEN – #45 |
 | 691 | Information der Lehrpersonen der Liste (Auflage 681), dass und wofür Name und Adresse in der Registry stehen | – | OFFEN – vor Echtbetrieb (#45) |
+| 730 | Elternzugang (#224, Paket E): Schalter `REGISTRY_PARENT_ACCESS` (`registry.parents.enabled`, Vorgabe aus); aus: alle Adressen `/eltern…`, `/uebertritt/eltern…` und die Seite der Verwaltung 404, kein Menüpunkt (KLP und Verwaltung), keine Props; getrennt von Z6 (`parent_mail`) | `config/registry.php`, `.env.example`, `EnsureParentAccessEnabled`, `HandleInertiaRequests`; `ParentAccessTest::test_schalter_aus_alle_adressen_404_kein_menue_keine_props` | umgesetzt (#224); Einschalten OFFEN – blockierend bis 731–733, 739, 746, 286, 287, 288, 558, 654 (#45) |
+| 731 | Neuer Entscheid U55 «Elternzugang ohne Konto» zum Nichtziel «keine Anmeldung und Konten» (analog U2 für die KLP) | KONZEPT-UEBERTRITT U55 | Entscheid eingetragen (BESCHLOSSEN 2026-12-11); Nachtrag im Blueprint-Block von AGENTS.md durch Projektverantwortliche:r OFFEN |
+| 732 | Rechtsgrundlage und Zweck des Elternzugangs (elektronische Kommunikation mit den Eltern) | `Purposes` (`parent_accesses`, «ZU PRÜFEN») | ZU PRÜFEN – vor Einschalten (#45) |
+| 733 | DSFA um den Elternzugang ergänzen, Vorabkontrolle durch die DSB klären | – | OFFEN – vor Einschalten (#45, #171, #8) |
+| 734 | Token im URL-Fragment, Übergabe per POST, aus der Adresse entfernt; Bestätigung nur per Knopf; `no-referrer` (Meta-Element), `no-store`, `noindex`; keine Einbindung von aussen (kein Glossary) auf den Elternseiten; strenge CSP mit `script-src` | `ParentAccessToken`, `pages/eltern/code.tsx`, `pages/eltern/adresse.tsx`, `TransitionHeaders`, `resources/views/app.blade.php`; `test_ablauf_link_und_code_oeffnen_den_zugang`, `test_bestaetigung_erst_per_knopf_und_adressaenderung_macht_unbestaetigt` | umgesetzt (#224) ausser strenger CSP: `script-src` setzt eduksx/core nicht (global `frame-ancestors`, `object-src`, `base-uri`) – OFFEN mit #45 |
+| 735 | Gleiche Antwort und gleicher Aufwand für unbekannten Link, falschen Code, abgelaufenen, gesperrten und widerrufenen Zugang; Sperre nach 10 Fehlversuchen; Grenze `parent-access` je IP (10/min, 100/Tag) und je Instanz (600/h); Tippfehler im Prüfzeichen zählt nicht | `ParentAccessService::verify`, `Eltern\AccessController`, `AppServiceProvider`; `test_nur_link_oder_nur_code_gleiche_meldung`, `test_sperre_nach_zehn_fehlversuchen_entsperren_nur_verwaltung` | umgesetzt (#224) |
+| 736 | Eigene Sitzung (15 Min. Leerlauf, 1 h absolut, `session_version` beendet Sitzungen sofort), Inertia-History verschlüsselt und beim Abmelden geleert, keine Kind-ID in der Adresse (BOLA), Warnung vor Ablauf (WCAG 2.2.1) | `ParentSession`, `EnsureParentSession`, `layouts/parent-layout.tsx`; `test_sitzung_leerlauf_und_absolute_dauer`, `test_abmelden_leert_sitzung_und_historie`, `test_widerruf_durch_klp_beendet_sitzung_und_zugang`, `test_fremde_klasse_404` | umgesetzt (#224) |
+| 737 | Prop-Allowlist der Elternseiten mit Test (nie AHV, K4, K5, Abteilung, ZE2, Klasse, andere Kinder) | `Eltern\OverviewController::PROPS`; `test_prop_allowlist_ohne_ahv_und_ohne_fremde_daten` | umgesetzt (#224); bei E2–E5 je Seite erweitern |
+| 738 | Je erziehungsberechtigte Person ein eigener Zugang; die andere Person nur «erfasst ja/nein» | `parent_accesses` (UNIQUE je Person), `OverviewController` (`other_person.recorded`) | umgesetzt (#224) |
+| 739 | Vermerk «kein Elternzugang» je Person ohne Grund (Schutzmassnahme); setzt alles zurück; Sorgerecht ZU PRÜFEN | `parent_accesses.no_access_at`, `ParentAccessService::setNoAccess`, `uebertritt/eltern.tsx`; `test_vermerk_kein_elternzugang_ohne_grund` | Vermerk umgesetzt (#224); Sorgerecht ZU PRÜFEN – vor Einschalten (#45) |
+| 740 | Eigene Mailarten (`parent_email_confirm`, `parent_access_link`, `parent_invitation`, `parent_booking`), Versandprotokoll nur gekürzte Adresse; Auftrag liest die Adresse erst beim Senden und prüft Schalter, Bestätigung (HMAC), Widerruf, Vermerk, Kind und aktuelles Token erneut; Mails nur mit Anrede und Vorname der Person, ohne Kind, Klasse, Code, Ortsname; Mailgruppe «Elternzugang» nur ausserhalb der Produktion zuordenbar (wie 551) | Migration `2026_12_16_030600`, `SendParentMail`, `ParentConfirmMail`, `ParentAccessMail`, `MailGroup::ParentAccess`; `test_mails_ohne_kindname_code_und_ortsname`, `test_protokolle_nur_gekuerzt_und_mit_ids`, `test_versandauftrag_prueft_beim_senden_erneut` | umgesetzt für E1 (#224); Einladung und Buchung mit E3/E4 |
+| 741 | Meldungen der Eltern: Allowlist der Felder, Wert verschlüsselt und beim Entscheid geleert; Person 2 nur bestehende Spalten | – | OFFEN – E2 (#225) |
+| 742 | Rechte nach Need-to-know: `parent_access.write` nur Sekretariat und Administration (nicht editor); Entsperren und Widerruf durch die Verwaltung mit frischem zweitem Faktor; Druck eines neuen Codes protokolliert | `config/eduksx.php`, `docs/ROLLEN-RECHTE.md`, `routes/web.php`, `SecurityLog` `parent_access.letter_printed`/`code_replaced`; `test_schalter_an_menue_fuer_klp_und_verwaltung`, `test_neuer_code_nur_mit_rueckfrage_alter_brief_ungueltig` | umgesetzt (#224); `parent_reports.write` mit E2 |
+| 743 | Vorinformation nur KLP eigene Klasse, nicht in Druck/Export/PDF/Escola, gelöscht mit erfasstem ZE1 | – | OFFEN – E5 (#228) |
+| 744 | Zugänge löschen mit Person und Kind (Cascade), sofort bei «nicht eintretend» und beim Abschluss der Einschulung | `parent_accesses` (FK cascade), `NotEnteringService`, `TransitionRoundController::close`; `test_nicht_eintretend_und_abschluss_loeschen_zugaenge`, `test_loeschen_mit_person_und_kind` | umgesetzt (#224) |
+| 745 | Sicherheitsprotokoll nur mit IDs, Ergebnis und Zeit – nie Link, Code oder Adresse; IP-Speicherung durch eduksx/core prüfen | `ParentAccessService`, `EmailConfirmations`, `EnsureParentSession`; `test_protokolle_nur_gekuerzt_und_mit_ids` | IDs umgesetzt (#224); Core-IP ZU PRÜFEN (#45) |
+| 746 | Information der Eltern im Brief: Zweck, Freiwilligkeit, Löschung; Hinweis «nicht weitergeben» | `ParentLetterPdf` | Text umgesetzt (#224); Wortlaut mit der Schule abstimmen – vor Einschalten (#45) |
+| 747 | Brief: vom Kind nur der Vorname (kein Nachname, keine Klasse); Code nie in Mail, URL oder Protokoll; nur Hash gespeichert (Entscheid F5), Nachdruck = neuer Code mit Rückfrage | `ParentLetterPdf`, `ParentCode`, `ParentAccessService::issueCode`; `test_neuer_code_nur_mit_rueckfrage_alter_brief_ungueltig`, `test_brief_ohne_bestaetigte_adresse_ohne_code` | umgesetzt (#224) |
+| 748 | Gesprächsfenster ohne Kindbezug für andere Eltern; Auflage 605 gilt bei ausgeschaltetem Schalter | – | OFFEN – E4 (#227) |
+| 749 | Nur erfundene Testdaten, Adressen auf `.example` | `tests/Feature/ParentAccessTest.php` | umgesetzt (#224) |
+| 750 | Auskunft (#23) um den Elternzugang ergänzen | – | OFFEN – mit #23 |
 
 ## Entscheide
 

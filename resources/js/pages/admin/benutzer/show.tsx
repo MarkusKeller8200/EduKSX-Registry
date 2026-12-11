@@ -1,7 +1,8 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
+    Badge,
     Button,
     Field,
     Input,
@@ -10,6 +11,7 @@ import {
 import { useState } from 'react';
 import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import type { Account, Option, RoleRequestRow } from '@/types/accounts';
 import { formatDate, type SharedProps } from '@/types/shared';
@@ -65,17 +67,21 @@ export default function UserShow({
     return (
         <AdministrationLayout>
             <Head title={`Administration – ${account.name}`} />
-            <p>
-                <Link
-                    href="/admin/benutzer"
-                    className="text-sm underline underline-offset-4"
-                >
-                    Zurück zu den Benutzern
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                {account.name}
-            </h1>
+            <PageBand
+                title={account.name}
+                back={{
+                    href: '/admin/benutzer',
+                    label: 'Zurück zu den Benutzern',
+                }}
+                badges={
+                    <>
+                        <Badge variant="outline">{account.role_label}</Badge>
+                        {account.disabled ? (
+                            <Badge variant="destructive">gesperrt</Badge>
+                        ) : null}
+                    </>
+                }
+            />
             <UserAdminTabs />
 
             {errors.account || errors.invitation || errors.request ? (
@@ -99,10 +105,7 @@ export default function UserShow({
                 </Alert>
             ) : null}
 
-            <section aria-labelledby="stand" className="flex flex-col gap-2">
-                <h2 id="stand" className="text-lg font-semibold">
-                    Stand
-                </h2>
+            <PageSection id="stand" title="Stand" columns={1}>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
                     <dt className="text-muted-foreground">Rolle</dt>
                     <dd>{account.role_label}</dd>
@@ -117,12 +120,9 @@ export default function UserShow({
                     <dt className="text-muted-foreground">Letzte Anmeldung</dt>
                     <dd>{formatDate(account.last_login_on)}</dd>
                 </dl>
-            </section>
+            </PageSection>
 
-            <section aria-labelledby="angaben" className="flex flex-col gap-3">
-                <h2 id="angaben" className="text-lg font-semibold">
-                    Angaben
-                </h2>
+            <PageSection id="angaben" title="Angaben" columns={1}>
                 <form
                     className="flex max-w-xl flex-col gap-4"
                     onSubmit={(e) => {
@@ -163,16 +163,10 @@ export default function UserShow({
                         </Button>
                     </div>
                 </form>
-            </section>
+            </PageSection>
 
             {!account.is_self && !account.role_fixed ? (
-                <section
-                    aria-labelledby="rolle"
-                    className="flex flex-col gap-3"
-                >
-                    <h2 id="rolle" className="text-lg font-semibold">
-                        Rolle
-                    </h2>
+                <PageSection id="rolle" title="Rolle" columns={1}>
                     <form
                         className="flex max-w-xl flex-col gap-4"
                         onSubmit={(e) => {
@@ -209,23 +203,29 @@ export default function UserShow({
                             </Button>
                         </div>
                     </form>
+                </PageSection>
+            ) : null}
 
-                    <h3 className="font-semibold">
-                        Administration oder sensible Rolle beantragen
-                        (Vier-Augen)
-                    </h3>
+            {!account.is_self && !account.role_fixed ? (
+                <PageSection
+                    id="rollenantrag"
+                    title="Administration oder sensible Rolle beantragen (Vier-Augen)"
+                    description={
+                        <p>
+                            Eine zweite berechtigte Person muss den Antrag
+                            innert {requestDays} Tagen bestätigen.
+                        </p>
+                    }
+                    panel={false}
+                >
                     {schoolHeadAddressMissing ? (
                         <Alert variant="warning">
                             Die Funktionsadresse der Schulleitung ist nicht
                             eingerichtet; die Mitteilung geht nur an die Person.
                         </Alert>
                     ) : null}
-                    <p className="text-sm text-muted-foreground">
-                        Eine zweite berechtigte Person muss den Antrag innert{' '}
-                        {requestDays} Tagen bestätigen.
-                    </p>
                     <form
-                        className="flex max-w-xl flex-col gap-4"
+                        className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5"
                         onSubmit={(e) => {
                             e.preventDefault();
                             request.post(`${base}/rollenantrag`, {
@@ -274,22 +274,18 @@ export default function UserShow({
                             </Button>
                         </div>
                     </form>
-                    <RoleRequestTable
-                        caption="Anträge für dieses Konto"
-                        requests={roleRequests}
-                        showTarget={false}
-                    />
-                </section>
+                    <TablePanel>
+                        <RoleRequestTable
+                            caption="Anträge für dieses Konto"
+                            requests={roleRequests}
+                            showTarget={false}
+                        />
+                    </TablePanel>
+                </PageSection>
             ) : null}
 
             {!account.is_self ? (
-                <section
-                    aria-labelledby="zugang"
-                    className="flex flex-col gap-3"
-                >
-                    <h2 id="zugang" className="text-lg font-semibold">
-                        Zugang
-                    </h2>
+                <PageSection id="zugang" title="Zugang" columns={1}>
                     <div className="flex flex-wrap gap-2">
                         {account.disabled ? (
                             <Button
@@ -323,7 +319,7 @@ export default function UserShow({
                             </Button>
                         ) : null}
                     </div>
-                </section>
+                </PageSection>
             ) : null}
 
             <AlertDialog

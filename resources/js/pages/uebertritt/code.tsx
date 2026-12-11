@@ -1,6 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Alert, Button, Field, Input } from '@eduksx/ui';
+import { Alert, Badge, Button, Field, Input } from '@eduksx/ui';
 import type { FormEvent } from 'react';
+import { PageBand, PageSection } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 
 type Props = {
@@ -29,23 +30,31 @@ export default function TransitionCode({
     return (
         <TransitionLayout signedIn={stepUp}>
             <Head title="Code – Übertritt" />
-            <h1 className="text-2xl font-semibold tracking-tight">
-                {stepUp ? 'Code erneut bestätigen' : 'Anmelden mit Code'}
-            </h1>
-            <p>
-                Klasse {className}, {schoolName}
-            </p>
+            <PageBand
+                title={stepUp ? 'Code erneut bestätigen' : 'Anmelden mit Code'}
+                badges={
+                    <Badge variant="outline">
+                        Klasse {className}, {schoolName}
+                    </Badge>
+                }
+            />
             {stepUp ? (
                 <Alert variant="info">
                     Die Rückseite «Sonderpädagogische Massnahmen» ist besonders
                     geschützt. Bitte bestätigen Sie mit einem neuen Code.
                 </Alert>
             ) : null}
-            <div className="flex flex-col gap-2">
-                <p>
-                    Wir senden den Code an {maskedEmail}. Er gilt {minutes}{' '}
-                    Minuten.
-                </p>
+            <PageSection
+                number={1}
+                title="Code anfordern"
+                description={
+                    <p>
+                        Wir senden den Code an {maskedEmail}. Er gilt {minutes}{' '}
+                        Minuten.
+                    </p>
+                }
+                columns={1}
+            >
                 <div>
                     <Button
                         variant="outline"
@@ -55,25 +64,32 @@ export default function TransitionCode({
                         Code per E-Mail senden
                     </Button>
                 </div>
-            </div>
-            <form onSubmit={submit} className="flex max-w-sm flex-col gap-4">
-                <Field
-                    label="Code aus der E-Mail"
-                    error={form.errors.code}
-                    required
+            </PageSection>
+            <PageSection number={2} title="Code eingeben" columns={1}>
+                <form
+                    onSubmit={submit}
+                    className="flex max-w-sm flex-col gap-4"
                 >
-                    <Input
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        maxLength={6}
-                        value={form.data.code}
-                        onChange={(e) => form.setData('code', e.target.value)}
-                    />
-                </Field>
-                <Button type="submit" size="lg" loading={form.processing}>
-                    {stepUp ? 'Bestätigen' : 'Anmelden'}
-                </Button>
-            </form>
+                    <Field
+                        label="Code aus der E-Mail"
+                        error={form.errors.code}
+                        required
+                    >
+                        <Input
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            maxLength={6}
+                            value={form.data.code}
+                            onChange={(e) =>
+                                form.setData('code', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <Button type="submit" size="lg" loading={form.processing}>
+                        {stepUp ? 'Bestätigen' : 'Anmelden'}
+                    </Button>
+                </form>
+            </PageSection>
         </TransitionLayout>
     );
 }

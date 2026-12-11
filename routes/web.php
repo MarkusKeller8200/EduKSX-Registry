@@ -169,6 +169,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     */
     Route::prefix('primar')->name('primar.')->middleware('can:primary_deliveries.write')->group(function (): void {
         Route::get('/', PrimaryHomeController::class)->name('index');
+        // Feste Menüadressen (Kinder, Klassen, Liste) auf den Lieferauftrag der eigenen Gemeinde mit der nächsten Frist
+        Route::get('/aktuell/{part}', [PrimaryHomeController::class, 'go'])->whereIn('part', ['kinder', 'klassen', 'liste'])->name('go');
         Route::get('/einschulungen/{round}/liste', [DeliveryImportController::class, 'createDelivery'])->whereUuid('round')->name('import.create');
         Route::post('/einschulungen/{round}/liste', [DeliveryImportController::class, 'storeDelivery'])->whereUuid('round')->middleware('throttle:20,1')->name('import.store');
         Route::get('/importe/{run}/zuordnung', [DeliveryImportController::class, 'mapping'])->whereUuid('run')->name('import.mapping');
@@ -235,8 +237,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/', [PaperCodeController::class, 'check'])->middleware('throttle:paper-code')->name('papier.check');
                 Route::post('/bestaetigen', [PaperCodeController::class, 'confirm'])->middleware('throttle:paper-code')->name('papier.confirm');
             });
-            Route::get('/{part}', [AllocationController::class, 'go'])->whereIn('part', ['klassen', 'ze1', 'ze2', 'ze2-lehrpersonen', 'schulpflege', 'wuensche'])->name('go');
+            Route::get('/{part}', [AllocationController::class, 'go'])->whereIn('part', ['klassen', 'pruefliste', 'ze1', 'ze2', 'ze2-lehrpersonen', 'schulpflege', 'wuensche'])->name('go');
         });
+
+        // Feste Menüadressen für die übrigen Seiten der laufenden Einschulung: jede Eingabeseite hat einen Menüpunkt.
+        // Leitet nur weiter; die Zielseite prüft ihr eigenes Recht, das Menü zeigt den Punkt nur mit diesem Recht.
+        Route::get('/einschulung/{part}', [AllocationController::class, 'goRound'])->middleware('can:transition_rounds.read')
+            ->whereIn('part', array_keys(AllocationController::ROUND_TARGETS))->name('einschulung.go');
 
         Route::get('/einschulungen', [TransitionRoundController::class, 'index'])->middleware('can:transition_rounds.read')->name('runden.index');
         Route::post('/einschulungen', [TransitionRoundController::class, 'store'])->middleware('can:transition_rounds.write')->name('runden.store');

@@ -1,5 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import {
+    Badge,
     Button,
     PrintHeader,
     Table,
@@ -11,6 +12,7 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder } from '@/lib/kinder';
 
@@ -37,62 +39,81 @@ export default function ClassList({ round, class: sekClass, students }: Props) {
         <AdminLayout>
             <Head title={`${title} – ${round.name}`} />
             <PrintHeader title={`${title} – ${round.name} (vertraulich)`} />
-            <p className="text-sm" data-print="hide">
-                <Link
-                    href={`/verwaltung/einschulungen/${round.id}/klasseneinteilung/uebersicht`}
-                    className="underline underline-offset-4"
+            <div data-print="hide">
+                <PageBand
+                    title={title}
+                    back={{
+                        href: `/verwaltung/einschulungen/${round.id}/klasseneinteilung/uebersicht`,
+                        label: 'Übersicht je Schulhaus und Klasse',
+                    }}
+                    badges={
+                        <>
+                            <Badge variant="outline">{round.name}</Badge>
+                            <Badge variant="outline">
+                                {kinder(students.length)}
+                            </Badge>
+                            {sekClass.division ? (
+                                <Badge variant="outline">
+                                    {`Abteilung ${sekClass.division}`}
+                                </Badge>
+                            ) : null}
+                        </>
+                    }
+                    actions={
+                        <Button
+                            variant="outline"
+                            onClick={() => window.print()}
+                        >
+                            Drucken
+                        </Button>
+                    }
                 >
-                    Übersicht je Schulhaus und Klasse
-                </Link>
-            </p>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    {title}
-                </h1>
-                <Button
-                    variant="outline"
-                    data-print="hide"
-                    onClick={() => window.print()}
-                >
-                    Drucken
-                </Button>
+                    {`${round.name}, ${kinder(students.length)}${sekClass.division ? `, Klasse der Abteilung ${sekClass.division}` : ''}. Vertraulich – nur für den internen Gebrauch.`}
+                </PageBand>
             </div>
-            <p className="text-sm">
-                {`${round.name}, ${kinder(students.length)}${sekClass.division ? `, Klasse der Abteilung ${sekClass.division}` : ''}. Vertraulich – nur für den internen Gebrauch.`}
-            </p>
-            <Table scrollLabel={title}>
-                <TableCaption>{`Kinder der Klasse ${sekClass.name} – ${sekClass.house}`}</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead scope="col">Name</TableHead>
-                        <TableHead scope="col">Vorname</TableHead>
-                        <TableHead scope="col">Primarschule</TableHead>
-                        <TableHead scope="col">Abteilung</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {students.length === 0 ? (
-                        <TableEmpty colSpan={4}>
-                            Noch keine Kinder in dieser Klasse.
-                        </TableEmpty>
-                    ) : (
-                        students.map((s) => (
-                            <TableRow key={s.id}>
-                                <TableHead scope="row">
-                                    {s.family_name}
-                                </TableHead>
-                                <TableCell>{s.given_name}</TableCell>
-                                <TableCell>{s.primary_school}</TableCell>
-                                <TableCell>
-                                    {s.division
-                                        ? `Abteilung ${s.division}`
-                                        : '–'}
-                                </TableCell>
+            <PageSection
+                title="Kinder der Klasse"
+                description="Vertraulich – nur für den internen Gebrauch."
+                panel={false}
+            >
+                <TablePanel>
+                    <Table scrollLabel={title}>
+                        <TableCaption>{`Kinder der Klasse ${sekClass.name} – ${sekClass.house}`}</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead scope="col">Name</TableHead>
+                                <TableHead scope="col">Vorname</TableHead>
+                                <TableHead scope="col">Primarschule</TableHead>
+                                <TableHead scope="col">Abteilung</TableHead>
                             </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                        </TableHeader>
+                        <TableBody>
+                            {students.length === 0 ? (
+                                <TableEmpty colSpan={4}>
+                                    Noch keine Kinder in dieser Klasse.
+                                </TableEmpty>
+                            ) : (
+                                students.map((s) => (
+                                    <TableRow key={s.id}>
+                                        <TableHead scope="row">
+                                            {s.family_name}
+                                        </TableHead>
+                                        <TableCell>{s.given_name}</TableCell>
+                                        <TableCell>
+                                            {s.primary_school}
+                                        </TableCell>
+                                        <TableCell>
+                                            {s.division
+                                                ? `Abteilung ${s.division}`
+                                                : '–'}
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
         </AdminLayout>
     );
 }

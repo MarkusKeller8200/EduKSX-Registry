@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
+    Badge,
     Button,
     Dialog,
     Field,
@@ -18,6 +19,7 @@ import {
 import { useState } from 'react';
 import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import type { Account, Option, RoleRequestRow } from '@/types/accounts';
 import { formatDate, type SharedProps } from '@/types/shared';
@@ -54,12 +56,19 @@ export default function UsersIndex({
     return (
         <AdministrationLayout>
             <Head title="Administration – Benutzer" />
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    Benutzer
-                </h1>
-                <Button onClick={() => setOpen(true)}>Konto anlegen</Button>
-            </div>
+            <PageBand
+                title="Benutzer"
+                badges={
+                    <Badge variant="outline">
+                        {users.length === 1
+                            ? '1 Konto'
+                            : `${users.length} Konten`}
+                    </Badge>
+                }
+                actions={
+                    <Button onClick={() => setOpen(true)}>Konto anlegen</Button>
+                }
+            />
             <UserAdminTabs />
 
             {errors.request ? (
@@ -80,65 +89,72 @@ export default function UsersIndex({
                 </Alert>
             ) : null}
 
-            <section aria-labelledby="antraege" className="flex flex-col gap-3">
-                <h2 id="antraege" className="text-lg font-semibold">
-                    Offene Anträge auf Administration und sensible Rollen
-                </h2>
-                <RoleRequestTable
-                    caption="Offene Anträge (Bestätigung durch eine zweite Person)"
-                    requests={openRequests}
-                />
-            </section>
+            <PageSection
+                id="antraege"
+                number={1}
+                title="Offene Anträge auf Administration und sensible Rollen"
+                panel={false}
+            >
+                <TablePanel>
+                    <RoleRequestTable
+                        caption="Offene Anträge (Bestätigung durch eine zweite Person)"
+                        requests={openRequests}
+                    />
+                </TablePanel>
+            </PageSection>
 
-            <section aria-labelledby="konten" className="flex flex-col gap-3">
-                <h2 id="konten" className="text-lg font-semibold">
-                    Konten
-                </h2>
-                <Table scrollLabel="Konten">
-                    <TableCaption>Konten der Verwaltung</TableCaption>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Name</TableHead>
-                            <TableHead>E-Mail</TableHead>
-                            <TableHead>Rolle</TableHead>
-                            <TableHead>Zweiter Faktor</TableHead>
-                            <TableHead>Gesperrt</TableHead>
-                            <TableHead>Letzte Anmeldung</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {users.length === 0 ? (
-                            <TableEmpty colSpan={6}>Keine Konten.</TableEmpty>
-                        ) : (
-                            users.map((user) => (
-                                <TableRow key={user.id}>
-                                    <TableHead scope="row">
-                                        <Link
-                                            href={`/admin/benutzer/${user.id}`}
-                                            className="underline underline-offset-4"
-                                        >
-                                            {user.name}
-                                        </Link>
-                                    </TableHead>
-                                    <TableCell>{user.email}</TableCell>
-                                    <TableCell>{user.role_label}</TableCell>
-                                    <TableCell>
-                                        {user.two_factor
-                                            ? 'eingerichtet'
-                                            : 'nicht eingerichtet'}
-                                    </TableCell>
-                                    <TableCell>
-                                        {user.disabled ? 'gesperrt' : 'nein'}
-                                    </TableCell>
-                                    <TableCell>
-                                        {formatDate(user.last_login_on)}
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </section>
+            <PageSection id="konten" number={2} title="Konten" panel={false}>
+                <TablePanel>
+                    <Table scrollLabel="Konten">
+                        <TableCaption>Konten der Verwaltung</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Name</TableHead>
+                                <TableHead>E-Mail</TableHead>
+                                <TableHead>Rolle</TableHead>
+                                <TableHead>Zweiter Faktor</TableHead>
+                                <TableHead>Gesperrt</TableHead>
+                                <TableHead>Letzte Anmeldung</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {users.length === 0 ? (
+                                <TableEmpty colSpan={6}>
+                                    Keine Konten.
+                                </TableEmpty>
+                            ) : (
+                                users.map((user) => (
+                                    <TableRow key={user.id}>
+                                        <TableHead scope="row">
+                                            <Link
+                                                href={`/admin/benutzer/${user.id}`}
+                                                className="underline underline-offset-4"
+                                            >
+                                                {user.name}
+                                            </Link>
+                                        </TableHead>
+                                        <TableCell>{user.email}</TableCell>
+                                        <TableCell>{user.role_label}</TableCell>
+                                        <TableCell>
+                                            {user.two_factor
+                                                ? 'eingerichtet'
+                                                : 'nicht eingerichtet'}
+                                        </TableCell>
+                                        <TableCell>
+                                            {user.disabled
+                                                ? 'gesperrt'
+                                                : 'nein'}
+                                        </TableCell>
+                                        <TableCell>
+                                            {formatDate(user.last_login_on)}
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
 
             <Dialog
                 open={open}

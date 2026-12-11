@@ -40,11 +40,25 @@ class AllocationController extends Controller
     /** Menüadresse → Seite der Einschulung (mit Sprungmarke). */
     private const TARGETS = [
         'klassen' => 'klassen',
+        'pruefliste' => 'pruefliste',
         'ze1' => 'pruefstand',
         'ze2' => 'ze2',
         'ze2-lehrpersonen' => 'ze2-lehrpersonen',
         'schulpflege' => 'rekurse-wuensche#board-heading',
         'wuensche' => 'rekurse-wuensche#wishes-heading',
+    ];
+
+    /**
+     * Weitere Seiten der laufenden Einschulung mit eigenem Menüpunkt (Vorbereitung, Klasseneinteilung, Escola). Ein
+     * Ziel mit «/» am Anfang ist eine ganze Adresse, darin steht {round} für die Einschulung.
+     */
+    public const ROUND_TARGETS = [
+        'ablauf' => 'ablauf',
+        'import' => 'import',
+        'sek-klassen' => 'sek-klassen',
+        'klasseneinteilung' => 'klasseneinteilung',
+        'einteilung-stand' => 'klasseneinteilung/uebersicht',
+        'escola-sammellauf' => '/verwaltung/escola/einschulungen/{round}/sammellauf',
     ];
 
     public function index(Request $request, Assistant $assistant): Response|RedirectResponse
@@ -103,6 +117,21 @@ class AllocationController extends Controller
         $round = $this->current($request, $this->runningRounds());
         if ($target === null || $round === null) {
             return redirect()->route('verwaltung.zuteilung.index');
+        }
+
+        return redirect('/verwaltung/einschulungen/'.$round->id.'/'.$target);
+    }
+
+    /** Feste Menüadresse (z. B. /verwaltung/einschulung/ablauf) → Seite der laufenden Einschulung. */
+    public function goRound(Request $request, string $part): RedirectResponse
+    {
+        $target = self::ROUND_TARGETS[$part] ?? null;
+        $round = $this->current($request, $this->runningRounds());
+        if ($target === null || $round === null) {
+            return redirect('/verwaltung/einschulungen');
+        }
+        if (str_starts_with($target, '/')) {
+            return redirect(str_replace('{round}', $round->id, $target));
         }
 
         return redirect('/verwaltung/einschulungen/'.$round->id.'/'.$target);

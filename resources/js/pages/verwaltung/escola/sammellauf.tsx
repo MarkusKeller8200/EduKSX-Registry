@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
+    Badge,
     Alert,
     AlertDialog,
     Button,
@@ -18,6 +19,7 @@ import EscolaLogin, {
     type EscolaSetup,
     type EscolaState,
 } from '@/components/escola-login';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder, kindern } from '@/lib/kinder';
 import { postJson } from '@/lib/post-json';
@@ -545,42 +547,51 @@ export default function EscolaBatch(props: Props) {
     return (
         <AdminLayout>
             <Head title={`Sammellauf: ${round.name}`} />
-            <p>
-                <Link
-                    href="/verwaltung/escola"
-                    className="underline underline-offset-4"
-                >
-                    Zurück zur Übersicht Escola
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Sammellauf für die ganze Einschulung
-            </h1>
-            <p>
-                {round.name} ({round.school_year}). Zuerst prüft ein Probelauf
-                alle bereiten Kinder, dann bestätigen Sie die Übertragung für
-                alle zusammen. Die Escola-Anmeldung gilt höchstens{' '}
-                {setup.session_minutes} Minuten und endet nach dem Lauf.
-            </p>
+            <PageBand
+                title="Sammellauf für die ganze Einschulung"
+                back={{
+                    href: '/verwaltung/escola',
+                    label: 'Zurück zur Übersicht Escola',
+                }}
+                badges={
+                    <>
+                        <Badge variant="outline">
+                            {round.name} ({round.school_year})
+                        </Badge>
+                        <Badge variant="outline">{props.progress.label}</Badge>
+                    </>
+                }
+            >
+                Zuerst prüft ein Probelauf alle bereiten Kinder, dann bestätigen
+                Sie die Übertragung für alle zusammen. Die Escola-Anmeldung gilt
+                höchstens {setup.session_minutes} Minuten und endet nach dem
+                Lauf.
+            </PageBand>
 
             <span role="status" aria-live="polite" className="sr-only">
                 {live}
             </span>
 
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-                <dt className="font-medium">Stand</dt>
-                <dd>{props.progress.label}</dd>
-                <dt className="font-medium">Bereit</dt>
-                <dd>{props.ready.length}</dd>
-                <dt className="font-medium">Ohne bestätigte Zuordnung</dt>
-                <dd>{props.without_link.length}</dd>
-                <dt className="font-medium">Ohne signierte Dokumente</dt>
-                <dd>{props.without_documents.length}</dd>
-                <dt className="font-medium">Schon übertragen</dt>
-                <dd>{props.transferred.length}</dd>
-                <dt className="font-medium">Nicht eintretend</dt>
-                <dd>{props.not_entering_count}</dd>
-            </dl>
+            <PageSection
+                title="Stand"
+                description="Kinder dieser Einschulung nach Bereitschaft."
+                columns={1}
+            >
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+                    <dt className="font-medium">Stand</dt>
+                    <dd>{props.progress.label}</dd>
+                    <dt className="font-medium">Bereit</dt>
+                    <dd>{props.ready.length}</dd>
+                    <dt className="font-medium">Ohne bestätigte Zuordnung</dt>
+                    <dd>{props.without_link.length}</dd>
+                    <dt className="font-medium">Ohne signierte Dokumente</dt>
+                    <dd>{props.without_documents.length}</dd>
+                    <dt className="font-medium">Schon übertragen</dt>
+                    <dd>{props.transferred.length}</dd>
+                    <dt className="font-medium">Nicht eintretend</dt>
+                    <dd>{props.not_entering_count}</dd>
+                </dl>
+            </PageSection>
 
             {props.batch !== null && phase === 'idle' ? (
                 <Alert
@@ -639,17 +650,24 @@ export default function EscolaBatch(props: Props) {
             ) : null}
 
             {phase === 'idle' || phase === 'done' ? (
-                <EscolaLogin escola={escola} setup={setup} />
+                <PageSection
+                    number={1}
+                    title="Anmeldung bei Escola"
+                    description="Die Anmeldung endet nach dem Lauf."
+                    panel={false}
+                >
+                    <EscolaLogin escola={escola} setup={setup} />
+                </PageSection>
             ) : null}
 
             {phase === 'idle' || phase === 'done' ? (
-                <section
-                    className="flex flex-col gap-3"
-                    aria-labelledby="start-heading"
+                <PageSection
+                    number={2}
+                    id="start-heading"
+                    title="Probelauf"
+                    description="Der Probelauf schreibt nichts in Escola."
+                    columns={1}
                 >
-                    <h2 id="start-heading" className="text-lg font-semibold">
-                        Probelauf
-                    </h2>
                     {startError ? (
                         <Alert variant="destructive" announce>
                             {startError}
@@ -682,7 +700,7 @@ export default function EscolaBatch(props: Props) {
                             </p>
                         </div>
                     )}
-                </section>
+                </PageSection>
             ) : null}
 
             {phase === 'dry_run' || phase === 'transfer' ? (
@@ -808,72 +826,75 @@ export default function EscolaBatch(props: Props) {
             ) : null}
 
             {results.length > 0 ? (
-                <section
-                    className="flex flex-col gap-3"
-                    aria-labelledby="result-heading"
+                <PageSection
+                    id="result-heading"
+                    title={dryRun ? 'Ergebnis des Probelaufs' : 'Ergebnis'}
+                    description={
+                        !dryRun
+                            ? 'Rückgängig machen geht auf der Seite des Kindes (Link im Namen). Danach endet die Escola-Anmeldung.'
+                            : 'Je Kind, Fehler zuerst.'
+                    }
+                    panel={false}
                 >
-                    <h2 id="result-heading" className="text-lg font-semibold">
-                        {dryRun ? 'Ergebnis des Probelaufs' : 'Ergebnis'}
-                    </h2>
-                    {!dryRun ? (
-                        <p className="text-sm text-muted-foreground">
-                            Rückgängig machen geht auf der Seite des Kindes
-                            (Link im Namen). Danach endet die Escola-Anmeldung.
-                        </p>
-                    ) : null}
-                    <Table scrollLabel="Ergebnis je Kind">
-                        <TableCaption>
-                            Ergebnis je Kind, Fehler zuerst
-                        </TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Kind</TableHead>
-                                <TableHead>Klasse (Primar)</TableHead>
-                                <TableHead>Ergebnis</TableHead>
-                                <TableHead>Grund</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {sorted.length === 0 ? (
-                                <TableEmpty colSpan={4}>
-                                    Noch kein Kind verarbeitet.
-                                </TableEmpty>
-                            ) : (
-                                sorted.map((r) => (
-                                    <TableRow key={r.student_id}>
-                                        <TableCell>
-                                            <Link
-                                                href={`${base}/kinder/${r.student_id}`}
-                                                className="underline underline-offset-4"
-                                            >
-                                                {r.name ??
-                                                    names.get(r.student_id)
-                                                        ?.name}
-                                            </Link>
-                                        </TableCell>
-                                        <TableCell>
-                                            {r.class_name ?? '–'}
-                                        </TableCell>
-                                        <TableCell>
-                                            {outcomeLabel(r.outcome, dryRun)}
-                                        </TableCell>
-                                        <TableCell>{r.error ?? '–'}</TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </section>
+                    <TablePanel>
+                        <Table scrollLabel="Ergebnis je Kind">
+                            <TableCaption>
+                                Ergebnis je Kind, Fehler zuerst
+                            </TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Kind</TableHead>
+                                    <TableHead>Klasse (Primar)</TableHead>
+                                    <TableHead>Ergebnis</TableHead>
+                                    <TableHead>Grund</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {sorted.length === 0 ? (
+                                    <TableEmpty colSpan={4}>
+                                        Noch kein Kind verarbeitet.
+                                    </TableEmpty>
+                                ) : (
+                                    sorted.map((r) => (
+                                        <TableRow key={r.student_id}>
+                                            <TableCell>
+                                                <Link
+                                                    href={`${base}/kinder/${r.student_id}`}
+                                                    className="underline underline-offset-4"
+                                                >
+                                                    {r.name ??
+                                                        names.get(r.student_id)
+                                                            ?.name}
+                                                </Link>
+                                            </TableCell>
+                                            <TableCell>
+                                                {r.class_name ?? '–'}
+                                            </TableCell>
+                                            <TableCell>
+                                                {outcomeLabel(
+                                                    r.outcome,
+                                                    dryRun,
+                                                )}
+                                            </TableCell>
+                                            <TableCell>
+                                                {r.error ?? '–'}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </TablePanel>
+                </PageSection>
             ) : null}
 
             {phase === 'idle' || phase === 'done' ? (
-                <section
-                    className="flex flex-col gap-2"
-                    aria-labelledby="groups-heading"
+                <PageSection
+                    id="groups-heading"
+                    title="Kinder dieser Einschulung"
+                    description="Nach Bereitschaft gruppiert; aufklappen für die Namen."
+                    panel={false}
                 >
-                    <h2 id="groups-heading" className="text-lg font-semibold">
-                        Kinder dieser Einschulung
-                    </h2>
                     <Group title="Bereit" students={props.ready} />
                     <Group
                         title="Ohne bestätigte Zuordnung"
@@ -889,7 +910,7 @@ export default function EscolaBatch(props: Props) {
                         title="Schon übertragen"
                         students={props.transferred}
                     />
-                </section>
+                </PageSection>
             ) : null}
 
             <AlertDialog
@@ -924,7 +945,7 @@ function Group({
     students: StudentRef[];
 }) {
     return (
-        <details className="rounded-md border border-border p-3">
+        <details className="rounded-lg border border-border bg-card p-3">
             <summary className="cursor-pointer font-medium">
                 {title} ({students.length})
             </summary>

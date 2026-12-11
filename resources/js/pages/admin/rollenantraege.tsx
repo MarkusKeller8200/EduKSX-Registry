@@ -1,5 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Alert } from '@eduksx/ui';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
@@ -25,24 +26,24 @@ export default function RoleRequests({
     return (
         <AdministrationLayout>
             <Head title="Administration – Rollenanträge" />
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Rollenanträge
-            </h1>
+            <PageBand title="Rollenanträge" />
             <UserAdminTabs />
 
             {errors.request ? (
                 <Alert variant="destructive">{errors.request}</Alert>
             ) : null}
-            <p>
-                Anträge auf Administration und sensible Rollen gelten erst, wenn
-                eine zweite berechtigte Person sie innert {requestDays} Tagen
-                bestätigt. Bestätigen und Ablehnen verlangen eine frische
-                Bestätigung mit dem zweiten Faktor.
-            </p>
-            <RoleRequestTable
-                caption="Offene Anträge (Bestätigung durch eine zweite Person)"
-                requests={openRequests}
-            />
+            <PageSection
+                title="Offene Anträge"
+                description={`Anträge auf Administration und sensible Rollen gelten erst, wenn eine zweite berechtigte Person sie innert ${requestDays} Tagen bestätigt. Bestätigen und Ablehnen verlangen eine frische Bestätigung mit dem zweiten Faktor.`}
+                panel={false}
+            >
+                <TablePanel>
+                    <RoleRequestTable
+                        caption="Offene Anträge (Bestätigung durch eine zweite Person)"
+                        requests={openRequests}
+                    />
+                </TablePanel>
+            </PageSection>
         </AdministrationLayout>
     );
 }

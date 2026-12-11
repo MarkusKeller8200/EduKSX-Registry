@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Alert, AppHeader, Button, cn, useViewWidth } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
@@ -6,6 +6,7 @@ import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
 import ViewWidthTabs from '@/components/view-width-tabs';
 import { pageWidthClass } from '@/hooks/use-view-width';
+import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
 
 /**
@@ -44,6 +45,9 @@ export default function TransitionLayout({
                     </Button>
                 ) : null}
             </AppHeader>
+            {signedIn && page.component !== 'uebertritt/code' ? (
+                <TransitionNav path={page.url.split('?')[0]} />
+            ) : null}
             <TestModeBar />
             <main
                 id="inhalt"
@@ -61,5 +65,49 @@ export default function TransitionLayout({
             </main>
             <RegistryFooter />
         </div>
+    );
+}
+
+/** Menü der Klassenlehrperson: jede Eingabeseite des Zugangs über einen Menüpunkt (Wunsch Markus 11.12.2026). */
+const TRANSITION_NAV = [
+    {
+        href: '/uebertritt/klasse',
+        label: 'Meine Klasse',
+        also: '/uebertritt/kinder',
+    },
+    { href: '/uebertritt/gespraeche', label: 'Gespräche', also: null },
+    { href: '/uebertritt/leitfaden', label: 'Leitfaden', also: null },
+];
+
+function TransitionNav({ path }: { path: string }) {
+    return (
+        <nav aria-label="Menü" className="border-b border-border bg-background">
+            <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6">
+                {TRANSITION_NAV.map((item) => {
+                    const current =
+                        path === item.href ||
+                        (item.also !== null &&
+                            path.startsWith(`${item.also}/`));
+
+                    return (
+                        <li key={item.href}>
+                            <Link
+                                href={item.href}
+                                aria-current={current ? 'page' : undefined}
+                                className={cn(
+                                    'inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap',
+                                    current
+                                        ? 'border-primary text-foreground'
+                                        : 'border-transparent text-muted-foreground hover:text-foreground',
+                                    FOCUS_RING,
+                                )}
+                            >
+                                {item.label}
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+        </nav>
     );
 }

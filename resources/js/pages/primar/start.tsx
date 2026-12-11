@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import {
     Alert,
+    Badge,
     buttonClasses,
     Table,
     TableBody,
@@ -11,6 +12,7 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import PrimaryLayout from '@/layouts/primary-layout';
 import { formatDate } from '@/types/shared';
 
@@ -64,95 +66,108 @@ export default function PrimaryStart({
     return (
         <PrimaryLayout>
             <Head title="Listen für die Sekundarschule" />
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Listen für die Sekundarschule
-            </h1>
+            <PageBand
+                title="Listen für die Sekundarschule"
+                badges={
+                    municipality !== null ? (
+                        <Badge variant="outline">
+                            Gemeinde: {municipality}
+                        </Badge>
+                    ) : undefined
+                }
+            />
             {municipality === null ? (
                 <Alert variant="warning">
                     Ihre Gemeinde ist nicht mehr aktiv. Bitte wenden Sie sich an
                     die Sekundarschule.
                 </Alert>
-            ) : (
-                <p>Gemeinde: {municipality}</p>
-            )}
+            ) : null}
             {deliveries.some((d) => d.overdue) ? (
                 <Alert variant="warning">
                     Bei mindestens einem Auftrag ist die Frist abgelaufen. Sie
                     können die Liste trotzdem hochladen.
                 </Alert>
             ) : null}
-            <Table scrollLabel="Ihre Einschulungen">
-                <TableCaption>Ihre Einschulungen</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Einschulung</TableHead>
-                        <TableHead>Frist</TableHead>
-                        <TableHead>Stand</TableHead>
-                        <TableHead>Aktion</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {deliveries.length === 0 ? (
-                        <TableEmpty colSpan={4}>
-                            Zurzeit gibt es keinen Auftrag. Sie erhalten eine
-                            E-Mail, sobald die Sekundarschule Sie einlädt.
-                        </TableEmpty>
-                    ) : (
-                        deliveries.map((d) => (
-                            <TableRow key={d.round.id}>
-                                <TableCell>{d.round.name}</TableCell>
-                                <TableCell>
-                                    {formatDate(d.due_on)}
-                                    {d.overdue ? ' (abgelaufen)' : ''}
-                                </TableCell>
-                                <TableCell>{status(d)}</TableCell>
-                                <TableCell>
-                                    <div className="flex flex-wrap gap-2">
-                                        <Link
-                                            href={d.students_url}
-                                            className={buttonClasses({
-                                                variant:
-                                                    d.delivered_on !== null &&
-                                                    d.completed_on === null
-                                                        ? 'default'
-                                                        : 'outline',
-                                            })}
-                                            aria-label={`${d.delivered_on !== null ? 'Kinder prüfen' : 'Von Hand erfassen'}: ${d.round.name}`}
-                                        >
-                                            {d.delivered_on !== null
-                                                ? 'Kinder prüfen'
-                                                : 'Von Hand erfassen'}
-                                        </Link>
-                                        <Link
-                                            href={d.classes_url}
-                                            className={buttonClasses({
-                                                variant: 'outline',
-                                            })}
-                                            aria-label={`Schulhäuser und Klassen: ${d.round.name}`}
-                                        >
-                                            Schulhäuser und Klassen
-                                        </Link>
-                                        <Link
-                                            href={d.upload_url}
-                                            className={buttonClasses({
-                                                variant:
-                                                    d.delivered_on !== null
-                                                        ? 'outline'
-                                                        : 'default',
-                                            })}
-                                            aria-label={`${d.delivered_on !== null ? 'Liste erneut hochladen' : 'Liste hochladen'}: ${d.round.name}`}
-                                        >
-                                            {d.delivered_on !== null
-                                                ? 'Liste erneut hochladen'
-                                                : 'Liste hochladen'}
-                                        </Link>
-                                    </div>
-                                </TableCell>
+            <PageSection title="Ihre Einschulungen" panel={false}>
+                <TablePanel>
+                    <Table scrollLabel="Ihre Einschulungen">
+                        <TableCaption>Ihre Einschulungen</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Einschulung</TableHead>
+                                <TableHead>Frist</TableHead>
+                                <TableHead>Stand</TableHead>
+                                <TableHead>Aktion</TableHead>
                             </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                        </TableHeader>
+                        <TableBody>
+                            {deliveries.length === 0 ? (
+                                <TableEmpty colSpan={4}>
+                                    Zurzeit gibt es keinen Auftrag. Sie erhalten
+                                    eine E-Mail, sobald die Sekundarschule Sie
+                                    einlädt.
+                                </TableEmpty>
+                            ) : (
+                                deliveries.map((d) => (
+                                    <TableRow key={d.round.id}>
+                                        <TableCell>{d.round.name}</TableCell>
+                                        <TableCell>
+                                            {formatDate(d.due_on)}
+                                            {d.overdue ? ' (abgelaufen)' : ''}
+                                        </TableCell>
+                                        <TableCell>{status(d)}</TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-wrap gap-2">
+                                                <Link
+                                                    href={d.students_url}
+                                                    className={buttonClasses({
+                                                        variant:
+                                                            d.delivered_on !==
+                                                                null &&
+                                                            d.completed_on ===
+                                                                null
+                                                                ? 'default'
+                                                                : 'outline',
+                                                    })}
+                                                    aria-label={`${d.delivered_on !== null ? 'Kinder prüfen' : 'Von Hand erfassen'}: ${d.round.name}`}
+                                                >
+                                                    {d.delivered_on !== null
+                                                        ? 'Kinder prüfen'
+                                                        : 'Von Hand erfassen'}
+                                                </Link>
+                                                <Link
+                                                    href={d.classes_url}
+                                                    className={buttonClasses({
+                                                        variant: 'outline',
+                                                    })}
+                                                    aria-label={`Schulhäuser und Klassen: ${d.round.name}`}
+                                                >
+                                                    Schulhäuser und Klassen
+                                                </Link>
+                                                <Link
+                                                    href={d.upload_url}
+                                                    className={buttonClasses({
+                                                        variant:
+                                                            d.delivered_on !==
+                                                            null
+                                                                ? 'outline'
+                                                                : 'default',
+                                                    })}
+                                                    aria-label={`${d.delivered_on !== null ? 'Liste erneut hochladen' : 'Liste hochladen'}: ${d.round.name}`}
+                                                >
+                                                    {d.delivered_on !== null
+                                                        ? 'Liste erneut hochladen'
+                                                        : 'Liste hochladen'}
+                                                </Link>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
         </PrimaryLayout>
     );
 }

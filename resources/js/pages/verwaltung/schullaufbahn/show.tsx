@@ -1,5 +1,6 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
+    Badge,
     Alert,
     AlertDialog,
     Button,
@@ -26,6 +27,7 @@ import {
     CareerMeasures,
     type CareerMeasuresProps,
 } from '@/components/career-measures';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -153,189 +155,227 @@ export default function CareerShow({
     return (
         <AdminLayout>
             <Head title={`Schullaufbahn ${learner.name}`} />
-            <p>
-                <Link
-                    href="/verwaltung/schullaufbahn"
-                    className="text-sm underline underline-offset-4"
-                >
-                    Zurück zur Schullaufbahn
-                </Link>
-            </p>
-            <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        {learner.name}
-                    </h1>
-                    <p className="text-muted-foreground">
-                        geboren {formatDate(learner.born_on)} ·{' '}
-                        {learner.active
-                            ? `aktiv${learner.placement ? `, ${learner.placement}` : ''}`
-                            : 'ausgetreten'}
-                        {learner.linked ? ' · mit connect verknüpft' : ''}
-                    </p>
-                </div>
-                {canWrite ? (
-                    <div className="flex flex-wrap gap-2">
-                        <Button
-                            variant="outline"
-                            onClick={() => {
-                                person.setData({
-                                    family_name: learner.family_name,
-                                    given_name: learner.given_name,
-                                    born_on: learner.born_on,
-                                    lock_version: learner.lock_version,
-                                });
-                                person.clearErrors();
-                                setPersonOpen(true);
-                            }}
-                        >
-                            Personalien bearbeiten
-                        </Button>
-                        <Button onClick={openNew}>Ereignis erfassen</Button>
-                    </div>
-                ) : null}
-            </div>
+            <PageBand
+                title={learner.name}
+                back={{
+                    href: '/verwaltung/schullaufbahn',
+                    label: 'Zurück zur Schullaufbahn',
+                }}
+                badges={
+                    <>
+                        <Badge variant="outline">
+                            geboren {formatDate(learner.born_on)}
+                        </Badge>
+                        <Badge variant={learner.active ? 'success' : 'outline'}>
+                            {learner.active
+                                ? `aktiv${learner.placement ? `, ${learner.placement}` : ''}`
+                                : 'ausgetreten'}
+                        </Badge>
+                        {learner.linked ? (
+                            <Badge variant="outline">
+                                mit connect verknüpft
+                            </Badge>
+                        ) : null}
+                    </>
+                }
+                actions={
+                    canWrite ? (
+                        <>
+                            <Button
+                                variant="outline"
+                                onClick={() => {
+                                    person.setData({
+                                        family_name: learner.family_name,
+                                        given_name: learner.given_name,
+                                        born_on: learner.born_on,
+                                        lock_version: learner.lock_version,
+                                    });
+                                    person.clearErrors();
+                                    setPersonOpen(true);
+                                }}
+                            >
+                                Personalien bearbeiten
+                            </Button>
+                            <Button onClick={openNew}>Ereignis erfassen</Button>
+                        </>
+                    ) : null
+                }
+            />
             {deleteError && editing === null ? (
                 <Alert variant="destructive" announce>
                     {deleteError}
                 </Alert>
             ) : null}
-            <Table scrollLabel="Ereignisse der Schullaufbahn">
-                <TableCaption>Ereignisse in zeitlicher Folge</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Datum</TableHead>
-                        <TableHead>Schuljahr</TableHead>
-                        <TableHead>Ereignis</TableHead>
-                        <TableHead>Stufe danach</TableHead>
-                        {sensitive ? (
-                            <TableHead>
-                                {events.some((e) => e.levels)
-                                    ? 'Abteilung und Anforderungsstufen'
-                                    : 'Abteilung'}
-                            </TableHead>
+            <PageSection
+                number={1}
+                title="Ereignisse"
+                description={
+                    <>
+                        <p>Ereignisse in zeitlicher Folge.</p>
+                        {!sensitive ? (
+                            <p>
+                                Abteilung und Bemerkungen sehen nur Schulleitung
+                                und Administration.
+                            </p>
                         ) : null}
-                        <TableHead>Herkunft</TableHead>
-                        <TableHead>Ziel</TableHead>
-                        {sensitive ? <TableHead>Bemerkung</TableHead> : null}
-                        {canWrite || canDelete ? (
-                            <TableHead>
-                                <span className="sr-only">Aktionen</span>
-                            </TableHead>
-                        ) : null}
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {events.length === 0 ? (
-                        <TableEmpty colSpan={9}>Keine Ereignisse.</TableEmpty>
-                    ) : (
-                        events.map((event) => (
-                            <TableRow key={event.id}>
-                                <TableCell>
-                                    {formatDate(event.occurred_on)}
-                                </TableCell>
-                                <TableCell>{event.school_year}</TableCell>
-                                <TableCell>{event.type_label}</TableCell>
-                                <TableCell>{event.placement ?? '–'}</TableCell>
-                                {sensitive ? (
-                                    <TableCell>
-                                        {event.division ?? '–'}
-                                        {event.levels ? (
-                                            <span className="block text-sm text-muted-foreground">
-                                                {event.levels}
-                                            </span>
-                                        ) : null}
-                                    </TableCell>
-                                ) : null}
-                                <TableCell>
-                                    {event.origin_school ?? '–'}
-                                </TableCell>
-                                <TableCell>
-                                    {event.destination_school ?? '–'}
-                                </TableCell>
-                                {sensitive ? (
-                                    <TableCell className="whitespace-pre-line">
-                                        {event.note ?? '–'}
-                                    </TableCell>
-                                ) : null}
-                                {canWrite || canDelete ? (
-                                    <TableCell>
-                                        <div className="flex flex-wrap gap-2">
-                                            {canWrite ? (
-                                                <Button
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        openEdit(event)
-                                                    }
-                                                    aria-label={`${event.type_label} vom ${formatDate(event.occurred_on)} bearbeiten`}
-                                                >
-                                                    Bearbeiten
-                                                </Button>
-                                            ) : null}
-                                            {canDelete ? (
-                                                <Button
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        setDeleting(event)
-                                                    }
-                                                    aria-label={`${event.type_label} vom ${formatDate(event.occurred_on)} löschen`}
-                                                >
-                                                    Löschen
-                                                </Button>
-                                            ) : null}
-                                        </div>
-                                    </TableCell>
-                                ) : null}
-                            </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
-            {!sensitive ? (
-                <p className="text-sm text-muted-foreground">
-                    Abteilung und Bemerkungen sehen nur Schulleitung und
-                    Administration.
-                </p>
-            ) : null}
-            {class_assignments.length > 0 ? (
-                <section aria-labelledby="klassen-titel" className="space-y-2">
-                    <h2
-                        id="klassen-titel"
-                        className="text-lg font-semibold tracking-tight"
-                    >
-                        Schulhaus und Klasse
-                    </h2>
-                    <Table scrollLabel="Schulhaus und Klasse">
+                    </>
+                }
+                panel={false}
+            >
+                <TablePanel>
+                    <Table scrollLabel="Ereignisse der Schullaufbahn">
                         <TableCaption>
-                            Klassenzuteilungen, neueste zuerst
+                            Ereignisse in zeitlicher Folge
                         </TableCaption>
                         <TableHeader>
                             <TableRow>
+                                <TableHead>Datum</TableHead>
                                 <TableHead>Schuljahr</TableHead>
-                                <TableHead>Zeitraum</TableHead>
-                                <TableHead>Schulhaus</TableHead>
-                                <TableHead>Klasse</TableHead>
+                                <TableHead>Ereignis</TableHead>
+                                <TableHead>Stufe danach</TableHead>
+                                {sensitive ? (
+                                    <TableHead>
+                                        {events.some((e) => e.levels)
+                                            ? 'Abteilung und Anforderungsstufen'
+                                            : 'Abteilung'}
+                                    </TableHead>
+                                ) : null}
+                                <TableHead>Herkunft</TableHead>
+                                <TableHead>Ziel</TableHead>
+                                {sensitive ? (
+                                    <TableHead>Bemerkung</TableHead>
+                                ) : null}
+                                {canWrite || canDelete ? (
+                                    <TableHead>
+                                        <span className="sr-only">
+                                            Aktionen
+                                        </span>
+                                    </TableHead>
+                                ) : null}
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {class_assignments.map((a) => (
-                                <TableRow key={a.id}>
-                                    <TableCell>{a.school_year}</TableCell>
-                                    <TableCell>
-                                        ab {formatDate(a.starts_on)}
-                                        {a.ends_on
-                                            ? ` bis ${formatDate(a.ends_on)}`
-                                            : ''}
-                                    </TableCell>
-                                    <TableCell>{a.school_house_name}</TableCell>
-                                    <TableCell>
-                                        {a.class_name ?? 'Klasse noch offen'}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
+                            {events.length === 0 ? (
+                                <TableEmpty colSpan={9}>
+                                    Keine Ereignisse.
+                                </TableEmpty>
+                            ) : (
+                                events.map((event) => (
+                                    <TableRow key={event.id}>
+                                        <TableCell>
+                                            {formatDate(event.occurred_on)}
+                                        </TableCell>
+                                        <TableCell>
+                                            {event.school_year}
+                                        </TableCell>
+                                        <TableCell>
+                                            {event.type_label}
+                                        </TableCell>
+                                        <TableCell>
+                                            {event.placement ?? '–'}
+                                        </TableCell>
+                                        {sensitive ? (
+                                            <TableCell>
+                                                {event.division ?? '–'}
+                                                {event.levels ? (
+                                                    <span className="block text-sm text-muted-foreground">
+                                                        {event.levels}
+                                                    </span>
+                                                ) : null}
+                                            </TableCell>
+                                        ) : null}
+                                        <TableCell>
+                                            {event.origin_school ?? '–'}
+                                        </TableCell>
+                                        <TableCell>
+                                            {event.destination_school ?? '–'}
+                                        </TableCell>
+                                        {sensitive ? (
+                                            <TableCell className="whitespace-pre-line">
+                                                {event.note ?? '–'}
+                                            </TableCell>
+                                        ) : null}
+                                        {canWrite || canDelete ? (
+                                            <TableCell>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {canWrite ? (
+                                                        <Button
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                openEdit(event)
+                                                            }
+                                                            aria-label={`${event.type_label} vom ${formatDate(event.occurred_on)} bearbeiten`}
+                                                        >
+                                                            Bearbeiten
+                                                        </Button>
+                                                    ) : null}
+                                                    {canDelete ? (
+                                                        <Button
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                setDeleting(
+                                                                    event,
+                                                                )
+                                                            }
+                                                            aria-label={`${event.type_label} vom ${formatDate(event.occurred_on)} löschen`}
+                                                        >
+                                                            Löschen
+                                                        </Button>
+                                                    ) : null}
+                                                </div>
+                                            </TableCell>
+                                        ) : null}
+                                    </TableRow>
+                                ))
+                            )}
                         </TableBody>
                     </Table>
-                </section>
+                </TablePanel>
+            </PageSection>
+            {class_assignments.length > 0 ? (
+                <PageSection
+                    number={2}
+                    id="klassen-titel"
+                    title="Schulhaus und Klasse"
+                    description="Klassenzuteilungen, neueste zuerst."
+                    panel={false}
+                >
+                    <TablePanel>
+                        <Table scrollLabel="Schulhaus und Klasse">
+                            <TableCaption>
+                                Klassenzuteilungen, neueste zuerst
+                            </TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Schuljahr</TableHead>
+                                    <TableHead>Zeitraum</TableHead>
+                                    <TableHead>Schulhaus</TableHead>
+                                    <TableHead>Klasse</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {class_assignments.map((a) => (
+                                    <TableRow key={a.id}>
+                                        <TableCell>{a.school_year}</TableCell>
+                                        <TableCell>
+                                            ab {formatDate(a.starts_on)}
+                                            {a.ends_on
+                                                ? ` bis ${formatDate(a.ends_on)}`
+                                                : ''}
+                                        </TableCell>
+                                        <TableCell>
+                                            {a.school_house_name}
+                                        </TableCell>
+                                        <TableCell>
+                                            {a.class_name ??
+                                                'Klasse noch offen'}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </TablePanel>
+                </PageSection>
             ) : null}
             {measures ? (
                 <CareerMeasures

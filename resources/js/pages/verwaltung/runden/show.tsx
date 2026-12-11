@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
+    Badge,
     AlertDialog,
     Button,
     buttonClasses,
@@ -27,6 +28,12 @@ import {
 import MunicipalityDeliveries, {
     type DeliveryMunicipality,
 } from '@/components/municipality-deliveries';
+import {
+    PageBand,
+    PageSection,
+    SectionNote,
+    TablePanel,
+} from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder } from '@/lib/kinder';
 import { formatDate, type SharedProps } from '@/types/shared';
@@ -167,104 +174,113 @@ export default function RoundShow({
     return (
         <AdminLayout>
             <Head title={round.name} />
-            <p className="text-sm">
-                <Link
-                    href="/verwaltung/einschulungen"
-                    className="underline underline-offset-4"
-                >
-                    Vorbereitung und Planung
-                </Link>
-            </p>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    {round.name}
-                </h1>
-                <div className="flex flex-wrap gap-2">
-                    <Link
-                        href={`/verwaltung/einschulungen/${round.id}/ablauf`}
-                        className={buttonClasses({ variant: 'outline' })}
-                    >
-                        Ablauf
-                    </Link>
-                    {canImport && round.status !== 'closed' ? (
+            <PageBand
+                title={round.name}
+                back={{
+                    href: '/verwaltung/einschulungen',
+                    label: 'Vorbereitung und Planung',
+                }}
+                badges={
+                    <>
+                        <Badge variant="outline">{round.status_label}</Badge>
+                        <Badge variant="outline">
+                            Schuljahr {round.school_year}
+                        </Badge>
+                    </>
+                }
+                actions={
+                    <>
                         <Link
-                            href={`/verwaltung/einschulungen/${round.id}/import`}
-                            className={buttonClasses()}
-                        >
-                            Liste einlesen
-                        </Link>
-                    ) : null}
-                    <Link
-                        href={`/verwaltung/einschulungen/${round.id}/klassen`}
-                        className={buttonClasses({ variant: 'outline' })}
-                    >
-                        Klassen und Zugänge
-                    </Link>
-                    {canSecondTalks ? (
-                        <Link
-                            href={`/verwaltung/einschulungen/${round.id}/ze2`}
+                            href={`/verwaltung/einschulungen/${round.id}/ablauf`}
                             className={buttonClasses({ variant: 'outline' })}
                         >
-                            ZE2-Gespräche
+                            Ablauf
                         </Link>
-                    ) : null}
-                    {canWishes ? (
+                        {canImport && round.status !== 'closed' ? (
+                            <Link
+                                href={`/verwaltung/einschulungen/${round.id}/import`}
+                                className={buttonClasses()}
+                            >
+                                Liste einlesen
+                            </Link>
+                        ) : null}
                         <Link
-                            href={`/verwaltung/einschulungen/${round.id}/rekurse-wuensche`}
+                            href={`/verwaltung/einschulungen/${round.id}/klassen`}
                             className={buttonClasses({ variant: 'outline' })}
                         >
-                            Rekurse und Wünsche
+                            Klassen und Zugänge
                         </Link>
-                    ) : null}
-                    <Link
-                        href={
-                            canClassAssignment
-                                ? `/verwaltung/einschulungen/${round.id}/klasseneinteilung`
-                                : `/verwaltung/einschulungen/${round.id}/klasseneinteilung/uebersicht`
-                        }
-                        className={buttonClasses({ variant: 'outline' })}
-                    >
-                        {canClassAssignment
-                            ? 'Klasseneinteilung'
-                            : 'Übersicht Klasseneinteilung'}
-                    </Link>
-                    {canRemind && round.status === 'open' ? (
-                        <Button
-                            variant="outline"
-                            onClick={() => setReminding(true)}
+                        {canSecondTalks ? (
+                            <Link
+                                href={`/verwaltung/einschulungen/${round.id}/ze2`}
+                                className={buttonClasses({
+                                    variant: 'outline',
+                                })}
+                            >
+                                ZE2-Gespräche
+                            </Link>
+                        ) : null}
+                        {canWishes ? (
+                            <Link
+                                href={`/verwaltung/einschulungen/${round.id}/rekurse-wuensche`}
+                                className={buttonClasses({
+                                    variant: 'outline',
+                                })}
+                            >
+                                Rekurse und Wünsche
+                            </Link>
+                        ) : null}
+                        <Link
+                            href={
+                                canClassAssignment
+                                    ? `/verwaltung/einschulungen/${round.id}/klasseneinteilung`
+                                    : `/verwaltung/einschulungen/${round.id}/klasseneinteilung/uebersicht`
+                            }
+                            className={buttonClasses({ variant: 'outline' })}
                         >
-                            Offene Klassen erinnern
-                        </Button>
-                    ) : null}
-                    {canWrite && (!closed || canAdmin) ? (
-                        <Button
-                            variant="outline"
-                            onClick={() => setEditing(true)}
+                            {canClassAssignment
+                                ? 'Klasseneinteilung'
+                                : 'Übersicht Klasseneinteilung'}
+                        </Link>
+                        {canRemind && round.status === 'open' ? (
+                            <Button
+                                variant="outline"
+                                onClick={() => setReminding(true)}
+                            >
+                                Offene Klassen erinnern
+                            </Button>
+                        ) : null}
+                        {canWrite && (!closed || canAdmin) ? (
+                            <Button
+                                variant="outline"
+                                onClick={() => setEditing(true)}
+                            >
+                                {closed ? 'Wieder öffnen …' : 'Bearbeiten'}
+                            </Button>
+                        ) : null}
+                        {canAdmin && !closed ? (
+                            <Button
+                                variant="destructive"
+                                onClick={() => setClosing(true)}
+                            >
+                                Einschulung abschliessen
+                            </Button>
+                        ) : null}
+                    </>
+                }
+            >
+                {nextStep ? (
+                    <p>
+                        Nächster Schritt: {nextStep} –{' '}
+                        <Link
+                            href={`/verwaltung/einschulungen/${round.id}/ablauf`}
+                            className="underline underline-offset-4"
                         >
-                            {closed ? 'Wieder öffnen …' : 'Bearbeiten'}
-                        </Button>
-                    ) : null}
-                    {canAdmin && !closed ? (
-                        <Button
-                            variant="destructive"
-                            onClick={() => setClosing(true)}
-                        >
-                            Einschulung abschliessen
-                        </Button>
-                    ) : null}
-                </div>
-            </div>
-            {nextStep ? (
-                <p>
-                    Nächster Schritt: {nextStep} –{' '}
-                    <Link
-                        href={`/verwaltung/einschulungen/${round.id}/ablauf`}
-                        className="underline underline-offset-4"
-                    >
-                        zum Ablauf
-                    </Link>
-                </p>
-            ) : null}
+                            zum Ablauf
+                        </Link>
+                    </p>
+                ) : null}
+            </PageBand>
             {closed ? (
                 <Alert variant="info">
                     Die Einschulung ist abgeschlossen
@@ -278,52 +294,60 @@ export default function RoundShow({
                     {errors.close ?? errors.reminder}
                 </Alert>
             ) : null}
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-                <dt className="font-medium">Schuljahr</dt>
-                <dd>{round.school_year}</dd>
-                <dt className="font-medium">Status</dt>
-                <dd>{round.status_label}</dd>
-                <dt className="font-medium">Frist ZE1</dt>
-                <dd>{formatDate(round.submission_due_on)}</dd>
-                <dt className="font-medium">Frist ZE2</dt>
-                <dd>{formatDate(round.second_submission_due_on)}</dd>
-                <dt className="font-medium">Links gültig bis</dt>
-                <dd>{formatDate(round.links_valid_until_on)}</dd>
-                <dt className="font-medium">Frist Einteilungsgesuche</dt>
-                <dd>{formatDate(round.placement_requests_due_on)}</dd>
-                <dt className="font-medium">Erinnerung</dt>
-                <dd>
-                    {round.reminder_days_before === null
-                        ? 'keine automatische'
-                        : `${round.reminder_days_before} Tage vor der Frist`}
-                </dd>
-                <dt className="font-medium">Formulare offen</dt>
-                <dd>{round.open_students_count}</dd>
-            </dl>
-
-            <section
-                className="flex flex-col gap-3"
-                aria-labelledby="schedule-heading"
+            <PageSection
+                title="Angaben"
+                columns={1}
+                description={<p>Schuljahr, Status, Fristen und Erinnerung.</p>}
             >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="schedule-heading" className="text-lg font-semibold">
-                        Terminplan
-                    </h2>
-                    {canWrite && !closed ? (
-                        <Button
-                            variant="outline"
-                            onClick={() => {
-                                schedule.setData(
-                                    'lock_version',
-                                    round.lock_version,
-                                );
-                                setScheduling(true);
-                            }}
-                        >
-                            Terminplan bearbeiten
-                        </Button>
-                    ) : null}
-                </div>
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+                    <dt className="font-medium">Schuljahr</dt>
+                    <dd>{round.school_year}</dd>
+                    <dt className="font-medium">Status</dt>
+                    <dd>{round.status_label}</dd>
+                    <dt className="font-medium">Frist ZE1</dt>
+                    <dd>{formatDate(round.submission_due_on)}</dd>
+                    <dt className="font-medium">Frist ZE2</dt>
+                    <dd>{formatDate(round.second_submission_due_on)}</dd>
+                    <dt className="font-medium">Links gültig bis</dt>
+                    <dd>{formatDate(round.links_valid_until_on)}</dd>
+                    <dt className="font-medium">Frist Einteilungsgesuche</dt>
+                    <dd>{formatDate(round.placement_requests_due_on)}</dd>
+                    <dt className="font-medium">Erinnerung</dt>
+                    <dd>
+                        {round.reminder_days_before === null
+                            ? 'keine automatische'
+                            : `${round.reminder_days_before} Tage vor der Frist`}
+                    </dd>
+                    <dt className="font-medium">Formulare offen</dt>
+                    <dd>{round.open_students_count}</dd>
+                </dl>
+            </PageSection>
+
+            <PageSection
+                title="Terminplan"
+                columns={1}
+                description={
+                    <>
+                        <p>Termine nach der Handreichung der Volksschule.</p>
+                        <div>
+                            {canWrite && !closed ? (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        schedule.setData(
+                                            'lock_version',
+                                            round.lock_version,
+                                        );
+                                        setScheduling(true);
+                                    }}
+                                >
+                                    Terminplan bearbeiten
+                                </Button>
+                            ) : null}
+                        </div>
+                    </>
+                }
+            >
                 {round.schedule_hints.length > 0 ? (
                     <Alert variant="warning" title="Bitte Reihenfolge prüfen">
                         <ul className="list-disc pl-5">
@@ -344,74 +368,94 @@ export default function RoundShow({
                         </div>
                     ))}
                 </dl>
-            </section>
+            </PageSection>
 
             <MunicipalityDeliveries
                 municipalities={municipalities}
                 canInvite={canInvite && !closed}
             />
 
-            <Table scrollLabel="Importe">
-                <TableCaption>Importe dieser Einschulung</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Gemeinde</TableHead>
-                        <TableHead>Datum</TableHead>
-                        <TableHead numeric>Zeilen</TableHead>
-                        <TableHead numeric>Fehler</TableHead>
-                        <TableHead numeric>Dubletten</TableHead>
-                        <TableHead numeric>Neu</TableHead>
-                        <TableHead>Stand</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {imports.length === 0 ? (
-                        <TableEmpty colSpan={7}>
-                            Für diese Einschulung ist noch keine Liste
-                            eingelesen.
-                        </TableEmpty>
-                    ) : (
-                        imports.map((run) => (
-                            <TableRow key={run.id}>
-                                <TableCell>{run.municipality}</TableCell>
-                                <TableCell>
-                                    {formatDate(run.created_at)}
-                                </TableCell>
-                                <TableCell numeric>{run.row_count}</TableCell>
-                                <TableCell numeric>{run.error_count}</TableCell>
-                                <TableCell numeric>
-                                    {run.duplicate_count}
-                                </TableCell>
-                                <TableCell numeric>
-                                    {run.created_count}
-                                </TableCell>
-                                <TableCell>
-                                    {run.status === 'mapping' ||
-                                    run.status === 'preview' ? (
-                                        <Link
-                                            href={`/verwaltung/importe/${run.id}/${run.status === 'mapping' ? 'zuordnung' : 'vorschau'}`}
-                                            className="underline underline-offset-4"
-                                        >
-                                            {IMPORT_STATUS[run.status]}
-                                        </Link>
-                                    ) : (
-                                        IMPORT_STATUS[run.status]
-                                    )}
-                                </TableCell>
+            <PageSection
+                title="Importe"
+                panel={false}
+                description={<p>Eingelesene Listen dieser Einschulung.</p>}
+            >
+                <TablePanel>
+                    <Table scrollLabel="Importe">
+                        <TableCaption>Importe dieser Einschulung</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Gemeinde</TableHead>
+                                <TableHead>Datum</TableHead>
+                                <TableHead numeric>Zeilen</TableHead>
+                                <TableHead numeric>Fehler</TableHead>
+                                <TableHead numeric>Dubletten</TableHead>
+                                <TableHead numeric>Neu</TableHead>
+                                <TableHead>Stand</TableHead>
                             </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                        </TableHeader>
+                        <TableBody>
+                            {imports.length === 0 ? (
+                                <TableEmpty colSpan={7}>
+                                    Für diese Einschulung ist noch keine Liste
+                                    eingelesen.
+                                </TableEmpty>
+                            ) : (
+                                imports.map((run) => (
+                                    <TableRow key={run.id}>
+                                        <TableCell>
+                                            {run.municipality}
+                                        </TableCell>
+                                        <TableCell>
+                                            {formatDate(run.created_at)}
+                                        </TableCell>
+                                        <TableCell numeric>
+                                            {run.row_count}
+                                        </TableCell>
+                                        <TableCell numeric>
+                                            {run.error_count}
+                                        </TableCell>
+                                        <TableCell numeric>
+                                            {run.duplicate_count}
+                                        </TableCell>
+                                        <TableCell numeric>
+                                            {run.created_count}
+                                        </TableCell>
+                                        <TableCell>
+                                            {run.status === 'mapping' ||
+                                            run.status === 'preview' ? (
+                                                <Link
+                                                    href={`/verwaltung/importe/${run.id}/${run.status === 'mapping' ? 'zuordnung' : 'vorschau'}`}
+                                                    className="underline underline-offset-4"
+                                                >
+                                                    {IMPORT_STATUS[run.status]}
+                                                </Link>
+                                            ) : (
+                                                IMPORT_STATUS[run.status]
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
 
             {exportCounts !== null ? (
-                <section
-                    className="flex flex-col gap-3"
-                    aria-labelledby="export-heading"
+                <PageSection
+                    title="Export der eingeteilten Lernenden (CSV)"
+                    columns={1}
+                    description={
+                        <SectionNote>
+                            Die Spalten «Schulhaus Sek» und «Klasse Sek» kommen
+                            aus der Schulhaus- und Klasseneinteilung (Schritt
+                            11). Sie bleiben leer für Kinder, die noch nicht
+                            eingeteilt sind, bzw. «Klasse Sek» für Kinder, deren
+                            Klasse noch offen ist.
+                        </SectionNote>
+                    }
                 >
-                    <h2 id="export-heading" className="text-lg font-semibold">
-                        Export der eingeteilten Lernenden (CSV)
-                    </h2>
                     {exportCounts.exportable === 0 ? (
                         <p>
                             Noch kein Kind hat eine massgebende Abteilung. Der
@@ -429,13 +473,6 @@ export default function RoundShow({
                             {exportCounts.without_placement}).
                         </p>
                     )}
-                    <Alert variant="info">
-                        Die Spalten «Schulhaus Sek» und «Klasse Sek» kommen aus
-                        der Schulhaus- und Klasseneinteilung (Schritt 11). Sie
-                        bleiben leer für Kinder, die noch nicht eingeteilt sind,
-                        bzw. «Klasse Sek» für Kinder, deren Klasse noch offen
-                        ist.
-                    </Alert>
                     <div className="text-sm">
                         <p id="export-columns">Spalten:</p>
                         <ul
@@ -476,7 +513,7 @@ export default function RoundShow({
                             </div>
                         </>
                     ) : null}
-                </section>
+                </PageSection>
             ) : null}
 
             <Dialog

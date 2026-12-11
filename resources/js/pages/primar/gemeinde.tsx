@@ -18,6 +18,7 @@ import {
     Textarea,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import PrimaryLayout from '@/layouts/primary-layout';
 import type { SharedProps } from '@/types/shared';
 
@@ -127,30 +128,38 @@ export default function PrimaryMunicipality({
     return (
         <PrimaryLayout>
             <Head title="Gemeinde und Personen" />
-            <p>
-                <Link
-                    href="/primar"
-                    className="text-sm underline underline-offset-4"
-                >
-                    Zurück zu den Listen
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Gemeinde und Personen
-            </h1>
+            <PageBand
+                title="Gemeinde und Personen"
+                back={{ href: '/primar', label: 'Zurück zu den Listen' }}
+                badges={
+                    municipality !== null ? (
+                        <Badge variant="outline">{municipality.name}</Badge>
+                    ) : undefined
+                }
+                actions={
+                    municipality !== null && canManage ? (
+                        <Button onClick={startNew}>Neue Person</Button>
+                    ) : undefined
+                }
+            />
             {municipality === null ? (
                 <Alert variant="warning">
                     Ihre Gemeinde ist nicht mehr aktiv. Bitte wenden Sie sich an
                     die Sekundarschule.
                 </Alert>
             ) : (
-                <section
-                    aria-labelledby="angaben"
-                    className="flex flex-col gap-2"
+                <PageSection
+                    id="angaben"
+                    number={1}
+                    title="Angaben der Gemeinde"
+                    description={
+                        <p>
+                            Diese Angaben ändert die Sekundarschule. Bitte
+                            melden Sie Änderungen dort.
+                        </p>
+                    }
+                    columns={1}
                 >
-                    <h2 id="angaben" className="text-lg font-semibold">
-                        Angaben der Gemeinde
-                    </h2>
                     <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-[max-content_1fr]">
                         <dt className="font-medium">Name</dt>
                         <dd>{municipality.name}</dd>
@@ -161,21 +170,16 @@ export default function PrimaryMunicipality({
                         <dt className="font-medium">Telefon</dt>
                         <dd>{municipality.contact_phone ?? '–'}</dd>
                     </dl>
-                    <p className="text-sm text-muted-foreground">
-                        Diese Angaben ändert die Sekundarschule. Bitte melden
-                        Sie Änderungen dort.
-                    </p>
-                </section>
+                </PageSection>
             )}
 
             {municipality !== null ? (
-                <section
-                    aria-labelledby="klassen"
-                    className="flex flex-col gap-2"
+                <PageSection
+                    id="klassen"
+                    number={2}
+                    title="Schulhäuser und Klassen"
+                    columns={1}
                 >
-                    <h2 id="klassen" className="text-lg font-semibold">
-                        Schulhäuser und Klassen
-                    </h2>
                     {rounds.length === 0 ? (
                         <p>
                             Zurzeit gibt es keine offene Einschulung.
@@ -195,136 +199,138 @@ export default function PrimaryMunicipality({
                             ))}
                         </ul>
                     )}
-                </section>
+                </PageSection>
             ) : null}
 
             {municipality !== null ? (
-                <section
-                    aria-labelledby="personen"
-                    className="flex flex-col gap-4"
+                <PageSection
+                    id="personen"
+                    number={3}
+                    title="Personen der Schulverwaltung"
+                    panel={false}
+                    description={
+                        <p>
+                            {canManage
+                                ? `Neue Personen bestätigt die Sekundarschule; bis dahin bleibt das Konto gesperrt. Ohne Bestätigung wird es nach ${pendingDays} Tagen gelöscht.`
+                                : 'Personen erfassen und bearbeiten kann eine Person mit Admin in Ihrer Gemeinde.'}
+                        </p>
+                    }
                 >
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div>
-                            <h2 id="personen" className="text-lg font-semibold">
-                                Personen der Schulverwaltung
-                            </h2>
-                            <p className="text-muted-foreground">
-                                {canManage
-                                    ? `Neue Personen bestätigt die Sekundarschule; bis dahin bleibt das Konto gesperrt. Ohne Bestätigung wird es nach ${pendingDays} Tagen gelöscht.`
-                                    : 'Personen erfassen und bearbeiten kann eine Person mit Admin in Ihrer Gemeinde.'}
-                            </p>
-                        </div>
-                        {canManage ? (
-                            <Button onClick={startNew}>Neue Person</Button>
-                        ) : null}
-                    </div>
                     {errors.account !== undefined && resetting === null ? (
                         <Alert variant="destructive">{errors.account}</Alert>
                     ) : null}
-                    <Table scrollLabel="Personen der Schulverwaltung">
-                        <TableCaption>
-                            Personen der Schulverwaltung {municipality.name}
-                        </TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Name</TableHead>
-                                <TableHead>
-                                    Funktion und Ansprechperson für
-                                </TableHead>
-                                <TableHead>Kontakt</TableHead>
-                                <TableHead>Notiz</TableHead>
-                                <TableHead>Stand</TableHead>
-                                {canManage ? (
-                                    <TableHead>Aktionen</TableHead>
-                                ) : null}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {people.length === 0 ? (
-                                <TableEmpty colSpan={canManage ? 6 : 5}>
-                                    Noch keine Person erfasst.
-                                </TableEmpty>
-                            ) : (
-                                people.map((p) => (
-                                    <TableRow key={p.id}>
-                                        <TableCell>
-                                            <span className="flex flex-wrap items-center gap-2">
-                                                {p.name}
-                                                {p.admin ? (
-                                                    <Badge variant="secondary">
-                                                        Admin
-                                                    </Badge>
-                                                ) : null}
-                                                {p.self ? (
-                                                    <span className="text-sm text-muted-foreground">
-                                                        (Sie)
-                                                    </span>
-                                                ) : null}
-                                            </span>
-                                        </TableCell>
-                                        <TableCell>
-                                            <span className="flex flex-col">
-                                                <span>
-                                                    {p.function_title ?? '–'}
-                                                </span>
-                                                {p.contact_for !== null ? (
-                                                    <span className="text-sm text-muted-foreground">
-                                                        Ansprechperson für:{' '}
-                                                        {p.contact_for}
-                                                    </span>
-                                                ) : null}
-                                            </span>
-                                        </TableCell>
-                                        <TableCell>
-                                            <span className="flex flex-col">
-                                                <span>{p.email}</span>
-                                                {p.phone_direct !== null ? (
-                                                    <span className="text-sm text-muted-foreground">
-                                                        {p.phone_direct}
-                                                    </span>
-                                                ) : null}
-                                            </span>
-                                        </TableCell>
-                                        <TableCell>{p.note ?? '–'}</TableCell>
-                                        <TableCell>
-                                            {STATUS[p.status]}
-                                        </TableCell>
-                                        {canManage ? (
+                    <TablePanel>
+                        <Table scrollLabel="Personen der Schulverwaltung">
+                            <TableCaption>
+                                Personen der Schulverwaltung {municipality.name}
+                            </TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Name</TableHead>
+                                    <TableHead>
+                                        Funktion und Ansprechperson für
+                                    </TableHead>
+                                    <TableHead>Kontakt</TableHead>
+                                    <TableHead>Notiz</TableHead>
+                                    <TableHead>Stand</TableHead>
+                                    {canManage ? (
+                                        <TableHead>Aktionen</TableHead>
+                                    ) : null}
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {people.length === 0 ? (
+                                    <TableEmpty colSpan={canManage ? 6 : 5}>
+                                        Noch keine Person erfasst.
+                                    </TableEmpty>
+                                ) : (
+                                    people.map((p) => (
+                                        <TableRow key={p.id}>
                                             <TableCell>
-                                                <div className="flex flex-wrap gap-2">
-                                                    <Button
-                                                        variant="outline"
-                                                        aria-label={`${p.name} bearbeiten`}
-                                                        onClick={() =>
-                                                            startEdit(p)
-                                                        }
-                                                    >
-                                                        Bearbeiten
-                                                    </Button>
-                                                    {!p.self &&
-                                                    (p.status === 'active' ||
-                                                        p.status ===
-                                                            'invited') ? (
+                                                <span className="flex flex-wrap items-center gap-2">
+                                                    {p.name}
+                                                    {p.admin ? (
+                                                        <Badge variant="secondary">
+                                                            Admin
+                                                        </Badge>
+                                                    ) : null}
+                                                    {p.self ? (
+                                                        <span className="text-sm text-muted-foreground">
+                                                            (Sie)
+                                                        </span>
+                                                    ) : null}
+                                                </span>
+                                            </TableCell>
+                                            <TableCell>
+                                                <span className="flex flex-col">
+                                                    <span>
+                                                        {p.function_title ??
+                                                            '–'}
+                                                    </span>
+                                                    {p.contact_for !== null ? (
+                                                        <span className="text-sm text-muted-foreground">
+                                                            Ansprechperson für:{' '}
+                                                            {p.contact_for}
+                                                        </span>
+                                                    ) : null}
+                                                </span>
+                                            </TableCell>
+                                            <TableCell>
+                                                <span className="flex flex-col">
+                                                    <span>{p.email}</span>
+                                                    {p.phone_direct !== null ? (
+                                                        <span className="text-sm text-muted-foreground">
+                                                            {p.phone_direct}
+                                                        </span>
+                                                    ) : null}
+                                                </span>
+                                            </TableCell>
+                                            <TableCell>
+                                                {p.note ?? '–'}
+                                            </TableCell>
+                                            <TableCell>
+                                                {STATUS[p.status]}
+                                            </TableCell>
+                                            {canManage ? (
+                                                <TableCell>
+                                                    <div className="flex flex-wrap gap-2">
                                                         <Button
                                                             variant="outline"
-                                                            aria-label={`Passwort von ${p.name} zurücksetzen`}
+                                                            aria-label={`${p.name} bearbeiten`}
                                                             onClick={() =>
-                                                                setResetting(p)
+                                                                startEdit(p)
                                                             }
                                                         >
-                                                            Passwort
-                                                            zurücksetzen …
+                                                            Bearbeiten
                                                         </Button>
-                                                    ) : null}
-                                                </div>
-                                            </TableCell>
-                                        ) : null}
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </section>
+                                                        {!p.self &&
+                                                        (p.status ===
+                                                            'active' ||
+                                                            p.status ===
+                                                                'invited') ? (
+                                                            <Button
+                                                                variant="outline"
+                                                                aria-label={`Passwort von ${p.name} zurücksetzen`}
+                                                                onClick={() =>
+                                                                    setResetting(
+                                                                        p,
+                                                                    )
+                                                                }
+                                                            >
+                                                                Passwort
+                                                                zurücksetzen …
+                                                            </Button>
+                                                        ) : null}
+                                                    </div>
+                                                </TableCell>
+                                            ) : null}
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </TablePanel>
+                </PageSection>
             ) : null}
 
             <Dialog

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\MunicipalityCounts;
 use App\Transition\RoundStatus;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -54,5 +55,31 @@ class HomeController extends Controller
                 ];
             })->values()->all(),
         ]);
+    }
+
+    /**
+     * Feste Menüadresse (Kinder, Schulhäuser und Klassen, Liste hochladen) → Seite des Lieferauftrags der eigenen
+     * Gemeinde mit der nächsten Frist in einer offenen Einschulung; ohne Lieferauftrag die Übersicht.
+     */
+    public function go(Request $request, string $part): RedirectResponse
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(403);
+        }
+        $municipality = MunicipalityDeliveries::municipalityOf($user);
+        $delivery = $municipality === null ? null : MunicipalityDelivery::query()
+            ->where('sending_municipality_id', $municipality->id)
+            ->whereHas('round', fn ($q) => $q->where('status', '!=', RoundStatus::Closed->value))
+            ->orderBy('due_on')->first();
+        if ($delivery === null) {
+            return redirect()->route('primar.index');
+        }
+
+        return redirect(match ($part) {
+            'kinder' => route('primar.kinder', $delivery->transition_round_id, false),
+            'klassen' => route('primar.klassen', $delivery->transition_round_id, false),
+            default => route('primar.import.create', $delivery->transition_round_id, false),
+        });
     }
 }

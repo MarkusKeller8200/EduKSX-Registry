@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Jede Eingabeseite hat einen Menüpunkt: Ablauf, Kinder importieren, Klassenlisten prüfen, die Gruppe
+  «Klasseneinteilung» (Klassen der Sekundarschule, Kinder einteilen, Stand der Einteilung) und Escola › Sammellauf
+  über feste Adressen `/verwaltung/einschulung/…` (laufende Einschulung); Primarschule mit Kinder, Schulhäuser und
+  Klassen, Liste hochladen (`/primar/aktuell/…`); Menüleiste im Zugang der Klassenlehrperson.
+- Seitenstil D für die Eingabeseiten: Kopfband mit Rücksprung, Titel, Kennzeichen und Hauptknopf, darunter nummerierte
+  Abschnitte mit Erklärung links und Feldern bzw. Tabelle rechts (`components/page-layout.tsx`).
 - Zeitplan für Gespräche ohne Einigung (#213, Leitfaden Zweitgespräche): Der Terminplan der Einschulung hat neu die
   freiwilligen Termine «Meldung Gespräche ohne Einigung bis» und «Zweitgespräche ab» (Migration `2026_12_15_010100`).
   Sind sie gesetzt, prüft der Reihenfolgehinweis zwei Abläufe: Gespräche mit Einigung bis zur Frist ZE1, Gespräche

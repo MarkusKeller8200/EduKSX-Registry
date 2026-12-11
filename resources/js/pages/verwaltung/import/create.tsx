@@ -1,7 +1,8 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import { Alert, Button, Field, Input, NativeSelect } from '@eduksx/ui';
+import { Head, useForm } from '@inertiajs/react';
+import { Alert, Badge, Button, Field, Input, NativeSelect } from '@eduksx/ui';
 import type { FormEvent } from 'react';
 import DemoHint from '@/components/demo-hint';
+import { PageBand, PageSection } from '@/components/page-layout';
 import ImportFrame, { type ImportLayout } from '@/components/import-frame';
 
 type Props = {
@@ -47,14 +48,28 @@ export default function ImportCreate({
     return (
         <ImportFrame layout={layout}>
             <Head title={title} />
-            <p className="text-sm">
-                <Link href={urls.back} className="underline underline-offset-4">
-                    {layout === 'primary'
-                        ? 'Listen für die Sekundarschule'
-                        : round.name}
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+            <PageBand
+                title={title}
+                back={{
+                    href: urls.back,
+                    label:
+                        layout === 'primary'
+                            ? 'Listen für die Sekundarschule'
+                            : round.name,
+                }}
+                badges={
+                    <>
+                        <Badge variant="outline">
+                            Einschulung: {round.name}
+                        </Badge>
+                        {fixedMunicipality !== null ? (
+                            <Badge variant="outline">
+                                Gemeinde: {fixedMunicipality}
+                            </Badge>
+                        ) : null}
+                    </>
+                }
+            />
             <DemoHint>
                 Demo: Bitte nur die erfundenen Beispieldateien aus dem
                 Demo-Postfach importieren, nie echte Klassenlisten.
@@ -65,81 +80,87 @@ export default function ImportCreate({
                     möglich.
                 </Alert>
             ) : null}
-            <Alert variant="info">
-                Excel-Datei (.xlsx) oder CSV-Datei (Trennzeichen ; oder ,), bis{' '}
-                {maxKilobytes / 1024} MB und {maxRows} Zeilen. Die Datei wird
-                nur gelesen und nicht gespeichert. Übernommen werden nur die
-                zugeordneten Spalten: Angaben zum Kind, zu den
-                Erziehungsberechtigten und zur Klassenlehrperson. Nötig sind je
-                Kind Name, Vorname, Geburtsdatum und mindestens eine
-                erziehungsberechtigte Person. Schulhaus, Klasse und
-                Klassenlehrperson sind freiwillig; Kinder ohne Klasse werden
-                danach von Hand einer Klasse zugeteilt.
-            </Alert>
             <form
                 onSubmit={submit}
-                className="flex max-w-xl flex-col gap-4"
+                className="flex max-w-5xl flex-col gap-6"
                 noValidate
             >
-                {fixedMunicipality !== null ? (
-                    <p>
-                        Einschulung: {round.name}
-                        <br />
-                        Gemeinde: {fixedMunicipality}
-                    </p>
-                ) : null}
-                {fixedMunicipality === null ? (
-                    <Field
-                        label="Gemeinde"
-                        error={form.errors.sending_municipality_id}
-                    >
-                        <NativeSelect
-                            value={form.data.sending_municipality_id}
-                            placeholder="Neue Gemeinde erfassen"
-                            onChange={(e) =>
-                                form.setData(
-                                    'sending_municipality_id',
-                                    e.target.value,
-                                )
-                            }
+                <PageSection
+                    number={1}
+                    title="Datei wählen"
+                    columns={1}
+                    description={
+                        <p>
+                            Excel-Datei (.xlsx) oder CSV-Datei (Trennzeichen ;
+                            oder ,), bis {maxKilobytes / 1024} MB und {maxRows}{' '}
+                            Zeilen. Die Datei wird nur gelesen und nicht
+                            gespeichert. Übernommen werden nur die zugeordneten
+                            Spalten: Angaben zum Kind, zu den
+                            Erziehungsberechtigten und zur Klassenlehrperson.
+                            Nötig sind je Kind Name, Vorname, Geburtsdatum und
+                            mindestens eine erziehungsberechtigte Person.
+                            Schulhaus, Klasse und Klassenlehrperson sind
+                            freiwillig; Kinder ohne Klasse werden danach von
+                            Hand einer Klasse zugeteilt.
+                        </p>
+                    }
+                >
+                    {fixedMunicipality === null ? (
+                        <Field
+                            label="Gemeinde"
+                            error={form.errors.sending_municipality_id}
                         >
-                            {municipalities.map((m) => (
-                                <option key={m.id} value={m.id}>
-                                    {m.name}
-                                </option>
-                            ))}
-                        </NativeSelect>
-                    </Field>
-                ) : null}
-                {fixedMunicipality === null &&
-                form.data.sending_municipality_id === '' ? (
-                    <Field
-                        label="Name der neuen Gemeinde"
-                        error={form.errors.new_municipality_name}
-                        required
-                    >
+                            <NativeSelect
+                                value={form.data.sending_municipality_id}
+                                placeholder="Neue Gemeinde erfassen"
+                                onChange={(e) =>
+                                    form.setData(
+                                        'sending_municipality_id',
+                                        e.target.value,
+                                    )
+                                }
+                            >
+                                {municipalities.map((m) => (
+                                    <option key={m.id} value={m.id}>
+                                        {m.name}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        </Field>
+                    ) : null}
+                    {fixedMunicipality === null &&
+                    form.data.sending_municipality_id === '' ? (
+                        <Field
+                            label="Name der neuen Gemeinde"
+                            error={form.errors.new_municipality_name}
+                            required
+                        >
+                            <Input
+                                maxLength={120}
+                                value={form.data.new_municipality_name}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'new_municipality_name',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
+                    ) : null}
+                    <Field label="Datei" error={form.errors.file} required>
                         <Input
-                            maxLength={120}
-                            value={form.data.new_municipality_name}
+                            type="file"
+                            accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                             onChange={(e) =>
                                 form.setData(
-                                    'new_municipality_name',
-                                    e.target.value,
+                                    'file',
+                                    e.target.files?.[0] ?? null,
                                 )
                             }
                         />
                     </Field>
-                ) : null}
-                <Field label="Datei" error={form.errors.file} required>
-                    <Input
-                        type="file"
-                        accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                        onChange={(e) =>
-                            form.setData('file', e.target.files?.[0] ?? null)
-                        }
-                    />
-                </Field>
-                <div className="flex gap-2">
+                </PageSection>
+                <div className="flex justify-end gap-2">
                     <Button
                         type="submit"
                         loading={form.processing}

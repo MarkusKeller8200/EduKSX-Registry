@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
+    Badge,
     Alert,
     AlertDialog,
     Button,
@@ -21,6 +22,7 @@ import {
     type SignatureSignee,
     SigneeList,
 } from '@/components/signature-status';
+import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -348,132 +350,156 @@ export default function AdminStudentShow(props: Props) {
     return (
         <AdminLayout>
             <Head title="Kind – Übertritt" />
-            <p className="text-sm">
-                <Link
-                    href={`/verwaltung/klassen/${props.class_id}`}
-                    className="underline underline-offset-4"
-                >
-                    Klasse {student.class}
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                {student.family_name}, {student.given_name}
-            </h1>
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-                <dt className="font-medium">Geburtsdatum</dt>
-                <dd>{formatDate(student.born_on)}</dd>
-                <dt className="font-medium">Stand</dt>
-                <dd>{props.status_label}</dd>
-                <dt className="font-medium">Frist</dt>
-                <dd>
-                    {formatDate(props.due_on)}
-                    {props.deadline_passed ? ' (abgelaufen)' : ''}
-                </dd>
-                {props.reopened_at ? (
+            <PageBand
+                title={`${student.family_name}, ${student.given_name}`}
+                back={{
+                    href: `/verwaltung/klassen/${props.class_id}`,
+                    label: `Klasse ${student.class}`,
+                }}
+                badges={
                     <>
-                        <dt className="font-medium">Wieder geöffnet</dt>
-                        <dd>
-                            {formatDate(props.reopened_at)}
-                            {props.reopen_reason
-                                ? ` (${props.reopen_reason})`
-                                : ''}
-                        </dd>
+                        <Badge variant="outline">{props.status_label}</Badge>
+                        <Badge
+                            variant={
+                                props.deadline_passed ? 'warning' : 'outline'
+                            }
+                        >
+                            Frist {formatDate(props.due_on)}
+                            {props.deadline_passed ? ' (abgelaufen)' : ''}
+                        </Badge>
+                        {props.placement ? (
+                            <Badge variant="outline">{props.placement}</Badge>
+                        ) : null}
                     </>
-                ) : null}
-                {student.social_security_number ? (
-                    <>
-                        <dt className="font-medium">AHV-Nummer</dt>
-                        <dd>{student.social_security_number}</dd>
-                    </>
-                ) : null}
-                {student.personal ? (
-                    <>
-                        <dt className="font-medium">Adresse</dt>
-                        <dd>
-                            {student.personal.street_address ?? '–'},{' '}
-                            {student.personal.postal_code ?? ''}{' '}
-                            {student.personal.locality ?? ''}
-                        </dd>
-                        <dt className="font-medium">
-                            Nationalität / Erstsprache
-                        </dt>
-                        <dd>
-                            {student.personal.nationality_code ?? '–'} /{' '}
-                            {student.personal.first_language_code ?? '–'}
-                        </dd>
-                        <dt className="font-medium">Telefon</dt>
-                        <dd>{student.personal.phone ?? '–'}</dd>
-                        {student.personal.guardians.map((g) => (
-                            <div key={g.position} className="contents">
-                                <dt className="font-medium">
-                                    {g.relationship}
-                                </dt>
-                                <dd>
-                                    {g.first_name} {g.last_name} ·{' '}
-                                    {g.email ?? '–'} · {g.mobile_phone ?? '–'}
-                                </dd>
-                            </div>
-                        ))}
-                    </>
-                ) : null}
-                {props.placement ? (
-                    <>
-                        <dt className="font-medium">Massgebende Zuteilung</dt>
-                        <dd>{props.placement}</dd>
-                    </>
-                ) : null}
-                {props.decisions ? (
-                    <>
-                        <dt className="font-medium">
-                            Gespräch voraussichtliche Zuteilung
-                        </dt>
-                        <dd>{formatDate(props.preliminary_talk_on)}</dd>
-                    </>
-                ) : null}
-                {props.decisions
-                    ? props.decisions.map((d) => (
-                          <div key={d.stage} className="contents">
-                              <dt className="font-medium">ZE{d.stage}</dt>
-                              <dd>
-                                  Abteilung {d.division ?? '–'}
-                                  {d.levels ? ` (${d.levels})` : ''}, Eltern{' '}
-                                  {d.parent_consent
-                                      ? CONSENT[d.parent_consent]
-                                      : '–'}
-                                  ,{' '}
-                                  {d.by_correspondence
-                                      ? 'Einigung auf dem Korrespondenzweg'
-                                      : `Gespräch ${formatDate(d.conversation_held_on)}`}
-                                  {d.paper_received_on
-                                      ? `, auf Papier unterschrieben (bestätigt am ${formatDate(d.paper_received_on)})`
-                                      : ''}
-                              </dd>
-                          </div>
-                      ))
-                    : null}
-                {props.form_paper_confirmed_on ? (
-                    <>
-                        <dt className="font-medium">Formular</dt>
-                        <dd>
-                            Auf Papier unterschrieben (bestätigt am{' '}
-                            {formatDate(props.form_paper_confirmed_on)})
-                        </dd>
-                    </>
-                ) : null}
-                {props.gymnasium !== null ? (
-                    <>
-                        <dt className="font-medium">Angemeldet für</dt>
-                        <dd>
-                            {[
-                                props.gymnasium ? 'Gymnasium' : null,
-                                props.private_school ? 'Privatschule' : null,
-                            ]
-                                .filter(Boolean)
-                                .join(', ') || '–'}
-                        </dd>
-                    </>
-                ) : null}
-            </dl>
+                }
+            />
+            <PageSection
+                number={1}
+                title="Angaben"
+                description="Personalien, Stand, Zuteilungsentscheide und Unterschriften auf Papier."
+                columns={1}
+            >
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+                    <dt className="font-medium">Geburtsdatum</dt>
+                    <dd>{formatDate(student.born_on)}</dd>
+                    <dt className="font-medium">Stand</dt>
+                    <dd>{props.status_label}</dd>
+                    <dt className="font-medium">Frist</dt>
+                    <dd>
+                        {formatDate(props.due_on)}
+                        {props.deadline_passed ? ' (abgelaufen)' : ''}
+                    </dd>
+                    {props.reopened_at ? (
+                        <>
+                            <dt className="font-medium">Wieder geöffnet</dt>
+                            <dd>
+                                {formatDate(props.reopened_at)}
+                                {props.reopen_reason
+                                    ? ` (${props.reopen_reason})`
+                                    : ''}
+                            </dd>
+                        </>
+                    ) : null}
+                    {student.social_security_number ? (
+                        <>
+                            <dt className="font-medium">AHV-Nummer</dt>
+                            <dd>{student.social_security_number}</dd>
+                        </>
+                    ) : null}
+                    {student.personal ? (
+                        <>
+                            <dt className="font-medium">Adresse</dt>
+                            <dd>
+                                {student.personal.street_address ?? '–'},{' '}
+                                {student.personal.postal_code ?? ''}{' '}
+                                {student.personal.locality ?? ''}
+                            </dd>
+                            <dt className="font-medium">
+                                Nationalität / Erstsprache
+                            </dt>
+                            <dd>
+                                {student.personal.nationality_code ?? '–'} /{' '}
+                                {student.personal.first_language_code ?? '–'}
+                            </dd>
+                            <dt className="font-medium">Telefon</dt>
+                            <dd>{student.personal.phone ?? '–'}</dd>
+                            {student.personal.guardians.map((g) => (
+                                <div key={g.position} className="contents">
+                                    <dt className="font-medium">
+                                        {g.relationship}
+                                    </dt>
+                                    <dd>
+                                        {g.first_name} {g.last_name} ·{' '}
+                                        {g.email ?? '–'} ·{' '}
+                                        {g.mobile_phone ?? '–'}
+                                    </dd>
+                                </div>
+                            ))}
+                        </>
+                    ) : null}
+                    {props.placement ? (
+                        <>
+                            <dt className="font-medium">
+                                Massgebende Zuteilung
+                            </dt>
+                            <dd>{props.placement}</dd>
+                        </>
+                    ) : null}
+                    {props.decisions ? (
+                        <>
+                            <dt className="font-medium">
+                                Gespräch voraussichtliche Zuteilung
+                            </dt>
+                            <dd>{formatDate(props.preliminary_talk_on)}</dd>
+                        </>
+                    ) : null}
+                    {props.decisions
+                        ? props.decisions.map((d) => (
+                              <div key={d.stage} className="contents">
+                                  <dt className="font-medium">ZE{d.stage}</dt>
+                                  <dd>
+                                      Abteilung {d.division ?? '–'}
+                                      {d.levels ? ` (${d.levels})` : ''}, Eltern{' '}
+                                      {d.parent_consent
+                                          ? CONSENT[d.parent_consent]
+                                          : '–'}
+                                      ,{' '}
+                                      {d.by_correspondence
+                                          ? 'Einigung auf dem Korrespondenzweg'
+                                          : `Gespräch ${formatDate(d.conversation_held_on)}`}
+                                      {d.paper_received_on
+                                          ? `, auf Papier unterschrieben (bestätigt am ${formatDate(d.paper_received_on)})`
+                                          : ''}
+                                  </dd>
+                              </div>
+                          ))
+                        : null}
+                    {props.form_paper_confirmed_on ? (
+                        <>
+                            <dt className="font-medium">Formular</dt>
+                            <dd>
+                                Auf Papier unterschrieben (bestätigt am{' '}
+                                {formatDate(props.form_paper_confirmed_on)})
+                            </dd>
+                        </>
+                    ) : null}
+                    {props.gymnasium !== null ? (
+                        <>
+                            <dt className="font-medium">Angemeldet für</dt>
+                            <dd>
+                                {[
+                                    props.gymnasium ? 'Gymnasium' : null,
+                                    props.private_school
+                                        ? 'Privatschule'
+                                        : null,
+                                ]
+                                    .filter(Boolean)
+                                    .join(', ') || '–'}
+                            </dd>
+                        </>
+                    ) : null}
+                </dl>
+            </PageSection>
 
             {notEntering ? (
                 <Alert
@@ -528,18 +554,12 @@ export default function AdminStudentShow(props: Props) {
             ) : null}
 
             {board !== null ? (
-                <section
-                    className="flex flex-col gap-3 rounded-md border border-border p-4"
-                    aria-labelledby="board-heading"
+                <PageSection
+                    id="board-heading"
+                    title="Schulpflege der Sekundarstufe"
+                    description="Die Eltern haben dem Zuteilungsentscheid 2 nicht zugestimmt. Begründung, Akten und Anhörung werden hier nicht erfasst; sie bleiben bei der Schulpflege."
+                    columns={1}
                 >
-                    <h2 id="board-heading" className="text-lg font-semibold">
-                        Schulpflege der Sekundarstufe
-                    </h2>
-                    <p className="text-sm">
-                        Die Eltern haben dem Zuteilungsentscheid 2 nicht
-                        zugestimmt. Begründung, Akten und Anhörung werden hier
-                        nicht erfasst; sie bleiben bei der Schulpflege.
-                    </p>
                     {errors.board ? (
                         <Alert variant="destructive" announce>
                             {errors.board}
@@ -618,20 +638,16 @@ export default function AdminStudentShow(props: Props) {
                             </Button>
                         </div>
                     ) : null}
-                </section>
+                </PageSection>
             ) : null}
 
             {props.class_assignment !== null ? (
-                <section
-                    className="flex flex-col gap-2"
-                    aria-labelledby="class-assignment-heading"
+                <PageSection
+                    id="class-assignment-heading"
+                    title="Klasseneinteilung Sek"
+                    description="Schulhaus und Klasse der Sekundarschule."
+                    columns={1}
                 >
-                    <h2
-                        id="class-assignment-heading"
-                        className="text-lg font-semibold"
-                    >
-                        Klasseneinteilung Sek
-                    </h2>
                     <p>
                         {props.class_assignment.house
                             ? `${props.class_assignment.house}, ${props.class_assignment.class ? `Klasse ${props.class_assignment.class}` : 'Klasse noch offen'}`
@@ -656,7 +672,7 @@ export default function AdminStudentShow(props: Props) {
                             Zur Klasseneinteilung
                         </Link>
                     </p>
-                </section>
+                </PageSection>
             ) : null}
 
             {props.wishes !== null ? (
@@ -674,10 +690,11 @@ export default function AdminStudentShow(props: Props) {
             ) : null}
 
             {student.special_needs !== undefined ? (
-                <section className="flex flex-col gap-2">
-                    <h2 className="text-lg font-semibold">
-                        Sonderpädagogische Massnahmen
-                    </h2>
+                <PageSection
+                    title="Sonderpädagogische Massnahmen"
+                    description="Rückseite des Formulars."
+                    columns={1}
+                >
                     {student.special_needs === null ? (
                         <p>
                             Erst sichtbar nach dem Abschluss und der bestätigten
@@ -722,20 +739,16 @@ export default function AdminStudentShow(props: Props) {
                             </a>
                         </>
                     )}
-                </section>
+                </PageSection>
             ) : null}
 
             {props.submitted && !notEntering ? (
-                <section
-                    className="flex flex-col gap-3 rounded-md border border-border p-4"
-                    aria-labelledby="signature-heading"
+                <PageSection
+                    id="signature-heading"
+                    title="Unterschrift"
+                    description="Stand der Unterschriften je Dokument."
+                    columns={1}
                 >
-                    <h2
-                        id="signature-heading"
-                        className="text-lg font-semibold"
-                    >
-                        Unterschrift
-                    </h2>
                     {errors.signature ? (
                         <Alert variant="destructive" announce>
                             {errors.signature}
@@ -832,49 +845,54 @@ export default function AdminStudentShow(props: Props) {
                             bestätigt.
                         </Alert>
                     ) : null}
-                </section>
+                </PageSection>
             ) : null}
 
-            <div className="flex flex-wrap gap-2">
-                {props.decisions && !notEntering && props.school_form ? (
-                    <a
-                        href={`/verwaltung/kinder/${student.id}/formular.pdf`}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className={buttonClasses({ variant: 'outline' })}
-                    >
-                        PDF Formular
-                    </a>
-                ) : null}
-                {(notEntering ? [] : (props.decisions ?? [])).map((d) => (
-                    <a
-                        key={d.stage}
-                        href={`/verwaltung/kinder/${student.id}/zuteilungsentscheid-${d.stage}.pdf`}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className={buttonClasses({ variant: 'outline' })}
-                    >
-                        PDF Zuteilungsentscheid {d.stage} (VSA)
-                    </a>
-                ))}
-                {canReopen ? (
-                    <Button
-                        variant="outline"
-                        onClick={() => setReopening(true)}
-                    >
-                        Formular wieder öffnen …
-                    </Button>
-                ) : null}
-            </div>
+            <PageSection
+                title="Dokumente"
+                description="PDF ansehen oder das Formular wieder öffnen."
+                panel={false}
+            >
+                <div className="flex flex-wrap gap-2">
+                    {props.decisions && !notEntering && props.school_form ? (
+                        <a
+                            href={`/verwaltung/kinder/${student.id}/formular.pdf`}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            PDF Formular
+                        </a>
+                    ) : null}
+                    {(notEntering ? [] : (props.decisions ?? [])).map((d) => (
+                        <a
+                            key={d.stage}
+                            href={`/verwaltung/kinder/${student.id}/zuteilungsentscheid-${d.stage}.pdf`}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            PDF Zuteilungsentscheid {d.stage} (VSA)
+                        </a>
+                    ))}
+                    {canReopen ? (
+                        <Button
+                            variant="outline"
+                            onClick={() => setReopening(true)}
+                        >
+                            Formular wieder öffnen …
+                        </Button>
+                    ) : null}
+                </div>
+            </PageSection>
 
             {props.review.state !== 'none' ? (
-                <section
-                    className="flex flex-col gap-3"
-                    aria-labelledby="review-heading"
+                <PageSection
+                    id="review-heading"
+                    title="Prüfstand"
+                    description="Prüfung des Formulars durch die Verwaltung."
+                    columns={1}
                 >
-                    <h2 id="review-heading" className="text-lg font-semibold">
-                        Prüfstand
-                    </h2>
                     <p>
                         {props.review.state_label}
                         {props.review.state === 'reviewed' &&
@@ -917,26 +935,16 @@ export default function AdminStudentShow(props: Props) {
                             </Button>
                         </div>
                     ) : null}
-                </section>
+                </PageSection>
             ) : null}
 
             {props.not_entering.can_mark ? (
-                <section
-                    className="flex flex-col gap-3 rounded-md border border-destructive p-4"
-                    aria-labelledby="not-entering-heading"
+                <PageSection
+                    id="not-entering-heading"
+                    title="Kind tritt nicht in die Sekundarschule ein"
+                    description="Zum Beispiel bei Wegzug. Die erweiterten Personalien, die Angaben der Eltern, die AHV-Nummer und die Rückseite werden sofort und endgültig gelöscht. Ein Grund wird nicht erfasst."
+                    columns={1}
                 >
-                    <h2
-                        id="not-entering-heading"
-                        className="text-lg font-semibold"
-                    >
-                        Kind tritt nicht in die Sekundarschule ein
-                    </h2>
-                    <p className="text-sm">
-                        Zum Beispiel bei Wegzug. Die erweiterten Personalien,
-                        die Angaben der Eltern, die AHV-Nummer und die Rückseite
-                        werden sofort und endgültig gelöscht. Ein Grund wird
-                        nicht erfasst.
-                    </p>
                     {errors.not_entering ? (
                         <Alert variant="destructive" announce>
                             {errors.not_entering}
@@ -954,7 +962,7 @@ export default function AdminStudentShow(props: Props) {
                             Als nicht eintretend markieren …
                         </Button>
                     </div>
-                </section>
+                </PageSection>
             ) : null}
             <AlertDialog
                 open={markingNotEntering}

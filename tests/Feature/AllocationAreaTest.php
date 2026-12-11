@@ -74,6 +74,23 @@ final class AllocationAreaTest extends TestCase
         $this->get('/verwaltung/zuteilung/unbekannt')->assertNotFound();
     }
 
+    public function test_feste_menueadressen_der_laufenden_einschulung(): void
+    {
+        $this->get('/verwaltung/einschulung/ablauf')->assertRedirect();
+        $this->signIn('admin');
+        $this->get('/verwaltung/einschulung/ablauf')->assertRedirect('/verwaltung/einschulungen');
+        $open = $this->round('Einschulung offen', 2027, RoundStatus::Open);
+        $base = '/verwaltung/einschulungen/'.$open->id;
+        $this->get('/verwaltung/zuteilung/pruefliste')->assertRedirect($base.'/pruefliste');
+        $this->get('/verwaltung/einschulung/ablauf')->assertRedirect($base.'/ablauf');
+        $this->get('/verwaltung/einschulung/import')->assertRedirect($base.'/import');
+        $this->get('/verwaltung/einschulung/sek-klassen')->assertRedirect($base.'/sek-klassen');
+        $this->get('/verwaltung/einschulung/klasseneinteilung')->assertRedirect($base.'/klasseneinteilung');
+        $this->get('/verwaltung/einschulung/einteilung-stand')->assertRedirect($base.'/klasseneinteilung/uebersicht');
+        $this->get('/verwaltung/einschulung/escola-sammellauf')->assertRedirect('/verwaltung/escola/einschulungen/'.$open->id.'/sammellauf');
+        $this->get('/verwaltung/einschulung/unbekannt')->assertNotFound();
+    }
+
     public function test_abgeschlossene_einschulung_laesst_sich_nicht_waehlen(): void
     {
         $open = $this->round('Einschulung offen', 2027, RoundStatus::Open);

@@ -8,6 +8,7 @@ import {
     NativeSelect,
 } from '@eduksx/ui';
 import type { FormEvent } from 'react';
+import { PageBand, PageSection } from '@/components/page-layout';
 import ImportFrame, { type ImportLayout } from '@/components/import-frame';
 
 type ImportUrls = {
@@ -118,12 +119,16 @@ export default function ImportMapping({
     return (
         <ImportFrame layout={layout}>
             <Head title="Spalten zuordnen" />
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Spalten zuordnen
-            </h1>
-            <p className="text-sm">
-                {run.municipality} · {run.round.name} · {run.row_count} Zeilen
-            </p>
+            <PageBand
+                title="Spalten zuordnen"
+                badges={
+                    <>
+                        <Badge variant="outline">{run.municipality}</Badge>
+                        <Badge variant="outline">{run.round.name}</Badge>
+                        <Badge variant="outline">{run.row_count} Zeilen</Badge>
+                    </>
+                }
+            />
             {openCount > 0 ? (
                 <Alert variant="warning">
                     {openCount === 1
@@ -133,146 +138,163 @@ export default function ImportMapping({
                     wählen.
                 </Alert>
             ) : null}
-            <Alert variant="info">
-                Übernommen werden nur die Felder unten. Nicht zugeordnete
-                Spalten werden nach diesem Schritt verworfen.
-                {ignored.length > 0
-                    ? ` Nicht übernommen: ${ignored
-                          .map((column) =>
-                              unknownIgnored.includes(column)
-                                  ? `${column} (!)`
-                                  : column,
-                          )
-                          .join(', ')}.`
-                    : ''}
-            </Alert>
-            <p className="text-sm text-muted-foreground">
-                BISTA = Pflichtfeld für die Bildungsstatistik. Fehlt es, wird
-                das Kind übernommen, aber als unvollständig markiert.
-            </p>
             <form
                 onSubmit={submit}
-                className="flex max-w-xl flex-col gap-4"
+                className="flex max-w-5xl flex-col gap-6"
                 noValidate
             >
-                {Object.entries(groups).map(([group, title]) => {
-                    const groupFields = fields.filter(
-                        (field) => field.group === group,
-                    );
-                    const mapped = groupFields.filter(
-                        (field) => form.data.map[field.key] !== '',
-                    ).length;
-                    const attention = groupFields.some(
-                        (field) =>
-                            isOpen(field) ||
-                            errors[`map.${field.key}`] !== undefined ||
-                            (field.required && form.data.map[field.key] === ''),
-                    );
+                <PageSection
+                    number={2}
+                    title="Spalten zuordnen"
+                    panel={false}
+                    description={
+                        <>
+                            <p>
+                                Übernommen werden nur die Felder unten. Nicht
+                                zugeordnete Spalten werden nach diesem Schritt
+                                verworfen.
+                                {ignored.length > 0
+                                    ? ` Nicht übernommen: ${ignored
+                                          .map((column) =>
+                                              unknownIgnored.includes(column)
+                                                  ? `${column} (!)`
+                                                  : column,
+                                          )
+                                          .join(', ')}.`
+                                    : ''}
+                            </p>
+                            <p>
+                                BISTA = Pflichtfeld für die Bildungsstatistik.
+                                Fehlt es, wird das Kind übernommen, aber als
+                                unvollständig markiert.
+                            </p>
+                        </>
+                    }
+                >
+                    {Object.entries(groups).map(([group, title]) => {
+                        const groupFields = fields.filter(
+                            (field) => field.group === group,
+                        );
+                        const mapped = groupFields.filter(
+                            (field) => form.data.map[field.key] !== '',
+                        ).length;
+                        const attention = groupFields.some(
+                            (field) =>
+                                isOpen(field) ||
+                                errors[`map.${field.key}`] !== undefined ||
+                                (field.required &&
+                                    form.data.map[field.key] === ''),
+                        );
 
-                    return (
-                        <details
-                            key={group}
-                            open={attention || group === 'student'}
-                            className="rounded-md border border-border p-4"
-                        >
-                            <summary className="cursor-pointer font-medium">
-                                {title}{' '}
-                                <span className="text-sm font-normal text-muted-foreground">
-                                    · {mapped} von {groupFields.length}{' '}
-                                    zugeordnet
-                                </span>
-                                {groupFields.some(isOpen) ? (
-                                    <span
-                                        className="ml-2 font-bold text-warning"
-                                        aria-label="unsichere Zuordnung"
-                                    >
-                                        !
+                        return (
+                            <details
+                                key={group}
+                                open={attention || group === 'student'}
+                                className="rounded-lg border border-border bg-card p-4"
+                            >
+                                <summary className="cursor-pointer font-medium">
+                                    {title}{' '}
+                                    <span className="text-sm font-normal text-muted-foreground">
+                                        · {mapped} von {groupFields.length}{' '}
+                                        zugeordnet
                                     </span>
-                                ) : null}
-                            </summary>
-                            <div className="mt-4 flex flex-col gap-4">
-                                {groupFields.map((field) => (
-                                    <div
-                                        key={field.key}
-                                        className="flex flex-col gap-2"
-                                    >
-                                        <Field
-                                            label={
-                                                isOpen(field)
-                                                    ? `! ${field.label}`
-                                                    : field.label
-                                            }
-                                            required={field.required}
-                                            error={errors[`map.${field.key}`]}
-                                            hint={
-                                                field.bista
-                                                    ? 'BISTA-Pflichtfeld'
-                                                    : undefined
-                                            }
+                                    {groupFields.some(isOpen) ? (
+                                        <span
+                                            className="ml-2 font-bold text-warning"
+                                            aria-label="unsichere Zuordnung"
                                         >
-                                            <NativeSelect
-                                                value={
-                                                    form.data.map[field.key] ??
-                                                    ''
+                                            !
+                                        </span>
+                                    ) : null}
+                                </summary>
+                                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                                    {groupFields.map((field) => (
+                                        <div
+                                            key={field.key}
+                                            className="flex flex-col gap-2"
+                                        >
+                                            <Field
+                                                label={
+                                                    isOpen(field)
+                                                        ? `! ${field.label}`
+                                                        : field.label
                                                 }
-                                                placeholder={
-                                                    field.required
-                                                        ? 'Spalte wählen'
-                                                        : 'Nicht vorhanden'
+                                                required={field.required}
+                                                error={
+                                                    errors[`map.${field.key}`]
                                                 }
-                                                onChange={(e) =>
-                                                    form.setData('map', {
-                                                        ...form.data.map,
-                                                        [field.key]:
-                                                            e.target.value,
-                                                    })
+                                                hint={
+                                                    field.bista
+                                                        ? 'BISTA-Pflichtfeld'
+                                                        : undefined
                                                 }
                                             >
-                                                {columns.map(
-                                                    (column, index) => (
-                                                        <option
-                                                            key={column}
-                                                            value={String(
-                                                                index,
-                                                            )}
-                                                        >
-                                                            {column}
-                                                        </option>
-                                                    ),
-                                                )}
-                                            </NativeSelect>
-                                        </Field>
-                                        {uncertain.includes(field.key) &&
-                                        form.data.map[field.key] !== '' &&
-                                        form.data.map[field.key] ===
-                                            initial[field.key] ? (
-                                            <div className="flex items-center gap-2">
-                                                <Checkbox
-                                                    label="Zuordnung geprüft"
-                                                    checked={form.data.confirmed.includes(
-                                                        field.key,
-                                                    )}
-                                                    onChange={(e) =>
-                                                        toggleConfirmed(
-                                                            field.key,
-                                                            e.target.checked,
-                                                        )
+                                                <NativeSelect
+                                                    value={
+                                                        form.data.map[
+                                                            field.key
+                                                        ] ?? ''
                                                     }
-                                                />
-                                                {isOpen(field) ? (
-                                                    <Badge variant="warning">
-                                                        unsicher
-                                                    </Badge>
-                                                ) : null}
-                                            </div>
-                                        ) : null}
-                                    </div>
-                                ))}
-                            </div>
-                        </details>
-                    );
-                })}
-                <div className="flex flex-wrap gap-2">
+                                                    placeholder={
+                                                        field.required
+                                                            ? 'Spalte wählen'
+                                                            : 'Nicht vorhanden'
+                                                    }
+                                                    onChange={(e) =>
+                                                        form.setData('map', {
+                                                            ...form.data.map,
+                                                            [field.key]:
+                                                                e.target.value,
+                                                        })
+                                                    }
+                                                >
+                                                    {columns.map(
+                                                        (column, index) => (
+                                                            <option
+                                                                key={column}
+                                                                value={String(
+                                                                    index,
+                                                                )}
+                                                            >
+                                                                {column}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </NativeSelect>
+                                            </Field>
+                                            {uncertain.includes(field.key) &&
+                                            form.data.map[field.key] !== '' &&
+                                            form.data.map[field.key] ===
+                                                initial[field.key] ? (
+                                                <div className="flex items-center gap-2">
+                                                    <Checkbox
+                                                        label="Zuordnung geprüft"
+                                                        checked={form.data.confirmed.includes(
+                                                            field.key,
+                                                        )}
+                                                        onChange={(e) =>
+                                                            toggleConfirmed(
+                                                                field.key,
+                                                                e.target
+                                                                    .checked,
+                                                            )
+                                                        }
+                                                    />
+                                                    {isOpen(field) ? (
+                                                        <Badge variant="warning">
+                                                            unsicher
+                                                        </Badge>
+                                                    ) : null}
+                                                </div>
+                                            ) : null}
+                                        </div>
+                                    ))}
+                                </div>
+                            </details>
+                        );
+                    })}
+                </PageSection>
+                <div className="flex flex-wrap justify-end gap-2">
                     <Button type="submit" loading={form.processing}>
                         Weiter: Vorschau
                     </Button>

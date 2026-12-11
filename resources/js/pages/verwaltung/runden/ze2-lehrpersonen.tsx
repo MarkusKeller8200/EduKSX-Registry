@@ -1,7 +1,8 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
+    Badge,
     Button,
     Dialog,
     Field,
@@ -16,6 +17,12 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import {
+    PageBand,
+    PageSection,
+    SectionNote,
+    TablePanel,
+} from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 
 type Teacher = {
@@ -140,34 +147,27 @@ export default function SecondTalkTeachers({
     return (
         <AdminLayout>
             <Head title={`Lehrpersonen für Zweitgespräche – ${round.name}`} />
-            <p className="text-sm">
-                <Link
-                    href={`/verwaltung/einschulungen/${round.id}`}
-                    className="underline underline-offset-4"
-                >
-                    {round.name}
-                </Link>
-            </p>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    Lehrpersonen für Zweitgespräche
-                </h1>
-                {!closed ? (
-                    <Button onClick={() => setEditing('new')}>
-                        Lehrperson erfassen
-                    </Button>
-                ) : null}
-            </div>
-            <p className="text-sm">
-                Melden Sie hier die Lehrpersonen der Sekundarschule, die für
-                Gespräche ohne Einigung zur Verfügung stehen. Die Planung der
-                Zweitgespräche wählt aus dieser Liste.
-            </p>
-            <Alert variant="info" title="Bitte beachten">
-                Keine Lehrperson melden, die nach den Sommerferien eine 1.
-                Klasse übernimmt: Wer am Zweitgespräch teilnimmt, unterrichtet
-                das Kind später nicht.
-            </Alert>
+            <PageBand
+                title="Lehrpersonen für Zweitgespräche"
+                back={{
+                    href: `/verwaltung/einschulungen/${round.id}`,
+                    label: round.name,
+                }}
+                badges={
+                    <Badge variant="outline">
+                        {teachers.length === 1
+                            ? '1 gemeldet'
+                            : `${teachers.length} gemeldet`}
+                    </Badge>
+                }
+                actions={
+                    !closed ? (
+                        <Button onClick={() => setEditing('new')}>
+                            Lehrperson erfassen
+                        </Button>
+                    ) : null
+                }
+            />
             {closed ? (
                 <Alert variant="info">
                     Die Einschulung ist abgeschlossen. Die Liste ist nur noch
@@ -179,58 +179,80 @@ export default function SecondTalkTeachers({
                     {errors.teacher}
                 </Alert>
             ) : null}
-            <Table scrollLabel="Lehrpersonen für Zweitgespräche">
-                <TableCaption>
-                    Lehrpersonen der Sekundarschule für Zweitgespräche
-                </TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>E-Mail-Adresse</TableHead>
-                        <TableHead>Aktion</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {teachers.length === 0 ? (
-                        <TableEmpty colSpan={3}>
-                            Noch keine Lehrperson gemeldet.
-                        </TableEmpty>
-                    ) : (
-                        teachers.map((teacher) => (
-                            <TableRow key={teacher.id}>
-                                <TableCell>{teacher.name}</TableCell>
-                                <TableCell>{teacher.email}</TableCell>
-                                <TableCell>
-                                    {!closed ? (
-                                        <div className="flex flex-wrap gap-2">
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                aria-label={`${teacher.name} ändern`}
-                                                onClick={() =>
-                                                    setEditing(teacher)
-                                                }
-                                            >
-                                                Ändern
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                aria-label={`${teacher.name} entfernen`}
-                                                onClick={() =>
-                                                    setRemoving(teacher)
-                                                }
-                                            >
-                                                Entfernen
-                                            </Button>
-                                        </div>
-                                    ) : null}
-                                </TableCell>
+            <PageSection
+                title="Gemeldete Lehrpersonen"
+                panel={false}
+                description={
+                    <>
+                        <p>
+                            Melden Sie hier die Lehrpersonen der Sekundarschule,
+                            die für Gespräche ohne Einigung zur Verfügung
+                            stehen. Die Planung der Zweitgespräche wählt aus
+                            dieser Liste.
+                        </p>
+                        <SectionNote>
+                            Keine Lehrperson melden, die nach den Sommerferien
+                            eine 1. Klasse übernimmt: Wer am Zweitgespräch
+                            teilnimmt, unterrichtet das Kind später nicht.
+                        </SectionNote>
+                    </>
+                }
+            >
+                <TablePanel>
+                    <Table scrollLabel="Lehrpersonen für Zweitgespräche">
+                        <TableCaption>
+                            Lehrpersonen der Sekundarschule für Zweitgespräche
+                        </TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Name</TableHead>
+                                <TableHead>E-Mail-Adresse</TableHead>
+                                <TableHead>Aktion</TableHead>
                             </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                        </TableHeader>
+                        <TableBody>
+                            {teachers.length === 0 ? (
+                                <TableEmpty colSpan={3}>
+                                    Noch keine Lehrperson gemeldet.
+                                </TableEmpty>
+                            ) : (
+                                teachers.map((teacher) => (
+                                    <TableRow key={teacher.id}>
+                                        <TableCell>{teacher.name}</TableCell>
+                                        <TableCell>{teacher.email}</TableCell>
+                                        <TableCell>
+                                            {!closed ? (
+                                                <div className="flex flex-wrap gap-2">
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`${teacher.name} ändern`}
+                                                        onClick={() =>
+                                                            setEditing(teacher)
+                                                        }
+                                                    >
+                                                        Ändern
+                                                    </Button>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`${teacher.name} entfernen`}
+                                                        onClick={() =>
+                                                            setRemoving(teacher)
+                                                        }
+                                                    >
+                                                        Entfernen
+                                                    </Button>
+                                                </div>
+                                            ) : null}
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
             <TeacherDialog
                 key={
                     editing === null

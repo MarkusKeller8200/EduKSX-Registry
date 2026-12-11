@@ -1,6 +1,7 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import {
     Alert,
+    Badge,
     Button,
     buttonClasses,
     Checkbox,
@@ -10,6 +11,7 @@ import {
     Textarea,
 } from '@eduksx/ui';
 import DemoHint from '@/components/demo-hint';
+import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 
 type Option = { value: string; label: string };
@@ -87,23 +89,19 @@ export default function TransitionSpecialNeeds(props: Props) {
     return (
         <TransitionLayout signedIn>
             <Head title="Rückseite – Übertritt" />
+            <PageBand
+                title={`Sonderpädagogische Massnahmen – ${props.student.name}`}
+                back={{
+                    href: `/uebertritt/kinder/${props.student.id}`,
+                    label: 'Zurück zum Formular',
+                }}
+                badges={
+                    props.completed ? (
+                        <Badge variant="success">ausgefüllt</Badge>
+                    ) : undefined
+                }
+            />
             <DemoHint />
-            <p className="text-sm">
-                <Link
-                    href={`/uebertritt/kinder/${props.student.id}`}
-                    className="underline underline-offset-4"
-                >
-                    Zurück zum Formular
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Sonderpädagogische Massnahmen – {props.student.name}
-            </h1>
-            <Alert variant="info">
-                Ist-Zustand in der 6. Klasse. Vertraulich: Die Sekundarschule
-                sieht diese Angaben erst nach dem Abschluss und der Unterschrift
-                der Eltern. Keine Diagnosen und keine Berichte eintragen.
-            </Alert>
             {errors.lock_version ? (
                 <Alert
                     variant="destructive"
@@ -124,8 +122,19 @@ export default function TransitionSpecialNeeds(props: Props) {
                 <Alert variant="success">Die Rückseite ist ausgefüllt.</Alert>
             ) : null}
 
-            <section className="flex flex-col gap-4">
-                <h2 className="text-lg font-semibold">Massnahmen</h2>
+            <PageSection
+                number={1}
+                title="Massnahmen"
+                description={
+                    <SectionNote>
+                        Ist-Zustand in der 6. Klasse. Vertraulich: Die
+                        Sekundarschule sieht diese Angaben erst nach dem
+                        Abschluss und der Unterschrift der Eltern. Keine
+                        Diagnosen und keine Berichte eintragen.
+                    </SectionNote>
+                }
+                columns={1}
+            >
                 {form.data.measures.length === 0 ? (
                     <p>Keine Massnahmen erfasst.</p>
                 ) : null}
@@ -235,10 +244,9 @@ export default function TransitionSpecialNeeds(props: Props) {
                         Massnahme hinzufügen
                     </Button>
                 </div>
-            </section>
+            </PageSection>
 
-            <section className="flex flex-col gap-4">
-                <h2 className="text-lg font-semibold">Nachteilsausgleich</h2>
+            <PageSection number={2} title="Nachteilsausgleich" columns={1}>
                 <Checkbox
                     label="Nachteilsausgleich besteht"
                     checked={form.data.disadvantage_compensation}
@@ -265,10 +273,9 @@ export default function TransitionSpecialNeeds(props: Props) {
                         }
                     />
                 </Field>
-            </section>
+            </PageSection>
 
-            <section className="flex flex-col gap-4">
-                <h2 className="text-lg font-semibold">Besonderes Augenmerk</h2>
+            <PageSection number={3} title="Besonderes Augenmerk" columns={1}>
                 <Checkbox
                     label="Beim Übertritt sollte auf Folgendes besonderes Augenmerk gelegt werden"
                     checked={form.data.special_attention}
@@ -292,12 +299,12 @@ export default function TransitionSpecialNeeds(props: Props) {
                         }
                     />
                 </Field>
-            </section>
+            </PageSection>
 
-            <section className="grid gap-4 sm:grid-cols-2">
-                <h2 className="text-lg font-semibold sm:col-span-2">
-                    Unterschriften und Kenntnisnahme (auf Papier)
-                </h2>
+            <PageSection
+                number={4}
+                title="Unterschriften und Kenntnisnahme (auf Papier)"
+            >
                 <Field label="Datum Unterschrift Lehrperson(en)">
                     <Input
                         type="date"
@@ -355,7 +362,7 @@ export default function TransitionSpecialNeeds(props: Props) {
                         }
                     />
                 </Field>
-            </section>
+            </PageSection>
 
             <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-border bg-background py-3">
                 <Button onClick={() => save(false)} loading={form.processing}>

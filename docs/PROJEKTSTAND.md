@@ -1,14 +1,13 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-08 (Abend): Version **0.2.0** (Release, Meilenstein 0.2.0 geschlossen; nächste Version 0.3.0). Seit beta.1: Assistent Übertritt
-> (P1–P4, #110–#116), Formular Sek Bülach SJ 27/28 (PR #109), E-Mail-Versand (PR #129, #107, #108), Mehrere
-> Sekundarschulen (T1, PR #122) und Abteilungen/Niveaus je Schule (T2, PRs #133–#135), Test-Postfach im Testmodus
-> (PR #136), Vorlage «eine Schule, eine Instanz» (T3, PR #139), Super-Testperson «Alle Rollen» (PR #138). Issues auf `_3 Beta-Test`. Deepsign/Escola weiter mit Treiber `fake` (Treiber `connectors` wartet auf
-> EduKSX-Connectors PR #80). Klasseneinteilung (#31) freigegeben 2026-12-10, umgesetzt auf Branch (Review offen). Älteres: PROJEKTSTAND-ARCHIV.md.
+> Stand 2026-12-11: Version **0.3.0** (Release, Meilenstein 0.3.0 geschlossen; nächste Version 0.4.0). Neu:
+> Klasseneinteilung (#31, PR #185), Primar-Verwaltung von Hand (#180, PR #184), Versand nach Mailart (#131, PR #183),
+> Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Renovate für Core (#173), Wartung (#105,
+> #172, #2). Deepsign/Escola weiter mit Treiber `fake`. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 
-> 2026-12-10: Klasseneinteilung (#31, Schritt 11) auf Branch `claude/project-thread-igqfij`: Sek-Schulhäuser und -Klassen, Einteilung mit Sammelleiste, Übersicht und Klassenliste (Druck), Abschlussvermerk, Export «Schulhaus/Klasse Sek», Klassenzuteilungen in der Schullaufbahn. Recht `class_assignments.write`, Auflagen 520–542 (537/539 ZU PRÜFEN, #45); Befunde des Reviews eingearbeitet.
+> 2026-12-10: Klasseneinteilung (#31, Schritt 11, PR #185 gemergt): Sek-Schulhäuser und -Klassen, Einteilung mit Sammelleiste, Übersicht und Klassenliste (Druck), Abschlussvermerk, Export «Schulhaus/Klasse Sek», Klassenzuteilungen in der Schullaufbahn. Recht `class_assignments.write`, Auflagen 520–542 (537/539 ZU PRÜFEN, #45); Befunde des Reviews eingearbeitet.
 
 > 2026-12-09: Demo-Modus (#162, PR folgt) auf Branch `claude/project-thread-mp57ct`: eigene Demo-Instanz auf Basis des Testmodus, Demo-Postfach, Deepsign/Escola simuliert, nächtliches Zurücksetzen. Auflagen 470–479; Inbetriebnahme bei Infomaniak offen (474–476).
 

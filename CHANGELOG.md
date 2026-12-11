@@ -54,6 +54,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Menü «Übertritt» (#189): Reihenfolge Statistik, Vorbereitung und Planung, Schulen erfassen; Seitentitel heisst
+  «Vorbereitung und Planung» (ohne «1 –»).
 - E-Mail-Versand (#131, Entscheid Markus 10.12.2026): Der Absender in den Einstellungen bleibt als Rückfall für den
   Versand über die Server-Einstellung; die Gruppe heisst «Absender für die Server-Einstellung (Rückfall)», die Hinweise
   sagen, dass er nur gilt, solange keine geprüfte Verbindung versendet.

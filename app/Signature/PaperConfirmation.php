@@ -4,10 +4,12 @@ namespace App\Signature;
 
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
+use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Form\DocumentCodes;
 use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -17,10 +19,16 @@ use InvalidArgumentException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * Papier-Rückfall der Rückseite (#16, Auflage 153): «Unterschrift der Eltern auf Papier liegt vor». Gemeinsam für die
- * Seite des Kindes (TransitionClassController::confirmPaper) und «Papier zuordnen» per Dokumentcode (#199). Zieht eine
- * laufende digitale Unterschrift der Rückseite zurück, setzt transition_forms.paper_signature_confirmed_at und schreibt
- * das Sicherheitsprotokoll signatures.paper_confirmed (nur IDs; nie der Dokumentcode, Auflage 616).
+ * Papier-Rückfall (#16, Auflage 153): «Unterschrift der Eltern auf Papier liegt vor».
+ *
+ * - Rückseite: Seite des Kindes (TransitionClassController::confirmPaper) und «Papier zuordnen» per Dokumentcode (#199);
+ *   setzt transition_forms.paper_signature_confirmed_at.
+ * - Formular, ZE1, ZE2 (Entscheid Markus 11.12.2026, Karte zu Z5): nur über «Papier zuordnen»; setzt
+ *   transition_forms.form_paper_confirmed_at bzw. placement_decisions.signed_form_received_on der Stufe 1 oder 2.
+ *
+ * Zieht eine laufende digitale Unterschrift desselben Dokuments zurück (Formular bzw. ZE1 = Auftrag «Formular», ZE2 =
+ * eigener Auftrag, siehe SignatureWorkflow::kinds) und schreibt das Sicherheitsprotokoll signatures.paper_confirmed (nur
+ * IDs und Dokumentart; nie der Dokumentcode, Auflage 616). Beim Wiederöffnen des Formulars wird alles geleert.
  */
 final class PaperConfirmation
 {
@@ -54,24 +62,116 @@ final class PaperConfirmation
         if ($form->paper_signature_confirmed_at !== null) {
             return self::ALREADY;
         }
-        $running = SignatureRequest::query()->where('transition_student_id', $student->id)
-            ->where('document_kind', SignatureRequest::KIND_SPECIAL_NEEDS)->whereIn('status', SignatureRequest::WITHDRAWABLE)->first();
-        if ($running !== null) {
-            try {
-                $this->workflow->withdraw($running, $user, 'paper');
-            } catch (SignatureException|InvalidArgumentException) {
-                throw ValidationException::withMessages(['form' => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Bitte später erneut versuchen.']);
-            } catch (StaleModel) {
-                throw ValidationException::withMessages(['form' => SignatureController::STALE]);
+        $this->withdrawRunning($student, $user, SignatureRequest::KIND_SPECIAL_NEEDS);
+        $form->forceFill(['paper_signature_confirmed_at' => now()])->save();
+        $this->log($student, SignatureRequest::KIND_SPECIAL_NEEDS, $via);
+
+        return self::DONE;
+    }
+
+    /**
+     * «Papier liegt vor» für Formular, ZE1 oder ZE2 über «Papier zuordnen» (Dokumentcode).
+     *
+     * @param  string  $document  DocumentCodes::FORM, FIRST_DECISION oder SECOND_DECISION
+     * @return string Meldung für die Oberfläche
+     *
+     * @throws ValidationException mit Meldung unter «form»
+     */
+    public function confirmDocument(TransitionStudent $student, User $user, string $document): string
+    {
+        RoundLock::assertWritable($student->round, 'form');
+        if ($student->not_entering_at !== null) {
+            throw ValidationException::withMessages(['form' => TransitionClassController::NOT_ENTERING]);
+        }
+        $form = $student->form;
+        if ($form === null || $form->submitted_at === null) {
+            throw ValidationException::withMessages(['form' => 'Das Formular ist noch nicht abgeschlossen.']);
+        }
+        if (self::confirmedOn($student, $document) !== null) {
+            return self::ALREADY;
+        }
+        $decision = null;
+        if ($document !== DocumentCodes::FORM) {
+            $decision = self::decision($student, $document);
+            if ($decision === null || $decision->submitted_at === null) {
+                throw ValidationException::withMessages(['form' => 'Dieser Zuteilungsentscheid ist noch nicht abgeschlossen.']);
             }
         }
-        $form->forceFill(['paper_signature_confirmed_at' => now()])->save();
+        $kind = self::kindFor($student, $document);
+        if ($kind !== null) {
+            $this->withdrawRunning($student, $user, $kind);
+        }
+        if ($decision === null) {
+            $form->forceFill(['form_paper_confirmed_at' => now()])->save();
+        } else {
+            $decision->forceFill(['signed_form_received_on' => now()->toDateString()])->save();
+        }
+        $this->log($student, $document, 'code');
+
+        return self::DONE;
+    }
+
+    /** Zeitpunkt bzw. Datum der Bestätigung «Papier liegt vor» je Dokument, sonst null. */
+    public static function confirmedOn(TransitionStudent $student, string $document): ?string
+    {
+        return match ($document) {
+            DocumentCodes::SPECIAL_NEEDS => $student->form?->paper_signature_confirmed_at?->toDateString(),
+            DocumentCodes::FORM => $student->form?->form_paper_confirmed_at?->toDateString(),
+            DocumentCodes::FIRST_DECISION, DocumentCodes::SECOND_DECISION => self::decision($student, $document)?->signed_form_received_on?->toDateString(),
+            default => null,
+        };
+    }
+
+    /**
+     * Digitaler Auftrag, den das Papier ersetzt: Formular der Sekundarschule bzw. sonst ZE1 = «Formular»; ZE2 nur als
+     * eigenes Dokument (SignatureWorkflow::kinds). Sonst null (Papier ohne Deepsign-Gegenstück).
+     */
+    public static function kindFor(TransitionStudent $student, string $document): ?string
+    {
+        $schoolForm = SchoolModel::schoolFormFor($student);
+
+        return match ($document) {
+            DocumentCodes::FORM => $schoolForm ? SignatureRequest::KIND_FORM : null,
+            DocumentCodes::FIRST_DECISION => $schoolForm ? null : SignatureRequest::KIND_FORM,
+            DocumentCodes::SECOND_DECISION => SignatureWorkflow::separateSecondDecision($student) ? SignatureRequest::KIND_SECOND_DECISION : null,
+            DocumentCodes::SPECIAL_NEEDS => SignatureRequest::KIND_SPECIAL_NEEDS,
+            default => null,
+        };
+    }
+
+    private static function decision(TransitionStudent $student, string $document): ?PlacementDecision
+    {
+        $stage = $document === DocumentCodes::SECOND_DECISION ? 2 : 1;
+        if ($student->relationLoaded('placementDecisions')) {
+            return $student->placementDecisions->firstWhere('stage', $stage);
+        }
+
+        return PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', $stage)->first();
+    }
+
+    private function withdrawRunning(TransitionStudent $student, User $user, string $kind): void
+    {
+        $running = SignatureRequest::query()->where('transition_student_id', $student->id)
+            ->where('document_kind', $kind)->whereIn('status', SignatureRequest::WITHDRAWABLE)->first();
+        if ($running === null) {
+            return;
+        }
+        try {
+            $this->workflow->withdraw($running, $user, 'paper');
+        } catch (SignatureException|InvalidArgumentException) {
+            throw ValidationException::withMessages(['form' => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Bitte später erneut versuchen.']);
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['form' => SignatureController::STALE]);
+        }
+    }
+
+    /** Sicherheitsprotokoll nur mit IDs und Art; «kind» bleibt für die Rückseite wie bisher (#16). */
+    private function log(TransitionStudent $student, string $kind, string $via): void
+    {
         SecurityLog::record('signatures.paper_confirmed', Organization::id(), [
             'student_id' => $student->id,
             'round_id' => $student->transition_round_id,
-            'kind' => SignatureRequest::KIND_SPECIAL_NEEDS,
+            'kind' => $kind,
         ] + ($via === 'code' ? ['via' => 'code'] : []));
-
-        return self::DONE;
     }
 }

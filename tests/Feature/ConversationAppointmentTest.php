@@ -177,7 +177,8 @@ final class ConversationAppointmentTest extends TestCase
 
     public function test_geloescht_mit_kind_und_rueckbau_nur_ohne_termine(): void
     {
-        $appointment = ConversationAppointment::factory()->create();
+        // Kind aus der Fixture: eine neue Einschulung aus der Factory kann mit dem festen Jahr der Fixture kollidieren
+        $appointment = ConversationAppointment::factory()->create(['transition_student_id' => $this->second()->id]);
         TransitionStudent::query()->whereKey($appointment->transition_student_id)->delete();
         $this->assertSame(0, DB::table('conversation_appointments')->count());
 

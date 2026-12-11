@@ -79,6 +79,7 @@ type Props = {
               parent_consent: string | null;
               conversation_held_on: string | null;
               by_correspondence: boolean;
+              paper_received_on: string | null;
           }[]
         | null;
     /** Prozess nach VSA (#66), nur mit Recht «Zuteilung lesen» nach dem Abschluss */
@@ -93,6 +94,7 @@ type Props = {
     special_needs_page: boolean;
     special_needs_completed: boolean;
     paper_confirmed: boolean;
+    form_paper_confirmed_on: string | null;
     submitted: boolean;
     reopened_at: string | null;
     reopen_reason: string | null;
@@ -430,10 +432,22 @@ export default function AdminStudentShow(props: Props) {
                                   {d.by_correspondence
                                       ? 'Einigung auf dem Korrespondenzweg'
                                       : `Gespräch ${formatDate(d.conversation_held_on)}`}
+                                  {d.paper_received_on
+                                      ? `, auf Papier unterschrieben (bestätigt am ${formatDate(d.paper_received_on)})`
+                                      : ''}
                               </dd>
                           </div>
                       ))
                     : null}
+                {props.form_paper_confirmed_on ? (
+                    <>
+                        <dt className="font-medium">Formular</dt>
+                        <dd>
+                            Auf Papier unterschrieben (bestätigt am{' '}
+                            {formatDate(props.form_paper_confirmed_on)})
+                        </dd>
+                    </>
+                ) : null}
                 {props.gymnasium !== null ? (
                     <>
                         <dt className="font-medium">Angemeldet für</dt>

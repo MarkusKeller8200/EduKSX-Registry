@@ -624,8 +624,13 @@ Datenschutz-Auflagen 614–618 und 643 (DATENSCHUTZ § 8).
   Der Code geht nur per POST; das Ergebnis steht als ID der Code-Zeile in der Sitzung, bestätigt wird der zuletzt
   geprüfte Code nach erneuter Prüfung des Stands. Sicherheitsprotokoll `paper_codes.lookup` (Schritt, Ergebnis, IDs,
   Dokument) und `signatures.paper_confirmed` mit `via: code`, nie der Code (Auflage 616). Kein Scan-Upload (618).
-- **«Papier liegt vor»** gibt es heute nur für die Rückseite (#16, `transition_forms.paper_signature_confirmed_at`);
-  die Logik liegt neu in `App\Signature\PaperConfirmation` (gemeinsam mit der Seite des Kindes). Für Formular, ZE1
-  und ZE2 zeigt «Papier zuordnen» die Zuordnung ohne Bestätigung. **OFFEN:** Papier-Bestätigung je Dokument
-  (Formular/ZE1/ZE2), z. B. mit der Unterschrift vor Ort (Z4) – eigener Entscheid, weil `paper_signature_confirmed_at`
-  heute für die Rückseite steht und die Checkliste der KLP es als «unterschrieben» zählt.
+- **«Papier liegt vor»** für alle vier Dokumente (**ENTSCHIEDEN** Markus 11.12.2026, Karte zu Z5): Logik in
+  `App\Signature\PaperConfirmation`. Rückseite wie bisher (`transition_forms.paper_signature_confirmed_at`, auch auf der
+  Seite des Kindes). Formular: `transition_forms.form_paper_confirmed_at` (Migration `2026_12_13_050200`), ZE1 und ZE2:
+  bestehendes `placement_decisions.signed_form_received_on` der Stufe 1 bzw. 2; nur über «Papier zuordnen», erst nach
+  dem Abschluss durch die KLP bzw. des Entscheids, ZE2 nur mit `placement_decisions.read_sensitive` (beim Prüfen und
+  beim Bestätigen). Ein laufender Deepsign-Auftrag desselben Dokuments wird zurückgezogen (Formular der Sek bzw. sonst
+  ZE1 = Auftrag «Formular», ZE2 nur als eigenes Dokument). Wiederöffnen leert alle Bestätigungen. Die Checkliste der
+  KLP zählt Papier als unterschrieben; die Seite des Kindes zeigt das Datum. Protokoll `signatures.paper_confirmed`:
+  `kind` ist bei der Rückseite `special_needs`, sonst die Dokumentart des Codes (`formular`, `ze1`, `ze2`), dazu
+  `via: code`. Auflagen 619–622.

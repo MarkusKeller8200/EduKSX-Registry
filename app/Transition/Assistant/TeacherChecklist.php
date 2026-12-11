@@ -4,10 +4,13 @@ namespace App\Transition\Assistant;
 
 use App\Models\SignatureRequest;
 use App\Models\TransitionStudent;
+use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
+use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\ReviewState;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Process\ConversationMode;
+use App\Transition\SchoolModel;
 
 /**
  * Checkliste der Klassenlehrperson je Kind (#110, Schritte 6–7, Plan P1): Gespräch → Formular → Unterschrift →
@@ -42,7 +45,8 @@ final class TeacherChecklist
 
     /**
      * Alle nötigen Dokumente ausser der Rückseite (Auflage 248) unterschrieben: Formular bzw. Zuteilungsentscheid 1 und,
-     * ohne Formular der Sekundarschule bei Nichteinigung, der Zuteilungsentscheid 2 als eigenes Dokument (#124).
+     * ohne Formular der Sekundarschule bei Nichteinigung, der Zuteilungsentscheid 2 als eigenes Dokument (#124). Digital
+     * (Deepsign) oder auf Papier bestätigt (Papier zuordnen, Entscheid 11.12.2026).
      */
     private static function signed(TransitionStudent $student): bool
     {
@@ -51,11 +55,23 @@ final class TeacherChecklist
             $done = $student->signatureRequests->contains(
                 fn (SignatureRequest $r): bool => $r->document_kind === $kind && in_array($r->status, ['completed', 'stored'], true),
             );
-            if (! $done) {
+            if (! $done && ! self::onPaper($student, $kind)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /** Dokument des Auftrags auf Papier bestätigt? «Formular» = Formular der Sekundarschule bzw. sonst ZE1. */
+    private static function onPaper(TransitionStudent $student, string $kind): bool
+    {
+        $document = match ($kind) {
+            SignatureRequest::KIND_FORM => SchoolModel::schoolFormFor($student) ? DocumentCodes::FORM : DocumentCodes::FIRST_DECISION,
+            SignatureRequest::KIND_SECOND_DECISION => DocumentCodes::SECOND_DECISION,
+            default => null,
+        };
+
+        return $document !== null && PaperConfirmation::confirmedOn($student, $document) !== null;
     }
 }

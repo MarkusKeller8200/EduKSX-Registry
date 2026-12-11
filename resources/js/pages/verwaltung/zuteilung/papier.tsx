@@ -23,7 +23,7 @@ type Result = {
 
 /**
  * Zuteilung › Papier zuordnen (#199, Z5 aus #189): Dokumentcode unten auf dem Blatt eingeben oder scannen, Kind,
- * Dokument und Stand prüfen und für die Rückseite «Papier liegt vor» bestätigen. Der Code steht nie in der Adresse;
+ * Dokument und Stand prüfen und «Papier liegt vor» bestätigen (Formular, Rückseite, ZE1, ZE2; Entscheid 11.12.2026). Der Code steht nie in der Adresse;
  * bestätigt wird der zuletzt geprüfte Code (Sitzung). Kein Scan-Upload (Auflage 618).
  */
 export default function PaperCodes({ result }: { result: Result | null }) {

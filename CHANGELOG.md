@@ -8,6 +8,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- «Papier liegt vor» für Formular, ZE1 und ZE2 unter Zuteilung › Papier zuordnen (Entscheid 11.12.2026, Z5 aus #189):
+  Nach dem Abschluss durch die Klassenlehrperson lässt sich ein auf Papier unterschriebenes Formular, ZE1 oder ZE2 über
+  den Dokumentcode als unterschrieben bestätigen (bisher nur die Rückseite). Gespeichert wird nur der Zeitpunkt
+  (`transition_forms.form_paper_confirmed_at`, Migration `2026_12_13_050200`) bzw. das Datum
+  (`placement_decisions.signed_form_received_on`); ein laufender Deepsign-Auftrag desselben Dokuments wird
+  zurückgezogen, Wiederöffnen leert die Bestätigungen. ZE2 nur mit `placement_decisions.read_sensitive`. Die Seite des
+  Kindes zeigt das Datum, die Checkliste der Klassenlehrperson zählt Papier als unterschrieben. Datenschutz-Auflagen
+  619–622.
 - Bereich «Zuteilung» in der Seitenleiste der Verwaltung Sek (#192, Z1 aus #189): Übersicht mit dem Stand der
   Zuteilungsschritte der laufenden Einschulung (nur Zahlen, aus dem Ablauf) und Einträge Klassen und Kinder,
   Zuteilungsentscheid 1, Zuteilungsentscheid 2, Schulpflege und Rekurs, Zuteilungswünsche. Feste Adressen unter

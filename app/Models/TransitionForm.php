@@ -34,7 +34,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $parents_confirmed_completeness_on
  * @property string|null $records_access_status Wert von RecordsAccessStatus (verschlüsselt)
  * @property string|null $records_access_acknowledged_on Datum JJJJ-MM-TT (verschlüsselt)
- * @property Carbon|null $paper_signature_confirmed_at
+ * @property Carbon|null $paper_signature_confirmed_at Rückseite auf Papier unterschrieben (#16)
+ * @property Carbon|null $form_paper_confirmed_at Formular auf Papier unterschrieben (Z5, Papier zuordnen)
  * @property Carbon|null $submitted_at
  * @property Carbon|null $reopened_at zuletzt durch die Verwaltung wieder geöffnet (#19)
  * @property string|null $reopen_reason früherer Freitext (verschlüsselt, seit #86 nicht mehr geschrieben, leer)
@@ -89,6 +90,7 @@ class TransitionForm extends Model
             'records_access_status' => SpecialNeedsEncrypted::class,
             'records_access_acknowledged_on' => SpecialNeedsEncrypted::class,
             'paper_signature_confirmed_at' => 'datetime',
+            'form_paper_confirmed_at' => 'datetime',
             'submitted_at' => 'datetime',
             'reopened_at' => 'datetime',
             'reopen_reason' => 'encrypted',

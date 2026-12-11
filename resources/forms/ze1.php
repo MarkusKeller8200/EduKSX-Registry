@@ -54,6 +54,6 @@ return [
         'ze1_teacher' => ['label' => 'Klassenlehrperson (Zuteilungsentscheid 1)', 'x' => 133.2, 'y' => 157.6, 'width' => 66.3, 'height' => 5.6],
         'ze1_parents' => ['label' => 'Eltern (Zuteilungsentscheid 1)', 'x' => 113.0, 'y' => 187.2, 'width' => 88.3, 'height' => 6.8],
     ],
-    // Dokumentcode (#199): unten auf der Seite (frei ab 280 mm), QR 20 mm mit Ruhezone; nicht über Feldern (FormPdfTest)
+    // Dokumentcode (#199): unten auf der Seite (frei ab 280 mm), QR 20 mm mit Ruhezone; nicht über Feldern (PaperCodeTest)
     'code' => ['qr' => ['x' => 155, 'y' => 272, 'size' => 20], 'text' => ['x' => 12, 'y' => 283]],
 ];

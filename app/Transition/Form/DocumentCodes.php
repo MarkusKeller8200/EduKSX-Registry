@@ -2,6 +2,7 @@
 
 namespace App\Transition\Form;
 
+use App\Casts\SpecialNeedsEncrypted;
 use App\Models\DocumentCode as DocumentCodeModel;
 use App\Models\TransitionStudent;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -51,7 +52,7 @@ final class DocumentCodes
         if (! isset(self::LABELS[$document])) {
             throw new InvalidArgumentException("Dokument {$document} gibt es nicht.");
         }
-        $state = self::stateHash($values);
+        $state = self::stateHash($values, $document);
         $existing = $this->existing($student, $document, $state);
         if ($existing !== null) {
             return $existing;
@@ -83,11 +84,13 @@ final class DocumentCodes
     }
 
     /**
-     * Stand der Einträge als HMAC (ohne Angaben der Schule und ohne rechteabhängige Einträge).
+     * Stand der Einträge als HMAC (ohne Angaben der Schule und ohne rechteabhängige Einträge). Schlüssel: für die
+     * Rückseite der K4-Schlüssel (REGISTRY_SPECIAL_NEEDS_KEY), sonst APP_KEY – sonst liessen sich die wenigen
+     * Kombinationen der K4-Häkchen mit DB und APP_KEY durchrechnen (U14: Rückseite nur mit eigenem Schlüssel).
      *
      * @param  array<string, string|bool|null>  $values
      */
-    public static function stateHash(array $values): string
+    public static function stateHash(array $values, string $document): string
     {
         $relevant = array_filter(
             $values,
@@ -98,7 +101,9 @@ final class DocumentCodes
         $relevant = array_filter($relevant, fn (mixed $value): bool => $value !== null && $value !== false && $value !== '');
         ksort($relevant);
 
-        return hash_hmac('sha256', 'document-state|'.json_encode($relevant, JSON_THROW_ON_ERROR), (string) config('app.key'));
+        $key = $document === 'rueckseite' ? SpecialNeedsEncrypted::encrypter()->getKey() : (string) config('app.key');
+
+        return hash_hmac('sha256', 'document-state|'.$document.'|'.json_encode($relevant, JSON_THROW_ON_ERROR), $key);
     }
 
     /** Code-Zeile zur (tolerant vereinheitlichten) Eingabe oder null. */

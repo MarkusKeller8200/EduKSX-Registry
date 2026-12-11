@@ -40,6 +40,8 @@ class PaperCodeController extends Controller
 
     public const STALE = 'Dieser Code gehört zu einem älteren Stand. Bitte das aktuelle Blatt drucken und unterschreiben lassen.';
 
+    public const NO_RIGHT = 'Für dieses Dokument fehlt Ihnen das Recht. Bitte das Blatt der Schulleitung geben.';
+
     public const NOT_CONFIRMABLE = 'Für dieses Dokument gibt es keine Bestätigung «Papier liegt vor». Bitte das Blatt zu den Unterlagen des Kindes legen.';
 
     private const SESSION = 'zuteilung_papier_ergebnis';
@@ -117,6 +119,11 @@ class PaperCodeController extends Controller
             SecurityLog::record('paper_codes.lookup', Organization::id(), ['step' => 'check', 'result' => 'unknown']);
             throw ValidationException::withMessages(['code' => self::UNKNOWN]);
         }
+        // ZE2 verrät eine Nichteinigung: Vorschau und Stand nur mit read_sensitive (Auflagen 600, 604)
+        if ($row->document === DocumentCodes::SECOND_DECISION && ! ($request->user()?->can('placement_decisions.read_sensitive') ?? false)) {
+            SecurityLog::record('paper_codes.lookup', Organization::id(), ['step' => 'check', 'result' => 'no_right']);
+            throw ValidationException::withMessages(['code' => self::NO_RIGHT]);
+        }
         $current = $this->isCurrent($row);
         $this->log('check', $row, $current);
         if (! $current) {
@@ -147,7 +154,7 @@ class PaperCodeController extends Controller
             return false;
         }
 
-        return hash_equals($row->state_hash, DocumentCodes::stateHash($this->pdf->documentValues($student, $row->document)));
+        return hash_equals($row->state_hash, DocumentCodes::stateHash($this->pdf->documentValues($student, $row->document), $row->document));
     }
 
     /** «Papier liegt vor» gibt es nur für die Rückseite (#16), und nur wenn die Einschulung sie verwendet. */

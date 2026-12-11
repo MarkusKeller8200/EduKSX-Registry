@@ -204,6 +204,24 @@ final class PaperCodeTest extends TestCase
         $this->assertNull(TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail()->paper_signature_confirmed_at);
     }
 
+    public function test_ze2_nur_mit_read_sensitive_und_code_nicht_in_der_sitzung(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->placementDecisionBytes($student, 2);
+        $code = DocumentCodeModel::query()->where('document', 'ze2')->sole()->code;
+
+        // ZE2 verrät eine Nichteinigung (Auflagen 600, 604)
+        $this->signIn('editor');
+        $this->post(self::URL, ['code' => $code])->assertSessionHasErrors(['code' => PaperCodeController::NO_RIGHT]);
+        // Auflage 616: der Code liegt nie als «old input» in der Sitzung
+        $this->assertNull(session()->getOldInput('code'));
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('result', null));
+
+        $this->signIn('admin');
+        $this->post(self::URL, ['code' => $code])->assertSessionHasNoErrors();
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('result.document', 'ze2'));
+    }
+
     public function test_aelterer_stand_und_unbekannter_code(): void
     {
         $student = $this->prepared();

@@ -75,7 +75,8 @@ Nicht ändern: `APP_KEY` bleibt leer, `REGISTRY_TENANTS` leer, `REGISTRY_TEST_MO
 - **`APP_KEY`** erzeugt der Container beim ersten Start im eigenen Volume (`storage/app/.app_key` in
   `<instanz>_registry-storage`). **Nie aus einer anderen Instanz kopieren**, nie ein Volume einer anderen Instanz
   einbinden oder kopieren. Ohne diesen Schlüssel sind die verschlüsselten Felder nicht mehr lesbar – er gehört in die
-  Sicherung (§ 6), getrennt von den Daten aufbewahrt.
+  Sicherung (§ 6), getrennt von den Daten aufbewahrt. Ein Wechsel von `APP_KEY` (bzw. `REGISTRY_SPECIAL_NEEDS_KEY`)
+  macht auch die Dokumentcodes auf bereits gedruckten Blättern ungültig («Papier zuordnen», #199): danach neu drucken.
 - **Datenbank:** SQLite im eigenen Volume (`storage/app/database/registry.sqlite`), entsteht beim ersten Start leer;
   die Migrationen laufen automatisch. Keine Datenbank einer anderen Schule einspielen, auch keine Sicherung von dev.
 

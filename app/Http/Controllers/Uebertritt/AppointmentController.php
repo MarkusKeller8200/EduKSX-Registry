@@ -49,14 +49,17 @@ class AppointmentController extends Controller
     public function update(Request $request, TransitionStudent $student, ConversationAppointments $appointments): RedirectResponse
     {
         StudentController::authorizeStudent($request, $student);
-        $request->merge(['place' => trim((string) $request->input('place'))]);
+        $place = $request->input('place');
+        $request->merge(['place' => is_string($place) ? trim($place) : $place]);
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
-            'date' => ['required', 'date_format:Y-m-d'],
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.now()->subYear()->toDateString(), 'before_or_equal:'.now()->addYears(2)->toDateString()],
             'time' => ['required', 'date_format:H:i'],
             'place' => ['nullable', 'string', 'max:200'],
         ], [
             'date.required' => 'Bitte das Datum eintragen.',
+            'date.after_or_equal' => 'Bitte ein Datum im laufenden Schuljahr eintragen.',
+            'date.before_or_equal' => 'Bitte ein Datum im laufenden Schuljahr eintragen.',
             'time.required' => 'Bitte die Zeit eintragen.',
             'place.max' => 'Der Ort darf höchstens 200 Zeichen lang sein.',
         ]);

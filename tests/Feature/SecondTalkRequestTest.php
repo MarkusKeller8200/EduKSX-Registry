@@ -65,7 +65,7 @@ final class SecondTalkRequestTest extends TestCase
         ])->save();
     }
 
-    private function head(SecondarySchoolHouse $house, string $name): User
+    private function houseHead(SecondarySchoolHouse $house, string $name): User
     {
         $user = User::factory()->role('school_head')->withTwoFactor()->create(['name' => $name, 'email' => mb_strtolower(str_replace(' ', '.', $name)).'@example.org']);
         (new SecondarySchoolHouseHead)->forceFill(['secondary_school_house_id' => $house->id, 'user_id' => $user->id])->save();
@@ -139,8 +139,8 @@ final class SecondTalkRequestTest extends TestCase
     {
         $this->disagreed($this->student);
         $this->rule($this->student, $this->house);
-        $head = $this->head($this->house, 'Erfundene Leitung Ahorn');
-        $this->head($this->otherHouse, 'Erfundene Leitung Birke');
+        $head = $this->houseHead($this->house, 'Erfundene Leitung Ahorn');
+        $this->houseHead($this->otherHouse, 'Erfundene Leitung Birke');
         User::factory()->role('admin')->create();
 
         $this->signInTeacher();
@@ -170,7 +170,7 @@ final class SecondTalkRequestTest extends TestCase
     {
         $this->disagreed($this->student);
         $this->rule($this->student, $this->house);
-        $head = $this->head($this->house, 'Erfundene Leitung Ahorn');
+        $head = $this->houseHead($this->house, 'Erfundene Leitung Ahorn');
         $request = $this->request($this->student);
 
         // Anfrage erledigt: nichts senden
@@ -209,8 +209,8 @@ final class SecondTalkRequestTest extends TestCase
         $this->disagreed($this->foreignStudent);
         $this->rule($this->student, $this->house);
         $this->rule($this->foreignStudent, $this->otherHouse);
-        $headA = $this->head($this->house, 'Erfundene Leitung Ahorn');
-        $headB = $this->head($this->otherHouse, 'Erfundene Leitung Birke');
+        $headA = $this->houseHead($this->house, 'Erfundene Leitung Ahorn');
+        $headB = $this->houseHead($this->otherHouse, 'Erfundene Leitung Birke');
         $mine = $this->request($this->student);
         $foreign = $this->request($this->foreignStudent);
         $index = '/verwaltung/einschulungen/'.$this->round->id.'/ze2-anfragen';

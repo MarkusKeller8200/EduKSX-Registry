@@ -468,7 +468,8 @@ class TransitionClassController extends Controller
             ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
         }
 
-        return $pdf->form($student, $withSsn, $withPersonal);
+        // Unterschriften vor Ort (#201, Auflage 607) nur mit denselben Rechten wie die Personalien im PDF
+        return $pdf->form($student, $withSsn, $withPersonal, $withPersonal);
     }
 
     /**
@@ -504,14 +505,17 @@ class TransitionClassController extends Controller
     }
 
     /** VSA-Formular Zuteilungsentscheid 1 oder 2 (#65): wie das Formular nur abgeschlossen, je Stufe nur mit erfasstem Entscheid. */
-    public function placementDecisionPdf(TransitionStudent $student, string $stage, FormPdf $pdf): HttpResponse
+    public function placementDecisionPdf(Request $request, TransitionStudent $student, string $stage, FormPdf $pdf): HttpResponse
     {
         if ($student->form?->submitted_at === null || $student->not_entering_at !== null || ! $student->placementDecisions()->where('stage', (int) $stage)->exists()) {
             abort(404);   // Entwürfe sieht die Sek nicht (Auflage 26)
         }
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
-        return $pdf->placementDecision($student, (int) $stage);
+        // Unterschriften vor Ort (#201, Auflage 607) nur mit read_personal wie die Personalien im Formular-PDF
+        $withOnsite = Gate::forUser($this->user($request))->allows('transition_students.read_personal');
+
+        return $pdf->placementDecision($student, (int) $stage, $withOnsite);
     }
 
     private function user(Request $request): User

@@ -16,6 +16,7 @@ use App\Signature\SignatureService;
 use App\Signature\SignatureWorkflow;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\ReadLog;
 use App\Transition\ReopenReason;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Migrations\Migration;
@@ -179,12 +180,12 @@ final class OnsiteSignatureTest extends TestCase
         // danach gesperrt: kein Ersetzen mehr
         $this->sign('formular', 'guardian_1', ['lock_version' => 1])->assertSessionHasErrors('onsite');
 
-        // Seite der KLP zeigt Bild bzw. Namen; Deepsign für das Formular nicht mehr versendbar
+        // Seite der KLP zeigt Bild bzw. Namen; Deepsign bleibt bis zur Klärung der Rechtswirkung versendbar (Auflage 610)
         $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->whereNot('onsite.documents.0.completed_at', null)
             ->where('onsite.documents.0.signers.2.typed_name', 'Merkwert Getippt')
             ->where('onsite.documents.0.signers.0.image', fn (string $image): bool => str_starts_with($image, 'data:image/png;base64,'))
-            ->where('signature.documents.0.problems', ['Das Dokument ist bereits vor Ort unterschrieben.']));
+            ->where('signature.documents.0.problems', []));
 
         // Checkliste der Klasse: Unterschrift erledigt (Rückseite zählt nicht, Auflage 248)
         $this->get('/uebertritt/klasse')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
@@ -228,6 +229,36 @@ final class OnsiteSignatureTest extends TestCase
         $this->assertSame($code, DocumentCode::query()->where('document', 'formular')->sole()->code);
         // PDF für Deepsign ohne Unterschriften vor Ort
         $this->assertSame($imagesBefore, self::images($pdf->formBytes(TransitionStudent::query()->findOrFail($this->student->id), false, true, false)));
+
+        // Verwaltung: mit read_personal im PDF, ohne read_personal nicht (wie die Personalien, Auflage 607)
+        $this->signIn('school_head');
+        $this->assertSame($imagesBefore + 1, self::images((string) $this->get('/verwaltung/kinder/'.$this->student->id.'/formular.pdf')->assertOk()->getContent()));
+        $roles = (array) config('eduksx.access.roles.school_head');
+        config(['eduksx.access.roles.school_head' => array_values(array_diff($roles, ['transition_students.read_personal']))]);
+        $this->signIn('school_head');
+        $this->assertSame($imagesBefore, self::images((string) $this->get('/verwaltung/kinder/'.$this->student->id.'/formular.pdf')->assertOk()->getContent()));
+
+        // KLP: nach Ablauf der Frist keine Unterschriften vor Ort mehr im PDF
+        $this->signInTeacher();
+        $this->assertSame($imagesBefore + 1, self::images((string) $this->get('/uebertritt/kinder/'.$this->student->id.'/formular.pdf')->assertOk()->getContent()));
+        $this->round->forceFill(['submission_due_on' => now()->subDays(2)->toDateString()])->save();
+        $this->assertSame($imagesBefore, self::images((string) $this->get('/uebertritt/kinder/'.$this->student->id.'/formular.pdf')->assertOk()->getContent()));
+    }
+
+    public function test_browser_historie_der_klp_seiten_verschluesselt_und_beim_abmelden_geleert(): void
+    {
+        // Auflage 648: Inertia-History für /uebertritt/* verschlüsselt, beim Abmelden geleert
+        $page = fn (TestResponse $response): array => (array) json_decode((string) json_encode($response->assertOk()->viewData('page')), true);
+        // Verwaltung unverändert (zuerst: die Einstellung gilt im Test für die ganze Anwendung)
+        $this->signIn('admin');
+        $this->assertArrayNotHasKey('encryptHistory', $page($this->get('/verwaltung/kinder/'.$this->student->id)));
+        $this->signInTeacher();
+        $this->assertTrue($page($this->get('/uebertritt/klasse'))['encryptHistory'] ?? false);
+        $this->assertArrayNotHasKey('clearHistory', $page($this->get('/uebertritt/klasse')));
+        $this->post('/uebertritt/abmelden')->assertRedirect('/uebertritt');
+        $start = $page($this->get('/uebertritt'));
+        $this->assertTrue($start['encryptHistory'] ?? false);
+        $this->assertTrue($start['clearHistory'] ?? false);
     }
 
     public function test_ungueltige_eingaben(): void
@@ -277,19 +308,65 @@ final class OnsiteSignatureTest extends TestCase
         app('encrypter')->decryptString($raw);
     }
 
-    public function test_laufender_deepsign_auftrag_wird_zurueckgezogen(): void
+    public function test_ergaenzt_deepsign_ohne_rueckzug_und_ohne_sperre(): void
     {
+        // bis zur Klärung der Rechtswirkung (Auflage 610) ersetzt die Unterschrift vor Ort Deepsign nicht
         $this->submitted();
         $this->signInTeacher();
         $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
         $this->assertSame('sent', SignatureRequest::query()->where('document_kind', 'form')->sole()->status);
 
+        foreach (['guardian_1', 'guardian_2', 'teacher'] as $role) {
+            $this->sign('formular', $role)->assertSessionHasNoErrors();
+        }
+        // laufender Auftrag bleibt, nichts zurückgezogen
+        $this->assertSame('sent', SignatureRequest::query()->where('document_kind', 'form')->sole()->status);
+        $this->assertSame(0, DB::table('security_events')->where('action', 'signatures.withdrawn')->count());
+
+        // vollständig vor Ort unterschrieben: Deepsign bleibt versendbar, Checkliste zählt «vor Ort»
+        $student = TransitionStudent::query()->findOrFail($this->student->id);
+        $this->assertNotNull(OnsiteSignatures::completedAt($student, 'formular'));
+        $plan = app(SignatureWorkflow::class)->plan($student, $this->teacher);
+        $this->assertSame([], $plan['form']['problems']);
+        $this->get('/uebertritt/klasse')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('students.0.checklist.signature', true));
+
+        // schon mit Deepsign unterschrieben: vor Ort nicht mehr möglich
+        SignatureRequest::query()->where('document_kind', 'special_needs')->update(['status' => 'completed', 'completed_at' => now()]);
+        $this->post('/uebertritt/code', ['code' => $this->requestCode()])->assertRedirect();
+        $this->sign('rueckseite', 'guardian_1')->assertSessionHasErrors(['onsite' => OnsiteSignatures::ALREADY_SIGNED]);
+    }
+
+    public function test_bild_und_name_nur_solange_unterschreiben_moeglich(): void
+    {
+        $this->submitted();
+        $this->signInTeacher();
         $this->sign('formular', 'guardian_1')->assertSessionHasNoErrors();
-        $this->assertSame('withdrawn', SignatureRequest::query()->where('document_kind', 'form')->sole()->status);
-        // Rückseite unberührt
-        $this->assertSame('sent', SignatureRequest::query()->where('document_kind', 'special_needs')->sole()->status);
-        $reasons = DB::table('security_events')->where('action', 'signatures.withdrawn')->pluck('details')->implode("\n");
-        $this->assertStringContainsString('onsite', $reasons);
+        $this->sign('formular', 'teacher', ['method' => 'typed', 'image' => null, 'typed_name' => 'Merkwert Getippt'])->assertSessionHasNoErrors();
+        $this->post('/uebertritt/code', ['code' => $this->requestCode()])->assertRedirect();
+        $this->sign('rueckseite', 'guardian_1')->assertSessionHasNoErrors();
+
+        $url = '/uebertritt/kinder/'.$this->student->id;
+        $reads = fn (): int => DB::table('security_events')->where('action', ReadLog::ACTION_SPECIAL_NEEDS)->count();
+        $start = $reads();
+        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->whereNot('onsite.documents.1.signers.0.image', null));
+        $withContent = $reads() - $start;
+
+        // nach der Frist: nur Stand und Datum, kein Bild, kein Name, kein Leseprotokoll der Rückseite (Auflage 607)
+        $this->round->forceFill(['submission_due_on' => now()->subDays(2)->toDateString()])->save();
+        $start = $reads();
+        $response = $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('onsite.available', false)
+            ->where('onsite.documents.0.signers.0.signed', true)
+            ->whereNot('onsite.documents.0.signers.0.signed_at', null)
+            ->where('onsite.documents.0.signers.0.image', null)
+            ->where('onsite.documents.0.signers.2.typed_name', null)
+            ->where('onsite.documents.1.signers.0.signed', true)
+            ->where('onsite.documents.1.signers.0.image', null));
+        $response->assertDontSee('data:image/png', false);
+        $response->assertDontSee('Merkwert Getippt');
+        $this->assertSame($withContent - 1, $reads() - $start);
     }
 
     public function test_geloescht_beim_wiederoeffnen_und_bei_nicht_eintretend(): void

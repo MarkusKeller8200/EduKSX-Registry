@@ -415,9 +415,10 @@ class FormPdf
         return array_filter(self::FORM_SIGNATURES, fn (array $field): bool => $withSecondStage || $field['stage'] === 1);
     }
 
-    public function form(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): Response
+    /** $withOnsite: Unterschriften vor Ort (#201) einsetzen (Verwaltung nur mit read_personal, KLP nur vor der Frist). */
+    public function form(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true): Response
     {
-        return self::download($this->formBytes($student, $withSocialSecurityNumber, $withPersonal), 'uebertritt-formular.pdf');
+        return self::download($this->formBytes($student, $withSocialSecurityNumber, $withPersonal, $withOnsite), 'uebertritt-formular.pdf');
     }
 
     public function specialNeeds(TransitionStudent $student): Response
@@ -425,9 +426,9 @@ class FormPdf
         return self::download($this->specialNeedsBytes($student), 'uebertritt-rueckseite.pdf');
     }
 
-    public function placementDecision(TransitionStudent $student, int $stage): Response
+    public function placementDecision(TransitionStudent $student, int $stage, bool $withOnsite = true): Response
     {
-        return self::download($this->placementDecisionBytes($student, $stage), 'uebertritt-zuteilungsentscheid-'.$stage.'.pdf');
+        return self::download($this->placementDecisionBytes($student, $stage, $withOnsite), 'uebertritt-zuteilungsentscheid-'.$stage.'.pdf');
     }
 
     /** Antwort ohne Zwischenspeicher, Dateiname ohne Kindernamen. */

@@ -184,10 +184,6 @@ final class SignatureWorkflow
             if ($student->form?->submitted_at === null) {
                 $problems[] = 'Das Formular ist noch nicht abgeschlossen.';
             }
-            // vor Ort unterschrieben (#201, U44): nichts mehr an Deepsign senden
-            if (OnsiteSignatures::completedKind($student, $kind)) {
-                $problems[] = 'Das Dokument ist bereits vor Ort unterschrieben.';
-            }
             if ($teacher === null) {
                 $problems[] = 'Keine Klassenlehrperson zugeordnet.';
             } else {

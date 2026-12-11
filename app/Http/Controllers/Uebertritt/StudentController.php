@@ -186,7 +186,8 @@ class StudentController extends Controller
             ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
         }
 
-        return $pdf->form($student, true);
+        // Unterschriften vor Ort (#201, Auflage 607) nach Ablauf der Frist nicht mehr an die KLP
+        return $pdf->form($student, true, true, ! Deadline::passed(Deadline::forStudent($student)));
     }
 
     /**
@@ -201,7 +202,7 @@ class StudentController extends Controller
         }
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
-        return $pdf->placementDecision($student, (int) $stage);
+        return $pdf->placementDecision($student, (int) $stage, ! Deadline::passed(Deadline::forStudent($student)));
     }
 
     /**
@@ -241,8 +242,9 @@ class StudentController extends Controller
 
     /**
      * Unterschrift vor Ort (#201, Z4, U44): je Dokument die nötigen Personen und ihr Stand. Bild bzw. eingetippter Name
-     * nur hier für die Klassenlehrperson der eigenen Klasse (keine eigene Bild-Adresse); die Rückseite nur mit frischem
-     * Code und mit Leseprotokoll wie die Rückseite selbst.
+     * nur hier für die Klassenlehrperson der eigenen Klasse (keine eigene Bild-Adresse) und nur, solange das Unterschreiben
+     * möglich ist (nach dem Abschluss, vor der Frist; sonst nur Stand und Datum, Auflage 607); die Rückseite nur mit
+     * frischem Code und mit Leseprotokoll wie die Rückseite selbst.
      *
      * @return array<string, mixed>
      */
@@ -256,7 +258,7 @@ class StudentController extends Controller
         $status = SignatureWorkflow::summary($student);
         $documents = [];
         foreach (OnsiteSignatures::documents($student) as $document => $kind) {
-            $showContent = $document !== DocumentCodes::SPECIAL_NEEDS || $specialNeedsAllowed;
+            $showContent = $available && ($document !== DocumentCodes::SPECIAL_NEEDS || $specialNeedsAllowed);
             if ($document === DocumentCodes::SPECIAL_NEEDS && $showContent && ($rows[$document] ?? []) !== []) {
                 ReadLog::specialNeeds('detail', [$student->id], $student->transition_round_id);
             }

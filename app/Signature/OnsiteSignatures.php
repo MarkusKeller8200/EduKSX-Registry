@@ -2,7 +2,6 @@
 
 namespace App\Signature;
 
-use App\Http\Controllers\Verwaltung\SignatureController as AdminSignatureController;
 use App\Models\AccessLink;
 use App\Models\OnsiteSignature;
 use App\Models\SignatureRequest;
@@ -20,7 +19,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use InvalidArgumentException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -35,7 +33,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * - Erst nach dem Abschluss des Formulars (dann ist es für die KLP ohnehin gesperrt) und vor Ablauf der Frist. Haben
  *   alle nötigen Personen eines Dokuments unterschrieben, gilt es als «vor Ort unterschrieben»; danach lässt sich keine
  *   Unterschrift dieses Dokuments mehr ersetzen (Änderung nur über das Wiederöffnen durch die Verwaltung).
- * - Die erste Unterschrift vor Ort zieht einen laufenden Deepsign-Auftrag desselben Dokuments zurück (wie Papier).
+ * - Bis zur Klärung der Rechtswirkung (Auflage 610) ergänzt die Unterschrift vor Ort Deepsign bzw. Papier und ersetzt
+ *   sie nicht: kein Rückzug laufender Deepsign-Aufträge, Deepsign bleibt auch nach vollständiger Unterschrift vor Ort
+ *   versendbar. Ist ein Dokument schon mit Deepsign oder auf Papier unterschrieben, geht «vor Ort» nicht mehr.
  * - Bild (PNG, neu kodiert, SignatureImage) oder eingetippter Name, verschlüsselt (OnsiteSignature, Auflage 607); nie
  *   in Protokollen, Exporten, Mails, der API oder der Historie (Datenklasse S, nur «changed»).
  * - Gelöscht mit dem Kind (cascade), beim Wiederöffnen und bei «nicht eintretend» (forget, Auflage 608).
@@ -67,8 +67,6 @@ final class OnsiteSignatures
     public const ALREADY_SIGNED = 'Dieses Dokument ist bereits mit Deepsign oder auf Papier unterschrieben.';
 
     public const STALE = 'Die Unterschrift wurde inzwischen geändert. Bitte die Seite neu laden.';
-
-    public function __construct(private readonly SignatureWorkflow $workflow) {}
 
     /**
      * Dokumente mit Unterschrift vor Ort: Dokument (DocumentCodes) → Auftragsart (SignatureWorkflow::kinds).
@@ -200,8 +198,6 @@ final class OnsiteSignatures
         if (self::completedAt($student, $document) !== null) {
             throw ValidationException::withMessages(['onsite' => self::COMPLETE]);
         }
-        $this->withdrawRunning($student, $kind);
-
         try {
             DB::transaction(function () use ($student, $document, $role, $png, $typed, $lockVersion): void {
                 $row = OnsiteSignature::query()->where('transition_student_id', $student->id)
@@ -308,22 +304,5 @@ final class OnsiteSignatures
 
         return SignatureRequest::query()->where('transition_student_id', $student->id)->where('document_kind', $kind)
             ->whereIn('status', ['completed', 'stored'])->exists();
-    }
-
-    /** Laufenden Deepsign-Auftrag desselben Dokuments zurückziehen (wie Papier, PaperConfirmation::withdrawRunning). */
-    private function withdrawRunning(TransitionStudent $student, string $kind): void
-    {
-        $running = SignatureRequest::query()->where('transition_student_id', $student->id)
-            ->where('document_kind', $kind)->whereIn('status', SignatureRequest::WITHDRAWABLE)->first();
-        if ($running === null) {
-            return;
-        }
-        try {
-            $this->workflow->withdraw($running, null, 'onsite');
-        } catch (SignatureException|InvalidArgumentException) {
-            throw ValidationException::withMessages(['onsite' => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Bitte später erneut versuchen.']);
-        } catch (StaleModel) {
-            throw ValidationException::withMessages(['onsite' => AdminSignatureController::STALE]);
-        }
     }
 }

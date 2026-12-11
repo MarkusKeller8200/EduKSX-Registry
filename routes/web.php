@@ -59,6 +59,7 @@ use EduKSX\Core\Http\Controllers\MailConnectionController;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Inertia\EncryptHistoryMiddleware;
 use Inertia\Inertia;
 
 // Startseite = Wegweiser (#15, KONZEPT-ADMIN AD22): öffentlich, ohne Zahlen, Termine und Namen; Kacheln je nach Recht
@@ -526,7 +527,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
 | Zugang der Primar-Klassenlehrperson ohne Konto (U2, Konzept §3): Link mit Token im URL-Fragment, Einmalcode per E-Mail,
 | nur die eigene Klasse. Kopfzeilen no-store, noindex, no-referrer.
 */
-Route::middleware(TransitionHeaders::class)->prefix('uebertritt')->group(function (): void {
+// Inertia-History verschlüsselt (#201, Auflage 648): Bild bzw. Name der Unterschrift vor Ort und Personalien nicht im
+// Klartext in der Browser-Historie; beim Abmelden geleert (TransitionSession::end).
+Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->prefix('uebertritt')->group(function (): void {
     Route::get('/', [AccessController::class, 'start'])->name('uebertritt.start');
     Route::post('/einladung', [AccessController::class, 'invitation'])->name('uebertritt.invitation');
     Route::get('/code', [AccessController::class, 'code'])->name('uebertritt.code');

@@ -672,7 +672,7 @@ export default function SecondTalks({
                 }}
             />
             <InviteDialog
-                key={inviting?.id ?? 'none'}
+                key={`invite-${inviting?.id ?? 'none'}`}
                 row={inviting}
                 onClose={() => setInviting(null)}
             />

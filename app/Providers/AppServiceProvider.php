@@ -47,6 +47,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // PDF-Schriften für TCPDF 7 (tc-lib-pdf) aus dem Repository, damit kein Schriften-Build nötig ist (#174)
+        if (! defined('K_PATH_FONTS')) {
+            define('K_PATH_FONTS', resource_path('fonts/pdf').DIRECTORY_SEPARATOR);
+        }
+        // TCPDF 7 liest nur Dateien aus erlaubten Ordnern (sonst Arbeitsordner public/): Vorlagen und Logo, eng gefasst
+        if (! defined('K_ALLOWED_PATHS')) {
+            define('K_ALLOWED_PATHS', self::pdfReadPaths());
+        }
+
         // E-Mail-Versand (#107): Mailer und Absender aus der Umgebung festhalten, bevor eduksx/core Verbindungen übernimmt
         MailRouting::rememberServer();
 
@@ -187,5 +196,23 @@ class AppServiceProvider extends ServiceProvider
         $user = $request->user();
 
         return $user instanceof User ? $user->id : (string) $request->ip();
+    }
+
+    /**
+     * Ordner, aus denen TCPDF lesen darf: Formular-Vorlagen und der Ordner des Logos (REGISTRY_FORM_LOGO). Kein
+     * ganzes storage/ oder base_path() (Datenschutz, Auflage 213).
+     *
+     * @return list<string>
+     */
+    private static function pdfReadPaths(): array
+    {
+        $paths = [resource_path('vorlagen'), resource_path('forms')];
+        $logo = trim((string) config('registry.school.logo'));
+        if ($logo !== '') {
+            $logo = str_starts_with($logo, '/') ? $logo : base_path($logo);
+            $paths[] = dirname($logo);
+        }
+
+        return array_values(array_unique($paths));
     }
 }

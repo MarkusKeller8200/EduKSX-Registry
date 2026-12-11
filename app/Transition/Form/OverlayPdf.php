@@ -3,10 +3,9 @@
 namespace App\Transition\Form;
 
 use RuntimeException;
-use setasign\Fpdi\Tcpdf\Fpdi;
 
 /**
- * Overlay auf eine Vorlagen-PDF (U26): Vorlage als Hintergrund (FPDI), Einträge an festen Koordinaten (TCPDF).
+ * Overlay auf eine Vorlagen-PDF (U26): Vorlage als Hintergrund (TemplatePdf), Einträge an festen Koordinaten (TCPDF).
  * Layouts liegen in resources/forms/*.php (Feld → Millimeter ab der linken oberen Ecke). Einträge laufen nie über ihr
  * Feld hinaus: einzeilige Felder werden verkleinert (bis MIN_SIZE) und danach schmaler gesetzt, Textfelder verkleinert
  * und zuletzt mit «…» gekürzt (#65). Das PDF ist hell (schwarze Schrift auf der Vorlage) und wird nie gespeichert.
@@ -183,24 +182,19 @@ final class OverlayPdf
     }
 
     /** @param  Layout  $layout */
-    private function page(Fpdi $pdf, array $layout): void
+    private function page(TemplatePdf $pdf, array $layout): void
     {
-        $template = base_path($layout['template']);
-        $pdf->setSourceFile($template);
-        $page = $pdf->importPage($layout['page']);
-        $size = $pdf->getTemplateSize($page);
-        if (! is_array($size)) {
-            throw new RuntimeException('Vorlage ohne Seite '.$layout['page'].'.');
-        }
+        $template = $pdf->importTemplatePage($pdf->setSourceFile(base_path($layout['template'])), $layout['page']);
+        $size = $pdf->templateSize($template);
         $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
-        $pdf->useTemplate($page, 0, 0, $size['width'], $size['height']);
+        $pdf->useTemplatePage($template, 0, 0, $size['width'], $size['height']);
         $pdf->SetTextColor(0, 0, 0);
         $pdf->SetDrawColor(0, 0, 0);
     }
 
-    private function blank(): Fpdi
+    private function blank(): TemplatePdf
     {
-        $pdf = new Fpdi('P', 'mm', 'A4', true, 'UTF-8', false);
+        $pdf = new TemplatePdf('P', 'mm', 'A4', true, 'UTF-8', false);
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(false);
         $pdf->SetMargins(0, 0, 0);
@@ -214,9 +208,9 @@ final class OverlayPdf
         return $pdf;
     }
 
-    private ?Fpdi $measure = null;
+    private ?TemplatePdf $measure = null;
 
-    private function measure(): Fpdi
+    private function measure(): TemplatePdf
     {
         if ($this->measure === null) {
             $this->measure = $this->blank();
@@ -227,7 +221,7 @@ final class OverlayPdf
     }
 
     /** @param  Field  $field */
-    private function text(Fpdi $pdf, array $field, string $text): void
+    private function text(TemplatePdf $pdf, array $field, string $text): void
     {
         $fit = $this->fitLine($field, $text);
         $w = (float) ($field['w'] ?? 0);
@@ -239,7 +233,7 @@ final class OverlayPdf
     }
 
     /** @param  Field  $field */
-    private function area(Fpdi $pdf, array $field, string $text): void
+    private function area(TemplatePdf $pdf, array $field, string $text): void
     {
         $fit = $this->fitArea($field, $text);
         $pdf->SetFont($field['font'] ?? self::FONT, $field['style'] ?? '', $fit['size']);
@@ -248,21 +242,21 @@ final class OverlayPdf
     }
 
     /** @param  Field  $field */
-    private function cover(Fpdi $pdf, array $field, string $text): void
+    private function cover(TemplatePdf $pdf, array $field, string $text): void
     {
         $this->whiteout($pdf, $field);
         $this->text($pdf, $field, $text);
     }
 
     /** @param  Field  $field */
-    private function coverArea(Fpdi $pdf, array $field, string $text): void
+    private function coverArea(TemplatePdf $pdf, array $field, string $text): void
     {
         $this->whiteout($pdf, $field);
         $this->area($pdf, $field, $text);
     }
 
     /** @param  Field  $field */
-    private function whiteout(Fpdi $pdf, array $field): void
+    private function whiteout(TemplatePdf $pdf, array $field): void
     {
         $pdf->SetFillColor(255, 255, 255);
         $pdf->Rect((float) $field['x'], (float) $field['y'], (float) ($field['w'] ?? 0), (float) ($field['h'] ?? 0), 'F');
@@ -273,7 +267,7 @@ final class OverlayPdf
      *
      * @param  Field  $field
      */
-    private function image(Fpdi $pdf, array $field, string $path): void
+    private function image(TemplatePdf $pdf, array $field, string $path): void
     {
         $size = is_file($path) ? @getimagesize($path) : false;
         if ($size === false || $size[0] <= 0 || $size[1] <= 0) {
@@ -298,7 +292,7 @@ final class OverlayPdf
      *
      * @param  Layout  $layout
      */
-    private function code(Fpdi $pdf, array $layout, string $code): void
+    private function code(TemplatePdf $pdf, array $layout, string $code): void
     {
         $spot = $layout['code'] ?? throw new RuntimeException('Layout ohne Stelle für den Dokumentcode.');
         $line = self::CODE_LABEL.' '.DocumentCode::format($code);
@@ -341,7 +335,7 @@ final class OverlayPdf
     }
 
     /** Breite in mm. */
-    private static function width(Fpdi $pdf, string $text, float $size, string $font = self::FONT, string $style = ''): float
+    private static function width(TemplatePdf $pdf, string $text, float $size, string $font = self::FONT, string $style = ''): float
     {
         return (float) $pdf->GetStringWidth($text, $font, $style, $size);
     }
@@ -351,7 +345,7 @@ final class OverlayPdf
      *
      * @param  Field  $field
      */
-    private function check(Fpdi $pdf, array $field): void
+    private function check(TemplatePdf $pdf, array $field): void
     {
         $size = (float) ($field['size'] ?? 3);
         $inset = $size * 0.18;

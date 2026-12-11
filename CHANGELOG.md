@@ -43,6 +43,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Bestätigung wie auf der Seite des Kindes. Älterer Stand und unbekannter Code mit eigenem Hinweis; Protokoll ohne
   Code; Codes werden bei «nicht eintretend» gelöscht. Datenschutz-Auflagen 614–617 (618 Scan-Upload: eigenes Paket).
 
+### Geändert
+
+- PDF-Formulare auf TCPDF 7 (#174): TCPDF ist ab Version 7 eine Fassade über tc-lib-pdf. FPDI läuft damit nicht
+  mehr und ist entfernt; die Vorlage liest `App\Transition\Form\TemplatePdf` über den Importer von tc-lib-pdf ein.
+  Die Schriften (DejaVu Sans, Helvetica-Metriken) liegen umgewandelt in `resources/fonts/pdf` (`K_PATH_FONTS`), damit
+  CI und Docker-Image keinen Schriften-Build brauchen. Formular Sek Bülach, Rückseite, ZE1 und ZE2 sehen bei gleichen
+  Werten pixelgleich aus wie mit TCPDF 6 (Vergleich bei 150 dpi). Dazu Larastan 3.16, PHPUnit 13.5, vite-plus 1.9.
+
 ## [0.3.0] – 2026-12-11
 
 ### Hinzugefügt

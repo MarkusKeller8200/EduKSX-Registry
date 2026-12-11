@@ -38,7 +38,7 @@
 | Administration › Einstellungen (Vorgaben neue Einschulung, Mail-Absender, Reiter System und Entwickler; Recht `developer.read`: `admin`, in Produktion niemand) | main (#100, Beta) | 0.2.0-beta.1 | KONZEPT-ADMIN § 4; #63 |
 | Administration › Statistik je Gemeinde und Einschulung, Kleinzahlregel mit sekundärer Unterdrückung (`SuppressionModel`), kein Export | main (#100, Beta) | 0.2.0-beta.1 | KONZEPT-ADMIN AD17, AD18; #64 |
 | Schullaufbahn: Übernahme aus der Einschulung mit Löschvorschlag der Übertrittsdaten, Ereignisse `registry.*` über Outbox an connect (`REGISTRY_EVENTS_TARGET_URL`), sonderpädagogische Massnahmen (verschlüsselt, Rechte `career_measures.*`) | main (#101, Beta) | 0.2.0-beta.1 | KONZEPT-REGISTRY; #81–#83 |
-| Formulare exakt nach Vorlage: Formular Sek Bülach und Rückseite als Overlay auf der Vorlage (FPDI + TCPDF; seit 08.12.2026 Originaldatei SJ 27/28 statt Scan), VSA-Formulare ZE1/ZE2 als PDF; dompdf entfernt | main (#103, Beta) | 0.2.0-beta.1 | KONZEPT-UEBERTRITT U26, U27, U35; #65 |
+| Formulare exakt nach Vorlage: Formular Sek Bülach und Rückseite als Overlay auf der Vorlage (TCPDF 7, bis 0.3.0 FPDI + TCPDF 6; seit 08.12.2026 Originaldatei SJ 27/28 statt Scan), VSA-Formulare ZE1/ZE2 als PDF; dompdf entfernt | main (#103, Beta) | 0.2.0-beta.1 | KONZEPT-UEBERTRITT U26, U27, U35; #65 |
 | Prozess VSA: Terminplan je Einschulung, Schulpflege Stufe 3 mit Rekurs, massgebende Zuteilung; Stand «nicht eintretend» mit Löschung K2–K4 (Recht `transition_students.mark_not_entering`), Liste «Escola-Entfernung offen» | main (#104, Beta) | 0.2.0-beta.1 | KONZEPT-UEBERTRITT § 9, U28–U31, U34; #66, #67 |
 | Formular Sek Bülach mit neuer Vorlage SJ 27/28 (Originaldatei), Kopfangaben aus Einstellungen › «Sekundarschule (Formular)», Logo je Instanz (`REGISTRY_FORM_LOGO`) | main (#109, Beta) | 0.2.0-beta.2 | Auflage 233 |
 | Assistent Übertritt P1: Seite «Ablauf» je Einschulung (zwölf Schritte, berechneter Stand, nur Zahlen), Checkliste der KLP, Prüfliste und Bestätigung je Gemeinde mit Sammelversand der Einladungen, Prüfstand der Formulare mit Rückfrage | main (#119, Beta) | 0.2.0-beta.2 | Auflagen 240–248; #110, #112, #113 |
@@ -84,7 +84,8 @@
 - Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.9.0, `eduksx/core` ^0.7.0 (Modulschlüssel
   `registry`, `config/eduksx.php`), `config/registry.php` (Organisation, Zugang, Import, Schlüssel K4).
   SQLite `storage/app/database/registry.sqlite` bzw. PostgreSQL 18.
-- PDF: Overlay mit FPDI (MIT) und TCPDF (LGPL-3.0) auf den Vorlagen (`OverlayPdf`, Layouts `resources/forms/*.php`),
+- PDF: Overlay mit TCPDF 7 (LGPL-3.0, Fassade über tc-lib-pdf; `TemplatePdf` liest die Vorlage ein, FPDI entfernt) auf
+  den Vorlagen (`OverlayPdf`, Layouts `resources/forms/*.php`, Schriften `resources/fonts/pdf`),
   Dienst `App\Transition\Form\FormPdf`; dompdf entfernt (#65).
 - Zeitzone der Anwendung Europe/Zurich (#89).
 - Ereignisse an connect: Outbox `outbox_events` (`App\Outbox`), Befehle `registry:ereignisse-zustellen` (jede Minute),

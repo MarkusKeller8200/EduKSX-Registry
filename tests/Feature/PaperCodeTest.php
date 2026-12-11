@@ -63,12 +63,20 @@ final class PaperCodeTest extends TestCase
         return $text;
     }
 
-    /** Enthält das PDF die Zeichenfolge (TCPDF schreibt Unicode-Schriften als UTF-16BE, Klammern maskiert)? */
+    /**
+     * Enthält das PDF die Zeichenfolge in der Schrift des Dokumentcodes? TCPDF 7 schreibt Unicode-Schriften als
+     * Glyphen-Nummern (2 Byte, Identity-H); die Zuordnung Zeichen → Glyphe steht in der `.ctg.z` der Schrift.
+     */
     private static function pdfContains(string $bytes, string $needle): bool
     {
-        $utf16 = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], mb_convert_encoding($needle, 'UTF-16BE', 'UTF-8'));
+        $ctg = (string) gzuncompress((string) file_get_contents(resource_path('fonts/pdf/'.OverlayPdf::CODE_FONT.'.ctg.z')));
+        $glyphs = '';
+        foreach (mb_str_split($needle) as $char) {
+            $glyphs .= substr($ctg, 2 * mb_ord($char), 2);
+        }
+        $escaped = str_replace(['\\', '(', ')', "\r"], ['\\\\', '\\(', '\\)', '\\r'], $glyphs);
 
-        return str_contains(self::pdfText($bytes), $utf16);
+        return str_contains(self::pdfText($bytes), $escaped);
     }
 
     public function test_jedes_pdf_traegt_den_code_auf_jeder_seite(): void

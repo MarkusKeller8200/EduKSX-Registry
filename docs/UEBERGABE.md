@@ -64,7 +64,10 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
     (Core); 653 Escola-Entfernung der Rückseite durch SL/SHP.
   - Z6 vor dem Einschalten von `REGISTRY_PARENT_DECISION_MAIL`: 286, 287, 558 und 654 erfüllen; 624, 626 (getrennte
     Eltern), 630 (Rechtsgrundlage elektronische Zustellung), 655 (Adressänderung vor Versand) klären.
-- Blockiert in 0.4.0, bleiben offen: #161 AHV-Prüfziffer (braucht AHV-Prüfung in EduKSX-Core #119) und #143
+- eduksx/core 0.8.0 übernommen (#168, #161, #187; Branch `wip-core08`): privacy-reviewer für Auflagen 660–663 und
+  die Änderung am Sicherheitsprotokoll des E-Mail-Versands (282, 290) offen; Prüfung der AHV-Nummer im Browser wartet
+  auf @eduksx/ui (663).
+- Blockiert in 0.4.0, bleiben offen: #143
   Fehlergrund Testmail (braucht `MailFailure` in EduKSX-Core) – Core-Arbeit nicht aus diesem Projekt; #127 Mandanten
   T4 (Bedarf und Vorabkontrolle fehlen).
 - Weiter offen vor dem Echtbetrieb (#45): Auflagen 552, 557, 558 (Versand nach Mailart), 516 ZU PRÜFEN, 537/539

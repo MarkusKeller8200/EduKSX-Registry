@@ -25,11 +25,11 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
-use App\Support\SocialSecurityNumber;
 use App\Transition\ReadLog;
 use App\Transition\StudentView;
 use Database\Factories\TransitionStudentFactory;
-use EduKSX\Core\Logging\MaskPersonalData;
+use EduKSX\Core\Data\Masking;
+use EduKSX\Core\Data\SocialSecurityNumber;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -250,16 +250,14 @@ final class TransitionDataModelTest extends TestCase
 
     public function test_protokoll_maskiert_uebertrittsfelder(): void
     {
-        $mask = new MaskPersonalData((array) config('eduksx.logging.mask_keys'));
-
-        $masked = $mask->maskArray([
+        $masked = Masking::fromConfig()->array([
             'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'division' => 'B', 'parent_consent' => 'agreed',
             'remark' => 'Erfunden', 'conversation_remark' => 'Erfunden', 'values' => 'Zeile', 'code' => '123456',
             'token' => 'abc', 'student_id' => 'bleibt',
         ]);
 
         foreach (['family_name', 'given_name', 'division', 'parent_consent', 'remark', 'conversation_remark', 'values', 'code', 'token'] as $key) {
-            $this->assertSame(MaskPersonalData::MASK, $masked[$key], $key);
+            $this->assertSame(Masking::MASK, $masked[$key], $key);
         }
         $this->assertSame('bleibt', $masked['student_id']);
     }
@@ -372,8 +370,7 @@ final class TransitionDataModelTest extends TestCase
     public function test_ahv_testnummern_haben_falsche_pruefziffer(): void
     {
         for ($i = 0; $i < 20; $i++) {
-            $digits = (string) preg_replace('/\D/', '', TransitionStudentFactory::invalidSocialSecurityNumber());
-            $this->assertFalse(SocialSecurityNumber::hasValidCheckDigit($digits));
+            $this->assertSame(SocialSecurityNumber::CHECK_DIGIT, SocialSecurityNumber::problem(TransitionStudentFactory::invalidSocialSecurityNumber()));
         }
         // Prüfziffer im Test berechnen (erfundene Nummer, nie eine echte aus Beispielen)
         $base = '756000000012';
@@ -382,7 +379,7 @@ final class TransitionDataModelTest extends TestCase
             $sum += (int) $base[$i] * ($i % 2 === 0 ? 1 : 3);
         }
         $valid = $base.(10 - $sum % 10) % 10;
-        $this->assertTrue(SocialSecurityNumber::hasValidCheckDigit($valid));
-        $this->assertFalse(SocialSecurityNumber::hasValidCheckDigit($base.((int) $valid[12] + 1) % 10));
+        $this->assertTrue(SocialSecurityNumber::isValid($valid));
+        $this->assertFalse(SocialSecurityNumber::isValid($base.((int) $valid[12] + 1) % 10));
     }
 }

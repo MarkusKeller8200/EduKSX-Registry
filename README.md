@@ -84,7 +84,7 @@ E-Mail-Versand (#107, #108): Unter `/admin/einstellungen` (Abschnitt «E-Mail-Ve
 richtet die Administration Verbindungen ein – SMTP, Microsoft 365 (Graph) oder Google Workspace (Gmail-API) – und
 prüft sie mit einer Testmail; Baustein von eduksx/core, Oberfläche `MailConnections` aus `@eduksx/ui`. Ohne
 geprüfte Standard-Verbindung gilt MAIL_*; erst eine erfolgreiche Testmail schaltet die Standard-Verbindung frei.
-Anbieter «Nur Protokoll» nur in local, staging und testing. Änderungen und Testmail verlangen einen frischen zweiten Faktor; Adressen nur aus
+Anbieter «Nur Protokoll» nur in local und testing. Änderungen und Testmail verlangen einen frischen zweiten Faktor; Adressen nur aus
 `REGISTRY_ALLOWED_EMAIL_DOMAINS`, SMTP-Server nur öffentlich (Ports 25, 465, 587, 2525). `EDUKSX_MAIL_ENVIRONMENT=true`
 (dev) sperrt die Verwaltung, `EDUKSX_MAIL_SMTP_CA_FILE` nimmt eine eigene Zertifizierungsstelle. Nach jeder Änderung
 startet registry die Worker neu (`queue:restart`).

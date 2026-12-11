@@ -8,6 +8,8 @@
 
 ## Umgesetzt
 
+> 2026-12-11: eduksx/core 0.8.0 übernommen (#168: `Problem\ProblemException`, `Data\Masking`, Sicherheitsprotokoll und Absender des E-Mail-Versands aus Core; #161: AHV-Prüfung aus Core, falsche Prüfziffer sperrt den Abschluss des Formulars; #187: Fremdkomponenten). Auflagen 660–663 (Prüfung privacy-reviewer offen).
+
 > 2026-12-11: Bereich «Zuteilung» (#189, Meilenstein 0.4.0): Menü Übertritt neu (Z0, PR #190); Zuteilung und Formular der KLP in Schritten (Z1/Z2, #192/#193), Gespräche planen (Z3, #198), Dokumentcode und «Papier zuordnen» (Z5, #199), alle PR #195; «Papier liegt vor» für alle Formulare (PR #200); Unterschrift vor Ort (Z4, #201, PR #206); Zuteilungswünsche mit Auswahl (Z9, #204, PR #207); Anhörung vor der Schulpflege (Z8, #203, PR #208); Zusatzformular nur wenn erforderlich (Z7, #202, PR #209); PDF ZE1/ZE2 per Mail an die Eltern (Z6, #205, PR folgt, standardmässig aus). Entscheide U44–U48 (U47 Bestätigung Markus offen), Auflagen 600–655.
 
 > 2026-12-10: Klasseneinteilung (#31, Schritt 11, PR #185 gemergt): Sek-Schulhäuser und -Klassen, Einteilung mit Sammelleiste, Übersicht und Klassenliste (Druck), Abschlussvermerk, Export «Schulhaus/Klasse Sek», Klassenzuteilungen in der Schullaufbahn. Recht `class_assignments.write`, Auflagen 520–542 (537/539 ZU PRÜFEN, #45); Befunde des Reviews eingearbeitet.
@@ -72,8 +74,9 @@
   Lockerung Auflage 523, Löschfristen 628/644/649, Escola-Restableitung 632, Rollenschnitt 650, 651 Deepsign-Mail,
   652 Lesezugriff Protokolle (Core), 653 Escola-Entfernung der Rückseite. Z6 erst einschalten nach 286, 287, 558 und
   654; 624, 626, 630, 655 klären.
-- Blockiert in 0.4.0: #161 AHV-Prüfziffer und #143 Fehlergrund Testmail (brauchen EduKSX-Core: AHV-Prüfung bzw.
-  `MailFailure`; Core-Arbeit nicht aus diesem Projekt), #127 Mandanten T4 (Bedarf und Vorabkontrolle fehlen).
+- Blockiert in 0.4.0: #143 Fehlergrund Testmail (braucht `MailFailure` in EduKSX-Core; Core-Arbeit nicht aus diesem
+  Projekt), #127 Mandanten T4 (Bedarf und Vorabkontrolle fehlen). #161 AHV-Prüfziffer mit Core 0.8 umgesetzt; offen
+  nur die Prüfung im Browser (Auflage 663, wartet auf @eduksx/ui).
 - E-Mail-Versand (#107, #108): Sichtprüfung `@eduksx/ui` 0.9.0 (z-Index, Druck); Handtest unter Apache (POST ohne
   Schrägstrich am Pfadende). Betrieb: dev bleibt `EDUKSX_MAIL_ENVIRONMENT=true`, in Produktion `MAIL_MAILER` nie
   `log`. Folge-Issues EduKSX-UI #189, EduKSX-Core #117, registry #131 (Triage).

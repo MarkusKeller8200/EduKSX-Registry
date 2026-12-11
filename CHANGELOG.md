@@ -112,6 +112,25 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- eduksx/core **0.8.0** (#168, Brüche aus Core #117, #124–#126): `ProblemException` neu aus `EduKSX\Core\Problem`,
+  Maskierung im Test über `EduKSX\Core\Data\Masking`. E-Mail-Versand: Core protokolliert Änderungen und Testmails
+  selbst (`mail.connection_created`, `_updated`, `_default_set`, `_activated`, `_deactivated`, `_deleted`, `_tested`,
+  `_test_failed`), sperrt die Testmail bei Versand über die Umgebung (409), macht die Standard-Verbindung erst nach
+  erfolgreicher Testmail zu `mail.default` und setzt den Absender je Verbindung. Die eigenen Einträge
+  `_default_changed`, `_activation_changed` und `_tested` von registry, die eigene Sperre der Testmail und der eigene
+  Absender je Verbindung entfallen deshalb (sonst doppelt); `MailConnectionAudit` prüft weiter Domains und SMTP-Server
+  (`mail.connection_rejected`), räumt den Versand nach Mailart auf und startet die Worker neu. Anbieter «Nur
+  Protokoll» (`log`) wie in Core nur noch in `local` und `testing`, nicht mehr auf dev (`staging`). `config/eduksx.php`:
+  `mail.middleware` und `middleware_write` leer (Routen von Core bleiben aus), `default_requires_test`,
+  `smtp_private_hosts` (aus) und `smtp_ports` gesetzt.
+- AHV-Nummer mit der Prüfung aus eduksx/core (#161, `EduKSX\Core\Data\SocialSecurityNumber`); die eigene Klasse
+  `App\Support\SocialSecurityNumber` entfällt. Formular der Klassenlehrperson: falsches Format wird abgelehnt, eine
+  falsche Prüfziffer wird gespeichert, steht als Hinweis beim Feld und unter «Noch offen für den Abschluss» und sperrt
+  den Abschluss bis zur Korrektur (Entscheid Markus 09.12.2026); gilt auch für importierte Nummern. Import (falsches
+  Format nicht übernommen, falsche Prüfziffer Hinweis), BISTA-Ampel und Nachtrag der Primar-Verwaltung unverändert,
+  jetzt mit der Prüfung aus Core. Eine Prüfung schon im Browser fehlt noch (@eduksx/ui bietet sie nicht an).
+- Fremdkomponenten geprüft (#187): eduksx/core v0.8.0 (MIT) und tc-lib-pdf 8.90.1 (LGPL-3.0-or-later, mit
+  tc-lib-*, über TCPDF 7) in `docs/third-party.json` übernommen; `docs/LIZENZEN.md` unverändert.
 - PDF-Formulare auf TCPDF 7 (#174): TCPDF ist ab Version 7 eine Fassade über tc-lib-pdf. FPDI läuft damit nicht
   mehr und ist entfernt; die Vorlage liest `App\Transition\Form\TemplatePdf` über den Importer von tc-lib-pdf ein.
   Die Schriften (DejaVu Sans, Helvetica-Metriken) liegen umgewandelt in `resources/fonts/pdf` (`K_PATH_FONTS`), damit

@@ -16,6 +16,7 @@ use App\Transition\ParentConsent;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\ReopenReason;
 use App\Transition\SchoolModel;
+use EduKSX\Core\Data\SocialSecurityNumber;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -202,6 +203,12 @@ final class TransitionFormService
         if ($student->personal_data_reviewed_at === null) {
             $missing['personal.reviewed'] = 'Bitte die Personalien prüfen und bestätigen.';
         }
+        // AHV-Nummer mit falscher Prüfziffer (#161, Entscheid Markus 09.12.2026): darf gespeichert und importiert werden,
+        // sperrt aber den Abschluss. Die Meldung nennt die Nummer nie (Auflage 39).
+        $ahvProblem = self::socialSecurityNumberProblem($student);
+        if ($ahvProblem !== null) {
+            $missing['personal.social_security_number'] = $ahvProblem;
+        }
         $model = SchoolModel::fromRound($student->round);
         if ($first?->division === null) {
             $missing['ze1.division'] = 'Bitte die Abteilung wählen ('.$model->divisionList().').';
@@ -240,6 +247,33 @@ final class TransitionFormService
         }
 
         return $missing;
+    }
+
+    /** Hinweis beim Feld und offener Punkt bei falscher Prüfziffer (#161); nennt die Nummer nie (Auflage 39). */
+    public const SOCIAL_SECURITY_NUMBER_CHECK_DIGIT = 'Die Prüfziffer der AHV-Nummer stimmt nicht. Bitte die Nummer kontrollieren.';
+
+    /**
+     * Meldung zur AHV-Nummer des Kindes, wenn sie erfasst ist und Format oder Prüfziffer nicht stimmen (Prüfung aus
+     * eduksx/core, #161); sonst null. Eine leere AHV-Nummer sperrt den Abschluss nicht.
+     */
+    public static function socialSecurityNumberProblem(TransitionStudent $student): ?string
+    {
+        $value = $student->social_security_number;
+        if ($value === null || trim($value) === '') {
+            return null;
+        }
+
+        return self::socialSecurityNumberMessage(SocialSecurityNumber::problem($value));
+    }
+
+    /** Meldung zur Fehlerart von `SocialSecurityNumber::problem()`: Format mit dem Text von Core, Prüfziffer eigener. */
+    public static function socialSecurityNumberMessage(?string $problem): ?string
+    {
+        return match ($problem) {
+            null => null,
+            SocialSecurityNumber::CHECK_DIGIT => self::SOCIAL_SECURITY_NUMBER_CHECK_DIGIT,
+            default => (string) __('eduksx::validation.social_security_number.'.SocialSecurityNumber::FORMAT, ['attribute' => 'AHV-Nummer']),
+        };
     }
 
     /**

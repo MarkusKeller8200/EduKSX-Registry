@@ -11,9 +11,9 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\User;
-use App\Support\SocialSecurityNumber;
 use App\Transition\Bista;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\Form\TransitionFormService;
 use App\Transition\Import\CodeLists;
 use App\Transition\Import\ImportFields;
 use App\Transition\Manual\ManualEntry;
@@ -21,6 +21,7 @@ use App\Transition\Manual\StudentInput;
 use App\Transition\NameKey;
 use App\Transition\RelationshipType;
 use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Data\SocialSecurityNumber;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -177,11 +178,12 @@ class StudentsController extends Controller
             $value = trim((string) $value);
             switch ($field) {
                 case 'social_security_number':
-                    $digits = SocialSecurityNumber::digits($value);
-                    if ($digits === null || ! SocialSecurityNumber::hasValidCheckDigit($digits)) {
-                        $errors[$field] = 'Die AHV-Nummer ist ungültig (13 Ziffern, beginnt mit 756, Prüfziffer).';
+                    // BISTA ergänzen: nur eine gültige Nummer zählt (Core, #161); Meldung ohne den Wert
+                    $problem = SocialSecurityNumber::problem($value);
+                    if ($problem !== null) {
+                        $errors[$field] = (string) TransitionFormService::socialSecurityNumberMessage($problem);
                     } else {
-                        $studentValues[$field] = SocialSecurityNumber::format($digits);
+                        $studentValues[$field] = (string) SocialSecurityNumber::format($value);
                     }
                     break;
                 case 'nationality_code':

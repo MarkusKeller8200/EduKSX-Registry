@@ -144,17 +144,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Absender der Mails aus den Einstellungen (#63), nur wenn dort abweichend von MAIL_FROM_* gespeichert – und nur
         // für Mails über die Server-Einstellung (MAIL_*): Mails über eine Verbindung des E-Mail-Versands (`eduksx-<id>`,
-        // auch die Testmail) tragen den Absender der Verbindung (#107, Entscheid 3, Auflage 283)
+        // auch die Testmail) tragen den Absender der Verbindung (#107, Entscheid 3, Auflage 283). Den setzt seit
+        // eduksx/core 0.8 Core selbst je Mailer (#117), auch für eine zugeordnete Zweitverbindung (#131).
         Event::listen(function (MessageSending $event): void {
             $mailer = $event->data['mailer'] ?? null;
             if (is_string($mailer) && str_starts_with($mailer, MailConnections::MAILER_PREFIX)) {
-                // Absender der Verbindung, über die die Mail tatsächlich geht (#131): Core setzt nur den Absender der
-                // Standard-Verbindung global; eine zugeordnete Zweitverbindung trüge sonst deren Absender
-                $sender = MailRouting::connectionSender($mailer);
-                if ($sender !== null) {
-                    $event->message->from(new Address($sender['address'], $sender['name']));
-                }
-
                 return;
             }
             $from = RegistrySettings::mailFrom();

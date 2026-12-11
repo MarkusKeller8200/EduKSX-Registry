@@ -5,10 +5,10 @@ namespace App\Transition\Import;
 use App\Models\ImportRow;
 use App\Models\ImportRun;
 use App\Models\TransitionStudent;
-use App\Support\SocialSecurityNumber;
 use App\Transition\Bista;
 use App\Transition\ImportStatus;
 use App\Transition\RelationshipType;
+use EduKSX\Core\Data\SocialSecurityNumber;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -133,7 +133,7 @@ final class ImportPreparer
             $type = $fields[$key]['type'];
             $ok = count(array_filter($values, fn (string $value): bool => match ($type) {
                 'date', 'any_date' => $this->date($value) !== null,
-                'ahv' => SocialSecurityNumber::digits($value) !== null,
+                'ahv' => SocialSecurityNumber::normalize($value) !== null,
                 'email' => filter_var(Str::lower($value), FILTER_VALIDATE_EMAIL) !== false,
                 'gender' => self::gender($value) !== null,
                 default => self::yesNo($value) !== null,
@@ -305,12 +305,13 @@ final class ImportPreparer
 
                 return [$email, filter_var($email, FILTER_VALIDATE_EMAIL) === false ? 'invalid' : null, null];
             case 'ahv':
-                $digits = SocialSecurityNumber::digits($value);
-                if ($digits === null) {
+                // Core (#161): falsches Format → nicht übernehmen; falsche Prüfziffer → Hinweis, die Zeile bleibt
+                $problem = SocialSecurityNumber::problem($value);
+                if ($problem === SocialSecurityNumber::FORMAT) {
                     return [null, 'invalid', null];
                 }
 
-                return [SocialSecurityNumber::format($digits), null, SocialSecurityNumber::hasValidCheckDigit($digits) ? null : 'check_digit'];
+                return [SocialSecurityNumber::format($value), null, $problem === SocialSecurityNumber::CHECK_DIGIT ? 'check_digit' : null];
             case 'country':
                 // Name oder Code; ohne Code bleibt der Name als Text (Hinweis)
                 $code = CodeLists::country($value);

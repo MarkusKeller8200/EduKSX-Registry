@@ -8,8 +8,6 @@ use App\Support\MailRoutes;
 use App\Support\MailRouting;
 use App\Support\Organization;
 use Closure;
-use EduKSX\Core\Http\Problem;
-use EduKSX\Core\Http\ProblemException;
 use EduKSX\Core\Mail\MailConnection;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Security\SecurityLog;
@@ -27,21 +25,23 @@ use Throwable;
  * - Vorher: Absender, Antwortadresse und Empfänger der Testmail nur aus den erlaubten Domains
  *   (registry.accounts.allowed_domains, leer = alle; Auflage 283); SMTP-Server ohne interne Adressen und nur mit den
  *   Ports 25, 465, 587, 2525 (`MailHostGuard`, Auflage 284) – beim Speichern und vor jeder Testmail; Anbieter «log»
- *   nur in local, staging (dev) und testing (Auflage 290). Verstösse: 422 mit `message` und `errors` wie die
- *   Validierung von Laravel. Testmail bei über die Umgebung gesperrtem Versand: 409.
+ *   nur in local und testing (wie Core, `MailConnections::logProviderAllowed()`, Auflage 290). Verstösse: 422 mit
+ *   `message` und `errors` wie die Validierung von Laravel, im Sicherheitsprotokoll `mail.connection_rejected` nur mit
+ *   Aktion, ID der Verbindung und Feldnamen.
  * - Danach `MailRouting::refresh()`: Core übernimmt die Verbindungen nach jeder Änderung neu; eine ungeprüfte
  *   Standard-Verbindung versendet trotzdem nicht.
- * - Nachher: Eintrag im Sicherheitsprotokoll `mail.connection_*` nur mit ID der Verbindung, Anbieter und Ergebnis –
- *   nie Adressen, Server, Benutzer oder Zugangsdaten (Auflage 282). Nach jeder erfolgreichen Änderung
- *   `queue:restart` (auch nach einer erfolgreichen Testmail, die die Standard-Verbindung freischaltet), damit die
- *   Worker die Verbindungen neu übernehmen (Core übernimmt sie einmal je Prozess).
+ * - Nachher: nach jeder erfolgreichen Änderung `queue:restart` (auch nach einer erfolgreichen Testmail, die die
+ *   Standard-Verbindung freischaltet), damit die Worker die Verbindungen neu übernehmen (Core übernimmt sie einmal je
+ *   Prozess); eine gelöschte Verbindung fällt aus dem Versand nach Mailart.
+ *
+ * Seit eduksx/core 0.8 (#117) protokolliert Core Änderungen und Testmails selbst (`mail.connection_created`,
+ * `_updated`, `_default_set`, `_activated`, `_deactivated`, `_deleted`, `_tested`, `_test_failed`; nur ID der
+ * Verbindung, Anbieter und Feldnamen, Auflage 282) und weist die Testmail bei gesperrtem Versand mit 409 ab. Die
+ * eigenen Einträge und die eigene Sperre sind deshalb entfallen (sonst doppelt).
  */
 final class MailConnectionAudit
 {
-    /** Umgebungen, in denen der Anbieter «log» (ganze Mail ins Server-Log) erlaubt ist: lokal, dev (staging), Tests. */
-    public const LOG_ENVIRONMENTS = ['local', 'staging', 'testing'];
-
-    /** Routenname → Aktion im Sicherheitsprotokoll. */
+    /** Routenname → Aktion. */
     private const ACTIONS = [
         'admin.mail.store' => 'created',
         'admin.mail.update' => 'updated',
@@ -56,10 +56,6 @@ final class MailConnectionAudit
         $action = self::ACTIONS[(string) $request->route()?->getName()] ?? null;
         if ($action === null) {
             return $next($request);
-        }
-        // Testmail bei gesperrtem Versand (Umgebung): wie die Änderungen in Core abweisen (409), nichts senden
-        if ($action === 'tested' && MailConnections::locked()) {
-            return Problem::fromThrowable(ProblemException::common(409, 'conflict', 'Der Versand ist auf dem Server über die Umgebung eingestellt und hier gesperrt.'), $request);
         }
         $id = $request->route('connection');
         $existing = is_string($id) ? MailConnection::query()->find($id) : null;
@@ -81,36 +77,16 @@ final class MailConnectionAudit
         $response = $next($request);
         // Core übernimmt die Verbindungen nach jeder Änderung neu: ungeprüfte Standard-Verbindung nicht verwenden
         MailRouting::refresh();
-        $ok = $response->isSuccessful();
-        if (! $ok && $action !== 'tested') {
+        if (! $response->isSuccessful()) {
             return $response;
         }
 
-        $connection = $existing;
-        if ($action === 'created' && $response instanceof JsonResponse) {
-            $created = $response->getData(true);
-            $connection = is_array($created) && is_string($created['id'] ?? null) ? MailConnection::query()->find($created['id']) : null;
-        } elseif ($connection !== null && $action !== 'deleted') {
-            $connection->refresh();
-        }
-        $details = ['connection' => $connection->id ?? (is_string($id) ? $id : null), 'provider' => $connection?->provider];
-        if ($action === 'activation_changed') {
-            $details['active'] = $request->boolean('active');
-        }
-        if ($action === 'tested') {
-            $details['result'] = $ok ? 'ok' : 'failed';
-            $details['status'] = $response->getStatusCode();
-        }
-        SecurityLog::record('mail.connection_'.$action, Organization::id(), $details);
         // Gelöschte Verbindung aus dem Versand nach Mailart nehmen (#131, Auflage 553)
-        if ($ok && $action === 'deleted' && is_string($details['connection'])) {
-            MailRoutes::forget($details['connection'], (string) $request->user()?->getAuthIdentifier());
+        if ($action === 'deleted' && is_string($id)) {
+            MailRoutes::forget($id, (string) $request->user()?->getAuthIdentifier());
         }
-
         // auch nach einer erfolgreichen Testmail: «geprüft» schaltet die Standard-Verbindung für den Versand frei
-        if ($ok) {
-            $this->restartWorkers();
-        }
+        $this->restartWorkers();
 
         return $response;
     }
@@ -134,7 +110,7 @@ final class MailConnectionAudit
         }
         $provider = (string) ($request->input('provider') ?? $existing->provider ?? '');
         // Anbieter «log» schreibt die ganze Mail ins Server-Log: nur in Entwicklung und Test (Auflage 290)
-        if ($provider === 'log' && ! app()->environment(self::LOG_ENVIRONMENTS)) {
+        if ($provider === 'log' && ! MailConnections::logProviderAllowed()) {
             $errors['provider'] = '«Nur Protokoll» ist nur in Entwicklung und Test erlaubt; die Mail stünde sonst vollständig im Server-Log.';
         }
         if ($provider === 'smtp') {

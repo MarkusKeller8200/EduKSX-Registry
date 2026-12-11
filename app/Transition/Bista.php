@@ -3,7 +3,7 @@
 namespace App\Transition;
 
 use App\Models\TransitionStudent;
-use App\Support\SocialSecurityNumber;
+use EduKSX\Core\Data\SocialSecurityNumber;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -41,8 +41,7 @@ final class Bista
             $value = $values[$field] ?? null;
             $filled = $value !== null && trim($value) !== '';
             if ($filled && $field === 'social_security_number') {
-                $digits = SocialSecurityNumber::digits($value);
-                $filled = $digits !== null && SocialSecurityNumber::hasValidCheckDigit($digits);
+                $filled = SocialSecurityNumber::isValid($value);
             }
             if (! $filled) {
                 $mask |= $bit;

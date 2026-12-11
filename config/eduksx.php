@@ -249,17 +249,26 @@ return [
     /*
     | E-Mail-Versand (#107, #108, Baustein von eduksx/core): Verbindungen unter Administration › Einstellungen. Die
     | Routen legt registry selbst an (routes/web.php, `admin.mail.*`, Recht settings.write, Auflage 280); die Endpunkte
-    | von Core bleiben aus (`routes` false, Pfad /admin/mail-connections antwortet 404).
+    | von Core bleiben aus (`routes` false, Pfad /admin/mail-connections antwortet 404); `middleware` und
+    | `middleware_write` gelten nur mit `routes` true und bleiben deshalb leer (Core 0.8, #117).
     | - environment: true = Versand nur über MAIL_* (Verwaltung gesperrt); dev true, Produktion false (Entscheid 7)
+    | - default_requires_test: Standard-Verbindung erst nach erfolgreicher Testmail (Core 0.8, wie bisher in registry)
     | - smtp_ca_file: eigene Zertifizierungsstelle für SMTP mit TLS (interner Mailserver)
+    | - smtp_private_hosts: SMTP-Server mit interner Adresse beim Versand erlauben (Core prüft im Transport); aus,
+    |   solange registry interne Server auch beim Speichern ablehnt (MailHostGuard, Auflage 284)
+    | - smtp_ports: erlaubte Ports, gleich wie MailHostGuard::PORTS
     */
     'mail' => [
         'table' => 'mail_connections',
         'environment' => (bool) env('EDUKSX_MAIL_ENVIRONMENT', false),
         'routes' => false,
         'path' => 'admin/mail-connections',
-        'middleware' => ['web', 'auth'],
+        'middleware' => null,
+        'middleware_write' => null,
+        'default_requires_test' => true,
         'smtp_ca_file' => env('EDUKSX_MAIL_SMTP_CA_FILE'),
+        'smtp_private_hosts' => false,
+        'smtp_ports' => [25, 465, 587, 2525],
         'endpoints' => [
             'microsoft_login' => 'https://login.microsoftonline.com',
             'microsoft_graph' => 'https://graph.microsoft.com',

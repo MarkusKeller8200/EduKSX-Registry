@@ -9,7 +9,6 @@ use App\Models\TransitionStudent;
 use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
-use App\Support\SocialSecurityNumber;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Deadline;
 use App\Transition\Form\DocumentCodes;
@@ -25,6 +24,8 @@ use App\Transition\ReadLog;
 use App\Transition\RelationshipType;
 use App\Transition\ReopenReason;
 use App\Transition\SchoolModel;
+use EduKSX\Core\Data\SocialSecurityNumber;
+use EduKSX\Core\Data\SocialSecurityNumberRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -155,10 +156,11 @@ class StudentController extends Controller
     {
         $this->authorizeStudent($request, $student);
         self::assertOpen($student);
-        $data = $request->validate($this->rules(SchoolModel::fromRound($student->round)));
+        $data = $request->validate($this->rules(SchoolModel::fromRound($student->round)), [], ['personal.social_security_number' => 'AHV-Nummer']);
         $personal = (array) ($data['personal'] ?? []);
         if (is_string($personal['social_security_number'] ?? null) && $personal['social_security_number'] !== '') {
-            $personal['social_security_number'] = SocialSecurityNumber::format((string) SocialSecurityNumber::digits($personal['social_security_number']));
+            // Schreibweise 756.1234.5678.97; eine falsche Prüfziffer wird gespeichert, sperrt aber den Abschluss (#161)
+            $personal['social_security_number'] = SocialSecurityNumber::format($personal['social_security_number']);
         }
         $data['personal'] = $personal;
         try {
@@ -361,7 +363,8 @@ class StudentController extends Controller
             'personal.family_name' => ['required', 'string', 'max:100'],
             'personal.given_name' => ['required', 'string', 'max:100'],
             'personal.born_on' => ['required', 'date_format:Y-m-d'],
-            'personal.social_security_number' => ['nullable', 'string', 'regex:'.SocialSecurityNumber::PATTERN],
+            // AHV-Nummer (#161, Core): Format Pflicht; die Prüfziffer prüft der Abschluss (TransitionFormService::missing)
+            'personal.social_security_number' => ['nullable', 'string', new SocialSecurityNumberRule(checkDigit: false)],
             'personal.nationality_code' => ['nullable', 'string', 'regex:/^[A-Za-z]{2}$/'],
             'personal.first_language_code' => ['nullable', 'string', 'regex:/^[A-Za-z]{2,3}$/'],
             'personal.street_address' => ['nullable', 'string', 'max:200'],

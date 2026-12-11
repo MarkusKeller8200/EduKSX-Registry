@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Access\AccountAdministration;
 use App\Demo\DemoMode;
-use App\Http\Middleware\MailConnectionAudit;
 use App\Mail\MailGroup;
 use EduKSX\Core\Mail\MailConnection;
 use EduKSX\Core\Mail\MailConnections;
@@ -17,8 +16,9 @@ use Throwable;
 
 /**
  * Welcher Weg versendet die Mails von registry (#107, #108)? Der Baustein E-Mail-Versand von eduksx/core macht die
- * Standard-Verbindung zu `mail.default` (mit ihrem Absender), sobald sie besteht – auch ungeprüft. registry verwendet
- * sie erst, wenn sie mit einer Testmail geprüft ist (`verified_at`, Entscheid nach Review PR #129): Bis dahin bleibt
+ * Standard-Verbindung seit 0.8 erst nach erfolgreicher Testmail zu `mail.default` (#117, `default_requires_test`).
+ * registry verlangt zusätzlich, dass sie aktiv ist und – ausser in Entwicklung und Test – nicht «log» (Entscheid nach
+ * Review PR #129): Bis dahin bleibt
  * der Mailer aus der Umgebung (MAIL_*, «Server-Einstellung») mit dem Absender aus den Einstellungen massgebend. Eine
  * falsch eingegebene Verbindung versendet so nichts. Der feste Satz der Komponente `MailConnections` («Bis dahin werden
  * keine E-Mails verschickt») gilt nur für die Verbindungen; die Seite ordnet ihn im eigenen Hinweis ein (Folge-Issue
@@ -76,7 +76,7 @@ final class MailRouting
             return false;
         }
 
-        return $connection->provider !== 'log' || app()->environment(MailConnectionAudit::LOG_ENVIRONMENTS);
+        return $connection->provider !== 'log' || MailConnections::logProviderAllowed();
     }
 
     /**
@@ -125,29 +125,6 @@ final class MailRouting
         }
 
         return $connection;
-    }
-
-    /**
-     * Absender einer Verbindung zum Mailer `eduksx-<id>` (#131); null, wenn es sie nicht gibt.
-     *
-     * @return array{address: string, name: string}|null
-     */
-    public static function connectionSender(string $mailer): ?array
-    {
-        if (! str_starts_with($mailer, MailConnections::MAILER_PREFIX)) {
-            return null;
-        }
-        try {
-            $connection = MailConnection::query()->whereKey(substr($mailer, strlen(MailConnections::MAILER_PREFIX)))->first();
-        } catch (Throwable) {
-            return null;
-        }
-        if (! $connection instanceof MailConnection || $connection->from_address === '') {
-            return null;
-        }
-        $name = (string) ($connection->from_name ?? '');
-
-        return ['address' => $connection->from_address, 'name' => $name !== '' ? $name : (string) config('app.name')];
     }
 
     /** Mailer aus der Umgebung (MAIL_*), festgehalten beim Start. */

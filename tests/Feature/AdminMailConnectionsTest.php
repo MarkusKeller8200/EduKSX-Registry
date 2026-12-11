@@ -177,8 +177,9 @@ final class AdminMailConnectionsTest extends TestCase
 
         $actions = DB::table('security_events')->where('action', 'like', 'mail.connection_%')->orderBy('id')->pluck('action')->all();
         $this->assertSame([
+            // seit eduksx/core 0.8 von Core protokolliert (#117), nicht mehr doppelt von registry
             'mail.connection_created', 'mail.connection_created', 'mail.connection_updated',
-            'mail.connection_default_changed', 'mail.connection_activation_changed', 'mail.connection_deleted',
+            'mail.connection_default_set', 'mail.connection_deactivated', 'mail.connection_deleted',
         ], $actions);
 
         // Auflagen 282, 285: keine Adressen, kein Server, kein Benutzer, keine Zugangsdaten in Protokoll, Historie,
@@ -464,7 +465,10 @@ final class AdminMailConnectionsTest extends TestCase
         // andere Anbieter weiter erlaubt
         $this->postJson(self::BASE, $this->smtp())->assertCreated();
 
-        foreach (['local', 'staging', 'testing'] as $environment) {
+        // wie Core (#117): nur local und testing; dev (staging) nicht mehr
+        $this->app->detectEnvironment(fn (): string => 'staging');
+        $this->postJson(self::BASE, $this->logOnly('Protokoll staging'))->assertStatus(422)->assertJsonValidationErrors(['provider']);
+        foreach (['local', 'testing'] as $environment) {
             $this->app->detectEnvironment(fn (): string => $environment);
             $this->postJson(self::BASE, $this->logOnly('Protokoll '.$environment))->assertCreated();
         }

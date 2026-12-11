@@ -55,4 +55,6 @@ return [
         'ze2_secondary_teacher' => ['label' => 'Lehrperson Sekundarschule', 'x' => 130.7, 'y' => 153.1, 'width' => 66.3, 'height' => 5.0],
         'ze2_parents' => ['label' => 'Eltern (Zuteilungsentscheid 2)', 'x' => 110.5, 'y' => 188.0, 'width' => 88.3, 'height' => 6.9],
     ],
+    // Dokumentcode (#199): unten auf der Seite (frei ab 280 mm), QR 20 mm mit Ruhezone; nicht über Feldern (FormPdfTest)
+    'code' => ['qr' => ['x' => 154, 'y' => 272, 'size' => 20], 'text' => ['x' => 12, 'y' => 283]],
 ];

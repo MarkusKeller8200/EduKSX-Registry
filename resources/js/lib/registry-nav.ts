@@ -14,6 +14,7 @@ import {
     LayoutDashboard,
     List,
     MessageSquareHeart,
+    QrCode,
     Route,
     School,
     Send,
@@ -142,6 +143,13 @@ export function sekNav(can: Can): NavGroup[] {
                 label: 'Zuteilungswünsche',
                 href: '/verwaltung/zuteilung/wuensche',
                 icon: icon(MessageSquareHeart),
+            },
+            // Papier zuordnen (#199, Z5): Dokumentcode des Blatts prüfen, «Papier liegt vor» bestätigen
+            has(can, 'transition_rounds.read', 'signature_requests.write') && {
+                id: 'zuteilung-papier',
+                label: 'Papier zuordnen',
+                href: '/verwaltung/zuteilung/papier',
+                icon: icon(QrCode),
             },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);

@@ -573,6 +573,14 @@ final class RegistryDataClasses
                 'changed_after_completion_at' => self::P,
                 'lock_version' => self::I,
             ],
+            // Dokumentcodes (#199, Auflagen 614–618): Code verschlüsselt, Suche und Stand nur als HMAC
+            'document_codes' => $standard + [
+                'transition_student_id' => self::I,
+                'document' => self::I,
+                'state_hash' => self::I,
+                'code' => self::P,
+                'code_hash' => self::X,
+            ],
             // Schullaufbahn (#31, K8): Zuteilung mit Zeitraum, ohne Abteilung (Auflage 534)
             'career_class_assignments' => $standard + [
                 'learner_id' => self::I,

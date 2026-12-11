@@ -19,6 +19,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { PageBand } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder } from '@/lib/kinder';
 
@@ -251,43 +252,45 @@ export default function SecondaryClasses({
     return (
         <AdminLayout>
             <Head title={`Schulhäuser und Sek-Klassen – ${round.name}`} />
-            <p className="text-sm">
-                <Link
-                    href={`/verwaltung/einschulungen/${round.id}`}
-                    className="underline underline-offset-4"
-                >
-                    {round.name}
-                </Link>
-            </p>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    Schulhäuser und Sek-Klassen
-                </h1>
-                <div className="flex flex-wrap gap-2">
-                    <Link
-                        href={`/verwaltung/einschulungen/${round.id}/klasseneinteilung`}
-                        className={buttonClasses({ variant: 'outline' })}
-                    >
-                        Zur Klasseneinteilung
-                    </Link>
-                    {previous_round ? (
-                        <Button
-                            variant="outline"
-                            onClick={() => setCopying(true)}
+            <PageBand
+                title="Schulhäuser und Sek-Klassen"
+                back={{
+                    href: `/verwaltung/einschulungen/${round.id}`,
+                    label: round.name,
+                }}
+                badges={
+                    <Badge variant="outline">
+                        {houses.length === 1
+                            ? '1 Schulhaus'
+                            : `${houses.length} Schulhäuser`}
+                    </Badge>
+                }
+                actions={
+                    <>
+                        <Link
+                            href={`/verwaltung/einschulungen/${round.id}/klasseneinteilung`}
+                            className={buttonClasses({ variant: 'outline' })}
                         >
-                            Aus letzter Einschulung übernehmen
+                            Zur Klasseneinteilung
+                        </Link>
+                        {previous_round ? (
+                            <Button
+                                variant="outline"
+                                onClick={() => setCopying(true)}
+                            >
+                                Aus letzter Einschulung übernehmen
+                            </Button>
+                        ) : null}
+                        <Button onClick={() => setHouseDialog('new')}>
+                            Schulhaus hinzufügen
                         </Button>
-                    ) : null}
-                    <Button onClick={() => setHouseDialog('new')}>
-                        Schulhaus hinzufügen
-                    </Button>
-                </div>
-            </div>
-            <Alert variant="info">
+                    </>
+                }
+            >
                 Übergangslösung: Schulhäuser und Klassen kommen später aus
                 connect. Schulhäuser gelten für alle Einschulungen, die Klassen
                 nur für diese Einschulung.
-            </Alert>
+            </PageBand>
             {pageError ? (
                 <Alert variant="destructive" announce>
                     {pageError}
@@ -307,7 +310,7 @@ export default function SecondaryClasses({
                 return (
                     <section
                         key={house.id}
-                        className="flex flex-col gap-3"
+                        className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
                         aria-labelledby={headingId}
                     >
                         <div className="flex flex-wrap items-center justify-between gap-2">

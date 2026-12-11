@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import {
     Alert,
+    Badge,
     StatCount,
     StatCountLegend,
     Table,
@@ -14,6 +15,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import type { StatValue } from '@eduksx/ui';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { formatDate } from '@/types/shared';
 
@@ -84,12 +86,21 @@ export default function AdminOverview({
     return (
         <AdministrationLayout>
             <Head title="Administration – Übersicht" />
-            <h1 className="text-2xl font-semibold tracking-tight">Übersicht</h1>
+            <PageBand
+                title="Übersicht"
+                badges={
+                    round !== null ? (
+                        <>
+                            <Badge variant="outline">{round.name}</Badge>
+                            <Badge variant="secondary">
+                                {round.status_label}
+                            </Badge>
+                        </>
+                    ) : undefined
+                }
+            />
 
-            <section aria-labelledby="runde" className="flex flex-col gap-3">
-                <h2 id="runde" className="text-lg font-semibold">
-                    Aktuelle Einschulung
-                </h2>
+            <PageSection number={1} title="Aktuelle Einschulung" columns={1}>
                 {round === null ? (
                     <Alert variant="info">
                         Es gibt noch keine Einschulung.{' '}
@@ -118,70 +129,76 @@ export default function AdminOverview({
                         </dl>
                     </>
                 )}
-            </section>
+            </PageSection>
 
             {round !== null ? (
-                <div className="flex flex-col gap-2">
-                    <Table scrollLabel="Klassen und Kinder je Gemeinde">
-                        <TableCaption>
-                            Klassen und Kinder je Gemeinde (Anzahl)
-                        </TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Gemeinde</TableHead>
-                                <TableHead numeric>Klassen</TableHead>
-                                <TableHead numeric>Kinder</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {municipalities.length === 0 ? (
-                                <TableEmpty colSpan={3}>
-                                    Noch keine Gemeinde erfasst.
-                                </TableEmpty>
-                            ) : (
-                                municipalities.map((m) => (
-                                    <TableRow key={m.name}>
-                                        <TableHead scope="row">
-                                            {m.name}
-                                        </TableHead>
+                <PageSection
+                    number={2}
+                    title="Klassen und Kinder"
+                    panel={false}
+                >
+                    <TablePanel>
+                        <Table scrollLabel="Klassen und Kinder je Gemeinde">
+                            <TableCaption>
+                                Klassen und Kinder je Gemeinde (Anzahl)
+                            </TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Gemeinde</TableHead>
+                                    <TableHead numeric>Klassen</TableHead>
+                                    <TableHead numeric>Kinder</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {municipalities.length === 0 ? (
+                                    <TableEmpty colSpan={3}>
+                                        Noch keine Gemeinde erfasst.
+                                    </TableEmpty>
+                                ) : (
+                                    municipalities.map((m) => (
+                                        <TableRow key={m.name}>
+                                            <TableHead scope="row">
+                                                {m.name}
+                                            </TableHead>
+                                            <TableCell numeric>
+                                                {m.classes_count}
+                                            </TableCell>
+                                            <TableCell numeric>
+                                                <StatCount
+                                                    value={m.students_count}
+                                                />
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                            {totals !== null ? (
+                                <TableFooter>
+                                    <TableRow>
+                                        <TableHead scope="row">Total</TableHead>
                                         <TableCell numeric>
-                                            {m.classes_count}
+                                            {totals.classes}
                                         </TableCell>
                                         <TableCell numeric>
                                             <StatCount
-                                                value={m.students_count}
+                                                value={totals.students}
                                             />
                                         </TableCell>
                                     </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                        {totals !== null ? (
-                            <TableFooter>
-                                <TableRow>
-                                    <TableHead scope="row">Total</TableHead>
-                                    <TableCell numeric>
-                                        {totals.classes}
-                                    </TableCell>
-                                    <TableCell numeric>
-                                        <StatCount value={totals.students} />
-                                    </TableCell>
-                                </TableRow>
-                            </TableFooter>
-                        ) : null}
-                    </Table>
+                                </TableFooter>
+                            ) : null}
+                        </Table>
+                    </TablePanel>
                     <StatCountLegend />
-                </div>
+                </PageSection>
             ) : null}
 
             {counts !== null ? (
-                <section
-                    aria-labelledby="hinweise"
-                    className="flex flex-col gap-3"
+                <PageSection
+                    number={3}
+                    title="Zu beachten in dieser Einschulung"
+                    columns={1}
                 >
-                    <h2 id="hinweise" className="text-lg font-semibold">
-                        Zu beachten in dieser Einschulung
-                    </h2>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
                         <dt className="text-muted-foreground">
                             Offene Importe
@@ -196,17 +213,11 @@ export default function AdminOverview({
                         </dt>
                         <dd>{counts.failed_mails}</dd>
                     </dl>
-                </section>
+                </PageSection>
             ) : null}
 
             {system !== null ? (
-                <section
-                    aria-labelledby="system"
-                    className="flex flex-col gap-3"
-                >
-                    <h2 id="system" className="text-lg font-semibold">
-                        Systemzustand
-                    </h2>
+                <PageSection number={4} title="Systemzustand" columns={1}>
                     {system.status !== 'ok' ? (
                         <Alert variant="warning">
                             Der Systemzustand ist{' '}
@@ -228,7 +239,7 @@ export default function AdminOverview({
                             </div>
                         ))}
                     </dl>
-                </section>
+                </PageSection>
             ) : null}
         </AdministrationLayout>
     );

@@ -1,7 +1,8 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
+    Badge,
     Button,
     ErrorSummary,
     Field,
@@ -11,6 +12,7 @@ import {
 } from '@eduksx/ui';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { PageBand, PageSection } from '@/components/page-layout';
 import PrimaryLayout from '@/layouts/primary-layout';
 
 type StudentField =
@@ -208,6 +210,7 @@ export default function PrimaryStudent({
             label={labels[name]}
             hint={HINTS[name]}
             error={errors[name]}
+            className={name === 'street_address' ? 'sm:col-span-2' : undefined}
             required={
                 name === 'family_name' ||
                 name === 'given_name' ||
@@ -235,19 +238,21 @@ export default function PrimaryStudent({
             <Head
                 title={student === null ? 'Kind erfassen' : 'Kind bearbeiten'}
             />
-            <div className="flex flex-col gap-1">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    {title}
-                </h1>
-                <p>
-                    {round.name} · Gemeinde: {municipality}
-                </p>
-                <p>
-                    <Link href={`${base}/kinder`} className="underline">
-                        Zurück zu den Kindern
-                    </Link>
-                </p>
-            </div>
+            <PageBand
+                title={title}
+                back={{
+                    href: `${base}/kinder`,
+                    label: 'Zurück zu den Kindern',
+                }}
+                badges={
+                    <>
+                        <Badge variant="outline">{round.name}</Badge>
+                        <Badge variant="outline">
+                            Gemeinde: {municipality}
+                        </Badge>
+                    </>
+                }
+            />
             <ErrorSummary errors={summary} attempt={attempt} />
             {errors.delivery !== undefined ? (
                 <Alert variant="destructive">{errors.delivery}</Alert>
@@ -255,35 +260,49 @@ export default function PrimaryStudent({
             {errors.student !== undefined ? (
                 <Alert variant="destructive">{errors.student}</Alert>
             ) : null}
-            <p className="text-sm text-muted-foreground">
-                Pflichtfelder sind mit * markiert. AHV-Nummer, Geschlecht und
-                ISR erfassen Sie danach in der Liste über «Nachtragen».
-            </p>
-
-            <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
-                <fieldset className="flex flex-col gap-4 rounded-lg border border-border p-4">
-                    <legend className="px-1 font-medium">Personalien</legend>
+            <form
+                onSubmit={submit}
+                className="flex max-w-5xl flex-col gap-6"
+                noValidate
+            >
+                <PageSection
+                    number={1}
+                    title="Personalien"
+                    description={
+                        <p>
+                            Pflichtfelder sind mit * markiert. AHV-Nummer,
+                            Geschlecht und ISR erfassen Sie danach in der Liste
+                            über «Nachtragen».
+                        </p>
+                    }
+                >
                     {PERSONAL.map(field)}
-                </fieldset>
+                </PageSection>
 
-                <fieldset className="flex flex-col gap-4 rounded-lg border border-border p-4">
-                    <legend className="px-1 font-medium">
-                        Weitere Angaben
-                    </legend>
-                    <p className="text-sm text-muted-foreground">
-                        Freiwillig. Die Angaben füllen das Übertrittsformular
-                        vor.
-                    </p>
+                <PageSection
+                    number={2}
+                    title="Weitere Angaben"
+                    description={
+                        <p>
+                            Freiwillig. Die Angaben füllen das
+                            Übertrittsformular vor.
+                        </p>
+                    }
+                >
                     {MORE.map(field)}
-                </fieldset>
+                </PageSection>
 
-                <fieldset className="flex flex-col gap-4 rounded-lg border border-border p-4">
-                    <legend className="px-1 font-medium">
-                        Erziehungsberechtigte
-                    </legend>
+                <PageSection
+                    number={3}
+                    title="Erziehungsberechtigte"
+                    description={<p>Bis zu zwei Personen.</p>}
+                >
                     {form.data.guardians.map((g, index) => (
-                        <fieldset key={index} className="flex flex-col gap-4">
-                            <legend className="mb-1 text-sm font-medium">
+                        <fieldset
+                            key={index}
+                            className="grid gap-4 sm:col-span-2 sm:grid-cols-2"
+                        >
+                            <legend className="mb-3 text-sm font-medium">
                                 Person {index + 1}
                             </legend>
                             <Field
@@ -352,7 +371,7 @@ export default function PrimaryStudent({
                                     />
                                 </Field>
                             ))}
-                            <div>
+                            <div className="sm:col-span-2">
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -371,7 +390,7 @@ export default function PrimaryStudent({
                         </fieldset>
                     ))}
                     {form.data.guardians.length < 2 ? (
-                        <div>
+                        <div className="sm:col-span-2">
                             <Button
                                 type="button"
                                 variant="outline"
@@ -388,10 +407,9 @@ export default function PrimaryStudent({
                             </Button>
                         </div>
                     ) : null}
-                </fieldset>
+                </PageSection>
 
-                <fieldset className="flex flex-col gap-4 rounded-lg border border-border p-4">
-                    <legend className="px-1 font-medium">Klasse</legend>
+                <PageSection number={4} title="Klasse" columns={1}>
                     {student !== null && student.class_locked ? (
                         <Field
                             id={id('class_id')}
@@ -434,9 +452,10 @@ export default function PrimaryStudent({
                             </NativeSelect>
                         </Field>
                     )}
-                </fieldset>
+                </PageSection>
 
                 <FormActions
+                    sticky
                     saving={form.processing}
                     dirty={form.isDirty}
                     onCancel={() => router.visit(`${base}/kinder`)}

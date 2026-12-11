@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import {
     Alert,
+    Badge,
     Button,
     Table,
     TableBody,
@@ -12,6 +13,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import SettingsTabs from '@/components/settings-tabs';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 
 type Health = {
@@ -102,13 +104,17 @@ export default function SystemPage({
     return (
         <AdministrationLayout>
             <Head title="Administration – System" />
-            <h1 className="text-2xl font-semibold tracking-tight">System</h1>
+            <PageBand
+                title="System"
+                badges={
+                    <Badge variant="outline">
+                        {STATUS_LABELS[health.status] ?? health.status}
+                    </Badge>
+                }
+            />
             <SettingsTabs />
 
-            <section aria-labelledby="zustand" className="flex flex-col gap-3">
-                <h2 id="zustand" className="text-lg font-semibold">
-                    Zustand
-                </h2>
+            <PageSection id="zustand" number={1} title="Zustand" columns={1}>
                 <p>
                     Gesamt:{' '}
                     <strong>
@@ -128,15 +134,14 @@ export default function SystemPage({
                         </div>
                     ))}
                 </dl>
-            </section>
+            </PageSection>
 
-            <section
-                aria-labelledby="warteschlange"
-                className="flex flex-col gap-3"
+            <PageSection
+                id="warteschlange"
+                number={2}
+                title="Warteschlange"
+                columns={1}
             >
-                <h2 id="warteschlange" className="text-lg font-semibold">
-                    Warteschlange
-                </h2>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
                     <dt className="text-muted-foreground">Verbindung</dt>
                     <dd>{queue.connection}</dd>
@@ -163,19 +168,15 @@ export default function SystemPage({
                         </Button>
                     </div>
                 ) : null}
-            </section>
+            </PageSection>
 
-            <section
-                aria-labelledby="sicherungen"
-                className="flex flex-col gap-3"
+            <PageSection
+                id="sicherungen"
+                number={3}
+                title="Sicherungen"
+                description="Nur zur Kontrolle. Sicherungen lassen sich hier weder herunterladen noch wiederherstellen; das macht der Betrieb."
+                panel={false}
             >
-                <h2 id="sicherungen" className="text-lg font-semibold">
-                    Sicherungen
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                    Nur zur Kontrolle. Sicherungen lassen sich hier weder
-                    herunterladen noch wiederherstellen; das macht der Betrieb.
-                </p>
                 {!backups.configured ? (
                     <Alert variant="info">
                         Keine Sicherungsablage eingerichtet
@@ -186,78 +187,85 @@ export default function SystemPage({
                         Die Sicherungsablage ist nicht lesbar.
                     </Alert>
                 ) : (
-                    <Table scrollLabel="Sicherungen">
-                        <TableCaption>Sicherungen, neueste zuerst</TableCaption>
+                    <TablePanel>
+                        <Table scrollLabel="Sicherungen">
+                            <TableCaption>
+                                Sicherungen, neueste zuerst
+                            </TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Datum</TableHead>
+                                    <TableHead numeric>Grösse</TableHead>
+                                    <TableHead>Status</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {backups.items.length === 0 ? (
+                                    <TableEmpty colSpan={3}>
+                                        Keine Sicherungen gefunden.
+                                    </TableEmpty>
+                                ) : (
+                                    backups.items.map((item, index) => (
+                                        <TableRow key={`${item.date}-${index}`}>
+                                            <TableCell>
+                                                {formatTime(item.date)}
+                                            </TableCell>
+                                            <TableCell numeric>
+                                                {formatSize(item.size)}
+                                            </TableCell>
+                                            <TableCell>{item.status}</TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </TablePanel>
+                )}
+            </PageSection>
+
+            <PageSection
+                id="mailprotokoll"
+                number={4}
+                title="Mail-Protokoll"
+                panel={false}
+            >
+                <TablePanel>
+                    <Table scrollLabel="Mail-Protokoll">
+                        <TableCaption>
+                            Letzte 50 E-Mails der aktuellen Einschulung an
+                            Klassenlehrpersonen (ohne Inhalt)
+                        </TableCaption>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Datum</TableHead>
-                                <TableHead numeric>Grösse</TableHead>
+                                <TableHead>Zeit</TableHead>
+                                <TableHead>Empfänger</TableHead>
+                                <TableHead>Art</TableHead>
                                 <TableHead>Status</TableHead>
+                                <TableHead>Versandweg</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {backups.items.length === 0 ? (
-                                <TableEmpty colSpan={3}>
-                                    Keine Sicherungen gefunden.
+                            {mails.length === 0 ? (
+                                <TableEmpty colSpan={5}>
+                                    Noch keine E-Mails versandt.
                                 </TableEmpty>
                             ) : (
-                                backups.items.map((item, index) => (
-                                    <TableRow key={`${item.date}-${index}`}>
+                                mails.map((mail, index) => (
+                                    <TableRow key={`${mail.at}-${index}`}>
                                         <TableCell>
-                                            {formatTime(item.date)}
+                                            {formatTime(mail.at)}
                                         </TableCell>
-                                        <TableCell numeric>
-                                            {formatSize(item.size)}
-                                        </TableCell>
-                                        <TableCell>{item.status}</TableCell>
+                                        <TableCell>{mail.recipient}</TableCell>
+                                        <TableCell>{mail.type}</TableCell>
+                                        <TableCell>{mail.status}</TableCell>
+                                        <TableCell>{mail.mailer}</TableCell>
                                     </TableRow>
                                 ))
                             )}
                         </TableBody>
                     </Table>
-                )}
-            </section>
-
-            <section
-                aria-labelledby="mailprotokoll"
-                className="flex flex-col gap-3"
-            >
-                <h2 id="mailprotokoll" className="text-lg font-semibold">
-                    Mail-Protokoll
-                </h2>
-                <Table scrollLabel="Mail-Protokoll">
-                    <TableCaption>
-                        Letzte 50 E-Mails der aktuellen Einschulung an
-                        Klassenlehrpersonen (ohne Inhalt)
-                    </TableCaption>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Zeit</TableHead>
-                            <TableHead>Empfänger</TableHead>
-                            <TableHead>Art</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead>Versandweg</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {mails.length === 0 ? (
-                            <TableEmpty colSpan={5}>
-                                Noch keine E-Mails versandt.
-                            </TableEmpty>
-                        ) : (
-                            mails.map((mail, index) => (
-                                <TableRow key={`${mail.at}-${index}`}>
-                                    <TableCell>{formatTime(mail.at)}</TableCell>
-                                    <TableCell>{mail.recipient}</TableCell>
-                                    <TableCell>{mail.type}</TableCell>
-                                    <TableCell>{mail.status}</TableCell>
-                                    <TableCell>{mail.mailer}</TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </section>
+                </TablePanel>
+            </PageSection>
         </AdministrationLayout>
     );
 }

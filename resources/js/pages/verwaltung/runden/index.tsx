@@ -13,6 +13,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { FOCUS_RING } from '@/lib/focus';
 import { formatDate, type SharedProps } from '@/types/shared';
@@ -102,16 +103,16 @@ export default function RoundsIndex({
     return (
         <AdminLayout>
             <Head title="Vorbereitung und Planung" />
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    Vorbereitung und Planung
-                </h1>
-                {canWrite ? (
-                    <Button onClick={() => setOpen(true)}>
-                        Neues Schuljahr eröffnen
-                    </Button>
-                ) : null}
-            </div>
+            <PageBand
+                title="Vorbereitung und Planung"
+                actions={
+                    canWrite ? (
+                        <Button onClick={() => setOpen(true)}>
+                            Neues Schuljahr eröffnen
+                        </Button>
+                    ) : null
+                }
+            />
             {tasks.length > 0 ? (
                 <nav aria-labelledby="aufgaben">
                     <h2 id="aufgaben" className="mb-3 text-lg font-semibold">
@@ -123,7 +124,7 @@ export default function RoundsIndex({
                                 <Link
                                     href={task.href}
                                     className={cn(
-                                        'flex h-full flex-col gap-1 rounded-md border border-border p-4 hover:bg-accent hover:text-accent-foreground',
+                                        'flex h-full flex-col gap-1 rounded-lg border border-border bg-card p-4 hover:bg-accent hover:text-accent-foreground',
                                         FOCUS_RING,
                                     )}
                                 >
@@ -139,65 +140,87 @@ export default function RoundsIndex({
                     </ul>
                 </nav>
             ) : null}
-            <Table scrollLabel="Einschulungen">
-                <TableCaption>Eröffnete Schuljahre</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Einschulung</TableHead>
-                        <TableHead>Schuljahr</TableHead>
-                        <TableHead>Frist ZE1</TableHead>
-                        <TableHead>Links gültig bis</TableHead>
-                        <TableHead numeric>Klassen</TableHead>
-                        <TableHead numeric>Kinder</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Ablauf</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {rounds.length === 0 ? (
-                        <TableEmpty colSpan={8}>
-                            Noch keine Einschulung. Eröffnen Sie das kommende
-                            Schuljahr mit «Neues Schuljahr eröffnen».
-                        </TableEmpty>
-                    ) : (
-                        rounds.map((round) => (
-                            <TableRow key={round.id}>
-                                <TableCell>
-                                    <Link
-                                        href={`/verwaltung/einschulungen/${round.id}`}
-                                        className="underline underline-offset-4"
-                                    >
-                                        {round.name}
-                                    </Link>
-                                </TableCell>
-                                <TableCell>{round.school_year}</TableCell>
-                                <TableCell>
-                                    {formatDate(round.submission_due_on)}
-                                </TableCell>
-                                <TableCell>
-                                    {formatDate(round.links_valid_until_on)}
-                                </TableCell>
-                                <TableCell numeric>
-                                    {round.classes_count}
-                                </TableCell>
-                                <TableCell numeric>
-                                    {round.students_count}
-                                </TableCell>
-                                <TableCell>{round.status_label}</TableCell>
-                                <TableCell>
-                                    <Link
-                                        href={`/verwaltung/einschulungen/${round.id}/ablauf`}
-                                        aria-label={`Ablauf von ${round.name}`}
-                                        className="underline underline-offset-4"
-                                    >
-                                        Ablauf
-                                    </Link>
-                                </TableCell>
+            <PageSection
+                title="Eröffnete Schuljahre"
+                panel={false}
+                description={
+                    <p>
+                        Eine Einschulung je Schuljahr. Über «Ablauf» sehen Sie
+                        den Stand jedes Schritts.
+                    </p>
+                }
+            >
+                <TablePanel>
+                    <Table scrollLabel="Einschulungen">
+                        <TableCaption>Eröffnete Schuljahre</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Einschulung</TableHead>
+                                <TableHead>Schuljahr</TableHead>
+                                <TableHead>Frist ZE1</TableHead>
+                                <TableHead>Links gültig bis</TableHead>
+                                <TableHead numeric>Klassen</TableHead>
+                                <TableHead numeric>Kinder</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Ablauf</TableHead>
                             </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                        </TableHeader>
+                        <TableBody>
+                            {rounds.length === 0 ? (
+                                <TableEmpty colSpan={8}>
+                                    Noch keine Einschulung. Eröffnen Sie das
+                                    kommende Schuljahr mit «Neues Schuljahr
+                                    eröffnen».
+                                </TableEmpty>
+                            ) : (
+                                rounds.map((round) => (
+                                    <TableRow key={round.id}>
+                                        <TableCell>
+                                            <Link
+                                                href={`/verwaltung/einschulungen/${round.id}`}
+                                                className="underline underline-offset-4"
+                                            >
+                                                {round.name}
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell>
+                                            {round.school_year}
+                                        </TableCell>
+                                        <TableCell>
+                                            {formatDate(
+                                                round.submission_due_on,
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            {formatDate(
+                                                round.links_valid_until_on,
+                                            )}
+                                        </TableCell>
+                                        <TableCell numeric>
+                                            {round.classes_count}
+                                        </TableCell>
+                                        <TableCell numeric>
+                                            {round.students_count}
+                                        </TableCell>
+                                        <TableCell>
+                                            {round.status_label}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Link
+                                                href={`/verwaltung/einschulungen/${round.id}/ablauf`}
+                                                aria-label={`Ablauf von ${round.name}`}
+                                                className="underline underline-offset-4"
+                                            >
+                                                Ablauf
+                                            </Link>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
             <Dialog
                 open={open}
                 onOpenChange={setOpen}

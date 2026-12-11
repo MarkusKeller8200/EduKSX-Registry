@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
@@ -13,6 +13,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -46,107 +47,121 @@ export default function CareerTakeover({ rounds }: { rounds: RoundRow[] }) {
     return (
         <AdminLayout>
             <Head title="Aus Einschulung übernehmen" />
-            <p>
-                <Link
-                    href="/verwaltung/schullaufbahn"
-                    className="text-sm underline underline-offset-4"
-                >
-                    Zurück zur Schullaufbahn
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Aus Einschulung übernehmen
-            </h1>
-            <p className="max-w-prose text-muted-foreground">
-                Kinder einer abgeschlossenen Einschulung werden als Lernende mit
-                Eintritt in die Sekundarstufe (Sek&nbsp;1) übernommen, mit der
-                Abteilung aus dem massgebenden Entscheid (Rekursentscheid, sonst
-                Schulpflege, sonst ZE2, sonst ZE1). Kinder ohne Abteilung
-                bleiben aussen vor. Übernommen werden nur Name, Vorname,
-                Geburtsdatum, Abteilung und abgebende Schule. Bestehende
-                Personen werden verknüpft statt doppelt erfasst.
-            </p>
+            <PageBand
+                title="Aus Einschulung übernehmen"
+                back={{
+                    href: '/verwaltung/schullaufbahn',
+                    label: 'Zurück zur Schullaufbahn',
+                }}
+            />
             {errors?.round ? (
                 <Alert variant="destructive" announce>
                     {errors.round}
                 </Alert>
             ) : null}
-            <Table scrollLabel="Abgeschlossene Einschulungen">
-                <TableCaption>Abgeschlossene Einschulungen</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Einschulung</TableHead>
-                        <TableHead>Eintritt</TableHead>
-                        <TableHead>Kinder</TableHead>
-                        <TableHead>Übernommen</TableHead>
-                        <TableHead>Offen</TableHead>
-                        <TableHead>Ohne Abteilung</TableHead>
-                        <TableHead>Übertrittsdaten</TableHead>
-                        <TableHead>
-                            <span className="sr-only">Aktionen</span>
-                        </TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {rounds.length === 0 ? (
-                        <TableEmpty colSpan={8}>
-                            Keine abgeschlossene Einschulung.
-                        </TableEmpty>
-                    ) : (
-                        rounds.map((round) => (
-                            <TableRow key={round.id}>
-                                <TableCell>{round.name}</TableCell>
-                                <TableCell>
-                                    {formatDate(round.entry_on)}
-                                </TableCell>
-                                <TableCell>
-                                    {round.students}
-                                    {round.not_entering > 0 ? (
-                                        <span className="block text-xs text-muted-foreground">
-                                            {round.not_entering} nicht
-                                            eintretend
-                                        </span>
-                                    ) : null}
-                                </TableCell>
-                                <TableCell>{round.transferred}</TableCell>
-                                <TableCell>{round.open}</TableCell>
-                                <TableCell>{round.without_division}</TableCell>
-                                <TableCell>
-                                    {round.deletion_proposed_on
-                                        ? round.deletion_due
-                                            ? 'zum Löschen vorgeschlagen'
-                                            : `zum Löschen vorgeschlagen ab ${formatDate(round.deletion_proposed_on)}`
-                                        : '–'}
-                                </TableCell>
-                                <TableCell>
-                                    <div className="flex flex-wrap gap-2">
-                                        {round.open > 0 ? (
-                                            <Button
-                                                onClick={() => setTaking(round)}
-                                                aria-label={`${round.name} in die Schullaufbahn übernehmen`}
-                                            >
-                                                Übernehmen
-                                            </Button>
-                                        ) : null}
-                                        {round.deletion_due &&
-                                        round.transferred > 0 ? (
-                                            <Button
-                                                variant="outline"
-                                                onClick={() =>
-                                                    setDeleting(round)
-                                                }
-                                                aria-label={`Übertrittsdaten von ${round.name} löschen`}
-                                            >
-                                                Übertrittsdaten löschen
-                                            </Button>
-                                        ) : null}
-                                    </div>
-                                </TableCell>
+            <PageSection
+                title="Abgeschlossene Einschulungen"
+                description={
+                    <p>
+                        Kinder einer abgeschlossenen Einschulung werden als
+                        Lernende mit Eintritt in die Sekundarstufe (Sek&nbsp;1)
+                        übernommen, mit der Abteilung aus dem massgebenden
+                        Entscheid (Rekursentscheid, sonst Schulpflege, sonst
+                        ZE2, sonst ZE1). Kinder ohne Abteilung bleiben aussen
+                        vor. Übernommen werden nur Name, Vorname, Geburtsdatum,
+                        Abteilung und abgebende Schule. Bestehende Personen
+                        werden verknüpft statt doppelt erfasst.
+                    </p>
+                }
+                panel={false}
+            >
+                <TablePanel>
+                    <Table scrollLabel="Abgeschlossene Einschulungen">
+                        <TableCaption>
+                            Abgeschlossene Einschulungen
+                        </TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Einschulung</TableHead>
+                                <TableHead>Eintritt</TableHead>
+                                <TableHead>Kinder</TableHead>
+                                <TableHead>Übernommen</TableHead>
+                                <TableHead>Offen</TableHead>
+                                <TableHead>Ohne Abteilung</TableHead>
+                                <TableHead>Übertrittsdaten</TableHead>
+                                <TableHead>
+                                    <span className="sr-only">Aktionen</span>
+                                </TableHead>
                             </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                        </TableHeader>
+                        <TableBody>
+                            {rounds.length === 0 ? (
+                                <TableEmpty colSpan={8}>
+                                    Keine abgeschlossene Einschulung.
+                                </TableEmpty>
+                            ) : (
+                                rounds.map((round) => (
+                                    <TableRow key={round.id}>
+                                        <TableCell>{round.name}</TableCell>
+                                        <TableCell>
+                                            {formatDate(round.entry_on)}
+                                        </TableCell>
+                                        <TableCell>
+                                            {round.students}
+                                            {round.not_entering > 0 ? (
+                                                <span className="block text-xs text-muted-foreground">
+                                                    {round.not_entering} nicht
+                                                    eintretend
+                                                </span>
+                                            ) : null}
+                                        </TableCell>
+                                        <TableCell>
+                                            {round.transferred}
+                                        </TableCell>
+                                        <TableCell>{round.open}</TableCell>
+                                        <TableCell>
+                                            {round.without_division}
+                                        </TableCell>
+                                        <TableCell>
+                                            {round.deletion_proposed_on
+                                                ? round.deletion_due
+                                                    ? 'zum Löschen vorgeschlagen'
+                                                    : `zum Löschen vorgeschlagen ab ${formatDate(round.deletion_proposed_on)}`
+                                                : '–'}
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-wrap gap-2">
+                                                {round.open > 0 ? (
+                                                    <Button
+                                                        onClick={() =>
+                                                            setTaking(round)
+                                                        }
+                                                        aria-label={`${round.name} in die Schullaufbahn übernehmen`}
+                                                    >
+                                                        Übernehmen
+                                                    </Button>
+                                                ) : null}
+                                                {round.deletion_due &&
+                                                round.transferred > 0 ? (
+                                                    <Button
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            setDeleting(round)
+                                                        }
+                                                        aria-label={`Übertrittsdaten von ${round.name} löschen`}
+                                                    >
+                                                        Übertrittsdaten löschen
+                                                    </Button>
+                                                ) : null}
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
             <AlertDialog
                 open={taking !== null}
                 onOpenChange={(value) => (value ? null : setTaking(null))}

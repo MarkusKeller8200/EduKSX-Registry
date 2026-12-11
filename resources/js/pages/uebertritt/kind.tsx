@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
+    Badge,
     Button,
     buttonClasses,
     Checkbox,
@@ -11,7 +12,8 @@ import {
     Textarea,
 } from '@eduksx/ui';
 import DemoHint from '@/components/demo-hint';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ChoiceGroup } from '@/components/choice-group';
 import {
     type OnsiteProps,
@@ -34,6 +36,7 @@ import {
     type SignatureSignee,
     SigneeList,
 } from '@/components/signature-status';
+import { PageBand } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 import { formatDate } from '@/types/shared';
 
@@ -324,6 +327,37 @@ function AppointmentHint({
     );
 }
 
+/**
+ * Teil eines Schritts im Seitenstil D (wie `PageSection`, aber mit h3 unter der Schrittüberschrift h2): links der
+ * Titel, rechts der Inhalt im Rahmen.
+ */
+function StepPart({
+    title,
+    headingId,
+    children,
+}: {
+    title: string;
+    headingId?: string;
+    children: ReactNode;
+}) {
+    const generatedId = useId();
+    const id = headingId ?? generatedId;
+
+    return (
+        <section
+            aria-labelledby={id}
+            className="grid gap-4 border-b border-border pb-6 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-8"
+        >
+            <h3 id={id} className="font-semibold">
+                {title}
+            </h3>
+            <div className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
+                {children}
+            </div>
+        </section>
+    );
+}
+
 export default function TransitionStudentForm(props: Props) {
     const { student, missing } = props;
     // nach dem Abschluss oder nach Ablauf der Frist (H1) nur noch lesen
@@ -605,21 +639,26 @@ export default function TransitionStudentForm(props: Props) {
     return (
         <TransitionLayout signedIn>
             <Head title="Formular – Übertritt" />
+            <PageBand
+                title={`${form.data.personal.given_name} ${form.data.personal.family_name}`}
+                back={{
+                    href: '/uebertritt/klasse',
+                    label: 'Zurück zur Klassenliste',
+                }}
+                badges={
+                    <>
+                        <Badge variant="outline">
+                            Klasse {student.class}, {student.school}
+                        </Badge>
+                        {!student.submitted && !student.locked ? (
+                            <Badge variant="secondary">
+                                Frist: {formatDate(student.due_on)}
+                            </Badge>
+                        ) : null}
+                    </>
+                }
+            />
             <DemoHint />
-            <p className="text-sm">
-                <Link
-                    href="/uebertritt/klasse"
-                    className="underline underline-offset-4"
-                >
-                    Zurück zur Klassenliste
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                {form.data.personal.given_name} {form.data.personal.family_name}
-            </h1>
-            <p>
-                Klasse {student.class}, {student.school}
-            </p>
             {conflict ? (
                 <Alert
                     variant="destructive"
@@ -651,9 +690,7 @@ export default function TransitionStudentForm(props: Props) {
                 <Alert variant="warning" title="Frist abgelaufen">
                     {student.locked_message}
                 </Alert>
-            ) : (
-                <p>Frist: {formatDate(student.due_on)}</p>
-            )}
+            ) : null}
             {Object.keys(missing).length > 0 && !readOnly ? (
                 <Alert variant="warning" title="Noch offen für den Abschluss">
                     <ul className="list-disc pl-5">
@@ -711,10 +748,7 @@ export default function TransitionStudentForm(props: Props) {
 
                 {step === 'daten' ? (
                     <>
-                        <section className="flex flex-col gap-4">
-                            <h3 className="text-lg font-semibold">
-                                Personalien
-                            </h3>
+                        <StepPart title="Personalien">
                             <div className="grid gap-4 sm:grid-cols-2">
                                 {text('personal', 'family_name', 'Name', {
                                     max: 100,
@@ -782,12 +816,9 @@ export default function TransitionStudentForm(props: Props) {
                                 }
                                 error={errors['personal.reviewed']}
                             />
-                        </section>
+                        </StepPart>
 
-                        <section className="flex flex-col gap-4">
-                            <h3 className="text-lg font-semibold">
-                                Erziehungsberechtigte
-                            </h3>
+                        <StepPart title="Erziehungsberechtigte">
                             {(['1', '2'] as const).map((position) => (
                                 <fieldset
                                     key={position}
@@ -859,12 +890,9 @@ export default function TransitionStudentForm(props: Props) {
                                     ))}
                                 </fieldset>
                             ))}
-                        </section>
+                        </StepPart>
 
-                        <section className="flex flex-col gap-2">
-                            <h3 className="text-lg font-semibold">
-                                Mit den Eltern geprüft
-                            </h3>
+                        <StepPart title="Mit den Eltern geprüft">
                             <Checkbox
                                 label="Personalien und Erziehungsberechtigte mit den Eltern geprüft"
                                 checked={form.data.data_checked}
@@ -884,16 +912,13 @@ export default function TransitionStudentForm(props: Props) {
                                 Gespeichert wird nur der Zeitpunkt des Vermerks,
                                 keine Kopie der Angaben.
                             </p>
-                        </section>
+                        </StepPart>
                     </>
                 ) : null}
 
                 {step === 'gespraech' ? (
                     <>
-                        <section className="flex flex-col gap-4">
-                            <h3 className="text-lg font-semibold">
-                                Gespräch voraussichtliche Zuteilung
-                            </h3>
+                        <StepPart title="Gespräch voraussichtliche Zuteilung">
                             <p className="text-sm">
                                 Gespräch mit den Eltern über die
                                 voraussichtliche Zuteilung
@@ -922,7 +947,7 @@ export default function TransitionStudentForm(props: Props) {
                                     />
                                 </Field>
                             </div>
-                        </section>
+                        </StepPart>
                         <ParentWishesSection
                             studentId={student.id}
                             wishes={props.wishes}
@@ -933,10 +958,7 @@ export default function TransitionStudentForm(props: Props) {
 
                 {step === 'ze1' ? (
                     <>
-                        <section className="flex flex-col gap-4">
-                            <h3 className="text-lg font-semibold">
-                                Zuteilungsentscheid 1
-                            </h3>
+                        <StepPart title="Zuteilungsentscheid 1">
                             <AppointmentHint
                                 appointment={props.conversation_appointment}
                             />
@@ -1014,12 +1036,9 @@ export default function TransitionStudentForm(props: Props) {
                                 {ze1.field('decided_place', 'Ort')}
                                 {ze1.field('decided_on', 'Datum', 'date')}
                             </div>
-                        </section>
+                        </StepPart>
 
-                        <section className="flex flex-col gap-4">
-                            <h3 className="text-lg font-semibold">
-                                Elterngespräch
-                            </h3>
+                        <StepPart title="Elterngespräch">
                             <ChoiceGroup
                                 legend="Art des Elterngesprächs"
                                 name="ze1-conversation-mode"
@@ -1148,7 +1167,7 @@ export default function TransitionStudentForm(props: Props) {
                                     }
                                 />
                             </Field>
-                        </section>
+                        </StepPart>
                         <div className="flex flex-wrap gap-2">
                             <a
                                 href={`/uebertritt/kinder/${student.id}/zuteilungsentscheid-1.pdf`}
@@ -1166,17 +1185,10 @@ export default function TransitionStudentForm(props: Props) {
 
                 {step === 'ze2' && ze2Visible ? (
                     <>
-                        <section
-                            className="flex flex-col gap-4"
-                            aria-labelledby="ze2-heading"
+                        <StepPart
+                            title="Elterngespräch bei Uneinigkeit und Zuteilungsentscheid 2"
+                            headingId="ze2-heading"
                         >
-                            <h3
-                                id="ze2-heading"
-                                className="text-lg font-semibold"
-                            >
-                                Elterngespräch bei Uneinigkeit und
-                                Zuteilungsentscheid 2
-                            </h3>
                             {props.second_talk ? (
                                 <>
                                     <SecondTalkAppointment
@@ -1315,7 +1327,7 @@ export default function TransitionStudentForm(props: Props) {
                                 {ze2.field('decided_place', 'Ort')}
                                 {ze2.field('decided_on', 'Datum', 'date')}
                             </div>
-                        </section>
+                        </StepPart>
                         <div className="flex flex-wrap gap-2">
                             <a
                                 href={`/uebertritt/kinder/${student.id}/zuteilungsentscheid-2.pdf`}
@@ -1334,10 +1346,7 @@ export default function TransitionStudentForm(props: Props) {
                 {step === 'abschluss' ? (
                     <>
                         {schoolForm ? (
-                            <section className="flex flex-col gap-4">
-                                <h3 className="text-lg font-semibold">
-                                    Bemerkungen
-                                </h3>
+                            <StepPart title="Bemerkungen">
                                 <Field
                                     label="Bemerkungen"
                                     hint={
@@ -1378,14 +1387,11 @@ export default function TransitionStudentForm(props: Props) {
                                         },
                                     )}
                                 </div>
-                            </section>
+                            </StepPart>
                         ) : null}
 
                         {specialNeedsPage ? (
-                            <section className="flex flex-col gap-2">
-                                <h3 className="text-lg font-semibold">
-                                    Rückseite: Sonderpädagogische Massnahmen
-                                </h3>
+                            <StepPart title="Rückseite: Sonderpädagogische Massnahmen">
                                 <Checkbox
                                     label="Zusatzformular «Sonderpädagogische Massnahmen» für dieses Kind erforderlich"
                                     checked={form.data.special_needs_required}
@@ -1451,11 +1457,10 @@ export default function TransitionStudentForm(props: Props) {
                                         Rückseite öffnen.
                                     </p>
                                 ) : null}
-                            </section>
+                            </StepPart>
                         ) : null}
 
-                        <section className="flex flex-col gap-2">
-                            <h3 className="text-lg font-semibold">Dokumente</h3>
+                        <StepPart title="Dokumente">
                             <div className="flex flex-wrap gap-2">
                                 {schoolForm ? (
                                     <a
@@ -1492,7 +1497,7 @@ export default function TransitionStudentForm(props: Props) {
                                     </a>
                                 ) : null}
                             </div>
-                        </section>
+                        </StepPart>
 
                         {props.parent_mail ? (
                             <ParentDecisionMail
@@ -1510,16 +1515,10 @@ export default function TransitionStudentForm(props: Props) {
                         ) : null}
 
                         {props.signature.available ? (
-                            <section
-                                className="flex flex-col gap-4"
-                                aria-labelledby="signature-heading"
+                            <StepPart
+                                title="Digitale Unterschrift"
+                                headingId="signature-heading"
                             >
-                                <h3
-                                    id="signature-heading"
-                                    className="text-lg font-semibold"
-                                >
-                                    Digitale Unterschrift
-                                </h3>
                                 <p className="text-sm">
                                     {signatureIntro(
                                         schoolForm,
@@ -1627,7 +1626,7 @@ export default function TransitionStudentForm(props: Props) {
                                         </Button>
                                     </div>
                                 ) : null}
-                            </section>
+                            </StepPart>
                         ) : null}
                     </>
                 ) : null}

@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
+    Badge,
     Button,
     buttonClasses,
     Checkbox,
@@ -19,6 +20,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import PrimaryLayout from '@/layouts/primary-layout';
 import type { SharedProps } from '@/types/shared';
 import { formatDate } from '@/types/shared';
@@ -173,43 +175,48 @@ export default function PrimaryStudents({
     return (
         <PrimaryLayout>
             <Head title="Kinder prüfen" />
-            <div className="flex flex-col gap-1">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    Kinder prüfen
-                </h1>
-                <p>
-                    {round.name} · Gemeinde: {municipality}
-                </p>
-                <p>
-                    <Link href="/primar" className="underline">
-                        Zurück zur Übersicht
-                    </Link>
-                </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-                {delivery.editable ? (
-                    <Link
-                        href={`${base}/kinder/neu`}
-                        className={buttonClasses({ variant: 'default' })}
-                    >
-                        Kind erfassen
-                    </Link>
-                ) : null}
-                <Link
-                    href={`${base}/klassen`}
-                    className={buttonClasses({ variant: 'outline' })}
-                >
-                    Schulhäuser und Klassen
-                </Link>
-                {delivery.delivered_on === null ? (
-                    <Link
-                        href={`${base}/liste`}
-                        className={buttonClasses({ variant: 'outline' })}
-                    >
-                        Liste hochladen
-                    </Link>
-                ) : null}
-            </div>
+            <PageBand
+                title="Kinder prüfen"
+                back={{ href: '/primar', label: 'Zurück zur Übersicht' }}
+                badges={
+                    <>
+                        <Badge variant="outline">{round.name}</Badge>
+                        <Badge variant="outline">
+                            Gemeinde: {municipality}
+                        </Badge>
+                    </>
+                }
+                actions={
+                    <>
+                        {delivery.editable ? (
+                            <Link
+                                href={`${base}/kinder/neu`}
+                                className={buttonClasses({
+                                    variant: 'default',
+                                })}
+                            >
+                                Kind erfassen
+                            </Link>
+                        ) : null}
+                        <Link
+                            href={`${base}/klassen`}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Schulhäuser und Klassen
+                        </Link>
+                        {delivery.delivered_on === null ? (
+                            <Link
+                                href={`${base}/liste`}
+                                className={buttonClasses({
+                                    variant: 'outline',
+                                })}
+                            >
+                                Liste hochladen
+                            </Link>
+                        ) : null}
+                    </>
+                }
+            />
 
             {delivery.completed_on !== null ? (
                 <Alert variant="success">
@@ -232,17 +239,23 @@ export default function PrimaryStudents({
                 <Alert variant="destructive">{errors.delivery}</Alert>
             ) : null}
 
-            <section className="flex flex-col gap-3" aria-labelledby="ohne">
-                <h2 id="ohne" className="text-xl font-semibold">
-                    Kinder ohne Klasse ({unassigned.length})
-                </h2>
-                {unassigned.length > 0 ? (
-                    <>
+            <PageSection
+                id="ohne"
+                number={1}
+                title={`Kinder ohne Klasse (${unassigned.length})`}
+                description={
+                    unassigned.length > 0 ? (
                         <p>
                             Wählen Sie Kinder und teilen Sie sie einer Klasse
                             zu. Die Sekundarschule kann die Klassen erst prüfen,
                             wenn kein Kind mehr ohne Klasse ist.
                         </p>
+                    ) : undefined
+                }
+                columns={1}
+            >
+                {unassigned.length > 0 ? (
+                    <>
                         <div className="flex flex-wrap items-center gap-3">
                             <Checkbox
                                 label="Alle wählen"
@@ -283,91 +296,105 @@ export default function PrimaryStudents({
                 ) : (
                     <p>Alle Kinder sind einer Klasse zugeteilt.</p>
                 )}
-            </section>
+            </PageSection>
 
-            <Table scrollLabel="Kinder der Gemeinde">
-                <TableCaption>
-                    Kinder der Gemeinde mit Klasse und BISTA-Stand
-                </TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Vorname</TableHead>
-                        <TableHead>Klasse</TableHead>
-                        <TableHead>BISTA</TableHead>
-                        <TableHead>Aktion</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {students.length === 0 ? (
-                        <TableEmpty colSpan={5}>
-                            Noch keine Kinder. Laden Sie die Liste hoch oder
-                            erfassen Sie die Kinder einzeln.
-                        </TableEmpty>
-                    ) : (
-                        students.map((s) => (
-                            <TableRow key={s.id}>
-                                <TableCell>{s.family_name}</TableCell>
-                                <TableCell>{s.given_name}</TableCell>
-                                <TableCell>
-                                    {s.school !== ''
-                                        ? `${s.school}, ${s.class}`
-                                        : s.class}
-                                    {s.not_entering ? ' (tritt nicht ein)' : ''}
-                                </TableCell>
-                                <TableCell>
-                                    <span
-                                        className={
-                                            s.missing.length === 0
-                                                ? 'text-success'
-                                                : s.not_entering
-                                                  ? ''
-                                                  : 'text-destructive'
-                                        }
-                                    >
-                                        {bistaText(s, labels)}
-                                    </span>
-                                </TableCell>
-                                <TableCell>
-                                    <div className="flex flex-wrap gap-2">
-                                        {delivery.editable ? (
-                                            <Link
-                                                href={`${base}/kinder/${s.id}`}
-                                                className={buttonClasses({
-                                                    variant: 'outline',
-                                                })}
-                                                aria-label={`Bearbeiten: ${s.family_name} ${s.given_name}`}
-                                            >
-                                                Bearbeiten
-                                            </Link>
-                                        ) : null}
-                                        {s.missing.length > 0 ? (
-                                            <Button
-                                                variant="outline"
-                                                onClick={() => openBista(s)}
-                                                aria-label={`BISTA-Angaben nachtragen: ${s.family_name} ${s.given_name}`}
-                                            >
-                                                Nachtragen …
-                                            </Button>
-                                        ) : null}
-                                    </div>
-                                </TableCell>
+            <PageSection number={2} title="Kinder der Gemeinde" panel={false}>
+                <TablePanel>
+                    <Table scrollLabel="Kinder der Gemeinde">
+                        <TableCaption>
+                            Kinder der Gemeinde mit Klasse und BISTA-Stand
+                        </TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Name</TableHead>
+                                <TableHead>Vorname</TableHead>
+                                <TableHead>Klasse</TableHead>
+                                <TableHead>BISTA</TableHead>
+                                <TableHead>Aktion</TableHead>
                             </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                        </TableHeader>
+                        <TableBody>
+                            {students.length === 0 ? (
+                                <TableEmpty colSpan={5}>
+                                    Noch keine Kinder. Laden Sie die Liste hoch
+                                    oder erfassen Sie die Kinder einzeln.
+                                </TableEmpty>
+                            ) : (
+                                students.map((s) => (
+                                    <TableRow key={s.id}>
+                                        <TableCell>{s.family_name}</TableCell>
+                                        <TableCell>{s.given_name}</TableCell>
+                                        <TableCell>
+                                            {s.school !== ''
+                                                ? `${s.school}, ${s.class}`
+                                                : s.class}
+                                            {s.not_entering
+                                                ? ' (tritt nicht ein)'
+                                                : ''}
+                                        </TableCell>
+                                        <TableCell>
+                                            <span
+                                                className={
+                                                    s.missing.length === 0
+                                                        ? 'text-success'
+                                                        : s.not_entering
+                                                          ? ''
+                                                          : 'text-destructive'
+                                                }
+                                            >
+                                                {bistaText(s, labels)}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-wrap gap-2">
+                                                {delivery.editable ? (
+                                                    <Link
+                                                        href={`${base}/kinder/${s.id}`}
+                                                        className={buttonClasses(
+                                                            {
+                                                                variant:
+                                                                    'outline',
+                                                            },
+                                                        )}
+                                                        aria-label={`Bearbeiten: ${s.family_name} ${s.given_name}`}
+                                                    >
+                                                        Bearbeiten
+                                                    </Link>
+                                                ) : null}
+                                                {s.missing.length > 0 ? (
+                                                    <Button
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            openBista(s)
+                                                        }
+                                                        aria-label={`BISTA-Angaben nachtragen: ${s.family_name} ${s.given_name}`}
+                                                    >
+                                                        Nachtragen …
+                                                    </Button>
+                                                ) : null}
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
 
             {delivery.completed_on === null &&
             delivery.delivered_on !== null ? (
-                <section className="flex flex-col gap-2">
-                    <h2 className="text-xl font-semibold">
-                        Lieferung abschliessen
-                    </h2>
-                    <p>
-                        Mit dem Abschluss bestätigen Sie, dass die Liste
-                        vollständig ist. Die Sekundarschule sieht den Stand.
-                    </p>
+                <PageSection
+                    number={3}
+                    title="Lieferung abschliessen"
+                    description={
+                        <p>
+                            Mit dem Abschluss bestätigen Sie, dass die Liste
+                            vollständig ist. Die Sekundarschule sieht den Stand.
+                        </p>
+                    }
+                    columns={1}
+                >
                     <div>
                         <Button
                             disabled={!delivery.can_complete}
@@ -382,7 +409,7 @@ export default function PrimaryStudents({
                             BISTA-Angaben nachtragen.
                         </p>
                     ) : null}
-                </section>
+                </PageSection>
             ) : delivery.completed_on !== null ? (
                 <p>
                     <Link

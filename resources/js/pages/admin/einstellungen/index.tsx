@@ -13,6 +13,7 @@ import { ChoiceGroup } from '@/components/choice-group';
 import MailRoutes from '@/components/mail-routes';
 import type { MailRoute, MailRouteOption } from '@/components/mail-routes';
 import SettingsTabs from '@/components/settings-tabs';
+import { PageBand, PageSection } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { createRegistryMailClient } from '@/lib/mail-client';
 
@@ -94,55 +95,51 @@ export default function SettingsIndex({
     return (
         <AdministrationLayout>
             <Head title="Administration – Einstellungen" />
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Einstellungen
-            </h1>
+            <PageBand title="Einstellungen" />
             <SettingsTabs />
             <SettingsForm key={formKey} groups={groups} />
-            <section
-                aria-labelledby="e-mail-versand"
-                className="mt-10 flex flex-col gap-4"
+            <PageSection
+                id="e-mail-versand"
+                number={groups.length + 1}
+                title="E-Mail-Versand"
+                description={
+                    mail.locked ? undefined : (
+                        <>
+                            <p className="font-medium text-foreground">
+                                So verschickt die Registry E-Mails
+                            </p>
+                            <ul className="flex list-disc flex-col gap-2 pl-5">
+                                <li>
+                                    Die Meldung «Versand noch nicht
+                                    eingerichtet» betrifft nur die Verbindungen.
+                                    Bis eine Standard-Verbindung geprüft ist,
+                                    verschickt die Registry weiter über die
+                                    Server-Einstellung (MAIL_*) mit dem Absender
+                                    aus <span>«{mail.sender_group}»</span>.
+                                </li>
+                                <li>
+                                    Erst eine erfolgreiche Testmail schaltet die
+                                    Standard-Verbindung frei; jede Änderung
+                                    verlangt eine neue Testmail.
+                                </li>
+                                <li>
+                                    Ändern und Testmail nur mit frisch
+                                    bestätigtem zweitem Faktor.
+                                </li>
+                                <li>
+                                    Absender, Antwortadresse und Empfänger der
+                                    Testmail:{' '}
+                                    {mail.allowed_domains.length > 0
+                                        ? `nur ${mail.allowed_domains.join(', ')}`
+                                        : 'alle Domains (keine Einschränkung eingestellt)'}
+                                    .
+                                </li>
+                            </ul>
+                        </>
+                    )
+                }
+                panel={false}
             >
-                <h2
-                    id="e-mail-versand"
-                    className="scroll-mt-4 text-lg font-semibold"
-                >
-                    E-Mail-Versand
-                </h2>
-                {mail.locked ? null : (
-                    <Alert
-                        variant="info"
-                        title="So verschickt die Registry E-Mails"
-                    >
-                        <ul className="list-disc pl-5">
-                            <li>
-                                Die Meldung «Versand noch nicht eingerichtet»
-                                betrifft nur die Verbindungen. Bis eine
-                                Standard-Verbindung geprüft ist, verschickt die
-                                Registry weiter über die Server-Einstellung
-                                (MAIL_*) mit dem Absender aus{' '}
-                                <span>«{mail.sender_group}»</span>.
-                            </li>
-                            <li>
-                                Erst eine erfolgreiche Testmail schaltet die
-                                Standard-Verbindung frei; jede Änderung verlangt
-                                eine neue Testmail.
-                            </li>
-                            <li>
-                                Ändern und Testmail nur mit frisch bestätigtem
-                                zweitem Faktor.
-                            </li>
-                            <li>
-                                Absender, Antwortadresse und Empfänger der
-                                Testmail:{' '}
-                                {mail.allowed_domains.length > 0
-                                    ? `nur ${mail.allowed_domains.join(', ')}`
-                                    : 'alle Domains (keine Einschränkung eingestellt)'}
-                                .
-                            </li>
-                        </ul>
-                    </Alert>
-                )}
                 {mail.locked || mail.step_up_fresh ? null : (
                     <Alert
                         variant="warning"
@@ -171,7 +168,7 @@ export default function SettingsIndex({
                     url={mail.routes_url}
                     disabled={mail.locked || !mail.step_up_fresh}
                 />
-            </section>
+            </PageSection>
         </AdministrationLayout>
     );
 }
@@ -194,24 +191,20 @@ function SettingsForm({ groups }: { groups: Group[] }) {
                 <Alert variant="destructive">{errors.values}</Alert>
             ) : null}
             <form
-                className="flex max-w-2xl flex-col gap-8"
+                className="flex flex-col gap-6"
                 onSubmit={(e) => {
                     e.preventDefault();
                     form.put('/admin/einstellungen', { preserveScroll: true });
                 }}
             >
                 {groups.map((group, index) => (
-                    <section
+                    <PageSection
                         key={group.label}
-                        aria-labelledby={`gruppe-${index}`}
-                        className="flex flex-col gap-4"
+                        id={`gruppe-${index}`}
+                        number={index + 1}
+                        title={group.label}
+                        columns={1}
                     >
-                        <h2
-                            id={`gruppe-${index}`}
-                            className="text-lg font-semibold"
-                        >
-                            {group.label}
-                        </h2>
                         {group.settings.map((setting) => {
                             const update = (value: string) =>
                                 form.setData('values', {
@@ -335,9 +328,9 @@ function SettingsForm({ groups }: { groups: Group[] }) {
                                 </Field>
                             );
                         })}
-                    </section>
+                    </PageSection>
                 ))}
-                <div>
+                <div className="flex justify-end">
                     <Button type="submit" loading={form.processing}>
                         Speichern
                     </Button>

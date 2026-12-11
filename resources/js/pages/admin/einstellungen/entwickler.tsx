@@ -1,32 +1,30 @@
 import { Head } from '@inertiajs/react';
+import { PageBand, PageSection } from '@/components/page-layout';
 import SettingsTabs from '@/components/settings-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
 
 type Item = { label: string; value: string };
 
 function List({
-    id,
+    number,
     title,
     items,
 }: {
-    id: string;
+    number: number;
     title: string;
     items: Item[];
 }) {
     return (
-        <section aria-labelledby={id} className="flex flex-col gap-3">
-            <h2 id={id} className="text-lg font-semibold">
-                {title}
-            </h2>
+        <PageSection number={number} title={title} columns={1}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
                 {items.map((item) => (
                     <div key={item.label} className="contents">
                         <dt className="text-muted-foreground">{item.label}</dt>
-                        <dd>{item.value}</dd>
+                        <dd className="break-words">{item.value}</dd>
                     </div>
                 ))}
             </dl>
-        </section>
+        </PageSection>
     );
 }
 
@@ -48,19 +46,16 @@ export default function DeveloperPage({
     return (
         <AdministrationLayout>
             <Head title="Administration – Entwickler" />
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Entwickler
-            </h1>
-            <SettingsTabs />
-            <p className="text-sm text-muted-foreground">
+            <PageBand title="Entwickler">
                 Nur technische Angaben, keine Protokolle. Diese Seite gibt es in
                 der Produktion nicht.
-            </p>
-            <List id="laufzeit" title="Laufzeit" items={runtime} />
-            <List id="treiber" title="Treiber" items={drivers} />
-            <List id="schalter" title="Schalter" items={features} />
+            </PageBand>
+            <SettingsTabs />
+            <List number={1} title="Laufzeit" items={runtime} />
+            <List number={2} title="Treiber" items={drivers} />
+            <List number={3} title="Schalter" items={features} />
             <List
-                id="migrationen"
+                number={4}
                 title="Migrationen"
                 items={[
                     {

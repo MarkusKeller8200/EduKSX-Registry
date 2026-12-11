@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
+    Badge,
     Button,
     buttonClasses,
     Checkbox,
@@ -15,6 +16,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import ImportFrame, { type ImportLayout } from '@/components/import-frame';
 import { formatDate } from '@/types/shared';
 
@@ -226,33 +228,40 @@ export default function ImportPreview({
     return (
         <ImportFrame layout={layout}>
             <Head title="Vorschau Import" />
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Vorschau Import
-            </h1>
-            <p className="text-sm">
-                {run.municipality} · {run.round.name}
-            </p>
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-                <dt className="font-medium">Zeilen in der Datei</dt>
-                <dd>{summary.rows}</dd>
-                <dt className="font-medium">Neu zu übernehmen</dt>
-                <dd>{summary.valid}</dd>
-                <dt className="font-medium">Mit Fehlern (nicht übernommen)</dt>
-                <dd>{summary.errors}</dd>
-                <dt className="font-medium">Doppelt in der Datei</dt>
-                <dd>{summary.duplicates_in_file}</dd>
-                <dt className="font-medium">Schon vorhanden</dt>
-                <dd>
-                    {summary.existing}
-                    {summary.differences > 0
-                        ? `, davon ${summary.differences} mit Abweichungen`
-                        : ''}
-                </dd>
-                <dt className="font-medium">Nicht mehr in der Datei</dt>
-                <dd>{summary.missing}</dd>
-                <dt className="font-medium">Ohne Klasse übernommen</dt>
-                <dd>{summary.unassigned}</dd>
-            </dl>
+            <PageBand
+                title="Vorschau Import"
+                badges={
+                    <>
+                        <Badge variant="outline">{run.municipality}</Badge>
+                        <Badge variant="outline">{run.round.name}</Badge>
+                    </>
+                }
+            />
+            <PageSection number={3} title="Zusammenfassung" columns={1}>
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+                    <dt className="font-medium">Zeilen in der Datei</dt>
+                    <dd>{summary.rows}</dd>
+                    <dt className="font-medium">Neu zu übernehmen</dt>
+                    <dd>{summary.valid}</dd>
+                    <dt className="font-medium">
+                        Mit Fehlern (nicht übernommen)
+                    </dt>
+                    <dd>{summary.errors}</dd>
+                    <dt className="font-medium">Doppelt in der Datei</dt>
+                    <dd>{summary.duplicates_in_file}</dd>
+                    <dt className="font-medium">Schon vorhanden</dt>
+                    <dd>
+                        {summary.existing}
+                        {summary.differences > 0
+                            ? `, davon ${summary.differences} mit Abweichungen`
+                            : ''}
+                    </dd>
+                    <dt className="font-medium">Nicht mehr in der Datei</dt>
+                    <dd>{summary.missing}</dd>
+                    <dt className="font-medium">Ohne Klasse übernommen</dt>
+                    <dd>{summary.unassigned}</dd>
+                </dl>
+            </PageSection>
             {summary.unassigned > 0 ? (
                 <Alert variant="info">
                     {summary.unassigned === 1
@@ -264,18 +273,19 @@ export default function ImportPreview({
                 </Alert>
             ) : null}
             {suggestions.length > 0 ? (
-                <section
-                    aria-labelledby="aehnliche-namen"
-                    className="flex flex-col gap-2"
+                <PageSection
+                    id="aehnliche-namen"
+                    title="Ähnliche Namen prüfen («!»)"
+                    columns={1}
+                    description={
+                        <p>
+                            Diese Namen aus der Datei sind ähnlich wie
+                            bestehende. Ohne Häkchen wird ein neuer Eintrag
+                            angelegt bzw. bei der Klassenlehrperson keine
+                            zugeordnet.
+                        </p>
+                    }
                 >
-                    <h2 id="aehnliche-namen" className="text-lg font-semibold">
-                        Ähnliche Namen prüfen («!»)
-                    </h2>
-                    <p className="text-sm">
-                        Diese Namen aus der Datei sind ähnlich wie bestehende.
-                        Ohne Häkchen wird ein neuer Eintrag angelegt bzw. bei
-                        der Klassenlehrperson keine zugeordnet.
-                    </p>
                     <ul className="flex flex-col gap-2">
                         {suggestions.map((s) => (
                             <li key={s.token}>
@@ -294,7 +304,7 @@ export default function ImportPreview({
                             </li>
                         ))}
                     </ul>
-                </section>
+                </PageSection>
             ) : null}
             {ignoredColumns.length > 0 ? (
                 <Alert variant="info">
@@ -328,35 +338,37 @@ export default function ImportPreview({
                 </Alert>
             ) : null}
 
-            <Table scrollLabel="Zeilen mit Fehlern">
-                <TableCaption>Zeilen mit Fehlern</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <RowHead />
-                        <TableHead>Fehler</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {errorRows.length === 0 ? (
-                        <TableEmpty colSpan={9}>Keine Fehler.</TableEmpty>
-                    ) : (
-                        errorRows.map((row) => (
-                            <TableRow key={row.id}>
-                                <RowCells row={row} />
-                                <TableCell>
-                                    <ul>
-                                        {row.errors.map((error) => (
-                                            <li key={error.code}>
-                                                {error.message}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </TableCell>
-                            </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+            <TablePanel>
+                <Table scrollLabel="Zeilen mit Fehlern">
+                    <TableCaption>Zeilen mit Fehlern</TableCaption>
+                    <TableHeader>
+                        <TableRow>
+                            <RowHead />
+                            <TableHead>Fehler</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {errorRows.length === 0 ? (
+                            <TableEmpty colSpan={9}>Keine Fehler.</TableEmpty>
+                        ) : (
+                            errorRows.map((row) => (
+                                <TableRow key={row.id}>
+                                    <RowCells row={row} />
+                                    <TableCell>
+                                        <ul>
+                                            {row.errors.map((error) => (
+                                                <li key={error.code}>
+                                                    {error.message}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </TablePanel>
             {errorRows.length > 0 ? (
                 <p>
                     <a
@@ -368,91 +380,100 @@ export default function ImportPreview({
                 </p>
             ) : null}
 
-            <Table scrollLabel="Dubletten">
-                <TableCaption>Dubletten</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <RowHead />
-                        <TableHead>Hinweis</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {duplicateRows.length === 0 ? (
-                        <TableEmpty colSpan={9}>Keine Dubletten.</TableEmpty>
-                    ) : (
-                        duplicateRows.map((row) => (
-                            <TableRow key={row.id}>
-                                <RowCells row={row} />
-                                <TableCell>
-                                    {row.duplicate === 'in_file' ? (
-                                        <Checkbox
-                                            label="Doppelt in der Datei – trotzdem als eigenes Kind übernehmen"
-                                            checked={form.data.include_duplicates.includes(
-                                                row.id,
-                                            )}
-                                            onChange={(e) =>
-                                                toggle(row.id, e.target.checked)
-                                            }
-                                        />
-                                    ) : (
-                                        <>
-                                            Schon vorhanden, wird nicht
-                                            verändert.
-                                            {row.differences.length > 0 ? (
-                                                <ul>
-                                                    {row.differences.map(
-                                                        (text) => (
-                                                            <li key={text}>
-                                                                {text}
-                                                            </li>
-                                                        ),
-                                                    )}
-                                                </ul>
-                                            ) : null}
-                                        </>
-                                    )}
-                                </TableCell>
-                            </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+            <TablePanel>
+                <Table scrollLabel="Dubletten">
+                    <TableCaption>Dubletten</TableCaption>
+                    <TableHeader>
+                        <TableRow>
+                            <RowHead />
+                            <TableHead>Hinweis</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {duplicateRows.length === 0 ? (
+                            <TableEmpty colSpan={9}>
+                                Keine Dubletten.
+                            </TableEmpty>
+                        ) : (
+                            duplicateRows.map((row) => (
+                                <TableRow key={row.id}>
+                                    <RowCells row={row} />
+                                    <TableCell>
+                                        {row.duplicate === 'in_file' ? (
+                                            <Checkbox
+                                                label="Doppelt in der Datei – trotzdem als eigenes Kind übernehmen"
+                                                checked={form.data.include_duplicates.includes(
+                                                    row.id,
+                                                )}
+                                                onChange={(e) =>
+                                                    toggle(
+                                                        row.id,
+                                                        e.target.checked,
+                                                    )
+                                                }
+                                            />
+                                        ) : (
+                                            <>
+                                                Schon vorhanden, wird nicht
+                                                verändert.
+                                                {row.differences.length > 0 ? (
+                                                    <ul>
+                                                        {row.differences.map(
+                                                            (text) => (
+                                                                <li key={text}>
+                                                                    {text}
+                                                                </li>
+                                                            ),
+                                                        )}
+                                                    </ul>
+                                                ) : null}
+                                            </>
+                                        )}
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </TablePanel>
 
-            <Table scrollLabel="Neue Kinder">
-                <TableCaption>Neue Kinder (erste 20 Zeilen)</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <RowHead />
-                        <TableHead>Hinweise</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {validRows.length === 0 ? (
-                        <TableEmpty colSpan={10}>
-                            Keine neuen Kinder.
-                        </TableEmpty>
-                    ) : (
-                        validRows.map((row) => (
-                            <TableRow key={row.id}>
-                                <RowCells row={row} />
-                                <TableCell>
-                                    {row.warnings.length === 0 ? (
-                                        '–'
-                                    ) : (
-                                        <ul>
-                                            {row.warnings.map((text) => (
-                                                <li key={text}>{text}</li>
-                                            ))}
-                                        </ul>
-                                    )}
-                                </TableCell>
-                            </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+            <TablePanel>
+                <Table scrollLabel="Neue Kinder">
+                    <TableCaption>Neue Kinder (erste 20 Zeilen)</TableCaption>
+                    <TableHeader>
+                        <TableRow>
+                            <RowHead />
+                            <TableHead>Hinweise</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {validRows.length === 0 ? (
+                            <TableEmpty colSpan={10}>
+                                Keine neuen Kinder.
+                            </TableEmpty>
+                        ) : (
+                            validRows.map((row) => (
+                                <TableRow key={row.id}>
+                                    <RowCells row={row} />
+                                    <TableCell>
+                                        {row.warnings.length === 0 ? (
+                                            '–'
+                                        ) : (
+                                            <ul>
+                                                {row.warnings.map((text) => (
+                                                    <li key={text}>{text}</li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </TablePanel>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
                 <Button onClick={() => setConfirming(true)}>
                     Import übernehmen
                 </Button>

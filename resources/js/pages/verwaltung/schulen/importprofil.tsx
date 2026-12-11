@@ -1,5 +1,6 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { Button, Field, Input } from '@eduksx/ui';
+import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 
 type ProfileField = {
@@ -32,76 +33,67 @@ export default function SchoolImportProfile({
     return (
         <AdminLayout>
             <Head title={`Importprofil – ${municipality.name}`} />
-            <p>
-                <Link
-                    href={base}
-                    className="text-sm underline underline-offset-4"
-                >
-                    Zurück zu {municipality.name}
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Importprofil {municipality.name}
-            </h1>
-            <section aria-labelledby="profil" className="flex flex-col gap-3">
-                <h2 id="profil" className="sr-only">
-                    Spalten je Feld
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                    Spaltennamen der Liste dieser Gemeinde je Feld; der Import
-                    schlägt die Zuordnung damit vor. Keine Werte.
-                </p>
-                <form
-                    className="flex max-w-xl flex-col gap-4"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        columns.put(`${base}/import-profil`, {
-                            preserveScroll: true,
-                        });
-                    }}
-                >
-                    {groups.map((group) => (
-                        <fieldset key={group} className="flex flex-col gap-3">
-                            <legend className="font-semibold">{group}</legend>
-                            {profile
-                                .filter((f) => f.group === group)
-                                .map((f) => (
-                                    <Field
-                                        key={f.key}
-                                        label={f.label}
-                                        error={
-                                            (
-                                                columns.errors as Record<
-                                                    string,
-                                                    string
-                                                >
-                                            )[`columns.${f.key}`]
+            <PageBand
+                title={`Importprofil ${municipality.name}`}
+                back={{ href: base, label: `Zurück zu ${municipality.name}` }}
+            >
+                Spaltennamen der Liste dieser Gemeinde je Feld; der Import
+                schlägt die Zuordnung damit vor. Keine Werte.
+            </PageBand>
+            <form
+                className="flex flex-col gap-6"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    columns.put(`${base}/import-profil`, {
+                        preserveScroll: true,
+                    });
+                }}
+            >
+                {groups.map((group, index) => (
+                    <PageSection
+                        key={group}
+                        number={index + 1}
+                        title={group}
+                        description="Spaltenname in der Liste der Gemeinde."
+                        columns={1}
+                    >
+                        {profile
+                            .filter((f) => f.group === group)
+                            .map((f) => (
+                                <Field
+                                    key={f.key}
+                                    label={f.label}
+                                    error={
+                                        (
+                                            columns.errors as Record<
+                                                string,
+                                                string
+                                            >
+                                        )[`columns.${f.key}`]
+                                    }
+                                >
+                                    <Input
+                                        value={
+                                            columns.data.columns[f.key] ?? ''
                                         }
-                                    >
-                                        <Input
-                                            value={
-                                                columns.data.columns[f.key] ??
-                                                ''
-                                            }
-                                            maxLength={120}
-                                            onChange={(e) =>
-                                                columns.setData('columns', {
-                                                    ...columns.data.columns,
-                                                    [f.key]: e.target.value,
-                                                })
-                                            }
-                                        />
-                                    </Field>
-                                ))}
-                        </fieldset>
-                    ))}
-                    <div>
-                        <Button type="submit" loading={columns.processing}>
-                            Import-Profil speichern
-                        </Button>
-                    </div>
-                </form>
-            </section>
+                                        maxLength={120}
+                                        onChange={(e) =>
+                                            columns.setData('columns', {
+                                                ...columns.data.columns,
+                                                [f.key]: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </Field>
+                            ))}
+                    </PageSection>
+                ))}
+                <div className="flex justify-end">
+                    <Button type="submit" loading={columns.processing}>
+                        Import-Profil speichern
+                    </Button>
+                </div>
+            </form>
         </AdminLayout>
     );
 }

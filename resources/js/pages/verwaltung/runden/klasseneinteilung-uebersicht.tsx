@@ -13,6 +13,7 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { PageBand } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder } from '@/lib/kinder';
 import { formatDate } from '@/types/shared';
@@ -78,23 +79,30 @@ export default function ClassAssignmentOverview({
             <PrintHeader
                 title={`Übersicht Klasseneinteilung – ${round.name} (vertraulich)`}
             />
-            <p className="text-sm" data-print="hide">
-                <Link
-                    href={`/verwaltung/einschulungen/${round.id}`}
-                    className="underline underline-offset-4"
-                >
-                    {round.name}
-                </Link>
-            </p>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    Übersicht je Schulhaus und Klasse
-                </h1>
-                <div className="flex flex-wrap gap-2" data-print="hide">
-                    <Button variant="outline" onClick={() => window.print()}>
-                        Drucken
-                    </Button>
-                </div>
+            {/* Kopfband nur am Bildschirm; im Druck steht der PrintHeader */}
+            <div data-print="hide" className="contents">
+                <PageBand
+                    title="Übersicht je Schulhaus und Klasse"
+                    back={{
+                        href: `/verwaltung/einschulungen/${round.id}`,
+                        label: round.name,
+                    }}
+                    badges={
+                        <Badge variant="outline">
+                            {round.completed_at
+                                ? 'Einteilung abgeschlossen'
+                                : 'Einteilung offen'}
+                        </Badge>
+                    }
+                    actions={
+                        <Button
+                            variant="outline"
+                            onClick={() => window.print()}
+                        >
+                            Drucken
+                        </Button>
+                    }
+                />
             </div>
             <p className="text-sm">
                 Vertraulich – nur für den internen Gebrauch.
@@ -107,7 +115,7 @@ export default function ClassAssignmentOverview({
 
             <section
                 aria-labelledby="totals-heading"
-                className="flex flex-col gap-2"
+                className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4"
             >
                 <h2 id="totals-heading" className="text-lg font-semibold">
                     Gesamt
@@ -162,7 +170,7 @@ export default function ClassAssignmentOverview({
             {houses.map((house) => (
                 <section
                     key={house.id}
-                    className="flex break-inside-avoid flex-col gap-2"
+                    className="flex break-inside-avoid flex-col gap-2 rounded-lg border border-border bg-card p-4"
                     aria-labelledby={`overview-${house.id}`}
                 >
                     <h2

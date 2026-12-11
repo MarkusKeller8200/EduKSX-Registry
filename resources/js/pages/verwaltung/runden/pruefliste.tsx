@@ -1,6 +1,7 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     Alert,
+    Badge,
     AlertDialog,
     Button,
     Dialog,
@@ -14,6 +15,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate } from '@/types/shared';
 
@@ -119,24 +121,17 @@ export default function ClassReviewList({
     return (
         <AdminLayout>
             <Head title={`Prüfliste – ${round.name}`} />
-            <p className="text-sm">
-                <Link
-                    href={`${base}/ablauf`}
-                    className="underline underline-offset-4"
-                >
-                    Ablauf {round.name}
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Klassen und Klassenlehrpersonen prüfen
-            </h1>
-            <p>
-                Prüfen Sie je Gemeinde die Klassen und Adressen der
-                Klassenlehrpersonen und bestätigen Sie danach «geprüft».
-                Einladungen gehen gesammelt nur an geprüfte Gemeinden. Ändert
-                sich danach etwas (Import, Adresse, neue Klasse), ist die
-                Bestätigung veraltet.
-            </p>
+            <PageBand
+                title="Klassen und Klassenlehrpersonen prüfen"
+                back={{ href: `${base}/ablauf`, label: `Ablauf ${round.name}` }}
+                badges={
+                    <Badge variant="outline">
+                        {municipalities.length === 1
+                            ? '1 Gemeinde'
+                            : `${municipalities.length} Gemeinden`}
+                    </Badge>
+                }
+            />
             {round.closed ? (
                 <Alert variant="info">
                     Die Einschulung ist abgeschlossen. Die Prüfliste ist nur
@@ -159,160 +154,214 @@ export default function ClassReviewList({
                     zuerst eine Liste ein.
                 </Alert>
             ) : null}
-            {municipalities.map((m) => (
-                <section
-                    key={m.id}
-                    aria-labelledby={`municipality-${m.id}`}
-                    className="flex flex-col gap-3 rounded-md border p-4"
+            {municipalities.length > 0 ? (
+                <PageSection
+                    number={1}
+                    title="Gemeinden prüfen"
+                    panel={false}
+                    description={
+                        <p>
+                            Prüfen Sie je Gemeinde die Klassen und Adressen der
+                            Klassenlehrpersonen und bestätigen Sie danach
+                            «geprüft». Einladungen gehen gesammelt nur an
+                            geprüfte Gemeinden. Ändert sich danach etwas
+                            (Import, Adresse, neue Klasse), ist die Bestätigung
+                            veraltet.
+                        </p>
+                    }
                 >
-                    <h2
-                        id={`municipality-${m.id}`}
-                        className="text-lg font-semibold"
-                    >
-                        {m.name}
-                    </h2>
-                    <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-                        <dt className="font-medium">Klassen</dt>
-                        <dd>{m.classes_count}</dd>
-                        <dt className="font-medium">Klassenlehrpersonen</dt>
-                        <dd>{m.teachers_count}</dd>
-                        {m.unassigned_count > 0 ? (
-                            <>
+                    {municipalities.map((m) => (
+                        <section
+                            key={m.id}
+                            aria-labelledby={`municipality-${m.id}`}
+                            className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+                        >
+                            <h2
+                                id={`municipality-${m.id}`}
+                                className="text-lg font-semibold"
+                            >
+                                {m.name}
+                            </h2>
+                            <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+                                <dt className="font-medium">Klassen</dt>
+                                <dd>{m.classes_count}</dd>
                                 <dt className="font-medium">
-                                    Kinder ohne Klasse
+                                    Klassenlehrpersonen
                                 </dt>
-                                <dd>
-                                    {m.unassigned_count} – «geprüft» ist erst
-                                    möglich, wenn alle Kinder einer Klasse
-                                    zugeteilt sind.
-                                </dd>
-                            </>
-                        ) : null}
-                        <dt className="font-medium">Stand</dt>
-                        <dd>{reviewText(m.review)}</dd>
-                    </dl>
-                    <Table scrollLabel={`Klassen ohne Lehrperson, ${m.name}`}>
-                        <TableCaption>Klassen ohne Lehrperson</TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Klasse</TableHead>
-                                <TableHead>Schulhaus</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {m.classes_without_teacher.length === 0 ? (
-                                <TableEmpty colSpan={2}>Keine.</TableEmpty>
-                            ) : (
-                                m.classes_without_teacher.map((c) => (
-                                    <TableRow key={c.id}>
-                                        <TableCell>{c.name}</TableCell>
-                                        <TableCell>{c.school}</TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                    <Table scrollLabel={`Adressen, ${m.name}`}>
-                        <TableCaption>
-                            Ungültige oder fehlende E-Mail-Adressen
-                        </TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                {withAddresses ? (
+                                <dd>{m.teachers_count}</dd>
+                                {m.unassigned_count > 0 ? (
                                     <>
-                                        <TableHead>Lehrperson</TableHead>
-                                        <TableHead>Adresse</TableHead>
+                                        <dt className="font-medium">
+                                            Kinder ohne Klasse
+                                        </dt>
+                                        <dd>
+                                            {m.unassigned_count} – «geprüft» ist
+                                            erst möglich, wenn alle Kinder einer
+                                            Klasse zugeteilt sind.
+                                        </dd>
                                     </>
                                 ) : null}
-                                <TableHead>Klasse</TableHead>
-                                <TableHead>Hinweis</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {m.address_issues.length === 0 ? (
-                                <TableEmpty colSpan={withAddresses ? 4 : 2}>
-                                    Keine.
-                                </TableEmpty>
-                            ) : (
-                                m.address_issues.map((t) => (
-                                    <TableRow key={t.id}>
+                                <dt className="font-medium">Stand</dt>
+                                <dd>{reviewText(m.review)}</dd>
+                            </dl>
+                            <Table
+                                scrollLabel={`Klassen ohne Lehrperson, ${m.name}`}
+                            >
+                                <TableCaption>
+                                    Klassen ohne Lehrperson
+                                </TableCaption>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Klasse</TableHead>
+                                        <TableHead>Schulhaus</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {m.classes_without_teacher.length === 0 ? (
+                                        <TableEmpty colSpan={2}>
+                                            Keine.
+                                        </TableEmpty>
+                                    ) : (
+                                        m.classes_without_teacher.map((c) => (
+                                            <TableRow key={c.id}>
+                                                <TableCell>{c.name}</TableCell>
+                                                <TableCell>
+                                                    {c.school}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                            <Table scrollLabel={`Adressen, ${m.name}`}>
+                                <TableCaption>
+                                    Ungültige oder fehlende E-Mail-Adressen
+                                </TableCaption>
+                                <TableHeader>
+                                    <TableRow>
                                         {withAddresses ? (
                                             <>
-                                                <TableCell>{t.name}</TableCell>
-                                                <TableCell>{t.email}</TableCell>
+                                                <TableHead>
+                                                    Lehrperson
+                                                </TableHead>
+                                                <TableHead>Adresse</TableHead>
                                             </>
                                         ) : null}
-                                        <TableCell>{t.classes}</TableCell>
-                                        <TableCell>{t.issue}</TableCell>
+                                        <TableHead>Klasse</TableHead>
+                                        <TableHead>Hinweis</TableHead>
                                     </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                    <Table scrollLabel={`Mögliche Doppelte, ${m.name}`}>
-                        <TableCaption>Mögliche Doppelte</TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Betrifft</TableHead>
-                                <TableHead>Hinweis</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {m.duplicates.length === 0 ? (
-                                <TableEmpty colSpan={2}>Keine.</TableEmpty>
-                            ) : (
-                                m.duplicates.map((d) => (
-                                    <TableRow key={d.key}>
-                                        <TableCell>{d.subject}</TableCell>
-                                        <TableCell>{d.hint}</TableCell>
+                                </TableHeader>
+                                <TableBody>
+                                    {m.address_issues.length === 0 ? (
+                                        <TableEmpty
+                                            colSpan={withAddresses ? 4 : 2}
+                                        >
+                                            Keine.
+                                        </TableEmpty>
+                                    ) : (
+                                        m.address_issues.map((t) => (
+                                            <TableRow key={t.id}>
+                                                {withAddresses ? (
+                                                    <>
+                                                        <TableCell>
+                                                            {t.name}
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            {t.email}
+                                                        </TableCell>
+                                                    </>
+                                                ) : null}
+                                                <TableCell>
+                                                    {t.classes}
+                                                </TableCell>
+                                                <TableCell>{t.issue}</TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                            <Table scrollLabel={`Mögliche Doppelte, ${m.name}`}>
+                                <TableCaption>Mögliche Doppelte</TableCaption>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Betrifft</TableHead>
+                                        <TableHead>Hinweis</TableHead>
                                     </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                    {canReview ? (
-                        <div className="flex flex-wrap gap-2">
-                            <Button onClick={() => setConfirming(m)}>
-                                {m.review.reviewed_at === null
-                                    ? 'Als geprüft bestätigen'
-                                    : 'Erneut als geprüft bestätigen'}
-                                <span className="sr-only">, {m.name}</span>
-                            </Button>
-                            {m.review.reviewed_at !== null ? (
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setWithdrawing(m)}
-                                >
-                                    Bestätigung zurücknehmen
-                                    <span className="sr-only">, {m.name}</span>
-                                </Button>
+                                </TableHeader>
+                                <TableBody>
+                                    {m.duplicates.length === 0 ? (
+                                        <TableEmpty colSpan={2}>
+                                            Keine.
+                                        </TableEmpty>
+                                    ) : (
+                                        m.duplicates.map((d) => (
+                                            <TableRow key={d.key}>
+                                                <TableCell>
+                                                    {d.subject}
+                                                </TableCell>
+                                                <TableCell>{d.hint}</TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                            {canReview ? (
+                                <div className="flex flex-wrap gap-2">
+                                    <Button onClick={() => setConfirming(m)}>
+                                        {m.review.reviewed_at === null
+                                            ? 'Als geprüft bestätigen'
+                                            : 'Erneut als geprüft bestätigen'}
+                                        <span className="sr-only">
+                                            , {m.name}
+                                        </span>
+                                    </Button>
+                                    {m.review.reviewed_at !== null ? (
+                                        <Button
+                                            variant="outline"
+                                            onClick={() => setWithdrawing(m)}
+                                        >
+                                            Bestätigung zurücknehmen
+                                            <span className="sr-only">
+                                                , {m.name}
+                                            </span>
+                                        </Button>
+                                    ) : null}
+                                </div>
                             ) : null}
-                        </div>
-                    ) : null}
-                </section>
-            ))}
+                        </section>
+                    ))}
+                </PageSection>
+            ) : null}
 
             {bulk !== null ? (
-                <section
+                <PageSection
                     id="sammelversand"
-                    aria-labelledby="bulk-heading"
-                    className="flex flex-col gap-3"
+                    number={2}
+                    title="Einladungen gesammelt versenden"
+                    panel={false}
+                    description={
+                        <p>
+                            {bulk.count === 0
+                                ? 'Keine Einladung offen.'
+                                : `${plural(bulk.count, 'Einladung', 'Einladungen')} an Klassenlehrpersonen geprüfter Gemeinden ohne gültigen Link.`}{' '}
+                            Übersprungen: {bulk.skipped.active_link} mit
+                            gültigem Link, {bulk.skipped.invalid_email} mit
+                            ungültiger Adresse,{' '}
+                            {plural(
+                                bulk.skipped.not_reviewed,
+                                'Klasse',
+                                'Klassen',
+                            )}{' '}
+                            nicht geprüfter Gemeinden,{' '}
+                            {plural(
+                                bulk.skipped.no_teacher,
+                                'Klasse',
+                                'Klassen',
+                            )}{' '}
+                            ohne Lehrperson. Bestehende Links bleiben gültig.
+                        </p>
+                    }
                 >
-                    <h2 id="bulk-heading" className="text-lg font-semibold">
-                        Einladungen gesammelt versenden
-                    </h2>
-                    <p>
-                        {bulk.count === 0
-                            ? 'Keine Einladung offen.'
-                            : `${plural(bulk.count, 'Einladung', 'Einladungen')} an Klassenlehrpersonen geprüfter Gemeinden ohne gültigen Link.`}{' '}
-                        Übersprungen: {bulk.skipped.active_link} mit gültigem
-                        Link, {bulk.skipped.invalid_email} mit ungültiger
-                        Adresse,{' '}
-                        {plural(bulk.skipped.not_reviewed, 'Klasse', 'Klassen')}{' '}
-                        nicht geprüfter Gemeinden,{' '}
-                        {plural(bulk.skipped.no_teacher, 'Klasse', 'Klassen')}{' '}
-                        ohne Lehrperson. Bestehende Links bleiben gültig.
-                    </p>
                     <div>
                         <Button
                             disabled={bulk.count === 0}
@@ -381,7 +430,7 @@ export default function ClassReviewList({
                             </TableBody>
                         </Table>
                     </Dialog>
-                </section>
+                </PageSection>
             ) : null}
 
             <AlertDialog

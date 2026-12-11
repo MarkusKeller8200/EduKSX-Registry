@@ -18,6 +18,12 @@ import {
     Textarea,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import {
+    PageBand,
+    PageSection,
+    SectionNote,
+    TablePanel,
+} from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -175,42 +181,41 @@ export default function PrimaryOffices({
     return (
         <AdminLayout>
             <Head title="Vorbereitung und Planung – Schulen erfassen" />
-            <p>
-                <Link
-                    href="/verwaltung/einschulungen"
-                    className="text-sm underline underline-offset-4"
-                >
-                    Zurück zu Vorbereitung und Planung
-                </Link>
-            </p>
-            <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        Schulen erfassen
-                    </h1>
-                    <p className="text-muted-foreground">
-                        Primarschulgemeinden mit Domain und Funktionsadresse. Je
-                        Gemeinde braucht es mindestens ein Konto der
-                        Schulverwaltung; es entsteht mit der Einladung per
-                        E-Mail.
-                    </p>
-                </div>
-                <Button
-                    onClick={() => {
-                        create.reset();
-                        create.clearErrors();
-                        setCreating(true);
-                    }}
-                >
-                    Neue Gemeinde
-                </Button>
-            </div>
-            {round === null && canInvite ? (
-                <Alert variant="info">
-                    Zum Einladen zuerst ein Schuljahr eröffnen. Die Einladung
-                    nennt die Einschulung und die Frist für die Liste.
-                </Alert>
-            ) : open > 0 ? (
+            <PageBand
+                title="Schulen erfassen"
+                back={{
+                    href: '/verwaltung/einschulungen',
+                    label: 'Zurück zu Vorbereitung und Planung',
+                }}
+                badges={
+                    <>
+                        {round !== null ? (
+                            <Badge variant="outline">{round.name}</Badge>
+                        ) : null}
+                        <Badge variant="outline">
+                            {municipalities.length === 1
+                                ? '1 Gemeinde'
+                                : `${municipalities.length} Gemeinden`}
+                        </Badge>
+                    </>
+                }
+                actions={
+                    <Button
+                        onClick={() => {
+                            create.reset();
+                            create.clearErrors();
+                            setCreating(true);
+                        }}
+                    >
+                        Neue Gemeinde
+                    </Button>
+                }
+            >
+                Primarschulgemeinden mit Domain und Funktionsadresse. Je
+                Gemeinde braucht es mindestens ein Konto der Schulverwaltung; es
+                entsteht mit der Einladung per E-Mail.
+            </PageBand>
+            {open > 0 && !(round === null && canInvite) ? (
                 <Alert variant="warning">
                     {open === 1
                         ? '1 Gemeinde hat noch kein Konto der Schulverwaltung.'
@@ -220,218 +225,258 @@ export default function PrimaryOffices({
             {errors.account !== undefined && action === null ? (
                 <Alert variant="destructive">{errors.account}</Alert>
             ) : null}
-            <Table scrollLabel="Schulverwaltungen">
-                <TableCaption>
-                    {round !== null
-                        ? `Gemeinden und Konten, Einladungen für ${round.name}`
-                        : 'Gemeinden und Konten'}
-                </TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Gemeinde</TableHead>
-                        <TableHead>Domain</TableHead>
-                        <TableHead>Funktions-E-Mail und Telefon</TableHead>
-                        <TableHead>Konten der Schulverwaltung</TableHead>
-                        <TableHead>Liste</TableHead>
-                        <TableHead>Aktionen</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {municipalities.length === 0 ? (
-                        <TableEmpty colSpan={6}>
-                            Noch keine Primarschulgemeinde. Legen Sie die
-                            Gemeinden mit «Neue Gemeinde» an.
-                        </TableEmpty>
-                    ) : (
-                        municipalities.map((m) => (
-                            <TableRow key={m.id} id={`gemeinde-${m.id}`}>
-                                <TableCell>
-                                    <span className="flex flex-wrap items-center gap-2">
-                                        {m.name}
-                                        {m.open ? (
-                                            <Badge variant="warning">
-                                                offen
-                                            </Badge>
-                                        ) : null}
-                                        {m.archived ? (
-                                            <Badge variant="secondary">
-                                                archiviert
-                                            </Badge>
-                                        ) : null}
-                                    </span>
-                                </TableCell>
-                                <TableCell>
-                                    {m.domain ?? (
-                                        <span className="text-muted-foreground">
-                                            {m.invite_domain !== null
-                                                ? `${m.invite_domain} (aus der Funktions-E-Mail)`
-                                                : 'fehlt'}
-                                        </span>
-                                    )}
-                                </TableCell>
-                                <TableCell>
-                                    <span className="flex flex-col">
-                                        <span>{m.contact_email ?? '–'}</span>
-                                        {m.contact_phone !== null ? (
-                                            <span className="text-sm text-muted-foreground">
-                                                {m.contact_phone}
+            <PageSection
+                title="Gemeinden und Konten"
+                description={
+                    <>
+                        <p>
+                            Je Gemeinde Domain, Funktionsadresse, Konten der
+                            Schulverwaltung und Stand der Liste.
+                        </p>
+                        {round === null && canInvite ? (
+                            <SectionNote>
+                                Zum Einladen zuerst ein Schuljahr eröffnen. Die
+                                Einladung nennt die Einschulung und die Frist
+                                für die Liste.
+                            </SectionNote>
+                        ) : null}
+                    </>
+                }
+                panel={false}
+            >
+                <TablePanel>
+                    <Table scrollLabel="Schulverwaltungen">
+                        <TableCaption>
+                            {round !== null
+                                ? `Gemeinden und Konten, Einladungen für ${round.name}`
+                                : 'Gemeinden und Konten'}
+                        </TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Gemeinde</TableHead>
+                                <TableHead>Domain</TableHead>
+                                <TableHead>
+                                    Funktions-E-Mail und Telefon
+                                </TableHead>
+                                <TableHead>
+                                    Konten der Schulverwaltung
+                                </TableHead>
+                                <TableHead>Liste</TableHead>
+                                <TableHead>Aktionen</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {municipalities.length === 0 ? (
+                                <TableEmpty colSpan={6}>
+                                    Noch keine Primarschulgemeinde. Legen Sie
+                                    die Gemeinden mit «Neue Gemeinde» an.
+                                </TableEmpty>
+                            ) : (
+                                municipalities.map((m) => (
+                                    <TableRow
+                                        key={m.id}
+                                        id={`gemeinde-${m.id}`}
+                                    >
+                                        <TableCell>
+                                            <span className="flex flex-wrap items-center gap-2">
+                                                {m.name}
+                                                {m.open ? (
+                                                    <Badge variant="warning">
+                                                        offen
+                                                    </Badge>
+                                                ) : null}
+                                                {m.archived ? (
+                                                    <Badge variant="secondary">
+                                                        archiviert
+                                                    </Badge>
+                                                ) : null}
                                             </span>
-                                        ) : null}
-                                    </span>
-                                </TableCell>
-                                <TableCell>
-                                    {m.accounts.length === 0 ? (
-                                        <span className="text-muted-foreground">
-                                            Kein Konto
-                                        </span>
-                                    ) : (
-                                        <ul className="flex flex-col gap-2">
-                                            {m.accounts.map((a) => (
-                                                <li key={a.id}>
-                                                    <span className="flex flex-wrap items-center gap-2">
-                                                        {a.name} (
-                                                        {STATUS[a.status]})
-                                                        {a.admin ? (
-                                                            <Badge variant="secondary">
-                                                                Admin
-                                                            </Badge>
-                                                        ) : null}
+                                        </TableCell>
+                                        <TableCell>
+                                            {m.domain ?? (
+                                                <span className="text-muted-foreground">
+                                                    {m.invite_domain !== null
+                                                        ? `${m.invite_domain} (aus der Funktions-E-Mail)`
+                                                        : 'fehlt'}
+                                                </span>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            <span className="flex flex-col">
+                                                <span>
+                                                    {m.contact_email ?? '–'}
+                                                </span>
+                                                {m.contact_phone !== null ? (
+                                                    <span className="text-sm text-muted-foreground">
+                                                        {m.contact_phone}
                                                     </span>
-                                                    {a.status === 'pending' ? (
-                                                        <span className="flex flex-col text-sm text-muted-foreground">
-                                                            <span>
-                                                                {a.email}
-                                                            </span>
-                                                            {a.function_title ? (
-                                                                <span>
-                                                                    {
-                                                                        a.function_title
-                                                                    }
-                                                                </span>
-                                                            ) : null}
-                                                        </span>
-                                                    ) : null}
-                                                    {canInvite ? (
-                                                        <span className="mt-1 flex flex-wrap gap-2">
-                                                            {a.status ===
-                                                            'pending' ? (
-                                                                <>
-                                                                    <Button
-                                                                        variant="outline"
-                                                                        aria-label={`${a.name} bestätigen`}
-                                                                        onClick={() =>
-                                                                            setAction(
-                                                                                {
-                                                                                    kind: 'confirm',
-                                                                                    account:
-                                                                                        a,
-                                                                                    municipality:
-                                                                                        m.name,
-                                                                                },
-                                                                            )
-                                                                        }
-                                                                    >
-                                                                        Bestätigen
-                                                                        …
-                                                                    </Button>
-                                                                    <Button
-                                                                        variant="outline"
-                                                                        aria-label={`${a.name} ablehnen`}
-                                                                        onClick={() =>
-                                                                            setAction(
-                                                                                {
-                                                                                    kind: 'reject',
-                                                                                    account:
-                                                                                        a,
-                                                                                    municipality:
-                                                                                        m.name,
-                                                                                },
-                                                                            )
-                                                                        }
-                                                                    >
-                                                                        Ablehnen
-                                                                        …
-                                                                    </Button>
-                                                                </>
-                                                            ) : a.status !==
-                                                              'disabled' ? (
-                                                                <Button
-                                                                    variant="outline"
-                                                                    aria-label={
-                                                                        a.admin
-                                                                            ? `${a.name}: Admin entziehen`
-                                                                            : `${a.name}: Admin setzen`
-                                                                    }
-                                                                    onClick={() =>
-                                                                        setAction(
-                                                                            {
-                                                                                kind: a.admin
-                                                                                    ? 'revoke'
-                                                                                    : 'grant',
-                                                                                account:
-                                                                                    a,
-                                                                                municipality:
-                                                                                    m.name,
-                                                                            },
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    {a.admin
-                                                                        ? 'Admin entziehen …'
-                                                                        : 'Admin setzen …'}
-                                                                </Button>
-                                                            ) : null}
-                                                        </span>
-                                                    ) : null}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
-                                </TableCell>
-                                <TableCell>
-                                    {m.delivered_on !== null
-                                        ? `Geliefert am ${formatDate(m.delivered_on)}`
-                                        : m.invited_on !== null
-                                          ? `Eingeladen am ${formatDate(m.invited_on)}`
-                                          : 'Nicht eingeladen'}
-                                </TableCell>
-                                <TableCell>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <Link
-                                            href={`/verwaltung/schulen/${m.id}`}
-                                            aria-label={`${m.name} bearbeiten`}
-                                            className="text-sm underline underline-offset-4"
-                                        >
-                                            Bearbeiten
-                                        </Link>
-                                        {canInvite &&
-                                        round !== null &&
-                                        !m.archived ? (
-                                            m.invite_domain === null ? (
-                                                <span className="text-sm">
-                                                    Domain fehlt
+                                                ) : null}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell>
+                                            {m.accounts.length === 0 ? (
+                                                <span className="text-muted-foreground">
+                                                    Kein Konto
                                                 </span>
                                             ) : (
-                                                <Button
-                                                    variant="outline"
-                                                    aria-label={`Schulverwaltung von ${m.name} einladen`}
-                                                    onClick={() =>
-                                                        startInvite(m)
-                                                    }
+                                                <ul className="flex flex-col gap-2">
+                                                    {m.accounts.map((a) => (
+                                                        <li key={a.id}>
+                                                            <span className="flex flex-wrap items-center gap-2">
+                                                                {a.name} (
+                                                                {
+                                                                    STATUS[
+                                                                        a.status
+                                                                    ]
+                                                                }
+                                                                )
+                                                                {a.admin ? (
+                                                                    <Badge variant="secondary">
+                                                                        Admin
+                                                                    </Badge>
+                                                                ) : null}
+                                                            </span>
+                                                            {a.status ===
+                                                            'pending' ? (
+                                                                <span className="flex flex-col text-sm text-muted-foreground">
+                                                                    <span>
+                                                                        {
+                                                                            a.email
+                                                                        }
+                                                                    </span>
+                                                                    {a.function_title ? (
+                                                                        <span>
+                                                                            {
+                                                                                a.function_title
+                                                                            }
+                                                                        </span>
+                                                                    ) : null}
+                                                                </span>
+                                                            ) : null}
+                                                            {canInvite ? (
+                                                                <span className="mt-1 flex flex-wrap gap-2">
+                                                                    {a.status ===
+                                                                    'pending' ? (
+                                                                        <>
+                                                                            <Button
+                                                                                variant="outline"
+                                                                                aria-label={`${a.name} bestätigen`}
+                                                                                onClick={() =>
+                                                                                    setAction(
+                                                                                        {
+                                                                                            kind: 'confirm',
+                                                                                            account:
+                                                                                                a,
+                                                                                            municipality:
+                                                                                                m.name,
+                                                                                        },
+                                                                                    )
+                                                                                }
+                                                                            >
+                                                                                Bestätigen
+                                                                                …
+                                                                            </Button>
+                                                                            <Button
+                                                                                variant="outline"
+                                                                                aria-label={`${a.name} ablehnen`}
+                                                                                onClick={() =>
+                                                                                    setAction(
+                                                                                        {
+                                                                                            kind: 'reject',
+                                                                                            account:
+                                                                                                a,
+                                                                                            municipality:
+                                                                                                m.name,
+                                                                                        },
+                                                                                    )
+                                                                                }
+                                                                            >
+                                                                                Ablehnen
+                                                                                …
+                                                                            </Button>
+                                                                        </>
+                                                                    ) : a.status !==
+                                                                      'disabled' ? (
+                                                                        <Button
+                                                                            variant="outline"
+                                                                            aria-label={
+                                                                                a.admin
+                                                                                    ? `${a.name}: Admin entziehen`
+                                                                                    : `${a.name}: Admin setzen`
+                                                                            }
+                                                                            onClick={() =>
+                                                                                setAction(
+                                                                                    {
+                                                                                        kind: a.admin
+                                                                                            ? 'revoke'
+                                                                                            : 'grant',
+                                                                                        account:
+                                                                                            a,
+                                                                                        municipality:
+                                                                                            m.name,
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            {a.admin
+                                                                                ? 'Admin entziehen …'
+                                                                                : 'Admin setzen …'}
+                                                                        </Button>
+                                                                    ) : null}
+                                                                </span>
+                                                            ) : null}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            {m.delivered_on !== null
+                                                ? `Geliefert am ${formatDate(m.delivered_on)}`
+                                                : m.invited_on !== null
+                                                  ? `Eingeladen am ${formatDate(m.invited_on)}`
+                                                  : 'Nicht eingeladen'}
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <Link
+                                                    href={`/verwaltung/schulen/${m.id}`}
+                                                    aria-label={`${m.name} bearbeiten`}
+                                                    className="text-sm underline underline-offset-4"
                                                 >
-                                                    {m.invited_on === null
-                                                        ? 'Einladen …'
-                                                        : 'Erneut einladen …'}
-                                                </Button>
-                                            )
-                                        ) : null}
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                                                    Bearbeiten
+                                                </Link>
+                                                {canInvite &&
+                                                round !== null &&
+                                                !m.archived ? (
+                                                    m.invite_domain === null ? (
+                                                        <span className="text-sm">
+                                                            Domain fehlt
+                                                        </span>
+                                                    ) : (
+                                                        <Button
+                                                            variant="outline"
+                                                            aria-label={`Schulverwaltung von ${m.name} einladen`}
+                                                            onClick={() =>
+                                                                startInvite(m)
+                                                            }
+                                                        >
+                                                            {m.invited_on ===
+                                                            null
+                                                                ? 'Einladen …'
+                                                                : 'Erneut einladen …'}
+                                                        </Button>
+                                                    )
+                                                ) : null}
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
 
             <Dialog
                 open={creating}

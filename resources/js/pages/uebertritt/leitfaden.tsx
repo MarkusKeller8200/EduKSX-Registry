@@ -1,4 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
+import { PageBand } from '@/components/page-layout';
 import TeacherGuide, { type SchoolContact } from '@/components/teacher-guide';
 import TransitionLayout from '@/layouts/transition-layout';
 
@@ -13,14 +14,13 @@ export default function TransitionGuide({
     return (
         <TransitionLayout signedIn>
             <Head title="Leitfaden Übertritt – Übertritt" />
-            <p>
-                <Link href="/uebertritt/klasse" className="underline">
-                    Zurück zur Klasse
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Leitfaden zum Übertritt
-            </h1>
+            <PageBand
+                title="Leitfaden zum Übertritt"
+                back={{
+                    href: '/uebertritt/klasse',
+                    label: 'Zurück zur Klasse',
+                }}
+            />
             <TeacherGuide school={school} guideUrl={guideUrl} />
         </TransitionLayout>
     );

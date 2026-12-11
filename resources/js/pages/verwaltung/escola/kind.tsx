@@ -1,5 +1,6 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
+    Badge,
     Alert,
     AlertDialog,
     Button,
@@ -20,6 +21,7 @@ import EscolaLogin, {
     type EscolaSetup,
     type EscolaState,
 } from '@/components/escola-login';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -123,35 +125,41 @@ export default function EscolaStudent(props: Props) {
     return (
         <AdminLayout>
             <Head title="Escola-Dossier" />
-            <p>
-                <Link
-                    href="/verwaltung/escola"
-                    className="underline underline-offset-4"
-                >
-                    Zurück zur Übersicht Escola
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                {student.family_name} {student.given_name}: Escola-Dossier
-            </h1>
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
-                <dt className="font-medium">Geburtsdatum</dt>
-                <dd>{formatDate(student.born_on)}</dd>
-                <dt className="font-medium">Klasse (Primar)</dt>
-                <dd>
-                    {student.class_name}, {student.school}
-                </dd>
-            </dl>
+            <PageBand
+                title={`${student.family_name} ${student.given_name}: Escola-Dossier`}
+                back={{
+                    href: '/verwaltung/escola',
+                    label: 'Zurück zur Übersicht Escola',
+                }}
+                badges={
+                    <>
+                        <Badge variant="outline">
+                            Geburtsdatum {formatDate(student.born_on)}
+                        </Badge>
+                        <Badge variant="outline">
+                            Klasse (Primar) {student.class_name},{' '}
+                            {student.school}
+                        </Badge>
+                    </>
+                }
+            />
 
-            <EscolaLogin escola={escola} setup={setup} />
-
-            <section
-                className="flex flex-col gap-3 rounded-md border border-border p-4"
-                aria-labelledby="link-heading"
+            <PageSection
+                number={1}
+                title="Anmeldung bei Escola"
+                description="Für Suche, Probelauf und Übertragung."
+                panel={false}
             >
-                <h2 id="link-heading" className="text-lg font-semibold">
-                    Zuordnung zu Escola
-                </h2>
+                <EscolaLogin escola={escola} setup={setup} />
+            </PageSection>
+
+            <PageSection
+                number={2}
+                id="link-heading"
+                title="Zuordnung zu Escola"
+                description="Person in Escola suchen und die Zuordnung bestätigen. Die Treffer werden nicht gespeichert."
+                columns={1}
+            >
                 {errors.link || errors.confirm ? (
                     <Alert variant="destructive" announce>
                         {errors.link ?? errors.confirm}
@@ -272,15 +280,15 @@ export default function EscolaStudent(props: Props) {
                         </TableBody>
                     </Table>
                 ) : null}
-            </section>
+            </PageSection>
 
-            <section
-                className="flex flex-col gap-3 rounded-md border border-border p-4"
-                aria-labelledby="transfer-heading"
+            <PageSection
+                number={3}
+                id="transfer-heading"
+                title="Dokumente"
+                description="Erst den Probelauf ausführen und prüfen, dann übertragen."
+                columns={1}
             >
-                <h2 id="transfer-heading" className="text-lg font-semibold">
-                    Dokumente
-                </h2>
                 {errors.transfer ? (
                     <Alert variant="destructive" announce>
                         {errors.transfer}
@@ -382,59 +390,72 @@ export default function EscolaStudent(props: Props) {
                         </div>
                     </div>
                 ) : null}
-            </section>
+            </PageSection>
 
-            <Table scrollLabel="Protokoll der Übertragungen">
-                <TableCaption>Protokoll der Übertragungen</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Zeitpunkt</TableHead>
-                        <TableHead>Dokument</TableHead>
-                        <TableHead>Art</TableHead>
-                        <TableHead>Escola-ID</TableHead>
-                        <TableHead>Ergebnis</TableHead>
-                        <TableHead>
-                            <span className="sr-only">Aktion</span>
-                        </TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {props.transfers.length === 0 ? (
-                        <TableEmpty colSpan={6}>
-                            Noch keine Einträge.
-                        </TableEmpty>
-                    ) : (
-                        props.transfers.map((t) => (
-                            <TableRow key={t.id}>
-                                <TableCell>
-                                    {new Date(t.performed_at).toLocaleString(
-                                        'de-CH',
-                                    )}
-                                </TableCell>
-                                <TableCell>{t.label}</TableCell>
-                                <TableCell>
-                                    {t.dry_run ? 'Probelauf' : 'Übertragung'}
-                                </TableCell>
-                                <TableCell>{t.escola_student_id}</TableCell>
-                                <TableCell>
-                                    {t.status_label}
-                                    {t.error ? `: ${t.error}` : ''}
-                                </TableCell>
-                                <TableCell>
-                                    {t.undoable && canWork ? (
-                                        <Button
-                                            variant="outline"
-                                            onClick={() => setUndo(t)}
-                                        >
-                                            Rückgängig
-                                        </Button>
-                                    ) : null}
-                                </TableCell>
+            <PageSection
+                number={4}
+                title="Protokoll"
+                description="Probeläufe und Übertragungen dieses Kindes."
+                panel={false}
+            >
+                <TablePanel>
+                    <Table scrollLabel="Protokoll der Übertragungen">
+                        <TableCaption>Protokoll der Übertragungen</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Zeitpunkt</TableHead>
+                                <TableHead>Dokument</TableHead>
+                                <TableHead>Art</TableHead>
+                                <TableHead>Escola-ID</TableHead>
+                                <TableHead>Ergebnis</TableHead>
+                                <TableHead>
+                                    <span className="sr-only">Aktion</span>
+                                </TableHead>
                             </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                        </TableHeader>
+                        <TableBody>
+                            {props.transfers.length === 0 ? (
+                                <TableEmpty colSpan={6}>
+                                    Noch keine Einträge.
+                                </TableEmpty>
+                            ) : (
+                                props.transfers.map((t) => (
+                                    <TableRow key={t.id}>
+                                        <TableCell>
+                                            {new Date(
+                                                t.performed_at,
+                                            ).toLocaleString('de-CH')}
+                                        </TableCell>
+                                        <TableCell>{t.label}</TableCell>
+                                        <TableCell>
+                                            {t.dry_run
+                                                ? 'Probelauf'
+                                                : 'Übertragung'}
+                                        </TableCell>
+                                        <TableCell>
+                                            {t.escola_student_id}
+                                        </TableCell>
+                                        <TableCell>
+                                            {t.status_label}
+                                            {t.error ? `: ${t.error}` : ''}
+                                        </TableCell>
+                                        <TableCell>
+                                            {t.undoable && canWork ? (
+                                                <Button
+                                                    variant="outline"
+                                                    onClick={() => setUndo(t)}
+                                                >
+                                                    Rückgängig
+                                                </Button>
+                                            ) : null}
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
 
             <AlertDialog
                 open={choice !== null}

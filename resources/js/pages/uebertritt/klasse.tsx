@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Alert,
+    Badge,
     Button,
     Table,
     TableBody,
@@ -11,6 +12,7 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 import { formatDate } from '@/types/shared';
 
@@ -83,54 +85,50 @@ export default function TransitionClass({
     return (
         <TransitionLayout signedIn>
             <Head title={`Klasse ${klass.name} – Übertritt`} />
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Klasse {klass.name}, {klass.school}
-            </h1>
-            <p>
-                Frist: {formatDate(klass.due_on)}
-                {klass.extended ? ' (verlängert)' : ''}
-                {klass.second_due_on && !klass.extended
-                    ? `, bei Uneinigkeit (ZE2) ${formatDate(klass.second_due_on)}`
-                    : ''}{' '}
-                · {done} von {entering.length} abgeschlossen
-            </p>
-            <p>
-                <Link
-                    href="/uebertritt/leitfaden"
-                    className="underline underline-offset-4"
-                >
-                    Leitfaden zum Übertritt
-                </Link>{' '}
-                mit Kriterien, Gesprächsvorbereitung, Terminen und Formularen.
-            </p>
-            <p>
-                <Link
-                    href="/uebertritt/gespraeche"
-                    className="underline underline-offset-4"
-                >
-                    Gespräche planen
-                </Link>
-                : Termine der Zuteilungsgespräche mit Datum, Zeit und Ort, mit
-                Terminliste zum Drucken.
-            </p>
-            <section aria-labelledby="checklist-heading">
-                <h2 id="checklist-heading" className="text-lg font-semibold">
-                    Checkliste
-                </h2>
-                <ul className="list-disc pl-5">
-                    {keys.map((key) => (
-                        <li key={key}>
-                            {checklistItems[key]}:{' '}
-                            {
-                                entering.filter(
-                                    (s) => s.checklist?.[key] === true,
-                                ).length
-                            }{' '}
-                            von {entering.length} erledigt
-                        </li>
-                    ))}
-                </ul>
-            </section>
+            <PageBand
+                title={`Klasse ${klass.name}, ${klass.school}`}
+                badges={
+                    <>
+                        <Badge variant="outline">
+                            Frist: {formatDate(klass.due_on)}
+                            {klass.extended ? ' (verlängert)' : ''}
+                            {klass.second_due_on && !klass.extended
+                                ? `, bei Uneinigkeit (ZE2) ${formatDate(klass.second_due_on)}`
+                                : ''}
+                        </Badge>
+                        <Badge
+                            variant={
+                                entering.length > 0 && done === entering.length
+                                    ? 'success'
+                                    : 'secondary'
+                            }
+                        >
+                            {done} von {entering.length} abgeschlossen
+                        </Badge>
+                    </>
+                }
+            >
+                <p>
+                    <Link
+                        href="/uebertritt/leitfaden"
+                        className="underline underline-offset-4"
+                    >
+                        Leitfaden zum Übertritt
+                    </Link>{' '}
+                    mit Kriterien, Gesprächsvorbereitung, Terminen und
+                    Formularen.
+                </p>
+                <p>
+                    <Link
+                        href="/uebertritt/gespraeche"
+                        className="underline underline-offset-4"
+                    >
+                        Gespräche planen
+                    </Link>
+                    : Termine der Zuteilungsgespräche mit Datum, Zeit und Ort,
+                    mit Terminliste zum Drucken.
+                </p>
+            </PageBand>
             {queries.length > 0 ? (
                 <Alert variant="warning" title="Rückfrage der Verwaltung">
                     Die Verwaltung hat eine Rückfrage zu{' '}
@@ -164,110 +162,150 @@ export default function TransitionClass({
                     {errors.class}
                 </Alert>
             ) : null}
-            <Table scrollLabel="Kinder der Klasse">
-                <TableCaption>Kinder der Klasse</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Vorname</TableHead>
-                        <TableHead>Geburtsdatum</TableHead>
-                        <TableHead>Stand</TableHead>
-                        <TableHead>Schritte</TableHead>
-                        <TableHead>Checkliste</TableHead>
-                        <TableHead>
-                            <span className="sr-only">Aktion</span>
-                        </TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {students.length === 0 ? (
-                        <TableEmpty colSpan={7}>
-                            Für Ihre Klasse sind keine Kinder erfasst. Bitte
-                            melden Sie sich bei der Verwaltung.
-                        </TableEmpty>
-                    ) : (
-                        students.map((s) => (
-                            <TableRow key={s.id}>
-                                <TableCell>{s.family_name}</TableCell>
-                                <TableCell>{s.given_name}</TableCell>
-                                <TableCell>{formatDate(s.born_on)}</TableCell>
-                                <TableCell>
-                                    {s.status_label}
-                                    {s.locked ? ' – Frist abgelaufen' : ''}
-                                </TableCell>
-                                <TableCell>
-                                    {s.steps === null ? (
-                                        'entfällt'
-                                    ) : (
-                                        <ul className="text-sm">
-                                            {stepKeys.map((key) => (
-                                                <li key={key}>
-                                                    {stepItems[key]}:{' '}
-                                                    {stepText(
-                                                        key,
-                                                        s.steps?.[key] ?? false,
-                                                    )}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
-                                </TableCell>
-                                <TableCell>
-                                    {s.checklist === null ? (
-                                        'entfällt'
-                                    ) : (
-                                        <ul className="text-sm">
-                                            {keys.map((key) => (
-                                                <li key={key}>
-                                                    {checklistItems[key]}:{' '}
-                                                    {s.checklist?.[key]
-                                                        ? 'erledigt'
-                                                        : 'offen'}
-                                                </li>
-                                            ))}
-                                            {s.checklist.query ? (
-                                                <li className="font-semibold">
-                                                    Rückfrage der Verwaltung
-                                                </li>
-                                            ) : null}
-                                        </ul>
-                                    )}
-                                </TableCell>
-                                <TableCell>
-                                    {s.status === 'not_entering' ? null : (
-                                        <Link
-                                            href={`/uebertritt/kinder/${s.id}`}
-                                            className="underline underline-offset-4"
-                                        >
-                                            Öffnen
-                                            <span className="sr-only">
-                                                {' '}
-                                                {s.given_name} {s.family_name}
-                                            </span>
-                                        </Link>
-                                    )}
-                                </TableCell>
+            <PageSection
+                id="checklist-heading"
+                number={1}
+                title="Checkliste"
+                columns={1}
+            >
+                <ul className="list-disc pl-5">
+                    {keys.map((key) => (
+                        <li key={key}>
+                            {checklistItems[key]}:{' '}
+                            {
+                                entering.filter(
+                                    (s) => s.checklist?.[key] === true,
+                                ).length
+                            }{' '}
+                            von {entering.length} erledigt
+                        </li>
+                    ))}
+                </ul>
+            </PageSection>
+            <PageSection number={2} title="Kinder der Klasse" panel={false}>
+                <TablePanel>
+                    <Table scrollLabel="Kinder der Klasse">
+                        <TableCaption>Kinder der Klasse</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Name</TableHead>
+                                <TableHead>Vorname</TableHead>
+                                <TableHead>Geburtsdatum</TableHead>
+                                <TableHead>Stand</TableHead>
+                                <TableHead>Schritte</TableHead>
+                                <TableHead>Checkliste</TableHead>
+                                <TableHead>
+                                    <span className="sr-only">Aktion</span>
+                                </TableHead>
                             </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
-            {!klass.submitted ? (
-                <div>
-                    <Button
-                        variant="outline"
-                        onClick={() =>
-                            router.post('/uebertritt/klasse/abschliessen')
-                        }
-                    >
-                        Erfassung der Klasse abschliessen
-                    </Button>
-                </div>
-            ) : (
-                <Alert variant="success">
-                    Die Erfassung der Klasse ist abgeschlossen.
-                </Alert>
-            )}
+                        </TableHeader>
+                        <TableBody>
+                            {students.length === 0 ? (
+                                <TableEmpty colSpan={7}>
+                                    Für Ihre Klasse sind keine Kinder erfasst.
+                                    Bitte melden Sie sich bei der Verwaltung.
+                                </TableEmpty>
+                            ) : (
+                                students.map((s) => (
+                                    <TableRow key={s.id}>
+                                        <TableCell>{s.family_name}</TableCell>
+                                        <TableCell>{s.given_name}</TableCell>
+                                        <TableCell>
+                                            {formatDate(s.born_on)}
+                                        </TableCell>
+                                        <TableCell>
+                                            {s.status_label}
+                                            {s.locked
+                                                ? ' – Frist abgelaufen'
+                                                : ''}
+                                        </TableCell>
+                                        <TableCell>
+                                            {s.steps === null ? (
+                                                'entfällt'
+                                            ) : (
+                                                <ul className="text-sm">
+                                                    {stepKeys.map((key) => (
+                                                        <li key={key}>
+                                                            {stepItems[key]}:{' '}
+                                                            {stepText(
+                                                                key,
+                                                                s.steps?.[
+                                                                    key
+                                                                ] ?? false,
+                                                            )}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            {s.checklist === null ? (
+                                                'entfällt'
+                                            ) : (
+                                                <ul className="text-sm">
+                                                    {keys.map((key) => (
+                                                        <li key={key}>
+                                                            {
+                                                                checklistItems[
+                                                                    key
+                                                                ]
+                                                            }
+                                                            :{' '}
+                                                            {s.checklist?.[key]
+                                                                ? 'erledigt'
+                                                                : 'offen'}
+                                                        </li>
+                                                    ))}
+                                                    {s.checklist.query ? (
+                                                        <li className="font-semibold">
+                                                            Rückfrage der
+                                                            Verwaltung
+                                                        </li>
+                                                    ) : null}
+                                                </ul>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            {s.status ===
+                                            'not_entering' ? null : (
+                                                <Link
+                                                    href={`/uebertritt/kinder/${s.id}`}
+                                                    className="underline underline-offset-4"
+                                                >
+                                                    Öffnen
+                                                    <span className="sr-only">
+                                                        {' '}
+                                                        {s.given_name}{' '}
+                                                        {s.family_name}
+                                                    </span>
+                                                </Link>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
+            <PageSection number={3} title="Abschluss" columns={1}>
+                {!klass.submitted ? (
+                    <div>
+                        <Button
+                            variant="outline"
+                            onClick={() =>
+                                router.post('/uebertritt/klasse/abschliessen')
+                            }
+                        >
+                            Erfassung der Klasse abschliessen
+                        </Button>
+                    </div>
+                ) : (
+                    <Alert variant="success">
+                        Die Erfassung der Klasse ist abgeschlossen.
+                    </Alert>
+                )}
+            </PageSection>
         </TransitionLayout>
     );
 }

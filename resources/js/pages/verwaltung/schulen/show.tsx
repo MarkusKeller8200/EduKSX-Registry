@@ -1,6 +1,15 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { Alert, AlertDialog, Button, Checkbox, Field, Input } from '@eduksx/ui';
+import {
+    Alert,
+    AlertDialog,
+    Badge,
+    Button,
+    Checkbox,
+    Field,
+    Input,
+} from '@eduksx/ui';
 import { useState } from 'react';
+import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import type { SharedProps } from '@/types/shared';
 
@@ -52,33 +61,45 @@ export default function SchoolShow({
     return (
         <AdminLayout>
             <Head title={`Schulen erfassen – ${municipality.name}`} />
-            <p>
-                <Link
-                    href="/verwaltung/schulen"
-                    className="text-sm underline underline-offset-4"
-                >
-                    Zurück zu Schulen erfassen
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                {municipality.name}
-            </h1>
+            <PageBand
+                title={municipality.name}
+                back={{
+                    href: '/verwaltung/schulen',
+                    label: 'Zurück zu Schulen erfassen',
+                }}
+                badges={
+                    municipality.archived ? (
+                        <Badge variant="outline">Archiviert</Badge>
+                    ) : null
+                }
+                actions={
+                    <Link
+                        href={`${base}/importprofil`}
+                        className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                    >
+                        Importprofil (Spaltennamen der Liste)
+                    </Link>
+                }
+            />
             {errors.lock_version || errors.municipality ? (
                 <Alert variant="destructive">
                     {errors.lock_version ?? errors.municipality}
                 </Alert>
             ) : null}
 
-            <section aria-labelledby="angaben" className="flex flex-col gap-3">
-                <h2 id="angaben" className="text-lg font-semibold">
-                    Angaben
-                </h2>
-                <form
-                    className="flex max-w-xl flex-col gap-4"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        form.put(base, { preserveScroll: true });
-                    }}
+            <form
+                className="flex flex-col gap-6"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    form.put(base, { preserveScroll: true });
+                }}
+            >
+                <PageSection
+                    number={1}
+                    id="angaben"
+                    title="Gemeinde"
+                    description="Name und Domain. Nur Adressen dieser Domain erhalten ein Konto der Schulverwaltung."
+                    columns={1}
                 >
                     <Field label="Name" error={form.errors.name} required>
                         <Input
@@ -106,6 +127,12 @@ export default function SchoolShow({
                             }
                         />
                     </Field>
+                </PageSection>
+                <PageSection
+                    number={2}
+                    title="Kontakt"
+                    description="Nur Funktionsadresse und Funktionsnummer, keine persönlichen Angaben."
+                >
                     <Field
                         label="Funktions-E-Mail"
                         error={form.errors.contact_email}
@@ -131,6 +158,13 @@ export default function SchoolShow({
                             }
                         />
                     </Field>
+                </PageSection>
+                <PageSection
+                    number={3}
+                    title="Vereinbarung"
+                    description="Ohne Upload: nur Datum und Ablageort."
+                    columns={1}
+                >
                     <Checkbox
                         label="Vereinbarung mit der Primarschulgemeinde unterzeichnet"
                         checked={form.data.has_agreement}
@@ -174,6 +208,12 @@ export default function SchoolShow({
                             </Field>
                         </>
                     ) : null}
+                </PageSection>
+                <PageSection
+                    number={4}
+                    title="Weitere Angaben"
+                    description="Plattform-ID, Reihenfolge in Listen und Archiv."
+                >
                     <Field
                         label="Plattform-ID (Connect)"
                         error={form.errors.platform_id}
@@ -204,31 +244,21 @@ export default function SchoolShow({
                             form.setData('archived', e.target.checked)
                         }
                     />
-                    <div>
-                        <Button type="submit" loading={form.processing}>
-                            Speichern
-                        </Button>
-                    </div>
-                </form>
-            </section>
-
-            <p>
-                <Link
-                    href={`${base}/importprofil`}
-                    className="underline underline-offset-4"
-                >
-                    Importprofil (Spaltennamen der Liste)
-                </Link>
-            </p>
+                </PageSection>
+                <div className="flex justify-end">
+                    <Button type="submit" loading={form.processing}>
+                        Speichern
+                    </Button>
+                </div>
+            </form>
 
             {municipality.can_delete ? (
-                <section
-                    aria-labelledby="loeschen"
-                    className="flex flex-col gap-3"
+                <PageSection
+                    id="loeschen"
+                    title="Löschen"
+                    description="Möglich, weil die Gemeinde keine Schulen und keine Importe hat."
+                    panel={false}
                 >
-                    <h2 id="loeschen" className="text-lg font-semibold">
-                        Löschen
-                    </h2>
                     <div>
                         <Button
                             variant="destructive"
@@ -237,7 +267,7 @@ export default function SchoolShow({
                             Gemeinde löschen
                         </Button>
                     </div>
-                </section>
+                </PageSection>
             ) : null}
             <AlertDialog
                 open={confirmDelete}

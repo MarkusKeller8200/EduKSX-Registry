@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import {
     Alert,
+    Badge,
     Field,
     NativeSelect,
     Table,
@@ -13,6 +14,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate } from '@/types/shared';
 
@@ -53,91 +55,111 @@ export default function FormReviewList({
     return (
         <AdminLayout>
             <Head title={`Prüfstand – ${round.name}`} />
-            <p className="text-sm">
-                <Link
-                    href={`/verwaltung/einschulungen/${round.id}/ablauf`}
-                    className="underline underline-offset-4"
-                >
-                    Ablauf {round.name}
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Prüfstand der Formulare
-            </h1>
+            <PageBand
+                title="Prüfstand der Formulare"
+                back={{
+                    href: `/verwaltung/einschulungen/${round.id}/ablauf`,
+                    label: `Ablauf ${round.name}`,
+                }}
+                badges={
+                    <>
+                        <Badge variant="outline">
+                            {count('reviewed')} geprüft
+                        </Badge>
+                        <Badge variant="outline">
+                            {count('unreviewed')} ungeprüft
+                        </Badge>
+                        <Badge variant="outline">
+                            {count('query')} mit Rückfrage
+                        </Badge>
+                    </>
+                }
+            />
             {round.closed ? (
                 <Alert variant="info">
                     Die Einschulung ist abgeschlossen. Der Prüfstand ist nur
                     noch lesbar.
                 </Alert>
             ) : null}
-            <p>
-                {count('reviewed')} geprüft, {count('unreviewed')} ungeprüft,{' '}
-                {count('query')} mit Rückfrage. Prüfen und Rückfragen stellen
-                Sie beim Kind im Abschnitt «Prüfstand».
-            </p>
-            <div className="max-w-sm">
-                <Field label="Anzeigen">
-                    <NativeSelect
-                        value={filter}
-                        onChange={(e) => setFilter(e.target.value)}
-                    >
-                        {FILTERS.map((f) => (
-                            <option key={f.value} value={f.value}>
-                                {f.label}
-                            </option>
-                        ))}
-                    </NativeSelect>
-                </Field>
-            </div>
-            <p aria-live="polite" className="text-sm">
-                {shown.length === 1
-                    ? '1 Formular angezeigt.'
-                    : `${shown.length} Formulare angezeigt.`}
-            </p>
-            <Table scrollLabel="Prüfstand der Formulare">
-                <TableCaption>Formulare ({shown.length})</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Klasse</TableHead>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Vorname</TableHead>
-                        <TableHead>Abgeschlossen am</TableHead>
-                        <TableHead>Stand</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {shown.length === 0 ? (
-                        <TableEmpty colSpan={5}>
-                            {students.length === 0
-                                ? 'Noch keine Formulare abgeschlossen.'
-                                : 'Keine Formulare in dieser Auswahl.'}
-                        </TableEmpty>
-                    ) : (
-                        shown.map((s) => (
-                            <TableRow key={s.id}>
-                                <TableCell>{s.class}</TableCell>
-                                <TableCell>
-                                    <Link
-                                        href={`/verwaltung/kinder/${s.id}`}
-                                        className="underline underline-offset-4"
-                                    >
-                                        {s.family_name}
-                                        <span className="sr-only">
-                                            {' '}
-                                            {s.given_name}, Klasse {s.class}
-                                        </span>
-                                    </Link>
-                                </TableCell>
-                                <TableCell>{s.given_name}</TableCell>
-                                <TableCell>
-                                    {formatDate(s.submitted_at)}
-                                </TableCell>
-                                <TableCell>{s.state_label}</TableCell>
+            <PageSection
+                title="Formulare"
+                panel={false}
+                description={
+                    <>
+                        <p>
+                            {count('reviewed')} geprüft, {count('unreviewed')}{' '}
+                            ungeprüft, {count('query')} mit Rückfrage. Prüfen
+                            und Rückfragen stellen Sie beim Kind im Abschnitt
+                            «Prüfstand».
+                        </p>
+                        <Field label="Anzeigen">
+                            <NativeSelect
+                                value={filter}
+                                onChange={(e) => setFilter(e.target.value)}
+                            >
+                                {FILTERS.map((f) => (
+                                    <option key={f.value} value={f.value}>
+                                        {f.label}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        </Field>
+                    </>
+                }
+            >
+                <p aria-live="polite" className="text-sm">
+                    {shown.length === 1
+                        ? '1 Formular angezeigt.'
+                        : `${shown.length} Formulare angezeigt.`}
+                </p>
+                <TablePanel>
+                    <Table scrollLabel="Prüfstand der Formulare">
+                        <TableCaption>Formulare ({shown.length})</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Klasse</TableHead>
+                                <TableHead>Name</TableHead>
+                                <TableHead>Vorname</TableHead>
+                                <TableHead>Abgeschlossen am</TableHead>
+                                <TableHead>Stand</TableHead>
                             </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                        </TableHeader>
+                        <TableBody>
+                            {shown.length === 0 ? (
+                                <TableEmpty colSpan={5}>
+                                    {students.length === 0
+                                        ? 'Noch keine Formulare abgeschlossen.'
+                                        : 'Keine Formulare in dieser Auswahl.'}
+                                </TableEmpty>
+                            ) : (
+                                shown.map((s) => (
+                                    <TableRow key={s.id}>
+                                        <TableCell>{s.class}</TableCell>
+                                        <TableCell>
+                                            <Link
+                                                href={`/verwaltung/kinder/${s.id}`}
+                                                className="underline underline-offset-4"
+                                            >
+                                                {s.family_name}
+                                                <span className="sr-only">
+                                                    {' '}
+                                                    {s.given_name}, Klasse{' '}
+                                                    {s.class}
+                                                </span>
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell>{s.given_name}</TableCell>
+                                        <TableCell>
+                                            {formatDate(s.submitted_at)}
+                                        </TableCell>
+                                        <TableCell>{s.state_label}</TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
         </AdminLayout>
     );
 }

@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
+    Badge,
     Button,
     Field,
     NativeSelect,
@@ -31,6 +32,7 @@ import {
     WishOutcomeDialog,
     wishDetail,
 } from '@/components/placement-wishes';
+import { PageBand, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -121,21 +123,21 @@ export default function AppealsWishes({
     return (
         <AdminLayout>
             <Head title={`Rekurse und Wünsche – ${round.name}`} />
-            <p className="text-sm">
-                <Link
-                    href={`/verwaltung/einschulungen/${round.id}`}
-                    className="underline underline-offset-4"
-                >
-                    {round.name}
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Rekurse und Wünsche
-            </h1>
-            <p className="text-sm">
+            <PageBand
+                title="Rekurse und Wünsche"
+                back={{
+                    href: `/verwaltung/einschulungen/${round.id}`,
+                    label: round.name,
+                }}
+                badges={
+                    <Badge variant="outline">
+                        {`${open_count} ${open_count === 1 ? 'Wunsch' : 'Wünsche'} offen`}
+                    </Badge>
+                }
+            >
                 Grundlage für die Klasseneinteilung: Fälle der Schulpflege und
                 Rekurse sowie die Ein- und Umteilungswünsche der Eltern.
-            </p>
+            </PageBand>
             {errors.wish || errors.lock_version || errors.hearing ? (
                 <Alert variant="destructive" announce>
                     {errors.wish ?? errors.lock_version ?? errors.hearing}
@@ -144,7 +146,7 @@ export default function AppealsWishes({
 
             {board_cases !== null ? (
                 <section
-                    className="flex flex-col gap-3"
+                    className="flex flex-col gap-3 border-b border-border pb-6"
                     aria-labelledby="board-heading"
                 >
                     <h2 id="board-heading" className="text-lg font-semibold">
@@ -160,82 +162,90 @@ export default function AppealsWishes({
                             keine E-Mail.
                         </p>
                     ) : null}
-                    <Table scrollLabel="Schulpflege und Rekurs">
-                        <TableCaption>
-                            Kinder mit Entscheid der Schulpflege oder Rekurs
-                        </TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Kind</TableHead>
-                                <TableHead>Stand</TableHead>
-                                <TableHead>Überwiesen</TableHead>
-                                <TableHead>Entschieden</TableHead>
-                                <TableHead>Eröffnet</TableHead>
-                                <TableHead>Rekurs eingereicht</TableHead>
-                                <TableHead>Rekurs entschieden</TableHead>
-                                <TableHead>Massgebende Abteilung</TableHead>
-                                {hearings_enabled ? (
-                                    <TableHead>Anhörung</TableHead>
-                                ) : null}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {board_cases.length === 0 ? (
-                                <TableEmpty colSpan={boardColumns}>
-                                    Kein Fall der Schulpflege.
-                                </TableEmpty>
-                            ) : (
-                                board_cases.map((c) => (
-                                    <TableRow key={c.id}>
-                                        <TableCell>
-                                            <Link
-                                                href={`/verwaltung/kinder/${c.id}`}
-                                                className="underline underline-offset-4"
-                                            >
-                                                {c.name}
-                                            </Link>
-                                            <span className="block text-xs text-muted-foreground">
-                                                {c.class}
-                                            </span>
-                                        </TableCell>
-                                        <TableCell>{c.status_label}</TableCell>
-                                        <TableCell>
-                                            {formatDate(c.referred_on)}
-                                        </TableCell>
-                                        <TableCell>
-                                            {formatDate(c.decided_on)}
-                                        </TableCell>
-                                        <TableCell>
-                                            {formatDate(c.notified_on)}
-                                        </TableCell>
-                                        <TableCell>
-                                            {formatDate(c.appeal_filed_on)}
-                                        </TableCell>
-                                        <TableCell>
-                                            {formatDate(c.appeal_decided_on)}
-                                        </TableCell>
-                                        <TableCell>
-                                            {c.placement ?? '–'}
-                                        </TableCell>
-                                        {hearings_enabled ? (
+                    <TablePanel>
+                        <Table scrollLabel="Schulpflege und Rekurs">
+                            <TableCaption>
+                                Kinder mit Entscheid der Schulpflege oder Rekurs
+                            </TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Kind</TableHead>
+                                    <TableHead>Stand</TableHead>
+                                    <TableHead>Überwiesen</TableHead>
+                                    <TableHead>Entschieden</TableHead>
+                                    <TableHead>Eröffnet</TableHead>
+                                    <TableHead>Rekurs eingereicht</TableHead>
+                                    <TableHead>Rekurs entschieden</TableHead>
+                                    <TableHead>Massgebende Abteilung</TableHead>
+                                    {hearings_enabled ? (
+                                        <TableHead>Anhörung</TableHead>
+                                    ) : null}
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {board_cases.length === 0 ? (
+                                    <TableEmpty colSpan={boardColumns}>
+                                        Kein Fall der Schulpflege.
+                                    </TableEmpty>
+                                ) : (
+                                    board_cases.map((c) => (
+                                        <TableRow key={c.id}>
                                             <TableCell>
-                                                <HearingCell
-                                                    row={c}
-                                                    onEdit={setHearingEditing}
-                                                    onInvite={
-                                                        setHearingInviting
-                                                    }
-                                                    onDelete={
-                                                        setHearingDeleting
-                                                    }
-                                                />
+                                                <Link
+                                                    href={`/verwaltung/kinder/${c.id}`}
+                                                    className="underline underline-offset-4"
+                                                >
+                                                    {c.name}
+                                                </Link>
+                                                <span className="block text-xs text-muted-foreground">
+                                                    {c.class}
+                                                </span>
                                             </TableCell>
-                                        ) : null}
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
+                                            <TableCell>
+                                                {c.status_label}
+                                            </TableCell>
+                                            <TableCell>
+                                                {formatDate(c.referred_on)}
+                                            </TableCell>
+                                            <TableCell>
+                                                {formatDate(c.decided_on)}
+                                            </TableCell>
+                                            <TableCell>
+                                                {formatDate(c.notified_on)}
+                                            </TableCell>
+                                            <TableCell>
+                                                {formatDate(c.appeal_filed_on)}
+                                            </TableCell>
+                                            <TableCell>
+                                                {formatDate(
+                                                    c.appeal_decided_on,
+                                                )}
+                                            </TableCell>
+                                            <TableCell>
+                                                {c.placement ?? '–'}
+                                            </TableCell>
+                                            {hearings_enabled ? (
+                                                <TableCell>
+                                                    <HearingCell
+                                                        row={c}
+                                                        onEdit={
+                                                            setHearingEditing
+                                                        }
+                                                        onInvite={
+                                                            setHearingInviting
+                                                        }
+                                                        onDelete={
+                                                            setHearingDeleting
+                                                        }
+                                                    />
+                                                </TableCell>
+                                            ) : null}
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </TablePanel>
                 </section>
             ) : null}
 
@@ -265,97 +275,105 @@ export default function AppealsWishes({
                     options={FILTERS}
                     onChange={setFilter}
                 />
-                <Table scrollLabel="Zuteilungswünsche">
-                    <TableCaption>Zuteilungswünsche der Eltern</TableCaption>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Kind</TableHead>
-                            <TableHead>Art</TableHead>
-                            <TableHead>Wunsch</TableHead>
-                            <TableHead>Eingegangen</TableHead>
-                            <TableHead>Ergebnis</TableHead>
-                            {sensitive ? <TableHead>Grund</TableHead> : null}
-                            <TableHead>Aktion</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {shown.length === 0 ? (
-                            <TableEmpty colSpan={columns}>
-                                {filter === 'open'
-                                    ? 'Keine offenen Wünsche.'
-                                    : 'Noch keine Wünsche erfasst.'}
-                            </TableEmpty>
-                        ) : (
-                            shown.map((w) => (
-                                <TableRow key={w.id}>
-                                    <TableCell>
-                                        <Link
-                                            href={`/verwaltung/kinder/${w.student_id}`}
-                                            className="underline underline-offset-4"
-                                        >
-                                            {w.student}
-                                        </Link>
-                                        <span className="block text-xs text-muted-foreground">
-                                            {w.class}
-                                        </span>
-                                    </TableCell>
-                                    <TableCell>{w.kind_label}</TableCell>
-                                    <TableCell className="whitespace-pre-wrap">
-                                        {wishDetail(w)}
-                                        <span className="block text-xs text-muted-foreground">
-                                            {`Erfasst von: ${w.source_label}`}
-                                        </span>
-                                    </TableCell>
-                                    <TableCell>
-                                        {formatDate(w.received_on)}
-                                    </TableCell>
-                                    <TableCell>{w.outcome_label}</TableCell>
-                                    {sensitive ? (
-                                        <TableCell className="whitespace-pre-wrap">
-                                            {w.outcome_reason ?? '–'}
-                                        </TableCell>
-                                    ) : null}
-                                    <TableCell>
-                                        <div className="flex flex-wrap gap-2">
-                                            {w.editable ? (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    aria-label={`Wunsch «${w.kind_label}» für ${w.student} ändern`}
-                                                    onClick={() =>
-                                                        setEditing(w)
-                                                    }
-                                                >
-                                                    Ändern
-                                                </Button>
-                                            ) : null}
-                                            {sensitive ? (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    aria-label={`Ergebnis für Wunsch «${w.kind_label}» von ${w.student} setzen`}
-                                                    onClick={() =>
-                                                        setDeciding(w)
-                                                    }
-                                                >
-                                                    Ergebnis setzen
-                                                </Button>
-                                            ) : null}
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                aria-label={`Wunsch «${w.kind_label}» für ${w.student} löschen`}
-                                                onClick={() => setDeleting(w)}
+                <TablePanel>
+                    <Table scrollLabel="Zuteilungswünsche">
+                        <TableCaption>
+                            Zuteilungswünsche der Eltern
+                        </TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Kind</TableHead>
+                                <TableHead>Art</TableHead>
+                                <TableHead>Wunsch</TableHead>
+                                <TableHead>Eingegangen</TableHead>
+                                <TableHead>Ergebnis</TableHead>
+                                {sensitive ? (
+                                    <TableHead>Grund</TableHead>
+                                ) : null}
+                                <TableHead>Aktion</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {shown.length === 0 ? (
+                                <TableEmpty colSpan={columns}>
+                                    {filter === 'open'
+                                        ? 'Keine offenen Wünsche.'
+                                        : 'Noch keine Wünsche erfasst.'}
+                                </TableEmpty>
+                            ) : (
+                                shown.map((w) => (
+                                    <TableRow key={w.id}>
+                                        <TableCell>
+                                            <Link
+                                                href={`/verwaltung/kinder/${w.student_id}`}
+                                                className="underline underline-offset-4"
                                             >
-                                                Löschen
-                                            </Button>
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
+                                                {w.student}
+                                            </Link>
+                                            <span className="block text-xs text-muted-foreground">
+                                                {w.class}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell>{w.kind_label}</TableCell>
+                                        <TableCell className="whitespace-pre-wrap">
+                                            {wishDetail(w)}
+                                            <span className="block text-xs text-muted-foreground">
+                                                {`Erfasst von: ${w.source_label}`}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell>
+                                            {formatDate(w.received_on)}
+                                        </TableCell>
+                                        <TableCell>{w.outcome_label}</TableCell>
+                                        {sensitive ? (
+                                            <TableCell className="whitespace-pre-wrap">
+                                                {w.outcome_reason ?? '–'}
+                                            </TableCell>
+                                        ) : null}
+                                        <TableCell>
+                                            <div className="flex flex-wrap gap-2">
+                                                {w.editable ? (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`Wunsch «${w.kind_label}» für ${w.student} ändern`}
+                                                        onClick={() =>
+                                                            setEditing(w)
+                                                        }
+                                                    >
+                                                        Ändern
+                                                    </Button>
+                                                ) : null}
+                                                {sensitive ? (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`Ergebnis für Wunsch «${w.kind_label}» von ${w.student} setzen`}
+                                                        onClick={() =>
+                                                            setDeciding(w)
+                                                        }
+                                                    >
+                                                        Ergebnis setzen
+                                                    </Button>
+                                                ) : null}
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    aria-label={`Wunsch «${w.kind_label}» für ${w.student} löschen`}
+                                                    onClick={() =>
+                                                        setDeleting(w)
+                                                    }
+                                                >
+                                                    Löschen
+                                                </Button>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
             </section>
 
             {creating ? (

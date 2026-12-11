@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
+    Badge,
     Button,
     Dialog,
     Field,
@@ -17,6 +18,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { PageBand, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate } from '@/types/shared';
 
@@ -326,76 +328,66 @@ export default function SecondTalks({
     return (
         <AdminLayout>
             <Head title={`ZE2-Gespräche – ${round.name}`} />
-            <p className="text-sm">
-                <Link
-                    href={`/verwaltung/einschulungen/${round.id}`}
-                    className="underline underline-offset-4"
-                >
-                    {round.name}
-                </Link>
-            </p>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    ZE2-Gespräche
-                </h1>
-                {!closed ? (
-                    <Button
-                        disabled={pending === 0}
-                        onClick={() => setNotifyingAll(true)}
-                    >
-                        {`Mitteilungen senden (${pending})`}
-                    </Button>
-                ) : null}
-            </div>
-            <p className="text-sm">
-                Kinder, deren Eltern dem Zuteilungsentscheid 1 nicht zugestimmt
-                haben. Teilen Sie jedem Fall eine Lehrperson der Sekundarschule
-                zu. Die Mitteilung geht ohne Link an die Lehrperson der
-                Sekundarschule und an die Klassenlehrpersonen der Primarschule,
-                mit der Adresse der jeweils anderen für das Vorgespräch. Den
-                Termin legt die Klassenlehrperson fest und lädt die Eltern ein;
-                Sie können ihn auch selbst eintragen.
-            </p>
-            {round.second_talk_report_due_on ||
-            round.second_talks_from_on ||
-            round.second_submission_due_on ? (
-                <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-                    {round.second_talk_report_due_on ? (
-                        <>
-                            <dt className="font-medium">
-                                Meldung Gespräche ohne Einigung bis
-                            </dt>
-                            <dd>
+            <PageBand
+                title="ZE2-Gespräche"
+                back={{
+                    href: `/verwaltung/einschulungen/${round.id}`,
+                    label: round.name,
+                }}
+                badges={
+                    <>
+                        {round.second_talk_report_due_on ? (
+                            <Badge variant="outline">
+                                Meldung Gespräche ohne Einigung bis{' '}
                                 {formatDate(round.second_talk_report_due_on)}
-                            </dd>
-                        </>
-                    ) : null}
-                    {round.second_talks_from_on ? (
-                        <>
-                            <dt className="font-medium">Zweitgespräche ab</dt>
-                            <dd>{formatDate(round.second_talks_from_on)}</dd>
-                        </>
-                    ) : null}
-                    {round.second_submission_due_on ? (
-                        <>
-                            <dt className="font-medium">Frist ZE2</dt>
-                            <dd>
+                            </Badge>
+                        ) : null}
+                        {round.second_talks_from_on ? (
+                            <Badge variant="outline">
+                                Zweitgespräche ab{' '}
+                                {formatDate(round.second_talks_from_on)}
+                            </Badge>
+                        ) : null}
+                        {round.second_submission_due_on ? (
+                            <Badge variant="outline">
+                                Frist ZE2{' '}
                                 {formatDate(round.second_submission_due_on)}
-                            </dd>
-                        </>
-                    ) : null}
-                </dl>
-            ) : null}
-            {canManageTeachers ? (
-                <p className="text-sm">
-                    <Link
-                        href={`/verwaltung/einschulungen/${round.id}/ze2-lehrpersonen`}
-                        className="underline underline-offset-4"
-                    >
-                        Lehrpersonen für Zweitgespräche verwalten
-                    </Link>
+                            </Badge>
+                        ) : null}
+                    </>
+                }
+                actions={
+                    !closed ? (
+                        <Button
+                            disabled={pending === 0}
+                            onClick={() => setNotifyingAll(true)}
+                        >
+                            {`Mitteilungen senden (${pending})`}
+                        </Button>
+                    ) : null
+                }
+            >
+                <p>
+                    Kinder, deren Eltern dem Zuteilungsentscheid 1 nicht
+                    zugestimmt haben. Teilen Sie jedem Fall eine Lehrperson der
+                    Sekundarschule zu. Die Mitteilung geht ohne Link an die
+                    Lehrperson der Sekundarschule und an die Klassenlehrpersonen
+                    der Primarschule, mit der Adresse der jeweils anderen für
+                    das Vorgespräch. Den Termin legt die Klassenlehrperson fest
+                    und lädt die Eltern ein; Sie können ihn auch selbst
+                    eintragen.
                 </p>
-            ) : null}
+                {canManageTeachers ? (
+                    <p className="mt-2">
+                        <Link
+                            href={`/verwaltung/einschulungen/${round.id}/ze2-lehrpersonen`}
+                            className="underline underline-offset-4"
+                        >
+                            Lehrpersonen für Zweitgespräche verwalten
+                        </Link>
+                    </p>
+                ) : null}
+            </PageBand>
             {closed ? (
                 <Alert variant="info">
                     Die Einschulung ist abgeschlossen. Die Planung ist nur noch
@@ -407,98 +399,109 @@ export default function SecondTalks({
                     {errors.plan ?? errors.lock_version}
                 </Alert>
             ) : null}
-            <Table scrollLabel="ZE2-Gespräche">
-                <TableCaption>Zweite Gespräche dieser Einschulung</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Kind</TableHead>
-                        <TableHead>Klasse (Primar)</TableHead>
-                        <TableHead>Primar-KLP</TableHead>
-                        <TableHead>Abteilungen</TableHead>
-                        <TableHead>Lehrperson Sek</TableHead>
-                        <TableHead>Termin / Ort</TableHead>
-                        <TableHead>Mitteilung</TableHead>
-                        <TableHead>Stand ZE2</TableHead>
-                        <TableHead>Aktion</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {students.length === 0 ? (
-                        <TableEmpty colSpan={9}>
-                            Kein Kind mit Zuteilungsentscheid 1 «nicht
-                            einverstanden».
-                        </TableEmpty>
-                    ) : (
-                        students.map((row) => (
-                            <TableRow key={row.id}>
-                                <TableCell>
-                                    <Link
-                                        href={`/verwaltung/kinder/${row.id}`}
-                                        className="underline underline-offset-4"
-                                    >
-                                        {row.name}
-                                    </Link>
-                                    {row.draft ? (
+            <TablePanel>
+                <Table scrollLabel="ZE2-Gespräche">
+                    <TableCaption>
+                        Zweite Gespräche dieser Einschulung
+                    </TableCaption>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Kind</TableHead>
+                            <TableHead>Klasse (Primar)</TableHead>
+                            <TableHead>Primar-KLP</TableHead>
+                            <TableHead>Abteilungen</TableHead>
+                            <TableHead>Lehrperson Sek</TableHead>
+                            <TableHead>Termin / Ort</TableHead>
+                            <TableHead>Mitteilung</TableHead>
+                            <TableHead>Stand ZE2</TableHead>
+                            <TableHead>Aktion</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {students.length === 0 ? (
+                            <TableEmpty colSpan={9}>
+                                Kein Kind mit Zuteilungsentscheid 1 «nicht
+                                einverstanden».
+                            </TableEmpty>
+                        ) : (
+                            students.map((row) => (
+                                <TableRow key={row.id}>
+                                    <TableCell>
+                                        <Link
+                                            href={`/verwaltung/kinder/${row.id}`}
+                                            className="underline underline-offset-4"
+                                        >
+                                            {row.name}
+                                        </Link>
+                                        {row.draft ? (
+                                            <span className="block text-xs text-muted-foreground">
+                                                Entwurf
+                                            </span>
+                                        ) : null}
+                                    </TableCell>
+                                    <TableCell>
+                                        {row.class}
                                         <span className="block text-xs text-muted-foreground">
-                                            Entwurf
+                                            {row.school}
                                         </span>
-                                    ) : null}
-                                </TableCell>
-                                <TableCell>
-                                    {row.class}
-                                    <span className="block text-xs text-muted-foreground">
-                                        {row.school}
-                                    </span>
-                                </TableCell>
-                                <TableCell>
-                                    {row.class_teachers.join(', ') || '–'}
-                                </TableCell>
-                                <TableCell>{divisions(row)}</TableCell>
-                                <TableCell>
-                                    {row.plan?.secondary_teacher_name ?? '–'}
-                                </TableCell>
-                                <TableCell>{appointment(row.plan)}</TableCell>
-                                <TableCell>
-                                    {row.cancelled
-                                        ? 'Entfällt'
-                                        : noticeState(row.plan)}
-                                </TableCell>
-                                <TableCell>
-                                    {SECOND_STAGE[row.second_stage]}
-                                </TableCell>
-                                <TableCell>
-                                    {!closed && !row.cancelled ? (
-                                        <div className="flex flex-wrap gap-2">
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                aria-label={`Zweites Gespräch für ${row.name} ${row.plan ? 'ändern' : 'planen'}`}
-                                                onClick={() => setEditing(row)}
-                                            >
-                                                {row.plan ? 'Ändern' : 'Planen'}
-                                            </Button>
-                                            {row.plan ? (
+                                    </TableCell>
+                                    <TableCell>
+                                        {row.class_teachers.join(', ') || '–'}
+                                    </TableCell>
+                                    <TableCell>{divisions(row)}</TableCell>
+                                    <TableCell>
+                                        {row.plan?.secondary_teacher_name ??
+                                            '–'}
+                                    </TableCell>
+                                    <TableCell>
+                                        {appointment(row.plan)}
+                                    </TableCell>
+                                    <TableCell>
+                                        {row.cancelled
+                                            ? 'Entfällt'
+                                            : noticeState(row.plan)}
+                                    </TableCell>
+                                    <TableCell>
+                                        {SECOND_STAGE[row.second_stage]}
+                                    </TableCell>
+                                    <TableCell>
+                                        {!closed && !row.cancelled ? (
+                                            <div className="flex flex-wrap gap-2">
                                                 <Button
                                                     variant="outline"
                                                     size="sm"
-                                                    aria-label={`Mitteilung für ${row.name} ${row.plan.notified_at ? 'erneut senden' : 'senden'}`}
+                                                    aria-label={`Zweites Gespräch für ${row.name} ${row.plan ? 'ändern' : 'planen'}`}
                                                     onClick={() =>
-                                                        setNotifying(row)
+                                                        setEditing(row)
                                                     }
                                                 >
-                                                    {row.plan.notified_at
-                                                        ? 'Erneut senden'
-                                                        : 'Mitteilung senden'}
+                                                    {row.plan
+                                                        ? 'Ändern'
+                                                        : 'Planen'}
                                                 </Button>
-                                            ) : null}
-                                        </div>
-                                    ) : null}
-                                </TableCell>
-                            </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                                                {row.plan ? (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`Mitteilung für ${row.name} ${row.plan.notified_at ? 'erneut senden' : 'senden'}`}
+                                                        onClick={() =>
+                                                            setNotifying(row)
+                                                        }
+                                                    >
+                                                        {row.plan.notified_at
+                                                            ? 'Erneut senden'
+                                                            : 'Mitteilung senden'}
+                                                    </Button>
+                                                ) : null}
+                                            </div>
+                                        ) : null}
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </TablePanel>
             <PlanDialog
                 key={editing?.id ?? 'none'}
                 row={editing}

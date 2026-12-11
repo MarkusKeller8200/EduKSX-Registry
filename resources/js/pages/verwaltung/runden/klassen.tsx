@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertDialog,
+    Badge,
     Button,
     Dialog,
     Field,
@@ -15,6 +16,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { PageBand, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -222,17 +224,25 @@ export default function RoundClasses({
     return (
         <AdminLayout>
             <Head title="Klassen und Zugänge" />
-            <p className="text-sm">
-                <Link
-                    href={`/verwaltung/einschulungen/${round.id}`}
-                    className="underline underline-offset-4"
-                >
-                    {round.name}
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Klassen und Zugänge
-            </h1>
+            <PageBand
+                title="Klassen und Zugänge"
+                back={{
+                    href: `/verwaltung/einschulungen/${round.id}`,
+                    label: round.name,
+                }}
+                badges={
+                    <>
+                        <Badge variant="outline">
+                            {classes.length === 1
+                                ? '1 Klasse'
+                                : `${classes.length} Klassen`}
+                        </Badge>
+                        <Badge variant="outline">
+                            Frist ZE1 {formatDate(round.submission_due_on)}
+                        </Badge>
+                    </>
+                }
+            />
             {closed ? (
                 <p>
                     Die Einschulung ist abgeschlossen. Die Angaben sind nur noch
@@ -249,174 +259,183 @@ export default function RoundClasses({
                     {errors.teacher_id ?? errors.reminder}
                 </p>
             ) : null}
-            <Table scrollLabel="Klassen">
-                <TableCaption>Klassen der Einschulung</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Klasse</TableHead>
-                        <TableHead>Schulhaus</TableHead>
-                        <TableHead numeric>Kinder</TableHead>
-                        <TableHead numeric>Abgeschlossen</TableHead>
-                        <TableHead>Frist</TableHead>
-                        <TableHead>Klassenlehrperson und Zugang</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {classes.length === 0 ? (
-                        <TableEmpty colSpan={6}>
-                            Noch keine Klassen. Lesen Sie zuerst eine Liste ein.
-                        </TableEmpty>
-                    ) : (
-                        classes.map((klass) => (
-                            <TableRow key={klass.id}>
-                                <TableCell>
-                                    <Link
-                                        href={`/verwaltung/klassen/${klass.id}`}
-                                        className="underline underline-offset-4"
-                                    >
-                                        {klass.name}
-                                    </Link>
-                                </TableCell>
-                                <TableCell>
-                                    {klass.school} ({klass.municipality})
-                                </TableCell>
-                                <TableCell numeric>
-                                    {klass.students}
-                                    {klass.not_entering > 0 ? (
-                                        <span className="block text-xs text-muted-foreground">
-                                            {klass.not_entering} nicht
-                                            eintretend
+            <TablePanel>
+                <Table scrollLabel="Klassen">
+                    <TableCaption>Klassen der Einschulung</TableCaption>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Klasse</TableHead>
+                            <TableHead>Schulhaus</TableHead>
+                            <TableHead numeric>Kinder</TableHead>
+                            <TableHead numeric>Abgeschlossen</TableHead>
+                            <TableHead>Frist</TableHead>
+                            <TableHead>Klassenlehrperson und Zugang</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {classes.length === 0 ? (
+                            <TableEmpty colSpan={6}>
+                                Noch keine Klassen. Lesen Sie zuerst eine Liste
+                                ein.
+                            </TableEmpty>
+                        ) : (
+                            classes.map((klass) => (
+                                <TableRow key={klass.id}>
+                                    <TableCell>
+                                        <Link
+                                            href={`/verwaltung/klassen/${klass.id}`}
+                                            className="underline underline-offset-4"
+                                        >
+                                            {klass.name}
+                                        </Link>
+                                    </TableCell>
+                                    <TableCell>
+                                        {klass.school} ({klass.municipality})
+                                    </TableCell>
+                                    <TableCell numeric>
+                                        {klass.students}
+                                        {klass.not_entering > 0 ? (
+                                            <span className="block text-xs text-muted-foreground">
+                                                {klass.not_entering} nicht
+                                                eintretend
+                                            </span>
+                                        ) : null}
+                                    </TableCell>
+                                    <TableCell numeric>
+                                        {klass.submitted}
+                                    </TableCell>
+                                    <TableCell>
+                                        {formatDate(klass.due_on)}
+                                        {klass.deadline_extended_until
+                                            ? ' (verlängert)'
+                                            : ''}
+                                        <span className="mt-1 flex flex-wrap gap-2">
+                                            {canWrite ? (
+                                                <Button
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    onClick={() =>
+                                                        setEditingDeadline(
+                                                            klass,
+                                                        )
+                                                    }
+                                                >
+                                                    Frist ändern
+                                                </Button>
+                                            ) : null}
+                                            {canInvite &&
+                                            round.status === 'open' &&
+                                            klass.submitted < klass.students ? (
+                                                <Button
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    onClick={() =>
+                                                        router.post(
+                                                            `/verwaltung/klassen/${klass.id}/erinnerung`,
+                                                            {},
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                >
+                                                    Erinnern
+                                                </Button>
+                                            ) : null}
                                         </span>
-                                    ) : null}
-                                </TableCell>
-                                <TableCell numeric>{klass.submitted}</TableCell>
-                                <TableCell>
-                                    {formatDate(klass.due_on)}
-                                    {klass.deadline_extended_until
-                                        ? ' (verlängert)'
-                                        : ''}
-                                    <span className="mt-1 flex flex-wrap gap-2">
-                                        {canWrite ? (
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
-                                                onClick={() =>
-                                                    setEditingDeadline(klass)
-                                                }
-                                            >
-                                                Frist ändern
-                                            </Button>
-                                        ) : null}
-                                        {canInvite &&
-                                        round.status === 'open' &&
-                                        klass.submitted < klass.students ? (
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
-                                                onClick={() =>
-                                                    router.post(
-                                                        `/verwaltung/klassen/${klass.id}/erinnerung`,
-                                                        {},
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    )
-                                                }
-                                            >
-                                                Erinnern
-                                            </Button>
-                                        ) : null}
-                                    </span>
-                                </TableCell>
-                                <TableCell>
-                                    <ul className="flex flex-col gap-2">
-                                        {klass.teachers.map((teacher) => (
-                                            <li key={teacher.id}>
-                                                {teacher.name} ({teacher.email}
-                                                ): {linkState(teacher)}
-                                                {teacher.note !== null ? (
-                                                    <span className="block text-sm text-muted-foreground">
-                                                        Notiz der Primar:{' '}
-                                                        {teacher.note}
-                                                    </span>
-                                                ) : null}
-                                                {canInvite ? (
-                                                    <span className="ml-2 inline-flex flex-wrap gap-2">
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            disabled={
-                                                                round.status !==
-                                                                'open'
-                                                            }
-                                                            onClick={() =>
-                                                                setPending({
-                                                                    classId:
-                                                                        klass.id,
-                                                                    teacher,
-                                                                })
-                                                            }
-                                                        >
-                                                            {teacher.link
-                                                                ? 'Neu senden'
-                                                                : 'Link senden'}
-                                                        </Button>
-                                                        {teacher.link &&
-                                                        !teacher.link
-                                                            .revoked ? (
+                                    </TableCell>
+                                    <TableCell>
+                                        <ul className="flex flex-col gap-2">
+                                            {klass.teachers.map((teacher) => (
+                                                <li key={teacher.id}>
+                                                    {teacher.name} (
+                                                    {teacher.email}
+                                                    ): {linkState(teacher)}
+                                                    {teacher.note !== null ? (
+                                                        <span className="block text-sm text-muted-foreground">
+                                                            Notiz der Primar:{' '}
+                                                            {teacher.note}
+                                                        </span>
+                                                    ) : null}
+                                                    {canInvite ? (
+                                                        <span className="ml-2 inline-flex flex-wrap gap-2">
                                                             <Button
                                                                 size="sm"
-                                                                variant="ghost"
-                                                                onClick={() =>
-                                                                    setRevoking(
-                                                                        teacher
-                                                                            .link
-                                                                            ?.id ??
-                                                                            null,
-                                                                    )
+                                                                variant="outline"
+                                                                disabled={
+                                                                    round.status !==
+                                                                    'open'
                                                                 }
-                                                            >
-                                                                Widerrufen
-                                                            </Button>
-                                                        ) : null}
-                                                        {canChangeEmail ? (
-                                                            <Button
-                                                                size="sm"
-                                                                variant="ghost"
                                                                 onClick={() =>
-                                                                    setEditingEmail(
+                                                                    setPending({
+                                                                        classId:
+                                                                            klass.id,
                                                                         teacher,
-                                                                    )
+                                                                    })
                                                                 }
                                                             >
-                                                                Adresse ändern
+                                                                {teacher.link
+                                                                    ? 'Neu senden'
+                                                                    : 'Link senden'}
                                                             </Button>
-                                                        ) : null}
-                                                        {teacher.link
-                                                            ?.locked ? (
-                                                            <Button
-                                                                size="sm"
-                                                                variant="ghost"
-                                                                onClick={() =>
-                                                                    router.post(
-                                                                        `/verwaltung/zugaenge/${teacher.link?.id}/entsperren`,
-                                                                    )
-                                                                }
-                                                            >
-                                                                Entsperren
-                                                            </Button>
-                                                        ) : null}
-                                                    </span>
-                                                ) : null}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </TableCell>
-                            </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                                                            {teacher.link &&
+                                                            !teacher.link
+                                                                .revoked ? (
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="ghost"
+                                                                    onClick={() =>
+                                                                        setRevoking(
+                                                                            teacher
+                                                                                .link
+                                                                                ?.id ??
+                                                                                null,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    Widerrufen
+                                                                </Button>
+                                                            ) : null}
+                                                            {canChangeEmail ? (
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="ghost"
+                                                                    onClick={() =>
+                                                                        setEditingEmail(
+                                                                            teacher,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    Adresse
+                                                                    ändern
+                                                                </Button>
+                                                            ) : null}
+                                                            {teacher.link
+                                                                ?.locked ? (
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="ghost"
+                                                                    onClick={() =>
+                                                                        router.post(
+                                                                            `/verwaltung/zugaenge/${teacher.link?.id}/entsperren`,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    Entsperren
+                                                                </Button>
+                                                            ) : null}
+                                                        </span>
+                                                    ) : null}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </TablePanel>
             <EmailDialog
                 key={editingEmail?.id ?? 'none'}
                 teacher={editingEmail}

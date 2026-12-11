@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { Alert, AlertDialog, Button, Field, Input } from '@eduksx/ui';
 import { useState } from 'react';
+import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate } from '@/types/shared';
 
@@ -37,67 +38,74 @@ export default function PaperCodes({ result }: { result: Result | null }) {
     return (
         <AdminLayout>
             <Head title="Zuteilung – Papier zuordnen" />
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Papier zuordnen
-            </h1>
-            <p>
-                Jedes Blatt aus der Registry trägt unten einen Dokumentcode
-                «Dokumentcode (für die Verwaltung)» und einen QR-Code. Geben Sie
-                den Code ein oder lesen Sie ihn mit dem Scanner ein. Gross- und
-                Kleinschreibung, Leerzeichen und Bindestriche spielen keine
-                Rolle.
-            </p>
-            <form
-                className="flex max-w-md flex-col gap-3"
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    form.post('/verwaltung/zuteilung/papier', {
-                        preserveScroll: true,
-                        onSuccess: () => form.reset('code'),
-                    });
-                }}
-            >
-                <Field
-                    label="Dokumentcode"
-                    hint="Zum Beispiel 7K4M-Q2PX-R9TB"
-                    error={errors.code}
-                    required
-                >
-                    <Input
-                        value={form.data.code}
-                        onChange={(e) => form.setData('code', e.target.value)}
-                        maxLength={64}
-                        autoComplete="off"
-                        autoCapitalize="characters"
-                        spellCheck={false}
-                        className="font-mono"
-                        autoFocus
-                    />
-                </Field>
-                <div>
-                    <Button type="submit" loading={form.processing}>
-                        Code prüfen
-                    </Button>
-                </div>
-            </form>
-
+            <PageBand
+                title="Papier zuordnen"
+                back={{ href: '/verwaltung/zuteilung', label: 'Zuteilung' }}
+            />
             {problem ? (
                 <Alert variant="destructive" announce>
                     {problem}
                 </Alert>
             ) : null}
+            <PageSection
+                number={1}
+                title="Code prüfen"
+                description={
+                    <p>
+                        Jedes Blatt aus der Registry trägt unten einen
+                        Dokumentcode «Dokumentcode (für die Verwaltung)» und
+                        einen QR-Code. Geben Sie den Code ein oder lesen Sie ihn
+                        mit dem Scanner ein. Gross- und Kleinschreibung,
+                        Leerzeichen und Bindestriche spielen keine Rolle.
+                    </p>
+                }
+                columns={1}
+            >
+                <form
+                    className="flex max-w-md flex-col gap-3"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        form.post('/verwaltung/zuteilung/papier', {
+                            preserveScroll: true,
+                            onSuccess: () => form.reset('code'),
+                        });
+                    }}
+                >
+                    <Field
+                        label="Dokumentcode"
+                        hint="Zum Beispiel 7K4M-Q2PX-R9TB"
+                        error={errors.code}
+                        required
+                    >
+                        <Input
+                            value={form.data.code}
+                            onChange={(e) =>
+                                form.setData('code', e.target.value)
+                            }
+                            maxLength={64}
+                            autoComplete="off"
+                            autoCapitalize="characters"
+                            spellCheck={false}
+                            className="font-mono"
+                            autoFocus
+                        />
+                    </Field>
+                    <div>
+                        <Button type="submit" loading={form.processing}>
+                            Code prüfen
+                        </Button>
+                    </div>
+                </form>
+            </PageSection>
 
             {result ? (
-                <section
-                    aria-labelledby="paper-result-heading"
-                    className="flex max-w-2xl flex-col gap-3 rounded-md border p-4"
+                <PageSection
+                    number={2}
+                    id="paper-result"
+                    title="Zuordnung"
+                    description="Kind, Dokument und Stand prüfen, dann bestätigen."
+                    columns={1}
                 >
-                    <h2
-                        id="paper-result-heading"
-                        className="text-lg font-semibold"
-                    >
-                        Zuordnung
-                    </h2>
                     <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
                         <dt className="font-medium">Kind</dt>
                         <dd>{result.student.name}</dd>
@@ -142,7 +150,7 @@ export default function PaperCodes({ result }: { result: Result | null }) {
                             Zur Seite des Kindes
                         </Link>
                     </p>
-                </section>
+                </PageSection>
             ) : null}
 
             <AlertDialog

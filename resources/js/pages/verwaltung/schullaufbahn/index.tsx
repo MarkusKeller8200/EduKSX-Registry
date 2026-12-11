@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
+    Badge,
     Button,
     Dialog,
     Field,
@@ -21,6 +22,7 @@ import {
     type CareerOptions,
     emptyCareerEvent,
 } from '@/components/career-event-fields';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -89,134 +91,158 @@ export default function CareerIndex({
     return (
         <AdminLayout>
             <Head title="Schullaufbahn" />
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    Schullaufbahn
-                </h1>
-                <div className="flex flex-wrap gap-2">
-                    {canTakeOver ? (
-                        <Link
-                            href="/verwaltung/schullaufbahn/uebernahme"
-                            className="inline-flex items-center underline underline-offset-4"
-                        >
-                            Aus Einschulung übernehmen
-                        </Link>
-                    ) : null}
-                    {canWrite ? (
-                        <Button onClick={() => setOpen(true)}>
-                            Person erfassen
-                        </Button>
-                    ) : null}
-                </div>
-            </div>
-            <form
-                onSubmit={search}
-                className="flex flex-wrap items-end gap-4"
-                role="search"
+            <PageBand
+                title="Schullaufbahn"
+                badges={
+                    <Badge variant="outline">
+                        {pagination.total === 1
+                            ? '1 Person'
+                            : `${pagination.total} Personen`}
+                    </Badge>
+                }
+                actions={
+                    <>
+                        {canTakeOver ? (
+                            <Link
+                                href="/verwaltung/schullaufbahn/uebernahme"
+                                className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                            >
+                                Aus Einschulung übernehmen
+                            </Link>
+                        ) : null}
+                        {canWrite ? (
+                            <Button onClick={() => setOpen(true)}>
+                                Person erfassen
+                            </Button>
+                        ) : null}
+                    </>
+                }
+            />
+            <PageSection
+                title="Suchen"
+                description="Nach Name oder Vorname und Stand."
+                columns={1}
             >
-                <Field label="Name oder Vorname">
-                    <Input
-                        type="search"
-                        maxLength={100}
-                        value={q}
-                        onChange={(e) => setQ(e.target.value)}
-                    />
-                </Field>
-                <Field label="Stand">
-                    <NativeSelect
-                        value={status}
-                        onChange={(e) => setStatus(e.target.value)}
-                    >
-                        <option value="active">Aktiv</option>
-                        <option value="exited">Ausgetreten</option>
-                        <option value="all">Alle</option>
-                    </NativeSelect>
-                </Field>
-                <Button type="submit" variant="outline">
-                    Suchen
-                </Button>
-            </form>
-            <Table scrollLabel="Lernende">
-                <TableCaption>
-                    Lernende mit Stand der Schullaufbahn ({pagination.total})
-                </TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Geburtsdatum</TableHead>
-                        <TableHead>Stufe</TableHead>
-                        <TableHead>Letztes Ereignis</TableHead>
-                        <TableHead>Stand</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {learners.length === 0 ? (
-                        <TableEmpty colSpan={5}>
-                            {filters.q
-                                ? 'Keine Person gefunden.'
-                                : 'Noch keine Person erfasst.'}
-                        </TableEmpty>
-                    ) : (
-                        learners.map((learner) => (
-                            <TableRow key={learner.id}>
-                                <TableCell>
-                                    <Link
-                                        href={`/verwaltung/schullaufbahn/${learner.id}`}
-                                        className="underline underline-offset-4"
-                                    >
-                                        {learner.name}
-                                    </Link>
-                                </TableCell>
-                                <TableCell>
-                                    {formatDate(learner.born_on)}
-                                </TableCell>
-                                <TableCell>
-                                    {learner.placement ?? '–'}
-                                </TableCell>
-                                <TableCell>
-                                    {learner.last_event
-                                        ? `${learner.last_event.type_label}, ${formatDate(learner.last_event.occurred_on)}`
-                                        : '–'}
-                                </TableCell>
-                                <TableCell>
-                                    {learner.active ? 'Aktiv' : 'Ausgetreten'}
-                                </TableCell>
-                            </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
-            {pagination.last_page > 1 ? (
-                <nav
-                    aria-label="Seiten"
-                    className="flex items-center justify-between gap-4 text-sm"
+                <form
+                    onSubmit={search}
+                    className="flex flex-wrap items-end gap-4"
+                    role="search"
                 >
-                    {pagination.prev_url ? (
-                        <Link
-                            href={pagination.prev_url}
-                            className="underline underline-offset-4"
+                    <Field label="Name oder Vorname">
+                        <Input
+                            type="search"
+                            maxLength={100}
+                            value={q}
+                            onChange={(e) => setQ(e.target.value)}
+                        />
+                    </Field>
+                    <Field label="Stand">
+                        <NativeSelect
+                            value={status}
+                            onChange={(e) => setStatus(e.target.value)}
                         >
-                            Vorherige Seite
-                        </Link>
-                    ) : (
-                        <span />
-                    )}
-                    <span>
-                        Seite {pagination.current_page} von{' '}
-                        {pagination.last_page}
-                    </span>
-                    {pagination.next_url ? (
-                        <Link
-                            href={pagination.next_url}
-                            className="underline underline-offset-4"
-                        >
-                            Nächste Seite
-                        </Link>
-                    ) : (
-                        <span />
-                    )}
-                </nav>
-            ) : null}
+                            <option value="active">Aktiv</option>
+                            <option value="exited">Ausgetreten</option>
+                            <option value="all">Alle</option>
+                        </NativeSelect>
+                    </Field>
+                    <Button type="submit" variant="outline">
+                        Suchen
+                    </Button>
+                </form>
+            </PageSection>
+            <PageSection
+                title="Lernende"
+                description="Mit Stufe, letztem Ereignis und Stand der Schullaufbahn."
+                panel={false}
+            >
+                <TablePanel>
+                    <Table scrollLabel="Lernende">
+                        <TableCaption>
+                            Lernende mit Stand der Schullaufbahn (
+                            {pagination.total})
+                        </TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Name</TableHead>
+                                <TableHead>Geburtsdatum</TableHead>
+                                <TableHead>Stufe</TableHead>
+                                <TableHead>Letztes Ereignis</TableHead>
+                                <TableHead>Stand</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {learners.length === 0 ? (
+                                <TableEmpty colSpan={5}>
+                                    {filters.q
+                                        ? 'Keine Person gefunden.'
+                                        : 'Noch keine Person erfasst.'}
+                                </TableEmpty>
+                            ) : (
+                                learners.map((learner) => (
+                                    <TableRow key={learner.id}>
+                                        <TableCell>
+                                            <Link
+                                                href={`/verwaltung/schullaufbahn/${learner.id}`}
+                                                className="underline underline-offset-4"
+                                            >
+                                                {learner.name}
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell>
+                                            {formatDate(learner.born_on)}
+                                        </TableCell>
+                                        <TableCell>
+                                            {learner.placement ?? '–'}
+                                        </TableCell>
+                                        <TableCell>
+                                            {learner.last_event
+                                                ? `${learner.last_event.type_label}, ${formatDate(learner.last_event.occurred_on)}`
+                                                : '–'}
+                                        </TableCell>
+                                        <TableCell>
+                                            {learner.active
+                                                ? 'Aktiv'
+                                                : 'Ausgetreten'}
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+                {pagination.last_page > 1 ? (
+                    <nav
+                        aria-label="Seiten"
+                        className="flex items-center justify-between gap-4 text-sm"
+                    >
+                        {pagination.prev_url ? (
+                            <Link
+                                href={pagination.prev_url}
+                                className="underline underline-offset-4"
+                            >
+                                Vorherige Seite
+                            </Link>
+                        ) : (
+                            <span />
+                        )}
+                        <span>
+                            Seite {pagination.current_page} von{' '}
+                            {pagination.last_page}
+                        </span>
+                        {pagination.next_url ? (
+                            <Link
+                                href={pagination.next_url}
+                                className="underline underline-offset-4"
+                            >
+                                Nächste Seite
+                            </Link>
+                        ) : (
+                            <span />
+                        )}
+                    </nav>
+                ) : null}
+            </PageSection>
             <Dialog
                 open={open}
                 onOpenChange={setOpen}

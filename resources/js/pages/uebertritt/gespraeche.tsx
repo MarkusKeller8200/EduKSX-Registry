@@ -1,5 +1,6 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
+    Badge,
     Button,
     Field,
     Input,
@@ -14,6 +15,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { PageBand, PageSection } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 import { formatDate } from '@/types/shared';
 
@@ -184,50 +186,64 @@ export default function Appointments({
             <PrintHeader
                 title={`Terminliste Zuteilungsgespräche – Klasse ${klass.name}, ${klass.school}`}
             />
-            <p className="text-sm" data-print="hide">
-                <Link
-                    href="/uebertritt/klasse"
-                    className="underline underline-offset-4"
+            <div data-print="hide" className="flex flex-col gap-6">
+                <PageBand
+                    title={title}
+                    back={{
+                        href: '/uebertritt/klasse',
+                        label: 'Zurück zur Klasse',
+                    }}
+                    badges={
+                        <Badge
+                            variant={
+                                students.length > 0 &&
+                                planned === students.length
+                                    ? 'success'
+                                    : 'secondary'
+                            }
+                        >
+                            {planned} von {students.length} Gesprächen geplant
+                        </Badge>
+                    }
+                    actions={
+                        <Button
+                            variant="outline"
+                            onClick={() => window.print()}
+                        >
+                            Terminliste drucken
+                        </Button>
+                    }
+                />
+                <PageSection
+                    title="Termine"
+                    description={
+                        <p>
+                            Planen Sie hier das Zuteilungsgespräch mit den
+                            Eltern und dem Kind: Datum, Zeit und Ort. Der Termin
+                            erscheint im Formular des Kindes im Schritt
+                            «Gespräch». Die Eltern laden Sie selbst ein; die
+                            Registry sendet ihnen keine Nachricht.
+                        </p>
+                    }
+                    panel={false}
                 >
-                    Zurück zur Klasse
-                </Link>
-            </p>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    {title}
-                </h1>
-                <Button
-                    variant="outline"
-                    data-print="hide"
-                    onClick={() => window.print()}
-                >
-                    Terminliste drucken
-                </Button>
+                    {students.length === 0 ? (
+                        <p>In dieser Klasse sind keine Kinder zu planen.</p>
+                    ) : (
+                        <ul className="flex flex-col gap-4">
+                            {students.map((s) => (
+                                <AppointmentRow
+                                    // neuer Stand nach dem Speichern: Eingaben aus den Props übernehmen
+                                    key={`${s.id}-${s.lock_version}`}
+                                    student={s}
+                                    active={active === s.id}
+                                    onSubmit={() => setActive(s.id)}
+                                />
+                            ))}
+                        </ul>
+                    )}
+                </PageSection>
             </div>
-            <p data-print="hide">
-                Planen Sie hier das Zuteilungsgespräch mit den Eltern und dem
-                Kind: Datum, Zeit und Ort. Der Termin erscheint im Formular des
-                Kindes im Schritt «Gespräch». Die Eltern laden Sie selbst ein;
-                die Registry sendet ihnen keine Nachricht.
-            </p>
-            <p className="text-sm">
-                {planned} von {students.length} Gesprächen geplant.
-            </p>
-            {students.length === 0 ? (
-                <p>In dieser Klasse sind keine Kinder zu planen.</p>
-            ) : (
-                <ul className="flex flex-col gap-4" data-print="hide">
-                    {students.map((s) => (
-                        <AppointmentRow
-                            // neuer Stand nach dem Speichern: Eingaben aus den Props übernehmen
-                            key={`${s.id}-${s.lock_version}`}
-                            student={s}
-                            active={active === s.id}
-                            onSubmit={() => setActive(s.id)}
-                        />
-                    ))}
-                </ul>
-            )}
             <div data-print="only">
                 <Table scrollLabel="Terminliste">
                     <TableCaption>{`Zuteilungsgespräche der Klasse ${klass.name}`}</TableCaption>

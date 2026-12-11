@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import {
+    Badge,
     Table,
     TableBody,
     TableCaption,
@@ -9,6 +10,7 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 
 type Student = {
@@ -48,69 +50,87 @@ export default function ClassShow({
     return (
         <AdminLayout>
             <Head title={`Klasse ${klass.name}`} />
-            <p className="text-sm">
-                <Link
-                    href={`/verwaltung/einschulungen/${klass.round_id}/klassen`}
-                    className="underline underline-offset-4"
-                >
-                    Klassen und Zugänge
-                </Link>
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Klasse {klass.name}, {klass.school}
-            </h1>
-            <Table scrollLabel="Kinder">
-                <TableCaption>Stand je Kind</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Kind</TableHead>
-                        <TableHead>Stand</TableHead>
-                        {withPlacement ? (
-                            <TableHead>Zuteilung</TableHead>
-                        ) : null}
-                        <TableHead>Unterschrift</TableHead>
-                        {specialNeedsPage ? (
-                            <TableHead>Rückseite auf Papier</TableHead>
-                        ) : null}
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {students.length === 0 ? (
-                        <TableEmpty colSpan={columns}>Keine Kinder.</TableEmpty>
-                    ) : (
-                        students.map((s) => (
-                            <TableRow key={s.id}>
-                                <TableCell>
-                                    <Link
-                                        href={`/verwaltung/kinder/${s.id}`}
-                                        className="underline underline-offset-4"
-                                    >
-                                        {s.name}
-                                    </Link>
-                                </TableCell>
-                                <TableCell>{s.status_label}</TableCell>
+            <PageBand
+                title={`Klasse ${klass.name}, ${klass.school}`}
+                back={{
+                    href: `/verwaltung/einschulungen/${klass.round_id}/klassen`,
+                    label: 'Klassen und Zugänge',
+                }}
+                badges={
+                    <Badge variant="outline">
+                        {students.length === 1
+                            ? '1 Kind'
+                            : `${students.length} Kinder`}
+                    </Badge>
+                }
+            />
+            <PageSection
+                title="Stand je Kind"
+                description="Stand und Unterschriften der Kinder dieser Klasse, ohne Inhalte."
+                panel={false}
+            >
+                <TablePanel>
+                    <Table scrollLabel="Kinder">
+                        <TableCaption>Stand je Kind</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Kind</TableHead>
+                                <TableHead>Stand</TableHead>
                                 {withPlacement ? (
-                                    <TableCell>{s.placement ?? '–'}</TableCell>
+                                    <TableHead>Zuteilung</TableHead>
                                 ) : null}
-                                <TableCell>
-                                    <ul>
-                                        {s.signatures.map((sig) => (
-                                            <li key={sig.label}>
-                                                {sig.label}: {sig.status_label}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </TableCell>
+                                <TableHead>Unterschrift</TableHead>
                                 {specialNeedsPage ? (
-                                    <TableCell>
-                                        {s.paper_confirmed ? 'bestätigt' : '–'}
-                                    </TableCell>
+                                    <TableHead>Rückseite auf Papier</TableHead>
                                 ) : null}
                             </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                        </TableHeader>
+                        <TableBody>
+                            {students.length === 0 ? (
+                                <TableEmpty colSpan={columns}>
+                                    Keine Kinder.
+                                </TableEmpty>
+                            ) : (
+                                students.map((s) => (
+                                    <TableRow key={s.id}>
+                                        <TableCell>
+                                            <Link
+                                                href={`/verwaltung/kinder/${s.id}`}
+                                                className="underline underline-offset-4"
+                                            >
+                                                {s.name}
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell>{s.status_label}</TableCell>
+                                        {withPlacement ? (
+                                            <TableCell>
+                                                {s.placement ?? '–'}
+                                            </TableCell>
+                                        ) : null}
+                                        <TableCell>
+                                            <ul>
+                                                {s.signatures.map((sig) => (
+                                                    <li key={sig.label}>
+                                                        {sig.label}:{' '}
+                                                        {sig.status_label}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </TableCell>
+                                        {specialNeedsPage ? (
+                                            <TableCell>
+                                                {s.paper_confirmed
+                                                    ? 'bestätigt'
+                                                    : '–'}
+                                            </TableCell>
+                                        ) : null}
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
         </AdminLayout>
     );
 }

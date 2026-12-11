@@ -21,6 +21,7 @@ import {
     WishDeleteDialog,
     WishDialog,
     WishOutcomeDialog,
+    wishDetail,
 } from '@/components/placement-wishes';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
@@ -252,7 +253,7 @@ export default function AppealsWishes({
                                     </TableCell>
                                     <TableCell>{w.kind_label}</TableCell>
                                     <TableCell className="whitespace-pre-wrap">
-                                        {w.detail}
+                                        {wishDetail(w)}
                                         <span className="block text-xs text-muted-foreground">
                                             {`Erfasst von: ${w.source_label}`}
                                         </span>
@@ -268,14 +269,18 @@ export default function AppealsWishes({
                                     ) : null}
                                     <TableCell>
                                         <div className="flex flex-wrap gap-2">
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                aria-label={`Wunsch «${w.kind_label}» für ${w.student} ändern`}
-                                                onClick={() => setEditing(w)}
-                                            >
-                                                Ändern
-                                            </Button>
+                                            {w.editable ? (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    aria-label={`Wunsch «${w.kind_label}» für ${w.student} ändern`}
+                                                    onClick={() =>
+                                                        setEditing(w)
+                                                    }
+                                                >
+                                                    Ändern
+                                                </Button>
+                                            ) : null}
                                             {sensitive ? (
                                                 <Button
                                                     variant="outline"

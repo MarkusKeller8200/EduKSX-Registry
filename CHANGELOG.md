@@ -29,7 +29,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   (Abschnitt «Zuteilungswünsche der Eltern») nur für Kinder der eigenen Klasse und mit Auswahl nur aus der eigenen
   Klasse; sie sieht nur die selbst erfassten Wünsche. «Nicht mit Kind» nur mit `placement_decisions.read_sensitive`
   (sonst weder gezeigt, gezählt noch erfassbar). Die Klasseneinteilung zeigt die Wünsche als Hinweis je Kind, ohne
-  Automatik. Bisherige Freitext-Wünsche bleiben lesbar und werden beim Ändern in die Auswahl überführt. Migration
+  Automatik. Bisherige Freitext-Wünsche bleiben lesbar und werden beim Ändern in die Auswahl überführt; den Freitext
+  sehen und ändern nur Personen mit `placement_decisions.read_sensitive`, ohne das Recht nur Art, Ergebnis und Löschen.
+  Migration
   `2026_12_13_090100` (`placement_wishes`: Einschulung, Schulhaus, Wunschziel, Lehrperson verschlüsselt, Herkunft;
   Fremdschlüssel nur auf Kinder derselben Einschulung). Wünsche verschwinden mit der Einschulung und bei «nicht
   eintretend» des Kindes oder des genannten Kindes. Datenschutz-Auflagen 640–647.

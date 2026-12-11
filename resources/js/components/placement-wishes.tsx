@@ -23,10 +23,15 @@ export type Wish = {
     id: string;
     kind: string;
     kind_label: string;
-    /** Anzeige: Schulhaus, Kind, Lehrperson oder bisheriger Freitext */
-    detail: string;
-    /** bisherige Freitext-Art (Klasse, Mit wem): Ändern überführt in die Auswahl */
+    /**
+     * Anzeige: Schulhaus, Kind, Lehrperson oder bisheriger Freitext; null bei bisherigem Freitext ohne «Zuteilung lesen»
+     * (Auflage 642)
+     */
+    detail: string | null;
+    /** bisheriger Wunsch mit Freitext: Ändern überführt in die Auswahl */
     legacy: boolean;
+    /** false bei bisherigem Freitext ohne «Zuteilung lesen»: nur löschen */
+    editable: boolean;
     secondary_school_house_id: string | null;
     target_student_id: string | null;
     teacher_name: string | null;
@@ -38,6 +43,11 @@ export type Wish = {
     outcome_reason: string | null;
     lock_version: number;
 };
+
+/** Anzeige des Wunsches; bisheriger Freitext ohne «Zuteilung lesen» nur als Hinweis (Auflage 642) */
+export function wishDetail(wish: Pick<Wish, 'detail'>): string {
+    return wish.detail ?? 'Bisheriger Freitext (nur mit «Zuteilung lesen»)';
+}
 
 /** Höchstlänge des Grundes (Auflage 265) */
 const MAX_LENGTH = 500;
@@ -248,7 +258,7 @@ export function WishDialog({
                         variant="info"
                         title="Bisheriger Wunsch mit Freitext"
                     >
-                        <p className="whitespace-pre-wrap">{`${wish.kind_label}: ${wish.detail}`}</p>
+                        <p className="whitespace-pre-wrap">{`${wish.kind_label}: ${wishDetail(wish)}`}</p>
                         <p className="mt-1">
                             Beim Speichern wird der Freitext durch die Auswahl
                             ersetzt.
@@ -300,7 +310,7 @@ export function WishOutcomeDialog({
             open
             onOpenChange={(open) => (open ? null : onClose())}
             title="Ergebnis setzen"
-            description={`${wish.kind_label}: ${wish.detail}`}
+            description={`${wish.kind_label}: ${wishDetail(wish)}`}
             footer={
                 <>
                     <Button variant="outline" onClick={onClose}>
@@ -461,7 +471,7 @@ export function WishesSection({
                                 <dd>{w.kind_label}</dd>
                                 <dt className="font-medium">Wunsch</dt>
                                 <dd className="whitespace-pre-wrap">
-                                    {w.detail}
+                                    {wishDetail(w)}
                                 </dd>
                                 <dt className="font-medium">Erfasst von</dt>
                                 <dd>{w.source_label}</dd>
@@ -480,14 +490,16 @@ export function WishesSection({
                             </dl>
                             {!readOnly ? (
                                 <div className="flex flex-wrap gap-2">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        aria-label={`Wunsch «${w.kind_label}» für ${studentName} ändern`}
-                                        onClick={() => setEditing(w)}
-                                    >
-                                        Ändern
-                                    </Button>
+                                    {w.editable ? (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            aria-label={`Wunsch «${w.kind_label}» für ${studentName} ändern`}
+                                            onClick={() => setEditing(w)}
+                                        >
+                                            Ändern
+                                        </Button>
+                                    ) : null}
                                     {sensitive ? (
                                         <Button
                                             variant="outline"

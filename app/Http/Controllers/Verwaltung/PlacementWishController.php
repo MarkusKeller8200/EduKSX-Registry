@@ -32,7 +32,8 @@ use Inertia\Response;
  *   auch nicht über Partial Reload oder die Kinderseite (Auflagen 196, 266); Abschnitt mit Leseprotokoll.
  * - Wünsche mit Auswahl (#204, Z9, U46): Schulhaus, mit / nicht mit Kind derselben Einschulung, bei Lehrperson; «nicht
  *   mit Kind» nur mit placement_decisions.read_sensitive – ohne das Recht weder gezeigt noch erfassbar, Zugriff 404
- *   (Auflage 642). Bisherige Freitext-Wünsche bleiben lesbar; Ändern überführt sie in die Auswahl.
+ *   (Auflage 642). Bisherige Freitext-Wünsche: Freitext nur mit read_sensitive lesbar, ohne das Recht nur Art und
+ *   Ergebnis (Auflage 642); Ändern (überführt in die Auswahl, Freitext geleert) nur mit read_sensitive, ohne nur löschen.
  * - Freitext, Lehrperson und Grund verschlüsselt (Auflage 265). Sicherheitsprotokoll placement_wish.* nur mit IDs.
  * - Auch nach Abschluss der Einschulung möglich (Wünsche und Rekurse kommen bis zur Klasseneinteilung), nicht für Kinder
  *   «nicht eintretend».
@@ -97,6 +98,10 @@ class PlacementWishController extends Controller
     public function update(Request $request, PlacementWish $wish): RedirectResponse
     {
         $sensitive = $this->assertVisible($request, $wish);
+        // bisheriger Freitext: ohne read_sensitive weder lesbar noch unbemerkt zu verwerfen, nur löschen (Auflage 642)
+        if ($wish->content !== null && ! $sensitive) {
+            abort(403);
+        }
         $student = $wish->student;
         $this->assertEntering($student);
         $data = $request->validate($this->receivedRules() + ['lock_version' => ['required', 'integer', 'min:0']]);
@@ -177,16 +182,23 @@ class PlacementWishController extends Controller
             ->map(fn (PlacementWish $w): array => self::wishProps($w, $sensitive))->all());
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Bisheriger Freitext (content) nur mit read_sensitive: ohne das Recht detail null und nicht änderbar (Auflage 642).
+     *
+     * @return array<string, mixed>
+     */
     public static function wishProps(PlacementWish $wish, bool $sensitive): array
     {
+        $freeText = $wish->content !== null;
+
         return [
             'id' => $wish->id,
             'kind' => $wish->kind,
             'kind_label' => WishKind::tryFrom($wish->kind)?->label() ?? $wish->kind,
-            // Anzeige: Schulhaus, Kind, Lehrperson oder bisheriger Freitext
-            'detail' => PlacementWishes::detail($wish),
-            'legacy' => WishKind::tryFrom($wish->kind)?->isLegacy() ?? false,
+            // Anzeige: Schulhaus, Kind, Lehrperson oder bisheriger Freitext (Freitext nur mit read_sensitive)
+            'detail' => $freeText && ! $sensitive ? null : PlacementWishes::detail($wish),
+            'legacy' => $freeText || (WishKind::tryFrom($wish->kind)?->isLegacy() ?? false),
+            'editable' => ! $freeText || $sensitive,
             'secondary_school_house_id' => $wish->secondary_school_house_id,
             'target_student_id' => $wish->target_student_id,
             'teacher_name' => $wish->teacher_name,

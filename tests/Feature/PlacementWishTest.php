@@ -89,9 +89,12 @@ final class PlacementWishTest extends TestCase
         $this->signIn('secretariat');
         $this->post('/verwaltung/kinder/'.$this->student->id.'/wuensche', ['kind' => 'with_teacher', 'teacher_name' => 'Erfundene Lehrperson Sekretariat', 'received_on' => now()->toDateString()])
             ->assertSessionHasNoErrors();
+        // bisheriger Freitext ohne read_sensitive nicht änderbar, nur löschen (Auflage 642); Ändern einer Auswahl:
+        // test_geaenderter_wunsch_setzt_ergebnis_zurueck
         $this->put('/verwaltung/wuensche/'.$wish->id, ['kind' => 'with_teacher', 'teacher_name' => 'Geändert durch Sekretariat', 'lock_version' => 0])
-            ->assertSessionHasNoErrors();
-        $this->put('/verwaltung/wuensche/'.$wish->id.'/ergebnis', ['outcome' => 'considered', 'lock_version' => 1])->assertForbidden();
+            ->assertForbidden();
+        $this->assertSame(self::WISH, $wish->refresh()->content);
+        $this->put('/verwaltung/wuensche/'.$wish->id.'/ergebnis', ['outcome' => 'considered', 'lock_version' => 0])->assertForbidden();
         $this->assertSame('open', $wish->refresh()->outcome);
         $this->assertSame(2, PlacementWish::query()->count());
 
@@ -100,13 +103,13 @@ final class PlacementWishTest extends TestCase
             $this->get($this->pageUrl())->assertOk();
         }
         $this->signIn('school_head');
-        $this->put('/verwaltung/wuensche/'.$wish->id.'/ergebnis', ['outcome' => 'not_considered', 'outcome_reason' => self::REASON, 'lock_version' => 1])
+        $this->put('/verwaltung/wuensche/'.$wish->id.'/ergebnis', ['outcome' => 'not_considered', 'outcome_reason' => self::REASON, 'lock_version' => 0])
             ->assertSessionHasNoErrors();
         $this->assertSame('not_considered', $wish->refresh()->outcome);
         $this->assertSame(self::REASON, $wish->outcome_reason);
 
         $this->signIn('secretariat');
-        $this->delete('/verwaltung/wuensche/'.$wish->id, ['lock_version' => 2])->assertSessionHasNoErrors();
+        $this->delete('/verwaltung/wuensche/'.$wish->id, ['lock_version' => 1])->assertSessionHasNoErrors();
         $this->assertNull(PlacementWish::query()->find($wish->id));
     }
 
@@ -121,7 +124,9 @@ final class PlacementWishTest extends TestCase
             ->component('verwaltung/runden/rekurse-wuensche')
             ->where('board_cases', null)
             ->has('wishes', 1)
-            ->where('wishes.0.detail', self::WISH)
+            // bisheriger Freitext nur mit read_sensitive (Auflage 642)
+            ->where('wishes.0.detail', null)
+            ->where('wishes.0.editable', false)
             ->where('wishes.0.outcome', 'considered')
             ->where('wishes.0.outcome_reason', null)
             ->where('open_count', 0));
@@ -140,10 +145,46 @@ final class PlacementWishTest extends TestCase
             ->where('board_cases.0.status', 'board_decided')
             ->where('board_cases.0.status_label', 'Von der Schulpflege entschieden')
             ->where('board_cases.0.placement', 'Abteilung C – Entscheid der Schulpflege')
+            ->where('wishes.0.detail', self::WISH)
+            ->where('wishes.0.editable', true)
             ->where('wishes.0.outcome_reason', self::REASON));
         $event = DB::table('security_events')->where('action', ReadLog::ACTION)->orderByDesc('occurred_at')->first();
         $this->assertNotNull($event);
         $this->assertStringContainsString('"context":"list"', (string) $event->details);
+    }
+
+    public function test_bisheriger_freitext_ohne_read_sensitive_nur_art_und_ergebnis(): void
+    {
+        $wish = $this->wish(['kind' => 'companion', 'outcome' => 'considered']);
+        $house = $this->wish(['kind' => 'school_house']);
+
+        $this->signIn('secretariat');
+        $this->get($this->pageUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('wishes', 2)
+            ->where('wishes.0.detail', null)->where('wishes.0.legacy', true)->where('wishes.0.editable', false)
+            ->where('wishes.1.detail', null)->where('wishes.1.legacy', true)->where('wishes.1.editable', false));
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('wishes', 2)->where('wishes.0.detail', null)->where('wishes.0.kind_label', 'Mit wem (bisheriger Freitext)'));
+        // Freitext weder in der Liste noch auf der Kinderseite (Props für den Dialog «Ändern»)
+        $this->assertStringNotContainsString('Testkind Mila', (string) $this->get($this->pageUrl())->getContent());
+        $this->assertStringNotContainsString('Testkind Mila', (string) $this->get('/verwaltung/kinder/'.$this->student->id)->getContent());
+
+        // Ändern verwirft den Freitext nicht unbemerkt: ohne read_sensitive verweigert, löschen möglich
+        $this->put('/verwaltung/wuensche/'.$wish->id, ['kind' => 'with_teacher', 'teacher_name' => self::TEACHER, 'lock_version' => $wish->lock_version])
+            ->assertForbidden();
+        $wish->refresh();
+        $this->assertSame(self::WISH, $wish->content);
+        $this->assertSame('considered', $wish->outcome);
+        $this->delete('/verwaltung/wuensche/'.$house->id, ['lock_version' => $house->lock_version])->assertSessionHasNoErrors();
+        $this->assertNull(PlacementWish::query()->find($house->id));
+
+        // mit read_sensitive: Freitext sichtbar und änderbar (überführt in die Auswahl)
+        $this->signIn('school_head');
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('wishes.0.detail', self::WISH)->where('wishes.0.editable', true));
+        $this->put('/verwaltung/wuensche/'.$wish->id, ['kind' => 'with_teacher', 'teacher_name' => self::TEACHER, 'lock_version' => $wish->lock_version])
+            ->assertSessionHasNoErrors();
+        $this->assertNull($wish->refresh()->content);
     }
 
     // ── Daten ────────────────────────────────────────────────────────────────────────────────────────────────────

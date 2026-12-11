@@ -636,6 +636,19 @@ final class RegistryDataClasses
                 'code' => self::P,
                 'code_hash' => self::X,
             ],
+            // Scans unterschriebener Blätter (#231, Auflagen 770–779): PDF verschlüsselt (Rückseite mit dem K4-Schlüssel)
+            'paper_scans' => $standard + [
+                'transition_student_id' => self::I,
+                'document' => self::I,
+                'document_code_id' => self::I,
+                'key_ref' => self::I,
+                'content' => self::S,
+                'sha256' => self::I,
+                'size_bytes' => self::I,
+                'pages' => self::I,
+                'uploaded_by_id' => self::I,
+                'delete_after' => self::I,
+            ],
             // Unterschrift vor Ort (#201, Auflagen 606–608): Bild und eingetippter Name besonders schützenswert (S,
             // verschlüsselt, Rückseite mit dem K4-Schlüssel); Historie nur «changed»
             'onsite_signatures' => $standard + [

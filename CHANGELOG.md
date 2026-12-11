@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Scan einlesen (#231): Unter Zuteilung › «Scan einlesen» einen Stapel-Scan (PDF, PNG, JPEG) der unterschriebenen
+  Blätter wählen; der Browser liest den Dokumentcode jeder Seite (pdf.js, jsQR, kein externer Dienst), die Registry
+  ordnet die Seiten Kind und Dokument zu. Für die gewählten Einträge «Papier liegt vor» bestätigen und den Scan
+  verschlüsselt ablegen (Tabelle `paper_scans`, Migration `2026_12_16_040100`, Löschjob `registry:scans-aufraeumen`).
+  Seiten ohne Code oder mit Problem stehen in einer Prüfliste und lassen sich über den gedruckten Code zuordnen. Die
+  Seite des Kindes zeigt die abgelegten Scans je nach Recht. Auflagen 770–779.
 - Escola-Importdatei (#142): Nach dem Abschluss der Klasseneinteilung lädt die Administration auf der Seite der
   Einschulung eine CSV-Datei mit allen Angaben der Gemeindelisten der eintretenden Kinder (mit Sek-Schulhaus,
   Sek-Klasse, AHV-Nummer und besonderen Angaben) herunter, wahlweise mit den Spalten des Escola-Exports (64) oder der

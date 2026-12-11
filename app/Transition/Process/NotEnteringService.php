@@ -22,6 +22,7 @@ use App\Signature\OnsiteSignatures;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Scan\PaperScans;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
@@ -100,7 +101,7 @@ final class NotEnteringService
     /**
      * Kind als «nicht eintretend» markieren und K2–K5 löschen.
      *
-     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, board_hearings: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, parent_mail_requests: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, board_hearings: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, parent_mail_requests: int, paper_scans: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
      * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
@@ -184,6 +185,8 @@ final class NotEnteringService
             $onsiteSignatures = OnsiteSignatures::forget($fresh);
             // Vermerke «Eltern wünschen Mail» (#205, Z6)
             $parentMailRequests = ParentDecisionMail::forget($fresh);
+            // Scans unterschriebener Blätter (#231, Auflage 773)
+            $paperScans = PaperScans::forget($fresh, log: false);
 
             $form = TransitionForm::query()->where('transition_student_id', $fresh->id)->first();
             if ($form !== null) {
@@ -219,6 +222,7 @@ final class NotEnteringService
                 'document_codes' => $documentCodes,
                 'onsite_signatures' => $onsiteSignatures,
                 'parent_mail_requests' => $parentMailRequests,
+                'paper_scans' => $paperScans,
                 'signatures_withdrawn' => $recall['withdrawn'],
                 'signatures_not_withdrawn' => $recall['not_withdrawn'],
                 'signed_documents' => $recall['documents'],

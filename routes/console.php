@@ -23,6 +23,8 @@ $perSchool('registry:primar-personen-aufraeumen')->dailyAt('03:23')->name('regis
 // Digitale Unterschrift (#16, U23): Abgleich als Absicherung zum Webhook; signierte PDFs nach Frist löschen (Auflage 154)
 $perSchool('registry:signaturen-abgleichen')->everyFifteenMinutes()->name('registry-signatures-sync')->withoutOverlapping();
 $perSchool('registry:signierte-dokumente-aufraeumen')->dailyAt('03:41')->name('registry-signed-documents-prune')->withoutOverlapping();
+// Scans unterschriebener Blätter nach Frist löschen (#231, Auflage 773)
+$perSchool('registry:scans-aufraeumen')->dailyAt('03:44')->name('registry-paper-scans-prune')->withoutOverlapping();
 
 // Escola (#17): abgelaufene Anmeldungen bei Escola abmelden (Auflage 156); Protokoll nach Frist löschen (vorläufig)
 $perSchool('registry:escola-abmelden')->everyMinute()->name('registry-escola-logout')->withoutOverlapping();

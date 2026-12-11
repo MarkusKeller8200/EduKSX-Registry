@@ -4,14 +4,12 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
 use App\Models\DocumentCode;
-use App\Models\PlacementDecision;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Signature\PaperCodeState;
 use App\Signature\PaperConfirmation;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
-use App\Transition\Form\FormPdf;
-use App\Transition\SchoolModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,8 +29,8 @@ use Inertia\Response;
  * - «Papier liegt vor» für alle vier Dokumente (Entscheid Markus 11.12.2026): Rückseite wie auf der Seite des Kindes
  *   (#16), Formular, ZE1 und ZE2 nach dem Abschluss durch die Klassenlehrperson (PaperConfirmation::confirmDocument).
  *   ZE2 nur mit placement_decisions.read_sensitive (auch beim Bestätigen erneut geprüft).
- * - Sicherheitsprotokoll paper_codes.lookup mit Ergebnis und IDs, nie mit dem Code (Auflage 616). Kein Scan-Upload
- *   (Auflage 618).
+ * - Sicherheitsprotokoll paper_codes.lookup mit Ergebnis und IDs, nie mit dem Code (Auflage 616). Stapel-Scans
+ *   über «Scan einlesen» (#231, PaperScanController, Auflagen 770–779).
  * - Das Ergebnis der Prüfung steht nur als ID der Code-Zeile in der Sitzung, der Code nie in einer Adresse. Bestätigt
  *   wird der zuletzt geprüfte Code dieser Sitzung (ohne erneute Eingabe), nach erneuter Prüfung des Stands.
  */
@@ -51,7 +49,7 @@ class PaperCodeController extends Controller
     /** zuletzt geprüfter aktueller Code der Sitzung (ID der Code-Zeile) für «Papier liegt vor» */
     private const SESSION_CONFIRM = 'zuteilung_papier_bestaetigen';
 
-    public function __construct(private readonly FormPdf $pdf) {}
+    public function __construct(private readonly PaperCodeState $state) {}
 
     public function show(Request $request): Response
     {
@@ -157,35 +155,13 @@ class PaperCodeController extends Controller
     /** Stand des Codes = heutiger Stand des Dokuments? */
     private function isCurrent(DocumentCode $row): bool
     {
-        $student = $row->student;
-        if ($student->not_entering_at !== null) {
-            return false;
-        }
-
-        return hash_equals($row->state_hash, DocumentCodes::stateHash($this->pdf->documentValues($student, $row->document), $row->document));
+        return $this->state->isCurrent($row);
     }
 
-    /**
-     * «Papier liegt vor» möglich? Rückseite nur, wenn die Einschulung sie verwendet und sie abgeschlossen ist (#16);
-     * Formular nach dem Abschluss; ZE1 und ZE2, sobald der Entscheid abgeschlossen ist.
-     */
+    /** «Papier liegt vor» möglich? (PaperCodeState::confirmable) */
     private function confirmable(DocumentCode $row): bool
     {
-        $student = $row->student;
-        $form = $student->form;
-        if ($form === null || $form->submitted_at === null) {
-            return false;
-        }
-
-        return match ($row->document) {
-            DocumentCodes::SPECIAL_NEEDS => SchoolModel::specialNeedsRequiredFor($student) && $form->special_needs_completed_at !== null,
-            DocumentCodes::FORM => true,
-            DocumentCodes::FIRST_DECISION, DocumentCodes::SECOND_DECISION => PlacementDecision::query()
-                ->where('transition_student_id', $student->id)
-                ->where('stage', $row->document === DocumentCodes::SECOND_DECISION ? 2 : 1)
-                ->whereNotNull('submitted_at')->exists(),
-            default => false,
-        };
+        return PaperCodeState::confirmable($row);
     }
 
     /**

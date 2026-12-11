@@ -315,6 +315,48 @@
       }
     },
     {
+      "id": "npm:pdfjs-dist",
+      "group": "laufzeit",
+      "name": "pdfjs-dist",
+      "use": "Scan einlesen (#231): Seiten eines Stapel-Scans im Browser rendern, um den Dokumentcode zu lesen; gebündelt, Decoder (JBIG2, JPEG 2000) unter /vendor/pdfjs, kein CDN (Auflage 770)",
+      "license": "Apache-2.0",
+      "url": "https://mozilla.github.io/pdf.js/",
+      "check": {
+        "type": "npm",
+        "package": "pdfjs-dist"
+      },
+      "repo": "mozilla/pdf.js",
+      "vermarkten": {
+        "stufe": "frei"
+      },
+      "checked": {
+        "version": "6.5.438",
+        "license": "Apache-2.0",
+        "date": "2026-12-11"
+      }
+    },
+    {
+      "id": "npm:jsqr",
+      "group": "laufzeit",
+      "name": "jsqr",
+      "use": "Scan einlesen (#231): QR-Code mit dem Dokumentcode im Browser erkennen (Auflage 770)",
+      "license": "Apache-2.0",
+      "url": "https://github.com/cozmo/jsQR",
+      "check": {
+        "type": "npm",
+        "package": "jsqr"
+      },
+      "repo": "cozmo/jsQR",
+      "vermarkten": {
+        "stufe": "frei"
+      },
+      "checked": {
+        "version": "1.4.0",
+        "license": "Apache-2.0",
+        "date": "2026-12-11"
+      }
+    },
+    {
       "id": "npm:react",
       "group": "laufzeit",
       "name": "react",

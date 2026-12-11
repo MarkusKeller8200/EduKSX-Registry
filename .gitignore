@@ -45,3 +45,6 @@ __pycache__/
 /public/icon-192.png
 /public/icon-512.png
 /public/icon-maskable-512.png
+
+# pdf.js-Decoder für «Scan einlesen» (#231), von scripts/pdfjs-assets.mjs kopiert
+/public/vendor/pdfjs

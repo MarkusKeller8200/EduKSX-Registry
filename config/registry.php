@@ -260,6 +260,17 @@ return [
     ],
 
     /*
+    | Scans unterschriebener Blätter (#231, Entscheid Markus 11.12.2026, Auflage 773): Löschfrist wie die signierten
+    | Dokumente (Auflage 154, vorläufig): Monate nach dem Ende der Einschulung (1. August des Sek-Schuljahrs), Rückseite
+    | spätestens am 31. Oktober des ersten Sek-Jahres. Daneben gelöscht beim Wiederöffnen, «nicht eintretend» und mit dem Kind.
+    */
+    'scans' => [
+        'retention' => [
+            'months_after_round' => 6,
+        ],
+    ],
+
+    /*
     | Übertragung ins Escola-Dossier (#17, U20/U24, Datenschutz-Auflagen 150, 156–161). registry spricht über die
     | Schnittstelle App\Escola\EscolaClient mit der Escola-API in EduKSX-Connectors (`apis/escola`, dort
     | ESCOLA_DOKUMENTE=1 und ESCOLA_SCHREIBEN=1 nötig).

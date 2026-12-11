@@ -274,6 +274,13 @@ final class Purposes
                 'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
+            // Scans unterschriebener Blätter (#231, Paket P, Entscheid Markus 11.12.2026, Auflagen 770–779)
+            'paper_scans' => [
+                'purpose' => 'Scan des von Hand unterschriebenen Blatts (Formular, Rückseite, ZE1, ZE2) als Beleg zu «Papier liegt vor», je Kind und Dokument der letzte Scan (verschlüsselt)',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 779)',
+                'retention' => '6 Monate nach Ende der Einschulung, Rückseite spätestens 31. Oktober des ersten Sek-Jahres (vorläufig wie Auflage 154, Löschjob registry:scans-aufraeumen); sofort beim Wiederöffnen und bei «nicht eintretend» (U31)',
+                'proposal' => true,
+            ],
             // Unterschrift vor Ort (#201, Z4 aus #189, Entscheid U44, Auflagen 606–613)
             'onsite_signatures' => [
                 'purpose' => 'Einfache elektronische Unterschrift der Erziehungsberechtigten und der Klassenlehrperson im Gespräch, beim ZE2 auch der Schulleitung und der Lehrperson der Sekundarschule (#217) (Bild oder eingetippter Name), nur um sie in das PDF des Dokuments zu setzen; Rechtswirkung ZU PRÜFEN (Auflage 610)',

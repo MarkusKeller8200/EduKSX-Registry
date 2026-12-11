@@ -163,7 +163,11 @@ final class OnsiteSignatureTest extends TestCase
         $raw = (string) DB::table('onsite_signatures')->where('id', $row->id)->value('image');
         // Rohwert in der Datenbank ist nicht das Bild (verschlüsselt, Auflage 607)
         $this->assertStringNotContainsString(base64_encode((string) $row->imageBytes()), $raw);
-        $this->assertStringNotContainsString('PNG', $raw);
+        $envelope = json_decode((string) base64_decode($raw, true), true);
+        $this->assertIsArray($envelope);
+        $this->assertArrayHasKey('iv', $envelope);
+        $this->assertArrayHasKey('mac', $envelope);
+        $this->assertStringNotContainsString("\x89PNG", (string) base64_decode((string) $envelope['value'], true));
         $typed = OnsiteSignature::query()->where('signer_role', 'teacher')->sole();
         $this->assertSame('Merkwert Getippt', $typed->typedName());
         $this->assertStringNotContainsString('Merkwert', (string) DB::table('onsite_signatures')->where('id', $typed->id)->value('typed_name'));

@@ -45,6 +45,7 @@ class AllocationController extends Controller
         'ze1' => 'pruefstand',
         'ze2' => 'ze2',
         'ze2-lehrpersonen' => 'ze2-lehrpersonen',
+        'ze2-anfragen' => 'ze2-anfragen',
         'schulpflege' => 'rekurse-wuensche#board-heading',
         'wuensche' => 'rekurse-wuensche#wishes-heading',
     ];
@@ -57,6 +58,7 @@ class AllocationController extends Controller
         'ablauf' => 'ablauf',
         'import' => 'import',
         'sek-klassen' => 'sek-klassen',
+        'schulhaus-regeln' => 'schulhaus-regeln',
         'klasseneinteilung' => 'klasseneinteilung',
         'einteilung-stand' => 'klasseneinteilung/uebersicht',
         'escola-sammellauf' => '/verwaltung/escola/einschulungen/{round}/sammellauf',

@@ -70,8 +70,10 @@ final class ParentInvitationsTest extends TestCase
         $this->assertStringContainsString('Guten Tag Erika', $text);
         $this->assertStringContainsString($at->format('d.m.Y').', 16:30 Uhr', $text);
         $this->assertStringContainsString('/eltern#t=registry_par_', $text);
+        // zufälliges Token entfernen, sonst trifft «6a» bzw. der Code gelegentlich darin
+        $plain = (string) preg_replace('/registry_par_[A-Za-z0-9_-]+/', 'registry_par_TOKEN', $text);
         foreach (['Zoë', 'Bärtschi', '6a', 'Schulzimmer', 'Testhaus', $code, 'Emil', 'Elternteil'] as $value) {
-            $this->assertStringNotContainsString($value, $text, $value);
+            $this->assertStringNotContainsString($value, $plain, $value);
         }
         $this->assertFalse($mail->changed);
         $dispatch = EmailDispatch::query()->where('message_type', 'parent_invitation')->sole();

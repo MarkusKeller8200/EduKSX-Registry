@@ -78,6 +78,23 @@ type ExportCounts = {
     without_placement: number;
 };
 
+/** Escola-Importdatei (#142): nur ob verfügbar, nur mit Recht */
+type EscolaFile = { available: boolean };
+
+/** Spaltenfolgen der Escola-Importdatei (#142) */
+const ESCOLA_FILE_FORMATS = [
+    {
+        format: 'escola',
+        label: 'Spalten wie Escola-Export (64 Spalten)',
+        hint: 'Gleiche Spalten wie die Escola-Liste der Primar; Klasse = Sek-Klasse, ohne Abteilung.',
+    },
+    {
+        format: 'vorlage',
+        label: 'Vorlage Sek «SUS Eintritt» (102 Spalten)',
+        hint: 'Gleiche Spalten wie die Vorlage der Sek für die Gemeinden; mit Sek-Schulhaus, Sek-Klasse und Abteilung.',
+    },
+] as const;
+
 const EXPORT_COLUMNS = [
     'Escola-ID',
     'Nachname',
@@ -106,12 +123,14 @@ export default function RoundShow({
     municipalities,
     imports,
     export: exportCounts,
+    escola_file: escolaFile,
     next_step: nextStep,
 }: {
     round: Round;
     municipalities: Municipality[];
     imports: ImportRun[];
     export: ExportCounts | null;
+    escola_file: EscolaFile | null;
     next_step: string | null;
 }) {
     const { auth } = usePage<SharedProps>().props;
@@ -513,6 +532,69 @@ export default function RoundShow({
                             </div>
                         </>
                     ) : null}
+                </PageSection>
+            ) : null}
+
+            {escolaFile !== null ? (
+                <PageSection
+                    title="Escola-Importdatei (CSV)"
+                    columns={1}
+                    description={
+                        <SectionNote>
+                            Alle Angaben der Gemeindelisten der eintretenden
+                            Kinder mit massgebender Abteilung, mit Sek-Schulhaus
+                            und Sek-Klasse, zum Einlesen in Escola. Enthält auch
+                            AHV-Nummer und besondere Angaben (Konfession, ISR,
+                            Gesundheit, Ernährung).
+                        </SectionNote>
+                    }
+                >
+                    {escolaFile.available ? (
+                        <>
+                            <p
+                                id="escola-file-privacy"
+                                className="text-sm text-muted-foreground"
+                            >
+                                Die Datei enthält besonders schützenswerte
+                                Personendaten. Nur auf schuleigenen Geräten bzw.
+                                Ablagen speichern, nicht per E-Mail versenden
+                                und nach dem Einlesen in Escola löschen. Der
+                                Download wird protokolliert.
+                            </p>
+                            <ul className="flex flex-col gap-3">
+                                {ESCOLA_FILE_FORMATS.map((item) => (
+                                    <li
+                                        key={item.format}
+                                        className="flex flex-col gap-1"
+                                    >
+                                        <div>
+                                            <a
+                                                href={`/verwaltung/einschulungen/${round.id}/export/escola-${item.format}.csv`}
+                                                download
+                                                aria-describedby={`escola-file-${item.format} escola-file-privacy`}
+                                                className={buttonClasses({
+                                                    variant: 'outline',
+                                                })}
+                                            >
+                                                {item.label}
+                                            </a>
+                                        </div>
+                                        <p
+                                            id={`escola-file-${item.format}`}
+                                            className="text-sm text-muted-foreground"
+                                        >
+                                            {item.hint}
+                                        </p>
+                                    </li>
+                                ))}
+                            </ul>
+                        </>
+                    ) : (
+                        <p>
+                            Die Escola-Importdatei steht bereit, sobald die
+                            Klasseneinteilung abgeschlossen ist.
+                        </p>
+                    )}
                 </PageSection>
             ) : null}
 

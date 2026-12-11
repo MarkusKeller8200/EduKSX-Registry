@@ -15,7 +15,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Lehrpersonen der Sekundarschule für Zweitgespräche (#216, Entscheid U52, Auflagen 681–684): Die Schulleitung der Sek
- * meldet je Einschulung, wer zur Verfügung steht. Nur Name und dienstliche Adresse aus REGISTRY_TEACHER_EMAIL_DOMAINS
+ * meldet je Einschulung, wer zur Verfügung steht. Name und dienstliche Adresse aus REGISTRY_TEACHER_EMAIL_DOMAINS, dazu
+ * optional dienstliches Telefon und Erreichbarkeit (#222, Auflagen 704–707)
  * (wie die ZE2-Planung, Auflage 263). Keine Mail beim Erfassen. Entfernen ändert keine Planung (Auflage 684).
  * Gleichzeitige Bearbeitung über lock_version; abgeschlossene Einschulung nur lesen. Protokoll nur mit IDs.
  */
@@ -32,19 +33,19 @@ final class SecondTalkTeachers
     }
 
     /** @throws ValidationException doppelt oder Einschulung abgeschlossen */
-    public function add(TransitionRound $round, string $name, string $email): SecondTalkTeacher
+    public function add(TransitionRound $round, string $name, string $email, ?string $phone = null, ?string $availability = null): SecondTalkTeacher
     {
         RoundLock::assertWritable($round, 'teacher');
         $teacher = new SecondTalkTeacher;
         $teacher->forceFill(['transition_round_id' => $round->id]);
-        $this->store($teacher, $name, $email);
+        $this->store($teacher, $name, $email, $phone, $availability);
         SecurityLog::record('second_talk_teacher.added', Organization::id(), ['teacher_id' => $teacher->id, 'round_id' => $round->id]);
 
         return $teacher;
     }
 
     /** @throws ValidationException doppelt, veraltet oder Einschulung abgeschlossen */
-    public function update(SecondTalkTeacher $teacher, string $name, string $email, int $version): void
+    public function update(SecondTalkTeacher $teacher, string $name, string $email, int $version, ?string $phone = null, ?string $availability = null): void
     {
         RoundLock::assertWritable($teacher->round, 'teacher');
         try {
@@ -52,7 +53,7 @@ final class SecondTalkTeachers
         } catch (StaleModel) {
             throw ValidationException::withMessages(['teacher' => self::STALE]);
         }
-        $this->store($teacher, $name, $email);
+        $this->store($teacher, $name, $email, $phone, $availability);
         SecurityLog::record('second_talk_teacher.changed', Organization::id(), ['teacher_id' => $teacher->id, 'round_id' => $teacher->transition_round_id]);
     }
 
@@ -69,12 +70,16 @@ final class SecondTalkTeachers
         SecurityLog::record('second_talk_teacher.removed', Organization::id(), ['teacher_id' => $teacher->id, 'round_id' => $teacher->transition_round_id]);
     }
 
-    private function store(SecondTalkTeacher $teacher, string $name, string $email): void
+    private function store(SecondTalkTeacher $teacher, string $name, string $email, ?string $phone, ?string $availability): void
     {
         $email = mb_strtolower(trim($email));
         try {
-            DB::transaction(function () use ($teacher, $name, $email): void {
-                $teacher->forceFill(['name' => trim($name), 'email' => $email, 'email_hash' => SecondTalkTeacher::emailHash($email)])->save();
+            DB::transaction(function () use ($teacher, $name, $email, $phone, $availability): void {
+                $teacher->forceFill([
+                    'name' => trim($name), 'email' => $email, 'email_hash' => SecondTalkTeacher::emailHash($email),
+                    // Telefon und Erreichbarkeit optional (#222)
+                    'phone' => $phone, 'availability' => $availability,
+                ])->save();
             });
         } catch (StaleModel) {
             throw ValidationException::withMessages(['teacher' => self::STALE]);

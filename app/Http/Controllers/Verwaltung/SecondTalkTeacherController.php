@@ -28,6 +28,8 @@ class SecondTalkTeacherController extends Controller
                 'id' => $t->id,
                 'name' => $t->name,
                 'email' => $t->email,
+                'phone' => $t->phone,
+                'availability' => $t->availability,
                 'lock_version' => $t->lock_version,
             ])->values()->all(),
             'allowed_domains' => SecondTalkPlanning::allowedDomains(),
@@ -37,7 +39,7 @@ class SecondTalkTeacherController extends Controller
     public function store(Request $request, TransitionRound $round, SecondTalkTeachers $teachers): RedirectResponse
     {
         $data = $this->validated($request, false);
-        $teachers->add($round, $data['name'], $data['email']);
+        $teachers->add($round, $data['name'], $data['email'], $data['phone'], $data['availability']);
 
         return back()->with('status', 'Lehrperson erfasst.');
     }
@@ -45,7 +47,7 @@ class SecondTalkTeacherController extends Controller
     public function update(Request $request, SecondTalkTeacher $teacher, SecondTalkTeachers $teachers): RedirectResponse
     {
         $data = $this->validated($request, true);
-        $teachers->update($teacher, $data['name'], $data['email'], (int) ($data['lock_version'] ?? 0));
+        $teachers->update($teacher, $data['name'], $data['email'], (int) ($data['lock_version'] ?? 0), $data['phone'], $data['availability']);
 
         return back()->with('status', 'Lehrperson geändert.');
     }
@@ -58,14 +60,16 @@ class SecondTalkTeacherController extends Controller
         return back()->with('status', 'Lehrperson entfernt. Bestehende Planungen bleiben unverändert.');
     }
 
-    /** @return array{name: string, email: string, lock_version?: int} */
+    /** @return array{name: string, email: string, phone: string|null, availability: string|null, lock_version?: int} */
     private function validated(Request $request, bool $withVersion): array
     {
         $request->merge([
             'name' => trim((string) $request->input('name')),
             'email' => trim((string) $request->input('email')),
+            'phone' => self::blankToNull($request->input('phone')),
+            'availability' => self::blankToNull($request->input('availability')),
         ]);
-        /** @var array{name: string, email: string, lock_version?: int} $data */
+        /** @var array{name: string, email: string, phone: string|null, availability: string|null, lock_version?: int} $data */
         $data = $request->validate([
             'lock_version' => $withVersion ? ['required', 'integer', 'min:0'] : ['prohibited'],
             'name' => ['required', 'string', 'max:200'],
@@ -80,11 +84,26 @@ class SecondTalkTeacherController extends Controller
                     }
                 },
             ],
+            // dienstliche Telefonnummer, optional (#222): mindestens 6 Ziffern; Leerzeichen, +, Klammern, Bindestrich, Schrägstrich
+            'phone' => ['nullable', 'string', 'max:'.SecondTalkTeacher::MAX_PHONE, 'regex:/^\+?(?:[ ()\/-]*\d){6,}[ ()\/-]*$/'],
+            // Erreichbarkeit als Freitext, optional (#222, Auflage 705)
+            'availability' => ['nullable', 'string', 'max:'.SecondTalkTeacher::MAX_AVAILABILITY],
         ], [
+            'phone.regex' => 'Bitte eine Telefonnummer mit Ziffern eintragen (z. B. 044 000 00 00).',
             'name.required' => 'Bitte den Namen eintragen.',
             'email.required' => 'Bitte die E-Mail-Adresse eintragen.',
         ]);
 
+        $data['phone'] ??= null;
+        $data['availability'] ??= null;
+
         return $data;
+    }
+
+    private static function blankToNull(mixed $value): ?string
+    {
+        $value = is_string($value) ? trim($value) : '';
+
+        return $value === '' ? null : $value;
     }
 }

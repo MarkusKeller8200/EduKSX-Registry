@@ -97,6 +97,15 @@ type Props = {
     special_needs_completed: boolean;
     paper_confirmed: boolean;
     form_paper_confirmed_on: string | null;
+    /** Scans unterschriebener Blätter (#231), nur Dokumente mit Recht */
+    scans: {
+        document: string;
+        label: string;
+        pages: number;
+        stored_on: string | null;
+        delete_after: string;
+        url: string;
+    }[];
     submitted: boolean;
     reopened_at: string | null;
     reopen_reason: string | null;
@@ -480,6 +489,35 @@ export default function AdminStudentShow(props: Props) {
                             <dd>
                                 Auf Papier unterschrieben (bestätigt am{' '}
                                 {formatDate(props.form_paper_confirmed_on)})
+                            </dd>
+                        </>
+                    ) : null}
+                    {props.scans.length > 0 ? (
+                        <>
+                            <dt className="font-medium">Scans</dt>
+                            <dd>
+                                <ul className="flex flex-col gap-1">
+                                    {props.scans.map((scan) => (
+                                        <li key={scan.document}>
+                                            <a
+                                                href={scan.url}
+                                                className="inline-flex min-h-11 items-center underline underline-offset-4"
+                                            >
+                                                {scan.label} (Scan,{' '}
+                                                {scan.pages === 1
+                                                    ? '1 Seite'
+                                                    : `${scan.pages} Seiten`}
+                                                )
+                                            </a>
+                                            <span className="block text-xs text-muted-foreground">
+                                                abgelegt am{' '}
+                                                {formatDate(scan.stored_on)},
+                                                wird gelöscht am{' '}
+                                                {formatDate(scan.delete_after)}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
                             </dd>
                         </>
                     ) : null}

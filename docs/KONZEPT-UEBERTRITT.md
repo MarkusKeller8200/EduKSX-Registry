@@ -703,7 +703,7 @@ Datenschutz-Auflagen 614–618 und 643 (DATENSCHUTZ § 8).
   200/Tag je Konto), unbekannt und Tippfehler mit derselben Meldung, älterer Stand mit eigenem Hinweis (Auflage 615).
   Der Code geht nur per POST; das Ergebnis steht als ID der Code-Zeile in der Sitzung, bestätigt wird der zuletzt
   geprüfte Code nach erneuter Prüfung des Stands. Sicherheitsprotokoll `paper_codes.lookup` (Schritt, Ergebnis, IDs,
-  Dokument) und `signatures.paper_confirmed` mit `via: code`, nie der Code (Auflage 616). Kein Scan-Upload (618).
+  Dokument) und `signatures.paper_confirmed` mit `via: code`, nie der Code (Auflage 616). Stapel-Scans siehe unten (#231).
 - **«Papier liegt vor»** für alle vier Dokumente (**ENTSCHIEDEN** Markus 11.12.2026, Karte zu Z5): Logik in
   `App\Signature\PaperConfirmation`. Rückseite wie bisher (`transition_forms.paper_signature_confirmed_at`, auch auf der
   Seite des Kindes). Formular: `transition_forms.form_paper_confirmed_at` (Migration `2026_12_13_050200`), ZE1 und ZE2:
@@ -714,6 +714,20 @@ Datenschutz-Auflagen 614–618 und 643 (DATENSCHUTZ § 8).
   KLP zählt Papier als unterschrieben; die Seite des Kindes zeigt das Datum. Protokoll `signatures.paper_confirmed`:
   `kind` ist bei der Rückseite `special_needs`, sonst die Dokumentart des Codes (`formular`, `ze1`, `ze2`), dazu
   `via: code`. Auflagen 619–622.
+- **Scan einlesen** (#231, Paket P, **ENTSCHIEDEN** Markus 11.12.2026: «verschlüsselt speichern mit Löschfrist»;
+  Auflagen 770–779): Seite `/verwaltung/zuteilung/scan` (`PaperScanController`, Menü «Zuteilung», gleiche Rechte wie
+  «Papier zuordnen»). Der Browser rendert den Stapel (pdf.js) und liest je Seite den QR-Code (jsQR), beides gebündelt,
+  kein externer Dienst. An den Server gehen erst nur Seitennummer und Code; der Server gruppiert gleiche Codes
+  (mehrseitige Dokumente), prüft sie wie «Papier zuordnen» (`App\Signature\PaperCodeState`) und hält das Ergebnis als
+  IDs in der Sitzung. Für jeden gewählten Eintrag schickt der Browser danach die Seiten als JPEG (150 dpi): der Server
+  prüft erneut, setzt «Papier liegt vor» (`via: scan`) und legt den Scan als PDF ab, das er selbst aus den geprüften
+  JPEG-Seiten baut (`App\Transition\Scan\ScanPdf`). Tabelle `paper_scans` (Migration `2026_12_16_040100`): je Kind und
+  Dokument der letzte Scan, verschlüsselt wie `signed_documents` (Rückseite mit dem K4-Schlüssel), Löschfrist wie
+  Auflage 154 (6 Monate nach Ende der Einschulung, Rückseite spätestens 31. Oktober), Löschjob
+  `registry:scans-aufraeumen`; gelöscht auch beim Wiederöffnen, Verwerfen der Rückseite und «nicht eintretend».
+  Prüfliste: Seiten ohne Code, unbekannter Code, älterer Stand, noch nicht abgeschlossen, ZE2 ohne Recht; zuordnen nur
+  über den gedruckten Code. Die Seite des Kindes verlinkt die Scans nach Recht des Dokuments (Rückseite
+  `transition_students.read_special_needs`, sonst `placement_decisions.read_sensitive`).
 
 ## Umsetzungsnotizen Zuteilungswünsche mit Auswahl (#204, Paket Z9 aus #189)
 

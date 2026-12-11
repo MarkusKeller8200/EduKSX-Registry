@@ -23,6 +23,8 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $email verschlüsselt
  * @property string $email_hash
+ * @property string|null $phone verschlüsselt, dienstlich, optional (#222)
+ * @property string|null $availability Erreichbarkeit als Freitext, optional (#222, Auflage 705)
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -32,11 +34,15 @@ class SecondTalkTeacher extends Model
 {
     use BelongsToOrganization, HasUuids, OptimisticLocking, RecordsDataChanges;
 
+    public const MAX_PHONE = 40;
+
+    public const MAX_AVAILABILITY = 200;
+
     /** @var list<string> */
     protected $fillable = [];
 
     /** @var list<string> */
-    protected $hidden = ['email', 'email_hash'];
+    protected $hidden = ['email', 'email_hash', 'phone'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0];
@@ -46,6 +52,7 @@ class SecondTalkTeacher extends Model
     {
         return [
             'email' => 'encrypted',
+            'phone' => 'encrypted',
             'lock_version' => 'integer',
         ];
     }

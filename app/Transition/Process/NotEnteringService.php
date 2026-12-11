@@ -11,6 +11,7 @@ use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondTalkPlan;
+use App\Models\SecondTalkRequest;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Models\TransitionForm;
@@ -25,6 +26,7 @@ use App\Transition\Form\DocumentCodes;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Scan\PaperScans;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
@@ -103,7 +105,7 @@ final class NotEnteringService
     /**
      * Kind als «nicht eintretend» markieren und K2–K5 löschen.
      *
-     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, board_hearings: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, parent_mail_requests: int, parent_accesses: int, parent_reports: int, parent_preinfo: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, board_hearings: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, parent_mail_requests: int, parent_accesses: int, parent_reports: int, parent_preinfo: int, paper_scans: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
      * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
@@ -156,6 +158,10 @@ final class NotEnteringService
                 $plan->delete();
                 $plans++;
             }
+            // Anfrage der Klassenlehrperson für ein Zweitgespräch (#229, Auflage 721)
+            foreach (SecondTalkRequest::query()->where('transition_student_id', $fresh->id)->get() as $request) {
+                $request->delete();
+            }
             // Termin des Zuteilungsgesprächs (#198, Auflage 603)
             $appointments = 0;
             foreach (ConversationAppointment::query()->where('transition_student_id', $fresh->id)->get() as $appointment) {
@@ -193,6 +199,8 @@ final class NotEnteringService
             $onsiteSignatures = OnsiteSignatures::forget($fresh);
             // Vermerke «Eltern wünschen Mail» (#205, Z6)
             $parentMailRequests = ParentDecisionMail::forget($fresh);
+            // Scans unterschriebener Blätter (#231, Auflage 773)
+            $paperScans = PaperScans::forget($fresh, log: false);
 
             $form = TransitionForm::query()->where('transition_student_id', $fresh->id)->first();
             if ($form !== null) {
@@ -231,6 +239,7 @@ final class NotEnteringService
                 'parent_accesses' => $parentAccesses,
                 'parent_reports' => $parentReports,
                 'parent_preinfo' => $parentPreinfo,
+                'paper_scans' => $paperScans,
                 'signatures_withdrawn' => $recall['withdrawn'],
                 'signatures_not_withdrawn' => $recall['not_withdrawn'],
                 'signed_documents' => $recall['documents'],

@@ -486,9 +486,11 @@ final class ParentAccessTest extends TestCase
         foreach ([$confirm, $access] as $mail) {
             $this->assertSame(MailGroup::ParentAccess, $mail->mailGroup());
             $mail->assertSeeInText('Guten Tag Erika');
+            // zufällige Tokens entfernen, sonst trifft «6a» bzw. der Code gelegentlich darin
+            $plain = (string) preg_replace('/registry_pa[rc]_[A-Za-z0-9_-]+|registry_pec_[A-Za-z0-9_-]+/', 'TOKEN', $mail->render());
             foreach (['Zoë', 'Bärtschi', '6a', 'Elternteil', $code, (string) config('registry.contact.office')] as $value) {
                 if ($value !== '') {
-                    $mail->assertDontSeeInText($value);
+                    $this->assertStringNotContainsString($value, $plain, $value);
                 }
             }
             $this->assertTrue($mail->hasTo('erika.elternteil@eltern.example'));

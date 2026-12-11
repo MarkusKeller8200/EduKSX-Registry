@@ -4,6 +4,8 @@ import {
     AlertDialog,
     Badge,
     Button,
+    buttonClasses,
+    Checkbox,
     Dialog,
     Field,
     Input,
@@ -50,11 +52,23 @@ type Row = {
     /** Antrag ZE1 und Abteilungswunsch der Eltern (#214) */
     division: string | null;
     parent_division: string | null;
+    /** Einladung der Eltern (#230): nur Kinder des eigenen Schulhauses (Schulleitung) */
+    can_invite: boolean;
+    /** Empfänger:innen der Elternmail zur Auswahl (Auflage 729), Adresse gekürzt */
+    guardians: { id: string; name: string; email: string }[];
     plan: Plan | null;
 };
 
 /** Lehrperson zur Auswahl (#216): gemeldet durch die Schulleitung oder bereits von Hand verwendet */
-type Teacher = { name: string; email: string; listed: boolean; talks: number };
+type Teacher = {
+    name: string;
+    email: string;
+    /** Telefon und Erreichbarkeit aus der Liste der Schulleitung (#222) */
+    phone: string | null;
+    availability: string | null;
+    listed: boolean;
+    talks: number;
+};
 
 function divisions(row: Row): string {
     if (!row.division) {
@@ -104,6 +118,84 @@ function appointment(plan: Plan | null): string {
 }
 
 /** Planung je Kind: Lehrperson Sek, Datum und Zeit getrennt, Ort (#114). */
+/** Einladung per E-Mail: Empfänger:innen einzeln wählen, keine Vorauswahl (Auflage 729) */
+function InviteDialog({
+    row,
+    onClose,
+}: {
+    row: Row | null;
+    onClose: () => void;
+}) {
+    const [selected, setSelected] = useState<string[]>([]);
+    const [busy, setBusy] = useState(false);
+    const guardians = row?.guardians ?? [];
+
+    return (
+        <Dialog
+            open={row !== null}
+            onOpenChange={(open) => (open ? null : onClose())}
+            title={`Einladung an die Eltern senden: ${row?.name ?? ''}`}
+            description="Je gewählte Person geht eine E-Mail ohne Link mit Termin und Ort, ohne Namen des Kindes. Wählen Sie nur Personen, die eingeladen werden sollen, zum Beispiel bei getrennt lebenden Eltern."
+            footer={
+                <>
+                    <Button variant="outline" onClick={onClose}>
+                        Abbrechen
+                    </Button>
+                    <Button
+                        disabled={busy || selected.length === 0}
+                        onClick={() => {
+                            if (!row) {
+                                return;
+                            }
+                            setBusy(true);
+                            router.post(
+                                `/verwaltung/kinder/${row.id}/ze2-einladung/mail`,
+                                { guardian_ids: selected },
+                                {
+                                    preserveScroll: true,
+                                    onFinish: () => {
+                                        setBusy(false);
+                                        onClose();
+                                    },
+                                },
+                            );
+                        }}
+                    >
+                        {busy ? 'Wird gesendet …' : 'Senden'}
+                    </Button>
+                </>
+            }
+        >
+            {guardians.length === 0 ? (
+                <p className="text-sm">
+                    Für die Erziehungsberechtigten ist keine E-Mail-Adresse
+                    erfasst.
+                </p>
+            ) : (
+                <fieldset className="flex flex-col gap-2">
+                    <legend className="text-sm font-medium">
+                        Empfänger:innen
+                    </legend>
+                    {guardians.map((g) => (
+                        <Checkbox
+                            key={g.id}
+                            label={`${g.name} (${g.email})`}
+                            checked={selected.includes(g.id)}
+                            onChange={(e) =>
+                                setSelected((current) =>
+                                    e.target.checked
+                                        ? [...current, g.id]
+                                        : current.filter((id) => id !== g.id),
+                                )
+                            }
+                        />
+                    ))}
+                </fieldset>
+            )}
+        </Dialog>
+    );
+}
+
 function PlanDialog({
     row,
     teachers,
@@ -199,6 +291,18 @@ function PlanDialog({
                         Lehrpersonen gemeldet. Bitte von Hand erfassen.
                     </p>
                 )}
+                {chosen && (chosen.phone || chosen.availability) ? (
+                    <p className="text-sm text-muted-foreground">
+                        {[
+                            chosen.phone ? `Telefon ${chosen.phone}` : null,
+                            chosen.availability
+                                ? `erreichbar: ${chosen.availability}`
+                                : null,
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </p>
+                ) : null}
                 <p className="text-sm">
                     Keine Lehrperson wählen, die nach den Sommerferien eine 1.
                     Klasse übernimmt.
@@ -305,6 +409,7 @@ export default function SecondTalks({
     pending,
     teachers,
     can_manage_teachers: canManageTeachers,
+    parent_mail: parentMail,
 }: {
     round: {
         id: string;
@@ -318,11 +423,14 @@ export default function SecondTalks({
     pending: number;
     teachers: Teacher[];
     can_manage_teachers: boolean;
+    /** Einladung der Eltern per E-Mail (#230): nur mit eingeschalteter Elternmail */
+    parent_mail: boolean;
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const closed = round.status === 'closed';
     const [editing, setEditing] = useState<Row | null>(null);
     const [notifying, setNotifying] = useState<Row | null>(null);
+    const [inviting, setInviting] = useState<Row | null>(null);
     const [notifyingAll, setNotifyingAll] = useState(false);
 
     return (
@@ -392,6 +500,11 @@ export default function SecondTalks({
                 <Alert variant="info">
                     Die Einschulung ist abgeschlossen. Die Planung ist nur noch
                     lesbar.
+                </Alert>
+            ) : null}
+            {errors.invitation ? (
+                <Alert variant="destructive" announce>
+                    {errors.invitation}
                 </Alert>
             ) : null}
             {errors.plan || errors.lock_version ? (
@@ -493,6 +606,39 @@ export default function SecondTalks({
                                                             : 'Mitteilung senden'}
                                                     </Button>
                                                 ) : null}
+                                                {row.plan?.date &&
+                                                row.can_invite ? (
+                                                    <a
+                                                        href={`/verwaltung/kinder/${row.id}/ze2-einladung.pdf`}
+                                                        target="_blank"
+                                                        rel="noreferrer noopener"
+                                                        aria-label={`Einladung der Eltern von ${row.name} als PDF`}
+                                                        className={buttonClasses(
+                                                            {
+                                                                variant:
+                                                                    'outline',
+                                                                size: 'sm',
+                                                            },
+                                                        )}
+                                                    >
+                                                        Einladung Eltern (PDF)
+                                                    </a>
+                                                ) : null}
+                                                {row.plan?.date &&
+                                                row.can_invite &&
+                                                parentMail &&
+                                                !closed ? (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`Einladung an die Eltern von ${row.name} per E-Mail senden`}
+                                                        onClick={() =>
+                                                            setInviting(row)
+                                                        }
+                                                    >
+                                                        Einladung mailen
+                                                    </Button>
+                                                ) : null}
                                             </div>
                                         ) : null}
                                     </TableCell>
@@ -524,6 +670,11 @@ export default function SecondTalks({
                     }
                     setNotifying(null);
                 }}
+            />
+            <InviteDialog
+                key={`invite-${inviting?.id ?? 'none'}`}
+                row={inviting}
+                onClose={() => setInviting(null)}
             />
             <AlertDialog
                 open={notifyingAll}

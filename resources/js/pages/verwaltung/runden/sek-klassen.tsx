@@ -5,6 +5,7 @@ import {
     Badge,
     Button,
     buttonClasses,
+    Checkbox,
     Dialog,
     Field,
     Input,
@@ -38,8 +39,12 @@ type House = {
     lock_version: number;
     assigned: number;
     has_classes: boolean;
+    heads: HouseHead[];
     classes: SekClass[];
 };
+
+/** Schulleitung eines Schulhauses (#221); active = Rolle Schulleitung und nicht gesperrt */
+type HouseHead = { id: string; name: string; active: boolean };
 
 type Props = {
     round: { id: string; name: string };
@@ -47,7 +52,87 @@ type Props = {
     divisions: string[];
     previous_round: { id: string; name: string } | null;
     class_name_hint: string;
+    head_candidates: { id: string; name: string }[];
 };
+
+/** Dialog Schulleitung des Schulhauses (#221): Konten mit Rolle Schulleitung, Mehrfachauswahl. */
+function HeadsDialog({
+    house,
+    candidates,
+    onClose,
+}: {
+    house: House;
+    candidates: { id: string; name: string }[];
+    onClose: () => void;
+}) {
+    const form = useForm({
+        user_ids: house.heads.filter((h) => h.active).map((h) => h.id),
+    });
+    const errors = form.errors as Record<string, string | undefined>;
+    const toggle = (id: string, on: boolean) =>
+        form.setData(
+            'user_ids',
+            on
+                ? [...form.data.user_ids, id]
+                : form.data.user_ids.filter((x) => x !== id),
+        );
+
+    return (
+        <Dialog
+            open
+            onOpenChange={(open) => (open ? null : onClose())}
+            title={`Schulleitung: ${house.name}`}
+            footer={
+                <>
+                    <Button variant="outline" onClick={onClose}>
+                        Abbrechen
+                    </Button>
+                    <Button
+                        loading={form.processing}
+                        onClick={() =>
+                            form.put(
+                                `/verwaltung/sek-schulhaeuser/${house.id}/schulleitung`,
+                                { preserveScroll: true, onSuccess: onClose },
+                            )
+                        }
+                    >
+                        Speichern
+                    </Button>
+                </>
+            }
+        >
+            <div className="flex flex-col gap-3">
+                {errors.user_ids ? (
+                    <Alert variant="destructive" announce>
+                        {errors.user_ids}
+                    </Alert>
+                ) : null}
+                <p className="text-sm text-muted-foreground">
+                    Anfragen zu Zweitgesprächen für Kinder dieses Schulhauses
+                    gehen an die gewählten Personen. Wählbar sind aktive Konten
+                    mit der Rolle Schulleitung.
+                </p>
+                {candidates.length === 0 ? (
+                    <p className="text-sm">
+                        Es gibt noch kein Konto mit der Rolle Schulleitung.
+                    </p>
+                ) : (
+                    <fieldset className="flex flex-col gap-2">
+                        <legend className="sr-only">Schulleitung wählen</legend>
+                        {candidates.map((c) => (
+                            <Checkbox
+                                key={c.id}
+                                label={c.name}
+                                checked={form.data.user_ids.includes(c.id)}
+                                onChange={(e) => toggle(c.id, e.target.checked)}
+                            />
+                        ))}
+                    </fieldset>
+                )}
+            </div>
+        </Dialog>
+    );
+}
 
 /** Dialog Schulhaus anlegen bzw. umbenennen. */
 function HouseDialog({
@@ -236,9 +321,11 @@ export default function SecondaryClasses({
     divisions,
     previous_round,
     class_name_hint,
+    head_candidates,
 }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [houseDialog, setHouseDialog] = useState<House | 'new' | null>(null);
+    const [headsDialog, setHeadsDialog] = useState<House | null>(null);
     const [classDialog, setClassDialog] = useState<{
         house: House;
         sekClass: SekClass | null;
@@ -345,6 +432,15 @@ export default function SecondaryClasses({
                                     <>
                                         <Button
                                             variant="outline"
+                                            aria-label={`Schulleitung für ${house.name} wählen`}
+                                            onClick={() =>
+                                                setHeadsDialog(house)
+                                            }
+                                        >
+                                            Schulleitung
+                                        </Button>
+                                        <Button
+                                            variant="outline"
                                             aria-label={`Klasse hinzufügen im Schulhaus ${house.name}`}
                                             onClick={() =>
                                                 setClassDialog({
@@ -379,6 +475,18 @@ export default function SecondaryClasses({
                                 )}
                             </div>
                         </div>
+                        <p className="text-sm">
+                            <span className="font-medium">Schulleitung: </span>
+                            {house.heads.length === 0
+                                ? 'noch nicht festgelegt'
+                                : house.heads
+                                      .map((h) =>
+                                          h.active
+                                              ? h.name
+                                              : `${h.name} (keine Rolle Schulleitung mehr)`,
+                                      )
+                                      .join(', ')}
+                        </p>
                         <Table scrollLabel={`Klassen – ${house.name}`}>
                             <TableCaption>
                                 {`Klassen – ${house.name} (${kinder(house.assigned)} eingeteilt)`}
@@ -459,6 +567,13 @@ export default function SecondaryClasses({
                 <HouseDialog
                     house={houseDialog === 'new' ? null : houseDialog}
                     onClose={() => setHouseDialog(null)}
+                />
+            ) : null}
+            {headsDialog !== null ? (
+                <HeadsDialog
+                    house={headsDialog}
+                    candidates={head_candidates}
+                    onClose={() => setHeadsDialog(null)}
                 />
             ) : null}
             {classDialog !== null ? (

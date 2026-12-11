@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 | E4). Keine neuen Spalten; der Eintrag hält nur die gekürzte Adresse (z. B. «e…@eltern.example»), Zeit, Art, Status
 | und Versandweg fest, ohne Bezug zum Kind, ohne Link und ohne Code.
 |
-| Muster 2026_12_14_060100: PostgreSQL CHECK löschen und neu anlegen; SQLite Ausdruck im gespeicherten Schema ersetzen
+| Läuft nach 2026_12_16_020200 (sucht deren CHECK als festen Ausdruck). Muster 2026_12_14_060100: PostgreSQL CHECK löschen und neu anlegen; SQLite Ausdruck im gespeicherten Schema ersetzen
 | (writable_schema) und Schemaversion erhöhen. Findet die Migration den Ausdruck nicht, bricht sie ab. down() bricht
 | ab, solange Einträge dieser Arten bestehen.
 */
@@ -20,10 +20,10 @@ return new class extends Migration
 
     private const TYPES = ['parent_email_confirm', 'parent_access_link', 'parent_invitation', 'parent_booking'];
 
-    /** Stand nach Z6 (2026_12_14_060100: PDF an die Eltern) */
-    private const BEFORE = '"message_type" in (\'access_link\', \'one_time_code\', \'reminder\', \'delivery_invitation\', \'delivery_reminder\', \'delivery_received\', \'second_talk_notice\', \'hearing_invitation\', \'decision_pdf_parents\')';
+    /** Stand nach 2026_12_16_020200 (Anfrage und Einladung Zweitgespräch, #229/#230) */
+    private const BEFORE = '"message_type" in (\'access_link\', \'one_time_code\', \'reminder\', \'delivery_invitation\', \'delivery_reminder\', \'delivery_received\', \'second_talk_notice\', \'hearing_invitation\', \'decision_pdf_parents\', \'second_talk_request\', \'second_talk_invite\')';
 
-    private const AFTER = '"message_type" in (\'access_link\', \'one_time_code\', \'reminder\', \'delivery_invitation\', \'delivery_reminder\', \'delivery_received\', \'second_talk_notice\', \'hearing_invitation\', \'decision_pdf_parents\', \'parent_email_confirm\', \'parent_access_link\', \'parent_invitation\', \'parent_booking\')';
+    private const AFTER = '"message_type" in (\'access_link\', \'one_time_code\', \'reminder\', \'delivery_invitation\', \'delivery_reminder\', \'delivery_received\', \'second_talk_notice\', \'hearing_invitation\', \'decision_pdf_parents\', \'second_talk_request\', \'second_talk_invite\', \'parent_email_confirm\', \'parent_access_link\', \'parent_invitation\', \'parent_booking\')';
 
     public function up(): void
     {

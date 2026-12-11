@@ -12,6 +12,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Transition\ClassAssignment\ClassAssignmentOverview;
 use App\Transition\ClassAssignment\ClassAssignmentService;
+use App\Transition\ClassAssignment\SecondaryHouseRules;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\WishKind;
@@ -61,6 +62,9 @@ class ClassAssignmentController extends Controller
             }
         }
 
+        // Vorschlag aus der Regel Primarschulhaus → Sek-Schulhaus (#223): nur für Kinder ohne Einteilung, nie gespeichert
+        $rules = SecondaryHouseRules::activeMap($round);
+
         $rows = [];
         foreach ($students as $student) {
             $placement = EffectivePlacement::of($student);
@@ -81,6 +85,8 @@ class ClassAssignmentController extends Controller
                 'division' => $placement?->division->value,
                 'house_id' => $assignment?->secondary_school_house_id,
                 'class_id' => $assignment?->secondary_class_id,
+                'suggested_house_id' => $assignment === null && $placement !== null
+                    ? ($rules[(string) $student->transitionClass?->sending_school_id] ?? null) : null,
                 'lock_version' => $assignment?->lock_version,
                 // Abteilung geändert seit Einteilung (K2.9)
                 'division_changed' => $assignment !== null && $assignment->division_at_assignment !== null

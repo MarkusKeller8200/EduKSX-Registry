@@ -4,6 +4,7 @@ namespace App\Transition\Form;
 
 use App\Models\DocumentCode;
 use App\Models\OnsiteSignature;
+use App\Models\PaperScan;
 use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
@@ -15,6 +16,7 @@ use App\Transition\ClassStatus;
 use App\Transition\ParentConsent;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\ReopenReason;
+use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Data\SocialSecurityNumber;
 use EduKSX\Core\Security\SecurityLog;
@@ -333,6 +335,8 @@ final class TransitionFormService
                 ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'draft', 'submitted_at' => null, 'signed_form_received_on' => null])->save());
             // Unterschriften vor Ort gelten nur für den abgeschlossenen Stand (#201, Auflage 608)
             OnsiteSignatures::forget($student);
+            // Scans gehören zum bestätigten Papier, das nach dem Wiederöffnen nicht mehr sicher zum Stand passt (#231)
+            PaperScans::forget($student);
             $class = $student->transitionClass;
             if ($class !== null && $class->status === ClassStatus::Submitted) {
                 $class->forceFill(['status' => ClassStatus::InProgress])->save();
@@ -381,7 +385,8 @@ final class TransitionFormService
 
         return TransitionMeasure::query()->where('transition_student_id', $student)->exists()
             || DocumentCode::query()->where('transition_student_id', $student)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists()
-            || OnsiteSignature::query()->where('transition_student_id', $student)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists();
+            || OnsiteSignature::query()->where('transition_student_id', $student)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists()
+            || PaperScan::query()->where('transition_student_id', $student)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists();
     }
 
     /**
@@ -398,6 +403,7 @@ final class TransitionFormService
         }
         $codes = DocumentCodes::forget($student, DocumentCodes::SPECIAL_NEEDS);
         $onsite = OnsiteSignatures::forget($student, DocumentCodes::SPECIAL_NEEDS);
+        $scans = PaperScans::forget($student, DocumentCodes::SPECIAL_NEEDS, log: false);
         $form->forceFill(array_fill_keys([...TransitionForm::SPECIAL_NEEDS_COLUMNS, 'paper_signature_confirmed_at'], null));
         SecurityLog::record('special_needs.discarded', Organization::id(), [
             'student_id' => $student->id,
@@ -405,6 +411,7 @@ final class TransitionFormService
             'measures' => $measures,
             'document_codes' => $codes,
             'onsite_signatures' => $onsite,
+            'paper_scans' => $scans,
         ]);
     }
 

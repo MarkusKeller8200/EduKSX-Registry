@@ -32,6 +32,7 @@ use App\Http\Controllers\Uebertritt\OnsiteSignatureController;
 use App\Http\Controllers\Uebertritt\ParentAccessController as TransitionParentAccessController;
 use App\Http\Controllers\Uebertritt\ParentMailController;
 use App\Http\Controllers\Uebertritt\SecondTalkAppointmentController;
+use App\Http\Controllers\Uebertritt\SecondTalkRequestController as UebertrittSecondTalkRequestController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SlotController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
@@ -49,18 +50,23 @@ use App\Http\Controllers\Verwaltung\ClassReviewController;
 use App\Http\Controllers\Verwaltung\DeliveryController;
 use App\Http\Controllers\Verwaltung\EscolaBatchController;
 use App\Http\Controllers\Verwaltung\EscolaController;
+use App\Http\Controllers\Verwaltung\EscolaImportFileController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\PaperCodeController;
+use App\Http\Controllers\Verwaltung\PaperScanController;
 use App\Http\Controllers\Verwaltung\ParentAccessController;
 use App\Http\Controllers\Verwaltung\ParentReportController;
 use App\Http\Controllers\Verwaltung\PlacementExportController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
+use App\Http\Controllers\Verwaltung\SecondaryHouseRuleController;
 use App\Http\Controllers\Verwaltung\SecondarySchoolController;
 use App\Http\Controllers\Verwaltung\SecondTalkController;
+use App\Http\Controllers\Verwaltung\SecondTalkInvitationController;
+use App\Http\Controllers\Verwaltung\SecondTalkRequestController;
 use App\Http\Controllers\Verwaltung\SecondTalkTeacherController;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
@@ -248,7 +254,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/', [PaperCodeController::class, 'check'])->middleware('throttle:paper-code')->name('papier.check');
                 Route::post('/bestaetigen', [PaperCodeController::class, 'confirm'])->middleware('throttle:paper-code')->name('papier.confirm');
             });
-            Route::get('/{part}', [AllocationController::class, 'go'])->whereIn('part', ['klassen', 'pruefliste', 'ze1', 'ze2', 'ze2-lehrpersonen', 'schulpflege', 'wuensche'])->name('go');
+            // Scan einlesen (#231, Paket P): Codes im Browser erkennen, prüfen, «Papier liegt vor» und Scan ablegen (Auflage 772)
+            Route::middleware('can:signature_requests.write')->prefix('scan')->group(function (): void {
+                Route::get('/', [PaperScanController::class, 'show'])->name('scan');
+                Route::post('/', [PaperScanController::class, 'check'])->middleware('throttle:paper-scan')->name('scan.check');
+                Route::post('/{index}/ablegen', [PaperScanController::class, 'store'])->whereNumber('index')->middleware('throttle:paper-scan-store')->name('scan.store');
+            });
+            Route::get('/{part}', [AllocationController::class, 'go'])->whereIn('part', ['klassen', 'pruefliste', 'ze1', 'ze2', 'ze2-lehrpersonen', 'ze2-anfragen', 'schulpflege', 'wuensche'])->name('go');
         });
 
         // Feste Menüadressen für die übrigen Seiten der laufenden Einschulung: jede Eingabeseite hat einen Menüpunkt.
@@ -333,6 +345,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.pdf');
         Route::get('/kinder/{student}/rueckseite.pdf', [TransitionClassController::class, 'specialNeedsPdf'])->middleware('can:transition_students.read_special_needs')->name('kinder.special-needs-pdf');
         Route::get('/kinder/{student}/zuteilungsentscheid-{stage}.pdf', [TransitionClassController::class, 'placementDecisionPdf'])->whereIn('stage', ['1', '2'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.placement-decision-pdf');
+        // Scan des unterschriebenen Blatts (#231): Recht je Dokument im Controller (PaperScans::mayView), Leseprotokoll
+        Route::get('/kinder/{student}/scan/{document}.pdf', [PaperScanController::class, 'view'])->whereIn('document', ['formular', 'rueckseite', 'ze1', 'ze2'])->middleware('can:placement_decisions.read')->name('kinder.scan');
 
         /*
         | Escola (#17, Entscheid E4): signierte Dokumente ins Escola-Dossier übertragen – nur mit Recht und frischem
@@ -423,6 +437,11 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/einschulungen/{round}/export/einteilung.csv', PlacementExportController::class)
             ->middleware(['can:transition_students.export', 'can:placement_decisions.read_sensitive', 'two-factor.fresh', 'throttle:10,1'])
             ->whereUuid('round')->name('runden.export');
+        // Escola-Importdatei nach Abschluss der Klasseneinteilung (#142, Auflagen 780–785): wie oben, dazu Lesen von K2;
+        // AHV (K3) und K5 sind enthalten (Entscheid Markus 11.12.2026, Auflage 780)
+        Route::get('/einschulungen/{round}/export/escola-{format}.csv', EscolaImportFileController::class)
+            ->middleware(['can:transition_students.export', 'can:placement_decisions.read_sensitive', 'can:transition_students.read_personal', 'two-factor.fresh', 'throttle:10,1'])
+            ->whereUuid('round')->whereIn('format', ['escola', 'vorlage'])->name('runden.escola-datei');
         /*
         | Assistent Übertritt (#110, #112, #113, Plan P1): Ablauf je Einschulung (nur Zahlen), Prüfliste Klassen und
         | Lehrpersonen mit Quittung je Gemeinde und Sammelversand, Prüfstand der Formulare («geprüft» / «Rückfrage»).
@@ -445,6 +464,11 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::put('/kinder/{student}/ze2-planung', [SecondTalkController::class, 'update'])->whereUuid('student')->name('kinder.second_talk');
             Route::post('/kinder/{student}/ze2-planung/mitteilung', [SecondTalkController::class, 'notify'])->whereUuid('student')->middleware('throttle:20,1')->name('kinder.second_talk.notify');
             Route::post('/einschulungen/{round}/ze2/mitteilungen', [SecondTalkController::class, 'notifyAll'])->whereUuid('round')->middleware('throttle:10,1')->name('runden.second_talks.notify');
+            // Anfragen der Klassenlehrpersonen für Zweitgespräche (#229) und Einladung der Eltern (#230)
+            Route::get('/einschulungen/{round}/ze2-anfragen', [SecondTalkRequestController::class, 'index'])->whereUuid('round')->name('runden.second_talk_requests');
+            Route::put('/ze2-anfragen/{secondTalkRequest}/erledigt', [SecondTalkRequestController::class, 'done'])->whereUuid('secondTalkRequest')->middleware('throttle:60,1')->name('second_talk_requests.done');
+            Route::get('/kinder/{student}/ze2-einladung.pdf', [SecondTalkInvitationController::class, 'pdf'])->whereUuid('student')->middleware('throttle:60,1')->name('kinder.second_talk.invitation_pdf');
+            Route::post('/kinder/{student}/ze2-einladung/mail', [SecondTalkInvitationController::class, 'mail'])->whereUuid('student')->middleware('throttle:10,1')->name('kinder.second_talk.invitation_mail');
         });
         /*
         | Lehrpersonen der Sek für Zweitgespräche (#216, U52): meldet die Schulleitung je Einschulung; ohne read_sensitive
@@ -507,6 +531,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::put('/sek-schulhaeuser/{house}', [SecondarySchoolController::class, 'updateHouse'])->whereUuid('house')->name('sek-klassen.houses.update');
                 Route::delete('/sek-schulhaeuser/{house}', [SecondarySchoolController::class, 'destroyHouse'])->whereUuid('house')->name('sek-klassen.houses.destroy');
                 Route::post('/sek-schulhaeuser/{house}/reaktivieren', [SecondarySchoolController::class, 'restoreHouse'])->whereUuid('house')->name('sek-klassen.houses.restore');
+                // Schulleitung je Schulhaus (#221) und Regel Primarschulhaus → Sek-Schulhaus (#223)
+                Route::put('/sek-schulhaeuser/{house}/schulleitung', [SecondarySchoolController::class, 'heads'])->whereUuid('house')->name('sek-klassen.houses.heads');
+                Route::put('/einschulungen/{round}/schulhaus-regeln', [SecondaryHouseRuleController::class, 'update'])->whereUuid('round')->name('schulhaus-regeln.update');
                 Route::post('/einschulungen/{round}/sek-klassen', [SecondarySchoolController::class, 'storeClass'])->whereUuid('round')->name('sek-klassen.store');
                 Route::post('/einschulungen/{round}/sek-klassen/uebernehmen', [SecondarySchoolController::class, 'copyFromPrevious'])->whereUuid('round')->name('sek-klassen.copy');
                 Route::put('/sek-klassen/{class}', [SecondarySchoolController::class, 'updateClass'])->whereUuid('class')->name('sek-klassen.update');
@@ -515,6 +542,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/einschulungen/{round}/klasseneinteilung/entfernen', [ClassAssignmentController::class, 'remove'])->whereUuid('round')->name('klasseneinteilung.remove');
                 Route::post('/einschulungen/{round}/klasseneinteilung/abschliessen', [ClassAssignmentController::class, 'complete'])->whereUuid('round')->name('klasseneinteilung.complete');
             });
+            Route::get('/einschulungen/{round}/schulhaus-regeln', [SecondaryHouseRuleController::class, 'index'])->whereUuid('round')->name('schulhaus-regeln.index');
             Route::get('/einschulungen/{round}/klasseneinteilung', [ClassAssignmentController::class, 'index'])->whereUuid('round')->name('klasseneinteilung.index');
             Route::get('/sek-klassen/{class}/liste', [ClassAssignmentController::class, 'classList'])->whereUuid('class')->name('klasseneinteilung.class_list');
         });
@@ -622,6 +650,8 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         });
         // Termin des Zweitgesprächs durch die KLP (#215, U51): nur Datum, Zeit, Ort; Mitteilung an die Sek-LP gedrosselt
         Route::put('/kinder/{student}/zweites-gespraech', [SecondTalkAppointmentController::class, 'update'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk');
+        // Anfrage für ein Zweitgespräch mit Nachricht (#229)
+        Route::post('/kinder/{student}/zweitgespraech-anfrage', [UebertrittSecondTalkRequestController::class, 'store'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk-request');
         Route::get('/kinder/{student}', [StudentController::class, 'show'])->name('uebertritt.student');
         Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
         Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');

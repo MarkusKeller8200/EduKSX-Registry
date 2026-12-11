@@ -44,6 +44,8 @@ type Row = {
     division: string | null;
     house_id: string | null;
     class_id: string | null;
+    /** Vorschlag aus der Regel Primarschulhaus → Sek-Schulhaus (#223), nur ohne Einteilung; nie gespeichert */
+    suggested_house_id: string | null;
     lock_version: number | null;
     division_changed: boolean;
     division_mismatch: boolean;
@@ -239,6 +241,18 @@ export default function ClassAssignment({
     const statusRef = useRef<HTMLParagraphElement>(null);
 
     const shown = students.filter((s) => matches(s, filters));
+    const houseName = (id: string) =>
+        houses.find((h) => h.id === id)?.name ?? '';
+    // Vorschläge der angezeigten Kinder je Sek-Schulhaus (#223)
+    const suggestions = Object.entries(
+        shown.reduce<Record<string, string[]>>((acc, s) => {
+            if (s.suggested_house_id && targetOf(s) === '') {
+                (acc[s.suggested_house_id] ??= []).push(s.id);
+            }
+
+            return acc;
+        }, {}),
+    );
     // nur angezeigte Kinder bleiben ausgewählt (beim Filterwechsel und nach dem Speichern)
     const selectedRows = shown.filter((s) => selected.has(s.id));
     const allShownSelected =
@@ -599,6 +613,44 @@ export default function ClassAssignment({
                 </section>
             ) : null}
 
+            {suggestions.length > 0 ? (
+                <section
+                    aria-labelledby="vorschlaege-heading"
+                    className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4"
+                >
+                    <h2 id="vorschlaege-heading" className="font-semibold">
+                        Vorschläge aus der Regel Primarschulhaus → Sek-Schulhaus
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                        Nur ein Vorschlag: «Auswählen» markiert die Kinder und
+                        setzt das Schulhaus in der Sammelzuteilung. Gespeichert
+                        wird erst mit «Zuteilen».
+                    </p>
+                    <ul className="flex flex-col gap-2">
+                        {suggestions.map(([houseId, ids]) => (
+                            <li
+                                key={houseId}
+                                className="flex flex-wrap items-center gap-3"
+                            >
+                                <span>{`${houseName(houseId)}: ${kinder(ids.length)}`}</span>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    aria-label={`${kinder(ids.length)} für ${houseName(houseId)} auswählen`}
+                                    onClick={() => {
+                                        setSelected(new Set(ids));
+                                        setBulkTarget(`h:${houseId}`);
+                                        setBulkError(null);
+                                    }}
+                                >
+                                    Auswählen
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ) : null}
+
             <TablePanel>
                 <Table scrollLabel="Kinder der Einschulung">
                     <TableCaption>
@@ -772,7 +824,33 @@ export default function ClassAssignment({
                                         <TableCell>
                                             {notes.length > 0
                                                 ? notes.join('; ')
-                                                : '–'}
+                                                : s.suggested_house_id &&
+                                                    current === ''
+                                                  ? null
+                                                  : '–'}
+                                            {s.suggested_house_id &&
+                                            current === '' ? (
+                                                <span className="flex flex-wrap items-center gap-2">
+                                                    {`Vorschlag: ${houseName(s.suggested_house_id)}`}
+                                                    {target === '' ? (
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            aria-label={`Vorschlag ${houseName(s.suggested_house_id)} für ${name} eintragen`}
+                                                            onClick={() =>
+                                                                setRowTargets(
+                                                                    (prev) => ({
+                                                                        ...prev,
+                                                                        [s.id]: `h:${s.suggested_house_id}`,
+                                                                    }),
+                                                                )
+                                                            }
+                                                        >
+                                                            Eintragen
+                                                        </Button>
+                                                    ) : null}
+                                                </span>
+                                            ) : null}
                                         </TableCell>
                                     </TableRow>
                                 );

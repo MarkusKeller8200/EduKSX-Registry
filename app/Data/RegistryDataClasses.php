@@ -545,6 +545,19 @@ final class RegistryDataClasses
                 'name' => self::S,
                 'email' => self::S,
                 'email_hash' => self::X,
+                // Telefon (verschlüsselt) und Erreichbarkeit (#222, Auflage 704): Personendaten, Historie nur «changed»
+                'phone' => self::P,
+                'availability' => self::P,
+                'lock_version' => self::I,
+            ],
+            // Anfrage Zweitgespräch (#229, Auflage 715): verrät die Uneinigkeit der Eltern, Nachricht S, Historie nur «changed»
+            'second_talk_requests' => $standard + [
+                'transition_round_id' => self::I,
+                'transition_student_id' => self::I,
+                'message' => self::S,
+                'requested_at' => self::S,
+                'notified_at' => self::I,
+                'done_at' => self::I,
                 'lock_version' => self::I,
             ],
             // Termin des Zuteilungsgesprächs ZE1 (#198): Personendaten (P), verrät keine Uneinigkeit wie der ZE2-Termin
@@ -667,6 +680,17 @@ final class RegistryDataClasses
                 'platform_id' => self::I,
                 'lock_version' => self::I,
             ],
+            // Schulleitung je Sek-Schulhaus (#221, Auflage 700): Bezug Konto ↔ Schulhaus, dienstlich (I)
+            'secondary_school_house_heads' => $standard + [
+                'secondary_school_house_id' => self::I,
+                'user_id' => self::I,
+            ],
+            // Regel Primarschulhaus → Sek-Schulhaus (#223, Auflage 708): keine Personendaten
+            'secondary_house_rules' => $standard + [
+                'transition_round_id' => self::I,
+                'sending_school_id' => self::I,
+                'secondary_school_house_id' => self::I,
+            ],
             'secondary_classes' => $standard + [
                 'transition_round_id' => self::I,
                 'secondary_school_house_id' => self::I,
@@ -697,6 +721,19 @@ final class RegistryDataClasses
                 'state_hash' => self::I,
                 'code' => self::P,
                 'code_hash' => self::X,
+            ],
+            // Scans unterschriebener Blätter (#231, Auflagen 770–779): PDF verschlüsselt (Rückseite mit dem K4-Schlüssel)
+            'paper_scans' => $standard + [
+                'transition_student_id' => self::I,
+                'document' => self::I,
+                'document_code_id' => self::I,
+                'key_ref' => self::I,
+                'content' => self::S,
+                'sha256' => self::I,
+                'size_bytes' => self::I,
+                'pages' => self::I,
+                'uploaded_by_id' => self::I,
+                'delete_after' => self::I,
             ],
             // Unterschrift vor Ort (#201, Auflagen 606–608): Bild und eingetippter Name besonders schützenswert (S,
             // verschlüsselt, Rückseite mit dem K4-Schlüssel); Historie nur «changed»

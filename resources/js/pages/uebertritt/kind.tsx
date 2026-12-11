@@ -33,6 +33,10 @@ import {
     type SecondTalkProps,
 } from '@/components/second-talk-appointment';
 import {
+    SecondTalkRequest,
+    type SecondTalkRequestProps,
+} from '@/components/second-talk-request';
+import {
     type SignatureSignee,
     SigneeList,
 } from '@/components/signature-status';
@@ -149,6 +153,8 @@ type Props = Omit<FormData, 'remarks'> & {
     } | null;
     /** Planung des zweiten Gesprächs (#114); Termin und Ort legt die KLP fest (#215) */
     second_talk: SecondTalkProps | null;
+    /** Anfrage Zweitgespräch (#229) */
+    second_talk_request: SecondTalkRequestProps | null;
     /** Zuteilungswünsche der Eltern (#204): nur selbst erfasste, Auswahl nur aus der eigenen Klasse */
     wishes: ParentWishes;
     /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
@@ -1217,6 +1223,13 @@ export default function TransitionStudentForm(props: Props) {
                             title="Elterngespräch bei Uneinigkeit und Zuteilungsentscheid 2"
                             headingId="ze2-heading"
                         >
+                            {props.second_talk_request ? (
+                                <SecondTalkRequest
+                                    key={`${props.second_talk_request.lock_version}-${props.second_talk_request.status}`}
+                                    studentId={student.id}
+                                    request={props.second_talk_request}
+                                />
+                            ) : null}
                             {props.second_talk ? (
                                 <>
                                     <SecondTalkAppointment

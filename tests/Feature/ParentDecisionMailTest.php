@@ -42,6 +42,9 @@ final class ParentDecisionMailTest extends TestCase
 
     private const PARENT_ACCESS_DISPATCH_MIGRATION = 'database/migrations/2026_12_16_030600_add_parent_access_to_email_dispatches.php';
 
+    /** Erweiterung um Anfrage und Einladung zum Zweitgespräch (#229, #230) */
+    private const ZWEITGESPRAECH_DISPATCH_MIGRATION = 'database/migrations/2026_12_16_020200_add_second_talk_request_to_email_dispatches.php';
+
     private TransitionGuardian $mother;
 
     private TransitionGuardian $father;
@@ -337,6 +340,9 @@ final class ParentDecisionMailTest extends TestCase
         /** @var Migration $parentAccess */
         $parentAccess = require base_path(self::PARENT_ACCESS_DISPATCH_MIGRATION);
         $parentAccess->down();
+        /** @var Migration $zweitgespraech */
+        $zweitgespraech = require base_path(self::ZWEITGESPRAECH_DISPATCH_MIGRATION);
+        $zweitgespraech->down();
         /** @var Migration $migration */
         $migration = require base_path(self::DISPATCH_MIGRATION);
         try {
@@ -357,6 +363,7 @@ final class ParentDecisionMailTest extends TestCase
         $migration->up();
         DB::table('email_dispatches')->insert($row(ParentDecisionMail::MESSAGE_TYPE));
         $this->assertSame(2, DB::table('email_dispatches')->count());
+        $zweitgespraech->up();
         $parentAccess->up();
     }
 

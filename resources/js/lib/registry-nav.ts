@@ -11,6 +11,7 @@ import {
     Gavel,
     Grid3x3,
     Import,
+    Inbox,
     KeyRound,
     LayoutDashboard,
     LayoutList,
@@ -19,6 +20,7 @@ import {
     MessageSquareText,
     MessageSquareHeart,
     QrCode,
+    ScanLine,
     Route,
     School,
     Send,
@@ -167,6 +169,18 @@ export function sekNav(can: Can): NavGroup[] {
                 href: '/verwaltung/zuteilung/ze2',
                 icon: icon(FileText),
             },
+            // Anfragen der Klassenlehrpersonen für Zweitgespräche (#229): Schulleitung sieht ihr Schulhaus
+            has(
+                can,
+                'transition_rounds.read',
+                'second_talks.write',
+                'placement_decisions.read_sensitive',
+            ) && {
+                id: 'zuteilung-ze2-anfragen',
+                label: 'Anfragen Zweitgespräch',
+                href: '/verwaltung/zuteilung/ze2-anfragen',
+                icon: icon(Inbox),
+            },
             // Lehrpersonen der Sek für Zweitgespräche (#216): meldet die Schulleitung
             has(
                 can,
@@ -202,6 +216,13 @@ export function sekNav(can: Can): NavGroup[] {
                 href: '/verwaltung/zuteilung/papier',
                 icon: icon(QrCode),
             },
+            // Scan einlesen (#231): Stapel-Scan, Codes im Browser erkennen, Papier bestätigen und Scan ablegen
+            has(can, 'transition_rounds.read', 'signature_requests.write') && {
+                id: 'zuteilung-scan',
+                label: 'Scan einlesen',
+                href: '/verwaltung/zuteilung/scan',
+                icon: icon(ScanLine),
+            },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);
     if (allocation.length > 0) {
@@ -227,6 +248,18 @@ export function sekNav(can: Can): NavGroup[] {
                 label: 'Klassen der Sekundarschule',
                 href: '/verwaltung/einschulung/sek-klassen',
                 icon: icon(School),
+            },
+            // Regel Primarschulhaus → Sek-Schulhaus (#223), optional
+            has(
+                can,
+                'transition_rounds.read',
+                'class_assignments.write',
+                'placement_decisions.read_sensitive',
+            ) && {
+                id: 'schulhaus-regeln',
+                label: 'Regel Schulhäuser',
+                href: '/verwaltung/einschulung/schulhaus-regeln',
+                icon: icon(ArrowRightLeft),
             },
             has(
                 can,
@@ -417,11 +450,13 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
     elternmeldungen: [new RegExp(`${ROUND_PAGE}elternmeldungen(/|$)`)],
     'zuteilung-ze1': [new RegExp(`${ROUND_PAGE}pruefstand(/|$)`)],
     'zuteilung-ze2': [new RegExp(`${ROUND_PAGE}ze2(/|$)`)],
+    'zuteilung-ze2-anfragen': [new RegExp(`${ROUND_PAGE}ze2-anfragen(/|$)`)],
     'zuteilung-ze2-lehrpersonen': [
         new RegExp(`${ROUND_PAGE}ze2-lehrpersonen(/|$)`),
     ],
     'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}rekurse-wuensche(/|$)`)],
     'sek-klassen': [new RegExp(`${ROUND_PAGE}sek-klassen(/|$)`)],
+    'schulhaus-regeln': [new RegExp(`${ROUND_PAGE}schulhaus-regeln(/|$)`)],
     // «Kinder einteilen» und «Stand der Einteilung»: der längere Treffer (…/uebersicht) gewinnt
     klasseneinteilung: [new RegExp(`${ROUND_PAGE}klasseneinteilung(/|$)`)],
     'einteilung-stand': [

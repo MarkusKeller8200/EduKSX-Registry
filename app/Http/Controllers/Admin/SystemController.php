@@ -40,6 +40,9 @@ class SystemController extends Controller
         'second_talk_notice' => 'Zweites Gespräch',
         'hearing_invitation' => 'Gesprächstermin Übertritt',
         'decision_pdf_parents' => 'Dokument an Eltern',
+        // Zweitgespräch (#229, #230)
+        'second_talk_request' => 'Anfrage Zweitgespräch',
+        'second_talk_invite' => 'Einladung Eltern Zweitgespräch',
     ];
 
     private const MAIL_STATUS = [

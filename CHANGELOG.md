@@ -8,6 +8,36 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Schulleitung je Schulhaus der Sekundarschule (#221, Kontrollpunkt 1.3): Unter «Klassen der Sekundarschule» wählt
+  die Verwaltung je Schulhaus die zuständige Schulleitung (nur aktive Konten mit der Rolle Schulleitung; Konten ohne
+  Rolle werden markiert und zählen nicht). Grundlage für die Weiterleitung von Anfragen zu Zweitgesprächen
+  (Migration `2026_12_16_010100`, Auflagen 700–703).
+- Telefon und Erreichbarkeit der Lehrpersonen für Zweitgespräche (#222, Kontrollpunkt 1.4): optional, dienstlich,
+  Telefon verschlüsselt. Sichtbar auf der Liste, in der ZE2-Planung und für die Klassenlehrperson beim Zweitgespräch
+  ihres Kindes (Migration `2026_12_16_010200`, Auflagen 704–707).
+- Regel «Primarschulhaus → Sek-Schulhaus» (#223, Kontrollpunkt 1.5): optional je Einschulung, Menü Klasseneinteilung ›
+  «Regel Schulhäuser». «Kinder einteilen» schlägt bei Kindern ohne Einteilung das Schulhaus vor (Hinweis je
+  Kind und Auswahl je Schulhaus für die Sammelzuteilung); gespeichert wird nur, was die Verwaltung zuteilt
+  (Migration `2026_12_16_010300`, Auflagen 708–711).
+- Anfrage Zweitgespräch (#229, Kontrollpunkte 22 und 23): Die Klassenlehrperson fragt beim Kind mit ZE1 «nicht
+  einverstanden» ein Zweitgespräch mit kurzer Nachricht an. Die Anfrage geht an die Schulleitung des Sek-Schulhauses
+  (Einteilung, sonst Regel), ohne Schulleitung an die Verwaltung Sek; Mitteilung ohne Personendaten. Neue Seite
+  Zuteilung › «Anfragen Zweitgespräch» mit Stand offen, geplant, erledigt; Schulleitungen sehen nur ihr Schulhaus
+  (Migrationen `2026_12_16_020100`, `020200`, Auflagen 715–722).
+- Einladung der Eltern zum Zweitgespräch (#230, Kontrollpunkt 25): Auf «Zuteilungsentscheid 2» je geplantem Termin
+  «Einladung Eltern (PDF)» als Brief; per E-Mail nur mit eingeschalteter Elternmail (`REGISTRY_PARENT_DECISION_MAIL`,
+  Vorgabe aus), ohne Link und ohne Namen des Kindes (Auflagen 723–729). Empfänger:innen werden einzeln gewählt; eine
+  Schulleitung lädt nur für Kinder ihres Schulhauses ein; nach Abschluss der Einschulung keine Mail mehr.
+- Scan einlesen (#231): Unter Zuteilung › «Scan einlesen» einen Stapel-Scan (PDF, PNG, JPEG) der unterschriebenen
+  Blätter wählen; der Browser liest den Dokumentcode jeder Seite (pdf.js, jsQR, kein externer Dienst), die Registry
+  ordnet die Seiten Kind und Dokument zu. Für die gewählten Einträge «Papier liegt vor» bestätigen und den Scan
+  verschlüsselt ablegen (Tabelle `paper_scans`, Migration `2026_12_16_040100`, Löschjob `registry:scans-aufraeumen`).
+  Seiten ohne Code oder mit Problem stehen in einer Prüfliste und lassen sich über den gedruckten Code zuordnen. Die
+  Seite des Kindes zeigt die abgelegten Scans je nach Recht. Auflagen 770–779.
+- Escola-Importdatei (#142): Nach dem Abschluss der Klasseneinteilung lädt die Administration auf der Seite der
+  Einschulung eine CSV-Datei mit allen Angaben der Gemeindelisten der eintretenden Kinder (mit Sek-Schulhaus,
+  Sek-Klasse, AHV-Nummer und besonderen Angaben) herunter, wahlweise mit den Spalten des Escola-Exports (64) oder der
+  Vorlage der Sek «SUS Eintritt» (102, mit Abteilung). Frischer zweiter Faktor, Leseprotokoll; Auflagen 780–789.
 - Elternzugang ohne Konto, Teil E1 (#224, Entscheid U55): Erziehungsberechtigte bestätigen ihre E-Mail-Adresse per
   Knopf (Double-Opt-in) und melden sich mit dem Link aus der Mail **und** dem Code vom Brief an; je Kind und Person ein
   eigener Zugang, Sitzung 15 Minuten Leerlauf und höchstens 1 Stunde, Sperre nach 10 Fehlversuchen. Die

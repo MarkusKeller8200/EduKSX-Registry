@@ -22,7 +22,7 @@ use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 /**
- * «1 – Vorbereitung und Planung» › Schulverwaltungen (#157): Konten je Gemeinde mit Stand «offen», Einladung mit Text
+ * «Vorbereitung und Planung» › Schulverwaltungen (#157): Konten je Gemeinde mit Stand «offen», Einladung mit Text
  * aus der Vorlage der Einstellungen, vor dem Versand bearbeitbar; den Zugang setzt Registry immer selbst ein. Alle
  * Namen, Adressen und Daten sind erfunden.
  */

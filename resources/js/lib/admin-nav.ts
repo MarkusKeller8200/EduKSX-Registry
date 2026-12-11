@@ -12,7 +12,7 @@ export type AdminNavItem = {
     children?: { href: string; label: string; recht: string }[];
 };
 
-// Statistik und Primarschulgemeinden stehen seit #155 unter Verwaltung › «1 – Vorbereitung und Planung» (gleiche Rechte).
+// Statistik und Primarschulgemeinden stehen seit #155 unter Verwaltung › «Vorbereitung und Planung» (gleiche Rechte).
 export const ADMIN_NAV: AdminNavItem[] = [
     { href: '/admin', label: 'Übersicht', recht: null, ready: true },
     {

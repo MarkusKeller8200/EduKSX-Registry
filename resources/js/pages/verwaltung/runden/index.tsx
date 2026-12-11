@@ -31,7 +31,7 @@ type Round = {
 };
 
 /**
- * V1 «1 – Vorbereitung und Planung» (#155, Schritt 1 der Info-Seite «Schritte»): Liste der Einschulungen je Schuljahr,
+ * V1 «Vorbereitung und Planung» (#155, Schritt 1 der Info-Seite «Schritte»): Liste der Einschulungen je Schuljahr,
  * «Neues Schuljahr eröffnen» (Story B1) und die Aufgaben dieses Schritts. Jede Aufgabe erscheint nur mit dem Recht ihrer
  * Seite; die Rechte selbst ändern sich nicht.
  */
@@ -104,7 +104,7 @@ export default function RoundsIndex({
             <Head title="Vorbereitung und Planung" />
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="text-2xl font-semibold tracking-tight">
-                    1 – Vorbereitung und Planung
+                    Vorbereitung und Planung
                 </h1>
                 {canWrite ? (
                     <Button onClick={() => setOpen(true)}>

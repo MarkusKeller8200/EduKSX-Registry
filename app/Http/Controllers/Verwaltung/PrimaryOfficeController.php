@@ -20,7 +20,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * «1 – Vorbereitung und Planung» › Schulen erfassen (#157, #158): je Primarschulgemeinde Name, Domain, Funktionsadresse
+ * «Vorbereitung und Planung» › Schulen erfassen (#157, #158): je Primarschulgemeinde Name, Domain, Funktionsadresse
  * und Telefon, dazu die Konten der
  * Schulverwaltung (Rolle primary_office) und «offen», solange keine Person ein aktives Konto hat oder eingeladen ist.
  * Eingeladen wird über die bestehende Einladung aus P2 (#111) für die neueste nicht abgeschlossene Einschulung, mit

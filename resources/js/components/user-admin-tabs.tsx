@@ -4,7 +4,7 @@ import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
 
 /**
- * Reiter «Benutzer | Rollenanträge» der Administration (#43; Primarschulgemeinden seit #155 unter «1 – Vorbereitung und Planung») wie im Glossary (`user-admin-tabs.tsx`). Ein Reiter
+ * Reiter «Benutzer | Rollenanträge» der Administration (#43; Primarschulgemeinden seit #155 unter «Vorbereitung und Planung») wie im Glossary (`user-admin-tabs.tsx`). Ein Reiter
  * erscheint nur mit dem nötigen Recht; `ready: false` = Seite folgt.
  */
 const TABS = [

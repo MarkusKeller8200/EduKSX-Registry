@@ -55,6 +55,14 @@ export function sekNav(can: Can): NavGroup[] {
 
     const transition = (
         [
+            // Reihenfolge nach Wunsch Markus (11.12.2026): Statistik, Vorbereitung und Planung, Schulen erfassen.
+            // Route liegt unter /admin: auch «Administration öffnen» nötig
+            has(can, 'administration.access', 'statistics.read') && {
+                id: 'statistik',
+                label: 'Statistik',
+                href: '/admin/statistik',
+                icon: icon(ChartColumn),
+            },
             has(can, 'transition_rounds.read') && {
                 id: 'vorbereitung',
                 label: 'Vorbereitung und Planung',
@@ -66,13 +74,6 @@ export function sekNav(can: Can): NavGroup[] {
                 label: 'Schulen erfassen',
                 href: '/verwaltung/schulen',
                 icon: icon(School),
-            },
-            // Route liegt unter /admin: auch «Administration öffnen» nötig
-            has(can, 'administration.access', 'statistics.read') && {
-                id: 'statistik',
-                label: 'Statistik',
-                href: '/admin/statistik',
-                icon: icon(ChartColumn),
             },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);

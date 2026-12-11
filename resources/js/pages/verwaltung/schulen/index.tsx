@@ -90,7 +90,7 @@ const ACTION_TEXT: Record<
 };
 
 /**
- * «1 – Vorbereitung und Planung» › Schulen erfassen (#157, #158): Primarschulgemeinden mit Domain, Funktionsadresse und
+ * «Vorbereitung und Planung» › Schulen erfassen (#157, #158): Primarschulgemeinden mit Domain, Funktionsadresse und
  * Telefon (Bearbeiten und Importprofil auf der Unterseite) und je Gemeinde mindestens ein Konto der Schulverwaltung
  * (Rolle «Schulverwaltung Primarschule»). Aktive Gemeinden ohne aktives oder eingeladenes Konto sind «offen».
  * Einladen über die Einladung aus P2 (#111) für die laufende Einschulung; Betreff und Text kommen aus der Vorlage in

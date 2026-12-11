@@ -199,9 +199,9 @@ final class EscolaImportFile
     private static function values(TransitionStudent $student, string $division, string $today): array
     {
         $details = $student->details;
-        $personal = $details?->personal ?? [];
-        $schooling = $details?->schooling ?? [];
-        $special = $details?->special ?? [];
+        $personal = $details->personal ?? [];
+        $schooling = $details->schooling ?? [];
+        $special = $details->special ?? [];
         $p = fn (string $key): string => (string) ($personal[$key] ?? '');
         $s = fn (string $key): string => (string) ($schooling[$key] ?? '');
         $k5 = fn (string $key): string => (string) ($special[$key] ?? '');

@@ -30,6 +30,8 @@ export type OnsiteProps = {
     available: boolean;
     legal_note: string;
     parent_info: string;
+    /** Information für Schulleitung und Lehrperson Sek am Zweitgespräch (#217) */
+    second_talk_info: string;
     documents: OnsiteDocument[];
 };
 
@@ -74,6 +76,11 @@ export function OnsiteSignatures({
                 title="Wofür die Unterschrift gespeichert wird"
             >
                 <p>{onsite.parent_info}</p>
+                {onsite.documents.some((doc) =>
+                    doc.signers.some((signer) => signer.role === 'school_head'),
+                ) ? (
+                    <p className="mt-2">{onsite.second_talk_info}</p>
+                ) : null}
                 <p className="mt-2">{onsite.legal_note}</p>
             </Alert>
             {onsite.documents.map((doc) => (

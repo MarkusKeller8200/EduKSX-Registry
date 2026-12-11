@@ -76,7 +76,7 @@ const STEPS: { title: string; period: string; body: ReactNode }[] = [
     },
     {
         title: 'Zweites Übertrittsgespräch',
-        period: 'April – nur bei Uneinigkeit',
+        period: 'Nur bei Uneinigkeit, Termin nach Vereinbarung',
         body: (
             <>
                 <p>
@@ -84,8 +84,17 @@ const STEPS: { title: string; period: string; body: ReactNode }[] = [
                     wurde, findet ein zweites Gespräch statt.
                 </p>
                 <p>
-                    An diesem Gespräch nehmen zusätzlich die Schulleitung und
-                    eine Lehrperson der Sekundarschule teil.
+                    An diesem Gespräch nehmen zusätzlich die Schulleitung der
+                    Primarschule und eine Lehrperson der Sekundarschule teil.
+                    Die Klassenlehrperson lädt Sie ein und leitet das Gespräch.
+                    Die Lehrperson der Sekundarschule erzählt aus dem Alltag der
+                    Sekundarschule und zeigt die Wege auf, die allen Abteilungen
+                    offenstehen.
+                </p>
+                <p>
+                    Zur Sprache kommen die Gesamtbeurteilung Ihres Kindes und
+                    die Zeugnisnoten, keine Durchschnitte der Klasse oder von
+                    Prüfungen.
                 </p>
                 <p>
                     Das Ziel ist es, gemeinsam eine passende Lösung für Ihr Kind
@@ -93,7 +102,9 @@ const STEPS: { title: string; period: string; body: ReactNode }[] = [
                 </p>
                 <p>
                     Wenn Sie sich einigen, wird die Zuteilung schriftlich
-                    festgehalten.
+                    festgehalten. Alle Beteiligten unterschreiben. Können Sie
+                    nicht sofort unterschreiben, ist das auch später auf Papier
+                    möglich.
                 </p>
                 <p>
                     Wenn weiterhin keine Einigung möglich ist, werden die

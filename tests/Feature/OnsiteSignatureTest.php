@@ -109,6 +109,71 @@ final class OnsiteSignatureTest extends TestCase
         return preg_match_all('#/Subtype\s*/Image#', $pdf);
     }
 
+    /** Formular mit ZE2: ZE1 «nicht einverstanden» und ZE2 aus dem Zweitgespräch (#217). */
+    private function submittedWithSecondTalk(): TransitionStudent
+    {
+        $this->submitted();
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 1)->sole()
+            ->forceFill(['parent_consent' => 'disagreed'])->save();
+        PlacementDecision::factory()->create([
+            'transition_student_id' => $this->student->id, 'stage' => 2, 'parent_consent' => 'agreed',
+            'secondary_teacher_name' => 'Erfundene Sek-Lehrperson', 'school_head_name' => 'Erfundene Schulleitung',
+        ]);
+
+        return TransitionStudent::query()->findOrFail($this->student->id);
+    }
+
+    public function test_zweitgespraech_schulleitung_und_sek_lp_unterschreiben_vor_ort(): void
+    {
+        $student = $this->submittedWithSecondTalk();
+        $pdf = app(FormPdf::class);
+        $imagesBefore = self::images($pdf->formBytes($student, false));
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$this->student->id;
+
+        // Namen aus dem ZE2 (Auflage 687), Information für SL und Sek-LP (Auflage 688)
+        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('onsite.documents.0.document', 'formular')
+            ->has('onsite.documents.0.signers', 5)
+            ->where('onsite.documents.0.signers.3.role', 'secondary_teacher')
+            ->where('onsite.documents.0.signers.3.name', 'Erfundene Sek-Lehrperson')
+            ->where('onsite.documents.0.signers.4.role', 'school_head')
+            ->where('onsite.documents.0.signers.4.name', 'Erfundene Schulleitung')
+            ->where('onsite.second_talk_info', OnsiteSignatures::SECOND_TALK_INFO));
+
+        // nie auf der Rückseite (Auflage 685)
+        $this->sign('rueckseite', 'school_head')->assertNotFound();
+        $this->sign('rueckseite', 'secondary_teacher')->assertNotFound();
+
+        // je Person ein anderes Bild (gleiche Bilder legt das PDF nur einmal ab)
+        $image = fn (int $i): array => ['image' => self::dataUrl(self::canvasPng(640 - 40 * $i, 280 - 20 * $i))];
+        foreach (['guardian_1', 'guardian_2', 'teacher', 'secondary_teacher'] as $i => $role) {
+            $this->sign('formular', $role, $image($i))->assertSessionHasNoErrors();
+        }
+        // erst mit allen fünf Personen vollständig
+        $this->assertNull(OnsiteSignatures::completedAt(TransitionStudent::query()->findOrFail($this->student->id), 'formular'));
+        $this->sign('formular', 'school_head', $image(4))->assertSessionHasNoErrors();
+        $student = TransitionStudent::query()->findOrFail($this->student->id);
+        $this->assertNotNull(OnsiteSignatures::completedAt($student, 'formular'));
+
+        // alle fünf Bilder im PDF
+        $this->assertSame($imagesBefore + 5, self::images($pdf->formBytes($student, false)));
+        // Protokoll ohne Namen
+        $events = DB::table('security_events')->where('action', 'signatures.onsite_signed')->pluck('details')->implode(' ');
+        $this->assertStringNotContainsString('Erfundene', $events);
+    }
+
+    public function test_ohne_zweitgespraech_keine_unterschrift_von_sl_und_sek_lp(): void
+    {
+        $this->submitted();
+        $this->signInTeacher();
+        $this->get('/uebertritt/kinder/'.$this->student->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('onsite.documents.0.signers', 3));
+        $this->sign('formular', 'secondary_teacher')->assertNotFound();
+        $this->sign('formular', 'school_head')->assertNotFound();
+        $this->assertSame(0, OnsiteSignature::query()->count());
+    }
+
     public function test_bild_wird_geprueft_und_ohne_metadaten_neu_kodiert(): void
     {
         $result = SignatureImage::normalize(self::canvasPng());

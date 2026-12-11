@@ -176,7 +176,8 @@ final class TransitionFormService
 
             $fields = ['division', 'levels', 'decided_place', 'decided_on', 'conversation_held_on', 'conversation_place', 'conversation_remark', 'parent_consent', 'parents_declared_place', 'parents_declared_on'];
             $first = $this->decision($student, 1);
-            $first->fill(array_intersect_key($ze1, array_flip($fields)));
+            // Abteilungswunsch der Eltern nur im ZE1 (#214); bei «einverstanden» leert ihn das Modell (Auflage 673)
+            $first->fill(array_intersect_key($ze1, array_flip([...$fields, 'parent_division'])));
             ProcessFields::applyFirst($first, $ze1);
             $first->save();
 

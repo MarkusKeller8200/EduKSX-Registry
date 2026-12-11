@@ -127,9 +127,9 @@ final class Purposes
                 'proposal' => true,
             ],
             'placement_decisions' => [
-                'purpose' => 'Zuteilungsentscheid 1 und 2 nach VSA-Vorlage; Stufe 3: Überweisung, Entscheid und Eröffnung der Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38), ohne Anhörung, Begründung und Akten',
+                'purpose' => 'Zuteilungsentscheid 1 und 2 nach VSA-Vorlage; Stufe 3: Überweisung, Entscheid und Eröffnung der Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38), ohne Anhörung, Begründung und Akten; Abteilungswunsch der Eltern beim ZE1 «nicht einverstanden» nur zur Vorbereitung des zweiten Gesprächs (#214, U50, Auflage 675)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'nach Archivpflicht (ZU PRÜFEN, R9); Löschfristen (#22) schliessen Stufe 3 und Rekurs ein; Gesprächsbemerkung und Adressen ZE2 sofort bei «nicht eintretend» (#67, U31)',
+                'retention' => 'nach Archivpflicht (ZU PRÜFEN, R9); Löschfristen (#22) schliessen Stufe 3 und Rekurs ein; Gesprächsbemerkung, Adressen ZE2 und Abteilungswunsch der Eltern sofort bei «nicht eintretend» (#67, U31, Auflage 673); Abteilungswunsch geleert, sobald die Eltern einverstanden sind',
                 'proposal' => true,
             ],
             'learners' => [
@@ -209,9 +209,16 @@ final class Purposes
             ],
             // Paket P3 (#114, #115, Datenschutz-Auflagen 260–269); Rechtsgrundlage ZU PRÜFEN (Auflage 260, #45)
             'second_talk_plans' => [
-                'purpose' => 'Planung des zweiten Übertrittsgesprächs mit einer Lehrperson der Sekundarschule (Termin, Ort) und Mitteilung ohne Link an die Lehrpersonen (#114)',
+                'purpose' => 'Planung des zweiten Übertrittsgesprächs mit einer Lehrperson der Sekundarschule (Termin, Ort; Termin auch durch die Klassenlehrperson, #215) und Mitteilung ohne Link an die Lehrpersonen (#114)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
                 'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'proposal' => true,
+            ],
+            // Lehrpersonen für Zweitgespräche (#216, U52, Auflagen 682–684, 691); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
+            'second_talk_teachers' => [
+                'purpose' => 'Liste der Lehrpersonen der Sekundarschule, die die Schulleitung Sek für Zweitgespräche meldet (Name, dienstliche Adresse), zur Auswahl in der Planung des zweiten Gesprächs (#216); befristet bis connect Lehrpersonen liefert',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
+                'retention' => 'mit der Einschulung; Eintrag sofort beim Entfernen durch die Schulleitung',
                 'proposal' => true,
             ],
             // Gespräche planen (#198, Paket Z3, Auflage 603); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
@@ -269,7 +276,7 @@ final class Purposes
             ],
             // Unterschrift vor Ort (#201, Z4 aus #189, Entscheid U44, Auflagen 606–613)
             'onsite_signatures' => [
-                'purpose' => 'Einfache elektronische Unterschrift der Erziehungsberechtigten und der Klassenlehrperson im Gespräch (Bild oder eingetippter Name), nur um sie in das PDF des Dokuments zu setzen; Rechtswirkung ZU PRÜFEN (Auflage 610)',
+                'purpose' => 'Einfache elektronische Unterschrift der Erziehungsberechtigten und der Klassenlehrperson im Gespräch, beim ZE2 auch der Schulleitung und der Lehrperson der Sekundarschule (#217) (Bild oder eingetippter Name), nur um sie in das PDF des Dokuments zu setzen; Rechtswirkung ZU PRÜFEN (Auflage 610)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 260, 610)',
                 'retention' => 'mit dem Kind (Einschulung); sofort beim Wiederöffnen des Formulars und bei «nicht eintretend» (U31, Auflage 608)',
                 'proposal' => true,

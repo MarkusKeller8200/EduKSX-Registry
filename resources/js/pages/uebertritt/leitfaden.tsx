@@ -3,7 +3,13 @@ import TeacherGuide, { type SchoolContact } from '@/components/teacher-guide';
 import TransitionLayout from '@/layouts/transition-layout';
 
 /** Leitfaden für die Primar-Klassenlehrperson (#152): nur nach Anmeldung über Link und Code. */
-export default function TransitionGuide({ school }: { school: SchoolContact }) {
+export default function TransitionGuide({
+    school,
+    guide_url: guideUrl,
+}: {
+    school: SchoolContact;
+    guide_url: string | null;
+}) {
     return (
         <TransitionLayout signedIn>
             <Head title="Leitfaden Übertritt – Übertritt" />
@@ -15,7 +21,7 @@ export default function TransitionGuide({ school }: { school: SchoolContact }) {
             <h1 className="text-2xl font-semibold tracking-tight">
                 Leitfaden zum Übertritt
             </h1>
-            <TeacherGuide school={school} />
+            <TeacherGuide school={school} guideUrl={guideUrl} />
         </TransitionLayout>
     );
 }

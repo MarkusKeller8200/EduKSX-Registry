@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\ParentConsent;
 use Database\Factories\PlacementDecisionFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -24,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property int $stage
  * @property string $status
  * @property string|null $division
+ * @property string|null $parent_division Abteilungswunsch der Eltern beim ZE1 «nicht einverstanden» (#214), verschlüsselt
  * @property array<string, string>|null $levels Anforderungsstufe je Niveaufach, z. B. ['mathematics' => 'II'] (#124)
  * @property string|null $decided_place
  * @property string|null $conversation_place
@@ -61,7 +63,15 @@ class PlacementDecision extends Model
         'transition_student_id', 'stage', 'status', 'division', 'levels', 'decided_place', 'conversation_held_on', 'conversation_place',
         'conversation_remark', 'parent_consent', 'parents_declared_on', 'parents_declared_place', 'decided_on',
         'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email', 'conversation_mode',
+        'parent_division',
     ];
+
+    /**
+     * Abteilungswunsch der Eltern (#214, Auflage 672): nie in Arrays/JSON (Export, API, Historie nur «changed»).
+     *
+     * @var list<string>
+     */
+    protected $hidden = ['parent_division'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'draft', 'lock_version' => 0];
@@ -72,6 +82,8 @@ class PlacementDecision extends Model
         return [
             'stage' => 'integer',
             'division' => 'encrypted',
+            // Abteilungswunsch der Eltern beim ZE1 ohne Einigung (#214), verschlüsselt wie die Abteilung
+            'parent_division' => 'encrypted',
             // Anforderungsstufen je Niveaufach (#124), verschlüsselt wie die Abteilung
             'levels' => 'encrypted:array',
             'conversation_held_on' => 'date',
@@ -95,6 +107,19 @@ class PlacementDecision extends Model
             'appeal_reference' => 'encrypted',
             'lock_version' => 'integer',
         ];
+    }
+
+    /**
+     * Abteilungswunsch der Eltern nur beim ZE1 mit «nicht einverstanden» (#214, Auflage 673): sonst beim Speichern
+     * geleert, gleich wer speichert (KLP, Verwaltung, API).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (PlacementDecision $decision): void {
+            if ($decision->stage !== 1 || $decision->parent_consent !== ParentConsent::Disagreed->value) {
+                $decision->parent_division = null;
+            }
+        });
     }
 
     /** @return BelongsTo<TransitionStudent, $this> */

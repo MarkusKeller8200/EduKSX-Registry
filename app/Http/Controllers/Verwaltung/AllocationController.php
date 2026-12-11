@@ -42,6 +42,7 @@ class AllocationController extends Controller
         'klassen' => 'klassen',
         'ze1' => 'pruefstand',
         'ze2' => 'ze2',
+        'ze2-lehrpersonen' => 'ze2-lehrpersonen',
         'schulpflege' => 'rekurse-wuensche#board-heading',
         'wuensche' => 'rekurse-wuensche#wishes-heading',
     ];

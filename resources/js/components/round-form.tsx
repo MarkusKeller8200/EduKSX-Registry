@@ -127,6 +127,8 @@ export type ScheduleFormData = {
     info_event_on: string;
     preliminary_talk_due_on: string;
     assessment_due_on: string;
+    second_talk_report_due_on: string;
+    second_talks_from_on: string;
     board_meeting_on: string;
     effective_on: string;
 };
@@ -150,6 +152,16 @@ export const SCHEDULE_FIELDS: {
         key: 'assessment_due_on',
         label: 'Gesamtbeurteilung und Empfehlung bis',
         hint: 'Mitte März',
+    },
+    {
+        key: 'second_talk_report_due_on',
+        label: 'Meldung Gespräche ohne Einigung bis',
+        hint: 'optional, nach Vereinbarung mit den Primarschulen',
+    },
+    {
+        key: 'second_talks_from_on',
+        label: 'Zweitgespräche ab',
+        hint: 'optional; dann darf die Frist ZE2 vor der Frist ZE1 liegen',
     },
     {
         key: 'board_meeting_on',

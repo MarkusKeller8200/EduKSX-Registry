@@ -25,6 +25,7 @@ use App\Http\Controllers\Uebertritt\AppointmentController;
 use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\OnsiteSignatureController;
 use App\Http\Controllers\Uebertritt\ParentMailController;
+use App\Http\Controllers\Uebertritt\SecondTalkAppointmentController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
@@ -51,6 +52,7 @@ use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
 use App\Http\Controllers\Verwaltung\SecondarySchoolController;
 use App\Http\Controllers\Verwaltung\SecondTalkController;
+use App\Http\Controllers\Verwaltung\SecondTalkTeacherController;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
@@ -157,6 +159,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::get('/info/verwaltung', fn () => Inertia::render('info/verwaltung'))->middleware('can:transition_rounds.read')->name('info.verwaltung');
     Route::get('/info/lehrpersonen/details', fn () => Inertia::render('info/lehrpersonen-details', [
         'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),
+        // Leitfaden der Schule (#218): nur https, sonst null; kein Referrer (Meta-Element und Link, Auflage 689)
+        'guide_url' => RegistrySettings::guideUrl(),
     ]))->middleware('can:transition_rounds.read')->name('info.lehrpersonen.details');
 
     /*
@@ -231,7 +235,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/', [PaperCodeController::class, 'check'])->middleware('throttle:paper-code')->name('papier.check');
                 Route::post('/bestaetigen', [PaperCodeController::class, 'confirm'])->middleware('throttle:paper-code')->name('papier.confirm');
             });
-            Route::get('/{part}', [AllocationController::class, 'go'])->whereIn('part', ['klassen', 'ze1', 'ze2', 'schulpflege', 'wuensche'])->name('go');
+            Route::get('/{part}', [AllocationController::class, 'go'])->whereIn('part', ['klassen', 'ze1', 'ze2', 'ze2-lehrpersonen', 'schulpflege', 'wuensche'])->name('go');
         });
 
         Route::get('/einschulungen', [TransitionRoundController::class, 'index'])->middleware('can:transition_rounds.read')->name('runden.index');
@@ -425,6 +429,16 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/einschulungen/{round}/ze2/mitteilungen', [SecondTalkController::class, 'notifyAll'])->whereUuid('round')->middleware('throttle:10,1')->name('runden.second_talks.notify');
         });
         /*
+        | Lehrpersonen der Sek für Zweitgespräche (#216, U52): meldet die Schulleitung je Einschulung; ohne read_sensitive
+        | (die Liste verrät keine Fälle, Auflage 683).
+        */
+        Route::middleware('can:second_talk_teachers.write')->group(function (): void {
+            Route::get('/einschulungen/{round}/ze2-lehrpersonen', [SecondTalkTeacherController::class, 'index'])->whereUuid('round')->name('runden.second_talk_teachers');
+            Route::post('/einschulungen/{round}/ze2-lehrpersonen', [SecondTalkTeacherController::class, 'store'])->whereUuid('round')->middleware('throttle:30,1')->name('runden.second_talk_teachers.store');
+            Route::put('/ze2-lehrpersonen/{teacher}', [SecondTalkTeacherController::class, 'update'])->whereUuid('teacher')->middleware('throttle:30,1')->name('second_talk_teachers.update');
+            Route::delete('/ze2-lehrpersonen/{teacher}', [SecondTalkTeacherController::class, 'destroy'])->whereUuid('teacher')->middleware('throttle:30,1')->name('second_talk_teachers.destroy');
+        });
+        /*
         | Rekurse und Ein-/Umteilungswünsche (#115, Schritt 10). Für die Seite genügt placement_wishes.write (auch
         | Sekretariat): Ohne read_sensitive enthält sie nur Wünsche, Art, Eingang und Ergebnis ohne Grund; der Abschnitt
         | Schulpflege/Rekurs (verrät Elternerklärung und Abteilung) wird im Controller erst mit read_sensitive geladen
@@ -556,6 +570,8 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/gespraeche', [AppointmentController::class, 'index'])->name('uebertritt.appointments');
         Route::put('/gespraeche/{student}', [AppointmentController::class, 'update'])->name('uebertritt.appointments.update');
         Route::delete('/gespraeche/{student}', [AppointmentController::class, 'destroy'])->name('uebertritt.appointments.destroy');
+        // Termin des Zweitgesprächs durch die KLP (#215, U51): nur Datum, Zeit, Ort; Mitteilung an die Sek-LP gedrosselt
+        Route::put('/kinder/{student}/zweites-gespraech', [SecondTalkAppointmentController::class, 'update'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk');
         Route::get('/kinder/{student}', [StudentController::class, 'show'])->name('uebertritt.student');
         Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
         Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');
@@ -580,6 +596,7 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         // Ausführlicher Leitfaden nur angemeldet (#152); Kontakt aus den Einstellungen, nie fest im Code
         Route::get('/leitfaden', fn () => Inertia::render('uebertritt/leitfaden', [
             'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),
+            'guide_url' => RegistrySettings::guideUrl(),
         ]))->name('uebertritt.leitfaden');
     });
 });

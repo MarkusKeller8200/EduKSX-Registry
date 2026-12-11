@@ -36,6 +36,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $info_event_on Terminplan (#66, U28): Infoveranstaltung Eltern
  * @property Carbon|null $preliminary_talk_due_on Terminplan: Gespräch voraussichtliche Zuteilung bis
  * @property Carbon|null $assessment_due_on Terminplan: Gesamtbeurteilung und Empfehlung bis
+ * @property Carbon|null $second_talk_report_due_on Terminplan: Meldung Gespräche ohne Einigung bis (#213)
+ * @property Carbon|null $second_talks_from_on Terminplan: Zweitgespräche ab (#213)
  * @property Carbon|null $board_meeting_on Terminplan: Promotionssitzung der Schulpflege
  * @property Carbon|null $effective_on Terminplan: wirksam ab
  * @property Carbon|null $career_transferred_at erste Übernahme in die Schullaufbahn (#81)
@@ -55,6 +57,7 @@ class TransitionRound extends Model
     /** @var list<string> */
     protected $fillable = ['name', 'school_year_start', 'submission_due_on', 'second_submission_due_on', 'links_valid_until_on', 'placement_requests_due_on', 'reminder_days_before', 'status',
         'info_event_on', 'preliminary_talk_due_on', 'assessment_due_on', 'board_meeting_on', 'effective_on',
+        'second_talk_report_due_on', 'second_talks_from_on',
         // Sek-Modell der Einschulung (#124, M4): Kopie der Vorgabe beim Anlegen
         'divisions', 'level_subjects', 'levels', 'school_form', 'special_needs_page'];
 
@@ -80,6 +83,8 @@ class TransitionRound extends Model
             'info_event_on' => 'date',
             'preliminary_talk_due_on' => 'date',
             'assessment_due_on' => 'date',
+            'second_talk_report_due_on' => 'date',
+            'second_talks_from_on' => 'date',
             'board_meeting_on' => 'date',
             'effective_on' => 'date',
             'lock_version' => 'integer',

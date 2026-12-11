@@ -10,6 +10,7 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Support\Organization;
 use App\Transition\Access\TeacherEmailDomains;
+use App\Transition\Deadline;
 use App\Transition\ParentConsent;
 use App\Transition\RoundLock;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -31,6 +32,9 @@ use Illuminate\Validation\ValidationException;
  * - Mitteilung ohne Link an die Sek-Lehrperson und alle Primar-Klassenlehrpersonen der Klasse, je Empfänger:in ein
  *   Auftrag in der Warteschlange (SendSecondTalkNotice), der den Zustand vor dem Versand erneut prüft (Auflage 262).
  *   Empfänger:innen nur aus erlaubten Domains (Sek-LP: REGISTRY_TEACHER_EMAIL_DOMAINS; KLP wie TeacherEmailDomains).
+ * - Termin optional (#215, U51): Die Verwaltung teilt die Lehrperson zu; die Mitteilung geht auch ohne Termin («vorgesehen»,
+ *   mit dienstlicher Adresse der jeweils anderen Lehrperson für das Vorgespräch, Auflage 678). Den Termin trägt danach
+ *   die Klassenlehrperson ein (scheduleByTeacher); die Sek-Lehrperson erhält dann eine Mitteilung.
  * - Gleichzeitige Bearbeitung über lock_version (0 = noch keine Planung). Abgeschlossene Einschulung: nur lesen.
  * - Sicherheitsprotokoll second_talk.planned / second_talk.notified nur mit IDs und Anzahl.
  */
@@ -43,6 +47,9 @@ final class SecondTalkPlanning
     public const STALE = 'Die Planung wurde inzwischen geändert. Bitte die Seite neu laden und erneut erfassen.';
 
     public const NO_DATE = 'Bitte zuerst den Termin eintragen.';
+
+    /** Verzögerung der Mitteilung nach dem Eintrag der Klassenlehrperson: mehrfaches Speichern ergibt eine Mail (679). */
+    public const TEACHER_NOTICE_DELAY_MINUTES = 3;
 
     /**
      * Gilt die Planung noch (Auflage 262)? ZE1 «nicht einverstanden» und Kind tritt ein. Die Relation
@@ -130,11 +137,14 @@ final class SecondTalkPlanning
                 } else {
                     $plan->assertLockVersion($version);
                 }
+                $dateChanged = ! self::sameMoment($plan->scheduled_at, $data['scheduled_at']) || $plan->place !== $data['place'];
                 $plan->forceFill([
                     'secondary_teacher_name' => $data['secondary_teacher_name'],
                     'secondary_teacher_email' => $data['secondary_teacher_email'],
                     'scheduled_at' => $data['scheduled_at'],
                     'place' => $data['place'],
+                    // Termin oder Ort durch die Verwaltung geändert: nicht mehr «von der Klassenlehrperson» (#215)
+                    'scheduled_by_teacher' => $dateChanged || $data['scheduled_at'] === null ? false : $plan->scheduled_by_teacher,
                 ])->save();
 
                 return $plan;
@@ -152,11 +162,12 @@ final class SecondTalkPlanning
     }
 
     /**
-     * Mitteilung an Sek-LP und Primar-KLP in die Warteschlange stellen (Auflagen 262, 263).
+     * Mitteilung an Sek-LP und Primar-KLP in die Warteschlange stellen (Auflagen 262, 263); ohne Termin als «vorgesehen»
+     * mit gegenseitigem Kontakt (#215, Auflage 678).
      *
      * @return array{recipients: int, skipped: int} Anzahl Aufträge und übersprungene Adressen (Domain nicht erlaubt)
      *
-     * @throws ValidationException entfällt, kein Termin oder keine erlaubte Adresse
+     * @throws ValidationException entfällt oder keine erlaubte Adresse
      */
     public function notify(TransitionStudent $student): array
     {
@@ -170,9 +181,6 @@ final class SecondTalkPlanning
                 }
                 if (! self::applies($fresh)) {
                     throw ValidationException::withMessages(['plan' => self::CANCELLED]);
-                }
-                if ($plan->scheduled_at === null) {
-                    throw ValidationException::withMessages(['plan' => self::NO_DATE]);
                 }
                 $recipients = [];
                 $skipped = 0;
@@ -221,7 +229,7 @@ final class SecondTalkPlanning
     }
 
     /**
-     * Alle geplanten Gespräche ohne bisherige Mitteilung mitteilen (mit Termin, noch zutreffend).
+     * Alle Planungen ohne bisherige Mitteilung mitteilen (noch zutreffend; Termin optional, #215).
      *
      * @return array{plans: int, recipients: int, skipped: int, failed: int}
      */
@@ -231,7 +239,7 @@ final class SecondTalkPlanning
         $totals = ['plans' => 0, 'recipients' => 0, 'skipped' => 0, 'failed' => 0];
         foreach (self::students($round) as $student) {
             $plan = $student->secondTalkPlan;
-            if ($plan === null || $plan->notified_at !== null || $plan->scheduled_at === null || ! self::applies($student)) {
+            if ($plan === null || $plan->notified_at !== null || ! self::applies($student)) {
                 continue;
             }
             try {
@@ -255,7 +263,72 @@ final class SecondTalkPlanning
     public static function pendingCount(Collection $students): int
     {
         return $students->filter(fn (TransitionStudent $s): bool => $s->secondTalkPlan !== null
-            && $s->secondTalkPlan->notified_at === null && $s->secondTalkPlan->scheduled_at !== null && self::applies($s))->count();
+            && $s->secondTalkPlan->notified_at === null && self::applies($s))->count();
+    }
+
+    /**
+     * Termin und Ort durch die Klassenlehrperson (#215, U51, Auflagen 676–680): nur Datum, Zeit und Ort, nie Lehrperson
+     * oder Adresse. Die Prüfung «eigene Klasse» (BOLA) macht der Aufrufer. Nur solange die Planung gilt, vor Ablauf der
+     * Frist und in offener Einschulung. Danach eine Mitteilung an die Sek-Lehrperson, verzögert, damit mehrfaches
+     * Speichern nur eine Mail ergibt (der Auftrag sendet nur den letzten Stand, Auflage 679).
+     *
+     * @throws ValidationException keine Planung, entfällt, Frist abgelaufen, Einschulung abgeschlossen, veraltet
+     */
+    public function scheduleByTeacher(TransitionStudent $student, Carbon $scheduledAt, ?string $place, int $version): SecondTalkPlan
+    {
+        RoundLock::assertWritable($student->round, 'second_talk');
+        $deadline = Deadline::forStudent($student);
+        if (Deadline::passed($deadline)) {
+            throw ValidationException::withMessages(['second_talk' => Deadline::lockedMessage($deadline)]);
+        }
+        try {
+            $result = DB::transaction(function () use ($student, $scheduledAt, $place, $version): array {
+                $fresh = $this->lockStudent($student);
+                $plan = SecondTalkPlan::query()->where('transition_student_id', $fresh->id)->lockForUpdate()->first();
+                if ($plan === null) {
+                    throw ValidationException::withMessages(['second_talk' => 'Die Sekundarschule hat noch keine Lehrperson zugeteilt.']);
+                }
+                if (! self::applies($fresh)) {
+                    throw ValidationException::withMessages(['second_talk' => self::CANCELLED]);
+                }
+                $plan->assertLockVersion($version);
+                $queued = self::allowsSecondaryEmail($plan->secondary_teacher_email);
+                $plan->forceFill([
+                    'scheduled_at' => $scheduledAt,
+                    'place' => $place,
+                    'scheduled_by_teacher' => true,
+                ]);
+                if ($queued) {
+                    // Stand der Mitteilung = Stand nach diesem Speichern; «mitgeteilt» nur, wenn eine Mitteilung folgt
+                    $plan->forceFill(['notified_at' => now(), 'notified_version' => $plan->lock_version + 1]);
+                }
+                $plan->save();
+                if ($queued) {
+                    // «geändert» entscheidet der Auftrag beim Versand (secondary_notified_at)
+                    SendSecondTalkNotice::dispatch($plan->id, $plan->organization_id, SendSecondTalkNotice::SECONDARY, false, $plan->lock_version, true)
+                        ->delay(now()->addMinutes(self::TEACHER_NOTICE_DELAY_MINUTES))->afterCommit();
+                }
+
+                return [$plan, $queued];
+            });
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['second_talk' => self::STALE]);
+        }
+        /** @var SecondTalkPlan $plan */
+        [$plan, $queued] = $result;
+        SecurityLog::record('second_talk.scheduled_by_teacher', Organization::id(), [
+            'plan_id' => $plan->id,
+            'student_id' => $student->id,
+            'round_id' => $student->transition_round_id,
+            'notice_queued' => $queued,
+        ]);
+
+        return $plan;
+    }
+
+    private static function sameMoment(?Carbon $a, ?Carbon $b): bool
+    {
+        return $a === null || $b === null ? $a === $b : $a->equalTo($b);
     }
 
     private function lockStudent(TransitionStudent $student): TransitionStudent

@@ -6,6 +6,7 @@ import {
     Dialog,
     Field,
     Input,
+    NativeSelect,
     Table,
     TableBody,
     TableCaption,
@@ -27,6 +28,8 @@ type Plan = {
     time: string | null;
     scheduled_at: string | null;
     place: string | null;
+    /** Termin von der Klassenlehrperson eingetragen (#215) */
+    scheduled_by_teacher: boolean;
     notified_at: string | null;
     changed_since_notice: boolean;
 };
@@ -42,10 +45,24 @@ type Row = {
     /** ZE1 inzwischen «einverstanden»: Planung entfällt (Auflage 262) */
     cancelled: boolean;
     second_stage: 'open' | 'recorded' | 'agreed' | 'disagreed';
+    /** Antrag ZE1 und Abteilungswunsch der Eltern (#214) */
+    division: string | null;
+    parent_division: string | null;
     plan: Plan | null;
 };
 
-type Teacher = { name: string; email: string };
+/** Lehrperson zur Auswahl (#216): gemeldet durch die Schulleitung oder bereits von Hand verwendet */
+type Teacher = { name: string; email: string; listed: boolean; talks: number };
+
+function divisions(row: Row): string {
+    if (!row.division) {
+        return '–';
+    }
+
+    return row.parent_division
+        ? `Antrag ${row.division}, Wunsch Eltern ${row.parent_division}`
+        : `Antrag ${row.division}`;
+}
 
 const SECOND_STAGE: Record<Row['second_stage'], string> = {
     open: 'Offen',
@@ -76,9 +93,12 @@ function appointment(plan: Plan | null): string {
         ? plan.time
             ? `${formatDate(plan.date)}, ${plan.time} Uhr`
             : formatDate(plan.date)
-        : 'Termin offen';
+        : 'Termin offen (legt die KLP fest)';
+    const where = plan.place ? `${when}, ${plan.place}` : when;
 
-    return plan.place ? `${when}, ${plan.place}` : when;
+    return plan.date && plan.scheduled_by_teacher
+        ? `${where} (von der KLP eingetragen)`
+        : where;
 }
 
 /** Planung je Kind: Lehrperson Sek, Datum und Zeit getrennt, Ort (#114). */
@@ -100,6 +120,16 @@ function PlanDialog({
         place: row?.plan?.place ?? '',
     });
     const errors = form.errors as Record<string, string | undefined>;
+    const listed = teachers.filter((t) => t.listed);
+    const chosen =
+        teachers.find(
+            (t) =>
+                t.email.toLowerCase() ===
+                form.data.secondary_teacher_email.toLowerCase(),
+        ) ?? null;
+    const [manual, setManual] = useState(
+        form.data.secondary_teacher_email !== '' && !chosen?.listed,
+    );
 
     return (
         <Dialog
@@ -132,12 +162,52 @@ function PlanDialog({
                         {errors.lock_version ?? errors.plan}
                     </Alert>
                 ) : null}
+                {listed.length > 0 ? (
+                    <Field
+                        label="Lehrperson aus der Liste der Schulleitung"
+                        hint="Zahl in Klammern: bereits zugeteilte Gespräche."
+                    >
+                        <NativeSelect
+                            value={manual ? '' : (chosen?.email ?? '')}
+                            onChange={(e) => {
+                                const pick = listed.find(
+                                    (t) => t.email === e.target.value,
+                                );
+                                setManual(pick === undefined);
+                                form.setData((data) => ({
+                                    ...data,
+                                    secondary_teacher_name: pick?.name ?? '',
+                                    secondary_teacher_email: pick?.email ?? '',
+                                }));
+                            }}
+                        >
+                            <option value="">
+                                Andere Lehrperson (von Hand)
+                            </option>
+                            {listed.map((t) => (
+                                <option key={t.email} value={t.email}>
+                                    {`${t.name} (${t.talks})`}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                ) : (
+                    <p className="text-sm">
+                        Die Schulleitung hat für diese Einschulung noch keine
+                        Lehrpersonen gemeldet. Bitte von Hand erfassen.
+                    </p>
+                )}
+                <p className="text-sm">
+                    Keine Lehrperson wählen, die nach den Sommerferien eine 1.
+                    Klasse übernimmt.
+                </p>
                 <Field
                     label="Lehrperson Sekundarschule"
                     error={form.errors.secondary_teacher_name}
                     required
                 >
                     <Input
+                        readOnly={listed.length > 0 && !manual}
                         list="ze2-teachers"
                         maxLength={200}
                         autoComplete="off"
@@ -169,6 +239,7 @@ function PlanDialog({
                 >
                     <Input
                         type="email"
+                        readOnly={listed.length > 0 && !manual}
                         maxLength={254}
                         autoComplete="off"
                         value={form.data.secondary_teacher_email}
@@ -180,6 +251,11 @@ function PlanDialog({
                         }
                     />
                 </Field>
+                <p className="text-sm">
+                    Termin und Ort sind freiwillig. Ohne Termin legt die
+                    Klassenlehrperson ihn nach dem Vorgespräch fest und trägt
+                    ihn ein.
+                </p>
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="Datum" error={form.errors.date}>
                         <Input
@@ -226,11 +302,20 @@ export default function SecondTalks({
     students,
     pending,
     teachers,
+    can_manage_teachers: canManageTeachers,
 }: {
-    round: { id: string; name: string; status: string };
+    round: {
+        id: string;
+        name: string;
+        status: string;
+        second_talk_report_due_on: string | null;
+        second_talks_from_on: string | null;
+        second_submission_due_on: string | null;
+    };
     students: Row[];
     pending: number;
     teachers: Teacher[];
+    can_manage_teachers: boolean;
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const closed = round.status === 'closed';
@@ -264,11 +349,53 @@ export default function SecondTalks({
             </div>
             <p className="text-sm">
                 Kinder, deren Eltern dem Zuteilungsentscheid 1 nicht zugestimmt
-                haben. Teilen Sie jedem Fall eine Lehrperson der Sekundarschule,
-                einen Termin und einen Ort zu. Die Mitteilung geht ohne Link an
-                die Lehrperson der Sekundarschule und an die Klassenlehrpersonen
-                der Primarschule; die Klassenlehrperson lädt die Eltern ein.
+                haben. Teilen Sie jedem Fall eine Lehrperson der Sekundarschule
+                zu. Die Mitteilung geht ohne Link an die Lehrperson der
+                Sekundarschule und an die Klassenlehrpersonen der Primarschule,
+                mit der Adresse der jeweils anderen für das Vorgespräch. Den
+                Termin legt die Klassenlehrperson fest und lädt die Eltern ein;
+                Sie können ihn auch selbst eintragen.
             </p>
+            {round.second_talk_report_due_on ||
+            round.second_talks_from_on ||
+            round.second_submission_due_on ? (
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+                    {round.second_talk_report_due_on ? (
+                        <>
+                            <dt className="font-medium">
+                                Meldung Gespräche ohne Einigung bis
+                            </dt>
+                            <dd>
+                                {formatDate(round.second_talk_report_due_on)}
+                            </dd>
+                        </>
+                    ) : null}
+                    {round.second_talks_from_on ? (
+                        <>
+                            <dt className="font-medium">Zweitgespräche ab</dt>
+                            <dd>{formatDate(round.second_talks_from_on)}</dd>
+                        </>
+                    ) : null}
+                    {round.second_submission_due_on ? (
+                        <>
+                            <dt className="font-medium">Frist ZE2</dt>
+                            <dd>
+                                {formatDate(round.second_submission_due_on)}
+                            </dd>
+                        </>
+                    ) : null}
+                </dl>
+            ) : null}
+            {canManageTeachers ? (
+                <p className="text-sm">
+                    <Link
+                        href={`/verwaltung/einschulungen/${round.id}/ze2-lehrpersonen`}
+                        className="underline underline-offset-4"
+                    >
+                        Lehrpersonen für Zweitgespräche verwalten
+                    </Link>
+                </p>
+            ) : null}
             {closed ? (
                 <Alert variant="info">
                     Die Einschulung ist abgeschlossen. Die Planung ist nur noch
@@ -287,6 +414,7 @@ export default function SecondTalks({
                         <TableHead>Kind</TableHead>
                         <TableHead>Klasse (Primar)</TableHead>
                         <TableHead>Primar-KLP</TableHead>
+                        <TableHead>Abteilungen</TableHead>
                         <TableHead>Lehrperson Sek</TableHead>
                         <TableHead>Termin / Ort</TableHead>
                         <TableHead>Mitteilung</TableHead>
@@ -296,7 +424,7 @@ export default function SecondTalks({
                 </TableHeader>
                 <TableBody>
                     {students.length === 0 ? (
-                        <TableEmpty colSpan={8}>
+                        <TableEmpty colSpan={9}>
                             Kein Kind mit Zuteilungsentscheid 1 «nicht
                             einverstanden».
                         </TableEmpty>
@@ -325,6 +453,7 @@ export default function SecondTalks({
                                 <TableCell>
                                     {row.class_teachers.join(', ') || '–'}
                                 </TableCell>
+                                <TableCell>{divisions(row)}</TableCell>
                                 <TableCell>
                                     {row.plan?.secondary_teacher_name ?? '–'}
                                 </TableCell>
@@ -348,7 +477,7 @@ export default function SecondTalks({
                                             >
                                                 {row.plan ? 'Ändern' : 'Planen'}
                                             </Button>
-                                            {row.plan?.date ? (
+                                            {row.plan ? (
                                                 <Button
                                                     variant="outline"
                                                     size="sm"
@@ -380,7 +509,7 @@ export default function SecondTalks({
                 open={notifying !== null}
                 onOpenChange={(open) => (open ? null : setNotifying(null))}
                 title="Mitteilung senden?"
-                description={`Eine E-Mail ohne Link geht an ${notifying?.plan?.secondary_teacher_name ?? ''} und die Klassenlehrpersonen der Klasse ${notifying?.class ?? ''}.`}
+                description={`Eine E-Mail ohne Link geht an ${notifying?.plan?.secondary_teacher_name ?? ''} und die Klassenlehrpersonen der Klasse ${notifying?.class ?? ''}, mit der Adresse der jeweils anderen für das Vorgespräch.`}
                 confirmLabel="Senden"
                 onConfirm={() => {
                     if (notifying) {
@@ -397,7 +526,7 @@ export default function SecondTalks({
                 open={notifyingAll}
                 onOpenChange={setNotifyingAll}
                 title="Mitteilungen senden?"
-                description={`Für ${pending} geplante Gespräche ohne bisherige Mitteilung geht je eine E-Mail ohne Link an die Lehrperson der Sekundarschule und die Klassenlehrpersonen.`}
+                description={`Für ${pending} Planungen ohne bisherige Mitteilung geht je eine E-Mail ohne Link an die Lehrperson der Sekundarschule und die Klassenlehrpersonen.`}
                 confirmLabel="Senden"
                 onConfirm={() => {
                     router.post(

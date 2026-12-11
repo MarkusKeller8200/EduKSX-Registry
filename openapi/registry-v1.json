@@ -1578,7 +1578,7 @@
                     "Einschulungen"
                 ],
                 "summary": "Terminplan der Einschulung",
-                "description": "Termine nach Handreichung VSA (#66, U28): Infoveranstaltung, Gespräch voraussichtliche Zuteilung, Gesamtbeurteilung, Promotionssitzung der Schulpflege, wirksam ab. Die Reihenfolge ist nur ein Hinweis (nicht blockierend). Abgeschlossene Einschulung: nur lesen.",
+                "description": "Termine nach Handreichung VSA (#66, U28): Infoveranstaltung, Gespräch voraussichtliche Zuteilung, Gesamtbeurteilung, Promotionssitzung der Schulpflege, wirksam ab; optional Meldung Gespräche ohne Einigung und Zweitgespräche ab (#213). Die Reihenfolge ist nur ein Hinweis (nicht blockierend). Abgeschlossene Einschulung: nur lesen.",
                 "security": [
                     {
                         "oidc": []
@@ -5353,6 +5353,24 @@
                         "format": "date",
                         "description": "Gesamtbeurteilung und Empfehlung bis (Mitte März).",
                         "example": "2027-03-15"
+                    },
+                    "second_talk_report_due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Meldung Gespräche ohne Einigung bis (#213, optional; lokale Vereinbarung, z. B. Ende Januar).",
+                        "example": "2027-01-29"
+                    },
+                    "second_talks_from_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Zweitgespräche ab (#213, optional). Mit einem der beiden Termine darf die Frist ZE2 vor der Frist ZE1 liegen.",
+                        "example": "2027-02-22"
                     },
                     "board_meeting_on": {
                         "type": [

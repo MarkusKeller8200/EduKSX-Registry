@@ -164,6 +164,10 @@ Unter Administration › Einstellungen:
    nur wo diese fehlen, stehen die Angaben der Sek Bülach. Der Name der Schule erscheint auch in den Mails und im Titel
    bei Deepsign. Das Logo der Sek Bülach erscheint nur, wenn `REGISTRY_FORM_LOGO` fehlt und der Name genau
    «Sekundarschule Bülach» lautet.
+   In derselben Gruppe optional **Leitfaden der Schule (Link)** (`school.guide_url`): Adresse der Vereinbarung mit den
+   Primarschulen zu Gesprächen ohne Einigung (z. B. PDF auf der Website der Schule), nur `https://`, höchstens 300
+   Zeichen; keine Dokumente mit Personendaten verlinken. Gesetzt erscheint der Link im Leitfaden für Lehrpersonen;
+   leer = ohne Link.
 2. **Formular der Sekundarschule verwenden: aus** und **Rückseite verwenden: an** prüfen (aus der Vorlage). Jede neue
    Einschulung übernimmt davon eine Kopie; später umstellen wirkt nur auf neue Einschulungen.
 3. **Abteilungen und Niveaus:** Abteilungen (A/B/C oder A/B) und Niveaufächer der Schule.

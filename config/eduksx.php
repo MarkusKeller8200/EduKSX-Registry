@@ -117,6 +117,8 @@ return [
             'primary_staff.manage' => ['scope_action' => 'write', 'label' => 'Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen'],
             // ZE2-Gespräche planen (#114): Seite verlangt zusätzlich placement_decisions.read_sensitive (Auflage 261)
             'second_talks.write' => ['scope_action' => 'write', 'label' => 'Zweites Übertrittsgespräch planen und Lehrpersonen benachrichtigen'],
+            // Lehrpersonen der Sek für Zweitgespräche melden (#216, U52, Auflage 684): Schulleitung und Administration
+            'second_talk_teachers.write' => ['scope_action' => 'write', 'label' => 'Lehrpersonen der Sekundarschule für Zweitgespräche melden'],
             // Ein-/Umteilungswünsche (#115): Ergebnis und Grund nur mit placement_decisions.read_sensitive (Auflage 266)
             'placement_wishes.write' => ['scope_action' => 'write', 'label' => 'Ein- und Umteilungswünsche der Eltern erfassen, ändern und löschen'],
             // Klasseneinteilung (#31, Entscheid F2, Auflagen 520–522): nur admin und school_head; Seiten und Schreibrouten
@@ -136,7 +138,7 @@ return [
                 'career_events.read_sensitive', 'career_events.admin', 'developer.read',
                 'transition_students.mark_not_entering',
                 'transition_students.export',
-                'second_talks.write', 'placement_wishes.write',
+                'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
                 'class_assignments.write',
             ],
             // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)
@@ -147,7 +149,7 @@ return [
                 'career_events.read_sensitive',
                 'career_measures.read', 'career_measures.write',
                 'transition_students.mark_not_entering',
-                'second_talks.write', 'placement_wishes.write',
+                'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
                 'class_assignments.write',
             ],
             'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'career_measures.read', 'career_measures.write'],

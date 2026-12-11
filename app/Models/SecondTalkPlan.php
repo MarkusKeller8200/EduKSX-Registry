@@ -27,6 +27,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $place
  * @property Carbon|null $notified_at letzte Mitteilung
  * @property int|null $notified_version lock_version bei der letzten Mitteilung
+ * @property bool $scheduled_by_teacher Termin von der Klassenlehrperson eingetragen (#215)
+ * @property Carbon|null $secondary_notified_at letzte tatsächlich versendete Mitteilung an die Lehrperson der Sek (#215)
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -41,7 +43,7 @@ class SecondTalkPlan extends Model
     protected $fillable = ['transition_student_id', 'secondary_teacher_name', 'secondary_teacher_email', 'scheduled_at', 'place'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['lock_version' => 0];
+    protected $attributes = ['lock_version' => 0, 'scheduled_by_teacher' => false];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -51,6 +53,8 @@ class SecondTalkPlan extends Model
             'scheduled_at' => 'datetime',
             'notified_at' => 'datetime',
             'notified_version' => 'integer',
+            'scheduled_by_teacher' => 'boolean',
+            'secondary_notified_at' => 'datetime',
             'lock_version' => 'integer',
         ];
     }

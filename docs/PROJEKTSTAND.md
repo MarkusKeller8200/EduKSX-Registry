@@ -1,12 +1,14 @@
 # EduKSX-Registry – Projektstand
 
 > Stand 2026-12-11: Version **0.3.0** (Release, Meilenstein 0.3.0 geschlossen; nächste Version 0.4.0, in Arbeit:
-> Bereich «Zuteilung» #189, Pakete Z0–Z9, Beta-Test durch Markus am Ende). Neu in 0.3.0:
+> Bereich «Zuteilung» #189, Pakete Z0–Z9, Leitfaden Zweitgespräche #213–#218, Beta-Test durch Markus am Ende). Neu in 0.3.0:
 > Klasseneinteilung (#31, PR #185), Primar-Verwaltung von Hand (#180, PR #184), Versand nach Mailart (#131, PR #183),
 > Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Renovate für Core (#173), Wartung (#105,
 > #172, #2). Deepsign/Escola weiter mit Treiber `fake`. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
+
+> 2026-12-11: Leitfaden Zweitgespräche (#213–#218, L1–L6, Meilenstein 0.4.0; noch nicht committet, ein PR folgt): Zeitplan Gespräche ohne Einigung (L1), Abteilungswunsch der Eltern beim ZE1 (L2), Termin des zweiten Gesprächs durch die KLP (L3), Liste der Sek-Lehrpersonen für Zweitgespräche mit neuer Tabelle `second_talk_teachers` und neuem Recht `second_talk_teachers.write` (L4), Unterschrift vor Ort auch von SL und Sek-LP (L5), Hilfetexte und Einstellung `school.guide_url` (L6). Migrationen `2026_12_15_010100`–`050100`. Entscheide U49–U54, Auflagen 670–691 (Abschlussprüfung «unbedenklich»; offen vor Echtbetrieb 671, 688, 690, 691).
 
 > 2026-12-11: eduksx/core 0.8.0 übernommen (#168: `Problem\ProblemException`, `Data\Masking`, Sicherheitsprotokoll und Absender des E-Mail-Versands aus Core; #161: AHV-Prüfung aus Core, falsche Prüfziffer sperrt den Abschluss des Formulars; #187: Fremdkomponenten). Auflagen 660–663 (Prüfung privacy-reviewer offen).
 
@@ -64,6 +66,7 @@
 | Anhörung vor der Schulpflege: Termin je überwiesenes Kind, Einladung ohne Link an SL und Sek-LP (`board_hearings`, Mailart `hearing_invitation`) | PR #208 (Beta) | – | U45 (ändert U29); Auflagen 637–639, 649; #203 |
 | Zusatzformular (Rückseite) nur wenn erforderlich, Schalter je Kind (K4); Recht `signature_requests.write_special_needs` | PR #209 (Beta) | – | U47 (Bestätigung offen); Auflagen 631–636, 650–653; #202 |
 | PDF ZE1/ZE2 auf Wunsch der Eltern per Mail (AES-256-Passwort-PDF, Mailart `decision_pdf_parents`), Einstellung `REGISTRY_PARENT_DECISION_MAIL` standardmässig aus | PR folgt | – | U48; Auflagen 623–630, 654, 655; #205 |
+| Leitfaden Zweitgespräche: Zeitplan ohne Einigung, Abteilungswunsch der Eltern (`parent_division`), Termin durch die KLP (`scheduled_by_teacher`, `secondary_notified_at`), Liste der Sek-LP (`second_talk_teachers`, Recht `second_talk_teachers.write`), Unterschrift vor Ort SL und Sek-LP, Link `school.guide_url` | uncommittet (PR folgt) | – | U49–U54; Auflagen 670–691; #213–#218 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 
@@ -74,6 +77,10 @@
   Lockerung Auflage 523, Löschfristen 628/644/649, Escola-Restableitung 632, Rollenschnitt 650, 651 Deepsign-Mail,
   652 Lesezugriff Protokolle (Core), 653 Escola-Entfernung der Rückseite. Z6 erst einschalten nach 286, 287, 558 und
   654; 624, 626, 630, 655 klären.
+- Leitfaden Zweitgespräche (#213–#218, 0.4.0): Commit je Punkt und PR offen; vor dem Echtbetrieb (#45) 671
+  (Rechtsgrundlage 260 und DSFA 269 erweitern), 688 (Text und Rechtswirkung mit 610), 690 (Übermittlungsweg der
+  Unterlagen mit der Schule), 691 (Information der Lehrpersonen der Liste); Ablösung der Liste durch connect ZU PRÜFEN.
+  Bestehende vor Ort vollständig unterschriebene Formulare mit ZE2 gelten nach dem Update als unvollständig.
 - Blockiert in 0.4.0: #143 Fehlergrund Testmail (braucht `MailFailure` in EduKSX-Core; Core-Arbeit nicht aus diesem
   Projekt), #127 Mandanten T4 (Bedarf und Vorabkontrolle fehlen). #161 AHV-Prüfziffer mit Core 0.8 umgesetzt; offen
   nur die Prüfung im Browser (Auflage 663, wartet auf @eduksx/ui).

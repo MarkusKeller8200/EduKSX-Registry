@@ -26,6 +26,7 @@
 | `primary_offices.invite` | Schulverwaltung einer Primarschulgemeinde einladen und erinnern | `registry:primary_offices.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  | ✓ |
 | `primary_staff.manage` | Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen | `registry:primary_staff.write` | normal |  |  |  |  |  |  |  | ✓ | ✓ |
 | `roles.confirm` | Rollenanträge bestätigen oder ablehnen (Vier-Augen) | `registry:roles.admin` | privileged |  |  | ✓ | ✓ |  |  |  |  | ✓ |
+| `second_talk_teachers.write` | Lehrpersonen der Sekundarschule für Zweitgespräche melden | `registry:second_talk_teachers.write` | normal |  |  | ✓ | ✓ |  |  |  |  | ✓ |
 | `second_talks.write` | Zweites Übertrittsgespräch planen und Lehrpersonen benachrichtigen | `registry:second_talks.write` | normal |  |  | ✓ | ✓ |  |  |  |  | ✓ |
 | `service_accounts.manage` | Servicekonten und Token verwalten | `registry:service_accounts.admin` | privileged |  |  | ✓ |  |  |  |  |  | ✓ |
 | `settings.write` | Einstellungen ändern | `registry:settings.write` | privileged |  |  | ✓ |  |  |  |  |  | ✓ |

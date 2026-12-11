@@ -136,8 +136,9 @@ final class SecondTalkPlanTest extends TestCase
             ->where('students.0.class_teachers', ['Klara Lehrperson'])
             ->where('students.0.plan', null)
             ->where('pending', 0)
-            // weder Abteilung noch Bemerkung in der Liste
-            ->missing('students.0.division')
+            // Antrag und Abteilungswunsch (#214, nur mit read_sensitive), keine Bemerkung in der Liste
+            ->has('students.0.division')
+            ->where('students.0.parent_division', null)
             ->missing('students.0.conversation_remark'));
         $event = DB::table('security_events')->where('action', ReadLog::ACTION)->orderByDesc('occurred_at')->first();
         $this->assertSame($before + 1, DB::table('security_events')->where('action', ReadLog::ACTION)->count());
@@ -234,9 +235,29 @@ final class SecondTalkPlanTest extends TestCase
             $mail->assertSeeInText('Schulhaus Mettmenriet, Zimmer 12');
             $mail->assertSeeInText('Erfundene Sek-Lehrperson');
             $mail->assertSeeInText('Für das zweite Übertrittsgespräch ist folgender Termin geplant');
-            foreach (['Bärtschi', 'ZE2', 'Zuteilungsentscheid', 'Abteilung', 'einverstanden', 'Erfundene Gesprächsbemerkung', 'http', self::SEK_EMAIL] as $forbidden) {
+            foreach (['Bärtschi', 'ZE2', 'Zuteilungsentscheid', 'Abteilung', 'einverstanden', 'Erfundene Gesprächsbemerkung', 'http', 'klp.privat@freemail.example'] as $forbidden) {
                 $mail->assertDontSeeInText($forbidden);
             }
+
+            return true;
+        });
+        // Kontakt für das Vorgespräch (#215, Auflage 678): je die dienstliche Adresse der anderen Lehrperson
+        Mail::assertSent(SecondTalkNoticeMail::class, function (SecondTalkNoticeMail $mail): bool {
+            if (! $mail->hasTo(self::SEK_EMAIL)) {
+                return false;
+            }
+            $mail->assertSeeInText('Klassenlehrperson für das Vorgespräch');
+            $mail->assertSeeInText('klp.6a@example.org');
+            $mail->assertDontSeeInText(self::SEK_EMAIL);
+
+            return true;
+        });
+        Mail::assertSent(SecondTalkNoticeMail::class, function (SecondTalkNoticeMail $mail): bool {
+            if (! $mail->hasTo('klp.6a@example.org')) {
+                return false;
+            }
+            $mail->assertSeeInText('Kontakt der Lehrperson Sekundarschule für das Vorgespräch');
+            $mail->assertSeeInText(self::SEK_EMAIL);
 
             return true;
         });
@@ -380,15 +401,17 @@ final class SecondTalkPlanTest extends TestCase
         $this->firstDecision($this->foreignStudent);
         $this->signIn('school_head');
         $this->put($this->planUrl(), $this->planData())->assertSessionHasNoErrors();
-        // ohne Termin: nicht mitgeteilt
+        // ohne Termin (#215): ebenfalls mitgeteilt («vorgesehen», den Termin legt die KLP fest)
         $this->put($this->planUrl($this->foreignStudent), $this->planData(0, ['date' => '', 'time' => '']))->assertSessionHasNoErrors();
-        $this->get($this->listUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('pending', 1));
+        $this->get($this->listUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('pending', 2));
 
         $this->post($this->listUrl().'/mitteilungen')->assertSessionHasNoErrors()
-            ->assertSessionHas('status', fn (string $s): bool => str_contains($s, '1 Gespräch'));
+            ->assertSessionHas('status', fn (string $s): bool => str_contains($s, '2 Gespräch'));
         $this->assertNotNull($this->plan()->notified_at);
-        $this->assertNull(SecondTalkPlan::query()->where('transition_student_id', $this->foreignStudent->id)->value('notified_at'));
-        $this->post($this->planUrl($this->foreignStudent).'/mitteilung')->assertSessionHasErrors(['plan' => SecondTalkPlanning::NO_DATE]);
+        $this->assertNotNull(SecondTalkPlan::query()->where('transition_student_id', $this->foreignStudent->id)->value('notified_at'));
+        Mail::assertSent(SecondTalkNoticeMail::class, fn (SecondTalkNoticeMail $m): bool => $m->scheduledLabel === null
+            && str_contains($m->render(), 'Termin: wird von der Klassenlehrperson festgelegt'));
+        $this->get($this->listUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('pending', 0));
     }
 
     public function test_versand_entfaellt_bei_zustimmung_oder_nicht_eintretend(): void

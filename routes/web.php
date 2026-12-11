@@ -17,6 +17,7 @@ use App\Http\Controllers\Eltern\AccessController as ParentLoginController;
 use App\Http\Controllers\Eltern\BookingController as ParentBookingController;
 use App\Http\Controllers\Eltern\DetailsController as ParentDetailsController;
 use App\Http\Controllers\Eltern\OverviewController as ParentOverviewController;
+use App\Http\Controllers\Eltern\ResponseController as ParentResponseController;
 use App\Http\Controllers\Primar\ClassesController as PrimaryClassesController;
 use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
@@ -697,5 +698,8 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, E
             Route::post('/termin', [ParentBookingController::class, 'store'])->name('eltern.booking.store');
             Route::delete('/termin', [ParentBookingController::class, 'destroy'])->name('eltern.booking.destroy');
         });
+        // Vorinformation (#228 E5): «einverstanden» bzw. «im Gespräch besprechen», änderbar bis zum Gespräch
+        Route::get('/rueckmeldung', [ParentResponseController::class, 'show'])->name('eltern.response');
+        Route::put('/rueckmeldung', [ParentResponseController::class, 'update'])->middleware('throttle:20,1')->name('eltern.response.update');
     });
 });

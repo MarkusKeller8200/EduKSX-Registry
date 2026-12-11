@@ -13,6 +13,7 @@ use App\Transition\Parents\Access\EmailConfirmations;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Letter\ParentLetterPdf;
+use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Reports\ParentReports;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
@@ -58,6 +59,8 @@ class ParentAccessController extends Controller
                 'has_appointment' => $student->conversationAppointment !== null,
                 // Angaben (#225 E2, O8): nur «bestätigt am» und «Korrektur offen», nie der Inhalt
                 'reports' => ParentReports::teacherStatus($student),
+                // Vorinformation (#228 E5, Auflage 743): Stand je Kind, bei Widerspruch «Gespräch verlangt», ohne wer
+                'preinfo' => ParentPreinformation::summary($student),
                 'guardians' => $student->guardians->map(fn (TransitionGuardian $guardian): array => [
                     'id' => $guardian->id,
                     'position' => $guardian->position,

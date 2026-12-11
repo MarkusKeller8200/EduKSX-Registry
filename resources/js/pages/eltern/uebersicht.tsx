@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Badge } from '@eduksx/ui';
+import { Alert, Badge } from '@eduksx/ui';
 import { PageBand, PageSection } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
@@ -13,10 +13,45 @@ type Props = {
     sections: {
         details: { confirmed_on: string | null; open_reports: number };
         booking: { online: boolean; free_slots: number };
-        response: boolean;
+        response: { given: boolean; editable: boolean };
     };
     session: ParentSessionTime;
 };
+
+type Step = { text: string; href: string; label: string } | null;
+
+/** Nächster Schritt: Angaben prüfen, Termin wählen, Rückmeldung geben – sonst nichts zu tun. */
+function nextStep(
+    sections: Props['sections'],
+    appointment: Props['appointment'],
+): Step {
+    if (
+        sections.details.confirmed_on === null &&
+        sections.details.open_reports === 0
+    ) {
+        return {
+            text: 'Bitte prüfen Sie die Angaben zu Ihrem Kind und zu Ihnen.',
+            href: '/eltern/angaben',
+            label: 'Angaben prüfen',
+        };
+    }
+    if (appointment === null && sections.booking.free_slots > 0) {
+        return {
+            text: 'Bitte wählen Sie einen Termin für das Gespräch.',
+            href: '/eltern/termin',
+            label: 'Termin wählen',
+        };
+    }
+    if (sections.response.editable && !sections.response.given) {
+        return {
+            text: 'Geben Sie der Klassenlehrperson vor dem Gespräch eine Rückmeldung.',
+            href: '/eltern/rueckmeldung',
+            label: 'Rückmeldung geben',
+        };
+    }
+
+    return null;
+}
 
 /**
  * Übersicht des Elternzugangs (#224 E1b): Grundgerüst mit dem Vornamen des Kindes und Abschnitten für Angaben (E2),
@@ -31,6 +66,8 @@ export default function ParentOverview({
     sections,
     session,
 }: Props) {
+    const step = nextStep(sections, appointment);
+
     return (
         <ParentLayout signedIn session={session}>
             <Head title="Übersicht – Zugang Übertritt" />
@@ -43,6 +80,22 @@ export default function ParentOverview({
                     : 'Guten Tag. '}
                 Hier sehen Sie Angaben zum Übertritt in die Sekundarstufe.
             </PageBand>
+            <Alert
+                variant={step ? 'info' : 'success'}
+                title="Nächster Schritt"
+                action={
+                    step ? (
+                        <Link
+                            href={step.href}
+                            className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+                        >
+                            {step.label}
+                        </Link>
+                    ) : undefined
+                }
+            >
+                {step ? step.text : 'Im Moment ist für Sie nichts zu tun.'}
+            </Alert>
             <PageSection
                 number={1}
                 title="Angaben"
@@ -109,7 +162,25 @@ export default function ParentOverview({
                     </p>
                 }
             >
-                <p>Diese Funktion folgt.</p>
+                <p>
+                    {sections.response.given
+                        ? 'Sie haben eine Rückmeldung gegeben.'
+                        : sections.response.editable
+                          ? 'Noch keine Rückmeldung.'
+                          : 'Keine Rückmeldung mehr nötig.'}
+                </p>
+                <p>
+                    <Link
+                        href="/eltern/rueckmeldung"
+                        className="font-medium underline underline-offset-4"
+                    >
+                        {!sections.response.editable
+                            ? 'Rückmeldung ansehen'
+                            : sections.response.given
+                              ? 'Rückmeldung ändern'
+                              : 'Rückmeldung geben'}
+                    </Link>
+                </p>
             </PageSection>
         </ParentLayout>
     );

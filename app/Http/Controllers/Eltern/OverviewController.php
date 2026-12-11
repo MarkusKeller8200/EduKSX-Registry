@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
 use App\Transition\Parents\Access\ParentSession;
+use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Slots\ConversationSlots;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -50,7 +51,11 @@ class OverviewController extends Controller
                     'online' => ConversationSlots::bookingOf($student) !== null,
                     'free_slots' => $appointment === null ? count(ConversationSlots::freeFor($student)) : 0,
                 ],
-                'response' => false,
+                // nur die eigene Antwort ja/nein, nie die der anderen Person (#228)
+                'response' => [
+                    'given' => ParentPreinformation::responseOf($access) !== null,
+                    'editable' => ParentPreinformation::editable($student),
+                ],
             ],
             'session' => ParentSession::remaining($request),
         ]);

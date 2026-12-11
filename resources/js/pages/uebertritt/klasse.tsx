@@ -36,6 +36,8 @@ type Student = {
     } | null;
     /** Stand der Schritte des Formulars (#193), nur Ja/Nein; null bei «nicht eintretend» */
     steps: Record<StepKey, boolean> | null;
+    /** Vorinformation der Eltern (#228 E5): nur ja/nein; null bei «nicht eintretend» oder ausgeschaltetem Elternzugang */
+    preinfo_given: boolean | null;
 };
 
 type StepKey = 'data' | 'allocation' | 'submitted';
@@ -57,7 +59,9 @@ export default function TransitionClass({
     students,
     checklist_items: checklistItems,
     step_items: stepItems,
+    parent_preinfo: parentPreinfo,
 }: {
+    parent_preinfo: boolean;
     class: {
         name: string;
         school: string;
@@ -194,6 +198,11 @@ export default function TransitionClass({
                                 <TableHead>Stand</TableHead>
                                 <TableHead>Schritte</TableHead>
                                 <TableHead>Checkliste</TableHead>
+                                {parentPreinfo ? (
+                                    <TableHead className="print:hidden">
+                                        Rückmeldung Eltern
+                                    </TableHead>
+                                ) : null}
                                 <TableHead>
                                     <span className="sr-only">Aktion</span>
                                 </TableHead>
@@ -201,7 +210,7 @@ export default function TransitionClass({
                         </TableHeader>
                         <TableBody>
                             {students.length === 0 ? (
-                                <TableEmpty colSpan={7}>
+                                <TableEmpty colSpan={parentPreinfo ? 8 : 7}>
                                     Für Ihre Klasse sind keine Kinder erfasst.
                                     Bitte melden Sie sich bei der Verwaltung.
                                 </TableEmpty>
@@ -265,6 +274,15 @@ export default function TransitionClass({
                                                 </ul>
                                             )}
                                         </TableCell>
+                                        {parentPreinfo ? (
+                                            <TableCell className="print:hidden">
+                                                {s.preinfo_given === null
+                                                    ? 'entfällt'
+                                                    : s.preinfo_given
+                                                      ? 'ja'
+                                                      : 'nein'}
+                                            </TableCell>
+                                        ) : null}
                                         <TableCell>
                                             {s.status ===
                                             'not_entering' ? null : (

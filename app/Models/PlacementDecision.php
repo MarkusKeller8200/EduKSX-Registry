@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\ParentConsent;
+use App\Transition\Parents\Preinfo\ParentPreinformation;
 use Database\Factories\PlacementDecisionFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -118,6 +119,13 @@ class PlacementDecision extends Model
         static::saving(function (PlacementDecision $decision): void {
             if ($decision->stage !== 1 || $decision->parent_consent !== ParentConsent::Disagreed->value) {
                 $decision->parent_division = null;
+            }
+        });
+        // Vorinformation der Eltern (#228, Auflage 743, O9): gelöscht, sobald der ZE1 mit der Erklärung der Eltern
+        // erfasst ist – gleich auf welchem Weg (Formular, Unterschrift vor Ort, Verwaltung)
+        static::saved(function (PlacementDecision $decision): void {
+            if ($decision->stage === 1 && $decision->parent_consent !== null) {
+                ParentPreinformation::forgetStudent($decision->transition_student_id);
             }
         });
     }

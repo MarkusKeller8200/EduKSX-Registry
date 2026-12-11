@@ -1029,3 +1029,16 @@ Die Elternseiten lesen Kind und Zugang nur aus der Sitzung (`ParentSession`), je
   (Cascade), beim Abschluss der Einschulung alle Fenster der Runde; «nicht eintretend» löscht den Termin und damit die
   Buchung. **Abweichung/Präzisierung zum Plan:** Fenster innerhalb der 48 Stunden werden den Eltern gar nicht mehr
   angeboten (sonst wäre eine Buchung nicht mehr änderbar).
+- **E5 Vorinformation (#228):** Migration `2026_12_16_030500` `parent_preliminary_responses` (je Zugang UNIQUE,
+  `response` verschlüsselt mit den Werten `agreed`/`discuss`, geprüft im Dienst; FK «cascade» auf Zugang, Kind und
+  Einschulung). Dienst `Parents/Preinfo/ParentPreinformation`, Elternseite `/eltern/rueckmeldung`
+  (`Eltern\ResponseController`, Props nur `response`, `editable`, `session`). Änderbar, solange das Kind offen ist, der
+  ZE1 keine Erklärung der Eltern hat und der Termin (falls vorhanden) in der Zukunft liegt. Stand je Kind (O5): keine
+  Angabe, «einverstanden» (alle Antworten), sonst «Gespräch verlangt» – ohne zu nennen, wer was geantwortet hat.
+  Sichtbar: «Meine Klasse» nur Spalte «Rückmeldung Eltern» ja/nein (nicht im Druck); Stand auf `/uebertritt/eltern`
+  und im Schritt ZE1 des Kindes (Hinweis, solange die Erklärung fehlt); keine Angabe für die Verwaltung (O13 Variante
+  A). Löschen: **Abweichung/Präzisierung zum Plan:** statt nur in `TransitionFormService::save` im Modellereignis
+  `PlacementDecision::saved` (ZE1 mit Erklärung der Eltern, gleich ob Formular, Unterschrift vor Ort oder Verwaltung),
+  dazu `NotEnteringService`, Abschluss der Einschulung, Cascade. Sicherheitsprotokoll `parent_preinfo.saved` nur mit IDs.
+- **Übersicht Elternzugang:** «Nächster Schritt» (Angaben prüfen → Termin wählen → Rückmeldung geben, sonst «nichts zu
+  tun») und Stand je Bereich; nur eigene Angaben des Zugangs, von der anderen Person nur «erfasst ja/nein».

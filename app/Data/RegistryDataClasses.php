@@ -618,6 +618,14 @@ final class RegistryDataClasses
                 'conversation_slot_id' => self::I,
                 'conversation_appointment_id' => self::I,
             ],
+            // Vorinformation der Eltern (#228, Paket E5): Antwort verschlüsselt (S, Historie nur «changed»); Zeitpunkte P
+            'parent_preliminary_responses' => $standard + [
+                'transition_round_id' => self::I,
+                'transition_student_id' => self::I,
+                'parent_access_id' => self::I,
+                'response' => self::S,
+                'lock_version' => self::I,
+            ],
             // Meldungen der Eltern (#225, Paket E2): gemeldeter Wert verschlüsselt (S, Historie nur «changed»), Ziel und Feld
             // intern; Zeitpunkte P (verraten, wann Eltern gemeldet haben)
             'parent_report_items' => $standard + [

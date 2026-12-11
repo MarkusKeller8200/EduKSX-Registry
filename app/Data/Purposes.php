@@ -262,6 +262,13 @@ final class Purposes
                 'retention' => 'mit dem Termin (Absage, Löschen durch die KLP, «nicht eintretend» U31) bzw. mit dem Fenster',
                 'proposal' => true,
             ],
+            // Vorinformation der Eltern vor dem Gespräch (#228, Paket E5, Auflage 743)
+            'parent_preliminary_responses' => [
+                'purpose' => 'Vorinformation einer erziehungsberechtigten Person vor dem Zuteilungsgespräch («einverstanden» bzw. «im Gespräch besprechen»), damit sich die Klassenlehrperson vorbereiten kann (#228); ohne Rechtswirkung, nie in Druck, Export, PDF oder Escola',
+                'legal_basis' => self::LEGAL_BASIS.' (Elternzugang ZU PRÜFEN, Auflagen 732, 733)',
+                'retention' => 'bis der ZE1 mit der Erklärung der Eltern erfasst ist; mit Zugang und Kind (Einschulung), sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung',
+                'proposal' => true,
+            ],
             // Meldungen der Eltern zu den Personalien (#225, Paket E2, Auflage 741)
             'parent_report_items' => [
                 'purpose' => 'Korrekturen der Personalien und Angaben zu einer zweiten erziehungsberechtigten Person, gemeldet von den Eltern im Elternzugang, bis das Sekretariat sie übernimmt oder verwirft (#225); Wert verschlüsselt und beim Entscheid geleert',

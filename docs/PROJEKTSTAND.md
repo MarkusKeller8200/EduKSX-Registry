@@ -8,6 +8,8 @@
 
 ## Umgesetzt
 
+> 2026-12-11: Elternzugang (#224–#228, E1–E5, Meilenstein 0.4.0; Branch `claude/project-thread-g5o94m`, PR folgt, Schalter `REGISTRY_PARENT_ACCESS` aus): Zugang ohne Konto mit Link und Papiercode (E1), Angaben bestätigen und Korrektur melden mit Seite «Meldungen der Eltern» der Verwaltung (E2), Einladung zum Gespräch (E3), Gesprächsfenster und Buchung (E4), Vorinformation vor dem Gespräch (E5). Migrationen `2026_12_16_030100`–`030600`, Auflagen 730–750 (offen vor Einschalten: 731–733, 739, 746).
+
 > 2026-12-11: Leitfaden Zweitgespräche (#213–#218, L1–L6, Meilenstein 0.4.0; noch nicht committet, ein PR folgt): Zeitplan Gespräche ohne Einigung (L1), Abteilungswunsch der Eltern beim ZE1 (L2), Termin des zweiten Gesprächs durch die KLP (L3), Liste der Sek-Lehrpersonen für Zweitgespräche mit neuer Tabelle `second_talk_teachers` und neuem Recht `second_talk_teachers.write` (L4), Unterschrift vor Ort auch von SL und Sek-LP (L5), Hilfetexte und Einstellung `school.guide_url` (L6). Migrationen `2026_12_15_010100`–`050100`. Entscheide U49–U54, Auflagen 670–691 (Abschlussprüfung «unbedenklich»; offen vor Echtbetrieb 671, 688, 690, 691).
 
 > 2026-12-11: eduksx/core 0.8.0 übernommen (#168: `Problem\ProblemException`, `Data\Masking`, Sicherheitsprotokoll und Absender des E-Mail-Versands aus Core; #161: AHV-Prüfung aus Core, falsche Prüfziffer sperrt den Abschluss des Formulars; #187: Fremdkomponenten). Auflagen 660–663 (Prüfung privacy-reviewer offen).

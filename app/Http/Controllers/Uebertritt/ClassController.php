@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Uebertritt;
 
 use App\Http\Controllers\Controller;
+use App\Models\ParentPreliminaryResponse;
 use App\Models\TransitionStudent;
 use App\Signature\OnsiteSignatures;
 use App\Transition\Access\TransitionSession;
@@ -11,6 +12,7 @@ use App\Transition\ClassStatus;
 use App\Transition\Deadline;
 use App\Transition\Form\FormSteps;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\ReadLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +35,9 @@ class ClassController extends Controller
         // Stand inkl. Elternerklärung: Leseprotokoll (Auflage 14); Kinder «nicht eintretend» ohne Stand (#67)
         ReadLog::placementDecisions('list', $students->whereNull('not_entering_at')->pluck('id')->values()->all(), $class->transition_round_id);
         $deadline = Deadline::forClass($class);
+        $preinfo = ParentAccessService::enabled();
+        $given = $preinfo ? ParentPreliminaryResponse::query()->whereIn('transition_student_id', $students->pluck('id'))
+            ->distinct()->pluck('transition_student_id')->flip() : collect();
 
         return Inertia::render('uebertritt/klasse', [
             'class' => [
@@ -49,7 +54,10 @@ class ClassController extends Controller
             'checklist_items' => TeacherChecklist::ITEMS,
             // Stand der Schritte je Kind (#193): nur Ja/Nein der eigenen Klasse, keine neuen Leserechte (Auflage 601)
             'step_items' => FormSteps::ITEMS,
-            'students' => $students->map(function (TransitionStudent $student) use ($class, $forms): array {
+            // Vorinformation der Eltern (#228 E5, Auflage 743, O13): nur «Rückmeldung ja/nein», nie der Inhalt; ohne
+            // eingeschalteten Elternzugang keine Spalte
+            'parent_preinfo' => $preinfo,
+            'students' => $students->map(function (TransitionStudent $student) use ($class, $forms, $preinfo, $given): array {
                 $student->setRelation('transitionClass', $class);
                 // «nicht eintretend» (#67, U31): Zeile ohne Link, keine Erfassung nötig
                 if ($student->not_entering_at !== null) {
@@ -64,6 +72,7 @@ class ClassController extends Controller
                         'locked' => false,
                         'checklist' => null,
                         'steps' => null,
+                        'preinfo_given' => null,
                     ];
                 }
                 $status = TransitionFormService::status($student);
@@ -80,6 +89,7 @@ class ClassController extends Controller
                     'locked' => in_array($status, ['open', 'draft'], true) && Deadline::passed($deadline),
                     'checklist' => TeacherChecklist::of($student, $forms),
                     'steps' => FormSteps::of($student),
+                    'preinfo_given' => $preinfo ? $given->has($student->id) : null,
                 ];
             })->values()->all(),
         ]);

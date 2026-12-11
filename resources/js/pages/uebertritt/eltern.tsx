@@ -31,6 +31,8 @@ type Guardian = ParentAccessStatus & {
     name: string;
 };
 
+type Preinfo = 'none' | 'agreed' | 'discuss';
+
 type Student = {
     id: string;
     family_name: string;
@@ -38,6 +40,8 @@ type Student = {
     has_appointment: boolean;
     /** Angaben (#225 E2, O8): nur «bestätigt am» und «Korrektur offen» */
     reports: { open: boolean; confirmed_on: string | null };
+    /** Vorinformation (#228 E5): Stand je Kind, ohne wer; bei Widerspruch «discuss» */
+    preinfo: Preinfo;
     /** Einladung (#226 E3) */
     invitation: {
         state: 'not_invited' | 'invited' | 'changed';
@@ -218,6 +222,11 @@ export default function TransitionParents({
                                                         <ReportState
                                                             reports={
                                                                 student.reports
+                                                            }
+                                                        />
+                                                        <PreinfoState
+                                                            preinfo={
+                                                                student.preinfo
                                                             }
                                                         />
                                                     </TableCell>
@@ -504,6 +513,28 @@ function ReportState({ reports }: { reports: Student['reports'] }) {
                     Korrektur offen beim Sekretariat
                 </Badge>
             ) : null}
+        </span>
+    );
+}
+
+/**
+ * Vorinformation der Eltern (#228 E5, Auflage 743): ohne Rechtswirkung, massgebend ist die Unterschrift. Bei
+ * Widerspruch zweier Personen «Gespräch verlangt», ohne zu sagen, wer was geantwortet hat.
+ */
+function PreinfoState({ preinfo }: { preinfo: Preinfo }) {
+    if (preinfo === 'none') {
+        return null;
+    }
+
+    return (
+        <span className="mt-1 flex flex-col gap-1 text-xs font-normal">
+            {preinfo === 'agreed' ? (
+                <Badge variant="success">Vorinformation: einverstanden</Badge>
+            ) : (
+                <Badge variant="warning">
+                    Vorinformation: Gespräch verlangt
+                </Badge>
+            )}
         </span>
     );
 }

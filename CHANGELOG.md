@@ -39,6 +39,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   vergeben»). Legt die Klassenlehrperson den Termin selbst fest, verschiebt oder löscht sie ihn, gilt ihre Angabe
   und das Fenster wird frei. Beide Eltern erhalten eine kurze Bestätigung (Mailart `parent_booking`, nur Datum und
   Zeit). Migration `2026_12_16_030400`.
+- Elternzugang, Teil E5 (#228): Unter «Rückmeldung» teilen die Eltern vor dem Gespräch mit, ob sie mit der
+  besprochenen Zuteilung einverstanden sind oder sie im Gespräch noch besprechen möchten – je Person, ohne Anzeige der
+  Abteilung, mit dem Hinweis «Dies ist eine Vorinformation. Massgebend ist Ihre Unterschrift auf dem
+  Zuteilungsentscheid.». Änderbar bis zum Gespräch; die andere Person sieht die Antwort nicht. Die Klassenlehrperson
+  sieht in «Meine Klasse» nur die Spalte «Rückmeldung Eltern» (ja/nein), den Stand je Kind («einverstanden»,
+  «Gespräch verlangt», bei Widerspruch immer «Gespräch verlangt») auf der Seite «Eltern» und beim Kind. Nichts für die
+  Verwaltung, nie in Druck, Export, PDF oder Escola. Gelöscht, sobald der ZE1 mit der Erklärung der Eltern erfasst
+  ist. Die Übersicht im Elternzugang zeigt den Stand je Bereich und den nächsten Schritt. Migration
+  `2026_12_16_030500`.
 - Jede Eingabeseite hat einen Menüpunkt: Ablauf, Kinder importieren, Klassenlisten prüfen, die Gruppe
   «Klasseneinteilung» (Klassen der Sekundarschule, Kinder einteilen, Stand der Einteilung) und Escola › Sammellauf
   über feste Adressen `/verwaltung/einschulung/…` (laufende Einschulung); Primarschule mit Kinder, Schulhäuser und

@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Transition\Parents\Preinfo;
+
+use App\Models\ParentAccess;
+use App\Models\ParentPreliminaryResponse;
+use App\Models\PlacementDecision;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Support\Organization;
+use App\Transition\Parents\Access\ParentAccessService;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Vorinformation der Eltern vor dem Gespräch (#228, Paket E5, Auflage 743, O5, O9, O12, O13):
+ *
+ * - Je Person (Zugang) «einverstanden» oder «im Gespräch besprechen»; die Abteilung wird nie angezeigt. Keine
+ *   Rechtswirkung: massgebend ist die Unterschrift auf dem Zuteilungsentscheid; füllt keinen ZE1 vor.
+ * - Änderbar bis zum Gespräch: solange der Termin (falls einer besteht) nicht vorbei und der ZE1 nicht erfasst ist.
+ * - Die andere Person sieht die Antwort nicht. Die KLP sieht in «Meine Klasse» nur «Rückmeldung ja/nein», den Stand je
+ *   Kind («einverstanden», «Gespräch verlangt»; bei Widerspruch «Gespräch verlangt», ohne wer) nur auf der Seite
+ *   «Eltern» und beim Kind. Nichts für die Verwaltung, nie in Druck, Export, PDF oder Escola (Auflage 601).
+ * - Gelöscht, sobald der ZE1 mit der Erklärung der Eltern erfasst ist (PlacementDecision::saved), bei «nicht
+ *   eintretend», beim Abschluss der Einschulung und mit Zugang, Kind bzw. Einschulung (Cascade).
+ */
+final class ParentPreinformation
+{
+    public const RESPONSES = [ParentPreliminaryResponse::AGREED, ParentPreliminaryResponse::DISCUSS];
+
+    /** Stand je Kind für die KLP */
+    public const NONE = 'none';
+
+    public const AGREED = 'agreed';
+
+    public const DISCUSS = 'discuss';
+
+    /** Antwort dieser Person (null = keine). */
+    public static function responseOf(ParentAccess $access): ?string
+    {
+        $response = ParentPreliminaryResponse::query()->where('parent_access_id', $access->id)->first()?->response;
+
+        return in_array($response, self::RESPONSES, true) ? $response : null;
+    }
+
+    /**
+     * Darf die Person (noch) antworten? Nur offenes Kind, ZE1 ohne Erklärung der Eltern, Termin nicht vorbei.
+     */
+    public static function editable(TransitionStudent $student): bool
+    {
+        if (! ParentAccessService::studentOpen($student)) {
+            return false;
+        }
+        $first = PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 1)->first();
+        if ($first?->parent_consent !== null) {
+            return false;
+        }
+        $appointment = $student->conversationAppointment()->first();
+
+        return $appointment === null || $appointment->scheduled_at->isFuture();
+    }
+
+    /**
+     * Antwort speichern bzw. ändern (je Person eine).
+     *
+     * @throws ValidationException
+     */
+    public function save(ParentAccess $access, string $response): void
+    {
+        if (! in_array($response, self::RESPONSES, true)) {
+            throw ValidationException::withMessages(['response' => 'Bitte wählen Sie eine Antwort.']);
+        }
+        $student = $access->student;
+        if (! self::editable($student)) {
+            throw ValidationException::withMessages(['response' => 'Das Gespräch hat stattgefunden. Die Rückmeldung lässt sich nicht mehr ändern.']);
+        }
+        DB::transaction(function () use ($access, $student, $response): void {
+            $row = ParentPreliminaryResponse::query()->where('parent_access_id', $access->id)->lockForUpdate()->first()
+                ?? new ParentPreliminaryResponse;
+            $row->forceFill([
+                'transition_round_id' => $student->transition_round_id,
+                'transition_student_id' => $student->id,
+                'parent_access_id' => $access->id,
+                'response' => $response,
+            ])->save();
+        });
+        // ohne Inhalt der Antwort
+        SecurityLog::record('parent_preinfo.saved', Organization::id(), [
+            'parent_access_id' => $access->id,
+            'student_id' => $student->id,
+        ], null, ParentAccessService::actor($access));
+    }
+
+    /** Hat mindestens eine Person geantwortet? (Spalte in «Meine Klasse», nur ja/nein) */
+    public static function given(TransitionStudent $student): bool
+    {
+        return ParentPreliminaryResponse::query()->where('transition_student_id', $student->id)->exists();
+    }
+
+    /**
+     * Stand je Kind (Seite «Eltern» und Kind der KLP): keine Angabe, einverstanden (alle Antworten), sonst «Gespräch
+     * verlangt» – auch bei Widerspruch zweier Personen (O5), ohne zu sagen, wer was geantwortet hat.
+     */
+    public static function summary(TransitionStudent $student): string
+    {
+        $responses = ParentPreliminaryResponse::query()->where('transition_student_id', $student->id)->get()
+            ->map(fn (ParentPreliminaryResponse $row): string => (string) $row->response);
+        if ($responses->isEmpty()) {
+            return self::NONE;
+        }
+
+        return $responses->every(fn (string $r): bool => $r === ParentPreliminaryResponse::AGREED) ? self::AGREED : self::DISCUSS;
+    }
+
+    /** Antworten eines Kindes löschen (ZE1 erfasst, «nicht eintretend»); Anzahl. */
+    public static function forgetStudent(TransitionStudent|string $student): int
+    {
+        $id = $student instanceof TransitionStudent ? $student->id : $student;
+        $count = 0;
+        foreach (ParentPreliminaryResponse::query()->where('transition_student_id', $id)->get() as $row) {
+            $row->delete();
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /** Antworten einer Einschulung löschen (Abschluss); Anzahl. */
+    public static function forgetRound(TransitionRound $round): int
+    {
+        $count = 0;
+        foreach (ParentPreliminaryResponse::query()->where('transition_round_id', $round->id)->get() as $row) {
+            $row->delete();
+            $count++;
+        }
+
+        return $count;
+    }
+}

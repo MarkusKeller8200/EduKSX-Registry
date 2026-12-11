@@ -275,7 +275,7 @@ class StudentController extends Controller
                     'role' => $role,
                     'role_label' => $roleLabel,
                     'name' => $guardian !== null ? trim($guardian->first_name.' '.$guardian->last_name)
-                        : ($teacher !== null ? trim($teacher->given_name.' '.$teacher->family_name) : ''),
+                        : trim($teacher->given_name.' '.$teacher->family_name),
                     'signed' => $row !== null,
                     'signed_at' => $row?->signed_at->toIso8601String(),
                     'lock_version' => $row?->lock_version,

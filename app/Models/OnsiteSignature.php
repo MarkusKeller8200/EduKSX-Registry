@@ -10,6 +10,7 @@ use Illuminate\Contracts\Encryption\StringEncrypter;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Carbon;
 
 /**
@@ -98,9 +99,7 @@ class OnsiteSignature extends Model
         if ($this->document === self::SPECIAL_NEEDS_DOCUMENT) {
             return SpecialNeedsEncrypted::encrypter();
         }
-        $app = app('encrypter');
-        assert($app instanceof StringEncrypter);
 
-        return $app;
+        return app(Encrypter::class);
     }
 }

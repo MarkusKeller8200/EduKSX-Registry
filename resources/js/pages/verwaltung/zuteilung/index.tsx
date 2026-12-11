@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Alert, Field, NativeSelect } from '@eduksx/ui';
+import { Alert, Button, Field, NativeSelect } from '@eduksx/ui';
+import { useState } from 'react';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate } from '@/types/shared';
 
@@ -39,6 +40,8 @@ export default function AllocationOverview({
     rounds: { id: string; name: string }[];
     steps: Step[];
 }) {
+    const [chosen, setChosen] = useState(round?.id ?? '');
+
     if (round === null) {
         return (
             <AdminLayout>
@@ -71,18 +74,22 @@ export default function AllocationOverview({
                 Einschulung, nur als Zahlen.
             </p>
             {rounds.length > 1 ? (
-                <div className="max-w-sm">
+                <form
+                    className="flex max-w-md items-end gap-2"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        router.get('/verwaltung/zuteilung', {
+                            einschulung: chosen,
+                        });
+                    }}
+                >
                     <Field
                         label="Einschulung"
                         hint="Gilt für alle Einträge unter «Zuteilung»."
                     >
                         <NativeSelect
-                            value={round.id}
-                            onChange={(e) =>
-                                router.get('/verwaltung/zuteilung', {
-                                    einschulung: e.target.value,
-                                })
-                            }
+                            value={chosen}
+                            onChange={(e) => setChosen(e.target.value)}
                         >
                             {rounds.map((r) => (
                                 <option key={r.id} value={r.id}>
@@ -91,7 +98,10 @@ export default function AllocationOverview({
                             ))}
                         </NativeSelect>
                     </Field>
-                </div>
+                    <Button type="submit" variant="outline">
+                        Wechseln
+                    </Button>
+                </form>
             ) : null}
             <ol
                 className="flex flex-col gap-4"

@@ -554,5 +554,21 @@ Plan freigegeben von Markus am 11.12.2026 (Entscheid D1: KLP führt ZE1/ZE2, Sek
 - Vermerk «Mit den Eltern geprüft»: `transition_forms.data_checked_at` (nur Zeitpunkt, Auflage 602), gesetzt bzw.
   gelöscht mit dem normalen Speichern (`data_checked`), bleibt beim Wiederöffnen, wird bei «nicht eintretend» geleert.
   Keine Pflicht für den Abschluss; Pflicht bleibt «Personalien geprüft und bestätigt» (`personal_data_reviewed_at`).
-- Klassenseite: Spalte «Schritte» je Kind (`App\Transition\Form\FormSteps`): Daten geprüft, Gespräch, ZE1, ZE2
-  (entfällt ohne Nichteinigung), Abgeschlossen – nur Ja/Nein der eigenen Klasse (Auflage 601).
+- Klassenseite: Spalte «Schritte» je Kind (`App\Transition\Form\FormSteps`): Daten geprüft, Zuteilung (ZE1 und
+  bei Nichteinigung ZE2 verdichtet), Abgeschlossen – nur Ja/Nein der eigenen Klasse (Auflage 601). Ohne «Gespräch»
+  (Datum der voraussichtlichen Zuteilung nur in der Detailansicht, Auflage 197) und ohne eigene ZE2-Spalte
+  (Datenschutzprüfung 11.12.2026).
+- Auf schmalen Bildschirmen wechselt die Schritt-Auswahl erst mit «Gehe zu» (WCAG 3.2.2); scheitert das Speichern,
+  springt die Seite zum ersten Schritt mit Fehler.
+
+## Umsetzungsnotizen Bereich «Zuteilung» (#192, Paket Z1 aus #189)
+
+- Gruppe «Zuteilung» in der Seitenleiste der Verwaltung Sek nach «Übertritt»: Übersicht · Klassen und Kinder ·
+  Zuteilungsentscheid 1 · Zuteilungsentscheid 2 · Schulpflege und Rekurs · Zuteilungswünsche. Feste Adressen
+  `/verwaltung/zuteilung/{klassen|ze1|ze2|schulpflege|wuensche}` leiten auf die Seiten der laufenden Einschulung
+  (Klassen, Prüfstand, ZE2-Planung, Rekurse und Wünsche) weiter (`AllocationController`); die Seitenleiste markiert
+  dort den Eintrag unter «Zuteilung» (Muster in `PATTERN_ALIASES`).
+- Laufende Einschulung: die offenen, ohne offene die vorbereiteten; Auswahl auf der Übersicht (Knopf «Wechseln»),
+  in der Sitzung gespeichert (nur die ID). Übersicht = Zuteilungsschritte des Ablaufs (Schritte 5–11), nur Zahlen.
+- Einträge nur mit dem Recht der Zielseite (Auflage 600); keine neuen Rechte, keine neuen Daten, keine API-Operation
+  (nur Navigation).

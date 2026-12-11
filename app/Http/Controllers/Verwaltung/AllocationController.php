@@ -71,6 +71,13 @@ class AllocationController extends Controller
                 $assistant->steps($assistant->snapshot($round, $user)),
                 fn (array $step): bool => in_array($step['key'], self::STEPS, true),
             ));
+            // «aktuell» = erster offene oder laufende Zuteilungsschritt (der Ablauf kann einen anderen Schritt meinen)
+            $currentFound = false;
+            foreach ($steps as $i => $step) {
+                $actionable = in_array($step['state'], ['open', 'running'], true);
+                $steps[$i]['current'] = ! $currentFound && $actionable;
+                $currentFound = $currentFound || $actionable;
+            }
         }
 
         return Inertia::render('verwaltung/zuteilung/index', [
@@ -97,18 +104,21 @@ class AllocationController extends Controller
         return redirect('/verwaltung/einschulungen/'.$round->id.'/'.$target);
     }
 
-    /** @return Collection<int, TransitionRound> nicht abgeschlossene Einschulungen, neueste zuerst */
+    /** @return Collection<int, TransitionRound> offene Einschulungen, ohne offene die vorbereiteten; neueste zuerst */
     private function runningRounds(): Collection
     {
-        return TransitionRound::query()
+        $rounds = TransitionRound::query()
             ->where('status', '!=', RoundStatus::Closed->value)
             ->orderByDesc('school_year_start')
             ->orderByDesc('created_at')
             ->get();
+        $open = $rounds->filter(fn (TransitionRound $r): bool => $r->status === RoundStatus::Open)->values();
+
+        return $open->isNotEmpty() ? $open : $rounds;
     }
 
     /**
-     * Gewählte Einschulung aus der Sitzung, sonst die neueste offene, sonst die neueste vorbereitete.
+     * Gewählte Einschulung aus der Sitzung, sonst die neueste laufende (offene, ohne offene die vorbereitete).
      *
      * @param  Collection<int, TransitionRound>  $rounds
      */
@@ -122,6 +132,6 @@ class AllocationController extends Controller
             }
         }
 
-        return $rounds->first(fn (TransitionRound $r): bool => $r->status === RoundStatus::Open) ?? $rounds->first();
+        return $rounds->first();
     }
 }

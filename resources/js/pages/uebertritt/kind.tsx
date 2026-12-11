@@ -185,8 +185,9 @@ function stepFromHash(): StepId {
 /** Schritt eines Feldes (Fehler, «Noch offen»); null für Meldungen ohne Feld (z. B. Konflikt). */
 function stepOfField(key: string): StepId | null {
     if (
+        key === 'personal' ||
         key.startsWith('personal.') ||
-        key.startsWith('guardians.') ||
+        key.startsWith('guardians') ||
         key === 'data_checked'
     ) {
         return 'daten';
@@ -194,10 +195,10 @@ function stepOfField(key: string): StepId | null {
     if (key === 'preliminary_talk_on') {
         return 'gespraech';
     }
-    if (key.startsWith('ze1.')) {
+    if (key === 'ze1' || key.startsWith('ze1.')) {
         return 'ze1';
     }
-    if (key.startsWith('ze2.')) {
+    if (key === 'ze2' || key.startsWith('ze2.')) {
         return 'ze2';
     }
     if (key.startsWith('remarks.') || key === 'special_needs') {
@@ -378,6 +379,22 @@ export default function TransitionStudentForm(props: Props) {
                     if (then) {
                         goTo(then);
                     }
+                },
+                // Fehler: zum ersten Schritt mit Fehler (sonst bleibt der Fehler unsichtbar); Fragment nachführen,
+                // weil die Anfrage den Folgeschritt in der Adresse trug
+                onError: (fieldErrors) => {
+                    const target =
+                        STEPS.map((s) => s.id).find((id) =>
+                            Object.keys(fieldErrors).some(
+                                (key) => stepOfField(key) === id,
+                            ),
+                        ) ?? step;
+                    goTo(target);
+                    window.history.replaceState(
+                        window.history.state,
+                        '',
+                        `${STEP_PREFIX}${target}`,
+                    );
                 },
             },
         );

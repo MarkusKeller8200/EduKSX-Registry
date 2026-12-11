@@ -98,7 +98,7 @@ final class TransitionFormStepsTest extends TestCase
             ->component('uebertritt/klasse')
             ->where('step_items.data', 'Daten geprüft')
             ->where('students.0.family_name', 'Bärtschi')
-            ->where('students.0.steps', ['data' => false, 'talk' => false, 'ze1' => false, 'ze2' => null, 'submitted' => false]));
+            ->where('students.0.steps', ['data' => false, 'allocation' => false, 'submitted' => false]));
 
         $this->put('/uebertritt/kinder/'.$this->student->id, $this->payload([
             'data_checked' => true,
@@ -107,7 +107,7 @@ final class TransitionFormStepsTest extends TestCase
         ]))->assertSessionHasNoErrors();
 
         $this->get('/uebertritt/klasse')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('students.0.steps', ['data' => true, 'talk' => true, 'ze1' => true, 'ze2' => false, 'submitted' => false])
+            ->where('students.0.steps', ['data' => true, 'allocation' => false, 'submitted' => false])
             // nur die eigene Klasse (Auflage 601)
             ->has('students', 2)
             ->where('students', fn ($students): bool => collect($students)->every(fn (array $s): bool => $s['family_name'] !== 'Fremdklasse')));

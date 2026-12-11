@@ -48,7 +48,8 @@ final class AllocationAreaTest extends TestCase
         $this->signIn('reader');
         $this->get('/verwaltung/zuteilung')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('round.id', $open->id)
-                ->has('rounds', 2)
+                // vorbereitete Einschulungen nur, wenn keine offen ist
+                ->has('rounds', 1)
                 ->has('steps', 7)
                 ->where('steps.0.key', 'invite_teachers')
                 ->where('steps.6.key', 'school_assignment'));
@@ -57,9 +58,12 @@ final class AllocationAreaTest extends TestCase
     public function test_auswahl_gilt_fuer_die_sitzung_und_die_menueadressen(): void
     {
         $open = $this->round('Einschulung offen', 2027, RoundStatus::Open);
-        $draft = $this->round('Einschulung vorbereitet', 2028, RoundStatus::Draft);
+        $draft = $this->round('Einschulung zweite', 2028, RoundStatus::Open);
+        $this->round('Einschulung vorbereitet', 2029, RoundStatus::Draft);
         $this->signIn('admin');
 
+        $this->get('/verwaltung/zuteilung/ze2')->assertRedirect('/verwaltung/einschulungen/'.$draft->id.'/ze2');
+        $this->get('/verwaltung/zuteilung?einschulung='.$open->id)->assertRedirect('/verwaltung/zuteilung');
         $this->get('/verwaltung/zuteilung/ze2')->assertRedirect('/verwaltung/einschulungen/'.$open->id.'/ze2');
         $this->get('/verwaltung/zuteilung?einschulung='.$draft->id)->assertRedirect('/verwaltung/zuteilung');
         $this->get('/verwaltung/zuteilung')->assertInertia(fn (AssertableInertia $page) => $page->where('round.id', $draft->id));

@@ -32,17 +32,14 @@ type Student = {
         submitted: boolean;
         query: boolean;
     } | null;
-    /** Stand der Schritte des Formulars (#193), nur Ja/Nein; ze2 null = entfällt; null bei «nicht eintretend» */
-    steps: Record<StepKey, boolean | null> | null;
+    /** Stand der Schritte des Formulars (#193), nur Ja/Nein; null bei «nicht eintretend» */
+    steps: Record<StepKey, boolean> | null;
 };
 
-type StepKey = 'data' | 'talk' | 'ze1' | 'ze2' | 'submitted';
+type StepKey = 'data' | 'allocation' | 'submitted';
 
 /** Stand eines Schritts als Text (nicht nur Farbe). */
-function stepText(key: StepKey, value: boolean | null): string {
-    if (value === null) {
-        return 'entfällt';
-    }
+function stepText(key: StepKey, value: boolean): string {
     if (key === 'data' || key === 'submitted') {
         return value ? 'ja' : 'nein';
     }
@@ -198,7 +195,7 @@ export default function TransitionClass({
                                                     {stepItems[key]}:{' '}
                                                     {stepText(
                                                         key,
-                                                        s.steps?.[key] ?? null,
+                                                        s.steps?.[key] ?? false,
                                                     )}
                                                 </li>
                                             ))}

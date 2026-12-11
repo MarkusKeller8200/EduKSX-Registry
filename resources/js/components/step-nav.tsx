@@ -1,4 +1,5 @@
-import { cn, Field, NativeSelect } from '@eduksx/ui';
+import { Button, cn, Field, NativeSelect } from '@eduksx/ui';
+import { useState } from 'react';
 import { FOCUS_RING } from '@/lib/focus';
 
 export type StepNavItem = {
@@ -30,13 +31,21 @@ export function StepNav({
     href: (id: string) => string;
     onSelect: (id: string) => void;
 }) {
+    // Auswahl wechselt erst mit «Gehe zu» (WCAG 3.2.2: Pfeiltasten in der Auswahl lösen keinen Wechsel aus)
+    const [chosen, setChosen] = useState(current);
+    const [shown, setShown] = useState(current);
+    if (shown !== current) {
+        setShown(current);
+        setChosen(current);
+    }
+
     return (
         <nav aria-label="Schritte">
-            <div className="sm:hidden">
+            <div className="flex items-end gap-2 sm:hidden">
                 <Field label="Schritt">
                     <NativeSelect
-                        value={current}
-                        onChange={(e) => onSelect(e.target.value)}
+                        value={chosen}
+                        onChange={(e) => setChosen(e.target.value)}
                     >
                         {steps.map((step, index) => (
                             <option key={step.id} value={step.id}>
@@ -45,6 +54,13 @@ export function StepNav({
                         ))}
                     </NativeSelect>
                 </Field>
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => onSelect(chosen)}
+                >
+                    Gehe zu
+                </Button>
             </div>
             <ol className="hidden flex-wrap gap-2 sm:flex">
                 {steps.map((step, index) => {

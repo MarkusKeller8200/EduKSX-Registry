@@ -21,7 +21,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Fokus auf die Überschrift des nächsten Schritts. Neuer Vermerk «Mit den Eltern geprüft» im Schritt «Daten prüfen»
   (nur Zeitpunkt `transition_forms.data_checked_at`, Migration `2026_12_13_020100`, bleibt beim Wiederöffnen,
   wird bei «nicht eintretend» geleert); die Pflicht-Bestätigung der Personalien heisst neu «Personalien geprüft und
-  bestätigt». Die Klassenseite zeigt je Kind den Stand der Schritte als Text (Daten geprüft, Gespräch, ZE1, ZE2,
+  bestätigt». Die Klassenseite zeigt je Kind den Stand der Schritte als Text (Daten geprüft, Zuteilung,
   Abgeschlossen). Datenschutz-Auflagen 601 (nur eigene Klasse, keine neuen Leserechte) und 602 (Vermerk ohne Kopie
   der Daten).
 - Schulhaus- und Klasseneinteilung (#31, Schritt 11, KONZEPT-UEBERTRITT U43): Sek-Schulhäuser dauerhaft je Schule,

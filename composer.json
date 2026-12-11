@@ -24,13 +24,13 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.24",
-        "larastan/larastan": "^3.9",
+        "larastan/larastan": "^3.16",
         "laravel/pail": "^1.2.5",
         "laravel/pao": "^1.0.6",
         "laravel/pint": "^1.27",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.9.3",
-        "phpunit/phpunit": "^13.4.5"
+        "phpunit/phpunit": "^13.5.1"
     },
     "autoload": {
         "psr-4": {

@@ -224,7 +224,7 @@ class UserController extends Controller
             'status' => $status,
             'expires_at' => $this->date($roleRequest->expires_at),
             'can_approve' => $open && $confirms && ! $blocked && ! $isRequester && $actorId !== $roleRequest->target_user_id,
-            'can_reject' => $open && ($confirms || $isRequester) && $actorId !== null && $actorId !== $roleRequest->target_user_id,
+            'can_reject' => $open && ($confirms || $isRequester) && $actorId !== $roleRequest->target_user_id,
         ];
     }
 

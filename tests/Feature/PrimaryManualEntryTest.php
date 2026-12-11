@@ -107,7 +107,11 @@ final class PrimaryManualEntryTest extends TestCase
     public function test_migration_hin_und_zurueck(): void
     {
         $this->assertTrue(Schema::hasColumn('transition_teachers', 'note'));
-        $this->artisan('migrate:rollback', ['--step' => 1])->assertSuccessful();
+        // spätere Migrationen (z. B. Klasseneinteilung #31) mit zurückrollen
+        $first = DB::table('migrations')->where('migration', '2026_12_12_010100_add_note_to_transition_teachers')->value('id');
+        $this->assertNotNull($first);
+        $steps = DB::table('migrations')->where('id', '>=', $first)->count();
+        $this->artisan('migrate:rollback', ['--step' => $steps, '--force' => true])->assertSuccessful();
         $this->assertFalse(Schema::hasColumn('transition_teachers', 'note'));
         $this->artisan('migrate')->assertSuccessful();
         $this->assertTrue(Schema::hasColumn('transition_teachers', 'note'));

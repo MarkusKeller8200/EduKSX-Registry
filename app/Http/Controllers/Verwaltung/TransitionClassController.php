@@ -37,6 +37,7 @@ use App\Transition\Reminders;
 use App\Transition\ReopenReason;
 use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
+use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
 use App\Transition\StudentView;
 use Closure;
@@ -359,6 +360,8 @@ class TransitionClassController extends Controller
             'paper_confirmed' => $specialNeeds && $student->form?->paper_signature_confirmed_at !== null,
             // Formular auf Papier unterschrieben (Papier zuordnen, Entscheid 11.12.2026)
             'form_paper_confirmed_on' => $student->form?->form_paper_confirmed_at?->toDateString(),
+            // Scans unterschriebener Blätter (#231): nur Dokumente, die die Person ansehen darf
+            'scans' => PaperScans::forStudent($user, $student),
             'submitted' => $student->form?->submitted_at !== null,
             // Digitale Unterschrift (#16): Stand je Dokument ohne Adressen; Download nach Recht
             'signatures' => self::signatureSummary($student, $specialNeeds),

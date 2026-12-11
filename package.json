@@ -6,8 +6,8 @@
     "type": "module",
     "scripts": {
         "icons": "node scripts/eduksx-icons.mjs",
-        "build": "node scripts/eduksx-icons.mjs && vp build",
-        "dev": "node scripts/eduksx-icons.mjs && vp dev",
+        "build": "node scripts/eduksx-icons.mjs && node scripts/pdfjs-assets.mjs && vp build",
+        "dev": "node scripts/eduksx-icons.mjs && node scripts/pdfjs-assets.mjs && vp dev",
         "check": "vp check",
         "check:fix": "vp check --fix",
         "types:check": "tsc --noEmit"
@@ -21,8 +21,10 @@
         "@types/react-dom": "^19.2.0",
         "@vitejs/plugin-react": "^6.3.0",
         "clsx": "^2.1.1",
+        "jsqr": "^1.4.0",
         "laravel-vite-plugin": "^3.0.0",
         "lucide-react": "^1.89.0",
+        "pdfjs-dist": "^6.5.438",
         "react": "^19.2.0",
         "react-dom": "^19.2.0",
         "tailwind-merge": "^3.0.1",

@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Transition\Scan;
+
+use App\Models\DocumentCode;
+use App\Models\PaperScan;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Models\User;
+use App\Support\Organization;
+use App\Transition\Form\DocumentCodes;
+use App\Transition\SchoolModel;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Scans unterschriebener Blätter ablegen, auflisten und löschen (#231, Paket P, Entscheid Markus 11.12.2026
+ * «verschlüsselt speichern mit Löschfrist», Auflagen 770–779). Je Kind und Dokument höchstens ein Scan: ein neuer ersetzt
+ * den alten. Protokoll nur mit IDs, Dokument und Seitenzahl.
+ */
+final class PaperScans
+{
+    /**
+     * Scan ablegen (ersetzt einen bestehenden).
+     *
+     * @param  list<string>  $jpegs  Seiten als JPEG
+     *
+     * @throws \InvalidArgumentException ungültige Seiten
+     */
+    public function store(TransitionStudent $student, DocumentCode $code, array $jpegs, User $user): PaperScan
+    {
+        $pdf = ScanPdf::fromJpegs($jpegs);
+
+        return DB::transaction(function () use ($student, $code, $jpegs, $user, $pdf): PaperScan {
+            $replaced = self::forget($student, $code->document, log: false) > 0;
+            $scan = new PaperScan([
+                'transition_student_id' => $student->id,
+                'document' => $code->document,
+                'document_code_id' => $code->id,
+                'pages' => count($jpegs),
+                'uploaded_by_id' => $user->id,
+                'delete_after' => self::deleteAfter($student, $code->document),
+            ]);
+            $scan->setPdf($pdf);
+            $scan->save();
+            SecurityLog::record('paper_scans.stored', Organization::id(), [
+                'student_id' => $student->id,
+                'round_id' => $student->transition_round_id,
+                'document' => $code->document,
+                'pages' => count($jpegs),
+                'replaced' => $replaced,
+            ]);
+
+            return $scan;
+        });
+    }
+
+    /**
+     * Löschfrist (Auflage 773, vorläufig wie Auflage 154): Monate nach dem Ende der Einschulung (1. August des
+     * Sek-Schuljahrs); Rückseite spätestens am 31. Oktober des ersten Sek-Jahres.
+     */
+    public static function deleteAfter(TransitionStudent $student, string $document): Carbon
+    {
+        $round = TransitionRound::query()->withTrashed()->findOrFail($student->transition_round_id);
+        $end = Carbon::parse(sprintf('%04d-08-01', $round->school_year_start))->startOfDay()
+            ->addMonths((int) config('registry.scans.retention.months_after_round', 6));
+        if ($document === DocumentCodes::SPECIAL_NEEDS) {
+            $october = Carbon::parse(sprintf('%04d-10-31', $round->school_year_start))->endOfDay();
+
+            return $october->lessThan($end) ? $october : $end;
+        }
+
+        return $end;
+    }
+
+    /**
+     * Scans eines Kindes löschen (Wiederöffnen, Rückseite verwerfen, «nicht eintretend»); mit $document nur dieses
+     * Dokument. Einzeln, damit die Historie «deleted» ohne Werte festhält. Anzahl.
+     */
+    public static function forget(TransitionStudent $student, ?string $document = null, bool $log = true): int
+    {
+        $count = 0;
+        $rows = PaperScan::query()->withoutContent()->where('transition_student_id', $student->id)
+            ->when($document !== null, fn ($q) => $q->where('document', $document))->get();
+        foreach ($rows as $row) {
+            $row->delete();
+            $count++;
+        }
+        if ($log && $count > 0) {
+            SecurityLog::record('paper_scans.deleted', Organization::id(), [
+                'student_id' => $student->id,
+                'round_id' => $student->transition_round_id,
+                'count' => $count,
+            ] + ($document !== null ? ['document' => $document] : []));
+        }
+
+        return $count;
+    }
+
+    /**
+     * Darf die Person den Scan dieses Dokuments ansehen? Wie die PDFs des Kindes: Rückseite mit
+     * transition_students.read_special_needs (und nur, wenn sie für das Kind erforderlich ist, Auflage 632), sonst mit
+     * placement_decisions.read_sensitive.
+     */
+    public static function mayView(User $user, TransitionStudent $student, string $document): bool
+    {
+        $gate = Gate::forUser($user);
+        if ($document === DocumentCodes::SPECIAL_NEEDS) {
+            return $gate->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student);
+        }
+
+        return $gate->allows('placement_decisions.read_sensitive');
+    }
+
+    /**
+     * Gespeicherte Scans eines Kindes, die die Person ansehen darf (Seite des Kindes).
+     *
+     * @return list<array{document: string, label: string, pages: int, stored_on: string|null, delete_after: string, url: string}>
+     */
+    public static function forStudent(User $user, TransitionStudent $student): array
+    {
+        $scans = [];
+        $rows = PaperScan::query()->withoutContent()->where('transition_student_id', $student->id)->orderBy('document')->get();
+        foreach ($rows as $row) {
+            if (! self::mayView($user, $student, $row->document)) {
+                continue;
+            }
+            $scans[] = [
+                'document' => $row->document,
+                'label' => DocumentCodes::LABELS[$row->document] ?? $row->document,
+                'pages' => $row->pages,
+                'stored_on' => $row->created_at?->toDateString(),
+                'delete_after' => $row->delete_after->toDateString(),
+                'url' => '/verwaltung/kinder/'.$student->id.'/scan/'.$row->document.'.pdf',
+            ];
+        }
+
+        return $scans;
+    }
+
+    /** Liegt für Kind und Dokument ein Scan vor? */
+    public static function exists(string $studentId, string $document): bool
+    {
+        return PaperScan::query()->where('transition_student_id', $studentId)->where('document', $document)->exists();
+    }
+}

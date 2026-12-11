@@ -129,6 +129,16 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(20)->by('paper-code:'.self::limiterKey($request)),
             Limit::perDay(200)->by('paper-code-day:'.self::limiterKey($request)),
         ]);
+        // Scan einlesen (#231, Auflage 772): Stapel prüfen 5 je Minute und 30 je Tag (dazu höchstens 1000 Codes je Tag im
+        // Controller), Ablegen je Eintrag 120 je Minute und 1000 je Tag
+        RateLimiter::for('paper-scan', fn (Request $request): array => [
+            Limit::perMinute(5)->by('paper-scan:'.self::limiterKey($request)),
+            Limit::perDay(30)->by('paper-scan-day:'.self::limiterKey($request)),
+        ]);
+        RateLimiter::for('paper-scan-store', fn (Request $request): array => [
+            Limit::perMinute(120)->by('paper-scan-store:'.self::limiterKey($request)),
+            Limit::perDay(1000)->by('paper-scan-store-day:'.self::limiterKey($request)),
+        ]);
 
         // Rechte aus config/eduksx.php (access); Rollen der lokalen Konten aus der Spalte users.role
         Abilities::registerGates(fn (mixed $user): array => $user instanceof User ? $user->roleNames() : []);

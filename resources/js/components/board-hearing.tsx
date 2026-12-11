@@ -144,7 +144,7 @@ export function HearingDialog({
                 </div>
                 <Field
                     label="Ort"
-                    hint="Zum Beispiel Schulhaus und Zimmer."
+                    hint="Nur Schulhaus und Raum, keine Angaben zum Kind oder zum Verfahren."
                     error={form.errors.place}
                 >
                     <Input
@@ -271,7 +271,11 @@ export function HearingDeleteDialog({
             open={row !== null}
             onOpenChange={(open) => (open ? null : onClose())}
             title="Anhörungstermin löschen?"
-            description={`Der Termin für ${row?.name ?? ''} wird endgültig gelöscht. Bereits Eingeladene werden nicht benachrichtigt.`}
+            description={
+                row?.hearing?.notified_at
+                    ? `Der Termin für ${row.name} wird endgültig gelöscht. Die Anwendung benachrichtigt niemanden. Bereits eingeladene Personen bitte selbst informieren.`
+                    : `Der Termin für ${row?.name ?? ''} wird endgültig gelöscht.`
+            }
             confirmLabel="Löschen"
             tone="destructive"
             onConfirm={() => {

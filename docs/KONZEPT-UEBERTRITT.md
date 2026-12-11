@@ -742,17 +742,21 @@ Entscheid D5 (U46) von Markus am 11.12.2026 («A und B»); Datenschutz-Auflagen 
 
 ## Umsetzungsnotizen Anhörung vor der Schulpflege (#203, Paket Z8 aus #189)
 
-Entscheid U45 (Markus 11.12.2026, Karte D4; ändert U29); Datenschutz-Auflagen 637–639 (DATENSCHUTZ § 8).
+Entscheid U45 (Markus 11.12.2026, Karte D4; ändert U29); Datenschutz-Auflagen 637–639 und 649 (DATENSCHUTZ § 8).
 
 - **Datenmodell:** `board_hearings` (eine Zeile je Kind, `scheduled_at` Pflicht, `place` ≤ 200 Zeichen, Schulleitung Sek
   Name und Adresse Pflicht, Lehrperson Sek freiwillig, nur als Paar; Adressen verschlüsselt; `notified_at`/
   `notified_version` wie `second_talk_plans`, `lock_version`; Migration `2026_12_13_080100`), zusammengesetzter
-  Fremdschlüssel auf das Kind («cascade»): gelöscht mit dem Kind bzw. der Einschulung und sofort bei «nicht eintretend»
-  (`NotEnteringService`). Eine Löschung beim Entfernen der Stufe 3 braucht es nicht: Die Stufe 3 lässt sich nicht
+  Fremdschlüssel auf das Kind («cascade»): gelöscht, sobald der Entscheid der Schulpflege erfasst ist
+  (`BoardDecisionService::recordBoard` → `BoardHearings::purgeDecided`, Löschfrist Auflage 637), mit dem Kind bzw. der
+  Einschulung und sofort bei «nicht eintretend» (`NotEnteringService`). Eine Löschung beim Entfernen der Stufe 3 braucht es nicht: Die Stufe 3 lässt sich nicht
   entfernen (Wiederöffnen gesperrt, #66 Plan P8). Eigener Zweck in `Purposes`; Termin als S in `RegistryDataClasses`.
 - **Logik** (`App\Transition\Process\BoardHearings`): Planen und Einladen nur, solange das Kind eintritt und die Stufe 3
-  überwiesen, aber noch nicht entschieden ist (auch nach Abschluss der Einschulung wie die Stufe 3); danach bleibt der
-  Termin sichtbar und lässt sich nur noch löschen. Entscheid (datensparsamer): keine Anhörung nach dem Entscheid.
+  überwiesen, aber noch nicht entschieden ist (auch nach Abschluss der Einschulung wie die Stufe 3); mit dem Entscheid
+  wird der Termin gelöscht. Entscheid (datensparsamer): keine Anhörung nach dem Entscheid. Feld «Ort» mit Hinweis «Nur
+  Schulhaus und Raum, keine Angaben zum Kind oder zum Verfahren.»; Rückfrage beim Löschen eines bereits eingeladenen
+  Termins: «Bereits eingeladene Personen bitte selbst informieren.» Löschfrist des Versandprotokolls für
+  `hearing_invitation` OFFEN (Auflage 649, #22).
 - **Einladung** (`SendBoardHearingInvitation`, `BoardHearingInvitationMail`): je Empfänger:in ein Auftrag, der vor dem
   Versand den Stand (`lock_version`) und die Zulässigkeit prüft; Adressen nur aus `REGISTRY_TEACHER_EMAIL_DOMAINS` (wie
   ZE2-Planung). Betreff «Gesprächstermin Übertritt», Kind «Vorname N.», Klasse und Schule der Primar, Termin, Ort,

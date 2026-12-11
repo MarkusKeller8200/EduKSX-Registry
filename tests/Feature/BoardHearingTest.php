@@ -12,6 +12,7 @@ use App\Models\TransitionForm;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Transition\ParentConsent;
+use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\BoardHearings;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\RoundStatus;
@@ -374,6 +375,38 @@ final class BoardHearingTest extends TestCase
         $this->assertSame(1, $details['board_hearings']);
         $this->assertSame(0, BoardHearing::query()->count());
         // nicht eintretend: kein neuer Termin
+        $this->put($this->url(), $this->data())->assertSessionHasErrors('hearing');
+    }
+
+    public function test_geloescht_sobald_der_entscheid_erfasst_ist(): void
+    {
+        $this->referred();
+        $this->signIn('admin');
+        $this->put($this->url(), $this->data())->assertSessionHasNoErrors();
+        $hearingId = $this->hearing()->id;
+        $board = PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 3)->firstOrFail();
+        $service = app(BoardDecisionService::class);
+        $base = [
+            'referred_on' => $board->referred_on?->toDateString(), 'decided_on' => null, 'division' => null,
+            'levels' => [], 'decision_reference' => null, 'notified_on' => null,
+        ];
+
+        // nur Überweisung geändert: Termin bleibt
+        $board = $service->recordBoard($this->student, $base, $board->lock_version);
+        $this->assertSame(1, BoardHearing::query()->count());
+
+        // Entscheid erfasst: Termin gelöscht, Protokoll nur mit IDs und Grund
+        $service->recordBoard($this->student, ['decided_on' => now()->toDateString(), 'division' => 'B'] + $base, $board->lock_version);
+        $this->assertSame(0, BoardHearing::query()->count());
+        $event = DB::table('security_events')->where('action', 'board_hearing.deleted')->sole();
+        $details = (array) json_decode((string) $event->details, true);
+        $this->assertSame($hearingId, $details['hearing_id']);
+        $this->assertSame($this->student->id, $details['student_id']);
+        $this->assertSame('decided', $details['reason']);
+        foreach ([self::PLACE, self::HEAD_EMAIL, self::TEACHER_EMAIL, 'Erfundene Schulleitung'] as $value) {
+            $this->assertStringNotContainsString($value, (string) $event->details);
+        }
+        // kein neuer Termin nach dem Entscheid
         $this->put($this->url(), $this->data())->assertSessionHasErrors('hearing');
     }
 

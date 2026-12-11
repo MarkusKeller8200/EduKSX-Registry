@@ -18,7 +18,8 @@ use Illuminate\Validation\ValidationException;
  * Anhörung vor der Schulpflege (#203, Paket Z8 aus #189, Entscheid U45, Datenschutz-Auflagen 637–639):
  *
  * - Ein Termin (Datum, Zeit, Ort) je Kind mit Stufe 3, solange die Schulpflege noch nicht entschieden hat; Kind tritt
- *   ein. Nach dem Entscheid bleibt der Termin sichtbar und lässt sich nur noch löschen.
+ *   ein. Sobald der Entscheid der Schulpflege erfasst ist, wird der Termin gelöscht (Löschfrist, Auflage 637,
+ *   BoardDecisionService::recordBoard); ein vorher gesetzter Entscheid lässt den Termin nur noch löschen.
  * - Einladung ohne Link an die Schulleitung Sek und (falls erfasst) die Lehrperson Sek, je Empfänger:in ein Auftrag
  *   (SendBoardHearingInvitation), der den Zustand vor dem Versand erneut prüft. Adressen nur aus
  *   REGISTRY_TEACHER_EMAIL_DOMAINS wie bei der ZE2-Planung. Kein Versand an die Eltern.
@@ -116,6 +117,34 @@ final class BoardHearings
             throw ValidationException::withMessages(['lock_version' => self::STALE]);
         }
         $this->log('board_hearing.deleted', $id, $student);
+    }
+
+    /**
+     * Löschfrist (Auflage 637): Termin löschen, sobald der Entscheid der Schulpflege erfasst ist. Läuft in der
+     * Transaktion, die den Entscheid speichert; das Protokoll schreibt die aufrufende Stelle danach (logDecided).
+     *
+     * @return string|null ID des gelöschten Termins, null ohne Termin
+     */
+    public static function purgeDecided(TransitionStudent $student): ?string
+    {
+        $hearing = BoardHearing::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
+        if ($hearing === null) {
+            return null;
+        }
+        $hearing->delete();
+
+        return $hearing->id;
+    }
+
+    /** Protokoll zur Löschung nach dem Entscheid: nur IDs und Grund. */
+    public static function logDecided(string $hearingId, TransitionStudent $student): void
+    {
+        SecurityLog::record('board_hearing.deleted', Organization::id(), [
+            'hearing_id' => $hearingId,
+            'student_id' => $student->id,
+            'round_id' => $student->transition_round_id,
+            'reason' => 'decided',
+        ]);
     }
 
     /**

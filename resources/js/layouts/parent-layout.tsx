@@ -1,9 +1,10 @@
-import { router, usePage } from '@inertiajs/react';
-import { Alert, AppHeader, Button, Dialog } from '@eduksx/ui';
+import { Link, router, usePage } from '@inertiajs/react';
+import { Alert, AppHeader, Button, cn, Dialog } from '@eduksx/ui';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import RegistryFooter from '@/components/registry-footer';
+import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
 
 /** Restzeit der Sitzung aus der Seite (App\Transition\Parents\Access\ParentSession::remaining). */
@@ -12,12 +13,20 @@ export type ParentSessionTime = {
     absolute_seconds: number;
 };
 
+/** Menü des Elternzugangs (#225–#228): Übersicht, Angaben, Termin, Rückmeldung */
+const PARENT_NAV = [
+    { href: '/eltern/uebersicht', label: 'Übersicht' },
+    { href: '/eltern/angaben', label: 'Angaben' },
+    { href: '/eltern/termin', label: 'Termin' },
+    { href: '/eltern/rueckmeldung', label: 'Rückmeldung' },
+];
+
 /** Warnung so viele Sekunden vor dem Ablauf (WCAG 2.2.1) */
 const WARN_SECONDS = 120;
 
 /**
- * Layout des Elternzugangs (#224, Muster transition-layout): schlank und mobil zuerst, ohne Menü und ohne Namen von
- * Schule oder Ort; «Abmelden» auf jeder Seite nach der Anmeldung. Farbschema umschaltbar (Wahl nur im Browser). Mit
+ * Layout des Elternzugangs (#224, Muster transition-layout): schlank und mobil zuerst, ohne Namen von Schule oder Ort;
+ * nach der Anmeldung «Abmelden» auf jeder Seite und das Menü Übersicht · Angaben · Termin · Rückmeldung (#225–#228). Farbschema umschaltbar (Wahl nur im Browser). Mit
  * `session` warnt das Layout 2 Minuten vor dem Ablauf der Sitzung und bietet «Angemeldet bleiben» an (WCAG 2.2.1);
  * die absolute Höchstdauer von 1 Stunde lässt sich nicht verlängern.
  */
@@ -31,6 +40,7 @@ export default function ParentLayout({
     session?: ParentSessionTime;
 }) {
     const { flash } = usePage<SharedProps>().props;
+    const url = usePage().url.split('?')[0];
 
     return (
         <div className="flex min-h-screen flex-col">
@@ -49,6 +59,38 @@ export default function ParentLayout({
                     </Button>
                 ) : null}
             </AppHeader>
+            {signedIn ? (
+                <nav
+                    aria-label="Elternzugang"
+                    className="border-b border-border bg-background"
+                >
+                    <ul className="mx-auto flex w-full max-w-3xl flex-wrap gap-1 px-4 py-2 sm:px-6">
+                        {PARENT_NAV.map((item) => {
+                            const current = url === item.href;
+
+                            return (
+                                <li key={item.href}>
+                                    <Link
+                                        href={item.href}
+                                        aria-current={
+                                            current ? 'page' : undefined
+                                        }
+                                        className={cn(
+                                            'inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium hover:bg-muted',
+                                            current
+                                                ? 'bg-muted text-foreground underline underline-offset-4'
+                                                : 'text-muted-foreground',
+                                            FOCUS_RING,
+                                        )}
+                                    >
+                                        {item.label}
+                                    </Link>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </nav>
+            ) : null}
             <main
                 id="inhalt"
                 className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-6"

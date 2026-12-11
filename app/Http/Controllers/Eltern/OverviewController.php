@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Eltern;
 
 use App\Http\Controllers\Controller;
+use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
 use App\Transition\Parents\Access\ParentSession;
 use Illuminate\Http\Request;
@@ -38,8 +39,15 @@ class OverviewController extends Controller
                 'time' => $at->format('H:i'),
                 'place' => $appointment?->place,
             ] : null,
-            // Abschnitte, die E2–E5 füllen; bis dahin nur Platzhalter
-            'sections' => ['details' => false, 'booking' => false, 'response' => false],
+            // Stand je Bereich für «nächster Schritt» (#225–#228); nur eigene Angaben dieses Zugangs
+            'sections' => [
+                'details' => [
+                    'confirmed_on' => $access->personal_data_confirmed_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
+                    'open_reports' => ParentReportItem::query()->where('parent_access_id', $access->id)->where('status', ParentReportItem::OPEN)->count(),
+                ],
+                'booking' => false,
+                'response' => false,
+            ],
             'session' => ParentSession::remaining($request),
         ]);
     }

@@ -14,6 +14,7 @@ use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\Eltern\AccessController as ParentLoginController;
+use App\Http\Controllers\Eltern\DetailsController as ParentDetailsController;
 use App\Http\Controllers\Eltern\OverviewController as ParentOverviewController;
 use App\Http\Controllers\Primar\ClassesController as PrimaryClassesController;
 use App\Http\Controllers\Primar\DeliveryImportController;
@@ -50,6 +51,7 @@ use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\PaperCodeController;
 use App\Http\Controllers\Verwaltung\ParentAccessController;
+use App\Http\Controllers\Verwaltung\ParentReportController;
 use App\Http\Controllers\Verwaltung\PlacementExportController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
@@ -464,6 +466,19 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             });
         });
         /*
+        | Meldungen der Eltern zu den Personalien (#225 E2, Entscheid F3, Auflagen 741, 742): übernehmen oder verwerfen je
+        | Feld bzw. alle eines Kindes. Nur mit eingeschaltetem Elternzugang (sonst 404) und parent_reports.write
+        | (Sekretariat, Administration).
+        */
+        Route::middleware([EnsureParentAccessEnabled::class, 'can:parent_reports.write'])->group(function (): void {
+            Route::get('/einschulungen/{round}/elternmeldungen', [ParentReportController::class, 'index'])->whereUuid('round')->name('runden.parent_reports');
+            Route::middleware('throttle:60,1')->group(function (): void {
+                Route::post('/elternmeldungen/{item}/uebernehmen', [ParentReportController::class, 'accept'])->whereUuid('item')->name('parent_reports.accept');
+                Route::post('/elternmeldungen/{item}/verwerfen', [ParentReportController::class, 'reject'])->whereUuid('item')->name('parent_reports.reject');
+                Route::post('/kinder/{student}/elternmeldungen/uebernehmen', [ParentReportController::class, 'acceptAll'])->whereUuid('student')->name('parent_reports.accept_all');
+            });
+        });
+        /*
         | Rekurse und Ein-/Umteilungswünsche (#115, Schritt 10). Für die Seite genügt placement_wishes.write (auch
         | Sekretariat): Ohne read_sensitive enthält sie nur Wünsche, Art, Eingang und Ergebnis ohne Grund; der Abschnitt
         | Schulpflege/Rekurs (verrät Elternerklärung und Abteilung) wird im Controller erst mit read_sensitive geladen
@@ -656,5 +671,12 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, E
 
     Route::middleware(EnsureParentSession::class)->group(function (): void {
         Route::get('/uebersicht', [ParentOverviewController::class, 'show'])->name('eltern.overview');
+        // Angaben (#225 E2): bestätigen, Korrektur melden, zweite Person melden; Meldungen prüft das Sekretariat
+        Route::get('/angaben', [ParentDetailsController::class, 'show'])->name('eltern.details');
+        Route::middleware('throttle:30,1')->group(function (): void {
+            Route::post('/angaben/bestaetigen', [ParentDetailsController::class, 'confirm'])->name('eltern.details.confirm');
+            Route::post('/angaben/korrektur', [ParentDetailsController::class, 'report'])->name('eltern.details.report');
+            Route::post('/angaben/zweite-person', [ParentDetailsController::class, 'second'])->name('eltern.details.second');
+        });
     });
 });

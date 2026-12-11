@@ -939,7 +939,7 @@ Echtbetrieb (#45): 671 (Auflagen 260/269 erweitern), 688, 690, 691.
 
 Entscheid U55 (Freigabe Markus 11.12.2026, 21:37, «Freigeben wie empfohlen»; Plan `p224-elternzugang-plan.md` und
 Stories `p224-elternzugang-stories.md` im Claude-Projekt), Entscheide F1, F2, F4, F5 wie empfohlen. Auflagen 730–750 in
-DATENSCHUTZ.md § 8. E2–E5 (#225–#228) folgen in einem eigenen Durchgang.
+DATENSCHUTZ.md § 8. E2–E5 (#225–#228): siehe «Umsetzungsnotizen Elternfunktionen» unten.
 
 - **Schalter:** `REGISTRY_PARENT_ACCESS` (`registry.parents.enabled`, Vorgabe aus). Middleware
   `EnsureParentAccessEnabled` an allen Routen `/eltern…`, `/uebertritt/eltern…` und `/verwaltung/…/elternzugaenge`
@@ -953,7 +953,7 @@ DATENSCHUTZ.md § 8. E2–E5 (#225–#228) folgen in einem eigenen Durchgang.
   `no_access_at`, für E2/E3 bereits `personal_data_confirmed_at`, `invited_at`, `invited_for`; `lock_version`), `030600`
   (Mailarten `parent_email_confirm`, `parent_access_link`, `parent_invitation`, `parent_booking`). **Abweichung vom
   Plan § 3:** kein verschlüsselter Code (Entscheid F5), dafür `no_access_at`, `confirm_sent_at` und `code_issued_at`.
-  `030300`–`030500` (E2, E4, E5) folgen.
+  `030300`–`030500` (E2, E4, E5) siehe unten.
 - **Code:** `app/Transition/Parents/Access/` – `ParentAccessToken` (Präfixe `registry_par_` Link, `registry_pec_`
   Bestätigung), `ParentCode` (Crockford, 10 Zeichen + Prüfzeichen mod 31, `ABCDE-FGHJK-M`, HMAC), `EmailConfirmations`
   (Double-Opt-in, 72 h, Bestätigung per Knopf), `ParentAccessService` (Link senden, Code ausstellen, anmelden,
@@ -979,3 +979,25 @@ DATENSCHUTZ.md § 8. E2–E5 (#225–#228) folgen in einem eigenen Durchgang.
   ausdrücklich (Auflage 744).
 - **Offen:** 731 (Nachtrag Nichtziel im Blueprint-Block), 732, 733, 739 (Sorgerecht), 745 (Core-IP), 746 (Wortlaut mit
   der Schule), strenge CSP aus 734; Bildschirmfotos `registry/elternzugang/`.
+
+## Umsetzungsnotizen Elternfunktionen (#225–#228, Pakete E2–E5)
+
+Freigabe Markus 11.12.2026 («Freigeben wie empfohlen», wie U55); Plan `p224-elternzugang-plan.md` § 2 Punkte 5–8,
+Auflagen 737–748. Alles hinter dem Schalter `REGISTRY_PARENT_ACCESS` (aus: alle Seiten und Aktionen 404, keine Props).
+Die Elternseiten lesen Kind und Zugang nur aus der Sitzung (`ParentSession`), jede Seite hat eine eigene Prop-Allowlist
+(`PROPS` im Controller, geprüft im Test). Menü im Elternzugang: Übersicht · Angaben · Termin · Rückmeldung.
+
+- **E2 Angaben (#225):** Migration `2026_12_16_030300` `parent_report_items` (je Feld: Ziel `student`, `guardian`,
+  `second_guardian`; Feld-Allowlist als CHECK; `new_value` verschlüsselt, nur solange offen – CHECK; `decided_at`,
+  `decided_by_id`). **Abweichung vom Plan § 3:** zusätzlich `transition_guardian_id` (FK «cascade» auf die Person):
+  Die Meldung hängt an der betroffenen Person, nicht am Zugang; eine neue zweite Person entsteht beim Übernehmen des
+  Namens, die übrigen Felder gehen danach auf diese Person. Dienst `Parents/Reports/ParentReports`, Elternseite
+  `/eltern/angaben` (`Eltern\DetailsController`), Verwaltung «Meldungen der Eltern»
+  (`/verwaltung/einschulung/elternmeldungen` → `/verwaltung/einschulungen/{round}/elternmeldungen`, Übernehmen und
+  Verwerfen je Feld, «Alle übernehmen» je Kind), Recht `parent_reports.write` (Sekretariat, Administration). Felder
+  des Kindes: Name, Vorname, Geburtsdatum, Adresse, Telefon – **nicht** Nationalität und Erstsprache (als Code
+  gespeichert, eine freie Meldung liesse sich nicht übernehmen; offen für eine spätere Auswahl). Eigene Angaben und
+  zweite Person: Name, Vorname, Beziehung, E-Mail, Telefon mobil. Eine übernommene neue Adresse passt nicht mehr zum
+  HMAC der Bestätigung und gilt als unbestätigt; die laufende Sitzung endet. KLP: auf «Eltern» und im Schritt
+  «Erziehungsberechtigte» nur «bestätigt am» und «Korrektur offen» (O8). Löschen: 30 Tage nach dem Entscheid
+  (`registry:elternmeldungen-aufraeumen`, täglich 03:29), `NotEnteringService`, Abschluss der Einschulung, Cascade.

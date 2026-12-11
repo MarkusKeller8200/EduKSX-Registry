@@ -16,6 +16,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Recht `parent_access.write` für Sekretariat und Administration). Migrationen `2026_12_16_030100`, `030200`, `030600`.
   **Vorgabe abgeschaltet** (`REGISTRY_PARENT_ACCESS=false`); einschalten erst nach den Auflagen 731–733, 739, 746 sowie
   286, 287, 288, 558 und 654 (docs/DATENSCHUTZ.md § 8).
+- Elternzugang, Teil E2 (#225): Eltern prüfen im Elternzugang unter «Angaben» die Personalien ihres Kindes und ihre
+  eigenen Angaben (ohne AHV-Nummer, ohne Angaben der anderen Person), bestätigen mit «Angaben stimmen» oder melden je
+  Feld eine Korrektur bzw. eine zweite erziehungsberechtigte Person. Meldungen ändern die Personalien nicht: Das
+  Sekretariat übernimmt oder verwirft sie auf der neuen Seite «Meldungen der Eltern» (Menü Übertritt, neues Recht
+  `parent_reports.write` für Sekretariat und Administration). Die Klassenlehrperson sieht nur «bestätigt am» und
+  «Korrektur offen». Entschiedene Meldungen werden 30 Tage nach dem Entscheid gelöscht
+  (`registry:elternmeldungen-aufraeumen`, täglich). Migration `2026_12_16_030300`. Menü im Elternzugang: Übersicht ·
+  Angaben · Termin · Rückmeldung.
 - Jede Eingabeseite hat einen Menüpunkt: Ablauf, Kinder importieren, Klassenlisten prüfen, die Gruppe
   «Klasseneinteilung» (Klassen der Sekundarschule, Kinder einteilen, Stand der Einteilung) und Escola › Sammellauf
   über feste Adressen `/verwaltung/einschulung/…` (laufende Einschulung); Primarschule mit Kinder, Schulhäuser und

@@ -605,6 +605,21 @@ final class RegistryDataClasses
                 'invited_for' => self::P,
                 'lock_version' => self::I,
             ],
+            // Meldungen der Eltern (#225, Paket E2): gemeldeter Wert verschlüsselt (S, Historie nur «changed»), Ziel und Feld
+            // intern; Zeitpunkte P (verraten, wann Eltern gemeldet haben)
+            'parent_report_items' => $standard + [
+                'transition_round_id' => self::I,
+                'transition_student_id' => self::I,
+                'transition_guardian_id' => self::I,
+                'parent_access_id' => self::I,
+                'target' => self::I,
+                'field' => self::I,
+                'new_value' => self::S,
+                'status' => self::I,
+                'decided_at' => self::P,
+                'decided_by_id' => self::I,
+                'lock_version' => self::I,
+            ],
             'placement_wishes' => $standard + [
                 'transition_student_id' => self::I,
                 'transition_round_id' => self::I,

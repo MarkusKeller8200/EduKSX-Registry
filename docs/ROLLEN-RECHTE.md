@@ -19,6 +19,7 @@
 | `invitations.write` | Zugänge der Klassenlehrpersonen versenden, widerrufen und entsperren, Erinnerungen senden | `registry:invitations.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  | ✓ |
 | `organizations.write` | Primarschulgemeinden pflegen | `registry:organizations.write` | privileged |  | ✓ | ✓ |  |  | ✓ |  |  | ✓ |
 | `parent_access.write` | Elternzugänge einsehen, entsperren und widerrufen | `registry:parent_access.write` | normal |  |  | ✓ |  |  | ✓ |  |  | ✓ |
+| `parent_reports.write` | Meldungen der Eltern zu den Personalien übernehmen oder verwerfen | `registry:parent_reports.write` | normal |  |  | ✓ |  |  | ✓ |  |  | ✓ |
 | `placement_decisions.board_write` | Überweisung und Entscheid der Schulpflege erfassen | `registry:placement_decisions.write` | privileged |  |  | ✓ | ✓ |  |  |  |  | ✓ |
 | `placement_decisions.read` | Stand der Zuteilungsentscheide lesen | `registry:placement_decisions.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |
 | `placement_decisions.read_sensitive` | Zuteilung, Elternerklärung und Bemerkungen lesen | `registry:placement_decisions.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  |  |  | – |

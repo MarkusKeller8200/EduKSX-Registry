@@ -20,6 +20,9 @@ $perSchool('registry:rollenantraege-aufraeumen')->dailyAt('03:17')->name('regist
 // Unbestätigte Personen der Primar-Verwaltung nach 30 Tagen löschen (#159 Teil A, Auflage 436)
 $perSchool('registry:primar-personen-aufraeumen')->dailyAt('03:23')->name('registry-primary-staff-prune')->withoutOverlapping();
 
+// Entschiedene Meldungen der Eltern 30 Tage nach dem Entscheid löschen (#225, Auflage 741)
+$perSchool('registry:elternmeldungen-aufraeumen')->dailyAt('03:29')->name('registry-parent-reports-prune')->withoutOverlapping();
+
 // Digitale Unterschrift (#16, U23): Abgleich als Absicherung zum Webhook; signierte PDFs nach Frist löschen (Auflage 154)
 $perSchool('registry:signaturen-abgleichen')->everyFifteenMinutes()->name('registry-signatures-sync')->withoutOverlapping();
 $perSchool('registry:signierte-dokumente-aufraeumen')->dailyAt('03:41')->name('registry-signed-documents-prune')->withoutOverlapping();

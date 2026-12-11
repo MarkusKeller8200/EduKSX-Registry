@@ -118,6 +118,7 @@ class HandleInertiaRequests extends Middleware
         // Elternzugang aus (#224, Auflage 730): kein Menüeintrag, obwohl die Rolle das Recht hat
         if (! ParentAccessService::enabled()) {
             $can['parent_access.write'] = false;
+            $can['parent_reports.write'] = false;
         }
 
         return $can;

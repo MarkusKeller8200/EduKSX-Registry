@@ -23,6 +23,7 @@ use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Reports\ParentReports;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
@@ -101,7 +102,7 @@ final class NotEnteringService
     /**
      * Kind als «nicht eintretend» markieren und K2–K5 löschen.
      *
-     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, board_hearings: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, parent_mail_requests: int, parent_accesses: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, board_hearings: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, parent_mail_requests: int, parent_accesses: int, parent_reports: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
      * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
@@ -124,6 +125,8 @@ final class NotEnteringService
             $recall = $this->signatures->recall($fresh);
 
             // Elternzugänge (#224, Auflage 744): ausdrücklich vor den Personen (sonst nur über den Fremdschlüssel)
+            // Meldungen der Eltern (#225, Auflage 741): vor den Zugängen, sonst bliebe die Meldung ohne Zugang stehen
+            $parentReports = ParentReports::forgetStudent($fresh);
             $parentAccesses = ParentAccessService::forgetStudent($fresh);
             $guardians = 0;
             foreach (TransitionGuardian::query()->where('transition_student_id', $fresh->id)->get() as $guardian) {
@@ -223,6 +226,7 @@ final class NotEnteringService
                 'onsite_signatures' => $onsiteSignatures,
                 'parent_mail_requests' => $parentMailRequests,
                 'parent_accesses' => $parentAccesses,
+                'parent_reports' => $parentReports,
                 'signatures_withdrawn' => $recall['withdrawn'],
                 'signatures_not_withdrawn' => $recall['not_withdrawn'],
                 'signed_documents' => $recall['documents'],

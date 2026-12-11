@@ -12,6 +12,7 @@ use App\Transition\Form\FormPdf;
 use App\Transition\Parents\Access\EmailConfirmations;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Letter\ParentLetterPdf;
+use App\Transition\Parents\Reports\ParentReports;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +44,8 @@ class ParentAccessController extends Controller
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
                 'has_appointment' => $student->conversationAppointment !== null,
+                // Angaben (#225 E2, O8): nur «bestätigt am» und «Korrektur offen», nie der Inhalt
+                'reports' => ParentReports::teacherStatus($student),
                 'guardians' => $student->guardians->map(fn (TransitionGuardian $guardian): array => [
                     'id' => $guardian->id,
                     'position' => $guardian->position,

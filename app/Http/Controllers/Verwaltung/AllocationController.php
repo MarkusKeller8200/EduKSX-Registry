@@ -62,6 +62,8 @@ class AllocationController extends Controller
         'escola-sammellauf' => '/verwaltung/escola/einschulungen/{round}/sammellauf',
         // Elternzugänge (#224 E1c): nur mit eingeschaltetem Elternzugang (sonst 404)
         'elternzugaenge' => 'elternzugaenge',
+        // Meldungen der Eltern (#225 E2): nur mit eingeschaltetem Elternzugang (sonst 404)
+        'elternmeldungen' => 'elternmeldungen',
     ];
 
     public function index(Request $request, Assistant $assistant): Response|RedirectResponse
@@ -129,7 +131,7 @@ class AllocationController extends Controller
     public function goRound(Request $request, string $part): RedirectResponse
     {
         $target = self::ROUND_TARGETS[$part] ?? null;
-        abort_if($part === 'elternzugaenge' && ! ParentAccessService::enabled(), 404);
+        abort_if(in_array($part, ['elternzugaenge', 'elternmeldungen'], true) && ! ParentAccessService::enabled(), 404);
         $round = $this->current($request, $this->runningRounds());
         if ($target === null || $round === null) {
             return redirect('/verwaltung/einschulungen');

@@ -249,6 +249,13 @@ final class Purposes
                 'retention' => 'mit der Person bzw. dem Kind (Einschulung); sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung (Auflage 744)',
                 'proposal' => true,
             ],
+            // Meldungen der Eltern zu den Personalien (#225, Paket E2, Auflage 741)
+            'parent_report_items' => [
+                'purpose' => 'Korrekturen der Personalien und Angaben zu einer zweiten erziehungsberechtigten Person, gemeldet von den Eltern im Elternzugang, bis das Sekretariat sie übernimmt oder verwirft (#225); Wert verschlüsselt und beim Entscheid geleert',
+                'legal_basis' => self::LEGAL_BASIS.' (Elternzugang ZU PRÜFEN, Auflagen 732, 733)',
+                'retention' => '30 Tage nach dem Entscheid; mit dem Kind (Einschulung), sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung',
+                'proposal' => true,
+            ],
             'placement_wishes' => [
                 'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31); erfasst durch die Verwaltung Sek und die Klassenlehrperson im Gespräch (U46)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260; «nicht mit Kind» Erforderlichkeit ZU PRÜFEN, Auflage 640)',

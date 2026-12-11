@@ -36,6 +36,8 @@ type Student = {
     family_name: string;
     given_name: string;
     has_appointment: boolean;
+    /** Angaben (#225 E2, O8): nur «bestätigt am» und «Korrektur offen» */
+    reports: { open: boolean; confirmed_on: string | null };
     guardians: Guardian[];
 };
 
@@ -169,6 +171,11 @@ export default function TransitionParents({
                                                     >
                                                         {student.family_name}{' '}
                                                         {student.given_name}
+                                                        <ReportState
+                                                            reports={
+                                                                student.reports
+                                                            }
+                                                        />
                                                     </TableCell>
                                                 ) : null}
                                                 <TableCell>{g.name}</TableCell>
@@ -259,6 +266,28 @@ export default function TransitionParents({
                 }}
             />
         </TransitionLayout>
+    );
+}
+
+/** Stand der Angaben (#225 E2): ohne Inhalt der Meldungen, die das Sekretariat prüft. */
+function ReportState({ reports }: { reports: Student['reports'] }) {
+    if (!reports.open && !reports.confirmed_on) {
+        return null;
+    }
+
+    return (
+        <span className="mt-1 flex flex-col gap-1 text-xs font-normal">
+            {reports.confirmed_on ? (
+                <span>
+                    Angaben bestätigt am {formatDate(reports.confirmed_on)}
+                </span>
+            ) : null}
+            {reports.open ? (
+                <Badge variant="warning">
+                    Korrektur offen beim Sekretariat
+                </Badge>
+            ) : null}
+        </span>
     );
 }
 

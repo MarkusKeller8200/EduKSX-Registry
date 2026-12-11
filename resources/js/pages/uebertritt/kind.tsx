@@ -163,6 +163,8 @@ type Props = Omit<FormData, 'remarks'> & {
     onsite: OnsiteProps;
     /** PDF ZE1/ZE2 per E-Mail an die Eltern (#205, Z6); null, solange die Funktion aus ist */
     parent_mail: ParentMailProps | null;
+    /** Angaben der Eltern im Elternzugang (#225 E2, O8): nur Stand; null, solange der Elternzugang aus ist */
+    parent_reports: { open: boolean; confirmed_on: string | null } | null;
 };
 
 type SignatureDocument = {
@@ -819,6 +821,18 @@ export default function TransitionStudentForm(props: Props) {
                         </StepPart>
 
                         <StepPart title="Erziehungsberechtigte">
+                            {props.parent_reports &&
+                            (props.parent_reports.open ||
+                                props.parent_reports.confirmed_on) ? (
+                                <p className="text-sm" role="note">
+                                    {props.parent_reports.confirmed_on
+                                        ? `Die Eltern haben die Angaben im Elternzugang am ${formatDate(props.parent_reports.confirmed_on)} bestätigt. `
+                                        : ''}
+                                    {props.parent_reports.open
+                                        ? 'Eine Korrektur der Eltern ist beim Sekretariat offen; es übernimmt sie in die Personalien.'
+                                        : ''}
+                                </p>
+                            ) : null}
                             {(['1', '2'] as const).map((position) => (
                                 <fieldset
                                     key={position}

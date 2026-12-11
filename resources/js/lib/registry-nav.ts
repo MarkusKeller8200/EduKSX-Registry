@@ -16,6 +16,7 @@ import {
     LayoutList,
     List,
     ListChecks,
+    MessageSquareText,
     MessageSquareHeart,
     QrCode,
     Route,
@@ -106,6 +107,13 @@ export function sekNav(can: Can): NavGroup[] {
                 label: 'Elternzugänge',
                 href: '/verwaltung/einschulung/elternzugaenge',
                 icon: icon(KeyRound),
+            },
+            // Meldungen der Eltern (#225 E2): nur mit eingeschaltetem Elternzugang (Recht sonst false)
+            has(can, 'transition_rounds.read', 'parent_reports.write') && {
+                id: 'elternmeldungen',
+                label: 'Meldungen der Eltern',
+                href: '/verwaltung/einschulung/elternmeldungen',
+                icon: icon(MessageSquareText),
             },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);
@@ -406,6 +414,7 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
     'zuteilung-klassen': [new RegExp(`${ROUND_PAGE}klassen(/|$)`)],
     'zuteilung-pruefliste': [new RegExp(`${ROUND_PAGE}pruefliste(/|$)`)],
     elternzugaenge: [new RegExp(`${ROUND_PAGE}elternzugaenge(/|$)`)],
+    elternmeldungen: [new RegExp(`${ROUND_PAGE}elternmeldungen(/|$)`)],
     'zuteilung-ze1': [new RegExp(`${ROUND_PAGE}pruefstand(/|$)`)],
     'zuteilung-ze2': [new RegExp(`${ROUND_PAGE}ze2(/|$)`)],
     'zuteilung-ze2-lehrpersonen': [

@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { Badge } from '@eduksx/ui';
 import { PageBand, PageSection } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
@@ -10,7 +10,11 @@ type Props = {
     person: { first_name: string | null };
     other_person: { recorded: boolean };
     appointment: { date: string; time: string; place: string | null } | null;
-    sections: { details: boolean; booking: boolean; response: boolean };
+    sections: {
+        details: { confirmed_on: string | null; open_reports: number };
+        booking: boolean;
+        response: boolean;
+    };
     session: ParentSessionTime;
 };
 
@@ -24,6 +28,7 @@ export default function ParentOverview({
     person,
     other_person: otherPerson,
     appointment,
+    sections,
     session,
 }: Props) {
     return (
@@ -44,7 +49,22 @@ export default function ParentOverview({
                 columns={1}
                 description={<p>Angaben zu Ihrem Kind und zu Ihnen prüfen.</p>}
             >
-                <p>Diese Funktion folgt.</p>
+                <p>
+                    {sections.details.confirmed_on
+                        ? `Sie haben die Angaben am ${formatDate(sections.details.confirmed_on)} bestätigt.`
+                        : 'Bitte prüfen Sie die Angaben.'}
+                    {sections.details.open_reports > 0
+                        ? ' Ihre Korrektur ist eingegangen; die Schule prüft sie.'
+                        : ''}
+                </p>
+                <p>
+                    <Link
+                        href="/eltern/angaben"
+                        className="font-medium underline underline-offset-4"
+                    >
+                        Angaben prüfen
+                    </Link>
+                </p>
                 <p className="text-sm text-muted-foreground">
                     Zweite erziehungsberechtigte Person:{' '}
                     {otherPerson.recorded ? 'erfasst' : 'nicht erfasst'}

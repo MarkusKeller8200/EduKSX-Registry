@@ -243,6 +243,7 @@ final class RegistryDataClasses
                 'records_access_status' => self::S,
                 'records_access_acknowledged_on' => self::S,
                 'paper_signature_confirmed_at' => self::I,
+                'form_paper_confirmed_at' => self::I,
                 'submitted_at' => self::I,
                 // Wiederöffnen durch die Verwaltung (#19); Begründung kann Angaben zum Kind enthalten
                 'reopened_at' => self::I,

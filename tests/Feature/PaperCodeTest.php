@@ -7,11 +7,14 @@ use App\Models\DocumentCode as DocumentCodeModel;
 use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
+use App\Signature\PaperConfirmation;
 use App\Transition\Form\DocumentCode;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\OverlayPdf;
+use App\Transition\Form\TransitionFormService;
 use App\Transition\Process\NotEnteringService;
+use App\Transition\ReopenReason;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -195,7 +198,7 @@ final class PaperCodeTest extends TestCase
         $this->assertSame(2, DB::table('security_events')->where('action', 'paper_codes.lookup')->where('details', 'like', '%current%')->count());
     }
 
-    public function test_ze1_zeigt_zuordnung_ohne_bestaetigung(): void
+    public function test_ze1_erst_nach_abschluss_des_entscheids_bestaetigen(): void
     {
         $student = $this->prepared();
         app(FormPdf::class)->placementDecisionBytes($student, 1);
@@ -209,7 +212,85 @@ final class PaperCodeTest extends TestCase
             ->where('result.confirmable', false)
             ->where('result.note', PaperCodeController::NOT_CONFIRMABLE));
         $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasErrors(['code' => PaperCodeController::NOT_CONFIRMABLE]);
+
+        // Entscheid abgeschlossen: «Papier liegt vor» setzt signed_form_received_on (Entscheid 11.12.2026)
+        PlacementDecision::query()->where('transition_student_id', $student->id)->update(['submitted_at' => now(), 'status' => 'submitted']);
+        $this->post(self::URL, ['code' => $code])->assertSessionHasNoErrors();
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('result.confirmable', true)
+            ->where('result.paper_confirmed', false));
+        $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasNoErrors()->assertSessionHas('status', PaperConfirmation::DONE);
+        $first = PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 1)->sole();
+        $this->assertSame(now()->toDateString(), $first->signed_form_received_on?->toDateString());
+        $this->assertNull(PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->sole()->signed_form_received_on);
         $this->assertNull(TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail()->paper_signature_confirmed_at);
+        $this->assertDatabaseHas('security_events', ['action' => 'signatures.paper_confirmed']);
+        $this->post(self::URL, ['code' => $code])->assertSessionHasNoErrors();
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('result.paper_confirmed', true));
+    }
+
+    public function test_formular_und_ze2_bestaetigen_und_wiederoeffnen_leert(): void
+    {
+        $student = $this->prepared();
+        PlacementDecision::query()->where('transition_student_id', $student->id)->update(['submitted_at' => now(), 'status' => 'submitted']);
+        $pdf = app(FormPdf::class);
+        $pdf->formBytes($student, true);
+        $pdf->placementDecisionBytes($student, 2);
+        $form = DocumentCodeModel::query()->where('document', 'formular')->sole()->code;
+        $second = DocumentCodeModel::query()->where('document', 'ze2')->sole()->code;
+
+        $this->signIn('admin');
+        $this->post(self::URL, ['code' => $form])->assertSessionHasNoErrors();
+        $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasNoErrors();
+        $this->assertNotNull(TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail()->form_paper_confirmed_at);
+        $this->post(self::URL, ['code' => $second])->assertSessionHasNoErrors();
+        $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasNoErrors();
+        $this->assertNotNull(PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->sole()->signed_form_received_on);
+        // Protokoll nur mit IDs, Dokumentart und Weg, nie mit dem Code (Auflagen 616, 621)
+        $events = DB::table('security_events')->where('action', 'signatures.paper_confirmed')->pluck('details');
+        $this->assertCount(2, $events);
+        foreach ($events as $details) {
+            $decoded = json_decode((string) $details, true);
+            $this->assertIsArray($decoded);
+            $this->assertSame(['kind', 'round_id', 'student_id', 'via'], collect($decoded)->keys()->sort()->values()->all());
+            foreach ([$form, $second] as $code) {
+                $this->assertStringNotContainsString($code, (string) $details);
+                $this->assertStringNotContainsString(DocumentCode::format($code), (string) $details);
+            }
+        }
+
+        // ohne read_sensitive keine Entscheide und keine Papierbestätigung der Entscheide auf der Seite des Kindes (Auflage 620)
+        $this->signIn('editor');
+        $this->get('/verwaltung/kinder/'.$student->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('decisions', null)
+            ->where('form_paper_confirmed_on', now()->toDateString()));
+
+        // Seite des Kindes zeigt beides
+        $this->signIn('admin');
+        $this->get('/verwaltung/kinder/'.$student->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('form_paper_confirmed_on', now()->toDateString())
+            ->where('decisions.1.paper_received_on', now()->toDateString()));
+
+        // Wiederöffnen leert alle Bestätigungen (neuer Stand, neue Unterschrift)
+        app(TransitionFormService::class)->reopen($student->refresh(), ReopenReason::cases()[0]);
+        $this->assertNull(TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail()->form_paper_confirmed_at);
+        $this->assertSame(0, PlacementDecision::query()->where('transition_student_id', $student->id)->whereNotNull('signed_form_received_on')->count());
+    }
+
+    public function test_ze2_bestaetigen_nur_mit_read_sensitive(): void
+    {
+        $student = $this->prepared();
+        PlacementDecision::query()->where('transition_student_id', $student->id)->update(['submitted_at' => now(), 'status' => 'submitted']);
+        app(FormPdf::class)->placementDecisionBytes($student, 2);
+        $code = DocumentCodeModel::query()->where('document', 'ze2')->sole()->code;
+
+        $this->signIn('admin');
+        $this->post(self::URL, ['code' => $code])->assertSessionHasNoErrors();
+        // Sitzung bleibt, Recht fällt weg (z. B. Rollenwechsel): Bestätigen prüft erneut
+        $this->signIn('editor');
+        $this->withSession(['zuteilung_papier_bestaetigen' => DocumentCodeModel::query()->where('document', 'ze2')->sole()->id])
+            ->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasErrors(['code' => PaperCodeController::NO_RIGHT]);
+        $this->assertNull(PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->sole()->signed_form_received_on);
     }
 
     public function test_ze2_nur_mit_read_sensitive_und_code_nicht_in_der_sitzung(): void

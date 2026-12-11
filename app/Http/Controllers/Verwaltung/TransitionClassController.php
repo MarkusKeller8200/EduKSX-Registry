@@ -324,6 +324,8 @@ class TransitionClassController extends Controller
                 'parent_consent' => $d->parent_consent,
                 'conversation_held_on' => $d->conversation_held_on?->toDateString(),
                 'by_correspondence' => $d->conversation_mode === ConversationMode::Correspondence->value,
+                // «Papier liegt vor» über Papier zuordnen (Entscheid 11.12.2026)
+                'paper_received_on' => $d->signed_form_received_on?->toDateString(),
             ])->values()->all();
         }
 
@@ -344,6 +346,8 @@ class TransitionClassController extends Controller
             'special_needs_page' => SchoolModel::specialNeedsPageFor($student),
             'special_needs_completed' => $student->form?->special_needs_completed_at !== null,
             'paper_confirmed' => $student->form?->paper_signature_confirmed_at !== null,
+            // Formular auf Papier unterschrieben (Papier zuordnen, Entscheid 11.12.2026)
+            'form_paper_confirmed_on' => $student->form?->form_paper_confirmed_at?->toDateString(),
             'submitted' => $student->form?->submitted_at !== null,
             // Digitale Unterschrift (#16): Stand je Dokument ohne Adressen; Download nach Recht
             'signatures' => SignatureWorkflow::summary($student),

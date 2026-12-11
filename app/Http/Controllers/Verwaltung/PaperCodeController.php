@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
 use App\Models\DocumentCode;
+use App\Models\PlacementDecision;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Signature\PaperConfirmation;
@@ -27,8 +28,9 @@ use Inertia\Response;
  *   Hinweis auf die Existenz eines Codes).
  * - Vorschau: Kind (Name, Klasse), Dokument, Stand (gedruckt am, aktuell bzw. älter). Ein älterer Stand wird mit eigenem
  *   Hinweis abgelehnt (Auflage 615).
- * - «Papier liegt vor» gibt es heute nur für die Rückseite (#16, PaperConfirmation); für Formular, ZE1 und ZE2 zeigt die
- *   Seite die Zuordnung ohne Bestätigung (offener Punkt, KONZEPT-UEBERTRITT «Umsetzungsnotizen Papier zuordnen»).
+ * - «Papier liegt vor» für alle vier Dokumente (Entscheid Markus 11.12.2026): Rückseite wie auf der Seite des Kindes
+ *   (#16), Formular, ZE1 und ZE2 nach dem Abschluss durch die Klassenlehrperson (PaperConfirmation::confirmDocument).
+ *   ZE2 nur mit placement_decisions.read_sensitive (auch beim Bestätigen erneut geprüft).
  * - Sicherheitsprotokoll paper_codes.lookup mit Ergebnis und IDs, nie mit dem Code (Auflage 616). Kein Scan-Upload
  *   (Auflage 618).
  * - Das Ergebnis der Prüfung steht nur als ID der Code-Zeile in der Sitzung, der Code nie in einer Adresse. Bestätigt
@@ -42,7 +44,7 @@ class PaperCodeController extends Controller
 
     public const NO_RIGHT = 'Für dieses Dokument fehlt Ihnen das Recht. Bitte das Blatt der Schulleitung geben.';
 
-    public const NOT_CONFIRMABLE = 'Für dieses Dokument gibt es keine Bestätigung «Papier liegt vor». Bitte das Blatt zu den Unterlagen des Kindes legen.';
+    public const NOT_CONFIRMABLE = 'Dieses Dokument lässt sich noch nicht als unterschrieben bestätigen, weil es noch nicht abgeschlossen ist. Bitte das Blatt zu den Unterlagen des Kindes legen.';
 
     private const SESSION = 'zuteilung_papier_ergebnis';
 
@@ -76,7 +78,7 @@ class PaperCodeController extends Controller
         return redirect()->route('verwaltung.zuteilung.papier');
     }
 
-    /** «Papier liegt vor» über den Code bestätigen (nur Rückseite, nur aktueller Stand). */
+    /** «Papier liegt vor» über den Code bestätigen (nur aktueller Stand). */
     public function confirm(Request $request, PaperConfirmation $paper): RedirectResponse
     {
         $id = $request->session()->get(self::SESSION_CONFIRM);
@@ -93,6 +95,10 @@ class PaperCodeController extends Controller
             throw ValidationException::withMessages(['code' => self::STALE]);
         }
         $student = $row->student;
+        if ($row->document === DocumentCodes::SECOND_DECISION && ! ($request->user()?->can('placement_decisions.read_sensitive') ?? false)) {
+            $request->session()->forget(self::SESSION_CONFIRM);
+            throw ValidationException::withMessages(['code' => self::NO_RIGHT]);
+        }
         if (! $this->confirmable($row)) {
             $request->session()->flash(self::SESSION, $row->id);
             throw ValidationException::withMessages(['code' => self::NOT_CONFIRMABLE]);
@@ -101,7 +107,9 @@ class PaperCodeController extends Controller
         if (! $user instanceof User) {
             abort(401);
         }
-        $status = $paper->confirm($student, $user, 'code');
+        $status = $row->document === DocumentCodes::SPECIAL_NEEDS
+            ? $paper->confirm($student, $user, 'code')
+            : $paper->confirmDocument($student, $user, $row->document);
         $request->session()->forget(self::SESSION_CONFIRM);
 
         return redirect()->route('verwaltung.zuteilung.papier')->with('status', $status);
@@ -157,10 +165,27 @@ class PaperCodeController extends Controller
         return hash_equals($row->state_hash, DocumentCodes::stateHash($this->pdf->documentValues($student, $row->document), $row->document));
     }
 
-    /** «Papier liegt vor» gibt es nur für die Rückseite (#16), und nur wenn die Einschulung sie verwendet. */
+    /**
+     * «Papier liegt vor» möglich? Rückseite nur, wenn die Einschulung sie verwendet und sie abgeschlossen ist (#16);
+     * Formular nach dem Abschluss; ZE1 und ZE2, sobald der Entscheid abgeschlossen ist.
+     */
     private function confirmable(DocumentCode $row): bool
     {
-        return $row->document === DocumentCodes::SPECIAL_NEEDS && SchoolModel::specialNeedsPageFor($row->student);
+        $student = $row->student;
+        $form = $student->form;
+        if ($form === null || $form->submitted_at === null) {
+            return false;
+        }
+
+        return match ($row->document) {
+            DocumentCodes::SPECIAL_NEEDS => SchoolModel::specialNeedsPageFor($student) && $form->special_needs_completed_at !== null,
+            DocumentCodes::FORM => true,
+            DocumentCodes::FIRST_DECISION, DocumentCodes::SECOND_DECISION => PlacementDecision::query()
+                ->where('transition_student_id', $student->id)
+                ->where('stage', $row->document === DocumentCodes::SECOND_DECISION ? 2 : 1)
+                ->whereNotNull('submitted_at')->exists(),
+            default => false,
+        };
     }
 
     /**
@@ -188,7 +213,7 @@ class PaperCodeController extends Controller
             'printed_on' => $row->created_at?->toDateString(),
             'current' => $current,
             'confirmable' => $confirmable,
-            'paper_confirmed' => $row->document === DocumentCodes::SPECIAL_NEEDS && $student->form?->paper_signature_confirmed_at !== null,
+            'paper_confirmed' => PaperConfirmation::confirmedOn($student, $row->document) !== null,
             'note' => $current && ! $confirmable ? self::NOT_CONFIRMABLE : null,
         ];
     }

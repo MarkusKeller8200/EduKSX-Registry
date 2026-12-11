@@ -444,6 +444,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/einstellungen', [SettingsController::class, 'show'])->middleware('can:settings.write')->name('einstellungen');
         Route::put('/einstellungen', [SettingsController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.update');
         // Vor Änderungen am E-Mail-Versand den zweiten Faktor bestätigen und zurück zum Abschnitt (#107, UI-Befund S1)
+        // Versand nach Mailart (#131): Zuordnung Mailart → Verbindung, mit frischem zweiten Faktor
+        Route::put('/einstellungen/versand-nach-mailart', [SettingsController::class, 'updateRoutes'])->middleware(['can:settings.write', 'two-factor.fresh', 'throttle:30,1,mail-change'])->name('einstellungen.mail-routes');
         Route::get('/einstellungen/zweiter-faktor', [SettingsController::class, 'stepUp'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.step-up');
         // E-Mail-Versand (#107, #108): Endpunkte (JSON) von eduksx/core unter dem Pfad von registry, alles mit
         // settings.write; Änderungen und Testmail mit frischem zweiten Faktor und Grenzen je Konto (Auflage 280).

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Access\AccountAdministration;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
+use App\Support\MailRoutes;
 use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
@@ -27,8 +28,9 @@ use InvalidArgumentException;
  *
  * Darunter der Abschnitt «E-Mail-Versand» (#107, #108): Verbindungen über den Baustein von eduksx/core, eigene
  * Endpunkte (JSON, `admin.mail.*`). Versendet registry über eine geprüfte Standard-Verbindung (`MailRouting`), ist
- * deren Absender massgebend; `mail.from_*` sind dann schreibgeschützt (Entscheid 3, Auflage 283; Entfernen in einer
- * Folgeversion). Bis dahin gelten Server-Einstellung (MAIL_*) und Absender aus den Einstellungen.
+ * deren Absender massgebend; `mail.from_*` sind dann schreibgeschützt (Entscheid 3, Auflage 283). `mail.from_*` bleiben
+ * als Rückfall für den Versand über die Server-Einstellung (Entscheid Markus 10.12.2026, #131): Bis dahin gelten
+ * Server-Einstellung (MAIL_*) und Absender aus den Einstellungen.
  */
 class SettingsController extends Controller
 {
@@ -104,6 +106,10 @@ class SettingsController extends Controller
                 'allowed_domains' => AccountAdministration::allowedDomains(),
                 'test_recipient' => (string) $request->user()?->email,
                 'sender_group' => RegistrySettings::GROUP_MAIL,
+                // Versand nach Mailart (#131): Zuordnungen und wählbare Verbindungen (nur ID und Bezeichnung)
+                'routes' => MailRoutes::overview(),
+                'route_options' => MailRoutes::options(),
+                'routes_url' => route('admin.einstellungen.mail-routes', absolute: false),
             ],
         ]);
     }
@@ -115,6 +121,28 @@ class SettingsController extends Controller
     public function stepUp(): RedirectResponse
     {
         return redirect()->to(route('admin.einstellungen', absolute: false).'#e-mail-versand');
+    }
+
+    /**
+     * Versand nach Mailart speichern (#131, Auflagen 550–553): Recht `settings.write`, frischer zweiter Faktor (Route).
+     */
+    public function updateRoutes(Request $request): RedirectResponse
+    {
+        $input = $request->input('routes');
+        if (! is_array($input)) {
+            throw ValidationException::withMessages(['routes' => 'Keine Werte erhalten.']);
+        }
+        /** @var array<string, mixed> $input */
+        $result = MailRoutes::save($input, (string) $request->user()?->getAuthIdentifier());
+        if ($result['errors'] !== []) {
+            throw ValidationException::withMessages(array_combine(
+                array_map(fn (string $group): string => 'routes.'.$group, array_keys($result['errors'])),
+                array_values($result['errors']),
+            ));
+        }
+
+        return redirect()->to(route('admin.einstellungen', absolute: false).'#versand-nach-mailart')
+            ->with('status', $result['changed'] === [] ? 'Keine Änderung.' : 'Versand nach Mailart gespeichert.');
     }
 
     public function update(Request $request, Settings $settings): RedirectResponse

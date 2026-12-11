@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Mail\MailGroup;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\LevelSubject;
 use App\Transition\SchoolModel;
@@ -27,7 +28,10 @@ final class RegistrySettings
 {
     public const GROUP_ROUND = 'Neue Einschulung';
 
-    public const GROUP_MAIL = 'Absender der E-Mails';
+    public const GROUP_MAIL = 'Absender für die Server-Einstellung (Rückfall)';
+
+    /** Versand nach Mailart (#131): eigener Abschnitt unter «E-Mail-Versand», nicht im allgemeinen Formular. */
+    public const GROUP_MAIL_ROUTES = 'Versand nach Mailart';
 
     public const GROUP_SCHOOL = 'Sekundarschule (Formular)';
 
@@ -103,12 +107,12 @@ final class RegistrySettings
         $settings->define('mail.from_name', [
             'type' => 'text', 'label' => 'Absendername', 'max' => 100,
             'default' => fn (): string => (string) config('mail.from.name'),
-            'group' => self::GROUP_MAIL, 'hint' => 'Vorgabe aus MAIL_FROM_NAME.',
+            'group' => self::GROUP_MAIL, 'hint' => 'Gilt nur, solange keine geprüfte Verbindung versendet. Vorgabe aus MAIL_FROM_NAME.',
         ]);
         $settings->define('mail.from_address', [
             'type' => 'email', 'label' => 'Absenderadresse',
             'default' => fn (): string => (string) config('mail.from.address'),
-            'group' => self::GROUP_MAIL, 'hint' => 'Funktionsadresse der Schule (nur erlaubte Domains); Vorgabe aus MAIL_FROM_ADDRESS. Der Mailserver muss sie zulassen.',
+            'group' => self::GROUP_MAIL, 'hint' => 'Gilt nur, solange keine geprüfte Verbindung versendet. Funktionsadresse der Schule (nur erlaubte Domains); Vorgabe aus MAIL_FROM_ADDRESS. Der Mailserver muss sie zulassen.',
         ]);
         $school = [
             'school.name' => ['Name der Schule', 'Im Kopf (ohne Logo), im Hinweis der Rückseite und bei den Einteilungsgesuchen.', 'text'],
@@ -162,6 +166,13 @@ final class RegistrySettings
             'group' => self::GROUP_INVITATION,
             'hint' => 'Vorschlag im Dialog «Einladen»; vor dem Versand änderbar. Keine Angaben zu Kindern oder weiteren Personen. '.$placeholders.' An der Stelle {zugang} setzt Registry den Link zum Konto und den Hinweis «nicht weiterleiten» ein; fehlt {zugang}, folgen sie am Schluss.',
         ]);
+        // Versand nach Mailart (#131): ID einer Verbindung des E-Mail-Versands, leer = Standard-Verbindung
+        foreach (MailGroup::assignable() as $group) {
+            $settings->define((string) $group->settingKey(), [
+                'type' => 'text', 'label' => $group->label(), 'max' => 36, 'default' => '',
+                'group' => self::GROUP_MAIL_ROUTES, 'hint' => $group->hint(),
+            ]);
+        }
         $settings->define('school.requests_address', [
             'type' => 'text', 'label' => 'Adresse für Einteilungsgesuche', 'max' => 150, 'default' => '',
             'group' => self::GROUP_SCHOOL, 'hint' => 'Leer = Name, Strasse und PLZ Ort der Schule; keine Namen von Personen.',

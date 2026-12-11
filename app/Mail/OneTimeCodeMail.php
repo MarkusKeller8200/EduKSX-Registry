@@ -11,6 +11,8 @@ use Illuminate\Mail\Mailables\Envelope;
  */
 final class OneTimeCodeMail extends Mailable
 {
+    use RoutedMail;
+
     public function __construct(
         public readonly string $code,
         public readonly int $minutes,
@@ -24,5 +26,10 @@ final class OneTimeCodeMail extends Mailable
     public function content(): Content
     {
         return new Content(text: 'mail.one-time-code');
+    }
+
+    public function mailGroup(): MailGroup
+    {
+        return MailGroup::Account;
     }
 }

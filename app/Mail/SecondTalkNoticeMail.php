@@ -18,6 +18,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class SecondTalkNoticeMail extends Mailable
 {
     use Queueable;
+    use RoutedMail;
 
     public function __construct(
         public readonly string $childLabel,
@@ -40,5 +41,10 @@ final class SecondTalkNoticeMail extends Mailable
             'school' => RegistrySettings::school()['name'],
             'contact' => (string) config('registry.contact.office'),
         ]);
+    }
+
+    public function mailGroup(): MailGroup
+    {
+        return MailGroup::Notices;
     }
 }

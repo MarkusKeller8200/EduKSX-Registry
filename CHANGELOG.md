@@ -24,6 +24,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   bestätigt». Die Klassenseite zeigt je Kind den Stand der Schritte als Text (Daten geprüft, Zuteilung,
   Abgeschlossen). Datenschutz-Auflagen 601 (nur eigene Klasse, keine neuen Leserechte) und 602 (Vermerk ohne Kopie
   der Daten).
+
+## [0.3.0] – 2026-12-11
+
+### Hinzugefügt
+
 - Schulhaus- und Klasseneinteilung (#31, Schritt 11, KONZEPT-UEBERTRITT U43): Sek-Schulhäuser dauerhaft je Schule,
   Sek-Klassen je Einschulung (`/verwaltung/einschulungen/{round}/sek-klassen`, mit «Aus letzter Einschulung
   übernehmen»); Einteilungsseite mit Filtern, Mehrfachauswahl und Sammelleiste «Zuteilen zu …», erst Schulhaus, Klasse

@@ -47,6 +47,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // PDF-Schriften für TCPDF 7 (tc-lib-pdf) aus dem Repository, damit kein Schriften-Build nötig ist (#174)
+        if (! defined('K_PATH_FONTS')) {
+            define('K_PATH_FONTS', resource_path('fonts/pdf').DIRECTORY_SEPARATOR);
+        }
+
         // E-Mail-Versand (#107): Mailer und Absender aus der Umgebung festhalten, bevor eduksx/core Verbindungen übernimmt
         MailRouting::rememberServer();
 

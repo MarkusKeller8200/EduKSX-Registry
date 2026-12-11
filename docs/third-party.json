@@ -1390,7 +1390,7 @@
       "id": "font:dejavu",
       "group": "laufzeit",
       "name": "DejaVu Sans (Schrift)",
-      "use": "Schrift der Einträge in den PDF-Formularen (mit TCPDF ausgeliefert, eingebettet als Teilmenge)",
+      "use": "Schrift der Einträge in den PDF-Formularen (eingebettet als Teilmenge); für TCPDF 7 umgewandelt in resources/fonts/pdf, mit Lizenztext und den Metriken der PDF-Standardschrift Helvetica (Adobe AFM, APAFML)",
       "license": "Bitstream-Vera AND Public-Domain",
       "url": "https://dejavu-fonts.github.io",
       "vermarkten": {
@@ -1419,40 +1419,10 @@
       }
     },
     {
-      "id": "packagist:setasign/fpdi",
-      "group": "laufzeit",
-      "name": "setasign/fpdi",
-      "use": "Formulare exakt nach Vorlage (U26, #65): Vorlagen-PDF (Formular Sek Bülach, VSA ZE1/ZE2) als Hintergrund einlesen",
-      "license": "MIT",
-      "url": "https://www.setasign.com/products/fpdi/about/",
-      "check": {
-        "type": "packagist",
-        "package": "setasign/fpdi"
-      },
-      "repo": "Setasign/FPDI",
-      "vermarkten": {
-        "stufe": "frei",
-        "hinweis": "MIT; die Vorlagen sind PDF 1.3 bzw. PDF/A-1b (PDF 1.4), dafür reicht der freie Parser – der kostenpflichtige «FPDI PDF-Parser» ist nicht nötig"
-      },
-      "checked": {
-        "version": "2.6.11",
-        "license": "MIT",
-        "date": "2026-12-10"
-      },
-      "repo_info": {
-        "stars": 1248,
-        "archived": false,
-        "pushed": "2026-12-08",
-        "full_name": "Setasign/FPDI",
-        "license": "MIT",
-        "date": "2026-12-10"
-      }
-    },
-    {
       "id": "packagist:tecnickcom/tcpdf",
       "group": "laufzeit",
       "name": "tecnickcom/tcpdf",
-      "use": "Formulare exakt nach Vorlage (U26, #65): Einträge auf die Vorlage schreiben (zusammen mit FPDI); bringt die Schrift DejaVu Sans mit",
+      "use": "Formulare exakt nach Vorlage (U26, #65): Vorlagen-PDF (Formular Sek Bülach, VSA ZE1/ZE2) als Hintergrund einlesen und Einträge darauf schreiben. Ab 7.0 Fassade über tc-lib-pdf (Vorlagen-Import statt FPDI)",
       "license": "LGPL-3.0-or-later",
       "url": "https://github.com/tecnickcom/TCPDF",
       "check": {
@@ -1476,6 +1446,23 @@
         "full_name": "tecnickcom/TCPDF",
         "license": "eigene",
         "date": "2026-12-10"
+      }
+    },
+    {
+      "id": "packagist:tecnickcom/tc-lib-pdf",
+      "group": "laufzeit",
+      "name": "tecnickcom/tc-lib-pdf (mit tc-lib-*)",
+      "use": "PDF-Engine hinter TCPDF 7 (wird mit tecnickcom/tcpdf installiert): Seitenimport der Vorlagen, Schriften, Ausgabe; dazu tc-lib-pdf-font, -parser, -page, -image u. a.",
+      "license": "LGPL-3.0-or-later",
+      "url": "https://github.com/tecnickcom/tc-lib-pdf",
+      "check": {
+        "type": "packagist",
+        "package": "tecnickcom/tc-lib-pdf"
+      },
+      "repo": "tecnickcom/tc-lib-pdf",
+      "vermarkten": {
+        "stufe": "bedingungen",
+        "hinweis": "LGPL-3.0 wie TCPDF: kommerziell nutzbar; bei Weitergabe Quellcode der Bibliothek mitliefern (PHP: erfüllt), Änderungen an der Bibliothek offenlegen. Lizenz erneut in #45"
       }
     },
     {

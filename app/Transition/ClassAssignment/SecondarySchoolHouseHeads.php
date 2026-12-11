@@ -23,6 +23,8 @@ final class SecondarySchoolHouseHeads
 {
     public const ROLE = 'school_head';
 
+    public const ARCHIVED = 'Einem archivierten Schulhaus lässt sich keine Schulleitung zuordnen.';
+
     /** @return Collection<int, User> wählbare Konten: Rolle Schulleitung, nicht gesperrt */
     public static function candidates(): Collection
     {
@@ -43,11 +45,15 @@ final class SecondarySchoolHouseHeads
      *
      * @param  list<string>  $userIds
      *
-     * @throws ValidationException Konto ohne Rolle Schulleitung oder gesperrt
+     * @throws ValidationException Konto ohne Rolle Schulleitung oder gesperrt, Schulhaus archiviert
      */
     public function assign(SecondarySchoolHouse $house, array $userIds): void
     {
         $userIds = array_values(array_unique($userIds));
+        // archiviertes Schulhaus: nur noch entfernen, nicht zuordnen (Review PR #232)
+        if ($house->archived_at !== null && $userIds !== []) {
+            throw ValidationException::withMessages(['user_ids' => self::ARCHIVED]);
+        }
         $valid = self::candidates()->whereIn('id', $userIds)->pluck('id')->all();
         if (count($valid) !== count($userIds)) {
             throw ValidationException::withMessages(['user_ids' => 'Nur aktive Konten mit der Rolle Schulleitung können zugeordnet werden.']);

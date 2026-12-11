@@ -10,11 +10,15 @@ use App\Models\TransitionStudent;
 use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
+use App\Transition\ReadLog;
+use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use TCPDF;
 use Throwable;
 
@@ -28,7 +32,8 @@ use Throwable;
  * - Voraussetzung: Planung mit Termin (second_talk_plans), Planung gilt noch (ZE1 «nicht einverstanden», Kind tritt ein).
  * - E-Mail an die erfassten Erziehungsberechtigten nur mit eingeschalteter Elternmail (ParentDecisionMail::enabled(),
  *   Vorgabe aus, erst nach den Mail-Auflagen 286/287/558; Auflage 725), sofort, je Person eine eigene Mail ohne Link
- *   und ohne Namen des Kindes (SecondTalkInvitationMail).
+ *   und ohne Namen des Kindes (SecondTalkInvitationMail); Empfänger:innen werden einzeln gewählt (Auflage 729), nicht
+ *   nach Abschluss der Einschulung.
  * - Protokoll: Sicherheitsprotokoll second_talk_invitation.* nur mit IDs und Anzahl; Versandprotokoll
  *   «second_talk_invite» mit gekürzter Adresse, ohne Bezug zum Kind (Auflage 726).
  */
@@ -138,6 +143,8 @@ final class SecondTalkInvitation
         $pdf->Ln(4);
         $pdf->MultiCell(0, 0, "Am Gespräch nehmen die Klassenlehrperson und eine Lehrperson der Sekundarschule teil. Ist der Termin nicht möglich, melden Sie sich bitte bei der Klassenlehrperson.\n\nFreundliche Grüsse\n\n".$school['name'], 0, 'L');
 
+        // Brief verrät indirekt «ZE1 nicht einverstanden»: Leseprotokoll wie beim Zuteilungsentscheid
+        ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
         SecurityLog::record('second_talk_invitation.pdf', Organization::id(), [
             'plan_id' => $plan->id,
             'student_id' => $student->id,
@@ -148,25 +155,32 @@ final class SecondTalkInvitation
     }
 
     /**
-     * Einladung per E-Mail an die erfassten Erziehungsberechtigten (nur mit eingeschalteter Elternmail).
+     * Einladung per E-Mail an die gewählten Erziehungsberechtigten (nur mit eingeschalteter Elternmail; Auswahl wie Z6,
+     * Auflage 729: getrennt lebende Eltern, eingeschränkte Rechte).
      *
+     * @param  list<string>  $guardianIds
      * @return array{sent: int, failed: int}
      *
-     * @throws ValidationException ausgeschaltet, kein Termin, entfällt oder keine Adresse
+     * @throws ValidationException ausgeschaltet, Einschulung abgeschlossen, kein Termin, entfällt oder ungültige Auswahl
      */
-    public function mail(TransitionStudent $student): array
+    public function mail(TransitionStudent $student, array $guardianIds): array
     {
         if (! ParentDecisionMail::enabled()) {
             throw ValidationException::withMessages(['invitation' => 'Mails an Eltern sind ausgeschaltet.']);
         }
+        $student->loadMissing(['round', 'guardians']);
+        // abgeschlossene Einschulung: keine Mails mehr an Eltern (das PDF bleibt lesbar)
+        RoundLock::assertWritable($student->round, 'invitation');
         $plan = self::plan($student);
-        $student->loadMissing('guardians');
-        $guardians = $student->guardians->filter(
-            fn (TransitionGuardian $g): bool => $g->email !== null && filter_var($g->email, FILTER_VALIDATE_EMAIL) !== false,
-        )->sortBy('position')->values();
-        if ($guardians->isEmpty()) {
+        $all = self::recipients($student);
+        if ($all->isEmpty()) {
             throw ValidationException::withMessages(['invitation' => 'Für dieses Kind ist keine E-Mail-Adresse der Eltern erfasst.']);
         }
+        $guardians = $all->filter(fn (TransitionGuardian $g): bool => in_array($g->id, $guardianIds, true))->values();
+        if ($guardianIds === [] || $guardians->count() !== count(array_unique($guardianIds))) {
+            throw ValidationException::withMessages(['recipients' => 'Bitte mindestens eine erfasste erziehungsberechtigte Person mit E-Mail-Adresse wählen.']);
+        }
+        ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
         $sent = 0;
         $failed = 0;
         foreach ($guardians as $guardian) {
@@ -178,6 +192,8 @@ final class SecondTalkInvitation
                 $this->protocol($student, $email, 'sent', null, MailRouting::currentMailer($mail));
                 $sent++;
             } catch (Throwable $e) {
+                // Meldung des Mailservers kann die Elternadresse enthalten: nur die Fehlerklasse ins Log
+                report(new RuntimeException('Einladung an Eltern nicht versendet: '.$e::class));
                 $this->protocol($student, $email, 'failed', Str::limit(class_basename($e), 60, ''));
                 $failed++;
             }
@@ -191,6 +207,20 @@ final class SecondTalkInvitation
         ]);
 
         return ['sent' => $sent, 'failed' => $failed];
+    }
+
+    /**
+     * Erziehungsberechtigte mit gültiger E-Mail-Adresse, nach Position (Auswahl für die Einladung).
+     *
+     * @return Collection<int, TransitionGuardian>
+     */
+    public static function recipients(TransitionStudent $student): Collection
+    {
+        $student->loadMissing('guardians');
+
+        return $student->guardians->filter(
+            fn (TransitionGuardian $g): bool => $g->email !== null && filter_var($g->email, FILTER_VALIDATE_EMAIL) !== false,
+        )->sortBy('position')->values()->toBase();
     }
 
     /** Ortsname aus «8000 Ort»: ohne Postleitzahl. */

@@ -5,6 +5,7 @@ import {
     Badge,
     Button,
     buttonClasses,
+    Checkbox,
     Dialog,
     Field,
     Input,
@@ -51,6 +52,10 @@ type Row = {
     /** Antrag ZE1 und Abteilungswunsch der Eltern (#214) */
     division: string | null;
     parent_division: string | null;
+    /** Einladung der Eltern (#230): nur Kinder des eigenen Schulhauses (Schulleitung) */
+    can_invite: boolean;
+    /** Empfänger:innen der Elternmail zur Auswahl (Auflage 729), Adresse gekürzt */
+    guardians: { id: string; name: string; email: string }[];
     plan: Plan | null;
 };
 
@@ -113,6 +118,84 @@ function appointment(plan: Plan | null): string {
 }
 
 /** Planung je Kind: Lehrperson Sek, Datum und Zeit getrennt, Ort (#114). */
+/** Einladung per E-Mail: Empfänger:innen einzeln wählen, keine Vorauswahl (Auflage 729) */
+function InviteDialog({
+    row,
+    onClose,
+}: {
+    row: Row | null;
+    onClose: () => void;
+}) {
+    const [selected, setSelected] = useState<string[]>([]);
+    const [busy, setBusy] = useState(false);
+    const guardians = row?.guardians ?? [];
+
+    return (
+        <Dialog
+            open={row !== null}
+            onOpenChange={(open) => (open ? null : onClose())}
+            title={`Einladung an die Eltern senden: ${row?.name ?? ''}`}
+            description="Je gewählte Person geht eine E-Mail ohne Link mit Termin und Ort, ohne Namen des Kindes. Wählen Sie nur Personen, die eingeladen werden sollen, zum Beispiel bei getrennt lebenden Eltern."
+            footer={
+                <>
+                    <Button variant="outline" onClick={onClose}>
+                        Abbrechen
+                    </Button>
+                    <Button
+                        disabled={busy || selected.length === 0}
+                        onClick={() => {
+                            if (!row) {
+                                return;
+                            }
+                            setBusy(true);
+                            router.post(
+                                `/verwaltung/kinder/${row.id}/ze2-einladung/mail`,
+                                { guardian_ids: selected },
+                                {
+                                    preserveScroll: true,
+                                    onFinish: () => {
+                                        setBusy(false);
+                                        onClose();
+                                    },
+                                },
+                            );
+                        }}
+                    >
+                        {busy ? 'Wird gesendet …' : 'Senden'}
+                    </Button>
+                </>
+            }
+        >
+            {guardians.length === 0 ? (
+                <p className="text-sm">
+                    Für die Erziehungsberechtigten ist keine E-Mail-Adresse
+                    erfasst.
+                </p>
+            ) : (
+                <fieldset className="flex flex-col gap-2">
+                    <legend className="text-sm font-medium">
+                        Empfänger:innen
+                    </legend>
+                    {guardians.map((g) => (
+                        <Checkbox
+                            key={g.id}
+                            label={`${g.name} (${g.email})`}
+                            checked={selected.includes(g.id)}
+                            onChange={(e) =>
+                                setSelected((current) =>
+                                    e.target.checked
+                                        ? [...current, g.id]
+                                        : current.filter((id) => id !== g.id),
+                                )
+                            }
+                        />
+                    ))}
+                </fieldset>
+            )}
+        </Dialog>
+    );
+}
+
 function PlanDialog({
     row,
     teachers,
@@ -523,7 +606,8 @@ export default function SecondTalks({
                                                             : 'Mitteilung senden'}
                                                     </Button>
                                                 ) : null}
-                                                {row.plan?.date ? (
+                                                {row.plan?.date &&
+                                                row.can_invite ? (
                                                     <a
                                                         href={`/verwaltung/kinder/${row.id}/ze2-einladung.pdf`}
                                                         target="_blank"
@@ -541,7 +625,9 @@ export default function SecondTalks({
                                                     </a>
                                                 ) : null}
                                                 {row.plan?.date &&
-                                                parentMail ? (
+                                                row.can_invite &&
+                                                parentMail &&
+                                                !closed ? (
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
@@ -585,22 +671,10 @@ export default function SecondTalks({
                     setNotifying(null);
                 }}
             />
-            <AlertDialog
-                open={inviting !== null}
-                onOpenChange={(open) => (open ? null : setInviting(null))}
-                title="Einladung an die Eltern senden?"
-                description="Je erziehungsberechtigte Person mit erfasster Adresse geht eine E-Mail ohne Link mit Termin und Ort, ohne Namen des Kindes."
-                confirmLabel="Senden"
-                onConfirm={() => {
-                    if (inviting) {
-                        router.post(
-                            `/verwaltung/kinder/${inviting.id}/ze2-einladung/mail`,
-                            {},
-                            { preserveScroll: true },
-                        );
-                    }
-                    setInviting(null);
-                }}
+            <InviteDialog
+                key={inviting?.id ?? 'none'}
+                row={inviting}
+                onClose={() => setInviting(null)}
             />
             <AlertDialog
                 open={notifyingAll}

@@ -5,6 +5,8 @@ namespace App\Transition\Process;
 use App\Jobs\SendSecondTalkRequestNotice;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondarySchoolHouse;
+use App\Models\SecondarySchoolHouseHead;
+use App\Models\SecondTalkPlan;
 use App\Models\SecondTalkRequest;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
@@ -47,31 +49,91 @@ final class SecondTalkRequests
 
     public const DONE = 'Die Anfrage ist bereits erledigt.';
 
-    /** Sek-Schulhaus des Kindes: Einteilung, sonst Regel (nur aktive Schulhäuser). */
-    public static function houseOf(TransitionStudent $student): ?SecondarySchoolHouse
-    {
-        $assignment = SecondaryClassAssignment::query()->where('transition_student_id', $student->id)->first();
-        if ($assignment !== null) {
-            return SecondarySchoolHouse::query()->find($assignment->secondary_school_house_id);
-        }
-        $student->loadMissing(['transitionClass', 'round']);
-        $school = $student->transitionClass?->sending_school_id;
-        if ($school === null) {
-            return null;
-        }
-        $house = SecondaryHouseRules::activeMap($student->round)[$school] ?? null;
+    public const PLANNED = 'Das Zweitgespräch ist bereits geplant. Die Anfrage lässt sich nicht mehr ändern.';
 
-        return $house !== null ? SecondarySchoolHouse::query()->find($house) : null;
+    /**
+     * Vorgeladene Zuständigkeit einer Einschulung (Review: keine Abfragen je Anfrage): Einteilungen (Kind → Schulhaus),
+     * Regeln auf aktive Schulhäuser, aktive Schulhäuser und ihre aktiven Schulleitungen.
+     *
+     * @return array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, Collection<int, User>>}
+     */
+    public static function context(TransitionRound $round): array
+    {
+        /** @var array<string, string> $assign */
+        $assign = SecondaryClassAssignment::query()
+            ->whereIn('transition_student_id', TransitionStudent::query()->where('transition_round_id', $round->id)->select('id'))
+            ->pluck('secondary_school_house_id', 'transition_student_id')->all();
+        $houses = SecondarySchoolHouse::query()->active()->get()->keyBy('id')->all();
+        $links = SecondarySchoolHouseHead::query()->whereIn('secondary_school_house_id', array_keys($houses))
+            ->get(['secondary_school_house_id', 'user_id']);
+        $users = User::query()->whereIn('id', $links->pluck('user_id')->unique()->values()->all())
+            ->where('role', SecondarySchoolHouseHeads::ROLE)->whereNull('disabled_at')
+            ->orderBy('name')->orderBy('id')->get();
+        $heads = [];
+        foreach ($links->groupBy('secondary_school_house_id') as $house => $rows) {
+            $ids = $rows->pluck('user_id')->all();
+            $heads[(string) $house] = $users->filter(fn (User $u): bool => in_array($u->id, $ids, true))->values();
+        }
+
+        return ['assign' => $assign, 'rules' => SecondaryHouseRules::activeMap($round), 'houses' => $houses, 'heads' => $heads];
     }
 
-    /** @return Collection<int, User> zuständige Schulleitungen; leer = Verwaltung Sek */
-    public static function heads(TransitionStudent $student): Collection
+    /**
+     * Sek-Schulhaus des Kindes: Einteilung, sonst Regel; nur aktive Schulhäuser (ein archiviertes Schulhaus der
+     * Einteilung zählt nicht, dann gilt die Regel).
+     *
+     * @param  array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, Collection<int, User>>}|null  $context
+     */
+    public static function houseOf(TransitionStudent $student, ?array $context = null): ?SecondarySchoolHouse
     {
-        $house = self::houseOf($student);
+        $student->loadMissing('transitionClass');
+        if ($context === null) {
+            $student->loadMissing('round');
+            $context = self::context($student->round);
+        }
+        $assigned = $context['assign'][$student->id] ?? null;
+        if ($assigned !== null && isset($context['houses'][$assigned])) {
+            return $context['houses'][$assigned];
+        }
+        $school = $student->transitionClass?->sending_school_id;
+        $house = $school !== null ? ($context['rules'][$school] ?? null) : null;
+
+        return $house !== null ? ($context['houses'][$house] ?? null) : null;
+    }
+
+    /**
+     * @param  array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, Collection<int, User>>}|null  $context
+     * @return Collection<int, User> aktive Schulleitungen des Schulhauses; leer = Verwaltung Sek
+     */
+    public static function headsOfHouse(?SecondarySchoolHouse $house, ?array $context = null): Collection
+    {
+        if ($house === null) {
+            /** @var Collection<int, User> $none */
+            $none = new Collection;
+
+            return $none;
+        }
+        if ($context === null) {
+            return SecondarySchoolHouseHeads::for($house);
+        }
         /** @var Collection<int, User> $none */
         $none = new Collection;
 
-        return $house !== null ? SecondarySchoolHouseHeads::for($house) : $none;
+        return $context['heads'][$house->id] ?? $none;
+    }
+
+    /**
+     * @param  array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, Collection<int, User>>}|null  $context
+     * @return Collection<int, User> zuständige Schulleitungen; leer = Verwaltung Sek
+     */
+    public static function heads(TransitionStudent $student, ?array $context = null): Collection
+    {
+        if ($context === null) {
+            $student->loadMissing('round');
+            $context = self::context($student->round);
+        }
+
+        return self::headsOfHouse(self::houseOf($student, $context), $context);
     }
 
     /** @return Collection<int, User> Verwaltung Sek: aktive Konten mit second_talks.write und placement_decisions.read_sensitive */
@@ -100,7 +162,10 @@ final class SecondTalkRequests
      * Sieht dieses Konto die Anfrage? Eine Schulleitung sieht nur Anfragen ihres Schulhauses und solche ohne zuständige
      * Schulleitung (Rückfall auf die Verwaltung); andere Konten mit dem Recht sehen alle (Auflage 718).
      */
-    public static function visibleTo(User $user, TransitionStudent $student): bool
+    /**
+     * @param  array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, Collection<int, User>>}|null  $context
+     */
+    public static function visibleTo(User $user, TransitionStudent $student, ?array $context = null): bool
     {
         if (! self::canHandle($user)) {
             return false;
@@ -108,7 +173,7 @@ final class SecondTalkRequests
         if ($user->role !== SecondarySchoolHouseHeads::ROLE) {
             return true;
         }
-        $heads = self::heads($student);
+        $heads = self::heads($student, $context);
 
         return $heads->isEmpty() || $heads->contains('id', $user->id);
     }
@@ -116,16 +181,18 @@ final class SecondTalkRequests
     /**
      * Anfragen der Einschulung, die das Konto sieht, nach Name des Kindes.
      *
+     * @param  array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, Collection<int, User>>}|null  $context
      * @return BaseCollection<int, SecondTalkRequest>
      */
-    public static function forUser(User $user, TransitionRound $round): BaseCollection
+    public static function forUser(User $user, TransitionRound $round, ?array $context = null): BaseCollection
     {
+        $context ??= self::context($round);
         $requests = SecondTalkRequest::query()->where('transition_round_id', $round->id)
             ->with(['student.transitionClass.school', 'student.transitionClass.teachers', 'student.placementDecisions', 'student.secondTalkPlan'])
             ->get();
         $requests->each(fn (SecondTalkRequest $r) => $r->student->setRelation('round', $round));
 
-        return $requests->filter(fn (SecondTalkRequest $r): bool => self::visibleTo($user, $r->student))
+        return $requests->filter(fn (SecondTalkRequest $r): bool => self::visibleTo($user, $r->student, $context))
             ->sortBy(fn (SecondTalkRequest $r): string => mb_strtolower($r->student->family_name.'|'.$r->student->given_name))
             ->values()->toBase();
     }
@@ -186,6 +253,10 @@ final class SecondTalkRequests
                     $request->assertLockVersion($version);
                     if ($request->done_at !== null) {
                         throw ValidationException::withMessages(['second_talk_request' => self::DONE]);
+                    }
+                    // geplant: Nachricht nicht mehr änderbar (wie die Oberfläche)
+                    if (SecondTalkPlan::query()->where('transition_student_id', $fresh->id)->exists()) {
+                        throw ValidationException::withMessages(['second_talk_request' => self::PLANNED]);
                     }
                 }
                 $request->forceFill(['message' => $message])->save();

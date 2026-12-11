@@ -84,8 +84,8 @@ class SecondTalkTeacherController extends Controller
                     }
                 },
             ],
-            // dienstliche Telefonnummer, optional (#222): Ziffern, Leerzeichen, +, Klammern, Bindestrich, Schrägstrich
-            'phone' => ['nullable', 'string', 'max:'.SecondTalkTeacher::MAX_PHONE, 'regex:/^\+?[0-9 ()\/-]{6,}$/'],
+            // dienstliche Telefonnummer, optional (#222): mindestens 6 Ziffern; Leerzeichen, +, Klammern, Bindestrich, Schrägstrich
+            'phone' => ['nullable', 'string', 'max:'.SecondTalkTeacher::MAX_PHONE, 'regex:/^\+?(?:[ ()\/-]*\d){6,}[ ()\/-]*$/'],
             // Erreichbarkeit als Freitext, optional (#222, Auflage 705)
             'availability' => ['nullable', 'string', 'max:'.SecondTalkTeacher::MAX_AVAILABILITY],
         ], [

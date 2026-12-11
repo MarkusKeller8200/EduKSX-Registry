@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
+use App\Models\SecondarySchoolHouse;
 use App\Models\SecondTalkRequest;
 use App\Models\TransitionRound;
 use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Transition\Process\SecondTalkRequests;
 use App\Transition\ReadLog;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,7 +28,8 @@ class SecondTalkRequestController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $requests = SecondTalkRequests::forUser($user, $round);
+        $context = SecondTalkRequests::context($round);
+        $requests = SecondTalkRequests::forUser($user, $round, $context);
         ReadLog::placementDecisions('list', $requests->pluck('transition_student_id')->values()->all(), $round->id);
 
         return Inertia::render('verwaltung/runden/ze2-anfragen', [
@@ -35,7 +38,7 @@ class SecondTalkRequestController extends Controller
                 'name' => $round->name,
                 'status' => $round->status->value,
             ],
-            'requests' => $requests->map(fn (SecondTalkRequest $r): array => $this->row($r))->values()->all(),
+            'requests' => $requests->map(fn (SecondTalkRequest $r): array => $this->row($r, $context))->values()->all(),
         ]);
     }
 
@@ -56,12 +59,16 @@ class SecondTalkRequestController extends Controller
         return back()->with('status', $data['done'] ? 'Anfrage als erledigt markiert.' : 'Anfrage wieder geöffnet.');
     }
 
-    /** @return array<string, mixed> */
-    private function row(SecondTalkRequest $request): array
+    /**
+     * @param  array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, Collection<int, User>>}  $context
+     * @return array<string, mixed>
+     */
+    private function row(SecondTalkRequest $request, array $context): array
     {
         $student = $request->student;
-        $house = SecondTalkRequests::houseOf($student);
-        $heads = SecondTalkRequests::heads($student);
+        // Schulhaus je Anfrage nur einmal bestimmen
+        $house = SecondTalkRequests::houseOf($student, $context);
+        $heads = SecondTalkRequests::headsOfHouse($house, $context);
         $plan = $student->secondTalkPlan;
 
         return [

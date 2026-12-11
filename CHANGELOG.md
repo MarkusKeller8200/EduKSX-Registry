@@ -26,7 +26,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   (Migrationen `2026_12_16_020100`, `020200`, Auflagen 715–722).
 - Einladung der Eltern zum Zweitgespräch (#230, Kontrollpunkt 25): Auf «Zuteilungsentscheid 2» je geplantem Termin
   «Einladung Eltern (PDF)» als Brief; per E-Mail nur mit eingeschalteter Elternmail (`REGISTRY_PARENT_DECISION_MAIL`,
-  Vorgabe aus), ohne Link und ohne Namen des Kindes (Auflagen 723–728).
+  Vorgabe aus), ohne Link und ohne Namen des Kindes (Auflagen 723–729). Empfänger:innen werden einzeln gewählt; eine
+  Schulleitung lädt nur für Kinder ihres Schulhauses ein; nach Abschluss der Einschulung keine Mail mehr.
 - Jede Eingabeseite hat einen Menüpunkt: Ablauf, Kinder importieren, Klassenlisten prüfen, die Gruppe
   «Klasseneinteilung» (Klassen der Sekundarschule, Kinder einteilen, Stand der Einteilung) und Escola › Sammellauf
   über feste Adressen `/verwaltung/einschulung/…` (laufende Einschulung); Primarschule mit Kinder, Schulhäuser und

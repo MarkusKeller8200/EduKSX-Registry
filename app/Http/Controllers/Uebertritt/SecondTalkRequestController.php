@@ -15,6 +15,9 @@ use Illuminate\Http\Request;
  */
 class SecondTalkRequestController extends Controller
 {
+    /** Niemand mit dem Recht vorhanden: keine Mitteilung versendet (Datenschutzprüfung PR #232). */
+    public const NO_RECIPIENTS = 'Anfrage gespeichert. Zurzeit ist bei der Sekundarschule niemand für Anfragen eingerichtet, es ging keine Mitteilung hinaus. Bitte die Verwaltung der Sekundarschule direkt informieren.';
+
     public function store(Request $request, TransitionStudent $student, SecondTalkRequests $requests): RedirectResponse
     {
         StudentController::authorizeStudent($request, $student);
@@ -30,8 +33,12 @@ class SecondTalkRequestController extends Controller
         $student->loadMissing('round');
         $result = $requests->submit($student, (string) $data['message'], (int) $data['lock_version']);
 
-        return back()->with('status', $result['created']
+        if (! $result['created']) {
+            return back()->with('status', 'Nachricht der Anfrage gespeichert.');
+        }
+
+        return back()->with('status', $result['recipients'] > 0
             ? 'Anfrage gesendet. Die zuständige Schulleitung der Sekundarschule erhält eine Mitteilung.'
-            : 'Nachricht der Anfrage gespeichert.');
+            : self::NO_RECIPIENTS);
     }
 }

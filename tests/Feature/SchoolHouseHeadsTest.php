@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\SecondarySchoolHouseHead;
+use App\Models\SecondTalkTeacher;
 use App\Models\User;
 use App\Transition\ClassAssignment\SecondarySchoolHouseHeads;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
+use RuntimeException;
 use Tests\Concerns\ClassAssignmentFixtures;
 use Tests\TestCase;
 
@@ -83,5 +85,28 @@ final class SchoolHouseHeadsTest extends TestCase
 
         $head->forceFill(['role' => 'school_head', 'disabled_at' => now()])->save();
         $this->assertCount(0, SecondarySchoolHouseHeads::for($this->houseA));
+    }
+
+    public function test_archiviertes_schulhaus_ohne_zuordnung(): void
+    {
+        $head = $this->headAccount('Erfundene Leitung');
+        $this->signIn('admin');
+        $this->houseA->forceFill(['archived_at' => now()])->save();
+        $this->put($this->url(), ['user_ids' => [$head->id]])->assertSessionHasErrors(['user_ids' => SecondarySchoolHouseHeads::ARCHIVED]);
+        $this->assertSame(0, SecondarySchoolHouseHead::query()->count());
+        // entfernen bleibt möglich
+        $this->put($this->url(), ['user_ids' => []])->assertSessionHasNoErrors();
+    }
+
+    public function test_rueckbau_telefon_bricht_mit_daten_ab(): void
+    {
+        $teacher = new SecondTalkTeacher;
+        $teacher->forceFill([
+            'transition_round_id' => $this->round->id, 'name' => 'Erfundene Person', 'email' => 'person@example.org',
+            'email_hash' => str_repeat('a', 64), 'phone' => '044 000 00 00', 'lock_version' => 1,
+        ])->save();
+        $migration = require base_path('database/migrations/2026_12_16_010200_add_contact_to_second_talk_teachers.php');
+        $this->expectException(RuntimeException::class);
+        $migration->down();
     }
 }

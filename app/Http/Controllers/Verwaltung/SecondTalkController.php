@@ -4,17 +4,23 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
 use App\Models\PlacementDecision;
+use App\Models\SecondarySchoolHouse;
 use App\Models\SecondTalkPlan;
 use App\Models\SecondTalkTeacher;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
+use App\Models\User;
 use App\Transition\ParentConsent;
 use App\Transition\Process\ParentDecisionMail;
+use App\Transition\Process\SecondTalkInvitation;
 use App\Transition\Process\SecondTalkPlanning;
+use App\Transition\Process\SecondTalkRequests;
 use App\Transition\Process\SecondTalkTeachers;
 use App\Transition\ReadLog;
 use Closure;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -29,9 +35,17 @@ use Inertia\Response;
  */
 class SecondTalkController extends Controller
 {
-    public function index(TransitionRound $round): Response
+    public function index(Request $request, TransitionRound $round): Response
     {
+        /** @var User $user */
+        $user = $request->user();
         $students = SecondTalkPlanning::students($round);
+        // Einladung der Eltern (#230): Schulhausregel wie bei den Anfragen, vorgeladen
+        $context = SecondTalkRequests::context($round);
+        $parentMail = ParentDecisionMail::enabled();
+        if ($parentMail) {
+            $students->load('guardians');
+        }
         ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $round->id);
         // Auswahl (#216): gemeldete Lehrpersonen der Einschulung mit Anzahl zugeteilter Gespräche (nur hier, Auflage
         // 683); dazu bereits verwendete, die nicht auf der Liste stehen (von Hand erfasst)
@@ -67,13 +81,13 @@ class SecondTalkController extends Controller
                 'second_talks_from_on' => $round->second_talks_from_on?->toDateString(),
                 'second_submission_due_on' => $round->second_submission_due_on?->toDateString(),
             ],
-            'students' => $students->map(fn (TransitionStudent $student): array => $this->row($student))->values()->all(),
+            'students' => $students->map(fn (TransitionStudent $student): array => $this->row($student, $user, $context, $parentMail))->values()->all(),
             'pending' => SecondTalkPlanning::pendingCount($students),
             'teachers' => $listed->concat($used)->values()->all(),
             'can_manage_teachers' => request()->user()?->can('second_talk_teachers.write') ?? false,
             'allowed_domains' => SecondTalkPlanning::allowedDomains(),
             // Einladung der Eltern per E-Mail (#230): nur mit eingeschalteter Elternmail (Auflage 725)
-            'parent_mail' => ParentDecisionMail::enabled(),
+            'parent_mail' => $parentMail,
         ]);
     }
 
@@ -147,9 +161,13 @@ class SecondTalkController extends Controller
         return back()->with('status', $message);
     }
 
-    /** @return array<string, mixed> */
-    private function row(TransitionStudent $student): array
+    /**
+     * @param  array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, Collection<int, User>>}  $context
+     * @return array<string, mixed>
+     */
+    private function row(TransitionStudent $student, User $user, array $context, bool $parentMail): array
     {
+        $canInvite = $student->not_entering_at === null && SecondTalkRequests::visibleTo($user, $student, $context);
         $plan = $student->secondTalkPlan;
         /** @var PlacementDecision|null $first */
         $first = $student->placementDecisions->firstWhere('stage', 1);
@@ -176,6 +194,16 @@ class SecondTalkController extends Controller
                 $second->parent_consent === ParentConsent::Disagreed->value => 'disagreed',
                 default => 'recorded',
             },
+            // Einladung der Eltern (#230): nur für Kinder des eigenen Schulhauses (Schulleitung, wie Auflage 718)
+            'can_invite' => $canInvite,
+            // Auswahl der Empfänger:innen der Elternmail (Auflage 729): nur mit eingeschalteter Elternmail
+            'guardians' => $parentMail && $canInvite
+                ? SecondTalkInvitation::recipients($student)->map(fn (TransitionGuardian $g): array => [
+                    'id' => $g->id,
+                    'name' => trim(($g->first_name ?? '').' '.$g->last_name),
+                    'email' => ParentDecisionMail::maskedAddress((string) $g->email),
+                ])->values()->all()
+                : [],
             'plan' => $plan === null ? null : [
                 'lock_version' => $plan->lock_version,
                 'secondary_teacher_name' => $plan->secondary_teacher_name,

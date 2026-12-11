@@ -385,6 +385,9 @@ final class SecondTalkGuideTest extends TestCase
         $this->assertNull(SecondTalkTeacher::query()->sole()->phone);
         // Telefon nur mit Ziffern, Länge begrenzt
         $this->post($url, ['name' => 'Erfundene Sek-Lehrperson', 'email' => self::SEK_EMAIL, 'phone' => 'abc'])->assertSessionHasErrors('phone');
+        // mindestens 6 Ziffern (Review PR #232)
+        $this->post($url, ['name' => 'Erfundene Sek-Lehrperson', 'email' => self::SEK_EMAIL, 'phone' => '------'])->assertSessionHasErrors('phone');
+        $this->post($url, ['name' => 'Erfundene Sek-Lehrperson', 'email' => self::SEK_EMAIL, 'phone' => '(((((( 12'])->assertSessionHasErrors('phone');
         $this->post($url, ['name' => 'Erfundene Sek-Lehrperson', 'email' => self::SEK_EMAIL, 'phone' => str_repeat('0', 41)])->assertSessionHasErrors('phone');
         $this->post($url, ['name' => 'Erfundene Sek-Lehrperson', 'email' => self::SEK_EMAIL, 'availability' => str_repeat('x', 201)])->assertSessionHasErrors('availability');
         $this->post($url, ['name' => 'Erfundene Sek-Lehrperson', 'email' => self::SEK_EMAIL, 'phone' => '044 000 00 00', 'availability' => 'Mo und Do ab 15 Uhr'])

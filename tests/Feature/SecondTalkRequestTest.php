@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Auth\TwoFactor;
+use App\Http\Controllers\Uebertritt\SecondTalkRequestController;
 use App\Jobs\SendSecondTalkRequestNotice;
 use App\Mail\SecondTalkRequestMail;
 use App\Models\EmailDispatch;
@@ -10,6 +11,7 @@ use App\Models\PlacementDecision;
 use App\Models\SecondaryHouseRule;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondarySchoolHouseHead;
+use App\Models\SecondTalkPlan;
 use App\Models\SecondTalkRequest;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
@@ -256,5 +258,45 @@ final class SecondTalkRequestTest extends TestCase
         $this->signIn('admin');
         app(NotEnteringService::class)->mark($this->student->fresh() ?? $this->student);
         $this->assertSame(0, SecondTalkRequest::query()->count());
+    }
+
+    public function test_ohne_empfaenger_eigene_meldung(): void
+    {
+        $this->disagreed($this->student);
+        $this->signInTeacher();
+        Queue::fake();
+        $this->post($this->url(), ['lock_version' => 0, 'message' => self::MESSAGE])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', SecondTalkRequestController::NO_RECIPIENTS);
+        Queue::assertNothingPushed();
+        $this->assertNull(SecondTalkRequest::query()->sole()->notified_at);
+    }
+
+    public function test_geplant_nicht_mehr_aenderbar(): void
+    {
+        $this->disagreed($this->student);
+        $this->request($this->student);
+        (new SecondTalkPlan)->forceFill([
+            'transition_student_id' => $this->student->id,
+            'secondary_teacher_name' => 'Erfundene Sek-Lehrperson',
+            'secondary_teacher_email' => 'sek.beispiel@example.org',
+            'lock_version' => 1,
+        ])->save();
+        $this->signInTeacher();
+        $this->post($this->url(), ['lock_version' => 1, 'message' => 'Neu'])
+            ->assertSessionHasErrors(['second_talk_request' => SecondTalkRequests::PLANNED]);
+        $this->assertSame(self::MESSAGE, SecondTalkRequest::query()->sole()->message);
+    }
+
+    public function test_regel_auf_archiviertes_schulhaus_zaehlt_nicht(): void
+    {
+        $this->disagreed($this->student);
+        $this->rule($this->student, $this->house);
+        $this->houseHead($this->house, 'Erfundene Leitung Ahorn');
+        $this->assertSame($this->house->id, SecondTalkRequests::houseOf($this->student->fresh() ?? $this->student)?->id);
+        $this->house->forceFill(['archived_at' => now()])->save();
+        $student = $this->student->fresh() ?? $this->student;
+        $this->assertNull(SecondTalkRequests::houseOf($student));
+        $this->assertTrue(SecondTalkRequests::heads($student)->isEmpty());
     }
 }

@@ -46,7 +46,7 @@ final class SendTransitionMail implements ShouldBeEncrypted, ShouldQueue
         $sent = Mail::to($dispatch->recipient_email)->send($this->mailable);
         $dispatch->forceFill([
             'status' => 'sent',
-            'mailer' => MailRouting::currentMailer(),
+            'mailer' => MailRouting::currentMailer($this->mailable),
             'sent_at' => now(),
             'smtp_message_id' => $sent !== null ? Str::limit($sent->getMessageId(), 250, '') : null,
             'error_code' => null,

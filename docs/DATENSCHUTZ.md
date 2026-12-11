@@ -160,7 +160,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–466, 470–479, 500–516 und 520–542
+## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–466, 470–479, 500–516, 520–542 und 550–559
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -509,6 +509,16 @@ Auflagen», Blocker erfüllt.
 | 540 | Nur erfundene Testdaten (feste, erfundene Namen und Schulhäuser, keine Ortsnamen) | `ClassAssignmentFixtures`, Factories | umgesetzt (#31) |
 | 541 | Seite des Kindes: Anzeige von Schulhaus und Klasse der Sek im Leseprotokoll (`ReadLog::classAssignments`, Kontext `detail`, nur ID) | `TransitionClassController::classAssignmentProps`, `ClassAssignmentTest` | umgesetzt (#31) |
 | 542 | «Nicht eintretend» löscht auch die aus der Einteilung übernommene Klassenzuteilung der Schullaufbahn (Markieren nach der Übernahme bleibt gesperrt; greift bei Wiederholung); die Vorschau im Dialog nennt die Einteilung (nur ja/nein) | `NotEnteringService::mark`, `NotEnteringService::preview`, `CareerTakeoverTest` | umgesetzt (#31) |
+| 550 | Versand nach Mailart (#131): «Anmeldung und Konto» (Einmalcodes, Passwort, Konten, Rollen) ist nie zuordenbar, immer Standard-Verbindung, sonst Server-Einstellung | `MailGroup::Account` ohne Einstellung, `MailRouting::mailerFor`; Test `test_anmeldung_und_konto_nie_umgeleitet` | umgesetzt (#131) |
+| 551 | «Einladungen» und «Erinnerungen» (Zugangslinks) erst zuordenbar, wenn 286 umgesetzt ist; bis dahin nur in local, staging (dev) und testing (Entscheid Markus 10.12.2026) | `MailGroup::routable` (`LINK_ROUTING_ENVIRONMENTS`); Test `test_linkmails_in_produktion_nicht_zuordenbar` | umgesetzt (#131); Freigabe in Produktion mit 286 |
+| 552 | Jede Änderung an `mail.route.*` und an Verbindungen ergibt eine Mitteilung an Admins und Schulleitung über die Server-Einstellung; 286 um «Zuordnung je Mailart» ergänzt; Vier-Augen ZU PRÜFEN (Projektleitung) | mit 286 (#45) | OFFEN – vor Echtbetrieb (mit 286) |
+| 553 | Sicherheitsprotokoll: `settings.updated` mit `mail_route_changed` und `routes` (Gruppe → ID), ohne Adressen; auch beim Leeren nach dem Löschen einer Verbindung (`reason: connection_deleted`) | `MailRoutes::save`, `MailRoutes::forget`, `MailConnectionAudit`; Tests | umgesetzt (#131) |
+| 554 | `email_dispatches.mailer` nur Kennung des tatsächlich verwendeten Mailers (`eduksx-<uuid>`, `smtp` …), nie Host, Benutzer oder Absender | `RoutedMail`, `MailRouting::currentMailer`; Test `test_mitteilungen_ueber_zweitverbindung_mit_eigenem_absender_und_protokoll` | umgesetzt (#131) |
+| 555 | Absender der zugeordneten Verbindung beim Senden gegen die erlaubten Domains prüfen, sonst Rückfall (ohne Adresse im Protokoll) | `MailRouting::assigned`; Test `test_rueckfall_bei_inaktiver_ungepruefter_oder_unerlaubter_verbindung` | umgesetzt (#131) |
+| 556 | Demo: keine Zuordnung, immer Server-Einstellung | `MailRouting::mailerFor`; Test `test_demo_und_testmodus` | umgesetzt (#131) |
+| 557 | Verbindung erst zuordenbar, wenn Anbieter, Standort und Vertrag (§ 25 IDV, 287) je Verbindung erfasst sind; «Mitteilungen» sind nach Entscheid Markus (10.12.2026) auch in Produktion zuordenbar, Produktion gibt es erst nach Freigabe Datenschutz | organisatorisch / Betrieb | OFFEN – vor Echtbetrieb (blockierend, mit 552) |
+| 558 | «Gesendete Elemente» je Absenderpostfach: Kopie aus oder Löschfrist, Zugriff festlegen (288) | `docs/BETRIEB-SCHULE.md` | OFFEN – vor Echtbetrieb |
+| 559 | Jede Mail von registry hat eine Mailart (Architekturtest); Testmail von Core und Demo-Meldung haben keine; ohne Mailart gilt der Standard-Mailer | `RoutedMail`; Test `test_jede_mail_hat_eine_mailart` | umgesetzt (#131) |
 
 ## Entscheide
 

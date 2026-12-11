@@ -71,7 +71,7 @@ final class SendSecondTalkNotice implements ShouldQueue
         }
         $scheduled = $plan->scheduled_at->copy();
         $scheduled->locale('de');
-        Mail::to($email)->send(new SecondTalkNoticeMail(
+        $mail = new SecondTalkNoticeMail(
             trim($student->given_name).' '.mb_substr(trim($student->family_name), 0, 1).'.',
             $student->className(),
             $student->schoolName(),
@@ -79,8 +79,9 @@ final class SendSecondTalkNotice implements ShouldQueue
             $plan->place ?? 'wird noch mitgeteilt',
             $plan->secondary_teacher_name,
             $this->changed,
-        ));
-        $this->protocol($student, $email, 'sent');
+        );
+        Mail::to($email)->send($mail);
+        $this->protocol($student, $email, 'sent', mailer: MailRouting::currentMailer($mail));
     }
 
     /** Nach dem letzten Fehlversuch: Eintrag «failed» im Versandprotokoll, sofern die Adresse noch zulässig ist. */
@@ -107,7 +108,7 @@ final class SendSecondTalkNotice implements ShouldQueue
     }
 
     /** Versandprotokoll: dienstliche Adresse, Zeit, Art, Status – kein Kind, keine Planung (Auflagen 187, 263). */
-    private function protocol(TransitionStudent $student, string $email, string $status, ?string $error = null): void
+    private function protocol(TransitionStudent $student, string $email, string $status, ?string $error = null, ?string $mailer = null): void
     {
         $dispatch = new EmailDispatch;
         $dispatch->forceFill([
@@ -117,7 +118,7 @@ final class SendSecondTalkNotice implements ShouldQueue
             'message_type' => 'second_talk_notice',
             'recipient_email' => $email,
             'status' => $status,
-            'mailer' => $status === 'sent' ? MailRouting::currentMailer() : null,
+            'mailer' => $status === 'sent' ? ($mailer ?? MailRouting::currentMailer()) : null,
             'sent_at' => $status === 'sent' ? now() : null,
             'error_code' => $error,
         ])->save();

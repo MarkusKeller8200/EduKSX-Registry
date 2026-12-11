@@ -13,6 +13,8 @@ use Illuminate\Mail\Mailables\Envelope;
  */
 final class DeliveryReceivedMail extends Mailable
 {
+    use RoutedMail;
+
     public function __construct(
         public readonly string $municipality,
         public readonly string $roundName,
@@ -32,5 +34,10 @@ final class DeliveryReceivedMail extends Mailable
         return new Content(text: 'mail.delivery-received', with: [
             'school' => RegistrySettings::school()['name'],
         ]);
+    }
+
+    public function mailGroup(): MailGroup
+    {
+        return MailGroup::Notices;
     }
 }

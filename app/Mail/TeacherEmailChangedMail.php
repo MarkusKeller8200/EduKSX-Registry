@@ -16,6 +16,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class TeacherEmailChangedMail extends Mailable implements ShouldQueue
 {
     use Queueable;
+    use RoutedMail;
 
     /** @param  list<string>  $classNames */
     public function __construct(
@@ -40,5 +41,10 @@ final class TeacherEmailChangedMail extends Mailable implements ShouldQueue
             'school' => RegistrySettings::school()['name'],
             'contact' => (string) config('registry.contact.office'),
         ]);
+    }
+
+    public function mailGroup(): MailGroup
+    {
+        return MailGroup::Account;
     }
 }

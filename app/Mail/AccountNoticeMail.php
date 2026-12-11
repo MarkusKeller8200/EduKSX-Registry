@@ -17,6 +17,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class AccountNoticeMail extends Mailable implements ShouldQueue
 {
     use Queueable;
+    use RoutedMail;
 
     public const SUBJECTS = [
         'email_changed' => 'Die E-Mail-Adresse Ihres Kontos wurde geändert',
@@ -43,5 +44,10 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
             'school' => RegistrySettings::school()['name'],
             'contact' => (string) config('registry.contact.office'),
         ]);
+    }
+
+    public function mailGroup(): MailGroup
+    {
+        return MailGroup::Account;
     }
 }

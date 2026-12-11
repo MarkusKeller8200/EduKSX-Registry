@@ -22,6 +22,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Klassenzuteilung der Schullaufbahn; ohne `read_sensitive` keine Gesamtzahl «eintretend» in Übersicht und Schritt 11).
   Filter der Einteilungsseite stehen in der Adresse und bleiben nach dem Speichern erhalten; «Einteilung entfernen»
   als Sammelaktion mit Bestätigung; Umbenennen von Schulhaus bzw. Klasse führt die Abschrift in der Schullaufbahn nach.
+- Versand nach Mailart (#131): In Einstellungen › E-Mail-Versand lassen sich «Einladungen», «Erinnerungen» und
+  «Mitteilungen» einer weiteren aktiven, geprüften Verbindung zuordnen; sonst gilt die Standard-Verbindung bzw. die
+  Server-Einstellung. «Anmeldung und Konto» geht immer über die Standard-Verbindung; Mails mit Zugangslinks sind in
+  Produktion erst nach Auflage 286 zuordenbar. Der Mailer wird erst beim Senden gewählt, das Mail-Protokoll zeigt die
+  tatsächlich verwendete Verbindung, Mails über eine Zweitverbindung tragen deren Absender. Datenschutz-Auflagen 550–559.
 - **Core-Updates per Renovate (#173):** `.github/renovate.json` lässt Renovate wöchentlich nach einer neuen Version von
   `eduksx/core` fragen und schlägt sie als Pull Request vor (Versionsangabe und composer.lock angepasst); übernommen
   wird erst mit dem Merge. Andere Pakete bleiben bei Dependabot. Der CI-Job `core-version` warnt, solange eine
@@ -49,6 +54,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- E-Mail-Versand (#131, Entscheid Markus 10.12.2026): Der Absender in den Einstellungen bleibt als Rückfall für den
+  Versand über die Server-Einstellung; die Gruppe heisst «Absender für die Server-Einstellung (Rückfall)», die Hinweise
+  sagen, dass er nur gilt, solange keine geprüfte Verbindung versendet.
 - Doku: Gesundheitsmodul heisst `healthcare` statt `health` (EduKSX-Architektur #127); `registry` steht im Modulregister
   (README, KONZEPT-REGISTRY R1) (#178).
 - Menü (#165, EDX-UI:menue, KONZEPT-BAUSTEINE §2.17/§2.17a): Verwaltung Sek, Administration und Schulverwaltung
@@ -139,6 +147,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Übergabe, Langgymnasium, Termine, Formulare, Datenschutz, Rechtsgrundlagen, Kontakt aus den Einstellungen) nur
   angemeldet: für die KLP unter `/uebertritt/leitfaden` (Link auf der Klassenseite), für die Verwaltung unter
   `/info/lehrpersonen/details`.
+
+### Behoben
+
+- Composer (#172, wie EduKSX-Core#138): `laravel/framework` mindestens 13.46; die zwei Packagist-Warnungen mit
+  fehlerhafter Versionsangabe (`PKSA-4hy6-m98j-dz9f`, `PKSA-8qx3-n5y5-vvnd`) sind in `composer.json` ausgenommen, bis
+  Packagist sie korrigiert. Sonst sperrt Composer 2.11 jede Laravel-Version.
+- Tests (#105): Factories für Schulhäuser und Klassen bilden eindeutige Namen (`fake()->unique()`), damit der volle
+  Testlauf nicht zufällig an UNIQUE-Bedingungen scheitert.
 
 ## [0.2.0] – 2026-12-08
 

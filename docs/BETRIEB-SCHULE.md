@@ -164,8 +164,12 @@ Unter Administration › Einstellungen:
 2. **Formular der Sekundarschule verwenden: aus** und **Rückseite verwenden: an** prüfen (aus der Vorlage). Jede neue
    Einschulung übernimmt davon eine Kopie; später umstellen wirkt nur auf neue Einschulungen.
 3. **Abteilungen und Niveaus:** Abteilungen (A/B/C oder A/B) und Niveaufächer der Schule.
-4. **Neue Einschulung** (Fristen) und **Absender der E-Mails**.
-5. **E-Mail-Versand:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb).
+4. **Neue Einschulung** (Fristen) und **Absender für die Server-Einstellung** (nur Rückfall, solange keine geprüfte
+   Verbindung versendet).
+5. **E-Mail-Versand:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb). Der
+   Absender kommt dann aus der Verbindung. Unter «Versand nach Mailart» lassen sich Erinnerungen, Einladungen und Mitteilungen
+   einer weiteren geprüften Verbindung zuordnen (Einladungen und Erinnerungen in Produktion erst nach Auflage 286);
+   je Absenderpostfach «Gesendete Elemente» regeln (Auflage 558).
 6. **Primarschulgemeinden** unter Administration › Primarschulgemeinden selbst anlegen.
 
 ## 9. Prüfliste «keine Daten von Bülach»
@@ -182,7 +186,7 @@ Vor dem ersten Login und nochmals vor der ersten echten Einschulung abhaken:
   Schulen, Klassen oder Listen von Bülach importiert.
 - [ ] `REGISTRY_CONTACT` und die Angaben unter «Sekundarschule (Formular)» zeigen die eigene Schule (Startseite,
   Einladung an die Klassenlehrperson, Kopf des PDF).
-- [ ] Absender der E-Mails und Mailserver der Schule; keine Adresse `@sekbuelach.ch`.
+- [ ] Absender (Verbindung bzw. Rückfall) und Mailserver der Schule; keine Adresse `@sekbuelach.ch`.
 - [ ] Kein Testmodus (`REGISTRY_TEST_MODE=false`), keine Testpersonen.
 - [ ] Unterschrift und Escola auf `fake`, bis die Schule eigene Verträge und Zugänge hat (Auflage 303); nie die Zugänge
   einer anderen Schule.

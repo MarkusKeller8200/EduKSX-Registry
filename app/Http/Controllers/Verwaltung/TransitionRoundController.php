@@ -15,6 +15,7 @@ use App\Support\SchoolYear;
 use App\Transition\Access\InvitationService;
 use App\Transition\Assistant\Assistant;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\Export\EscolaImportFile;
 use App\Transition\Export\PlacementExport;
 use App\Transition\MunicipalityCounts;
 use App\Transition\Process\RoundSchedule;
@@ -131,6 +132,10 @@ class TransitionRoundController extends Controller
             // Export der eingeteilten Lernenden (#116): nur Zahlen, nur mit beiden Rechten (Auflage 275)
             'export' => Gate::allows('transition_students.export') && Gate::allows('placement_decisions.read_sensitive')
                 ? PlacementExport::count($round)
+                : null,
+            // Escola-Importdatei (#142): nur ob verfügbar (Klasseneinteilung abgeschlossen), nur mit allen drei Rechten
+            'escola_file' => Gate::allows('transition_students.export') && Gate::allows('placement_decisions.read_sensitive') && Gate::allows('transition_students.read_personal')
+                ? ['available' => EscolaImportFile::available($round)]
                 : null,
             // Assistent (#110): «Nächster Schritt: …» (nur die Bezeichnung)
             'next_step' => $user instanceof User ? $assistant->next($assistant->snapshot($round, $user)) : null,

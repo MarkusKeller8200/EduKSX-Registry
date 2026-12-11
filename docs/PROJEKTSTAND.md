@@ -67,6 +67,7 @@
 | Zusatzformular (Rückseite) nur wenn erforderlich, Schalter je Kind (K4); Recht `signature_requests.write_special_needs` | PR #209 (Beta) | – | U47 (Bestätigung offen); Auflagen 631–636, 650–653; #202 |
 | PDF ZE1/ZE2 auf Wunsch der Eltern per Mail (AES-256-Passwort-PDF, Mailart `decision_pdf_parents`), Einstellung `REGISTRY_PARENT_DECISION_MAIL` standardmässig aus | PR folgt | – | U48; Auflagen 623–630, 654, 655; #205 |
 | Leitfaden Zweitgespräche: Zeitplan ohne Einigung, Abteilungswunsch der Eltern (`parent_division`), Termin durch die KLP (`scheduled_by_teacher`, `secondary_notified_at`), Liste der Sek-LP (`second_talk_teachers`, Recht `second_talk_teachers.write`), Unterschrift vor Ort SL und Sek-LP, Link `school.guide_url` | uncommittet (PR folgt) | – | U49–U54; Auflagen 670–691; #213–#218 |
+| Escola-Importdatei nach Abschluss der Klasseneinteilung: CSV mit Spalten des Escola-Exports (64) oder der Vorlage Sek «SUS Eintritt» (102), alle Angaben inkl. AHV und K5 für admin (`EscolaImportFile`, Route `runden.escola-datei`) | PR folgt (Beta) | – | Entscheid Markus 11.12.2026 (Abweichung U15); Auflagen 780–789; #142 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 

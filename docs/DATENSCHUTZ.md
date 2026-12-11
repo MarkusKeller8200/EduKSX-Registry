@@ -160,7 +160,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691 und 770–779
+## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 770–779 und 780–790
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -616,6 +616,17 @@ Umsetzung «unbedenklich»: vor dem Merge 670 und 672–687, 689 erfüllt; vor d
 | 777 | Prüfliste: Zuordnung von Hand nur über den gedruckten Code (keine freie Zuordnung zu einem Kind), damit die Prüfung des Stands bleibt | `scan.tsx`, `PaperScanController::check` | umgesetzt (#231) |
 | 778 | Grenzen im Browser und auf dem Server: PDF/PNG/JPEG bis 50 MB je Datei, höchstens 300 Seiten; Server prüft Anzahl, Seitennummern (ganzzahlig, eindeutig), Codeformat und Prüfzeichen; Ablegen höchstens 20 JPEG-Seiten zu je 1 MB (PDF höchstens 21 MB, CHECK in der Datenbank), Mass und Farbraum geprüft; Ablegen nur mit der zufälligen Stapel-ID und den Seitennummern des Eintrags (kein Vertauschen über ein zweites Fenster) | `scan-reader.ts`, `PaperScanController`, `ScanPdf`; `PaperScanTest` | umgesetzt (#231) |
 | 779 | Ablage von Scans (Entscheid Markus 11.12.2026 «verschlüsselt speichern mit Löschfrist»): DSFA um die Scan-Ablage ergänzen (besondere Personendaten: Rückseite K4, ZE2); bei hohem Risiko Vorabkontrolle bei der Datenschutzbeauftragten (§ 10 IDG) vor dem Echtbetrieb; Löschfrist auch in Backups (Auflage 154 sinngemäss); Scans in Auskunft und Löschung nach §§ 20 ff. IDG einbeziehen; Rechtsgrundlage mit der Schule prüfen; Auflage 618 bleibt mit Verweis bestehen | `Purposes` (`paper_scans`), dieses Register | OFFEN – vor Echtbetrieb (#45) |
+| 780 | Escola-Importdatei (#142): enthält für `admin` (Recht `transition_students.export`) immer auch AHV (K3) und besondere Angaben K5, obwohl `admin` sie in der Registry nicht sieht. **Abweichung zu U15/K3**, Entscheid Markus 11.12.2026 (Karte «Immer vollständig für admin»); vor dem Echtbetrieb bestätigen | `EscolaImportFile`, Route `runden.escola-datei` | umgesetzt (#142); Abweichung ZU PRÜFEN – #45 |
+| 781 | Jeder Download protokolliert Zuteilung, Klasseneinteilung, AHV und K5 im Leseprotokoll (Zusammenhang «export», nur Anzahl und Einschulung) und als Ereignis `transition_students.escola_file_exported` (Einschulung, Format, Anzahl) | `ReadLog::specialDetails` (neu), `EscolaImportFileController`; `EscolaImportFileTest::test_download_wird_protokolliert` | umgesetzt (#142) |
+| 782 | Werte nur über die feste Zuordnung je Spalte (Allowlist), nie aus allen Feldern der Zusatzangaben; K2 nur mit `read_personal` (Route) | `EscolaImportFile::values`; Test mit unbekanntem Feld | umgesetzt (#142) |
+| 783 | Spaltenfolge «escola» (wie Escola-Export) ohne Abteilung; Abteilung nur in der «vorlage» (Auflage 274) | `EscolaImportFile::ESCOLA_COLUMNS`; `test_spaltenzahl_der_beiden_formate` | umgesetzt (#142) |
+| 784 | Wie Auflage 275: Dateiname ohne Personennamen, gestreamt ohne Datei auf dem Server, no-store, nosniff, Schutz vor Formeln, frischer zweiter Faktor, throttle; erst nach Abschluss der Klasseneinteilung | `CsvDownload`, Route; Tests | umgesetzt (#142) |
+| 785 | Hinweis beim Download: besonders schützenswerte Daten, nur schuleigene Ablage, nicht per E-Mail, nach dem Einlesen in Escola löschen; Frist und Ablagestelle mit Auflage 276 | `verwaltung/runden/show.tsx` | Hinweis umgesetzt (#142); Frist OFFEN – #45 |
+| 786 | Rechtsgrundlage für die Übernahme aller Felder nach Escola, besonders K5 (Gesundheit, Konfession, ISR), nach § 8 IDG und Volksschulrecht (mit 450, 455) | – | ZU PRÜFEN – #45 |
+| 787 | DSFA um die Massenausgabe K3/K5 ergänzen (§ 10 IDG, mit 277 und 452); Vorabkontrolle prüfen | – | ZU PRÜFEN – #45 |
+| 788 | Löschfristen in der Registry nach dem Import in Escola festlegen (Auflage 456), auch für Notfallkontakte (Dritte) und deren Information (454) | – | OFFEN – #45 |
+| 789 | Escola als Bearbeiten im Auftrag: Vertrag nach § 25 IDV, Datenstandort, Unterauftragnehmer (Auflage 74) | – | OFFEN – #45 |
+| 790 | Download der Escola-Importdatei der Schulleitung mitteilen (Ausgleich zur Abweichung 780, § 7 IDG) | – | OFFEN – #45 |
 
 ## Entscheide
 

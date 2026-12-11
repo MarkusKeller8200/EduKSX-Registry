@@ -9,20 +9,25 @@ import {
     FileCheck,
     FileText,
     Gavel,
+    Grid3x3,
     Import,
     KeyRound,
     LayoutDashboard,
+    LayoutList,
     List,
+    ListChecks,
     MessageSquareHeart,
     QrCode,
     Route,
     School,
     Send,
     Server,
+    Upload,
     Settings,
     SlidersHorizontal,
     UserCheck,
     Users,
+    Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { createElement } from 'react';
@@ -81,6 +86,20 @@ export function sekNav(can: Can): NavGroup[] {
                 href: '/verwaltung/schulen',
                 icon: icon(School),
             },
+            // Feste Adressen /verwaltung/einschulung/… leiten auf die laufende Einschulung weiter: jede Eingabeseite
+            // hat einen Menüpunkt (Wunsch Markus 11.12.2026)
+            has(can, 'transition_rounds.read') && {
+                id: 'ablauf',
+                label: 'Ablauf',
+                href: '/verwaltung/einschulung/ablauf',
+                icon: icon(Workflow),
+            },
+            has(can, 'transition_rounds.read', 'imports.write') && {
+                id: 'import',
+                label: 'Kinder importieren',
+                href: '/verwaltung/einschulung/import',
+                icon: icon(Upload),
+            },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);
     if (transition.length > 0) {
@@ -109,6 +128,12 @@ export function sekNav(can: Can): NavGroup[] {
                 label: 'Klassen und Kinder',
                 href: '/verwaltung/zuteilung/klassen',
                 icon: icon(Users),
+            },
+            has(can, 'transition_rounds.read', 'placement_decisions.read') && {
+                id: 'zuteilung-pruefliste',
+                label: 'Klassenlisten prüfen',
+                href: '/verwaltung/zuteilung/pruefliste',
+                icon: icon(ListChecks),
             },
             has(can, 'transition_rounds.read', 'placement_decisions.read') && {
                 id: 'zuteilung-ze1',
@@ -174,6 +199,49 @@ export function sekNav(can: Can): NavGroup[] {
         });
     }
 
+    // Klasseneinteilung der Sekundarschule (#31, Paket K)
+    const assignment = (
+        [
+            has(
+                can,
+                'transition_rounds.read',
+                'class_assignments.write',
+                'placement_decisions.read_sensitive',
+            ) && {
+                id: 'sek-klassen',
+                label: 'Klassen der Sekundarschule',
+                href: '/verwaltung/einschulung/sek-klassen',
+                icon: icon(School),
+            },
+            has(
+                can,
+                'transition_rounds.read',
+                'class_assignments.write',
+                'placement_decisions.read_sensitive',
+            ) && {
+                id: 'klasseneinteilung',
+                label: 'Kinder einteilen',
+                href: '/verwaltung/einschulung/klasseneinteilung',
+                icon: icon(Grid3x3),
+            },
+            has(can, 'transition_rounds.read') && {
+                id: 'einteilung-stand',
+                label: 'Stand der Einteilung',
+                href: '/verwaltung/einschulung/einteilung-stand',
+                icon: icon(LayoutList),
+            },
+        ] as (NavLink | false)[]
+    ).filter((item): item is NavLink => item !== false);
+    if (assignment.length > 0) {
+        groups.push({
+            id: 'klasseneinteilung-gruppe',
+            label: 'Klasseneinteilung',
+            icon: icon(Grid3x3),
+            color: 'var(--chart-5)',
+            items: assignment,
+        });
+    }
+
     if (has(can, 'career_events.read')) {
         const career: NavLink[] = [
             {
@@ -206,7 +274,20 @@ export function sekNav(can: Can): NavGroup[] {
             label: 'Escola',
             icon: icon(Send),
             color: 'var(--chart-3)',
-            href: '/verwaltung/escola',
+            items: [
+                {
+                    id: 'escola-uebersicht',
+                    label: 'Übersicht',
+                    href: '/verwaltung/escola',
+                    icon: icon(LayoutDashboard),
+                },
+                {
+                    id: 'escola-sammellauf',
+                    label: 'Sammellauf',
+                    href: '/verwaltung/einschulung/escola-sammellauf',
+                    icon: icon(Send),
+                },
+            ],
         });
     }
 
@@ -265,6 +346,24 @@ export function primaryNav(): NavGroup[] {
                     icon: icon(LayoutDashboard),
                 },
                 {
+                    id: 'primar-kinder',
+                    label: 'Kinder',
+                    href: '/primar/aktuell/kinder',
+                    icon: icon(Users),
+                },
+                {
+                    id: 'primar-klassen',
+                    label: 'Schulhäuser und Klassen',
+                    href: '/primar/aktuell/klassen',
+                    icon: icon(School),
+                },
+                {
+                    id: 'primar-liste',
+                    label: 'Liste hochladen',
+                    href: '/primar/aktuell/liste',
+                    icon: icon(Upload),
+                },
+                {
                     id: 'primar-gemeinde',
                     label: 'Gemeinde',
                     href: '/primar/gemeinde',
@@ -278,16 +377,15 @@ export function primaryNav(): NavGroup[] {
 /** Treffer für die aktuelle Seite: Eintrag und Pfad von der Gruppe bis zum Eintrag. */
 /**
  * Seiten ohne eigenen Menüeintrag, die fachlich unter einem Eintrag liegen (Pfad und markierter Eintrag, §2.17):
- * Klassen, Kinder und Importe gehören zu «Vorbereitung und Planung».
+ * Klassen und Kinder gehören zu «Vorbereitung und Planung», Importe zu «Kinder importieren», Klassenlisten der Sek zu
+ * «Kinder einteilen».
  */
 const ALIASES: Record<string, string[]> = {
-    vorbereitung: [
-        '/verwaltung/klassen',
-        '/verwaltung/kinder',
-        '/verwaltung/importe',
-        '/verwaltung/sek-klassen',
-    ],
-    'primar-start': ['/primar/einschulungen', '/primar/importe'],
+    vorbereitung: ['/verwaltung/klassen', '/verwaltung/kinder'],
+    import: ['/verwaltung/importe'],
+    klasseneinteilung: ['/verwaltung/sek-klassen'],
+    'primar-start': ['/primar/einschulungen'],
+    'primar-liste': ['/primar/importe'],
 };
 
 /**
@@ -296,13 +394,36 @@ const ALIASES: Record<string, string[]> = {
  */
 const ROUND_PAGE = '^/verwaltung/einschulungen/[0-9a-f-]{36}/';
 const PATTERN_ALIASES: Record<string, RegExp[]> = {
-    'zuteilung-klassen': [new RegExp(`${ROUND_PAGE}(klassen|pruefliste)(/|$)`)],
+    ablauf: [new RegExp(`${ROUND_PAGE}ablauf(/|$)`)],
+    import: [new RegExp(`${ROUND_PAGE}import(/|$)`)],
+    'zuteilung-klassen': [new RegExp(`${ROUND_PAGE}klassen(/|$)`)],
+    'zuteilung-pruefliste': [new RegExp(`${ROUND_PAGE}pruefliste(/|$)`)],
     'zuteilung-ze1': [new RegExp(`${ROUND_PAGE}pruefstand(/|$)`)],
     'zuteilung-ze2': [new RegExp(`${ROUND_PAGE}ze2(/|$)`)],
     'zuteilung-ze2-lehrpersonen': [
         new RegExp(`${ROUND_PAGE}ze2-lehrpersonen(/|$)`),
     ],
     'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}rekurse-wuensche(/|$)`)],
+    'sek-klassen': [new RegExp(`${ROUND_PAGE}sek-klassen(/|$)`)],
+    // «Kinder einteilen» und «Stand der Einteilung»: der längere Treffer (…/uebersicht) gewinnt
+    klasseneinteilung: [new RegExp(`${ROUND_PAGE}klasseneinteilung(/|$)`)],
+    'einteilung-stand': [
+        new RegExp(`${ROUND_PAGE}klasseneinteilung/uebersicht(/|$)`),
+    ],
+    'escola-sammellauf': [
+        new RegExp(
+            '^/verwaltung/escola/einschulungen/[0-9a-f-]{36}/sammellauf(/|$)',
+        ),
+    ],
+    'primar-kinder': [
+        new RegExp('^/primar/einschulungen/[0-9a-f-]{36}/kinder(/|$)'),
+    ],
+    'primar-klassen': [
+        new RegExp('^/primar/einschulungen/[0-9a-f-]{36}/klassen(/|$)'),
+    ],
+    'primar-liste': [
+        new RegExp('^/primar/einschulungen/[0-9a-f-]{36}/liste(/|$)'),
+    ],
 };
 
 export type NavMatch = {

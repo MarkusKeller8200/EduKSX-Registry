@@ -471,6 +471,16 @@ final class PrimaryManualEntryTest extends TestCase
         $this->delete($this->url('/kinder/'.$imported->id))->assertSessionHasErrors('student');
     }
 
+    public function test_feste_menueadressen_fuehren_zum_eigenen_lieferauftrag(): void
+    {
+        $this->get('/primar/aktuell/kinder')->assertRedirect($this->url('/kinder'));
+        $this->get('/primar/aktuell/klassen')->assertRedirect($this->url('/klassen'));
+        $this->get('/primar/aktuell/liste')->assertRedirect($this->url('/liste'));
+        $this->get('/primar/aktuell/unbekannt')->assertNotFound();
+        $this->round->forceFill(['status' => RoundStatus::Closed->value])->save();
+        $this->get('/primar/aktuell/kinder')->assertRedirect('/primar');
+    }
+
     public function test_seiten_auch_vor_dem_ersten_import(): void
     {
         $this->get('/primar')->assertInertia(fn (AssertableInertia $page) => $page

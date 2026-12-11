@@ -41,17 +41,18 @@ class SecondaryHouseRuleController extends Controller
 
     public function update(Request $request, TransitionRound $round, SecondaryHouseRules $service): RedirectResponse
     {
-        /** @var array{rules: array<string, string|null>} $data */
         $data = $request->validate([
             'rules' => ['present', 'array', 'max:500'],
             'rules.*' => ['nullable', 'uuid'],
         ]);
-        foreach (array_keys($data['rules']) as $key) {
-            if (! is_string($key) || ! preg_match('/^[0-9a-f-]{36}$/', $key)) {
+        $rules = [];
+        foreach ((array) $data['rules'] as $key => $value) {
+            if (! is_string($key) || preg_match('/^[0-9a-f-]{36}$/', $key) !== 1) {
                 return back()->withErrors(['rules' => 'Ungültige Angaben.']);
             }
+            $rules[$key] = is_string($value) ? $value : null;
         }
-        $changed = $service->save($round, $data['rules']);
+        $changed = $service->save($round, $rules);
 
         return back()->with('status', $changed === 0 ? 'Keine Änderung.' : ($changed === 1 ? '1 Regel geändert.' : $changed.' Regeln geändert.'));
     }

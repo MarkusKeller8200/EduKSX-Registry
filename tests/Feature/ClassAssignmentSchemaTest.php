@@ -259,6 +259,13 @@ final class ClassAssignmentSchemaTest extends TestCase
         /** @var Migration $wishes */
         $wishes = require base_path('database/migrations/2026_12_13_090100_extend_placement_wishes_with_selection.php');
         $wishes->down();
+        // Schulleitung je Schulhaus und Regel Primar → Sek (#221, #223) verweisen ebenfalls auf Schulhäuser
+        /** @var Migration $heads */
+        $heads = require base_path('database/migrations/2026_12_16_010100_create_secondary_school_house_heads.php');
+        /** @var Migration $rules */
+        $rules = require base_path('database/migrations/2026_12_16_010300_create_secondary_house_rules.php');
+        $rules->down();
+        $heads->down();
 
         foreach (array_reverse($migrations) as $migration) {
             /** @var Migration $migration */
@@ -280,6 +287,8 @@ final class ClassAssignmentSchemaTest extends TestCase
         $this->assertTrue(Schema::hasColumn('transition_rounds', 'placement_completed_by_id'));
         $this->assertTrue(Schema::hasIndex('transition_students', 'transition_students_round_id_unique'));
         $wishes->up();
+        $heads->up();
+        $rules->up();
 
         // nach dem Aufbau wieder nutzbar, Fremdschlüssel greifen
         $round = TransitionRound::factory()->create();

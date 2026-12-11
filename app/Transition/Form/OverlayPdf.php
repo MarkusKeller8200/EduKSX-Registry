@@ -29,6 +29,10 @@ use RuntimeException;
  * Unterschrift vor Ort (#201, Z4): Mit Marken setzt render() je unterschreibende Person das Bild (Graustufen-PNG aus
  * App\Signature\SignatureImage, nur aus dem Speicher, ohne temporäre Datei) bzw. den eingetippten Namen in das
  * Unterschriftsfeld der Vorlage (Feld aus SignatureFields, unten bündig, Seitenverhältnis bleibt).
+ *
+ * PDF an die Eltern (#205, Z6): Mit Passwort verschlüsselt render() das ganze PDF mit AES-256 (Revision 6, PDF 2.0;
+ * ENCRYPTION_MODE), Metadaten eingeschlossen; Ändern und Zusammenstellen gesperrt, Drucken und Kopieren erlaubt. Das
+ * Passwort wird nirgends gespeichert.
  */
 final class OverlayPdf
 {
@@ -50,6 +54,12 @@ final class OverlayPdf
 
     /** Text vor dem Code auf jeder Seite */
     public const CODE_LABEL = 'Dokumentcode (für die Verwaltung):';
+
+    /** Verschlüsselung mit Passwort (#205): 4 = AES-256 Revision 6 (tc-lib-pdf-encrypt) */
+    public const ENCRYPTION_MODE = 4;
+
+    /** gesperrte Rechte im verschlüsselten PDF (TCPDF: Liste der gesperrten Rechte) */
+    public const BLOCKED_PERMISSIONS = ['modify', 'assemble'];
 
     /**
      * Layout aus resources/forms/{name}.php.
@@ -77,23 +87,28 @@ final class OverlayPdf
      * @param  array<string, string|bool|null>  $values
      * @param  list<Mark>  $marks
      */
-    public function render(array $layout, array $values, ?string $code = null, array $marks = []): string
+    public function render(array $layout, array $values, ?string $code = null, array $marks = [], #[\SensitiveParameter] ?string $password = null): string
     {
-        return $this->renderPages([[$layout, $values, $code, $marks]]);
+        return $this->renderPages([[$layout, $values, $code, $marks]], $password);
     }
 
     /**
      * Mehrere Seiten in einem PDF (z. B. leere Vorlage mit Vorder- und Rückseite); Titel aus dem ersten Layout. Dritter
      * Eintrag je Seite: Dokumentcode oder null, vierter: Unterschriften vor Ort.
      *
+     * Mit $password wird das PDF verschlüsselt (#205).
+     *
      * @param  list<array{0: Layout, 1: array<string, string|bool|null>, 2?: string|null, 3?: list<Mark>}>  $pages
      */
-    public function renderPages(array $pages): string
+    public function renderPages(array $pages, #[\SensitiveParameter] ?string $password = null): string
     {
         if ($pages === []) {
             throw new RuntimeException('Keine Seite.');
         }
-        $pdf = $this->blank();
+        if ($password === '') {
+            throw new RuntimeException('Leeres Passwort.');
+        }
+        $pdf = $this->blank($password);
         // Metadaten ohne Kindernamen (Auflage 20)
         $pdf->SetTitle($pages[0][0]['title']);
         foreach ($pages as $entry) {
@@ -202,9 +217,13 @@ final class OverlayPdf
         $pdf->SetDrawColor(0, 0, 0);
     }
 
-    private function blank(): TemplatePdf
+    private function blank(#[\SensitiveParameter] ?string $password = null): TemplatePdf
     {
         $pdf = new TemplatePdf('P', 'mm', 'A4', true, 'UTF-8', false);
+        if ($password !== null) {
+            // vor allen Seiten und Schriften: TCPDF 7 baut die Engine dafür neu auf
+            $pdf->setProtection(self::BLOCKED_PERMISSIONS, $password, null, self::ENCRYPTION_MODE);
+        }
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(false);
         $pdf->SetMargins(0, 0, 0);

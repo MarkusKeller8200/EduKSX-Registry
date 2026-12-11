@@ -70,6 +70,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U45 | Anhörung vor der Schulpflege (Z8, #203) | «Rekurs» im Wunsch zum Menü «Zuteilung» heisst: Anhörung der Eltern vor der Schulpflege. Je Kind mit Stufe 3 (an die Schulpflege überwiesen, noch nicht entschieden) ein Gesprächstermin (Datum, Zeit, Ort ≤ 200 Zeichen) mit den Eltern; Einladung ohne Link an Schulleitung und (freiwillig) Lehrperson der Sek, Kind nur «Vorname N.», neutraler Text ohne «Schulpflege»/«Rekurs»; kein Versand an die Eltern; Recht `placement_decisions.board_write` und `read_sensitive`. **Ändert U29** (bisher ohne `hearing_on`); weiterhin ohne Begründung und Akten. Rechtsgrundlage wie Stufe 3 (ZU PRÜFEN mit Auflage 260) | BESCHLOSSEN 2026-12-11 (Markus, Karte D4); umgesetzt Paket Z8, Auflagen 637–639 |
 | U46 | Zuteilungswünsche mit Auswahl (Entscheid D5, Z9 aus #189) | Wünsche erfasst die Verwaltung Sek für alle Kinder der Einschulung **und** die Klassenlehrperson im Gespräch für Kinder der eigenen Klasse (Auswahl «mit / nicht mit» nur aus der eigenen Klasse). Arten: Schulhaus (Auswahl Sek-Schulhäuser), mit Kind, nicht mit Kind (Kind derselben Einschulung), bei Lehrperson (Sek-LP; mangels Liste Name, höchstens 100 Zeichen); **kein «nicht bei Lehrperson»**. Negative Wünsche nur mit `placement_decisions.read_sensitive` (Schulleitung) bzw. für die KLP nur die selbst erfassten der eigenen Klasse. In der Klasseneinteilung als Hinweis, ohne Automatik. Ergänzt U41. Erforderlichkeit «nicht mit Kind» und Auskunft Dritter **ZU PRÜFEN** (Auflagen 640, 645). KLP sieht selbst erfasste Wünsche inkl. «nicht mit»; gilt für alle mit Klassenzugang (Vertretungen) – Bestätigung Markus **ZU PRÜFEN** (Auflage 642) | BESCHLOSSEN 2026-12-11 (Markus «A und B», Freigabe #204); umgesetzt Paket Z9, Auflagen 640–647 |
 | U47 | Zusatzformular sonderpädagogische Massnahmen nur wenn erforderlich (Z7 aus #189, #202) | «Aus Datenschutzgründen muss das Zusatzformular getrennt vom übrigen Formular gedruckt und abgelegt werden; es wird nie per Mail versendet und ist nur für Personen mit dem Recht für die Rückseite bzw. die KLP der eigenen Klasse sichtbar.» Das Zusatzformular ist die bestehende Rückseite K4 (U14); die Klassenlehrperson setzt je Kind den Schalter «erforderlich», sonst gibt es für das Kind keine Rückseite (keine Pflicht, kein PDF, kein Code, keine Unterschrift). Schon «erforderlich» ist K4. Auflagen 631–636 | von Claude im Auftrag gewählt (Auftrag Markus 11.12.2026 «Rest 0.4.0 umsetzen, selbst entscheiden»), Bestätigung Markus offen; umgesetzt Paket Z7 (#202) |
+| U48 | PDF des Zuteilungsentscheids per E-Mail an die Eltern (D6 aus #189, Paket Z6, #205) | Druck sofort (Z4/Z5); **zusätzlich** auf ausdrücklichen Wunsch der Eltern im Gespräch das PDF ZE1 bzw. ZE2 per E-Mail: Vermerk «Eltern wünschen Mail» (wann, von wem), nur an erfasste Erziehungsberechtigte, PDF mit Passwort (AES-256), Passwort auf getrenntem Weg (einmal in der Oberfläche, mündlich oder auf Papier), nie in der Mail und nie gespeichert; Zusatzformular (Rückseite, K4) nie per Mail. Funktion hinter einer Einstellung, Vorgabe aus; einschalten erst nach den Mail-Auflagen 286/287/558. Getrennte Eltern und Rechtsgrundlage der elektronischen Zustellung **ZU PRÜFEN**. Auflagen 623–630 | BESCHLOSSEN 2026-12-11 (Markus «A und B», Karte D6); umgesetzt Paket Z6 (#205), abgeschaltet |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -474,6 +475,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
   Datei je Instanz, damit andere Sekundarschulen das Formular nutzen können.
 - 2026-12-10: #31 Schulhaus- und Klasseneinteilung umgesetzt (U43, Schritt 11); Vermerk zu U15 (Auflage 538).
 - 2026-12-11: U45 Anhörung vor der Schulpflege (ändert U29), umgesetzt mit #203 (Paket Z8).
+- 2026-12-11: U48 PDF ZE1/ZE2 per E-Mail an die Eltern (D6), umgesetzt mit #205 (Paket Z6), Vorgabe abgeschaltet.
 
 ## Datenschutz-Erweiterung
 
@@ -832,3 +834,50 @@ Entscheid U47 (von Claude im Auftrag gewählt, Bestätigung Markus offen). Daten
 - **Offen:** Restschluss in Escola (oben); Lesezugriff auf `security_events`/`data_changes` mit Bezug zur Rückseite
   (Auflage 652, Core); Escola-Entfernung der Rückseite durch SL/SHP (Auflage 653); Leseprotokoll für den Schalter selbst
   nicht eingeführt (Auflage 635, ZU PRÜFEN).
+
+## Umsetzungsnotizen PDF an die Eltern per E-Mail (#205, Paket Z6 aus #189)
+
+Entscheid D6 (U48, Markus 11.12.2026 «A und B»); Datenschutz-Auflagen 623–630 (DATENSCHUTZ § 8). Die Planprüfung
+beurteilte Z6 als «bedenklich»; deshalb gebaut, aber **abgeschaltet**.
+
+- **Einstellung:** `REGISTRY_PARENT_DECISION_MAIL` (`registry.parent_mail.enabled`, Vorgabe `false`). Bewusst eine
+  Server-Einstellung und keine Einstellung der Administration: Wer Mail-Verbindungen ändert, soll den Versand an
+  Eltern nicht selbst einschalten können (Auflage 286). Einschalten erst, wenn 286, 287 und 558 erfüllt sind
+  (Auflage 623, blockierend). Aus: Prop `parent_mail` = null, alle Adressen 404.
+- **Wer:** nur die Klassenlehrperson der eigenen Klasse über ihren Zugang (Entscheid D1: die KLP führt ZE1/ZE2), BOLA
+  über `StudentController::authorizeStudent`. **Entscheid (selbst):** Die Verwaltung versendet nicht; sie kennt den
+  Vermerk nicht (kein Prop, keine Zahl). Ein Versand durch die Verwaltung bräuchte `placement_decisions.read_sensitive`
+  und `transition_students.read_personal` (wie das PDF dort) – nicht gebaut.
+- **Vermerk** (`parent_mail_requests`, Migration `2026_12_13_060100`): je Kind und Dokument (`ze1`, `ze2`) Zeitpunkt und
+  Klassenlehrperson (`transition_teacher_id`, «nullOnDelete»), `last_sent_at`; kein Passwort, keine Adresse.
+  Schritt «Abschluss», Abschnitt «PDF per E-Mail an die Eltern» (`components/parent-decision-mail.tsx`): «Wunsch der
+  Eltern vermerken», danach «Wunsch vermerkt am … von …», Auswahl der Erziehungsberechtigten (Kästchen, Vorgabe alle
+  mit Adresse), «PDF mit Passwort senden» mit Rückfrage, «Vermerk löschen» mit Rückfrage. ZE2 erscheint nur mit
+  Stufe 2. Senden erst, wenn der Entscheid mit Datum (`decided_on`) erfasst ist. Gelöscht mit dem Kind (cascade) und
+  bei «nicht eintretend» (`NotEnteringService`, Zahl `parent_mail_requests`). Datenklasse: Dokument S (ein Vermerk zum
+  ZE2 verrät die Nichteinigung), Historie nur «changed».
+- **PDF:** `FormPdf::placementDecisionBytes($student, $stage, false, $password)` – nur der Zuteilungsentscheid, ohne
+  Unterschriften vor Ort (Auflage 607), mit Dokumentcode wie beim Druck; `OverlayPdf` verschlüsselt mit
+  `setProtection` (TCPDF 7 / tc-lib-pdf-encrypt, Modus 4 = AES-256 Revision 6, Metadaten verschlüsselt, Ändern und
+  Zusammenstellen gesperrt). Geprüft mit Poppler (`pdftotext -upw`) und pypdf: ohne Passwort nicht lesbar.
+- **Passwort:** 12 Zeichen Crockford (ohne I, L, O, U; 60 Bit), `random_int`, je Versand neu. Nur in der JSON-Antwort
+  von `POST /uebertritt/kinder/{id}/eltern-mail/{ze1|ze2}/senden` (`Cache-Control: no-store`); die Oberfläche zeigt
+  es einmal in Vierergruppen («ohne Leerzeichen eingeben»). Nicht gespeichert, auch nicht als Hash (es gibt nichts zu
+  prüfen), nicht in Sitzung, Flash, Historie oder Protokoll. Verloren: erneut senden (neues Passwort).
+- **Mail** (`DecisionPdfParentsMail`): sofort gesendet (nicht `ShouldQueue`, damit weder PDF noch Passwort in der
+  Warteschlange liegen), je Person eine eigene Mail; Betreff «Dokument zum Übertritt in die Sekundarschule», Anhang
+  `uebertritt-dokument.pdf` – für ZE1 und ZE2 gleich (Entscheid selbst: keine Dokumentart, damit Betreff und
+  Dateiname keine Nichteinigung verraten). Text ohne Namen, ohne Link, Hinweis, dass das Passwort nie per Mail kommt.
+  Mailgruppe «Dokumente an Eltern» (`MailGroup::Parents`), einer eigenen Verbindung nur ausserhalb der Produktion
+  zuordenbar (wie Linkmails, Auflage 551); in Produktion immer die Standard-Verbindung.
+- **Protokoll:** `email_dispatches` Art `decision_pdf_parents` (Migration `2026_12_14_060100`) mit **gekürzter**
+  Adresse `e…@domain` (Entscheid selbst: die Administration sieht im Systembereich keine privaten Elternadressen),
+  Status `sent`/`failed`, Versandweg. Sicherheitsprotokoll `parent_mail.requested`, `parent_mail.request_deleted`,
+  `parent_mail.sent`, `parent_mail.failed` nur mit IDs, Dokument, Positionen und Anzahl. Antwort 502 ohne Passwort,
+  wenn keine Mail ging.
+- **Abweichung vom Plan:** Migration des CHECK mit Datum `2026_12_14_060100` statt im Block `2026_12_13_06`, weil
+  `2026_12_13_080200` den bisherigen CHECK als festen Ausdruck sucht und eine frische Installation sonst abbräche.
+- **Offen:** Einschalten (623, blockierend bis 286/287/558); TLS je Verbindung erzwingen (624, mit 287); getrennte
+  Eltern bzw. Sorgerecht (626, ZU PRÜFEN); Löschfrist des Versandprotokolls (628, #22); Rechtsgrundlage der
+  elektronischen Zustellung (630, ZU PRÜFEN); Terminbestätigung an die Eltern aus «Gespräche planen» (Auflage 605)
+  ist nicht Teil von Z6.

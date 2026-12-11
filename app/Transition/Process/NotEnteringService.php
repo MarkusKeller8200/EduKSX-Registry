@@ -100,7 +100,7 @@ final class NotEnteringService
     /**
      * Kind als «nicht eintretend» markieren und K2–K5 löschen.
      *
-     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, board_hearings: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, board_hearings: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, parent_mail_requests: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
      * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
@@ -182,6 +182,8 @@ final class NotEnteringService
             $documentCodes = DocumentCodes::forget($fresh);
             // Unterschriften vor Ort (#201, Auflage 608)
             $onsiteSignatures = OnsiteSignatures::forget($fresh);
+            // Vermerke «Eltern wünschen Mail» (#205, Z6)
+            $parentMailRequests = ParentDecisionMail::forget($fresh);
 
             $form = TransitionForm::query()->where('transition_student_id', $fresh->id)->first();
             if ($form !== null) {
@@ -216,6 +218,7 @@ final class NotEnteringService
                 'career_class_assignments' => $careerClassAssignments,
                 'document_codes' => $documentCodes,
                 'onsite_signatures' => $onsiteSignatures,
+                'parent_mail_requests' => $parentMailRequests,
                 'signatures_withdrawn' => $recall['withdrawn'],
                 'signatures_not_withdrawn' => $recall['not_withdrawn'],
                 'signed_documents' => $recall['documents'],

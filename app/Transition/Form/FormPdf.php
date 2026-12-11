@@ -353,14 +353,14 @@ class FormPdf
     }
 
     /** VSA-Formular Zuteilungsentscheid 1 oder 2 als PDF-Bytes. */
-    public function placementDecisionBytes(TransitionStudent $student, int $stage, bool $withOnsite = true): string
+    public function placementDecisionBytes(TransitionStudent $student, int $stage, bool $withOnsite = true, #[\SensitiveParameter] ?string $password = null): string
     {
         $name = self::LAYOUT_PLACEMENT_DECISION[$stage] ?? throw new InvalidArgumentException("Zuteilungsentscheid {$stage} gibt es nicht.");
 
         $values = $this->placementDecisionValues($student, $stage);
         $document = $stage === 1 ? DocumentCodes::FIRST_DECISION : DocumentCodes::SECOND_DECISION;
 
-        return $this->overlay->render(OverlayPdf::layout($name), $values, $this->codes->codeFor($student, $document, $values), $this->marks($student, $document, $withOnsite));
+        return $this->overlay->render(OverlayPdf::layout($name), $values, $this->codes->codeFor($student, $document, $values), $this->marks($student, $document, $withOnsite), $password);
     }
 
     /** @return array<string, string|bool|null> */

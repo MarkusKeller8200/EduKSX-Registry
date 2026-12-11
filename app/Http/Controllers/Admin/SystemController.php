@@ -39,6 +39,7 @@ class SystemController extends Controller
         'reminder' => 'Erinnerung',
         'second_talk_notice' => 'Zweites Gespräch',
         'hearing_invitation' => 'Gesprächstermin Übertritt',
+        'decision_pdf_parents' => 'Dokument an Eltern',
     ];
 
     private const MAIL_STATUS = [

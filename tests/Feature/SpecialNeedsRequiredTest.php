@@ -299,6 +299,10 @@ final class SpecialNeedsRequiredTest extends TestCase
             $this->assertStringNotContainsString('specialNeeds', $code, $file);
             $this->assertStringNotContainsString('FormPdf', $code, $file);
             $this->assertDoesNotMatchRegularExpression('/->attach(Data|FromStorage)?\(/', $code, $file);
+            // einziger Anhang: das verschlüsselte PDF des Zuteilungsentscheids an die Eltern (#205, Auflage 629)
+            if (str_contains($code, 'function attachments(') || str_contains($code, 'Attachment::')) {
+                $this->assertSame('DecisionPdfParentsMail.php', basename($file));
+            }
         }
     }
 

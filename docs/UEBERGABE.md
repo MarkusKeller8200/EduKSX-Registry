@@ -8,6 +8,16 @@ Test-Postfach (PR #136), Vorlage «eine Schule, eine Instanz» (T3, PR #139), Su
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-10: Klasseneinteilung (#31)
+
+Branch `claude/project-thread-igqfij`, Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», U43, Auflagen 520–540).
+Sek-Schulhäuser und -Klassen, Einteilung, Übersicht, Klassenliste, Abschlussvermerk, Schritt 11, Export und Übernahme
+in die Schullaufbahn; Details in KONZEPT-UEBERTRITT «Umsetzungsnotizen Klasseneinteilung (#31)». Review (reviewer,
+privacy-reviewer «mit Auflagen», ui-designer, database-designer) eingearbeitet; neue Auflagen 541/542 umgesetzt.
+Offen: Bildschirmfotos und Sichtprüfung, Zusammenführen mit Paket H (#180: gleiche Dateien, UNIQUE `020300`
+erhalten), Auflagen 537/539 mit #45; Nichtziel-Ausnahme «Sek-Schulhäuser und Sek-Klassen (R6/U43)» in AGENTS.md steht
+im Blueprint-Block und ist dort nicht eingetragen (Entscheid Projektverantwortliche:r). Merge erst auf Markus' Wort.
+
 ## Nachtrag 2026-12-09: Demo-Modus (#162)
 
 Branch `claude/project-thread-mp57ct`. Demo-Instanz für interessierte Schulen (KONZEPT-ADMIN AD25), Entscheide 1–6 von
@@ -127,8 +137,8 @@ P3 260–269, P4 270–279. Offen, alle vor dem Echtbetrieb in #45:
 **Offen / nächste Schritte**
 - E-Mail-Versand: Sichtprüfung `@eduksx/ui` 0.9.0 (z-Index, Druck), Handtest unter Apache; Folge-Issues EduKSX-UI
   #189, EduKSX-Core #117, registry #131 (Triage).
-- #31 Klasseneinteilung (Schritt 11 im Assistenten, «folgt»): nicht freigegeben, Story und Plan fehlen. Bis dahin
-  bleiben Schulhaus und Klasse Sek im Export leer; die Löschfrist der Wünsche hängt daran (Auflage 268).
+- #31 Klasseneinteilung: umgesetzt auf Branch `claude/project-thread-igqfij` (siehe Nachtrag 2026-12-10); die
+  Löschfrist der Wünsche hängt weiter an #22 (Auflage 268).
 - 0.2.0 ist veröffentlicht. Meilenstein **0.3.0** (Nr. 7) enthält alle offenen Themen ausser Datenschutz/Echtbetrieb:
   #31 Klasseneinteilung, #127 Mandanten T4, #131 Absender/Mailarten, #105 Factories, #2 Fremdkomponenten, neu #142
   Export CMI/Escola-Vorlage, #143 Fehlergrund Testmail (wartet auf Core), #144 Sek-LP aus connect, #145 Deepsign

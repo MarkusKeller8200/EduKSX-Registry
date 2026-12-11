@@ -61,6 +61,10 @@ class CareerTakeoverController extends Controller
         if ($c['not_entering'] > 0) {
             $parts[] = "nicht eintretend, nicht übernommen {$c['not_entering']}";
         }
+        if ($c['without_class'] > 0) {
+            // Klasseneinteilung (#31, K8): übernommen, aber noch keiner Klasse zugeteilt
+            $parts[] = "übernommen ohne Klasse {$c['without_class']}";
+        }
         if ($c['conflicts'] > 0) {
             $parts[] = "wegen der Reihenfolge der Ereignisse von Hand zu klären {$c['conflicts']}";
         }

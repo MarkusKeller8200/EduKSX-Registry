@@ -47,6 +47,16 @@ type CareerEvent = {
     note?: string | null;
 };
 
+/** Klassenzuteilung mit Zeitraum (#31, K8): Abschrift von Schulhaus und Klasse, ohne Abteilung */
+type ClassAssignment = {
+    id: string;
+    school_year: string;
+    starts_on: string;
+    ends_on: string | null;
+    school_house_name: string;
+    class_name: string | null;
+};
+
 type Props = {
     learner: {
         id: string;
@@ -63,6 +73,7 @@ type Props = {
     sensitive: boolean;
     options: CareerOptions;
     today: string;
+    class_assignments: ClassAssignment[];
     // #83: nur mit career_measures.read geliefert
     measures?: CareerMeasuresProps | null;
 };
@@ -88,6 +99,7 @@ export default function CareerShow({
     sensitive,
     options,
     today,
+    class_assignments,
     measures,
 }: Props) {
     const { auth } = usePage<SharedProps>().props;
@@ -284,6 +296,46 @@ export default function CareerShow({
                     Abteilung und Bemerkungen sehen nur Schulleitung und
                     Administration.
                 </p>
+            ) : null}
+            {class_assignments.length > 0 ? (
+                <section aria-labelledby="klassen-titel" className="space-y-2">
+                    <h2
+                        id="klassen-titel"
+                        className="text-lg font-semibold tracking-tight"
+                    >
+                        Schulhaus und Klasse
+                    </h2>
+                    <Table scrollLabel="Schulhaus und Klasse">
+                        <TableCaption>
+                            Klassenzuteilungen, neueste zuerst
+                        </TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Schuljahr</TableHead>
+                                <TableHead>Zeitraum</TableHead>
+                                <TableHead>Schulhaus</TableHead>
+                                <TableHead>Klasse</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {class_assignments.map((a) => (
+                                <TableRow key={a.id}>
+                                    <TableCell>{a.school_year}</TableCell>
+                                    <TableCell>
+                                        ab {formatDate(a.starts_on)}
+                                        {a.ends_on
+                                            ? ` bis ${formatDate(a.ends_on)}`
+                                            : ''}
+                                    </TableCell>
+                                    <TableCell>{a.school_house_name}</TableCell>
+                                    <TableCell>
+                                        {a.class_name ?? 'Klasse noch offen'}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </section>
             ) : null}
             {measures ? (
                 <CareerMeasures

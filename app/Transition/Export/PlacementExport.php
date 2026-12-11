@@ -13,8 +13,9 @@ use Illuminate\Support\Str;
  * Export der eingeteilten Lernenden einer Einschulung (#116, Plan P4, Entscheid 08.12.2026: neutrales CSV, Escola-Vorlage
  * später, kein CMI). Nur Kinder, die eintreten und eine massgebende Abteilung haben (EffectivePlacement). Spalten fest:
  * Escola-ID (nur mit bestätigter Zuordnung), Name, Vorname, Geburtsdatum, Abteilung, Primarschule und Klasse der
- * Primar; Schulhaus und Klasse der Sek bleiben leer, bis die Klasseneinteilung (#31) erfasst ist. Keine AHV-Nummer,
- * keine Rückseite, keine Quelle der Zuteilung. Liest verschlüsselte Zuteilungen: nur mit
+ * Primar; Schulhaus und Klasse der Sek aus der Klasseneinteilung (#31, K6), leer für nicht eingeteilte Kinder bzw. bei
+ * offener Klasse. Keine AHV-Nummer, keine Rückseite, keine Quelle der Zuteilung, keine Abteilung der Klasse, kein
+ * Geschlecht und keine Wünsche (Auflage 533). Liest verschlüsselte Zuteilungen: nur mit
  * placement_decisions.read_sensitive und mit Leseprotokoll (Controller).
  */
 final class PlacementExport
@@ -49,8 +50,8 @@ final class PlacementExport
                     $placement->division->value,
                     $student->schoolName(),
                     $student->className(),
-                    '',
-                    '',
+                    $student->classAssignment?->house->name ?? '',
+                    $student->classAssignment?->secondaryClass->name ?? '',
                 ],
             ];
         }
@@ -92,7 +93,7 @@ final class PlacementExport
         return TransitionStudent::query()
             // Einschulung direkt am Kind, auch ohne Klasse (#159 Teil B)
             ->where('transition_round_id', $round->id)
-            ->with(['transitionClass.school', 'placementDecisions', 'form'])
+            ->with(['transitionClass.school', 'placementDecisions', 'form', 'classAssignment.house', 'classAssignment.secondaryClass'])
             ->get();
     }
 

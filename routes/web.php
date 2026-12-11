@@ -30,6 +30,7 @@ use App\Http\Controllers\Verwaltung\BoardDecisionController;
 use App\Http\Controllers\Verwaltung\CareerController;
 use App\Http\Controllers\Verwaltung\CareerMeasureController;
 use App\Http\Controllers\Verwaltung\CareerTakeoverController;
+use App\Http\Controllers\Verwaltung\ClassAssignmentController;
 use App\Http\Controllers\Verwaltung\ClassReviewController;
 use App\Http\Controllers\Verwaltung\DeliveryController;
 use App\Http\Controllers\Verwaltung\EscolaBatchController;
@@ -41,6 +42,7 @@ use App\Http\Controllers\Verwaltung\PlacementExportController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
+use App\Http\Controllers\Verwaltung\SecondarySchoolController;
 use App\Http\Controllers\Verwaltung\SecondTalkController;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
@@ -406,6 +408,32 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::put('/wuensche/{wish}/ergebnis', [PlacementWishController::class, 'outcome'])->whereUuid('wish')->middleware('can:placement_decisions.read_sensitive')->name('wuensche.outcome');
             Route::delete('/wuensche/{wish}', [PlacementWishController::class, 'destroy'])->whereUuid('wish')->name('wuensche.destroy');
         });
+        /*
+        | Klasseneinteilung (#31, Schritt 11, Auflagen 520–529): Schulhäuser und Sek-Klassen, Einteilungsseite, Klassenliste
+        | und alle Änderungen nur mit class_assignments.write UND placement_decisions.read_sensitive (Auflagen 521, 522,
+        | 525). Die Übersicht je Schulhaus und Klasse genügt transition_rounds.read; ohne read_sensitive liefert der
+        | Controller weder Abteilungen noch «Zuteilung offen» (Auflagen 524, 527).
+        */
+        Route::middleware(['can:class_assignments.write', 'can:placement_decisions.read_sensitive'])->group(function (): void {
+            Route::get('/einschulungen/{round}/sek-klassen', [SecondarySchoolController::class, 'index'])->whereUuid('round')->name('sek-klassen.index');
+            Route::middleware('throttle:60,1')->group(function (): void {
+                Route::post('/sek-schulhaeuser', [SecondarySchoolController::class, 'storeHouse'])->name('sek-klassen.houses.store');
+                Route::put('/sek-schulhaeuser/{house}', [SecondarySchoolController::class, 'updateHouse'])->whereUuid('house')->name('sek-klassen.houses.update');
+                Route::delete('/sek-schulhaeuser/{house}', [SecondarySchoolController::class, 'destroyHouse'])->whereUuid('house')->name('sek-klassen.houses.destroy');
+                Route::post('/sek-schulhaeuser/{house}/reaktivieren', [SecondarySchoolController::class, 'restoreHouse'])->whereUuid('house')->name('sek-klassen.houses.restore');
+                Route::post('/einschulungen/{round}/sek-klassen', [SecondarySchoolController::class, 'storeClass'])->whereUuid('round')->name('sek-klassen.store');
+                Route::post('/einschulungen/{round}/sek-klassen/uebernehmen', [SecondarySchoolController::class, 'copyFromPrevious'])->whereUuid('round')->name('sek-klassen.copy');
+                Route::put('/sek-klassen/{class}', [SecondarySchoolController::class, 'updateClass'])->whereUuid('class')->name('sek-klassen.update');
+                Route::delete('/sek-klassen/{class}', [SecondarySchoolController::class, 'destroyClass'])->whereUuid('class')->name('sek-klassen.destroy');
+                Route::post('/einschulungen/{round}/klasseneinteilung', [ClassAssignmentController::class, 'assign'])->whereUuid('round')->name('klasseneinteilung.assign');
+                Route::post('/einschulungen/{round}/klasseneinteilung/entfernen', [ClassAssignmentController::class, 'remove'])->whereUuid('round')->name('klasseneinteilung.remove');
+                Route::post('/einschulungen/{round}/klasseneinteilung/abschliessen', [ClassAssignmentController::class, 'complete'])->whereUuid('round')->name('klasseneinteilung.complete');
+            });
+            Route::get('/einschulungen/{round}/klasseneinteilung', [ClassAssignmentController::class, 'index'])->whereUuid('round')->name('klasseneinteilung.index');
+            Route::get('/sek-klassen/{class}/liste', [ClassAssignmentController::class, 'classList'])->whereUuid('class')->name('klasseneinteilung.class_list');
+        });
+        Route::get('/einschulungen/{round}/klasseneinteilung/uebersicht', [ClassAssignmentController::class, 'overview'])->whereUuid('round')
+            ->middleware('can:transition_rounds.read')->name('klasseneinteilung.overview');
     });
 
     /*

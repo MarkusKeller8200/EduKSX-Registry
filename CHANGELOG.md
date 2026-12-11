@@ -8,6 +8,20 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Schulhaus- und Klasseneinteilung (#31, Schritt 11, KONZEPT-UEBERTRITT U43): Sek-Schulhäuser dauerhaft je Schule,
+  Sek-Klassen je Einschulung (`/verwaltung/einschulungen/{round}/sek-klassen`, mit «Aus letzter Einschulung
+  übernehmen»); Einteilungsseite mit Filtern, Mehrfachauswahl und Sammelleiste «Zuteilen zu …», erst Schulhaus, Klasse
+  später möglich, Warnung bei abweichender Abteilung, Abschlussvermerk «abgeschlossen am … durch …» (Umteilungen danach
+  erlaubt und markiert); Übersicht je Schulhaus und Klasse mit Druckansicht (ohne Abteilung und ohne «Zuteilung offen»
+  für Rollen ohne `placement_decisions.read_sensitive`); druckbare Klassenliste. Neues Recht `class_assignments.write`
+  (Administration, Schulleitung), Einteilung zusätzlich nur mit `placement_decisions.read_sensitive`. Der CSV-Export
+  füllt «Schulhaus Sek» und «Klasse Sek»; die Übernahme in die Schullaufbahn legt Klassenzuteilungen mit Zeitraum an
+  (ohne Abteilung), die Seite der Person zeigt Schulhaus und Klasse. «Nicht eintretend» löscht die Einteilung.
+  Migrationen `2026_12_12_020100`–`020600`, Leseprotokoll-Kontext `class_list`, 15 geplante API-Operationen.
+  Datenschutz-Auflagen 520–542 (Seite des Kindes im Leseprotokoll; «nicht eintretend» bereinigt auch die
+  Klassenzuteilung der Schullaufbahn; ohne `read_sensitive` keine Gesamtzahl «eintretend» in Übersicht und Schritt 11).
+  Filter der Einteilungsseite stehen in der Adresse und bleiben nach dem Speichern erhalten; «Einteilung entfernen»
+  als Sammelaktion mit Bestätigung; Umbenennen von Schulhaus bzw. Klasse führt die Abschrift in der Schullaufbahn nach.
 - Versand nach Mailart (#131): In Einstellungen › E-Mail-Versand lassen sich «Einladungen», «Erinnerungen» und
   «Mitteilungen» einer weiteren aktiven, geprüften Verbindung zuordnen; sonst gilt die Standard-Verbindung bzw. die
   Server-Einstellung. «Anmeldung und Konto» geht immer über die Standard-Verbindung; Mails mit Zugangslinks sind in

@@ -1,0 +1,777 @@
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    Alert,
+    AlertDialog,
+    Button,
+    buttonClasses,
+    Checkbox,
+    Field,
+    NativeSelect,
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@eduksx/ui';
+import { useMemo, useRef, useState } from 'react';
+import AdminLayout from '@/layouts/admin-layout';
+import { kinder, kindern } from '@/lib/kinder';
+import { formatDate } from '@/types/shared';
+
+type WishMark = { kind_label: string; outcome: string; outcome_label: string };
+
+type Row = {
+    id: string;
+    family_name: string;
+    given_name: string;
+    primary_school: string;
+    primary_class: string;
+    division: string | null;
+    house_id: string | null;
+    class_id: string | null;
+    lock_version: number | null;
+    division_changed: boolean;
+    division_mismatch: boolean;
+    changed_after_completion: boolean;
+    eligible: boolean;
+    wishes: WishMark[] | null;
+};
+
+type HouseOption = {
+    id: string;
+    name: string;
+    archived: boolean;
+    classes: { id: string; name: string; division: string | null }[];
+};
+
+type Counts = {
+    entering: number;
+    eligible: number;
+    with_class: number;
+    with_class_total: number;
+    house_only: number;
+    unassigned: number;
+    placement_open: number;
+};
+
+type Props = {
+    round: {
+        id: string;
+        name: string;
+        lock_version: number;
+        completed_at: string | null;
+        completed_by: string | null;
+    };
+    students: Row[];
+    counts: Counts;
+    houses: HouseOption[];
+    divisions: string[];
+    show_wishes: boolean;
+    filters: Filters;
+};
+
+/** Ziel einer Zuteilung: «h:<Schulhaus>» (Klasse noch offen), «c:<Klasse>» oder leer (nicht eingeteilt). */
+function targetOf(row: Row): string {
+    if (row.class_id) {
+        return `c:${row.class_id}`;
+    }
+
+    return row.house_id ? `h:${row.house_id}` : '';
+}
+
+function TargetOptions({ houses }: { houses: HouseOption[] }) {
+    return (
+        <>
+            {houses.map((h) => (
+                <optgroup key={h.id} label={h.name}>
+                    {h.archived ? null : (
+                        <option value={`h:${h.id}`}>
+                            {`${h.name} – Klasse noch offen`}
+                        </option>
+                    )}
+                    {h.classes.map((c) => (
+                        <option key={c.id} value={`c:${c.id}`}>
+                            {`${h.name} – ${c.name}${c.division ? ` (Abteilung ${c.division})` : ''}`}
+                        </option>
+                    ))}
+                </optgroup>
+            ))}
+        </>
+    );
+}
+
+const STATES = [
+    { value: '', label: 'Alle' },
+    { value: 'unassigned', label: 'Noch nicht eingeteilt' },
+    { value: 'house_only', label: 'Nur Schulhaus, Klasse noch offen' },
+    { value: 'with_class', label: 'Mit Klasse' },
+    { value: 'changed', label: 'Abteilung geändert seit Einteilung' },
+];
+
+/** Filter der Seite; stehen auch in der Adresse (Neuladen, Zurück, nach dem Speichern). */
+type Filters = {
+    division: string;
+    house: string;
+    class: string;
+    state: string;
+    school: string;
+    open_wishes: boolean;
+};
+
+function matches(s: Row, f: Filters): boolean {
+    if (f.division && s.division !== f.division) {
+        return false;
+    }
+    if (
+        f.house === 'none'
+            ? s.house_id !== null
+            : f.house && s.house_id !== f.house
+    ) {
+        return false;
+    }
+    if (
+        f.class === 'open'
+            ? s.class_id !== null || s.house_id === null
+            : f.class && s.class_id !== f.class
+    ) {
+        return false;
+    }
+    if (f.state === 'unassigned' && s.house_id !== null) {
+        return false;
+    }
+    if (
+        f.state === 'house_only' &&
+        (s.house_id === null || s.class_id !== null)
+    ) {
+        return false;
+    }
+    if (f.state === 'with_class' && s.class_id === null) {
+        return false;
+    }
+    if (f.state === 'changed' && !s.division_changed) {
+        return false;
+    }
+    if (f.school && s.primary_school !== f.school) {
+        return false;
+    }
+
+    return !(
+        f.open_wishes && !(s.wishes ?? []).some((w) => w.outcome === 'open')
+    );
+}
+
+/** Adresse mit Filtern (leere Werte weggelassen). */
+function filterUrl(path: string, f: Filters): string {
+    const params = new URLSearchParams();
+    (['division', 'house', 'class', 'state', 'school'] as const).forEach(
+        (key) => {
+            if (f[key]) {
+                params.set(key, f[key]);
+            }
+        },
+    );
+    if (f.open_wishes) {
+        params.set('open_wishes', '1');
+    }
+    const query = params.toString();
+
+    return query ? `${path}?${query}` : path;
+}
+
+const selectId = (id: string) => `einteilung-${id}`;
+
+/**
+ * Klasseneinteilung einer Einschulung (#31, K2, K3, K7): nur mit «Einteilen» und «Zuteilung lesen» (Auflage 522).
+ * Einzeln je Zeile wählen und speichern oder mehrere Kinder markieren und über die Sammelleiste zuteilen; kein
+ * automatisches Speichern. Merkmale immer als Text. Wunsch-Merkmal nur Art und Ergebnis, der Text steht beim Kind
+ * (Auflage 523). Kinder ohne massgebende Zuteilung erscheinen nur als Zahl. Filter stehen in der Adresse und bleiben
+ * nach dem Speichern erhalten; die Auswahl umfasst nur angezeigte Kinder.
+ */
+export default function ClassAssignment({
+    round,
+    students,
+    counts,
+    houses,
+    divisions,
+    show_wishes,
+    filters: initialFilters,
+}: Props) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const path = `/verwaltung/einschulungen/${round.id}/klasseneinteilung`;
+    const classHouse = useMemo(() => {
+        const map: Record<string, string> = {};
+        houses.forEach((h) => h.classes.forEach((c) => (map[c.id] = h.id)));
+
+        return map;
+    }, [houses]);
+    const schools = useMemo(
+        () =>
+            Array.from(new Set(students.map((s) => s.primary_school))).sort(
+                (a, b) => a.localeCompare(b, 'de-CH'),
+            ),
+        [students],
+    );
+
+    const [filters, setFilters] = useState<Filters>(initialFilters);
+    const [selected, setSelected] = useState<Set<string>>(new Set());
+    const [bulkTarget, setBulkTarget] = useState('');
+    const [bulkError, setBulkError] = useState<string | null>(null);
+    const [rowTargets, setRowTargets] = useState<Record<string, string>>({});
+    const [completing, setCompleting] = useState(false);
+    const [removing, setRemoving] = useState(false);
+    const [processing, setProcessing] = useState(false);
+    const [savingRow, setSavingRow] = useState<string | null>(null);
+    const statusRef = useRef<HTMLParagraphElement>(null);
+
+    const shown = students.filter((s) => matches(s, filters));
+    // nur angezeigte Kinder bleiben ausgewählt (beim Filterwechsel und nach dem Speichern)
+    const selectedRows = shown.filter((s) => selected.has(s.id));
+    const allShownSelected =
+        shown.length > 0 && selectedRows.length === shown.length;
+
+    const setFilter = (patch: Partial<Filters>) => {
+        const next = { ...filters, ...patch };
+        setFilters(next);
+        setSelected(
+            (prev) =>
+                new Set(
+                    students
+                        .filter((s) => prev.has(s.id) && matches(s, next))
+                        .map((s) => s.id),
+                ),
+        );
+        router.replace({
+            url: filterUrl(path, next),
+            preserveState: true,
+            preserveScroll: true,
+        });
+    };
+
+    const versions = (rows: Row[]) =>
+        Object.fromEntries(rows.map((r) => [r.id, r.lock_version]));
+
+    const focusStatus = () => statusRef.current?.focus();
+
+    const submit = (rows: Row[], target: string, onDone: () => void) => {
+        const done = {
+            preserveState: true,
+            preserveScroll: true,
+            onStart: () => setProcessing(true),
+            onFinish: () => {
+                setProcessing(false);
+                setSavingRow(null);
+            },
+            onSuccess: onDone,
+        };
+        if (target === '') {
+            router.post(
+                `${path}/entfernen`,
+                { versions: versions(rows) },
+                done,
+            );
+
+            return;
+        }
+        const [kind, id] = target.split(':');
+        router.post(
+            path,
+            {
+                versions: versions(rows),
+                house_id: kind === 'c' ? classHouse[id] : id,
+                class_id: kind === 'c' ? id : null,
+            },
+            done,
+        );
+    };
+
+    const afterBulk = () => {
+        setSelected(new Set());
+        setRowTargets({});
+        setBulkTarget('');
+        // Fokus auf die Statuszeile: Ergebnis wird angesagt, Fokus geht nicht verloren
+        window.setTimeout(focusStatus, 0);
+    };
+
+    const afterRow = (id: string) => {
+        setRowTargets((prev) => {
+            const next = { ...prev };
+            delete next[id];
+
+            return next;
+        });
+        // Fokus zurück auf das Auswahlfeld der Zeile; ist sie ausgefiltert, auf die Statuszeile
+        window.setTimeout(() => {
+            const select = document.getElementById(selectId(id));
+            if (select) {
+                select.focus();
+            } else {
+                focusStatus();
+            }
+        }, 0);
+    };
+
+    const toggle = (id: string, on: boolean) =>
+        setSelected((prev) => {
+            const next = new Set(prev);
+            if (on) {
+                next.add(id);
+            } else {
+                next.delete(id);
+            }
+
+            return next;
+        });
+
+    const classOptions = houses
+        .filter(
+            (h) =>
+                !filters.house ||
+                filters.house === 'none' ||
+                h.id === filters.house,
+        )
+        .flatMap((h) => h.classes.map((c) => ({ ...c, house: h.name })));
+    const columns = 8 + (show_wishes ? 1 : 0);
+    const pageError =
+        errors.versions ??
+        errors.student_ids ??
+        errors.house_id ??
+        errors.class_id;
+
+    return (
+        <AdminLayout>
+            <Head title={`Klasseneinteilung – ${round.name}`} />
+            <p className="text-sm">
+                <Link
+                    href={`/verwaltung/einschulungen/${round.id}`}
+                    className="underline underline-offset-4"
+                >
+                    {round.name}
+                </Link>
+            </p>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <h1 className="text-2xl font-semibold tracking-tight">
+                    Schulhaus- und Klasseneinteilung
+                </h1>
+                <div className="flex flex-wrap gap-2">
+                    <Link
+                        href={`/verwaltung/einschulungen/${round.id}/sek-klassen`}
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        Schulhäuser und Sek-Klassen
+                    </Link>
+                    <Link
+                        href={`${path}/uebersicht`}
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        Übersicht je Klasse
+                    </Link>
+                </div>
+            </div>
+
+            <p>
+                {`${counts.with_class} von ${kindern(counts.eligible)} mit Klasse eingeteilt, ${counts.house_only} nur mit Schulhaus (Klasse noch offen), ${counts.unassigned} noch nicht eingeteilt.`}
+                {counts.placement_open > 0
+                    ? ` Zuteilung noch offen: ${kinder(counts.placement_open)} (erscheinen hier, sobald die Zuteilung massgebend ist).`
+                    : ''}
+            </p>
+
+            {houses.length === 0 ? (
+                <Alert
+                    variant="warning"
+                    title="Noch kein Schulhaus der Sek erfasst"
+                >
+                    Zuerst die Schulhäuser und Klassen erfassen:{' '}
+                    <Link
+                        href={`/verwaltung/einschulungen/${round.id}/sek-klassen`}
+                        className="underline underline-offset-4"
+                    >
+                        Schulhäuser und Sek-Klassen
+                    </Link>
+                    .
+                </Alert>
+            ) : null}
+
+            {round.completed_at ? (
+                <Alert variant="info">
+                    {`Einteilung abgeschlossen am ${formatDate(round.completed_at)} durch ${round.completed_by ?? '–'}. Umteilungen bleiben möglich und werden als «nach Abschluss geändert» markiert.`}
+                </Alert>
+            ) : (
+                <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                        variant="outline"
+                        onClick={() => setCompleting(true)}
+                    >
+                        Einteilung abschliessen
+                    </Button>
+                    <span className="text-sm text-muted-foreground">
+                        Möglich, sobald alle einteilbaren Kinder eine Klasse
+                        haben.
+                    </span>
+                </div>
+            )}
+            {errors.complete || pageError ? (
+                <Alert variant="destructive" announce>
+                    {errors.complete ?? pageError}
+                </Alert>
+            ) : null}
+
+            <fieldset className="flex flex-col gap-3 rounded-md border p-4">
+                <legend className="px-1 font-semibold">Filter</legend>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <Field label="Abteilung">
+                        <NativeSelect
+                            value={filters.division}
+                            onChange={(e) =>
+                                setFilter({ division: e.target.value })
+                            }
+                        >
+                            <option value="">Alle</option>
+                            {divisions.map((d) => (
+                                <option key={d} value={d}>
+                                    {`Abteilung ${d}`}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                    <Field label="Schulhaus Sek">
+                        <NativeSelect
+                            value={filters.house}
+                            onChange={(e) =>
+                                setFilter({
+                                    house: e.target.value,
+                                    class: '',
+                                })
+                            }
+                        >
+                            <option value="">Alle</option>
+                            <option value="none">Ohne Schulhaus</option>
+                            {houses.map((h) => (
+                                <option key={h.id} value={h.id}>
+                                    {h.name}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                    <Field label="Klasse Sek">
+                        <NativeSelect
+                            value={filters.class}
+                            onChange={(e) =>
+                                setFilter({ class: e.target.value })
+                            }
+                        >
+                            <option value="">Alle</option>
+                            <option value="open">Klasse noch offen</option>
+                            {classOptions.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                    {`${c.house} – ${c.name}`}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                    <Field label="Stand">
+                        <NativeSelect
+                            value={filters.state}
+                            onChange={(e) =>
+                                setFilter({ state: e.target.value })
+                            }
+                        >
+                            {STATES.map((s) => (
+                                <option key={s.value} value={s.value}>
+                                    {s.label}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                    <Field label="Primarschule">
+                        <NativeSelect
+                            value={filters.school}
+                            onChange={(e) =>
+                                setFilter({ school: e.target.value })
+                            }
+                        >
+                            <option value="">Alle</option>
+                            {schools.map((s) => (
+                                <option key={s} value={s}>
+                                    {s}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                    {show_wishes ? (
+                        <div className="flex items-end">
+                            <Checkbox
+                                label="Nur mit offenen Wünschen"
+                                checked={filters.open_wishes}
+                                onChange={(e) =>
+                                    setFilter({
+                                        open_wishes: e.target.checked,
+                                    })
+                                }
+                            />
+                        </div>
+                    ) : null}
+                </div>
+            </fieldset>
+            <p
+                ref={statusRef}
+                tabIndex={-1}
+                className="text-sm"
+                role="status"
+                aria-live="polite"
+            >
+                {`${kinder(shown.length)} angezeigt, ${selectedRows.length} ausgewählt.`}
+            </p>
+
+            {selectedRows.length > 0 ? (
+                <section
+                    aria-label="Sammelauswahl"
+                    className="z-10 flex flex-wrap items-end gap-3 rounded-md border bg-background p-3 shadow-sm sm:sticky sm:top-[3.25rem]"
+                >
+                    <p className="font-semibold">{`${kinder(selectedRows.length)} ausgewählt`}</p>
+                    <Field label="Zuteilen zu …" error={bulkError ?? undefined}>
+                        <NativeSelect
+                            placeholder="Bitte wählen"
+                            value={bulkTarget}
+                            onChange={(e) => {
+                                setBulkTarget(e.target.value);
+                                setBulkError(null);
+                            }}
+                        >
+                            <TargetOptions houses={houses} />
+                        </NativeSelect>
+                    </Field>
+                    <Button
+                        loading={processing && savingRow === null}
+                        disabled={processing}
+                        onClick={() => {
+                            if (bulkTarget === '') {
+                                setBulkError(
+                                    'Bitte Schulhaus oder Klasse wählen.',
+                                );
+
+                                return;
+                            }
+                            submit(selectedRows, bulkTarget, afterBulk);
+                        }}
+                    >
+                        Zuteilen
+                    </Button>
+                    <Button
+                        variant="outline"
+                        disabled={processing}
+                        onClick={() => setRemoving(true)}
+                    >
+                        Einteilung entfernen
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        onClick={() => {
+                            setSelected(new Set());
+                            focusStatus();
+                        }}
+                    >
+                        Auswahl aufheben
+                    </Button>
+                </section>
+            ) : null}
+
+            <Table scrollLabel="Kinder der Einschulung">
+                <TableCaption>
+                    Eintretende Kinder mit massgebender Zuteilung und ihre
+                    Einteilung
+                </TableCaption>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead scope="col">
+                            <Checkbox
+                                label={
+                                    <span className="sr-only">
+                                        Alle angezeigten Kinder auswählen
+                                    </span>
+                                }
+                                checked={allShownSelected}
+                                disabled={shown.length === 0}
+                                indeterminate={
+                                    selectedRows.length > 0 && !allShownSelected
+                                }
+                                onChange={(e) =>
+                                    setSelected(
+                                        e.target.checked
+                                            ? new Set(shown.map((s) => s.id))
+                                            : new Set(),
+                                    )
+                                }
+                            />
+                        </TableHead>
+                        <TableHead scope="col">Name</TableHead>
+                        <TableHead scope="col">Vorname</TableHead>
+                        <TableHead scope="col">Primarschule</TableHead>
+                        <TableHead scope="col">Klasse Primar</TableHead>
+                        <TableHead scope="col">Abteilung</TableHead>
+                        {show_wishes ? (
+                            <TableHead scope="col">Wünsche</TableHead>
+                        ) : null}
+                        <TableHead scope="col">Einteilung Sek</TableHead>
+                        <TableHead scope="col">Hinweise</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {shown.length === 0 ? (
+                        <TableEmpty colSpan={columns}>
+                            {students.length === 0
+                                ? 'Noch keine Kinder mit massgebender Zuteilung.'
+                                : 'Keine Kinder für diese Auswahl.'}
+                        </TableEmpty>
+                    ) : (
+                        shown.map((s) => {
+                            const name = `${s.given_name} ${s.family_name}`;
+                            const current = targetOf(s);
+                            const target = rowTargets[s.id] ?? current;
+                            const notes = [
+                                !s.eligible
+                                    ? 'keine massgebende Zuteilung'
+                                    : null,
+                                s.division_changed
+                                    ? 'Abteilung geändert seit Einteilung'
+                                    : null,
+                                s.division_mismatch
+                                    ? 'Abteilung passt nicht zur Klasse'
+                                    : null,
+                                s.changed_after_completion
+                                    ? 'nach Abschluss geändert'
+                                    : null,
+                            ].filter((n): n is string => n !== null);
+
+                            return (
+                                <TableRow key={s.id}>
+                                    <TableCell>
+                                        <Checkbox
+                                            label={
+                                                <span className="sr-only">{`${name} auswählen`}</span>
+                                            }
+                                            checked={selected.has(s.id)}
+                                            onChange={(e) =>
+                                                toggle(s.id, e.target.checked)
+                                            }
+                                        />
+                                    </TableCell>
+                                    <TableHead scope="row">
+                                        <Link
+                                            href={`/verwaltung/kinder/${s.id}`}
+                                            className="underline underline-offset-4"
+                                        >
+                                            {s.family_name}
+                                        </Link>
+                                    </TableHead>
+                                    <TableCell>{s.given_name}</TableCell>
+                                    <TableCell>{s.primary_school}</TableCell>
+                                    <TableCell>{s.primary_class}</TableCell>
+                                    <TableCell className="whitespace-nowrap">
+                                        {s.division
+                                            ? `Abteilung ${s.division}`
+                                            : '–'}
+                                    </TableCell>
+                                    {show_wishes ? (
+                                        <TableCell>
+                                            {s.wishes && s.wishes.length > 0
+                                                ? s.wishes
+                                                      .map(
+                                                          (w) =>
+                                                              `${w.kind_label}: ${w.outcome_label}`,
+                                                      )
+                                                      .join('; ')
+                                                : '–'}
+                                        </TableCell>
+                                    ) : null}
+                                    <TableCell>
+                                        <div className="flex items-center gap-2">
+                                            <NativeSelect
+                                                className="min-w-64"
+                                                id={selectId(s.id)}
+                                                aria-label={`Einteilung für ${name}`}
+                                                value={target}
+                                                disabled={
+                                                    !s.eligible &&
+                                                    current === ''
+                                                }
+                                                onChange={(e) =>
+                                                    setRowTargets((prev) => ({
+                                                        ...prev,
+                                                        [s.id]: e.target.value,
+                                                    }))
+                                                }
+                                            >
+                                                <option value="">
+                                                    nicht eingeteilt
+                                                </option>
+                                                {s.eligible ? (
+                                                    <TargetOptions
+                                                        houses={houses}
+                                                    />
+                                                ) : null}
+                                            </NativeSelect>
+                                            <Button
+                                                variant="outline"
+                                                loading={savingRow === s.id}
+                                                disabled={
+                                                    target === current ||
+                                                    (processing &&
+                                                        savingRow !== s.id)
+                                                }
+                                                aria-label={`Einteilung für ${name} speichern`}
+                                                onClick={() => {
+                                                    setSavingRow(s.id);
+                                                    submit([s], target, () =>
+                                                        afterRow(s.id),
+                                                    );
+                                                }}
+                                            >
+                                                Speichern
+                                            </Button>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        {notes.length > 0
+                                            ? notes.join('; ')
+                                            : '–'}
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })
+                    )}
+                </TableBody>
+            </Table>
+
+            <AlertDialog
+                open={removing}
+                onOpenChange={(open) => (open ? null : setRemoving(false))}
+                title={`Einteilung von ${kindern(selectedRows.length)} entfernen?`}
+                description="Schulhaus und Klasse der ausgewählten Kinder werden entfernt; sie erscheinen danach als «noch nicht eingeteilt». Bei Kindern, die schon in die Schullaufbahn übernommen sind, entfällt dort die Klassenzuteilung."
+                confirmLabel="Einteilung entfernen"
+                tone="destructive"
+                onConfirm={() => {
+                    setRemoving(false);
+                    submit(selectedRows, '', afterBulk);
+                }}
+            />
+            <AlertDialog
+                open={completing}
+                onOpenChange={(open) => (open ? null : setCompleting(false))}
+                title="Einteilung abschliessen?"
+                description="Der Vermerk «abgeschlossen am … durch …» wird gesetzt. Umteilungen bleiben danach möglich und werden markiert. Ein Zugang für die Klassenlehrpersonen der Sek entsteht dadurch noch nicht."
+                confirmLabel="Abschliessen"
+                onConfirm={() => {
+                    router.post(
+                        `${path}/abschliessen`,
+                        { lock_version: round.lock_version },
+                        { preserveState: true, preserveScroll: true },
+                    );
+                    setCompleting(false);
+                }}
+            />
+        </AdminLayout>
+    );
+}

@@ -220,6 +220,31 @@ final class Purposes
                 'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31); Vorschlag: nach der Klasseneinteilung (#31) und Ablauf der Rekursfrist (ZU PRÜFEN, Auflage 268, #22)',
                 'proposal' => true,
             ],
+            // Klasseneinteilung (#31, F13, Auflage 536): Fristen mit den Übertrittsdaten bzw. mit der Person
+            'secondary_school_houses' => [
+                'purpose' => 'Schulhäuser der Sekundarschule für die Klasseneinteilung (#31), befristet bis connect sie liefert (KONZEPT-REGISTRY R6)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'solange das Schulhaus zur Schule gehört; nicht mehr genutzte archivieren; ablösen, sobald connect Schulhäuser liefert',
+                'proposal' => true,
+            ],
+            'secondary_classes' => [
+                'purpose' => 'Geplante 1.-Sek-Klassen einer Einschulung für die Klasseneinteilung (#31), befristet bis connect Klassen liefert',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Einschulung (Übertrittsdaten); die Schullaufbahn behält eine Abschrift des Namens',
+                'proposal' => true,
+            ],
+            'secondary_class_assignments' => [
+                'purpose' => 'Einteilung der eintretenden Kinder in Sek-Schulhaus und Sek-Klasse (#31, Schritt 11)',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 537)',
+                'retention' => 'mit dem Kind bzw. den Übertrittsdaten der Einschulung (Löschvorschlag nach der Übernahme, R9); sofort bei «nicht eintretend» (U31, Auflage 535)',
+                'proposal' => true,
+            ],
+            'career_class_assignments' => [
+                'purpose' => 'Klassenzuteilung mit Zeitraum in der Schullaufbahn (#31, K8, R6)',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 537)',
+                'retention' => 'mit der lernenden Person (R9; Archivpflicht ZU PRÜFEN, Umsetzung #22)',
+                'proposal' => true,
+            ],
         ];
     }
 }

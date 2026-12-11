@@ -197,6 +197,7 @@ const ALIASES: Record<string, string[]> = {
         '/verwaltung/klassen',
         '/verwaltung/kinder',
         '/verwaltung/importe',
+        '/verwaltung/sek-klassen',
     ],
     'primar-start': ['/primar/einschulungen', '/primar/importe'],
 };

@@ -68,6 +68,7 @@ type StudentView = {
 
 type Props = {
     student: StudentView;
+    round_id: string;
     status_label: string;
     decisions:
         | {
@@ -120,6 +121,13 @@ type Props = {
     wish_kinds: Option[];
     wish_outcomes: Option[];
     wish_hint: string;
+    /** Klasseneinteilung (#31): null ohne «Einteilen» und «Zuteilung lesen» */
+    class_assignment: {
+        house: string | null;
+        class: string | null;
+        division_changed: boolean;
+        changed_after_completion: boolean;
+    } | null;
 };
 
 /** «Kind tritt nicht in die Sekundarschule ein» (#67, U31); Zahlen vom Server, ohne Inhalte */
@@ -130,6 +138,8 @@ type NotEntering = {
         signatures_running: number;
         signed_documents: number;
         escola_files: number;
+        /** eingeteilt in Sek-Schulhaus bzw. Sek-Klasse (#31, Auflage 542) */
+        class_assignment: boolean;
     } | null;
     escola_open: number;
     deepsign_open: number;
@@ -585,6 +595,44 @@ export default function AdminStudentShow(props: Props) {
                 </section>
             ) : null}
 
+            {props.class_assignment !== null ? (
+                <section
+                    className="flex flex-col gap-2"
+                    aria-labelledby="class-assignment-heading"
+                >
+                    <h2
+                        id="class-assignment-heading"
+                        className="text-lg font-semibold"
+                    >
+                        Klasseneinteilung Sek
+                    </h2>
+                    <p>
+                        {props.class_assignment.house
+                            ? `${props.class_assignment.house}, ${props.class_assignment.class ? `Klasse ${props.class_assignment.class}` : 'Klasse noch offen'}`
+                            : 'Noch nicht eingeteilt.'}
+                    </p>
+                    {props.class_assignment.division_changed ? (
+                        <Alert variant="warning">
+                            Abteilung geändert seit Einteilung: Bitte die
+                            Einteilung prüfen.
+                        </Alert>
+                    ) : null}
+                    {props.class_assignment.changed_after_completion ? (
+                        <p className="text-sm">
+                            Nach dem Abschluss der Einteilung geändert.
+                        </p>
+                    ) : null}
+                    <p className="text-sm">
+                        <Link
+                            href={`/verwaltung/einschulungen/${props.round_id}/klasseneinteilung`}
+                            className="underline underline-offset-4"
+                        >
+                            Zur Klasseneinteilung
+                        </Link>
+                    </p>
+                </section>
+            ) : null}
+
             {props.wishes !== null ? (
                 <WishesSection
                     studentId={student.id}
@@ -908,6 +956,11 @@ export default function AdminStudentShow(props: Props) {
                                 Zuteilungsentscheid 2
                             </li>
                             <li>Signierte Dokumente in der Registry</li>
+                            {preview?.class_assignment ? (
+                                <li>
+                                    Einteilung in Schulhaus und Klasse der Sek
+                                </li>
+                            ) : null}
                         </ul>
                     </div>
                     <div>

@@ -118,6 +118,11 @@ export default function RoundShow({
         auth?.can['second_talks.write'] === true &&
         auth?.can['placement_decisions.read_sensitive'] === true;
     const canWishes = auth?.can['placement_wishes.write'] === true;
+    // Klasseneinteilung (#31): Einteilen nur mit «Einteilen» und «Zuteilung lesen» (Auflage 522), sonst nur die
+    // Übersicht mit Kinderzahlen
+    const canClassAssignment =
+        auth?.can['class_assignments.write'] === true &&
+        auth?.can['placement_decisions.read_sensitive'] === true;
     const closed = round.status === 'closed';
     const [editing, setEditing] = useState(false);
     const [closing, setClosing] = useState(false);
@@ -208,6 +213,18 @@ export default function RoundShow({
                             Rekurse und Wünsche
                         </Link>
                     ) : null}
+                    <Link
+                        href={
+                            canClassAssignment
+                                ? `/verwaltung/einschulungen/${round.id}/klasseneinteilung`
+                                : `/verwaltung/einschulungen/${round.id}/klasseneinteilung/uebersicht`
+                        }
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        {canClassAssignment
+                            ? 'Klasseneinteilung'
+                            : 'Übersicht Klasseneinteilung'}
+                    </Link>
                     {canRemind && round.status === 'open' ? (
                         <Button
                             variant="outline"
@@ -410,8 +427,10 @@ export default function RoundShow({
                         </p>
                     )}
                     <Alert variant="info">
-                        Die Spalten Schulhaus und Klasse sind leer, weil die
-                        Klasseneinteilung der Sekundarschule noch nicht erfasst
+                        Die Spalten «Schulhaus Sek» und «Klasse Sek» kommen aus
+                        der Schulhaus- und Klasseneinteilung (Schritt 11). Sie
+                        bleiben leer für Kinder, die noch nicht eingeteilt sind,
+                        bzw. «Klasse Sek» für Kinder, deren Klasse noch offen
                         ist.
                     </Alert>
                     <div className="text-sm">

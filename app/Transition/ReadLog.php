@@ -8,7 +8,7 @@ use EduKSX\Core\Security\SecurityLog;
 /**
  * Leseprotokoll (DB B11, Datenschutz-Auflagen 14 und 47): jeder Lesezugriff auf Zuteilungsentscheide, AHV-Nummern (K3)
  * und die Rückseite (K4) – Detail, Listen, PDF, Export – kommt ins Sicherheitsprotokoll; nur IDs und Anzahl, nie
- * Inhalte.
+ * Inhalte. Dazu die Namenslisten der Klasseneinteilung (#31, Auflage 529).
  */
 final class ReadLog
 {
@@ -18,7 +18,11 @@ final class ReadLog
 
     public const ACTION_SPECIAL_NEEDS = 'special_needs.read';
 
-    public const CONTEXTS = ['detail', 'list', 'pdf', 'export'];
+    /** Namenslisten der Klasseneinteilung (#31, Auflage 529): wer welche Kinder mit Schulhaus und Klasse gesehen hat */
+    public const ACTION_CLASS_ASSIGNMENTS = 'class_assignments.read';
+
+    /** class_list: Klassenliste einer Sek-Klasse bzw. ihre Druckansicht (#31) */
+    public const CONTEXTS = ['detail', 'list', 'pdf', 'export', 'class_list'];
 
     /**
      * @param  array<int, mixed>  $studentIds
@@ -49,11 +53,21 @@ final class ReadLog
         return self::record(self::ACTION_SPECIAL_NEEDS, $context, $studentIds, $roundId);
     }
 
+    /**
+     * Kinder mit Schulhaus und Klasse der Sek angezeigt (#31: Einteilungsseite, Klassenliste, Druck; Auflage 529).
+     *
+     * @param  array<int, mixed>  $studentIds
+     */
+    public static function classAssignments(string $context, array $studentIds, ?string $roundId = null): string
+    {
+        return self::record(self::ACTION_CLASS_ASSIGNMENTS, $context, $studentIds, $roundId);
+    }
+
     /** @param  array<int, mixed>  $studentIds */
     private static function record(string $action, string $context, array $studentIds, ?string $roundId): string
     {
         if (! in_array($context, self::CONTEXTS, true)) {
-            throw new \InvalidArgumentException("Unbekannter Zusammenhang «{$context}» (detail, list, pdf, export).");
+            throw new \InvalidArgumentException("Unbekannter Zusammenhang «{$context}» (".implode(', ', self::CONTEXTS).').');
         }
 
         return SecurityLog::record($action, Organization::id(), array_filter([

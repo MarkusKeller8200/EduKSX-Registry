@@ -17,7 +17,8 @@ Kanton Zürich. Es arbeitet mit den Stammdaten, die `connect` führt (Personen, 
 **Nichtziele:**
 
 - keine eigene Führung der Kontakt- und Stammdaten – das tut `connect` (W1, W2); registry hält nur die
-  Personenreferenz aus Core (C7) (BESCHLOSSEN 28.11.2026)
+  Personenreferenz aus Core (C7) (BESCHLOSSEN 28.11.2026); befristete Ausnahme für Sek-Schulhäuser und Sek-Klassen
+  der Klasseneinteilung, bis `connect` sie liefert (R6, #31, BESCHLOSSEN 2026-12-10)
 - keine Gesundheitsdaten – Modul `healthcare` (W7; Schlüssel `healthcare` statt `health`, EduKSX-Architektur #127,
   10.12.2026) (BESCHLOSSEN 28.11.2026); befristete Ausnahme für die Rückseite des Übertrittsformulars, bis `healthcare` besteht (U14, BESCHLOSSEN 2026-12-04)
 - keine Anmeldung und Konten – Modul `ident` (BESCHLOSSEN)
@@ -27,7 +28,7 @@ Kanton Zürich. Es arbeitet mit den Stammdaten, die `connect` führt (Personen, 
 
 | Bereich | Beschreibung | Status |
 |---|---|---|
-| Klasseneinteilung | Lernende für ein Schuljahr einer Klasse zuteilen (mit Zeitraum); Wechsel während des Jahres; Grundlage für Klassenlisten | EMPFOHLEN |
+| Klasseneinteilung | Lernende für ein Schuljahr einer Klasse zuteilen (mit Zeitraum); Wechsel während des Jahres; Grundlage für Klassenlisten. Erster Teil #31 (0.3.0): Einteilung der eintretenden Kinder einer Einschulung in Sek-Schulhaus und 1.-Sek-Klasse, Übernahme in die Schullaufbahn als Zuteilung mit Zeitraum; Wechsel während des Jahres folgt | BESCHLOSSEN 2026-12-10 (#31, erster Teil); Rest EMPFOHLEN |
 | Schullaufbahn | Ereignisse je Lernende mit Datum: Eintritt, Übertritt (Stufe, Niveau), Promotion bzw. Repetition, Austritt; Herkunft und Ziel (Schule) | EMPFOHLEN |
 | Statistik | Auswertungen je Stichtag (z. B. Schülerzahlen je Klasse, Stufe, Schulhaus) für Schulverwaltung und Meldungen an Kanton; Kleinzahlregel und Rechte wie im Übertritt (#64) | BESCHLOSSEN 2026-12-06 (22:49) |
 | Abgleich | Klassen und Personen kommen aus `connect`; registry meldet Zuteilungen über Ereignisse `registry.<objekt>.<verb>`; vorerst so umsetzen, Brauchbarkeit nach erster Nutzung prüfen | BESCHLOSSEN 2026-12-06 (22:49) |
@@ -41,7 +42,7 @@ Kanton Zürich. Es arbeitet mit den Stammdaten, die `connect` führt (Personen, 
 | R3 | Sichtbarkeit und Lizenz | öffentlich / privat | öffentlich, AGPL-3.0-or-later (Module AGPL, Plattform §9.7) | BESCHLOSSEN 03.12.2026 (Chat) |
 | R4 | Aufbau | Modulvorlage / eigener Stack | wie EduKSX-Glossary: Laravel 13, Inertia, React, TypeScript, Tailwind, `@eduksx/ui`, Docker | BESCHLOSSEN 03.12.2026 (Chat) |
 | R5 | Betriebsart | central / isolated | `isolated` je Schule; mehrere Schulen mit einer öffentlichen Instanz müssen möglich bleiben (Mandantentrennung); Vorschlag dazu in `docs/KONZEPT-MANDANTEN.md` (#120, ENTWURF) | BESCHLOSSEN 2026-12-06 (22:49); Architektur #151 |
-| R6 | Wo liegt «Klasse»? | `connect` / registry | Klassen und Schulhäuser führt `connect`; registry nur Zuteilungen mit Zeitraum | BESCHLOSSEN 28.11.2026 (W2) |
+| R6 | Wo liegt «Klasse»? | `connect` / registry | Klassen und Schulhäuser führt `connect`; registry nur Zuteilungen mit Zeitraum. **Befristete Ausnahme (#31, F1):** Bis `connect` Schulhäuser und Klassen liefert, erfasst registry die Sek-Schulhäuser dauerhaft je Schule (`secondary_school_houses`, archivieren statt löschen) und die 1.-Sek-Klassen je Einschulung von Hand (`secondary_classes`, «aus letzter Einschulung übernehmen»); beide mit `platform_id` für den späteren Abgleich. Die Schullaufbahn hält die Zuteilung mit Zeitraum (`career_class_assignments`) mit Abschrift von Schulhaus- und Klassenname. Ablösung durch `connect` als eigenes Issue | BESCHLOSSEN 28.11.2026 (W2); Ausnahme BESCHLOSSEN 2026-12-10 (Freigabe #31, «wie empfohlen») |
 | R7 | Lehrperson der Klasse | Zugehörigkeit in `connect` / eigene Tabelle in registry | eigene Tabelle in registry, mit Synchronisation über `connect` möglich | BESCHLOSSEN 2026-12-06 (22:49); Architektur #151 |
 | R8 | Rollen und Rechte | reader, editor, admin + Recht `read_sensitive` für Schullaufbahn | Modell des Übertritts (reader, editor, admin, school_head, special_needs mit eigenen Rechten je Datenkategorie) gilt auch für Klasseneinteilung und Schullaufbahn | BESCHLOSSEN 2026-12-06 (22:49) |
 | R9 | Löschfristen | je Tabelle (Purposes) | Daten zum Löschen vorschlagen, wenn die Rekursfrist abgelaufen und das Schuljahr begonnen hat, plus 30 Tage; nach der ersten Nutzung überprüfen (Umsetzung #22) | BESCHLOSSEN 2026-12-06 (22:49) |
@@ -75,3 +76,5 @@ Issues werden mit `apply.py --funktionen-anlegen` aus `docs/PROJEKTSTART.md` ang
 ## Verlauf
 
 - 2026-12-03: Entwurf angelegt beim Einrichten des Repositorys.
+- 2026-12-10: Klasseneinteilung #31 freigegeben (F1–F13 wie empfohlen): befristete Ausnahme zu R6 und zum Nichtziel
+  «keine eigene Führung der Stammdaten» für Sek-Schulhäuser und Sek-Klassen.

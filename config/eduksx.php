@@ -115,6 +115,9 @@ return [
             'second_talks.write' => ['scope_action' => 'write', 'label' => 'Zweites Übertrittsgespräch planen und Lehrpersonen benachrichtigen'],
             // Ein-/Umteilungswünsche (#115): Ergebnis und Grund nur mit placement_decisions.read_sensitive (Auflage 266)
             'placement_wishes.write' => ['scope_action' => 'write', 'label' => 'Ein- und Umteilungswünsche der Eltern erfassen, ändern und löschen'],
+            // Klasseneinteilung (#31, Entscheid F2, Auflagen 520–522): nur admin und school_head; Seiten und Schreibrouten
+            // verlangen zusätzlich placement_decisions.read_sensitive. «sensitive»: nicht für Super-Admin (verrät die Abteilung)
+            'class_assignments.write' => ['scope_action' => 'write', 'label' => 'Sek-Schulhäuser und Sek-Klassen erfassen, Kinder einteilen und die Einteilung abschliessen', 'sensitive' => true],
         ],
         'roles' => [
             'reader' => ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'],
@@ -130,6 +133,7 @@ return [
                 'transition_students.mark_not_entering',
                 'transition_students.export',
                 'second_talks.write', 'placement_wishes.write',
+                'class_assignments.write',
             ],
             // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)
             'school_head' => [
@@ -140,6 +144,7 @@ return [
                 'career_measures.read', 'career_measures.write',
                 'transition_students.mark_not_entering',
                 'second_talks.write', 'placement_wishes.write',
+                'class_assignments.write',
             ],
             'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs', 'career_measures.read', 'career_measures.write'],
             // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);

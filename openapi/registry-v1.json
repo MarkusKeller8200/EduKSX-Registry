@@ -38,6 +38,10 @@
         {
             "name": "Stand",
             "description": "Stand je Klasse und Kind, Zugänge der Klassenlehrpersonen, Formulare."
+        },
+        {
+            "name": "Klasseneinteilung",
+            "description": "Sek-Schulhäuser und Sek-Klassen, Einteilung der eintretenden Kinder, Übersicht und Abschluss (#31)."
         }
     ],
     "paths": {
@@ -2743,6 +2747,915 @@
                     }
                 }
             }
+        },
+        "/v1/transition-rounds/{round_id}/secondary-classes": {
+            "get": {
+                "operationId": "listSecondaryClasses",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Sek-Schulhäuser und Sek-Klassen einer Einschulung",
+                "description": "Schulhäuser der Sekundarschule (dauerhaft je Schule) mit den Klassen dieser Einschulung und der Zahl zugeteilter Kinder (#31, K1). Befristet, bis connect Schulhäuser und Klassen liefert (KONZEPT-REGISTRY R6).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Schulhäuser und Klassen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SecondaryClassList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "GET /verwaltung/einschulungen/{round}/sek-klassen"
+                }
+            },
+            "post": {
+                "operationId": "createSecondaryClass",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Sek-Klasse anlegen",
+                "description": "Klasse in einem aktiven Schulhaus; Bezeichnung eindeutig je Einschulung und Schulhaus, Abteilung optional (F6). Sicherheitsprotokoll `class_assignment.class_created` nur mit IDs.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SecondaryClassInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Klasse angelegt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/einschulungen/{round}/sek-klassen"
+                }
+            }
+        },
+        "/v1/transition-rounds/{round_id}/secondary-classes/copy": {
+            "post": {
+                "operationId": "copySecondaryClasses",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Sek-Klassen aus der letzten Einschulung übernehmen",
+                "description": "Übernimmt Bezeichnung, Abteilung und Reihenfolge der Klassen der letzten früheren Einschulung mit Klassen, ohne Kinder; bestehende Namen und archivierte Schulhäuser werden übersprungen (K1.5).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Klassen übernommen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/einschulungen/{round}/sek-klassen/uebernehmen"
+                }
+            }
+        },
+        "/v1/secondary-school-houses": {
+            "post": {
+                "operationId": "createSecondarySchoolHouse",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Sek-Schulhaus anlegen",
+                "description": "Schulhaus der Sekundarschule, gilt für alle Einschulungen (#31, F1). Sicherheitsprotokoll `class_assignment.house_created` nur mit ID.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SchoolHouseInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Schulhaus angelegt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/sek-schulhaeuser"
+                }
+            }
+        },
+        "/v1/secondary-school-houses/{house_id}": {
+            "put": {
+                "operationId": "updateSecondarySchoolHouse",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Sek-Schulhaus umbenennen",
+                "description": "Name ändern; optimistisches Sperren über `lock_version`.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/SchoolHouseId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SchoolHouseInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Schulhaus geändert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "PUT /verwaltung/sek-schulhaeuser/{house}"
+                }
+            },
+            "delete": {
+                "operationId": "deleteSecondarySchoolHouse",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Sek-Schulhaus löschen oder archivieren",
+                "description": "Ohne Klassen endgültig löschen; mit Klassen nur archivieren (nimmt keine neuen Kinder auf, bestehende Einteilungen bleiben).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/SchoolHouseId"
+                    },
+                    {
+                        "name": "lock_version",
+                        "in": "query",
+                        "required": true,
+                        "description": "Stand beim Lesen; abweichend → 422 (veraltet).",
+                        "example": 0,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Schulhaus gelöscht bzw. archiviert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "DELETE /verwaltung/sek-schulhaeuser/{house}"
+                }
+            }
+        },
+        "/v1/secondary-school-houses/{house_id}/restore": {
+            "post": {
+                "operationId": "restoreSecondarySchoolHouse",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Archiviertes Sek-Schulhaus wieder aktivieren",
+                "description": "Hebt die Archivierung auf; optimistisches Sperren über `lock_version`.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/SchoolHouseId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LockVersionInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Schulhaus aktiv",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/sek-schulhaeuser/{house}/reaktivieren"
+                }
+            }
+        },
+        "/v1/secondary-classes/{class_id}": {
+            "put": {
+                "operationId": "updateSecondaryClass",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Sek-Klasse ändern",
+                "description": "Bezeichnung und Abteilung ändern; optimistisches Sperren über `lock_version`.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/SecondaryClassId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SecondaryClassInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Klasse geändert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "PUT /verwaltung/sek-klassen/{class}"
+                }
+            },
+            "delete": {
+                "operationId": "deleteSecondaryClass",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Sek-Klasse löschen",
+                "description": "Nur ohne zugeteilte Kinder; sonst 422 mit Anzahl.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/SecondaryClassId"
+                    },
+                    {
+                        "name": "lock_version",
+                        "in": "query",
+                        "required": true,
+                        "description": "Stand beim Lesen; abweichend → 422 (veraltet).",
+                        "example": 0,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Klasse gelöscht",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "DELETE /verwaltung/sek-klassen/{class}"
+                }
+            }
+        },
+        "/v1/secondary-classes/{class_id}/students": {
+            "get": {
+                "operationId": "listSecondaryClassStudents",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Klassenliste einer Sek-Klasse",
+                "description": "Name, Vorname, Primarschule und Abteilung der eingeteilten Kinder (K4.4), druckbar (Auflage 525).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/SecondaryClassId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Klassenliste",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SecondaryClassStudents"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "GET /verwaltung/sek-klassen/{class}/liste"
+                },
+                "x-registry-read-log": "placement_decisions und class_assignments (class_list)"
+            }
+        },
+        "/v1/transition-rounds/{round_id}/class-assignments": {
+            "get": {
+                "operationId": "listClassAssignments",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Klasseneinteilung einer Einschulung",
+                "description": "Eintretende Kinder mit massgebender Zuteilung (F4), Abteilung, Schulhaus und Klasse der Sek, Hinweise (Abteilung geändert, passt nicht zur Klasse, nach Abschluss geändert) und Zahlen inkl. «Zuteilung noch offen» (#31, K2). Wunsch-Merkmal nur mit placement_wishes.write (Auflage 523).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Einteilung",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClassAssignmentList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    },
+                    {
+                        "ability": "placement_wishes.write",
+                        "when": "Wunsch-Merkmal (Art und Ergebnis)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "GET /verwaltung/einschulungen/{round}/klasseneinteilung"
+                },
+                "x-registry-read-log": "placement_decisions und class_assignments (list)"
+            },
+            "post": {
+                "operationId": "assignClasses",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Kinder einteilen",
+                "description": "Ein oder mehrere Kinder einem Schulhaus und optional einer Klasse zuteilen (F5); ganzer Auftrag in einer Transaktion, abgelehnt bei veraltetem Stand. Warnung, wenn die Abteilung nicht zur Klasse passt (F6); nach dem Abschluss markiert (F8); bei übernommenen Kindern Nachtrag in der Schullaufbahn (K8). Sicherheitsprotokoll `class_assignment.assigned` nur mit IDs und Anzahl.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClassAssignmentInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Kinder eingeteilt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/einschulungen/{round}/klasseneinteilung"
+                }
+            }
+        },
+        "/v1/transition-rounds/{round_id}/class-assignments/remove": {
+            "post": {
+                "operationId": "removeClassAssignments",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Einteilung entfernen",
+                "description": "Einteilung eines oder mehrerer Kinder entfernen («nicht eingeteilt»); ganzer Auftrag abgelehnt bei veraltetem Stand.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClassAssignmentRemoveInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Einteilung entfernt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/einschulungen/{round}/klasseneinteilung/entfernen"
+                }
+            }
+        },
+        "/v1/transition-rounds/{round_id}/class-assignments/complete": {
+            "post": {
+                "operationId": "completeClassAssignment",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Einteilung abschliessen",
+                "description": "Vermerk «abgeschlossen am … durch …» (F8), nur wenn alle einteilbaren Kinder eine Klasse haben (sonst 422 mit Anzahl). Gewährt keinen Zugang für Klassenlehrpersonen der Sek (F10).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LockVersionInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Einteilung abgeschlossen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                },
+                "x-eduksx-ability": "class_assignments.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "immer (Auflagen 521, 522, 525: die Einteilung verrät die Abteilung)"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "POST /verwaltung/einschulungen/{round}/klasseneinteilung/abschliessen"
+                }
+            }
+        },
+        "/v1/transition-rounds/{round_id}/class-assignments/overview": {
+            "get": {
+                "operationId": "getClassAssignmentOverview",
+                "tags": [
+                    "Klasseneinteilung"
+                ],
+                "summary": "Übersicht je Schulhaus und Klasse",
+                "description": "Kinderzahlen je Schulhaus und Klasse (K4). Abteilung der Klasse, Verteilung nach Abteilung sowie «nicht eingeteilt» und «Zuteilung offen» nur mit placement_decisions.read_sensitive, sonst null (Auflagen 524, 527); keine Namen.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Übersicht",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClassAssignmentOverview"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                },
+                "x-eduksx-ability": "transition_rounds.read",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "Abteilungen und Restgrössen"
+                    }
+                ],
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "GET /verwaltung/einschulungen/{round}/klasseneinteilung/uebersicht"
+                },
+                "x-registry-read-log": "placement_decisions (list), nur mit placement_decisions.read_sensitive"
+            }
         }
     },
     "components": {
@@ -2823,6 +3736,28 @@
                     "format": "uuid"
                 },
                 "example": "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e09"
+            },
+            "SchoolHouseId": {
+                "name": "house_id",
+                "in": "path",
+                "required": true,
+                "description": "Kennung des Sek-Schulhauses.",
+                "example": "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e10",
+                "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                }
+            },
+            "SecondaryClassId": {
+                "name": "class_id",
+                "in": "path",
+                "required": true,
+                "description": "Kennung der Sek-Klasse.",
+                "example": "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e11",
+                "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                }
             }
         },
         "responses": {
@@ -5175,6 +6110,465 @@
                             "other"
                         ],
                         "description": "Nur bei `query`: Grund aus fester Auswahl wie beim Wiederöffnen, kein Freitext."
+                    }
+                }
+            },
+            "SchoolHouseInput": {
+                "type": "object",
+                "required": [
+                    "name"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "description": "Name des Schulhauses, eindeutig je Schule (ohne Gross-/Kleinschreibung, Leer- und Sonderzeichen).",
+                        "example": "Schulhaus Beispiel"
+                    },
+                    "lock_version": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Nur beim Ändern: Stand; veraltet → 422.",
+                        "example": 0
+                    }
+                }
+            },
+            "SecondaryClassInput": {
+                "type": "object",
+                "required": [
+                    "name"
+                ],
+                "properties": {
+                    "house_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Nur beim Anlegen: aktives Sek-Schulhaus.",
+                        "example": "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e10"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "description": "Bezeichnung, eindeutig je Einschulung und Schulhaus; ohne Abteilung im Namen (Auflage 526).",
+                        "example": "1a"
+                    },
+                    "division": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "A",
+                            "B",
+                            "C",
+                            null
+                        ],
+                        "description": "Abteilung der Klasse (optional, F6) aus dem Sek-Modell der Einschulung; leer = gemischt.",
+                        "example": null
+                    },
+                    "lock_version": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Nur beim Ändern: Stand; veraltet → 422.",
+                        "example": 0
+                    }
+                }
+            },
+            "ClassAssignmentInput": {
+                "type": "object",
+                "required": [
+                    "versions",
+                    "house_id"
+                ],
+                "properties": {
+                    "versions": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "maxProperties": 500,
+                        "description": "Kind-ID → gelesener Stand der Einteilung (`lock_version`, null = nicht eingeteilt). Passt ein Stand nicht, wird der ganze Auftrag abgelehnt (422).",
+                        "additionalProperties": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 0
+                        },
+                        "example": {
+                            "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e12": null
+                        }
+                    },
+                    "house_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Aktives Sek-Schulhaus.",
+                        "example": "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e10"
+                    },
+                    "class_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid",
+                        "description": "Klasse desselben Schulhauses und derselben Einschulung; leer = nur Schulhaus, Klasse offen (F5).",
+                        "example": "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e11"
+                    }
+                }
+            },
+            "ClassAssignmentRemoveInput": {
+                "type": "object",
+                "required": [
+                    "versions"
+                ],
+                "properties": {
+                    "versions": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "maxProperties": 500,
+                        "description": "Kind-ID → gelesener Stand der Einteilung (`lock_version`, null = nicht eingeteilt). Passt ein Stand nicht, wird der ganze Auftrag abgelehnt (422).",
+                        "additionalProperties": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 0
+                        },
+                        "example": {
+                            "0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e12": null
+                        }
+                    }
+                }
+            },
+            "LockVersionInput": {
+                "type": "object",
+                "required": [
+                    "lock_version"
+                ],
+                "properties": {
+                    "lock_version": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Stand der Einschulung; veraltet → 422.",
+                        "example": 3
+                    }
+                }
+            },
+            "ClassAssignmentOverview": {
+                "type": "object",
+                "properties": {
+                    "divisions": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Abteilungen der Einschulung; nur mit placement_decisions.read_sensitive, sonst null."
+                    },
+                    "houses": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "archived": {
+                                    "type": "boolean"
+                                },
+                                "class_count": {
+                                    "type": "integer"
+                                },
+                                "with_class": {
+                                    "type": "integer"
+                                },
+                                "house_only": {
+                                    "type": "integer"
+                                },
+                                "by_division": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "description": "Kinderzahlen je Abteilung; nur mit placement_decisions.read_sensitive, sonst null (Auflage 524).",
+                                    "additionalProperties": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                    }
+                                },
+                                "classes": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                            },
+                                            "name": {
+                                                "type": "string"
+                                            },
+                                            "division": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Abteilung der Klasse; nur mit placement_decisions.read_sensitive, sonst null."
+                                            },
+                                            "count": {
+                                                "type": "integer"
+                                            },
+                                            "by_division": {
+                                                "type": [
+                                                    "object",
+                                                    "null"
+                                                ],
+                                                "description": "Kinderzahlen je Abteilung; nur mit placement_decisions.read_sensitive, sonst null (Auflage 524).",
+                                                "additionalProperties": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "totals": {
+                        "type": "object",
+                        "properties": {
+                            "entering": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "Nur mit placement_decisions.read_sensitive, sonst null: zusammen mit with_class und house_only liesse sich sonst «Zuteilung offen» errechnen (Auflage 527)."
+                            },
+                            "with_class": {
+                                "type": "integer"
+                            },
+                            "house_only": {
+                                "type": "integer"
+                            },
+                            "unassigned": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "Nur mit placement_decisions.read_sensitive, sonst null (Auflage 527)."
+                            },
+                            "placement_open": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "Nur mit placement_decisions.read_sensitive, sonst null (Auflage 527)."
+                            }
+                        }
+                    }
+                }
+            },
+            "ClassAssignmentList": {
+                "type": "object",
+                "properties": {
+                    "counts": {
+                        "type": "object",
+                        "properties": {
+                            "entering": {
+                                "type": "integer"
+                            },
+                            "eligible": {
+                                "type": "integer"
+                            },
+                            "with_class": {
+                                "type": "integer"
+                            },
+                            "with_class_total": {
+                                "type": "integer"
+                            },
+                            "house_only": {
+                                "type": "integer"
+                            },
+                            "unassigned": {
+                                "type": "integer"
+                            },
+                            "placement_open": {
+                                "type": "integer"
+                            }
+                        }
+                    },
+                    "students": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "family_name": {
+                                    "type": "string"
+                                },
+                                "given_name": {
+                                    "type": "string"
+                                },
+                                "primary_school": {
+                                    "type": "string"
+                                },
+                                "primary_class": {
+                                    "type": "string"
+                                },
+                                "division": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "Massgebende Abteilung."
+                                },
+                                "house_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "uuid"
+                                },
+                                "class_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "uuid"
+                                },
+                                "lock_version": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "division_changed": {
+                                    "type": "boolean",
+                                    "description": "Abteilung geändert seit Einteilung."
+                                },
+                                "division_mismatch": {
+                                    "type": "boolean",
+                                    "description": "Abteilung passt nicht zur Abteilung der Klasse (F6)."
+                                },
+                                "changed_after_completion": {
+                                    "type": "boolean",
+                                    "description": "Nach dem Abschlussvermerk umgeteilt (F8)."
+                                },
+                                "wishes": {
+                                    "type": [
+                                        "array",
+                                        "null"
+                                    ],
+                                    "description": "Nur mit placement_wishes.write: Art und Ergebnis, nie der Wunschtext (Auflage 523).",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "kind_label": {
+                                                "type": "string"
+                                            },
+                                            "outcome": {
+                                                "type": "string"
+                                            },
+                                            "outcome_label": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "SecondaryClassList": {
+                "type": "object",
+                "properties": {
+                    "houses": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "archived": {
+                                    "type": "boolean"
+                                },
+                                "assigned": {
+                                    "type": "integer"
+                                },
+                                "classes": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                            },
+                                            "name": {
+                                                "type": "string"
+                                            },
+                                            "division": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "assigned": {
+                                                "type": "integer"
+                                            },
+                                            "lock_version": {
+                                                "type": "integer"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "SecondaryClassStudents": {
+                "type": "object",
+                "properties": {
+                    "students": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "family_name": {
+                                    "type": "string"
+                                },
+                                "given_name": {
+                                    "type": "string"
+                                },
+                                "primary_school": {
+                                    "type": "string"
+                                },
+                                "division": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }

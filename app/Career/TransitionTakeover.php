@@ -3,12 +3,14 @@
 namespace App\Career;
 
 use App\Models\Learner;
+use App\Models\SecondaryClassAssignment;
 use App\Models\SignatureRequest;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Outbox\Outbox;
 use App\Support\Organization;
 use App\Support\SchoolYear;
+use App\Transition\ClassAssignment\ClassAssignmentService;
 use App\Transition\Process\EffectivePlacement;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Carbon;
@@ -24,6 +26,10 @@ use Illuminate\Support\Facades\DB;
  * Adresse, Eltern, Rückseite). Kinder ohne Abteilung im massgebenden Entscheid (z. B. Gymnasium, offen) bleiben aussen
  * vor. Dubletten: zuerst die bestehende Verknüpfung, dann platform_id, dann Name, Vorname und Geburtsdatum; Treffer über
  * den Namen werden gezählt und je Paar im Sicherheitsprotokoll festgehalten (Auflage 219, nur IDs).
+ *
+ * Klasseneinteilung (#31, K8, Auflage 534): Ist ein übernommenes Kind einem Schulhaus (und einer Klasse) eingeteilt,
+ * entsteht eine Klassenzuteilung mit Zeitraum ab Beginn des Schuljahres (Abschrift der Namen, ohne Abteilung). Kinder
+ * ohne Klasse werden gezählt (without_class), die Übernahme läuft trotzdem.
  */
 final class TransitionTakeover
 {
@@ -31,14 +37,14 @@ final class TransitionTakeover
     public const DELETE_AFTER_DAYS = 30;
 
     /**
-     * @return array{created: int, linked_platform: int, linked_name: int, reentered: int, already: int, without_division: int, conflicts: int, not_entering: int}
+     * @return array{created: int, linked_platform: int, linked_name: int, reentered: int, already: int, without_division: int, conflicts: int, not_entering: int, without_class: int}
      */
     public function run(TransitionRound $round, ?string $userId): array
     {
         if (! $round->isClosed()) {
             throw new \LogicException('Nur abgeschlossene Einschulungen lassen sich übernehmen.');
         }
-        $counts = ['created' => 0, 'linked_platform' => 0, 'linked_name' => 0, 'reentered' => 0, 'already' => 0, 'without_division' => 0, 'conflicts' => 0, 'not_entering' => 0];
+        $counts = ['created' => 0, 'linked_platform' => 0, 'linked_name' => 0, 'reentered' => 0, 'already' => 0, 'without_division' => 0, 'conflicts' => 0, 'not_entering' => 0, 'without_class' => 0];
         $entryDate = self::schoolYearBegin($round)->toDateString();
 
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)
@@ -130,6 +136,17 @@ final class TransitionTakeover
                 }
 
                 $fresh->forceFill(['learner_id' => $learner->id, 'career_transferred_at' => now()])->save();
+
+                // Klasseneinteilung übernehmen (K8); ohne Klasse nur zählen. Nach der Sperre des Kindes frisch laden:
+                // Einteilen sperrt zuerst das Kind, eine gleichzeitige Umteilung ist damit abgeschlossen.
+                $assignment = SecondaryClassAssignment::query()->where('transition_round_id', $fresh->transition_round_id)
+                    ->where('transition_student_id', $fresh->id)->with(['house', 'secondaryClass'])->first();
+                if ($assignment !== null) {
+                    ClassAssignmentService::writeCareer($learner->id, $entryDate, $assignment->house, $assignment->secondaryClass, $userId);
+                }
+                if ($assignment?->secondary_class_id === null) {
+                    $counts['without_class']++;
+                }
             });
         }
 

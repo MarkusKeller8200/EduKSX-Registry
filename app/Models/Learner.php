@@ -53,6 +53,12 @@ class Learner extends Model
         return $this->hasMany(CareerEvent::class);
     }
 
+    /** @return HasMany<CareerClassAssignment, $this> Klassenzuteilungen mit Zeitraum (#31, K8) */
+    public function classAssignments(): HasMany
+    {
+        return $this->hasMany(CareerClassAssignment::class);
+    }
+
     /**
      * Ereignisse in zeitlicher Reihenfolge (Datum, dann Erfassung).
      *

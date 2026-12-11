@@ -124,6 +124,12 @@ class AppServiceProvider extends ServiceProvider
         // Escola-Sammellauf (#116): je Kind eine Anfrage, eigene Grenze je Konto
         RateLimiter::for('escola-batch', fn (Request $request): Limit => Limit::perMinute(120)->by('escola-batch:'.self::limiterKey($request)));
 
+        // Papier zuordnen (#199, Auflage 615): Dokumentcode prüfen und bestätigen, je Konto 20 je Minute und 200 je Tag
+        RateLimiter::for('paper-code', fn (Request $request): array => [
+            Limit::perMinute(20)->by('paper-code:'.self::limiterKey($request)),
+            Limit::perDay(200)->by('paper-code-day:'.self::limiterKey($request)),
+        ]);
+
         // Rechte aus config/eduksx.php (access); Rollen der lokalen Konten aus der Spalte users.role
         Abilities::registerGates(fn (mixed $user): array => $user instanceof User ? $user->roleNames() : []);
 
@@ -184,7 +190,7 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
-    /** Schlüssel der Escola-Grenzen: Konto, sonst IP-Adresse. */
+    /** Schlüssel der Grenzen je Konto (Escola, Papier zuordnen): Konto, sonst IP-Adresse. */
     private static function limiterKey(Request $request): string
     {
         $user = $request->user();

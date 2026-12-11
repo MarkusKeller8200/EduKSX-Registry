@@ -13,7 +13,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
-use App\Signature\SignatureException;
+use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use App\Transition\Access\InvitationService;
@@ -434,41 +434,15 @@ class TransitionClassController extends Controller
      * digitalen Unterschrift) sieht die Sek die Rückseite (Auflage 37). Verlangt eine ausdrückliche Bestätigung, schreibt
      * das Sicherheitsprotokoll mit Akteur und zieht eine laufende digitale Unterschrift der Rückseite zurück.
      */
-    public function confirmPaper(Request $request, TransitionStudent $student, SignatureWorkflow $workflow): RedirectResponse
+    public function confirmPaper(Request $request, TransitionStudent $student, PaperConfirmation $paper): RedirectResponse
     {
         // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) nichts zu bestätigen; 404 ohne Hinweis (Auflage 332)
         abort_unless(SchoolModel::specialNeedsPageFor($student), 404);
         RoundLock::assertWritable($student->round, 'form');
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die unterschriebene Rückseite auf Papier vorliegt.']);
-        if ($student->not_entering_at !== null) {
-            throw ValidationException::withMessages(['form' => self::NOT_ENTERING]);
-        }
-        $form = $student->form;
-        if ($form === null || $form->submitted_at === null || $form->special_needs_completed_at === null) {
-            throw ValidationException::withMessages(['form' => 'Das Formular ist noch nicht abgeschlossen.']);
-        }
-        if ($form->paper_signature_confirmed_at !== null) {
-            return back()->with('status', 'Die Unterschrift auf Papier ist bereits bestätigt.');
-        }
-        $running = SignatureRequest::query()->where('transition_student_id', $student->id)
-            ->where('document_kind', SignatureRequest::KIND_SPECIAL_NEEDS)->whereIn('status', SignatureRequest::WITHDRAWABLE)->first();
-        if ($running !== null) {
-            try {
-                $workflow->withdraw($running, $this->user($request), 'paper');
-            } catch (SignatureException|InvalidArgumentException) {
-                throw ValidationException::withMessages(['form' => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Bitte später erneut versuchen.']);
-            } catch (StaleModel) {
-                throw ValidationException::withMessages(['form' => SignatureController::STALE]);
-            }
-        }
-        $form->forceFill(['paper_signature_confirmed_at' => now()])->save();
-        SecurityLog::record('signatures.paper_confirmed', Organization::id(), [
-            'student_id' => $student->id,
-            'round_id' => $student->transition_round_id,
-            'kind' => SignatureRequest::KIND_SPECIAL_NEEDS,
-        ]);
 
-        return back()->with('status', 'Unterschrift der Eltern auf Papier bestätigt.');
+        // Logik gemeinsam mit «Papier zuordnen» (#199)
+        return back()->with('status', $paper->confirm($student, $this->user($request)));
     }
 
     public function formPdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse

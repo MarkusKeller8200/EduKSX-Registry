@@ -1,0 +1,276 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\Verwaltung\PaperCodeController;
+use App\Models\DocumentCode as DocumentCodeModel;
+use App\Models\PlacementDecision;
+use App\Models\TransitionForm;
+use App\Models\TransitionStudent;
+use App\Transition\Form\DocumentCode;
+use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\FormPdf;
+use App\Transition\Form\OverlayPdf;
+use App\Transition\Process\NotEnteringService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\TransitionFixtures;
+use Tests\TestCase;
+
+/**
+ * Dokumentcode auf dem Blatt und «Papier zuordnen» (#199, Z5 aus #189, Auflagen 614–618). Erfundene Daten.
+ */
+final class PaperCodeTest extends TestCase
+{
+    use RefreshDatabase, TransitionFixtures;
+
+    private const URL = '/verwaltung/zuteilung/papier';
+
+    private const LAYOUTS = ['sek-buelach-formular', 'sek-buelach-rueckseite', 'ze1', 'ze2'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        $this->createClassWithStudents();
+    }
+
+    private function prepared(): TransitionStudent
+    {
+        $student = TransitionStudent::query()->findOrFail($this->student->id);
+        TransitionForm::factory()->withSpecialNeeds()->create([
+            'transition_student_id' => $student->id, 'submitted_at' => now(), 'special_needs_completed_at' => now(),
+        ]);
+        PlacementDecision::factory()->create(['transition_student_id' => $student->id, 'stage' => 1, 'division' => 'B', 'parent_consent' => 'disagreed']);
+        PlacementDecision::factory()->create(['transition_student_id' => $student->id, 'stage' => 2, 'division' => 'C', 'parent_consent' => 'agreed']);
+
+        return $student->refresh();
+    }
+
+    /** Text aller Inhaltsströme (entpackt) eines PDFs. */
+    private static function pdfText(string $bytes): string
+    {
+        preg_match_all('/\/Length (\d+)[^>]*>>\s*stream\r?\n/', $bytes, $matches, PREG_OFFSET_CAPTURE);
+        $text = '';
+        foreach ($matches[0] as $i => [$header, $offset]) {
+            $stream = substr($bytes, $offset + strlen($header), (int) $matches[1][$i][0]);
+            $inflated = @gzuncompress($stream);
+            $text .= $inflated === false ? $stream : $inflated;
+        }
+
+        return $text;
+    }
+
+    /**
+     * Enthält das PDF die Zeichenfolge in der Schrift des Dokumentcodes? TCPDF 7 schreibt Unicode-Schriften als
+     * Glyphen-Nummern (2 Byte, Identity-H); die Zuordnung Zeichen → Glyphe steht in der `.ctg.z` der Schrift.
+     */
+    private static function pdfContains(string $bytes, string $needle): bool
+    {
+        $ctg = (string) gzuncompress((string) file_get_contents(resource_path('fonts/pdf/'.OverlayPdf::CODE_FONT.'.ctg.z')));
+        $glyphs = '';
+        foreach (mb_str_split($needle) as $char) {
+            $glyphs .= substr($ctg, 2 * mb_ord($char), 2);
+        }
+        $escaped = str_replace(['\\', '(', ')', "\r"], ['\\\\', '\\(', '\\)', '\\r'], $glyphs);
+
+        return str_contains(self::pdfText($bytes), $escaped);
+    }
+
+    public function test_jedes_pdf_traegt_den_code_auf_jeder_seite(): void
+    {
+        $student = $this->prepared();
+        $pdf = app(FormPdf::class);
+        foreach ([
+            DocumentCodes::FORM => $pdf->formBytes($student, true),
+            DocumentCodes::SPECIAL_NEEDS => $pdf->specialNeedsBytes($student),
+            DocumentCodes::FIRST_DECISION => $pdf->placementDecisionBytes($student, 1),
+            DocumentCodes::SECOND_DECISION => $pdf->placementDecisionBytes($student, 2),
+        ] as $document => $bytes) {
+            $row = DocumentCodeModel::query()->where('document', $document)->firstOrFail();
+            $this->assertTrue(self::pdfContains($bytes, 'Dokumentcode (für die Verwaltung): '.DocumentCode::format($row->code)), $document);
+            // Code nicht im Klartext in der Datenbank (verschlüsselt, Suche über HMAC)
+            $this->assertStringNotContainsString($row->code, (string) DB::table('document_codes')->where('id', $row->id)->value('code'));
+            $this->assertSame(DocumentCode::hash($row->code), $row->code_hash);
+        }
+        $this->assertSame(4, DocumentCodeModel::query()->count());
+        // leere Vorlage ohne Kind: kein Code
+        app(FormPdf::class)->blankFormBytes();
+        $this->assertSame(4, DocumentCodeModel::query()->count());
+    }
+
+    public function test_code_liegt_auf_freiem_rand_nicht_ueber_feldern(): void
+    {
+        $overlay = new OverlayPdf;
+        $textWidth = $overlay->codeWidth();
+        foreach (self::LAYOUTS as $name) {
+            $layout = OverlayPdf::layout($name);
+            $spot = $layout['code'] ?? null;
+            $this->assertNotNull($spot, $name);
+            $qr = $spot['qr'];
+            // QR mindestens 16 mm (2 cm, wo der Rand es zulässt; Formular Seite 1: 16 mm im rechten Rand)
+            $this->assertGreaterThanOrEqual($name === 'sek-buelach-formular' ? 16 : 20, $qr['size'], $name);
+            $text = $spot['text'];
+            $boxes = [
+                'qr' => [$qr['x'] - 3, $qr['y'] - 3, $qr['size'] + 6, $qr['size'] + 6],
+                'text' => ($text['rotate'] ?? 0) === 90
+                    ? [$text['x'], $text['y'] - $textWidth, OverlayPdf::codeHeight(), $textWidth]
+                    : [$text['x'], $text['y'], $textWidth, OverlayPdf::codeHeight()],
+            ];
+            foreach ($boxes as $what => [$x, $y, $w, $h]) {
+                // innerhalb des Druckbereichs (5 mm Rand); Ruhezone des QR darf bis an den Rand reichen
+                $inset = $what === 'qr' ? 2 : 5;
+                $this->assertGreaterThanOrEqual($inset, $x, "{$name} {$what}");
+                $this->assertGreaterThanOrEqual($inset, $y, "{$name} {$what}");
+                $this->assertLessThanOrEqual(210 - $inset, $x + $w, "{$name} {$what}");
+                $this->assertLessThanOrEqual(297 - $inset, $y + $h, "{$name} {$what}");
+                $fields = array_map(fn (array $f): array => [$f['x'], $f['y'], $f['w'] ?? $f['size'] ?? 3, $f['h'] ?? $f['size'] ?? 3], $layout['fields']);
+                $signatures = match ($name) {
+                    'sek-buelach-formular' => FormPdf::FORM_SIGNATURES,
+                    'sek-buelach-rueckseite' => FormPdf::SPECIAL_NEEDS_SIGNATURES,
+                    default => $layout['signatures'] ?? [],
+                };
+                foreach ($signatures as $key => $f) {
+                    $fields['signature '.$key] = [$f['x'], $f['y'], $f['width'], $f['height']];
+                }
+                foreach ($fields as $key => [$fx, $fy, $fw, $fh]) {
+                    $overlap = $x < $fx + $fw && $fx < $x + $w && $y < $fy + $fh && $fy < $y + $h;
+                    $this->assertFalse($overlap, "{$name}: Code ({$what}) liegt über {$key}");
+                }
+            }
+        }
+    }
+
+    public function test_gleicher_stand_gleicher_code_neuer_stand_neuer_code(): void
+    {
+        $student = $this->prepared();
+        $pdf = app(FormPdf::class);
+        $pdf->placementDecisionBytes($student, 1);
+        $first = DocumentCodeModel::query()->where('document', 'ze1')->sole()->code;
+        // erneut drucken, auch mit anderen Rechten (Formular ohne Personalien): derselbe Code
+        $pdf->placementDecisionBytes($student->refresh(), 1);
+        $pdf->formBytes($student, true, true);
+        $pdf->formBytes($student, false, false);
+        $this->assertSame(1, DocumentCodeModel::query()->where('document', 'ze1')->count());
+        $this->assertSame(1, DocumentCodeModel::query()->where('document', 'formular')->count());
+
+        PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 1)->update(['decided_on' => '2027-01-20']);
+        $pdf->placementDecisionBytes($student->refresh(), 1);
+        $codes = DocumentCodeModel::query()->where('document', 'ze1')->get();
+        $this->assertCount(2, $codes);
+        $this->assertCount(2, $codes->pluck('code')->unique());
+    }
+
+    public function test_zuordnen_und_papier_liegt_vor_fuer_die_rueckseite(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->specialNeedsBytes($student);
+        $code = DocumentCodeModel::query()->where('document', 'rueckseite')->sole()->code;
+
+        $this->signIn('editor');
+        $this->get(self::URL)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/zuteilung/papier')->where('result', null));
+        // tolerant: klein, Leerzeichen statt Bindestriche
+        $this->post(self::URL, ['code' => strtolower(implode(' ', str_split($code, 4)))])->assertSessionHasNoErrors()->assertRedirect(self::URL);
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('result.student.name', 'Zoë Bärtschi')
+            ->where('result.student.class', '6a')
+            ->where('result.document', 'rueckseite')
+            ->where('result.current', true)
+            ->where('result.confirmable', true));
+
+        $this->post(self::URL.'/bestaetigen')->assertSessionHasErrors('confirm');
+        $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasNoErrors()->assertRedirect(self::URL);
+        $this->assertNotNull(TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail()->paper_signature_confirmed_at);
+        $this->assertDatabaseHas('security_events', ['action' => 'signatures.paper_confirmed']);
+        // bestätigt wird nur der zuletzt geprüfte Code; danach erneut prüfen
+        $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasErrors('code');
+
+        // Sicherheitsprotokoll ohne Code (Auflage 616)
+        foreach (DB::table('security_events')->pluck('details') as $details) {
+            $this->assertStringNotContainsString($code, (string) $details);
+            $this->assertStringNotContainsString(DocumentCode::format($code), (string) $details);
+        }
+        $this->assertSame(2, DB::table('security_events')->where('action', 'paper_codes.lookup')->where('details', 'like', '%current%')->count());
+    }
+
+    public function test_ze1_zeigt_zuordnung_ohne_bestaetigung(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->placementDecisionBytes($student, 1);
+        $code = DocumentCodeModel::query()->where('document', 'ze1')->sole()->code;
+
+        $this->signIn('editor');
+        $this->post(self::URL, ['code' => DocumentCode::format($code)])->assertSessionHasNoErrors();
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('result.document', 'ze1')
+            ->where('result.current', true)
+            ->where('result.confirmable', false)
+            ->where('result.note', PaperCodeController::NOT_CONFIRMABLE));
+        $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasErrors(['code' => PaperCodeController::NOT_CONFIRMABLE]);
+        $this->assertNull(TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail()->paper_signature_confirmed_at);
+    }
+
+    public function test_ze2_nur_mit_read_sensitive_und_code_nicht_in_der_sitzung(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->placementDecisionBytes($student, 2);
+        $code = DocumentCodeModel::query()->where('document', 'ze2')->sole()->code;
+
+        // ZE2 verrät eine Nichteinigung (Auflagen 600, 604)
+        $this->signIn('editor');
+        $this->post(self::URL, ['code' => $code])->assertSessionHasErrors(['code' => PaperCodeController::NO_RIGHT]);
+        // Auflage 616: der Code liegt nie als «old input» in der Sitzung
+        $this->assertNull(session()->getOldInput('code'));
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('result', null));
+
+        $this->signIn('admin');
+        $this->post(self::URL, ['code' => $code])->assertSessionHasNoErrors();
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('result.document', 'ze2'));
+    }
+
+    public function test_aelterer_stand_und_unbekannter_code(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->placementDecisionBytes($student, 1);
+        $old = DocumentCodeModel::query()->where('document', 'ze1')->sole()->code;
+        PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 1)->firstOrFail()->forceFill(['division' => 'A'])->save();
+
+        $this->signIn('editor');
+        $this->post(self::URL, ['code' => $old])->assertSessionHasErrors(['code' => PaperCodeController::STALE]);
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('result.current', false)->where('result.confirmable', false));
+
+        // unbekannt und Tippfehler: dieselbe Meldung (kein Hinweis auf die Existenz)
+        $unknown = DocumentCode::generate();
+        $this->post(self::URL, ['code' => $unknown])->assertSessionHasErrors(['code' => PaperCodeController::UNKNOWN]);
+        $this->post(self::URL, ['code' => 'ABCD'])->assertSessionHasErrors(['code' => PaperCodeController::UNKNOWN]);
+        $this->assertSame(2, DB::table('security_events')->where('action', 'paper_codes.lookup')->where('details', 'like', '%unknown%')->count());
+    }
+
+    public function test_einloesen_nur_mit_recht_und_rate_limit(): void
+    {
+        $this->signIn('reader');
+        $this->get(self::URL)->assertForbidden();
+        $this->post(self::URL, ['code' => 'ABCD'])->assertForbidden();
+
+        $this->signIn('editor');
+        for ($i = 0; $i < 20; $i++) {
+            $this->post(self::URL, ['code' => DocumentCode::generate()])->assertSessionHasErrors('code');
+        }
+        $this->post(self::URL, ['code' => DocumentCode::generate()])->assertStatus(429);
+    }
+
+    public function test_nicht_eintretend_loescht_die_codes(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->placementDecisionBytes($student, 1);
+        $code = DocumentCodeModel::query()->sole()->code;
+        $result = app(NotEnteringService::class)->mark($student);
+        $this->assertSame(1, $result['document_codes']);
+        $this->assertSame(0, DocumentCodeModel::query()->count());
+
+        $this->signIn('editor');
+        $this->post(self::URL, ['code' => $code])->assertSessionHasErrors(['code' => PaperCodeController::UNKNOWN]);
+    }
+}

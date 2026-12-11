@@ -65,4 +65,7 @@ return [
         // «Angaben zu Stütz- und Fördermassnahmen / Nachteilsausgleich siehe Rückseite» (Auflage 210)
         'special_needs_hint' => ['type' => 'check', 'x' => 63, 'y' => 288.5, 'size' => 3],
     ],
+    // Dokumentcode (#199): unten liegt kein Rand frei (Vorlage bis 291 mm beschrieben), darum QR 16 mm und Zeile
+    // senkrecht im rechten Rand (frei ab x = 195 mm); QR mit Ruhezone ≥ 3 mm, nicht über Feldern (PaperCodeTest)
+    'code' => ['qr' => ['x' => 189, 'y' => 135, 'size' => 16], 'text' => ['x' => 197.5, 'y' => 274, 'rotate' => 90]],
 ];

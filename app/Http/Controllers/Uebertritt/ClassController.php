@@ -8,6 +8,7 @@ use App\Transition\Access\TransitionSession;
 use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\ClassStatus;
 use App\Transition\Deadline;
+use App\Transition\Form\FormSteps;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ReadLog;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +44,8 @@ class ClassController extends Controller
             ],
             // Checkliste der eigenen Klasse (#110, Auflage 248): nur Ja/Nein je Kind, Zusammenfassung über der Tabelle
             'checklist_items' => TeacherChecklist::ITEMS,
+            // Stand der Schritte je Kind (#193): nur Ja/Nein der eigenen Klasse, keine neuen Leserechte (Auflage 601)
+            'step_items' => FormSteps::ITEMS,
             'students' => $students->map(function (TransitionStudent $student) use ($class, $forms): array {
                 $student->setRelation('transitionClass', $class);
                 // «nicht eintretend» (#67, U31): Zeile ohne Link, keine Erfassung nötig
@@ -57,6 +60,7 @@ class ClassController extends Controller
                         'due_on' => null,
                         'locked' => false,
                         'checklist' => null,
+                        'steps' => null,
                     ];
                 }
                 $status = TransitionFormService::status($student);
@@ -72,6 +76,7 @@ class ClassController extends Controller
                     'due_on' => $deadline->toDateString(),
                     'locked' => in_array($status, ['open', 'draft'], true) && Deadline::passed($deadline),
                     'checklist' => TeacherChecklist::of($student, $forms),
+                    'steps' => FormSteps::of($student),
                 ];
             })->values()->all(),
         ]);

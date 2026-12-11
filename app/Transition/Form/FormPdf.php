@@ -28,7 +28,8 @@ use InvalidArgumentException;
  *   ist ein eigenes Dokument (Auflage 45).
  * - VSA Zuteilungsentscheid 1 und 2: Vektor-PDF aus den VSA-Vorlagen; Anforderungsstufen I/II/III bleiben leer (U9).
  *
- * Dateiname und Metadaten ohne Kindernamen (Auflage 20). Leseprotokoll schreibt der Aufrufer.
+ * Dateiname und Metadaten ohne Kindernamen (Auflage 20). Leseprotokoll schreibt der Aufrufer. Jede Seite eines PDFs zu
+ * einem Kind trägt den Dokumentcode des Stands (#199, DocumentCodes); die leere Vorlage nicht.
  *
  * Unterschriftsfelder stehen an festen Positionen (Millimeter ab der linken oberen Ecke der A4-Seite) über den Linien
  * der Vorlage, damit sie an einen Signaturdienst übergeben werden können: FORM_SIGNATURES und SPECIAL_NEEDS_SIGNATURES.
@@ -73,12 +74,37 @@ class FormPdf
     /** Nur bei genau diesem Namen der Schule gilt das Logo der Sek Bülach als Vorgabe (ohne REGISTRY_FORM_LOGO). */
     public const DEFAULT_LOGO_SCHOOL = 'Sekundarschule Bülach';
 
-    public function __construct(private readonly OverlayPdf $overlay = new OverlayPdf) {}
+    public function __construct(
+        private readonly OverlayPdf $overlay = new OverlayPdf,
+        private readonly DocumentCodes $codes = new DocumentCodes,
+    ) {}
 
-    /** Formular (ohne Rückseite) als PDF-Bytes. */
+    /**
+     * Formular (ohne Rückseite) als PDF-Bytes. Der Dokumentcode (#199) folgt dem Stand ohne AHV-Nummer und mit allen
+     * Personalien, damit dasselbe Blatt unabhängig von den Rechten der druckenden Person denselben Code trägt.
+     */
     public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): string
     {
-        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_FORM), $this->formValues($student, $withSocialSecurityNumber, $withPersonal));
+        $code = $this->codes->codeFor($student, DocumentCodes::FORM, $this->documentValues($student, DocumentCodes::FORM));
+
+        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_FORM), $this->formValues($student, $withSocialSecurityNumber, $withPersonal), $code);
+    }
+
+    /**
+     * Einträge eines Dokuments im massgebenden Stand für den Dokumentcode (#199): Formular ohne AHV-Nummer mit allen
+     * Personalien, Rückseite, ZE1 bzw. ZE2.
+     *
+     * @return array<string, string|bool|null>
+     */
+    public function documentValues(TransitionStudent $student, string $document): array
+    {
+        return match ($document) {
+            DocumentCodes::FORM => $this->formValues($student, false, true),
+            DocumentCodes::SPECIAL_NEEDS => $this->specialNeedsValues($student),
+            DocumentCodes::FIRST_DECISION => $this->placementDecisionValues($student, 1),
+            DocumentCodes::SECOND_DECISION => $this->placementDecisionValues($student, 2),
+            default => throw new InvalidArgumentException("Dokument {$document} gibt es nicht."),
+        };
     }
 
     /**
@@ -144,7 +170,9 @@ class FormPdf
     /** Rückseite «Sonderpädagogische Massnahmen» (K4) als eigenes Dokument. */
     public function specialNeedsBytes(TransitionStudent $student): string
     {
-        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_SPECIAL_NEEDS), $this->specialNeedsValues($student));
+        $values = $this->specialNeedsValues($student);
+
+        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_SPECIAL_NEEDS), $values, $this->codes->codeFor($student, DocumentCodes::SPECIAL_NEEDS, $values));
     }
 
     /** @return array<string, string|bool|null> */
@@ -310,7 +338,10 @@ class FormPdf
     {
         $name = self::LAYOUT_PLACEMENT_DECISION[$stage] ?? throw new InvalidArgumentException("Zuteilungsentscheid {$stage} gibt es nicht.");
 
-        return $this->overlay->render(OverlayPdf::layout($name), $this->placementDecisionValues($student, $stage));
+        $values = $this->placementDecisionValues($student, $stage);
+        $document = $stage === 1 ? DocumentCodes::FIRST_DECISION : DocumentCodes::SECOND_DECISION;
+
+        return $this->overlay->render(OverlayPdf::layout($name), $values, $this->codes->codeFor($student, $document, $values));
     }
 
     /** @return array<string, string|bool|null> */

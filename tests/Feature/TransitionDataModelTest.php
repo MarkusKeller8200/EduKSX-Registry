@@ -6,6 +6,7 @@ use App\Casts\SpecialNeedsEncrypted;
 use App\Data\Purposes;
 use App\Data\RegistryDataClasses;
 use App\Models\AccessLink;
+use App\Models\ConversationAppointment;
 use App\Models\EmailDispatch;
 use App\Models\ImportRow;
 use App\Models\ImportRun;
@@ -190,6 +191,8 @@ final class TransitionDataModelTest extends TestCase
         // Planung zweites Gespräch und Einteilungswünsche (#114, #115)
         SecondTalkPlan::factory()->create(['transition_student_id' => $student->id]);
         PlacementWish::factory()->create(['transition_student_id' => $student->id]);
+        // Termin Zuteilungsgespräch (#198, Auflage 603)
+        ConversationAppointment::factory()->create(['transition_student_id' => $student->id]);
         // andere Einschulung bleibt
         $otherStudent = TransitionStudent::factory()->create();
 
@@ -198,7 +201,7 @@ final class TransitionDataModelTest extends TestCase
         foreach (['transition_teachers', 'transition_classes', 'transition_students', 'import_runs', 'email_dispatches'] as $table) {
             $this->assertSame(0, DB::table($table)->where('transition_round_id', $round->id)->count(), "Tabelle {$table}");
         }
-        foreach (['import_rows', 'placement_decisions', 'access_links', 'one_time_codes', 'transition_class_teachers', 'transition_guardians', 'transition_forms', 'transition_measures', 'second_talk_plans', 'placement_wishes'] as $table) {
+        foreach (['import_rows', 'placement_decisions', 'access_links', 'one_time_codes', 'transition_class_teachers', 'transition_guardians', 'transition_forms', 'transition_measures', 'second_talk_plans', 'placement_wishes', 'conversation_appointments'] as $table) {
             $this->assertSame(0, DB::table($table)->count(), "Tabelle {$table}");
         }
         $this->assertSame(0, DB::table('transition_rounds')->where('id', $round->id)->count());

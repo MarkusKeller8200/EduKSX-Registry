@@ -21,10 +21,12 @@ use App\Http\Controllers\Primar\StudentsController as PrimaryStudentsController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TestModeController;
 use App\Http\Controllers\Uebertritt\AccessController;
+use App\Http\Controllers\Uebertritt\AppointmentController;
 use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
+use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Http\Controllers\Verwaltung\AssistantController;
 use App\Http\Controllers\Verwaltung\BoardDecisionController;
 use App\Http\Controllers\Verwaltung\CareerController;
@@ -38,6 +40,7 @@ use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
+use App\Http\Controllers\Verwaltung\PaperCodeController;
 use App\Http\Controllers\Verwaltung\PlacementExportController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
@@ -213,6 +216,18 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Frühere Adressen /verwaltung/runden/… (vor der Umbenennung in «Einschulung») leiten dauerhaft weiter
         Route::get('/runden/{pfad?}', fn (?string $pfad = null) => redirect('/verwaltung/einschulungen'.($pfad !== null ? '/'.$pfad : ''), 301))
             ->where('pfad', '[A-Za-z0-9\\-/]+');
+
+        // Bereich «Zuteilung» (#192, Z1 aus #189): Übersicht und feste Menüadressen auf die laufende Einschulung
+        Route::middleware('can:transition_rounds.read')->prefix('zuteilung')->name('zuteilung.')->group(function (): void {
+            Route::get('/', [AllocationController::class, 'index'])->name('index');
+            // Papier zuordnen (#199, Z5): Dokumentcode prüfen und «Papier liegt vor» bestätigen (Auflage 615)
+            Route::middleware('can:signature_requests.write')->prefix('papier')->group(function (): void {
+                Route::get('/', [PaperCodeController::class, 'show'])->name('papier');
+                Route::post('/', [PaperCodeController::class, 'check'])->middleware('throttle:paper-code')->name('papier.check');
+                Route::post('/bestaetigen', [PaperCodeController::class, 'confirm'])->middleware('throttle:paper-code')->name('papier.confirm');
+            });
+            Route::get('/{part}', [AllocationController::class, 'go'])->whereIn('part', ['klassen', 'ze1', 'ze2', 'schulpflege', 'wuensche'])->name('go');
+        });
 
         Route::get('/einschulungen', [TransitionRoundController::class, 'index'])->middleware('can:transition_rounds.read')->name('runden.index');
         Route::post('/einschulungen', [TransitionRoundController::class, 'store'])->middleware('can:transition_rounds.write')->name('runden.store');
@@ -521,6 +536,10 @@ Route::middleware(TransitionHeaders::class)->prefix('uebertritt')->group(functio
     Route::middleware(EnsureTransitionAccess::class)->group(function (): void {
         Route::get('/klasse', [ClassController::class, 'index'])->name('uebertritt.class');
         Route::post('/klasse/abschliessen', [ClassController::class, 'submit'])->name('uebertritt.class.submit');
+        // Gespräche planen (#198, Z3): Termin des Zuteilungsgesprächs je Kind der eigenen Klasse, kein Versand an Eltern
+        Route::get('/gespraeche', [AppointmentController::class, 'index'])->name('uebertritt.appointments');
+        Route::put('/gespraeche/{student}', [AppointmentController::class, 'update'])->name('uebertritt.appointments.update');
+        Route::delete('/gespraeche/{student}', [AppointmentController::class, 'destroy'])->name('uebertritt.appointments.destroy');
         Route::get('/kinder/{student}', [StudentController::class, 'show'])->name('uebertritt.student');
         Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
         Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');

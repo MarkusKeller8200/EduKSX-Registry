@@ -5,6 +5,7 @@ namespace App\Transition\Process;
 use App\Career\TransitionTakeover;
 use App\Escola\EscolaTransfers;
 use App\Models\CareerClassAssignment;
+use App\Models\ConversationAppointment;
 use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
@@ -19,6 +20,7 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
+use App\Transition\Form\DocumentCodes;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
@@ -31,8 +33,8 @@ use InvalidArgumentException;
  *   Massnahmen), dazu Bemerkungen, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, Gesprächsbemerkung
  *   und Adressen ZE2 sowie die signierten PDFs, die Planung des zweiten Gesprächs und die Einteilungswünsche (#114,
  *   #115, Auflage 267) und die Klasseneinteilung samt daraus übernommener Klassenzuteilung der Schullaufbahn (#31,
- *   Auflagen 535, 542). K1 (Name, Vorname, Geburtsdatum, Klasse) bleibt bis zur ordentlichen
- *   Löschfrist (#22). Kein Grund gespeichert; die Angaben «angemeldet am Gymnasium/an einer Privatschule» werden
+ *   Auflagen 535, 542) und die Dokumentcodes der gedruckten Blätter (#199). K1 (Name, Vorname, Geburtsdatum,
+ *   Klasse) bleibt bis zur ordentlichen Löschfrist (#22). Kein Grund gespeichert; die Angaben «angemeldet am Gymnasium/an einer Privatschule» werden
  *   zurückgesetzt, weil ihr Zweck entfällt und sie sonst faktisch den Grund nennen (Auflage 203).
  * - Markieren ist auch in einer abgeschlossenen Einschulung erlaubt (wie die Erfassung der Schulpflege, Plan P7):
  *   Kinder können noch nach dem Abschluss wegziehen; gesperrt ist es nur nach der Übernahme in die Schullaufbahn.
@@ -54,9 +56,13 @@ final class NotEnteringService
         'phone', 'personal_data_reviewed_at',
     ];
 
-    /** Spalten am Formular: Bemerkungen, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, dazu K4. */
+    /**
+     * Spalten am Formular: Bemerkungen, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, Vermerk «Mit den
+     * Eltern geprüft» (#193, wie personal_data_reviewed_at am Kind), dazu K4.
+     */
     public const FORM_COLUMNS = [
         'remarks', 'remarks_signed_place', 'remarks_signed_on', 'reopen_reason', 'reopen_reason_category', 'preliminary_talk_on',
+        'data_checked_at',
     ];
 
     /** Spalten der Zuteilungsentscheide: Gesprächsbemerkung, Adressen für die Unterschrift ZE2 (Auflage 190). */
@@ -90,7 +96,7 @@ final class NotEnteringService
     /**
      * Kind als «nicht eintretend» markieren und K2–K5 löschen.
      *
-     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, wishes: int, class_assignments: int, career_class_assignments: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
      * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
@@ -137,6 +143,12 @@ final class NotEnteringService
                 $plan->delete();
                 $plans++;
             }
+            // Termin des Zuteilungsgesprächs (#198, Auflage 603)
+            $appointments = 0;
+            foreach (ConversationAppointment::query()->where('transition_student_id', $fresh->id)->get() as $appointment) {
+                $appointment->delete();
+                $appointments++;
+            }
             $wishes = 0;
             foreach (PlacementWish::query()->where('transition_student_id', $fresh->id)->get() as $wish) {
                 $wish->delete();
@@ -158,6 +170,9 @@ final class NotEnteringService
                     $careerClassAssignments++;
                 }
             }
+
+            // Dokumentcodes (#199): Papier lässt sich danach nicht mehr zuordnen
+            $documentCodes = DocumentCodes::forget($fresh);
 
             $form = TransitionForm::query()->where('transition_student_id', $fresh->id)->first();
             if ($form !== null) {
@@ -183,9 +198,11 @@ final class NotEnteringService
                 'details' => $details,
                 'measures' => $measures,
                 'second_talk_plans' => $plans,
+                'conversation_appointments' => $appointments,
                 'wishes' => $wishes,
                 'class_assignments' => $classAssignments,
                 'career_class_assignments' => $careerClassAssignments,
+                'document_codes' => $documentCodes,
                 'signatures_withdrawn' => $recall['withdrawn'],
                 'signatures_not_withdrawn' => $recall['not_withdrawn'],
                 'signed_documents' => $recall['documents'],

@@ -1390,7 +1390,7 @@
       "id": "font:dejavu",
       "group": "laufzeit",
       "name": "DejaVu Sans (Schrift)",
-      "use": "Schrift der Einträge in den PDF-Formularen (eingebettet als Teilmenge); für TCPDF 7 umgewandelt in resources/fonts/pdf, mit Lizenztext und den Metriken der PDF-Standardschrift Helvetica (Adobe AFM, APAFML)",
+      "use": "Schrift der Einträge in den PDF-Formularen (eingebettet als Teilmenge), DejaVu Sans Mono für den Dokumentcode; für TCPDF 7 umgewandelt in resources/fonts/pdf, mit Lizenztext und den Metriken der PDF-Standardschrift Helvetica (Adobe AFM, APAFML)",
       "license": "Bitstream-Vera AND Public-Domain",
       "url": "https://dejavu-fonts.github.io",
       "vermarkten": {

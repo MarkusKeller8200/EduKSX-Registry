@@ -61,6 +61,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, TransitionMeasure> $measures
  * @property-read Collection<int, SignatureRequest> $signatureRequests
  * @property-read SecondTalkPlan|null $secondTalkPlan
+ * @property-read ConversationAppointment|null $conversationAppointment Termin Zuteilungsgespräch ZE1 (#198)
  * @property-read TransitionStudentDetail|null $details
  * @property-read Collection<int, PlacementWish> $placementWishes
  * @property-read SecondaryClassAssignment|null $classAssignment Klasseneinteilung (#31)
@@ -240,6 +241,16 @@ class TransitionStudent extends Model
     public function secondTalkPlan(): HasOne
     {
         return $this->hasOne(SecondTalkPlan::class);
+    }
+
+    /**
+     * Termin des Zuteilungsgesprächs (ZE1), geplant durch die Klassenlehrperson (#198)
+     *
+     * @return HasOne<ConversationAppointment, $this>
+     */
+    public function conversationAppointment(): HasOne
+    {
+        return $this->hasOne(ConversationAppointment::class);
     }
 
     /**

@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Http\Controllers\Verwaltung;
+
+use App\Http\Controllers\Controller;
+use App\Models\TransitionRound;
+use App\Models\User;
+use App\Transition\Assistant\Assistant;
+use App\Transition\Process\ConversationAppointments;
+use App\Transition\RoundStatus;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Bereich «Zuteilung» der Verwaltung Sek (#192, Paket Z1 aus #189; Entscheid D1: die KLP führt ZE1/ZE2, die Sek
+ * überwacht). Übersicht mit dem Stand der Zuteilungsschritte der laufenden Einschulung und feste Menüadressen, die auf
+ * die bestehenden Seiten der Einschulung weiterleiten. Speichert nichts ausser der gewählten Einschulung in der
+ * Sitzung. Recht transition_rounds.read; die Zielseiten prüfen ihr eigenes Recht, das Menü zeigt einen Eintrag nur mit
+ * diesem Recht (Auflage 600). Stand nur als Zahlen aus dem Assistenten (Auflage 242: ZE2/Schulpflege nur mit
+ * placement_decisions.read_sensitive).
+ */
+class AllocationController extends Controller
+{
+    private const SESSION = 'zuteilung.einschulung';
+
+    /** Schritte des Assistenten, die zur Zuteilung gehören (Reihenfolge wie im Ablauf). */
+    public const STEPS = [
+        'invite_teachers',
+        'parent_conversations',
+        'submit_classes',
+        'review_forms',
+        'plan_second_decision',
+        'appeals_and_requests',
+        'school_assignment',
+    ];
+
+    /** Menüadresse → Seite der Einschulung (mit Sprungmarke). */
+    private const TARGETS = [
+        'klassen' => 'klassen',
+        'ze1' => 'pruefstand',
+        'ze2' => 'ze2',
+        'schulpflege' => 'rekurse-wuensche#board-heading',
+        'wuensche' => 'rekurse-wuensche#wishes-heading',
+    ];
+
+    public function index(Request $request, Assistant $assistant): Response|RedirectResponse
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+        $rounds = $this->runningRounds();
+
+        $chosen = $request->query('einschulung');
+        if (is_string($chosen) && $chosen !== '') {
+            $round = $rounds->firstWhere('id', $chosen);
+            if ($round === null) {
+                return redirect()->route('verwaltung.zuteilung.index');
+            }
+            $request->session()->put(self::SESSION, $round->id);
+
+            return redirect()->route('verwaltung.zuteilung.index');
+        }
+
+        $round = $this->current($request, $rounds);
+        $steps = [];
+        if ($round !== null) {
+            $steps = array_values(array_filter(
+                $assistant->steps($assistant->snapshot($round, $user)),
+                fn (array $step): bool => in_array($step['key'], self::STEPS, true),
+            ));
+            // «aktuell» = erster offene oder laufende Zuteilungsschritt (der Ablauf kann einen anderen Schritt meinen)
+            $currentFound = false;
+            foreach ($steps as $i => $step) {
+                $actionable = in_array($step['state'], ['open', 'running'], true);
+                $steps[$i]['current'] = ! $currentFound && $actionable;
+                $currentFound = $currentFound || $actionable;
+            }
+        }
+
+        return Inertia::render('verwaltung/zuteilung/index', [
+            'round' => $round === null ? null : [
+                'id' => $round->id,
+                'name' => $round->name,
+                'status' => $round->status->value,
+                'status_label' => $round->status->label(),
+            ],
+            'rounds' => $rounds->map(fn (TransitionRound $r): array => ['id' => $r->id, 'name' => $r->name])->values()->all(),
+            'steps' => $steps,
+            // Gespräche planen (#198): nur die Zahl geplanter Zuteilungsgespräche, keine Namen, keine Termine
+            'planned_talks' => $round === null ? null : ConversationAppointments::plannedCount($round),
+        ]);
+    }
+
+    /** Feste Menüadresse (z. B. /verwaltung/zuteilung/ze2) → Seite der laufenden Einschulung. */
+    public function go(Request $request, string $part): RedirectResponse
+    {
+        $target = self::TARGETS[$part] ?? null;
+        $round = $this->current($request, $this->runningRounds());
+        if ($target === null || $round === null) {
+            return redirect()->route('verwaltung.zuteilung.index');
+        }
+
+        return redirect('/verwaltung/einschulungen/'.$round->id.'/'.$target);
+    }
+
+    /** @return Collection<int, TransitionRound> offene Einschulungen, ohne offene die vorbereiteten; neueste zuerst */
+    private function runningRounds(): Collection
+    {
+        $rounds = TransitionRound::query()
+            ->where('status', '!=', RoundStatus::Closed->value)
+            ->orderByDesc('school_year_start')
+            ->orderByDesc('created_at')
+            ->get();
+        $open = $rounds->filter(fn (TransitionRound $r): bool => $r->status === RoundStatus::Open)->values();
+
+        return $open->isNotEmpty() ? $open : $rounds;
+    }
+
+    /**
+     * Gewählte Einschulung aus der Sitzung, sonst die neueste laufende (offene, ohne offene die vorbereitete).
+     *
+     * @param  Collection<int, TransitionRound>  $rounds
+     */
+    private function current(Request $request, Collection $rounds): ?TransitionRound
+    {
+        $chosen = $request->session()->get(self::SESSION);
+        if (is_string($chosen)) {
+            $round = $rounds->firstWhere('id', $chosen);
+            if ($round instanceof TransitionRound) {
+                return $round;
+            }
+        }
+
+        return $rounds->first();
+    }
+}

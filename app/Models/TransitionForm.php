@@ -42,6 +42,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $preliminary_talk_on Gespräch voraussichtliche Zuteilung (#66, U34), nur Detailansicht
  * @property Carbon|null $reviewed_at von der Sek-Verwaltung geprüft (#113); beim Wiederöffnen geleert
  * @property string|null $reviewed_by_id prüfende Person (#113)
+ * @property Carbon|null $data_checked_at Vermerk «Mit den Eltern geprüft» (#193, Auflage 602): nur der Zeitpunkt
  * @property int $lock_version
  */
 class TransitionForm extends Model
@@ -93,6 +94,7 @@ class TransitionForm extends Model
             'reopen_reason' => 'encrypted',
             'preliminary_talk_on' => 'date',
             'reviewed_at' => 'datetime',
+            'data_checked_at' => 'datetime',
             'lock_version' => 'integer',
         ];
     }

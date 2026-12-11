@@ -85,4 +85,7 @@ return [
         'remarks_place_date' => ['type' => 'text', 'x' => 40.8, 'y' => 244.9, 'w' => 51.9, 'h' => 4.2],
         'records_access_date' => ['type' => 'text', 'x' => 41.1, 'y' => 285.5, 'w' => 33.8, 'h' => 4.2],
     ],
+    // Dokumentcode (#199): QR 20 mm unten rechts (frei zwischen Bemerkungen und Einsicht in Abklärungsakten), Zeile
+    // senkrecht im rechten Rand darüber; nicht über Feldern (PaperCodeTest)
+    'code' => ['qr' => ['x' => 185, 'y' => 261, 'size' => 20], 'text' => ['x' => 194, 'y' => 255, 'rotate' => 90]],
 ];

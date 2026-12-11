@@ -32,7 +32,20 @@ type Student = {
         submitted: boolean;
         query: boolean;
     } | null;
+    /** Stand der Schritte des Formulars (#193), nur Ja/Nein; null bei «nicht eintretend» */
+    steps: Record<StepKey, boolean> | null;
 };
+
+type StepKey = 'data' | 'allocation' | 'submitted';
+
+/** Stand eines Schritts als Text (nicht nur Farbe). */
+function stepText(key: StepKey, value: boolean): string {
+    if (key === 'data' || key === 'submitted') {
+        return value ? 'ja' : 'nein';
+    }
+
+    return value ? 'erledigt' : 'offen';
+}
 
 type ChecklistKey = 'conversation' | 'form' | 'signature' | 'submitted';
 
@@ -41,6 +54,7 @@ export default function TransitionClass({
     class: klass,
     students,
     checklist_items: checklistItems,
+    step_items: stepItems,
 }: {
     class: {
         name: string;
@@ -54,6 +68,7 @@ export default function TransitionClass({
     };
     students: Student[];
     checklist_items: Record<ChecklistKey, string>;
+    step_items: Record<StepKey, string>;
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     // «nicht eintretend» (#67) zählt weder als offen noch als abgeschlossen
@@ -62,6 +77,7 @@ export default function TransitionClass({
         (s) => s.status !== 'open' && s.status !== 'draft',
     ).length;
     const keys = Object.keys(checklistItems) as ChecklistKey[];
+    const stepKeys = Object.keys(stepItems) as StepKey[];
     const queries = entering.filter((s) => s.checklist?.query === true);
 
     return (
@@ -86,6 +102,16 @@ export default function TransitionClass({
                     Leitfaden zum Übertritt
                 </Link>{' '}
                 mit Kriterien, Gesprächsvorbereitung, Terminen und Formularen.
+            </p>
+            <p>
+                <Link
+                    href="/uebertritt/gespraeche"
+                    className="underline underline-offset-4"
+                >
+                    Gespräche planen
+                </Link>
+                : Termine der Zuteilungsgespräche mit Datum, Zeit und Ort, mit
+                Terminliste zum Drucken.
             </p>
             <section aria-labelledby="checklist-heading">
                 <h2 id="checklist-heading" className="text-lg font-semibold">
@@ -146,6 +172,7 @@ export default function TransitionClass({
                         <TableHead>Vorname</TableHead>
                         <TableHead>Geburtsdatum</TableHead>
                         <TableHead>Stand</TableHead>
+                        <TableHead>Schritte</TableHead>
                         <TableHead>Checkliste</TableHead>
                         <TableHead>
                             <span className="sr-only">Aktion</span>
@@ -154,7 +181,7 @@ export default function TransitionClass({
                 </TableHeader>
                 <TableBody>
                     {students.length === 0 ? (
-                        <TableEmpty colSpan={6}>
+                        <TableEmpty colSpan={7}>
                             Für Ihre Klasse sind keine Kinder erfasst. Bitte
                             melden Sie sich bei der Verwaltung.
                         </TableEmpty>
@@ -167,6 +194,23 @@ export default function TransitionClass({
                                 <TableCell>
                                     {s.status_label}
                                     {s.locked ? ' – Frist abgelaufen' : ''}
+                                </TableCell>
+                                <TableCell>
+                                    {s.steps === null ? (
+                                        'entfällt'
+                                    ) : (
+                                        <ul className="text-sm">
+                                            {stepKeys.map((key) => (
+                                                <li key={key}>
+                                                    {stepItems[key]}:{' '}
+                                                    {stepText(
+                                                        key,
+                                                        s.steps?.[key] ?? false,
+                                                    )}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
                                 </TableCell>
                                 <TableCell>
                                     {s.checklist === null ? (

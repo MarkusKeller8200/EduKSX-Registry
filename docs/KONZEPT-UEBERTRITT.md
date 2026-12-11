@@ -542,3 +542,90 @@ Freigabe Paket P1 durch Markus am 2026-12-08; Plan P1 mit Entscheiden der Teamle
   «Rückfrage», bis das Formular erneut abgeschlossen ist. Die Liste schreibt das Leseprotokoll (`list`, nur Anzahl).
 - **OFFEN:** Soll «geprüft» nur mit `placement_decisions.read_sensitive` möglich sein (E6, Auflage 246)? Testliste
   Auflage 120 und DSFA (Auflage 247).
+
+## Umsetzungsnotizen Formular in Schritten (#193, Paket Z2 aus #189)
+
+Plan freigegeben von Markus am 11.12.2026 (Entscheid D1: KLP führt ZE1/ZE2, Sek überwacht).
+
+- Seite des Kindes (`uebertritt/kind`) in Schritten: Daten prüfen · Gespräch (voraussichtliche Zuteilung) ·
+  Zuteilungsentscheid 1 (mit Elterngespräch) · Zuteilungsentscheid 2 (nur bei «nicht einverstanden») · Abschluss
+  (Bemerkungen, Rückseite, Dokumente, digitale Unterschrift). Ein Formular-Zustand und ein Speichern
+  (`lock_version` unverändert); der Schritt steht im URL-Fragment `#schritt=…` (nicht als eigene Adresse wie im
+  UI-Vorschlag des Plans). Schrittleiste `components/step-nav.tsx`.
+- Vermerk «Mit den Eltern geprüft»: `transition_forms.data_checked_at` (nur Zeitpunkt, Auflage 602), gesetzt bzw.
+  gelöscht mit dem normalen Speichern (`data_checked`), bleibt beim Wiederöffnen, wird bei «nicht eintretend» geleert.
+  Keine Pflicht für den Abschluss; Pflicht bleibt «Personalien geprüft und bestätigt» (`personal_data_reviewed_at`).
+- Klassenseite: Spalte «Schritte» je Kind (`App\Transition\Form\FormSteps`): Daten geprüft, Zuteilung (ZE1 und
+  bei Nichteinigung ZE2 verdichtet), Abgeschlossen – nur Ja/Nein der eigenen Klasse (Auflage 601). Ohne «Gespräch»
+  (Datum der voraussichtlichen Zuteilung nur in der Detailansicht, Auflage 197) und ohne eigene ZE2-Spalte
+  (Datenschutzprüfung 11.12.2026).
+- Auf schmalen Bildschirmen wechselt die Schritt-Auswahl erst mit «Gehe zu» (WCAG 3.2.2); scheitert das Speichern,
+  springt die Seite zum ersten Schritt mit Fehler.
+
+## Umsetzungsnotizen Gespräche planen (#198, Paket Z3 aus #189)
+
+Plan freigegeben von Markus am 11.12.2026 (Entscheid D1); Datenschutz-Auflagen 603–605 und 643.
+
+- **Datenmodell:** `conversation_appointments` (eine Zeile je Kind, `scheduled_at` Pflicht, `place` ≤ 200 Zeichen,
+  `lock_version`, Migration `2026_12_13_030100`), zusammengesetzter Fremdschlüssel auf das Kind («cascade»),
+  gelöscht mit der Einschulung und sofort bei «nicht eintretend» (`NotEnteringService`). Eigener Zweck in `Purposes`,
+  Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN). Getrennt von `second_talk_plans` (ZE2, Auflage 604).
+- **KLP:** Seite «Gespräche planen» (`/uebertritt/gespraeche`, `Uebertritt\AppointmentController`, Logik
+  `App\Transition\Process\ConversationAppointments`): je Kind der eigenen Klasse (ohne «nicht eintretend») Datum,
+  Zeit (Europe/Zurich) und Ort speichern bzw. löschen, je Kind mit `lock_version`; nach Ablauf der Frist des Kindes
+  bzw. in einer abgeschlossenen Einschulung nur lesen. Druckansicht als Terminliste (Name, Vorname, Termin, Ort) über
+  die Druckfunktion des Browsers. Link auf der Klassenseite; der Termin erscheint im Formular des Kindes in den
+  Schritten «Gespräch» und «Zuteilungsentscheid 1». Protokoll `conversation_appointment.saved|deleted` nur mit IDs.
+- **Verwaltung Sek:** Übersicht «Zuteilung» zeigt «N Gespräche geplant» (Prop `planned_talks`, nur die Zahl, Recht
+  `transition_rounds.read` der Seite). Kein neues Recht, keine API-Operation.
+- Kein Versand an die Eltern (Auflage 605); Terminbestätigung erst mit Z6.
+
+## Umsetzungsnotizen Bereich «Zuteilung» (#192, Paket Z1 aus #189)
+
+- Gruppe «Zuteilung» in der Seitenleiste der Verwaltung Sek nach «Übertritt»: Übersicht · Klassen und Kinder ·
+  Zuteilungsentscheid 1 · Zuteilungsentscheid 2 · Schulpflege und Rekurs · Zuteilungswünsche. Feste Adressen
+  `/verwaltung/zuteilung/{klassen|ze1|ze2|schulpflege|wuensche}` leiten auf die Seiten der laufenden Einschulung
+  (Klassen, Prüfstand, ZE2-Planung, Rekurse und Wünsche) weiter (`AllocationController`); die Seitenleiste markiert
+  dort den Eintrag unter «Zuteilung» (Muster in `PATTERN_ALIASES`).
+- Laufende Einschulung: die offenen, ohne offene die vorbereiteten; Auswahl auf der Übersicht (Knopf «Wechseln»),
+  in der Sitzung gespeichert (nur die ID). Übersicht = Zuteilungsschritte des Ablaufs (Schritte 5–11), nur Zahlen.
+- Einträge nur mit dem Recht der Zielseite (Auflage 600); keine neuen Rechte, keine neuen Daten, keine API-Operation
+  (nur Navigation).
+
+## Umsetzungsnotizen Dokumentcode und «Papier zuordnen» (#199, Paket Z5 aus #189)
+
+Plan freigegeben von Markus am 11.12.2026 (Entscheid D2: vor Ort, Deepsign, Papier mit Code; D3: Code auf dem Blatt).
+Datenschutz-Auflagen 614–618 und 643 (DATENSCHUTZ § 8).
+
+- **Code** (`App\Transition\Form\DocumentCode`): 11 Zeichen aus `random_bytes` (55 Bit) im Crockford-Zeichensatz ohne
+  I/L/O/U und ein Prüfzeichen nach Crockford (modulo 37); Codes, deren Prüfzeichen ein Sonderzeichen (`*~$=U`) wäre,
+  werden neu gezogen, damit jeder Code nur Ziffern und Buchstaben enthält (Scanner, Vorlesen). Kein Präfix, keine
+  Dokumentart (Auflagen 614, 617). Anzeige `XXXX-XXXX-XXXX`, im QR-Code kompakt ohne Bindestriche (Scanner mit
+  abweichender Tastaturbelegung). Barcode-Scanner müssen auf die Tastaturbelegung des Arbeitsplatzes (Deutsch Schweiz)
+  eingestellt sein; sonst vertauscht der Scanner z. B. Y und Z, und das Prüfzeichen weist den Code ab.
+- **Stand** (`App\Transition\Form\DocumentCodes`): je Kind, Dokument (`formular`, `rueckseite`, `ze1`, `ze2`) und Stand
+  ein Code. Stand = HMAC über die Einträge des Dokuments (`FormPdf::documentValues`) ohne Angaben der Schule und ohne
+  AHV-Nummer, unabhängig von den Rechten der druckenden Person. Entscheid: Code **zufällig und verschlüsselt
+  gespeichert** (nicht aus dem Stand abgeleitet), weil Auflage 614 einen kryptografisch zufälligen Code verlangt und
+  derselbe Stand beim erneuten Drucken denselben Code tragen soll; gesucht wird über `code_hash` (HMAC), nie über den
+  Klartext. Ältere Stände bleiben stehen, damit «Papier zuordnen» sie als veraltet erkennt. Tabelle `document_codes`
+  (Migration `2026_12_13_050100`), gelöscht mit dem Kind (cascade) und bei «nicht eintretend» (`NotEnteringService`).
+- **PDF** (`OverlayPdf::code`): «Dokumentcode (für die Verwaltung): XXXX-XXXX-XXXX» in DejaVu Sans Mono 11 pt und QR
+  (Fehlerkorrektur M, nur der Code) an der Stelle `code` des Layouts (`resources/forms/*.php`); Vorlagen unverändert.
+  ZE1/ZE2: unten auf der Seite, QR 20 mm. Rückseite: QR 20 mm unten rechts, Text senkrecht im rechten Rand.
+  **Abweichung vom UI-Vorschlag (§ 7 des Plans):** Die Vorderseite des Formulars Sek ist bis 291 mm beschrieben; unten
+  liegt kein Rand frei. Der QR misst dort **16 mm** (statt ≥ 2 cm) und steht mit dem senkrechten Text im rechten Rand
+  (ZU PRÜFEN mit ui-designer, Lesbarkeit mit dem Scanner der Verwaltung). Der Test `PaperCodeTest` prüft, dass Code
+  und QR (mit 3 mm Ruhezone) keine Felder und Unterschriftsfelder überdecken. Die leere Vorlage trägt keinen Code.
+  Auch die PDFs für Deepsign tragen den Code (gleicher Stand, gleicher Code).
+- **Papier zuordnen** (`PaperCodeController`, `/verwaltung/zuteilung/papier`, Menü «Zuteilung», nur mit
+  `transition_rounds.read` und `signature_requests.write`): Eingabe tolerant, Rate-Limit `paper-code` (20/min,
+  200/Tag je Konto), unbekannt und Tippfehler mit derselben Meldung, älterer Stand mit eigenem Hinweis (Auflage 615).
+  Der Code geht nur per POST; das Ergebnis steht als ID der Code-Zeile in der Sitzung, bestätigt wird der zuletzt
+  geprüfte Code nach erneuter Prüfung des Stands. Sicherheitsprotokoll `paper_codes.lookup` (Schritt, Ergebnis, IDs,
+  Dokument) und `signatures.paper_confirmed` mit `via: code`, nie der Code (Auflage 616). Kein Scan-Upload (618).
+- **«Papier liegt vor»** gibt es heute nur für die Rückseite (#16, `transition_forms.paper_signature_confirmed_at`);
+  die Logik liegt neu in `App\Signature\PaperConfirmation` (gemeinsam mit der Seite des Kindes). Für Formular, ZE1
+  und ZE2 zeigt «Papier zuordnen» die Zuordnung ohne Bestätigung. **OFFEN:** Papier-Bestätigung je Dokument
+  (Formular/ZE1/ZE2), z. B. mit der Unterschrift vor Ort (Z4) – eigener Entscheid, weil `paper_signature_confirmed_at`
+  heute für die Rückseite steht und die Checkliste der KLP es als «unterschrieben» zählt.

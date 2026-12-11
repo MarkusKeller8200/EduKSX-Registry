@@ -17,7 +17,13 @@ use RuntimeException;
  *
  * @phpstan-type Field array{type: 'text'|'area'|'check'|'cover'|'coverarea'|'blank'|'image', x: float|int, y: float|int, w?: float|int, h?: float|int, size?: float|int, align?: 'L'|'C'|'R', font?: string, style?: string}
  * @phpstan-type Signature array{label: string, x: float|int, y: float|int, width: float|int, height: float|int}
- * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>, signatures?: array<string, Signature>}
+ * @phpstan-type CodeSpot array{qr: array{x: float|int, y: float|int, size: float|int}, text: array{x: float|int, y: float|int, rotate?: 0|90}}
+ * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>, signatures?: array<string, Signature>, code?: CodeSpot}
+ *
+ * Dokumentcode (#199, Z5): Mit einem Code setzt render() auf jede Seite «Dokumentcode (für die Verwaltung):
+ * XXXX-XXXX-XXXX» in Monospace (CODE_SIZE) und einen QR-Code nur mit dem Code an die Stelle «code» des Layouts – auf
+ * freien Rand der Vorlage, nie über Felder (Test FormPdfTest). Liegt kein Rand unten frei, steht der Text senkrecht im
+ * rechten Rand (rotate 90, von unten nach oben).
  */
 final class OverlayPdf
 {
@@ -31,6 +37,14 @@ final class OverlayPdf
 
     /** schmalste Laufweite einzeiliger Felder in Prozent */
     public const MIN_STRETCH = 40;
+
+    /** Dokumentcode: Schrift (Monospace) und Grösse in Punkt (#199, ≥ 11 pt) */
+    public const CODE_FONT = 'dejavusansmono';
+
+    public const CODE_SIZE = 11.0;
+
+    /** Text vor dem Code auf jeder Seite */
+    public const CODE_LABEL = 'Dokumentcode (für die Verwaltung):';
 
     /**
      * Layout aus resources/forms/{name}.php.
@@ -51,18 +65,21 @@ final class OverlayPdf
     /**
      * PDF-Bytes: Vorlage mit Einträgen. Unbekannte Werte werden ignoriert, fehlende Felder bleiben leer.
      *
+     * Mit $code (kompakt, DocumentCode) zusätzlich der Dokumentcode auf jeder Seite.
+     *
      * @param  Layout  $layout
      * @param  array<string, string|bool|null>  $values
      */
-    public function render(array $layout, array $values): string
+    public function render(array $layout, array $values, ?string $code = null): string
     {
-        return $this->renderPages([[$layout, $values]]);
+        return $this->renderPages([[$layout, $values, $code]]);
     }
 
     /**
-     * Mehrere Seiten in einem PDF (z. B. leere Vorlage mit Vorder- und Rückseite); Titel aus dem ersten Layout.
+     * Mehrere Seiten in einem PDF (z. B. leere Vorlage mit Vorder- und Rückseite); Titel aus dem ersten Layout. Dritter
+     * Eintrag je Seite: Dokumentcode oder null.
      *
-     * @param  list<array{0: Layout, 1: array<string, string|bool|null>}>  $pages
+     * @param  list<array{0: Layout, 1: array<string, string|bool|null>, 2?: string|null}>  $pages
      */
     public function renderPages(array $pages): string
     {
@@ -72,7 +89,8 @@ final class OverlayPdf
         $pdf = $this->blank();
         // Metadaten ohne Kindernamen (Auflage 20)
         $pdf->SetTitle($pages[0][0]['title']);
-        foreach ($pages as [$layout, $values]) {
+        foreach ($pages as $entry) {
+            [$layout, $values] = $entry;
             $this->page($pdf, $layout);
             foreach ($layout['fields'] as $key => $field) {
                 $value = $values[$key] ?? null;
@@ -88,6 +106,10 @@ final class OverlayPdf
                     'image' => $this->image($pdf, $field, (string) $value),
                     default => $this->text($pdf, $field, (string) $value),
                 };
+            }
+            $code = $entry[2] ?? null;
+            if ($code !== null) {
+                $this->code($pdf, $layout, $code);
             }
         }
 
@@ -262,6 +284,54 @@ final class OverlayPdf
             default => $w - $iw,
         };
         $pdf->Image($path, $x, (float) $field['y'], $iw, $ih);
+    }
+
+    /**
+     * Dokumentcode an der Stelle «code» des Layouts: Zeile in Monospace und QR-Code (Fehlerkorrektur M) nur mit dem
+     * Code, ohne URL und ohne Namen (Auflage 614).
+     *
+     * @param  Layout  $layout
+     */
+    private function code(TemplatePdf $pdf, array $layout, string $code): void
+    {
+        $spot = $layout['code'] ?? throw new RuntimeException('Layout ohne Stelle für den Dokumentcode.');
+        $line = self::CODE_LABEL.' '.DocumentCode::format($code);
+        $qr = $spot['qr'];
+        $pdf->write2DBarcode($code, 'QRCODE,M', (float) $qr['x'], (float) $qr['y'], (float) $qr['size'], (float) $qr['size'], [
+            'border' => false,
+            'padding' => 0,
+            'fgcolor' => [0, 0, 0],
+            'bgcolor' => false,
+        ], 'N');
+        $pdf->SetFont(self::CODE_FONT, '', self::CODE_SIZE);
+        $pdf->setFontStretching(100);
+        $x = (float) $spot['text']['x'];
+        $y = (float) $spot['text']['y'];
+        $width = self::width($pdf, $line, self::CODE_SIZE, self::CODE_FONT);
+        if (($spot['text']['rotate'] ?? 0) === 90) {
+            // senkrecht von unten nach oben: (x, y) ist der Anfang der Zeile unten links
+            $pdf->StartTransform();
+            $pdf->Rotate(90, $x, $y);
+            $pdf->SetXY($x, $y);
+            $pdf->Cell($width, self::codeHeight(), $line, 0, 0, 'L', false, '', 0, false, 'T', 'T');
+            $pdf->StopTransform();
+
+            return;
+        }
+        $pdf->SetXY($x, $y);
+        $pdf->Cell($width, self::codeHeight(), $line, 0, 0, 'L', false, '', 0, false, 'T', 'T');
+    }
+
+    /** Höhe der Code-Zeile in mm. */
+    public static function codeHeight(): float
+    {
+        return round(self::CODE_SIZE * 25.4 / 72 * 1.15, 2);
+    }
+
+    /** Breite der Code-Zeile in mm (für Tests und Layouts). */
+    public function codeWidth(): float
+    {
+        return self::width($this->measure(), self::CODE_LABEL.' XXXX-XXXX-XXXX', self::CODE_SIZE, self::CODE_FONT);
     }
 
     /** Breite in mm. */

@@ -254,6 +254,8 @@ final class RegistryDataClasses
                 // Prüfstand der Sek-Verwaltung (#113): nur Zeitpunkt und prüfende Person
                 'reviewed_at' => self::I,
                 'reviewed_by_id' => self::I,
+                // Vermerk «Mit den Eltern geprüft» der Klassenlehrperson (#193, Auflage 602): nur Zeitpunkt
+                'data_checked_at' => self::I,
                 'lock_version' => self::I,
             ],
             'transition_measures' => $standard + [
@@ -526,6 +528,13 @@ final class RegistryDataClasses
                 'notified_version' => self::I,
                 'lock_version' => self::I,
             ],
+            // Termin des Zuteilungsgesprächs ZE1 (#198): Personendaten (P), verrät keine Uneinigkeit wie der ZE2-Termin
+            'conversation_appointments' => $standard + [
+                'transition_student_id' => self::I,
+                'scheduled_at' => self::P,
+                'place' => self::P,
+                'lock_version' => self::I,
+            ],
             // Ein-/Umteilungswünsche (#115): Wunsch kann Namen anderer Kinder enthalten, Grund S (Auflage 265)
             'placement_wishes' => $standard + [
                 'transition_student_id' => self::I,
@@ -570,6 +579,14 @@ final class RegistryDataClasses
                 'assigned_by_id' => self::I,
                 'changed_after_completion_at' => self::P,
                 'lock_version' => self::I,
+            ],
+            // Dokumentcodes (#199, Auflagen 614–618): Code verschlüsselt, Suche und Stand nur als HMAC
+            'document_codes' => $standard + [
+                'transition_student_id' => self::I,
+                'document' => self::I,
+                'state_hash' => self::I,
+                'code' => self::P,
+                'code_hash' => self::X,
             ],
             // Schullaufbahn (#31, K8): Zuteilung mit Zeitraum, ohne Abteilung (Auflage 534)
             'career_class_assignments' => $standard + [

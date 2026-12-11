@@ -91,7 +91,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_forms' => [
-                'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14)',
+                'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602)',
                 'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
                 'retention' => 'Rückseite (K4) nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; übrige Angaben mit der Einschulung; Grund des Wiederöffnens (reopen_reason_category, #86) spätestens mit K4; Rückseite, Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
@@ -214,6 +214,13 @@ final class Purposes
                 'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
+            // Gespräche planen (#198, Paket Z3, Auflage 603); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
+            'conversation_appointments' => [
+                'purpose' => 'Planung des Zuteilungsgesprächs (ZE1) mit Eltern und Kind durch die Klassenlehrperson der eigenen Klasse (Datum, Zeit, Ort); die Verwaltung Sek sieht nur die Anzahl (#198)',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
+                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'proposal' => true,
+            ],
             'placement_wishes' => [
                 'purpose' => 'Ein- und Umteilungswünsche der Eltern als Grundlage der Klasseneinteilung (#115, #31)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
@@ -237,6 +244,13 @@ final class Purposes
                 'purpose' => 'Einteilung der eintretenden Kinder in Sek-Schulhaus und Sek-Klasse (#31, Schritt 11)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 537)',
                 'retention' => 'mit dem Kind bzw. den Übertrittsdaten der Einschulung (Löschvorschlag nach der Übernahme, R9); sofort bei «nicht eintretend» (U31, Auflage 535)',
+                'proposal' => true,
+            ],
+            // Dokumentcodes (#199, Z5 aus #189, Auflagen 614–618)
+            'document_codes' => [
+                'purpose' => 'Zuordnung von Hand unterschriebener Blätter (Formular, Rückseite, ZE1, ZE2) zu Kind und Stand über einen zufälligen Code auf dem Blatt (Papier-Rückfall der Unterschrift)',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             'career_class_assignments' => [

@@ -62,6 +62,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo('/verwaltung/runden');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Dokumentcode (#199) nie als «old input» in der Sitzung (Auflage 616)
+        $exceptions->dontFlash(['code']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

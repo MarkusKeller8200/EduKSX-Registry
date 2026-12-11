@@ -17,6 +17,7 @@ import {
     LayoutList,
     List,
     ListChecks,
+    MessageSquareText,
     MessageSquareHeart,
     QrCode,
     ScanLine,
@@ -101,6 +102,20 @@ export function sekNav(can: Can): NavGroup[] {
                 label: 'Kinder importieren',
                 href: '/verwaltung/einschulung/import',
                 icon: icon(Upload),
+            },
+            // Elternzugänge (#224 E1c): Recht fehlt in den gemeinsamen Angaben, solange der Elternzugang aus ist
+            has(can, 'transition_rounds.read', 'parent_access.write') && {
+                id: 'elternzugaenge',
+                label: 'Elternzugänge',
+                href: '/verwaltung/einschulung/elternzugaenge',
+                icon: icon(KeyRound),
+            },
+            // Meldungen der Eltern (#225 E2): nur mit eingeschaltetem Elternzugang (Recht sonst false)
+            has(can, 'transition_rounds.read', 'parent_reports.write') && {
+                id: 'elternmeldungen',
+                label: 'Meldungen der Eltern',
+                href: '/verwaltung/einschulung/elternmeldungen',
+                icon: icon(MessageSquareText),
             },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);
@@ -431,6 +446,8 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
     import: [new RegExp(`${ROUND_PAGE}import(/|$)`)],
     'zuteilung-klassen': [new RegExp(`${ROUND_PAGE}klassen(/|$)`)],
     'zuteilung-pruefliste': [new RegExp(`${ROUND_PAGE}pruefliste(/|$)`)],
+    elternzugaenge: [new RegExp(`${ROUND_PAGE}elternzugaenge(/|$)`)],
+    elternmeldungen: [new RegExp(`${ROUND_PAGE}elternmeldungen(/|$)`)],
     'zuteilung-ze1': [new RegExp(`${ROUND_PAGE}pruefstand(/|$)`)],
     'zuteilung-ze2': [new RegExp(`${ROUND_PAGE}ze2(/|$)`)],
     'zuteilung-ze2-anfragen': [new RegExp(`${ROUND_PAGE}ze2-anfragen(/|$)`)],

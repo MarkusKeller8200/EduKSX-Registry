@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Transition\Assistant\Assistant;
+use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Process\ConversationAppointments;
 use App\Transition\RoundStatus;
 use Illuminate\Http\RedirectResponse;
@@ -61,6 +62,10 @@ class AllocationController extends Controller
         'klasseneinteilung' => 'klasseneinteilung',
         'einteilung-stand' => 'klasseneinteilung/uebersicht',
         'escola-sammellauf' => '/verwaltung/escola/einschulungen/{round}/sammellauf',
+        // Elternzugänge (#224 E1c): nur mit eingeschaltetem Elternzugang (sonst 404)
+        'elternzugaenge' => 'elternzugaenge',
+        // Meldungen der Eltern (#225 E2): nur mit eingeschaltetem Elternzugang (sonst 404)
+        'elternmeldungen' => 'elternmeldungen',
     ];
 
     public function index(Request $request, Assistant $assistant): Response|RedirectResponse
@@ -128,6 +133,7 @@ class AllocationController extends Controller
     public function goRound(Request $request, string $part): RedirectResponse
     {
         $target = self::ROUND_TARGETS[$part] ?? null;
+        abort_if(in_array($part, ['elternzugaenge', 'elternmeldungen'], true) && ! ParentAccessService::enabled(), 404);
         $round = $this->current($request, $this->runningRounds());
         if ($target === null || $round === null) {
             return redirect('/verwaltung/einschulungen');

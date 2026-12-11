@@ -1,0 +1,189 @@
+import { Head, Link } from '@inertiajs/react';
+import { Alert, Badge } from '@eduksx/ui';
+import { PageBand, PageSection } from '@/components/page-layout';
+import ParentLayout from '@/layouts/parent-layout';
+import type { ParentSessionTime } from '@/layouts/parent-layout';
+import { formatDate } from '@/types/shared';
+
+type Props = {
+    child: { given_name: string };
+    person: { first_name: string | null };
+    other_person: { recorded: boolean };
+    appointment: { date: string; time: string; place: string | null } | null;
+    sections: {
+        details: { confirmed_on: string | null; open_reports: number };
+        booking: { online: boolean; free_slots: number };
+        response: { given: boolean; editable: boolean };
+    };
+    session: ParentSessionTime;
+};
+
+type Step = { text: string; href: string; label: string } | null;
+
+/** Nächster Schritt: Angaben prüfen, Termin wählen, Rückmeldung geben – sonst nichts zu tun. */
+function nextStep(
+    sections: Props['sections'],
+    appointment: Props['appointment'],
+): Step {
+    if (
+        sections.details.confirmed_on === null &&
+        sections.details.open_reports === 0
+    ) {
+        return {
+            text: 'Bitte prüfen Sie die Angaben zu Ihrem Kind und zu Ihnen.',
+            href: '/eltern/angaben',
+            label: 'Angaben prüfen',
+        };
+    }
+    if (appointment === null && sections.booking.free_slots > 0) {
+        return {
+            text: 'Bitte wählen Sie einen Termin für das Gespräch.',
+            href: '/eltern/termin',
+            label: 'Termin wählen',
+        };
+    }
+    if (sections.response.editable && !sections.response.given) {
+        return {
+            text: 'Geben Sie der Klassenlehrperson vor dem Gespräch eine Rückmeldung.',
+            href: '/eltern/rueckmeldung',
+            label: 'Rückmeldung geben',
+        };
+    }
+
+    return null;
+}
+
+/**
+ * Übersicht des Elternzugangs (#224 E1b): Grundgerüst mit dem Vornamen des Kindes und Abschnitten für Angaben (E2),
+ * Termin (E4) und Rückmeldung (E5). Nur Angaben aus der Allowlist des Servers (Auflage 737); von der anderen
+ * erziehungsberechtigten Person nur «erfasst ja/nein» (Auflage 738).
+ */
+export default function ParentOverview({
+    child,
+    person,
+    other_person: otherPerson,
+    appointment,
+    sections,
+    session,
+}: Props) {
+    const step = nextStep(sections, appointment);
+
+    return (
+        <ParentLayout signedIn session={session}>
+            <Head title="Übersicht – Zugang Übertritt" />
+            <PageBand
+                title={`Übertritt von ${child.given_name}`}
+                badges={<Badge variant="outline">Angemeldet</Badge>}
+            >
+                {person.first_name
+                    ? `Guten Tag ${person.first_name}. `
+                    : 'Guten Tag. '}
+                Hier sehen Sie Angaben zum Übertritt in die Sekundarstufe.
+            </PageBand>
+            <Alert
+                variant={step ? 'info' : 'success'}
+                title="Nächster Schritt"
+                action={
+                    step ? (
+                        <Link
+                            href={step.href}
+                            className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+                        >
+                            {step.label}
+                        </Link>
+                    ) : undefined
+                }
+            >
+                {step ? step.text : 'Im Moment ist für Sie nichts zu tun.'}
+            </Alert>
+            <PageSection
+                number={1}
+                title="Angaben"
+                columns={1}
+                description={<p>Angaben zu Ihrem Kind und zu Ihnen prüfen.</p>}
+            >
+                <p>
+                    {sections.details.confirmed_on
+                        ? `Sie haben die Angaben am ${formatDate(sections.details.confirmed_on)} bestätigt.`
+                        : 'Bitte prüfen Sie die Angaben.'}
+                    {sections.details.open_reports > 0
+                        ? ' Ihre Korrektur ist eingegangen; die Schule prüft sie.'
+                        : ''}
+                </p>
+                <p>
+                    <Link
+                        href="/eltern/angaben"
+                        className="font-medium underline underline-offset-4"
+                    >
+                        Angaben prüfen
+                    </Link>
+                </p>
+                <p className="text-sm text-muted-foreground">
+                    Zweite erziehungsberechtigte Person:{' '}
+                    {otherPerson.recorded ? 'erfasst' : 'nicht erfasst'}
+                </p>
+            </PageSection>
+            <PageSection
+                number={2}
+                title="Gesprächstermin"
+                columns={1}
+                description={
+                    <p>Termin des Gesprächs mit der Klassenlehrperson.</p>
+                }
+            >
+                {appointment ? (
+                    <p>
+                        {formatDate(appointment.date)}, {appointment.time} Uhr
+                        {appointment.place ? `, ${appointment.place}` : ''}
+                    </p>
+                ) : (
+                    <p>
+                        {sections.booking.free_slots > 0
+                            ? 'Noch kein Termin. Bitte wählen Sie einen Termin.'
+                            : 'Noch kein Termin festgelegt.'}
+                    </p>
+                )}
+                <p>
+                    <Link
+                        href="/eltern/termin"
+                        className="font-medium underline underline-offset-4"
+                    >
+                        {appointment || sections.booking.free_slots === 0
+                            ? 'Termin ansehen'
+                            : 'Termin wählen'}
+                    </Link>
+                </p>
+            </PageSection>
+            <PageSection
+                number={3}
+                title="Rückmeldung"
+                columns={1}
+                description={
+                    <p>
+                        Vor dem Gespräch eine Rückmeldung an die Schule geben.
+                    </p>
+                }
+            >
+                <p>
+                    {sections.response.given
+                        ? 'Sie haben eine Rückmeldung gegeben.'
+                        : sections.response.editable
+                          ? 'Noch keine Rückmeldung.'
+                          : 'Keine Rückmeldung mehr nötig.'}
+                </p>
+                <p>
+                    <Link
+                        href="/eltern/rueckmeldung"
+                        className="font-medium underline underline-offset-4"
+                    >
+                        {!sections.response.editable
+                            ? 'Rückmeldung ansehen'
+                            : sections.response.given
+                              ? 'Rückmeldung ändern'
+                              : 'Rückmeldung geben'}
+                    </Link>
+                </p>
+            </PageSection>
+        </ParentLayout>
+    );
+}

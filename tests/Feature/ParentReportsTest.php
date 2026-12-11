@@ -1,0 +1,334 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\Eltern\DetailsController;
+use App\Models\ParentAccess;
+use App\Models\ParentReportItem;
+use App\Models\TransitionGuardian;
+use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\FormPdf;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Process\NotEnteringService;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
+use RuntimeException;
+use Tests\Concerns\ParentAccessFixtures;
+use Tests\Concerns\TransitionFixtures;
+use Tests\TestCase;
+
+/**
+ * Personalien bestätigen oder Korrektur melden (#225, Paket E2, Auflagen 737, 738, 741, 742): Allowlist der Props,
+ * Meldungen nur als Meldung (Personalien unverändert bis zur Übernahme, nicht im PDF), Wert verschlüsselt und beim
+ * Entscheid geleert, zweite Person, neue Adresse unbestätigt, Rechte, KLP nur Stand, Löschen. Nur erfundene Daten.
+ */
+final class ParentReportsTest extends TestCase
+{
+    use ParentAccessFixtures, RefreshDatabase, TransitionFixtures;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        $this->createClassWithStudents();
+        $this->student->forceFill(['street_address' => 'Musterweg 1', 'postal_code' => '9999', 'locality' => 'Testdorf', 'phone' => '+41 44 000 00 00'])->save();
+        $this->createGuardians();
+    }
+
+    private function access(?TransitionGuardian $guardian = null): ParentAccess
+    {
+        return ParentAccess::query()->where('transition_guardian_id', ($guardian ?? $this->mother)->id)->firstOrFail();
+    }
+
+    public function test_angaben_nur_allowlist_ohne_ahv_und_ohne_andere_person(): void
+    {
+        $this->signInParent();
+        $response = $this->get('/eltern/angaben')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('eltern/angaben')
+            ->where('child.family_name', 'Bärtschi')
+            ->where('child.street_address', 'Musterweg 1')
+            ->where('person.email', 'erika.elternteil@eltern.example')
+            ->where('other_person.recorded', true)
+            ->where('can_report_second', false));
+        $props = $this->assertParentProps($response, DetailsController::PROPS);
+        $json = (string) json_encode($props, JSON_UNESCAPED_UNICODE);
+        $ahv = (string) $this->student->refresh()->social_security_number;
+        $this->assertNotSame('', $ahv);
+        foreach ([$ahv, 'social_security', '6a', 'Vaterteil', 'Emil', 'emil.vaterteil', '+41 79 000 00 02', 'Léa', 'Fremdklasse', 'Klara', 'division', $this->student->id, $this->class->id, $this->father->id] as $value) {
+            $this->assertStringNotContainsString($value, $json, $value);
+        }
+    }
+
+    public function test_schalter_aus_und_ohne_sitzung(): void
+    {
+        $this->get('/eltern/angaben')->assertRedirect('/eltern/abgemeldet');
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe'])->assertRedirect('/eltern/abgemeldet');
+        config(['registry.parents.enabled' => false]);
+        $this->get('/eltern/angaben')->assertNotFound();
+        $this->post('/eltern/angaben/bestaetigen')->assertNotFound();
+        $this->signIn('secretariat');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/elternmeldungen')->assertNotFound();
+        $this->get('/verwaltung/einschulung/elternmeldungen')->assertNotFound();
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn (AssertableInertia $page) => $page->where('auth.can', fn ($can): bool => $can['parent_reports.write'] === false));
+    }
+
+    public function test_angaben_stimmen_nur_zeitpunkt_klp_sieht_bestaetigt(): void
+    {
+        $this->signInParent();
+        $before = $this->student->refresh()->getAttributes();
+        $this->post('/eltern/angaben/bestaetigen')->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertNotNull($this->access()->personal_data_confirmed_at);
+        $this->assertSame(0, ParentReportItem::query()->count());
+        $this->assertSame($before['family_name'], $this->student->refresh()->getAttributes()['family_name']);
+
+        $this->flushSession();
+        $this->signInTeacher();
+        $this->get('/uebertritt/eltern')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('students.0.reports.open', false)
+            ->where('students.0.reports.confirmed_on', now()->setTimezone('Europe/Zurich')->toDateString()));
+        $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('parent_reports.confirmed_on', now()->setTimezone('Europe/Zurich')->toDateString()));
+    }
+
+    public function test_korrektur_bleibt_meldung_bis_uebernahme_und_nicht_im_pdf(): void
+    {
+        $this->signInParent();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'family_name', 'value' => 'Bärtschi-Muster'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'field' => 'mobile_phone', 'value' => '+41 79 000 00 09'])->assertSessionHasNoErrors();
+        // ein zweites Mal ersetzt die offene Meldung desselben Feldes
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'family_name', 'value' => 'Bärtschi-Neu'])->assertSessionHasNoErrors();
+        $this->assertSame(2, ParentReportItem::query()->where('status', 'open')->count());
+
+        // Personalien unverändert, Wert nur verschlüsselt gespeichert
+        $this->assertSame('Bärtschi', $this->student->refresh()->family_name);
+        $this->assertSame('+41 79 000 00 01', $this->mother->refresh()->mobile_phone);
+        $this->assertStringNotContainsString('Bärtschi-Neu', (string) DB::table('parent_report_items')->where('field', 'family_name')->value('new_value'));
+        // Ungeprüftes geht nicht ins Formular-PDF (und damit nicht zu Escola, das das unterschriebene PDF ablegt)
+        $values = app(FormPdf::class)->formValues($this->student->refresh(), false, true);
+        $this->assertSame('Bärtschi', $values['family_name']);
+        $this->assertStringNotContainsString('Bärtschi-Neu', (string) json_encode(app(FormPdf::class)->documentValues($this->student, DocumentCodes::FORM), JSON_UNESCAPED_UNICODE));
+
+        // Eltern sehen ihre offene Meldung
+        $this->get('/eltern/angaben')->assertInertia(fn (AssertableInertia $page) => $page->where('reports.0.status', 'open')->has('reports', 2));
+
+        // KLP sieht nur «Korrektur offen», keinen Inhalt
+        $this->flushSession();
+        $this->signInTeacher();
+        $klp = $this->get('/uebertritt/eltern')->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.reports.open', true));
+        $this->assertStringNotContainsString('Bärtschi-Neu', (string) json_encode($klp->viewData('page')['props'], JSON_UNESCAPED_UNICODE));
+        $kind = $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page->where('parent_reports.open', true));
+        $this->assertStringNotContainsString('Bärtschi-Neu', (string) json_encode($kind->viewData('page')['props'], JSON_UNESCAPED_UNICODE));
+
+        // Sekretariat: Seite zeigt bisherigen und gemeldeten Wert; übernehmen bzw. verwerfen leert den Wert
+        $this->flushSession();
+        $this->signIn('secretariat');
+        $this->get('/verwaltung/einschulung/elternmeldungen')->assertRedirect('/verwaltung/einschulungen/'.$this->round->id.'/elternmeldungen');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/elternmeldungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('verwaltung/runden/elternmeldungen')
+            ->has('students', 1)
+            ->where('students.0.items.0.current', 'Bärtschi')
+            ->where('students.0.items.0.reported', 'Bärtschi-Neu'));
+        $name = ParentReportItem::query()->where('field', 'family_name')->sole();
+        $phone = ParentReportItem::query()->where('field', 'mobile_phone')->sole();
+        $this->post('/verwaltung/elternmeldungen/'.$name->id.'/uebernehmen')->assertSessionHasNoErrors();
+        $this->post('/verwaltung/elternmeldungen/'.$phone->id.'/verwerfen')->assertSessionHasNoErrors();
+        $this->assertSame('Bärtschi-Neu', $this->student->refresh()->family_name);
+        $this->assertSame('+41 79 000 00 01', $this->mother->refresh()->mobile_phone);
+        foreach ([$name, $phone] as $item) {
+            $row = DB::table('parent_report_items')->where('id', $item->id)->first();
+            $this->assertNull($row->new_value);
+            $this->assertNotNull($row->decided_at);
+        }
+        $this->assertSame('accepted', $name->refresh()->status);
+        $this->assertSame('rejected', $phone->refresh()->status);
+        // nochmals entscheiden geht nicht
+        $this->post('/verwaltung/elternmeldungen/'.$name->id.'/verwerfen')->assertSessionHasErrors('report');
+        // Protokoll ohne Werte
+        $log = (string) DB::table('security_events')->where('action', 'like', 'parent_report.%')->pluck('details')->implode(' ');
+        $this->assertStringNotContainsString('Bärtschi-Neu', $log);
+        $this->assertStringNotContainsString('+41 79 000 00 09', $log);
+    }
+
+    public function test_feld_allowlist_und_pruefung(): void
+    {
+        $this->signInParent();
+        // nie AHV, K5, Abteilung oder Ziel «zweite Person» über die Korrektur
+        foreach (['social_security_number', 'nationality_code', 'division', 'special_attention'] as $field) {
+            $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => $field, 'value' => 'x'])->assertNotFound();
+        }
+        $this->post('/eltern/angaben/korrektur', ['target' => 'second_guardian', 'field' => 'last_name', 'value' => 'x'])->assertSessionHasErrors('target');
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'field' => 'email', 'value' => 'keine-adresse'])->assertSessionHasErrors('value');
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'born_on', 'value' => '2099-01-01'])->assertSessionHasErrors('value');
+        $this->assertSame(0, ParentReportItem::query()->count());
+    }
+
+    public function test_zweite_person_melden_und_uebernehmen(): void
+    {
+        $this->father->delete();
+        $this->signInParent();
+        $this->get('/eltern/angaben')->assertInertia(fn (AssertableInertia $page) => $page->where('other_person.recorded', false)->where('can_report_second', true));
+        $this->post('/eltern/angaben/zweite-person', ['first_name' => 'Ohne'])->assertSessionHasErrors('last_name');
+        $this->post('/eltern/angaben/zweite-person', ['last_name' => 'Zweitperson', 'first_name' => 'Zora', 'relationship_type' => 'father', 'email' => 'zora.zweit@eltern.example', 'mobile_phone' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(4, ParentReportItem::query()->where('target', 'second_guardian')->count());
+        // nur einmal, solange offen
+        $this->post('/eltern/angaben/zweite-person', ['last_name' => 'Nochmals'])->assertSessionHasErrors('second');
+        $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $this->student->id)->count());
+
+        $this->flushSession();
+        $user = $this->signIn('secretariat');
+        $email = ParentReportItem::query()->where('target', 'second_guardian')->where('field', 'email')->sole();
+        $this->post('/verwaltung/elternmeldungen/'.$email->id.'/uebernehmen')->assertSessionHasErrors('report');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/elternmeldungen/uebernehmen')->assertSessionHasNoErrors();
+        $second = TransitionGuardian::query()->where('transition_student_id', $this->student->id)->where('position', 2)->sole();
+        $this->assertSame('Zweitperson', $second->last_name);
+        $this->assertSame('Zora', $second->first_name);
+        $this->assertSame('father', $second->relationship_type->value);
+        $this->assertSame('zora.zweit@eltern.example', $second->email);
+        $this->assertSame(0, ParentReportItem::query()->where('status', 'open')->count());
+        $this->assertSame($user->id, ParentReportItem::query()->first()?->decided_by_id);
+        // die neue Person hat keinen bestätigten Zugang (Double-Opt-in nötig)
+        $this->assertNull(ParentAccessService::find($second));
+    }
+
+    public function test_uebernommene_neue_mail_ist_unbestaetigt(): void
+    {
+        $this->signInParent();
+        $this->assertTrue(ParentAccessService::confirmed($this->access(), $this->mother));
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'field' => 'email', 'value' => 'erika.neu@eltern.example'])->assertSessionHasNoErrors();
+        $this->assertTrue(ParentAccessService::confirmed($this->access(), $this->mother->refresh()));
+        app(ParentReports::class)->accept(ParentReportItem::query()->sole(), null);
+        $this->assertSame('erika.neu@eltern.example', $this->mother->refresh()->email);
+        $this->assertFalse(ParentAccessService::confirmed($this->access(), $this->mother));
+        // Sitzung endet, weil der Zugang ohne bestätigte Adresse nicht mehr nutzbar ist
+        $this->get('/eltern/angaben')->assertRedirect('/eltern/abgemeldet');
+    }
+
+    public function test_rechte_nur_sekretariat_und_admin(): void
+    {
+        $this->signInParent();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe']);
+        $item = ParentReportItem::query()->sole();
+        $this->flushSession();
+        $this->signIn('editor');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/elternmeldungen')->assertForbidden();
+        $this->post('/verwaltung/elternmeldungen/'.$item->id.'/uebernehmen')->assertForbidden();
+        $this->flushSession();
+        $this->signIn('school_head');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/elternmeldungen')->assertForbidden();
+        $this->flushSession();
+        $this->signIn('admin');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/elternmeldungen')->assertOk();
+        $this->assertSame('Zoë', $this->student->refresh()->given_name);
+    }
+
+    public function test_loeschen_nicht_eintretend_abschluss_und_frist(): void
+    {
+        $this->signInParent();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe']);
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'phone', 'value' => '+41 44 000 00 09']);
+        // Frist: 30 Tage nach dem Entscheid
+        app(ParentReports::class)->reject(ParentReportItem::query()->where('field', 'phone')->sole(), null);
+        $this->travel(29)->days();
+        $this->artisan('registry:elternmeldungen-aufraeumen')->assertSuccessful();
+        $this->assertSame(2, ParentReportItem::query()->count());
+        $this->travel(2)->days();
+        $this->artisan('registry:elternmeldungen-aufraeumen')->assertSuccessful();
+        $this->assertSame(1, ParentReportItem::query()->count(), 'offene Meldung bleibt');
+
+        $result = app(NotEnteringService::class)->mark($this->student);
+        $this->assertSame(1, $result['parent_reports']);
+        $this->assertSame(0, ParentReportItem::query()->count());
+    }
+
+    public function test_abschluss_der_einschulung_loescht_meldungen(): void
+    {
+        ['token' => $token, 'code' => $code] = $this->prepareAccess();
+        $this->loginParent($token, $code);
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe']);
+        $this->flushSession();
+        $this->signIn('admin');
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/abschliessen', ['confirm' => true, 'lock_version' => $this->round->refresh()->lock_version])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(0, ParentReportItem::query()->count());
+    }
+
+    public function test_offene_meldung_hoechstens_einmal_je_person_und_feld(): void
+    {
+        $this->signInParent();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zora'])->assertSessionHasNoErrors();
+        $this->assertSame(1, ParentReportItem::query()->where('status', 'open')->count());
+        // Teil-UNIQUE (DB2): eine zweite offene Zeile derselben Person für dasselbe Feld scheitert
+        $item = ParentReportItem::query()->sole();
+        $this->expectException(UniqueConstraintViolationException::class);
+        $copy = $item->replicate();
+        $copy->forceFill(['new_value' => 'Zia', 'status' => 'open'])->save();
+    }
+
+    public function test_zweite_person_gleichzeitig_gemeldet_gilt_die_erste(): void
+    {
+        $this->father->delete();
+        $this->signInParent();
+        $mother = $this->access();
+        // Wettlauf nachstellen: gleich nach der ersten Prüfung meldet «die andere Person» ebenfalls eine zweite Person
+        $done = false;
+        DB::listen(function (QueryExecuted $query) use (&$done, $mother): void {
+            if (! $done && str_contains($query->sql, 'parent_report_items') && str_contains($query->sql, 'exists')) {
+                $done = true;
+                $item = new ParentReportItem;
+                $item->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => $mother->id, 'target' => 'second_guardian', 'field' => 'last_name', 'new_value' => 'Andere', 'status' => 'open'])->save();
+            }
+        });
+        $this->post('/eltern/angaben/zweite-person', ['last_name' => 'Zweitperson'])->assertSessionHasErrors('second');
+        $this->assertSame(['Andere'], ParentReportItem::query()->where('target', 'second_guardian')->get()->map(fn (ParentReportItem $i) => $i->new_value)->all());
+        // Teil-UNIQUE je Kind und Feld (DB2)
+        $this->expectException(UniqueConstraintViolationException::class);
+        $item = new ParentReportItem;
+        $item->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => null, 'target' => 'second_guardian', 'field' => 'last_name', 'new_value' => 'Dritte', 'status' => 'open'])->save();
+    }
+
+    public function test_alle_uebernehmen_scheitert_ganz_ohne_protokoll(): void
+    {
+        $this->father->delete();
+        $this->signInParent();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe'])->assertSessionHasNoErrors();
+        // Meldung der zweiten Person ohne Namen: Übernehmen scheitert
+        $item = new ParentReportItem;
+        $item->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => $this->access()->id, 'target' => 'second_guardian', 'field' => 'email', 'new_value' => 'zweit@eltern.example', 'status' => 'open'])->save();
+        $this->flushSession();
+        $this->signIn('secretariat');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/elternmeldungen/uebernehmen')->assertSessionHasErrors('report');
+        $this->assertSame(2, ParentReportItem::query()->where('status', 'open')->count());
+        $this->assertNotSame('Zoe', $this->student->refresh()->given_name);
+        // Protokoll erst nach dem Commit (R10): nichts übernommen, nichts protokolliert
+        $this->assertFalse(DB::table('security_events')->where('action', 'parent_report.accepted')->exists());
+    }
+
+    public function test_migration_hin_und_zurueck(): void
+    {
+        /** @var Migration $migration */
+        $migration = require base_path('database/migrations/2026_12_16_030300_create_parent_report_items.php');
+        $this->signInParent();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe']);
+        try {
+            $migration->down();
+            $this->fail('Rückbau trotz Meldungen');
+        } catch (RuntimeException) {
+            $this->addToAssertionCount(1);
+        }
+        ParentReportItem::query()->delete();
+        /** @var Migration $unique */
+        $unique = require base_path('database/migrations/2026_12_16_030700_add_open_unique_to_parent_report_items.php');
+        $unique->down();
+        $migration->down();
+        $migration->up();
+        $unique->up();
+        $this->assertSame(0, ParentReportItem::query()->count());
+    }
+}

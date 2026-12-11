@@ -18,6 +18,10 @@ use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Export\EscolaImportFile;
 use App\Transition\Export\PlacementExport;
 use App\Transition\MunicipalityCounts;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Preinfo\ParentPreinformation;
+use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\Reminders;
 use App\Transition\RoundLock;
@@ -199,16 +203,21 @@ class TransitionRoundController extends Controller
         ], ['confirm.accepted' => 'Bitte bestätigen Sie den Abschluss.']);
 
         try {
-            $revoked = DB::transaction(function () use ($request, $round, $invitations): int {
+            [$revoked, $parentAccesses, $parentReports] = DB::transaction(function () use ($request, $round, $invitations): array {
                 $round->assertLockVersion($request->input('lock_version'));
                 $round->forceFill(['status' => RoundStatus::Closed->value, 'closed_at' => now()])->save();
 
-                return $invitations->revokeRound($round);
+                // Elternzugänge und Elternfunktionen (#224–#228, Auflagen 741, 743, 744): mit dem Abschluss gelöscht
+                $reports = ParentReports::forgetRound($round);
+                ConversationSlots::forgetRound($round);
+                ParentPreinformation::forgetRound($round);
+
+                return [$invitations->revokeRound($round), ParentAccessService::forgetRound($round), $reports];
             });
         } catch (StaleModel) {
             throw ValidationException::withMessages(['close' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
         }
-        SecurityLog::record('round.closed', Organization::id(), ['round_id' => $round->id, 'revoked_links' => $revoked]);
+        SecurityLog::record('round.closed', Organization::id(), ['round_id' => $round->id, 'revoked_links' => $revoked, 'deleted_parent_accesses' => $parentAccesses, 'deleted_parent_reports' => $parentReports]);
 
         return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung abgeschlossen. Alle Links der Klassenlehrpersonen sind ungültig.');
     }

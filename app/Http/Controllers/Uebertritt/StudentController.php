@@ -20,6 +20,9 @@ use App\Transition\Form\ProcessFields;
 use App\Transition\Form\ReviewState;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Preinfo\ParentPreinformation;
+use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\ParentDecisionMail;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\Process\SecondTalkRequests;
@@ -165,6 +168,10 @@ class StudentController extends Controller
             'onsite' => $this->onsiteProps($request, $student),
             // PDF ZE1/ZE2 auf Wunsch der Eltern per E-Mail (#205, Z6): null, solange die Funktion aus ist (Auflage 623)
             'parent_mail' => ParentDecisionMail::props($student),
+            // Elternzugang (#225 E2, O8): nur «bestätigt am» und «Korrektur offen»; null, solange der Elternzugang aus ist
+            'parent_reports' => ParentAccessService::enabled() ? ParentReports::teacherStatus($student) : null,
+            // Vorinformation der Eltern (#228 E5, Auflage 743): nur der Stand, ohne wer; nie im PDF
+            'parent_preinfo' => ParentAccessService::enabled() ? ParentPreinformation::summary($student) : null,
         ]);
     }
 

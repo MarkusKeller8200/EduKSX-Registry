@@ -26,6 +26,8 @@ final class ConversationAppointmentTest extends TestCase
 
     private const MIGRATION = 'database/migrations/2026_12_13_030100_create_conversation_appointments.php';
 
+    private const SLOTS_MIGRATION = 'database/migrations/2026_12_16_030400_create_conversation_slots.php';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -193,9 +195,14 @@ final class ConversationAppointmentTest extends TestCase
         }
         $this->assertTrue(Schema::hasTable('conversation_appointments'));
         ConversationAppointment::query()->delete();
+        // spätere Gesprächsfenster (#227) verweisen auf die Termine: zuerst zurücknehmen
+        /** @var Migration $slots */
+        $slots = require base_path(self::SLOTS_MIGRATION);
+        $slots->down();
         $migration->down();
         $this->assertFalse(Schema::hasTable('conversation_appointments'));
         $migration->up();
+        $slots->up();
         $this->assertTrue(Schema::hasTable('conversation_appointments'));
     }
 }

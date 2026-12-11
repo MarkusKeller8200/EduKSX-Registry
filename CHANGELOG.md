@@ -38,6 +38,57 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Einschulung eine CSV-Datei mit allen Angaben der Gemeindelisten der eintretenden Kinder (mit Sek-Schulhaus,
   Sek-Klasse, AHV-Nummer und besonderen Angaben) herunter, wahlweise mit den Spalten des Escola-Exports (64) oder der
   Vorlage der Sek «SUS Eintritt» (102, mit Abteilung). Frischer zweiter Faktor, Leseprotokoll; Auflagen 780–789.
+- Elternzugang ohne Konto, Teil E1 (#224, Entscheid U55): Erziehungsberechtigte bestätigen ihre E-Mail-Adresse per
+  Knopf (Double-Opt-in) und melden sich mit dem Link aus der Mail **und** dem Code vom Brief an; je Kind und Person ein
+  eigener Zugang, Sitzung 15 Minuten Leerlauf und höchstens 1 Stunde, Sperre nach 10 Fehlversuchen. Die
+  Klassenlehrperson hat den neuen Menüpunkt «Eltern» (Bestätigung anfordern, Zugang senden, Brief als PDF, Neuer Code,
+  Widerrufen, Vermerk «kein Elternzugang»), die Verwaltung die Seite «Elternzugänge» (Entsperren, Widerrufen; neues
+  Recht `parent_access.write` für Sekretariat und Administration). Migrationen `2026_12_16_030100`, `030200`, `030600`.
+  **Vorgabe abgeschaltet** (`REGISTRY_PARENT_ACCESS=false`); einschalten erst nach den Auflagen 731–733, 739, 746 sowie
+  286, 287, 288, 558 und 654 (docs/DATENSCHUTZ.md § 8).
+- Elternzugang, Teil E2 (#225): Eltern prüfen im Elternzugang unter «Angaben» die Personalien ihres Kindes und ihre
+  eigenen Angaben (ohne AHV-Nummer, ohne Angaben der anderen Person), bestätigen mit «Angaben stimmen» oder melden je
+  Feld eine Korrektur bzw. eine zweite erziehungsberechtigte Person. Meldungen ändern die Personalien nicht: Das
+  Sekretariat übernimmt oder verwirft sie auf der neuen Seite «Meldungen der Eltern» (Menü Übertritt, neues Recht
+  `parent_reports.write` für Sekretariat und Administration). Die Klassenlehrperson sieht nur «bestätigt am» und
+  «Korrektur offen». Entschiedene Meldungen werden 30 Tage nach dem Entscheid gelöscht
+  (`registry:elternmeldungen-aufraeumen`, täglich). Migration `2026_12_16_030300`. Menü im Elternzugang: Übersicht ·
+  Angaben · Termin · Rückmeldung.
+- Elternzugang, Teil E3 (#226): Auf der Seite «Eltern» lädt die Klassenlehrperson die Eltern zum Gespräch ein – je
+  Kind («Einladen», «Erneut senden») oder die ganze Klasse («Alle einladen» mit Rückfrage: Anzahl E-Mails und Anzahl
+  nötiger Briefe). Jede Person mit bestätigter Adresse erhält eine eigene Mail mit dem Termin (nur Datum und Zeit)
+  bzw. «Bitte wählen Sie online einen Termin» und einem neuen Link, ohne Kind, Klasse, Code und Ort. Stand je Kind:
+  «nicht eingeladen», «eingeladen am …», «Termin seither geändert» (die nächste Mail sagt «Der Termin hat sich
+  geändert»). Neu: Sammelbrief der Klasse als PDF (eine Seite je Person; Nachdruck nur mit neuem Code). Der Hinweis
+  auf «Gespräche planen» nennt bei eingeschaltetem Elternzugang die Seite «Eltern».
+- Elternzugang, Teil E4 (#227): Auf «Gespräche planen» legt die Klassenlehrperson im neuen Abschnitt «Zeitfenster
+  für Eltern» Fenster ihrer Klasse an (Serie: Datum, Beginn, Dauer, Anzahl, Ort), ändert, löscht und gibt sie frei.
+  Eltern wählen im Elternzugang unter «Termin» ein freies Fenster; die Buchung legt den Gesprächstermin des Kindes an
+  (Badge «online gebucht»). Umbuchen und Absagen online bis 48 Stunden vorher, danach nur über die Schule. Ein
+  Fenster lässt sich nur einmal buchen (auch bei gleichzeitigen Buchungen: «Dieses Zeitfenster ist inzwischen
+  vergeben»). Legt die Klassenlehrperson den Termin selbst fest, verschiebt oder löscht sie ihn, gilt ihre Angabe
+  und das Fenster wird frei. Beide Eltern erhalten eine kurze Bestätigung (Mailart `parent_booking`, nur Datum und
+  Zeit). Migration `2026_12_16_030400`.
+- Elternzugang, Teil E5 (#228): Unter «Rückmeldung» teilen die Eltern vor dem Gespräch mit, ob sie mit der
+  besprochenen Zuteilung einverstanden sind oder sie im Gespräch noch besprechen möchten – je Person, ohne Anzeige der
+  Abteilung, mit dem Hinweis «Dies ist eine Vorinformation. Massgebend ist Ihre Unterschrift auf dem
+  Zuteilungsentscheid.». Änderbar bis zum Gespräch; die andere Person sieht die Antwort nicht. Die Klassenlehrperson
+  sieht in «Meine Klasse» nur die Spalte «Rückmeldung Eltern» (ja/nein), den Stand je Kind («einverstanden»,
+  «Gespräch verlangt», bei Widerspruch immer «Gespräch verlangt») auf der Seite «Eltern» und beim Kind. Nichts für die
+  Verwaltung, nie in Druck, Export, PDF oder Escola. Gelöscht, sobald der ZE1 mit der Erklärung der Eltern erfasst
+  ist. Die Übersicht im Elternzugang zeigt den Stand je Bereich und den nächsten Schritt. Migration
+  `2026_12_16_030500`.
+- Elternzugang, Abschlussprüfung (#224–#228, PR #237): Abgelaufene Links werden täglich geleert
+  (`registry:elternzugaenge-aufraeumen`, 03:31). Brief: neuer Code und PDF gemeinsam – scheitert das PDF, bleibt der
+  alte Code gültig; Brief ohne Code nur mit dem Hinweis, wie man den Zugang erhält; Brief mit Code nennt die
+  bearbeiteten Daten, dass die Vorinformation keine Rechtswirkung hat und mit dem ZE1 gelöscht wird, und die Auskunft
+  bei der Schule. Ohne freie Zeitfenster bietet weder die Seite «Eltern» noch die Einladung noch die Übersicht der
+  Eltern eine Wahl online an. Höchstens eine offene Meldung je Person und Feld bzw. je Kind und Feld der zweiten
+  Person; gleichzeitiges Anlegen und Doppelklicks ergeben keinen Fehler 500 mehr. Fenster lassen sich nicht in die
+  Vergangenheit verschieben; Fehler von «Serie anlegen» und «Fenster ändern» erscheinen nur im jeweiligen Formular.
+  Sitzungswarnung: Schliessen wirkt wie «Angemeldet bleiben»; abgelaufene Sitzung mit eigenem Hinweis. Meldungen auf
+  den Elternseiten werden fokussiert. «Verwerfen» einer Meldung mit Rückfrage. Migrationen `2026_12_16_030700`
+  (Teil-UNIQUE offene Meldungen) und `030800` (UNIQUE Kind und Zugang).
 - Jede Eingabeseite hat einen Menüpunkt: Ablauf, Kinder importieren, Klassenlisten prüfen, die Gruppe
   «Klasseneinteilung» (Klassen der Sekundarschule, Kinder einteilen, Stand der Einteilung) und Escola › Sammellauf
   über feste Adressen `/verwaltung/einschulung/…` (laufende Einschulung); Primarschule mit Kinder, Schulhäuser und

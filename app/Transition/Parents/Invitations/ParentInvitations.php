@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Transition\Parents\Invitations;
+
+use App\Jobs\SendParentMail;
+use App\Models\ParentAccess;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionStudent;
+use App\Transition\Parents\Access\ParentAccessService;
+use EduKSX\Core\Data\Actor;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Einladung der Eltern zum Gespräch ZE1 (#226, Paket E3, Auflagen 740, 747, 605): je Kind oder für die ganze Klasse.
+ *
+ * - Mail nur an bestätigte Adressen (E1a), je Person eine eigene Mail mit neuem Link (der bisherige gilt nicht mehr,
+ *   der Code vom Brief bleibt). Ausgenommen: Vermerk «kein Elternzugang», gesperrt, widerrufen (nur «Zugang senden»
+ *   hebt einen Widerruf auf).
+ * - Termin aus «Gespräche planen» (Z3) bzw. «Bitte wählen Sie online einen Termin»; in der Mail nur Datum und Zeit.
+ * - Stand je Kind: nicht eingeladen / eingeladen am … / Termin seither geändert (`invited_at`, `invited_for` am Zugang).
+ * - Personen ohne bestätigte Adresse brauchen einen Brief (ohne Code, kein Online-Zugang, F2).
+ */
+final class ParentInvitations
+{
+    /** Variante der Mail: der Termin hat sich seit der letzten Einladung geändert */
+    public const CHANGED = 'changed';
+
+    public function __construct(
+        private readonly ParentAccessService $accesses,
+    ) {}
+
+    /** Erhält diese Person eine Einladung per Mail? */
+    public static function mailable(?ParentAccess $access, TransitionGuardian $guardian): bool
+    {
+        return $access !== null
+            && $access->no_access_at === null
+            && $access->locked_at === null
+            && $access->revoked_at === null
+            && ParentAccessService::confirmed($access, $guardian);
+    }
+
+    /** Braucht diese Person einen Brief ohne Code (keine bestätigte Adresse, kein Vermerk)? */
+    public static function needsLetter(?ParentAccess $access, TransitionGuardian $guardian): bool
+    {
+        return $access?->no_access_at === null && ! ($access !== null && ParentAccessService::confirmed($access, $guardian));
+    }
+
+    /**
+     * Stand der Einladung eines Kindes.
+     *
+     * @param  Collection<string, ParentAccess>  $accesses  Zugänge nach Person
+     * @return array{state: string, invited_on: string|null, mails: int, letters: int}
+     */
+    public static function state(TransitionStudent $student, Collection $accesses): array
+    {
+        $invited = $student->guardians->map(fn (TransitionGuardian $g): ?ParentAccess => $accesses->get($g->id))
+            ->filter(fn (?ParentAccess $a): bool => $a?->invited_at !== null);
+        $current = $student->conversationAppointment?->scheduled_at;
+        $changed = $invited->contains(fn (ParentAccess $a): bool => ! self::sameMoment($a->invited_for, $current));
+        /** @var Carbon|null $last */
+        $last = $invited->max(fn (ParentAccess $a): ?Carbon => $a->invited_at);
+
+        return [
+            'state' => $invited->isEmpty() ? 'not_invited' : ($changed ? 'changed' : 'invited'),
+            'invited_on' => $last?->copy()->setTimezone('Europe/Zurich')->toDateString(),
+            'mails' => $student->guardians->filter(fn (TransitionGuardian $g): bool => self::mailable($accesses->get($g->id), $g))->count(),
+            'letters' => $student->guardians->filter(fn (TransitionGuardian $g): bool => self::needsLetter($accesses->get($g->id), $g))->count(),
+        ];
+    }
+
+    /**
+     * Kind einladen: je bestätigte Person eine Mail. Anzahl Mails.
+     *
+     * @throws ValidationException keine Person mit bestätigter Adresse bzw. Mailgrenze erreicht
+     */
+    public function invite(TransitionStudent $student, ?Actor $actor = null): int
+    {
+        $student->loadMissing(['guardians', 'conversationAppointment']);
+        $accesses = self::accessesOf([$student]);
+        $sent = 0;
+        foreach ($student->guardians as $guardian) {
+            $access = $accesses->get($guardian->id);
+            if ($access === null || ! self::mailable($access, $guardian)) {
+                continue;
+            }
+            $this->send($student, $guardian, $access, $actor);
+            $sent++;
+        }
+        if ($sent === 0) {
+            throw ValidationException::withMessages(['parent_access' => 'Für dieses Kind ist keine E-Mail-Adresse bestätigt. Bitte einen Brief drucken.']);
+        }
+
+        return $sent;
+    }
+
+    /**
+     * Mehrere Kinder einladen (Klasse); Personen an der Mailgrenze werden übersprungen.
+     *
+     * @param  iterable<TransitionStudent>  $students
+     * @return array{mails: int, skipped: int}
+     */
+    public function inviteMany(iterable $students, ?Actor $actor = null): array
+    {
+        $mails = 0;
+        $skipped = 0;
+        $students = collect($students);
+        // Zugänge aller Kinder vorab (keine Abfrage je Person)
+        $accesses = self::accessesOf($students->all());
+        foreach ($students as $student) {
+            $student->loadMissing(['guardians', 'conversationAppointment']);
+            foreach ($student->guardians as $guardian) {
+                $access = $accesses->get($guardian->id);
+                if ($access === null || ! self::mailable($access, $guardian)) {
+                    continue;
+                }
+                try {
+                    $this->send($student, $guardian, $access, $actor);
+                    $mails++;
+                } catch (ValidationException) {
+                    $skipped++;
+                }
+            }
+        }
+
+        return ['mails' => $mails, 'skipped' => $skipped];
+    }
+
+    /** Termin des Zuteilungsgesprächs als Text, mit Ort nur für den Brief (die Mail nennt keinen Ort). */
+    public static function appointmentText(TransitionStudent $student, bool $withPlace): ?string
+    {
+        $appointment = $student->conversationAppointment;
+        if ($appointment === null) {
+            return null;
+        }
+        $at = $appointment->scheduled_at->copy()->setTimezone('Europe/Zurich');
+        $at->locale('de');
+        $text = $at->isoFormat('dddd, DD.MM.YYYY').', '.$at->format('H:i').' Uhr';
+        $place = trim((string) $appointment->place);
+
+        return $withPlace && $place !== '' ? $text.', '.$place : $text;
+    }
+
+    /** @throws ValidationException */
+    private function send(TransitionStudent $student, TransitionGuardian $guardian, ParentAccess $access, ?Actor $actor): void
+    {
+        $guardian->setRelation('student', $student);
+        $current = $student->conversationAppointment?->scheduled_at;
+        $changed = $access->invited_at !== null && ! self::sameMoment($access->invited_for, $current);
+        $this->accesses->mailLink($guardian, SendParentMail::INVITATION, [
+            'invited_at' => now(),
+            'invited_for' => $current,
+        ], $changed ? self::CHANGED : '', 'parent_access.invited', $actor, $access);
+    }
+
+    /**
+     * Zugänge der Personen dieser Kinder, nach Person.
+     *
+     * @param  array<int, TransitionStudent>  $students
+     * @return Collection<string, ParentAccess>
+     */
+    private static function accessesOf(array $students): Collection
+    {
+        $ids = array_map(fn (TransitionStudent $s): string => $s->id, $students);
+
+        /** @var Collection<string, ParentAccess> */
+        return ParentAccess::query()->whereIn('transition_student_id', $ids)->get()->keyBy('transition_guardian_id')->toBase();
+    }
+
+    private static function sameMoment(?Carbon $a, ?Carbon $b): bool
+    {
+        return $a === null || $b === null ? $a === $b : $a->equalTo($b);
+    }
+}

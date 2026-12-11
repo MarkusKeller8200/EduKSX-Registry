@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Transition\Parents\Access;
+
+use App\Jobs\SendParentMail;
+use App\Models\ParentAccess;
+use App\Models\TransitionGuardian;
+use App\Support\Organization;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Bestätigung der Mailadresse einer erziehungsberechtigten Person (Double-Opt-in, #224 E1a). Die KLP löst sie je Person
+ * aus; die Mail enthält einen Link (72 Stunden, Token im URL-Fragment). Bestätigt wird erst per Knopf (POST), nicht
+ * beim Öffnen: Linkprüfer der Mailprogramme bestätigen nichts. Gespeichert werden Zeitpunkt und HMAC der Adresse;
+ * ändert sich die Adresse, gilt sie als unbestätigt. Ohne Bestätigung gehen weder Zugangslinks noch Einladungen an die
+ * Adresse (F2: ohne bestätigte Mail kein Online-Zugang).
+ */
+final class EmailConfirmations
+{
+    public function __construct(private readonly ParentAccessService $accesses) {}
+
+    /**
+     * Bestätigungsmail an die heutige Adresse der Person senden. Eine frühere Bestätigung einer anderen Adresse
+     * verfällt; ein offener Bestätigungslink wird ersetzt.
+     *
+     * @throws ValidationException
+     */
+    public function request(TransitionGuardian $guardian, ?Actor $actor = null): ParentAccess
+    {
+        $student = $guardian->student;
+        if (! ParentAccessService::enabled()) {
+            abort(404);
+        }
+        if (! ParentAccessService::studentOpen($student)) {
+            throw ValidationException::withMessages(['parent_access' => 'Für dieses Kind ist kein Elternzugang mehr möglich.']);
+        }
+        if (! ParentAccessService::validEmail($guardian->email)) {
+            throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist keine gültige E-Mail-Adresse erfasst.']);
+        }
+        $access = $this->accesses->accessFor($guardian);
+        if ($access->no_access_at !== null) {
+            throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «kein Elternzugang» vermerkt.']);
+        }
+        if (ParentAccessService::confirmed($access, $guardian)) {
+            throw ValidationException::withMessages(['parent_access' => 'Die E-Mail-Adresse ist bereits bestätigt.']);
+        }
+        ParentAccessService::throttleMail($access);
+
+        $email = trim((string) $guardian->email);
+        ['token' => $token, 'hash' => $hash] = ParentAccessToken::generate(ParentAccessToken::CONFIRM);
+        DB::transaction(function () use ($access, $student, $email, $token, $hash): void {
+            $changed = $access->email_hash === null || ! hash_equals($access->email_hash, ParentAccessService::emailHash($email));
+            $access->forceFill([
+                'email_hash' => ParentAccessService::emailHash($email),
+                // andere Adresse als bestätigt: Bestätigung und Zugangslink verfallen (E1a)
+                'email_confirmed_at' => $changed ? null : $access->email_confirmed_at,
+                'link_token_hash' => $changed ? null : $access->link_token_hash,
+                'link_expires_at' => $changed ? null : $access->link_expires_at,
+                'session_version' => $access->session_version + ($changed ? 1 : 0),
+                'confirm_token_hash' => $hash,
+                'confirm_expires_at' => now()->addHours((int) config('registry.parents.confirm_hours', 72)),
+                'confirm_sent_at' => now(),
+            ])->save();
+            $dispatch = ParentAccessService::dispatchRecord($student, $email, SendParentMail::EMAIL_CONFIRM);
+            SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, SendParentMail::EMAIL_CONFIRM, $token)->afterCommit();
+        });
+        SecurityLog::record('parent_access.confirmation_requested', Organization::id(), [
+            'parent_access_id' => $access->id,
+            'student_id' => $access->transition_student_id,
+        ], null, $actor);
+
+        return $access;
+    }
+
+    /**
+     * Adresse per Knopf bestätigen. Nur mit gültigem, nicht abgelaufenem Token und unveränderter Adresse; sonst false
+     * (gleiche Meldung für alle Fälle).
+     */
+    public function confirm(string $token): bool
+    {
+        if (! ParentAccessToken::looksValid($token, ParentAccessToken::CONFIRM)) {
+            return false;
+        }
+        /** @var ParentAccess|null $access */
+        $access = ParentAccess::query()->where('confirm_token_hash', ParentAccessToken::hash($token))->with(['guardian', 'student.round'])->first();
+        if ($access === null
+            || $access->confirm_expires_at === null || ! $access->confirm_expires_at->isFuture()
+            || $access->no_access_at !== null
+            || $access->email_hash === null
+            || ! ParentAccessService::validEmail($access->guardian->email)
+            || ! hash_equals($access->email_hash, ParentAccessService::emailHash((string) $access->guardian->email))
+            || ! ParentAccessService::studentOpen($access->student)) {
+            SecurityLog::record('parent_access.confirmation_failed', Organization::id(), ['parent_access_id' => $access?->id]);
+
+            return false;
+        }
+        $access->forceFill([
+            'email_confirmed_at' => now(),
+            'confirm_token_hash' => null,
+            'confirm_expires_at' => null,
+        ])->save();
+        SecurityLog::record('parent_access.email_confirmed', Organization::id(), [
+            'parent_access_id' => $access->id,
+            'student_id' => $access->transition_student_id,
+        ], null, ParentAccessService::actor($access));
+
+        return true;
+    }
+}

@@ -125,6 +125,12 @@ return [
             // Klasseneinteilung (#31, Entscheid F2, Auflagen 520–522): nur admin und school_head; Seiten und Schreibrouten
             // verlangen zusätzlich placement_decisions.read_sensitive. «sensitive»: nicht für Super-Admin (verrät die Abteilung)
             'class_assignments.write' => ['scope_action' => 'write', 'label' => 'Sek-Schulhäuser und Sek-Klassen erfassen, Kinder einteilen und die Einteilung abschliessen', 'sensitive' => true],
+            // Elternzugang (#224 E1c, O7, Auflage 742): Stand der Elternzugänge sehen, entsperren und widerrufen; nur
+            // Sekretariat und Administration (nicht editor), Aktionen mit frischem zweitem Faktor (Route)
+            'parent_access.write' => ['scope_action' => 'write', 'label' => 'Elternzugänge einsehen, entsperren und widerrufen'],
+            // Meldungen der Eltern (#225 E2, Entscheid F3, Auflage 742): Korrekturen der Personalien übernehmen oder
+            // verwerfen; nur Sekretariat und Administration (nicht editor)
+            'parent_reports.write' => ['scope_action' => 'write', 'label' => 'Meldungen der Eltern zu den Personalien übernehmen oder verwerfen'],
         ],
         'roles' => [
             'reader' => ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'],
@@ -141,6 +147,7 @@ return [
                 'transition_students.export',
                 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
                 'class_assignments.write',
+                'parent_access.write', 'parent_reports.write',
             ],
             // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)
             'school_head' => [
@@ -156,7 +163,7 @@ return [
             'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'career_measures.read', 'career_measures.write'],
             // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
             // nie die Rückseite K4 (U15)
-            'secretariat' => ['editor', 'transition_students.read_ahv', 'transition_students.read_special_details', 'placement_wishes.write'],
+            'secretariat' => ['editor', 'transition_students.read_ahv', 'transition_students.read_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write'],
             // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die
             // eigene Startseite /primar und den Upload der eigenen Gemeinde (Auflage 250)
             'primary_office' => ['primary_deliveries.write'],

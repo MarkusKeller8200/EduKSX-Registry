@@ -592,6 +592,68 @@ final class RegistryDataClasses
             ],
             // Zuteilungswünsche (#115, #204): Wunsch kann andere Kinder nennen, Grund S (Auflage 265); Wunschziel, Schulhaus
             // und Lehrperson P (Daten über Dritte, Historie ohne Werte, Auflagen 640, 645)
+            // Elternzugang (#224, Paket E1, U55): nur Hashes (X) und Zeitpunkte; die Zeitpunkte verraten, ob und wann
+            // Eltern den Zugang nutzen (P), Historie nur «changed»; keine Adresse, kein Link, kein Code
+            'parent_accesses' => $standard + [
+                'transition_student_id' => self::I,
+                'transition_guardian_id' => self::I,
+                'email_hash' => self::X,
+                'email_confirmed_at' => self::P,
+                'confirm_token_hash' => self::X,
+                'confirm_expires_at' => self::I,
+                'confirm_sent_at' => self::P,
+                'link_token_hash' => self::X,
+                'link_expires_at' => self::I,
+                'link_sent_at' => self::P,
+                'code_hash' => self::X,
+                'code_issued_at' => self::P,
+                'failed_attempts' => self::I,
+                'locked_at' => self::I,
+                'revoked_at' => self::I,
+                'last_used_at' => self::P,
+                'session_version' => self::I,
+                'no_access_at' => self::S,
+                'personal_data_confirmed_at' => self::P,
+                'invited_at' => self::P,
+                'invited_for' => self::P,
+                'lock_version' => self::I,
+            ],
+            // Gesprächsfenster (#227, Paket E4): ohne Kindbezug intern; die Buchung verbindet Fenster und Termin (I)
+            'conversation_slots' => $standard + [
+                'transition_class_id' => self::I,
+                'starts_at' => self::I,
+                'duration_minutes' => self::I,
+                'place' => self::I,
+                'released_at' => self::I,
+                'lock_version' => self::I,
+            ],
+            'conversation_slot_bookings' => $standard + [
+                'conversation_slot_id' => self::I,
+                'conversation_appointment_id' => self::I,
+            ],
+            // Vorinformation der Eltern (#228, Paket E5): Antwort verschlüsselt (S, Historie nur «changed»); Zeitpunkte P
+            'parent_preliminary_responses' => $standard + [
+                'transition_round_id' => self::I,
+                'transition_student_id' => self::I,
+                'parent_access_id' => self::I,
+                'response' => self::S,
+                'lock_version' => self::I,
+            ],
+            // Meldungen der Eltern (#225, Paket E2): gemeldeter Wert verschlüsselt (S, Historie nur «changed»), Ziel und Feld
+            // intern; Zeitpunkte P (verraten, wann Eltern gemeldet haben)
+            'parent_report_items' => $standard + [
+                'transition_round_id' => self::I,
+                'transition_student_id' => self::I,
+                'transition_guardian_id' => self::I,
+                'parent_access_id' => self::I,
+                'target' => self::I,
+                'field' => self::I,
+                'new_value' => self::S,
+                'status' => self::I,
+                'decided_at' => self::P,
+                'decided_by_id' => self::I,
+                'lock_version' => self::I,
+            ],
             'placement_wishes' => $standard + [
                 'transition_student_id' => self::I,
                 'transition_round_id' => self::I,

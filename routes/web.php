@@ -13,6 +13,11 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\DemoController;
+use App\Http\Controllers\Eltern\AccessController as ParentLoginController;
+use App\Http\Controllers\Eltern\BookingController as ParentBookingController;
+use App\Http\Controllers\Eltern\DetailsController as ParentDetailsController;
+use App\Http\Controllers\Eltern\OverviewController as ParentOverviewController;
+use App\Http\Controllers\Eltern\ResponseController as ParentResponseController;
 use App\Http\Controllers\Primar\ClassesController as PrimaryClassesController;
 use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
@@ -24,10 +29,12 @@ use App\Http\Controllers\Uebertritt\AccessController;
 use App\Http\Controllers\Uebertritt\AppointmentController;
 use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\OnsiteSignatureController;
+use App\Http\Controllers\Uebertritt\ParentAccessController as TransitionParentAccessController;
 use App\Http\Controllers\Uebertritt\ParentMailController;
 use App\Http\Controllers\Uebertritt\SecondTalkAppointmentController;
 use App\Http\Controllers\Uebertritt\SecondTalkRequestController as UebertrittSecondTalkRequestController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
+use App\Http\Controllers\Uebertritt\SlotController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
 use App\Http\Controllers\Uebertritt\WishController as TransitionWishController;
@@ -49,6 +56,8 @@ use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\PaperCodeController;
 use App\Http\Controllers\Verwaltung\PaperScanController;
+use App\Http\Controllers\Verwaltung\ParentAccessController;
+use App\Http\Controllers\Verwaltung\ParentReportController;
 use App\Http\Controllers\Verwaltung\PlacementExportController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
@@ -62,6 +71,8 @@ use App\Http\Controllers\Verwaltung\SecondTalkTeacherController;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
+use App\Http\Middleware\EnsureParentAccessEnabled;
+use App\Http\Middleware\EnsureParentSession;
 use App\Http\Middleware\EnsureTransitionAccess;
 use App\Http\Middleware\MailConnectionAudit;
 use App\Http\Middleware\TransitionHeaders;
@@ -470,6 +481,31 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::delete('/ze2-lehrpersonen/{teacher}', [SecondTalkTeacherController::class, 'destroy'])->whereUuid('teacher')->middleware('throttle:30,1')->name('second_talk_teachers.destroy');
         });
         /*
+        | Elternzugänge (#224 E1c, O7, Auflage 742): Stand je Zugang, Entsperren nur hier, Widerrufen auch hier. Nur mit
+        | eingeschaltetem Elternzugang (sonst 404) und parent_access.write (Sekretariat, Administration); Aktionen mit
+        | frischem zweitem Faktor.
+        */
+        Route::middleware([EnsureParentAccessEnabled::class, 'can:parent_access.write'])->group(function (): void {
+            Route::get('/einschulungen/{round}/elternzugaenge', [ParentAccessController::class, 'index'])->whereUuid('round')->name('runden.parent_accesses');
+            Route::middleware(['two-factor.fresh', 'throttle:30,1'])->group(function (): void {
+                Route::post('/elternzugaenge/{access}/entsperren', [ParentAccessController::class, 'unlock'])->whereUuid('access')->name('parent_accesses.unlock');
+                Route::post('/elternzugaenge/{access}/widerrufen', [ParentAccessController::class, 'revoke'])->whereUuid('access')->name('parent_accesses.revoke');
+            });
+        });
+        /*
+        | Meldungen der Eltern zu den Personalien (#225 E2, Entscheid F3, Auflagen 741, 742): übernehmen oder verwerfen je
+        | Feld bzw. alle eines Kindes. Nur mit eingeschaltetem Elternzugang (sonst 404) und parent_reports.write
+        | (Sekretariat, Administration).
+        */
+        Route::middleware([EnsureParentAccessEnabled::class, 'can:parent_reports.write'])->group(function (): void {
+            Route::get('/einschulungen/{round}/elternmeldungen', [ParentReportController::class, 'index'])->whereUuid('round')->name('runden.parent_reports');
+            Route::middleware('throttle:60,1')->group(function (): void {
+                Route::post('/elternmeldungen/{item}/uebernehmen', [ParentReportController::class, 'accept'])->whereUuid('item')->name('parent_reports.accept');
+                Route::post('/elternmeldungen/{item}/verwerfen', [ParentReportController::class, 'reject'])->whereUuid('item')->name('parent_reports.reject');
+                Route::post('/kinder/{student}/elternmeldungen/uebernehmen', [ParentReportController::class, 'acceptAll'])->whereUuid('student')->name('parent_reports.accept_all');
+            });
+        });
+        /*
         | Rekurse und Ein-/Umteilungswünsche (#115, Schritt 10). Für die Seite genügt placement_wishes.write (auch
         | Sekretariat): Ohne read_sensitive enthält sie nur Wünsche, Art, Eingang und Ergebnis ohne Grund; der Abschnitt
         | Schulpflege/Rekurs (verrät Elternerklärung und Abteilung) wird im Controller erst mit read_sensitive geladen
@@ -605,6 +641,13 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/gespraeche', [AppointmentController::class, 'index'])->name('uebertritt.appointments');
         Route::put('/gespraeche/{student}', [AppointmentController::class, 'update'])->name('uebertritt.appointments.update');
         Route::delete('/gespraeche/{student}', [AppointmentController::class, 'destroy'])->name('uebertritt.appointments.destroy');
+        // Zeitfenster für Eltern (#227 E4): nur mit eingeschaltetem Elternzugang (sonst 404), nur eigene Klasse
+        Route::middleware([EnsureParentAccessEnabled::class, 'throttle:60,1'])->prefix('gespraeche/fenster')->group(function (): void {
+            Route::post('/', [SlotController::class, 'store'])->name('uebertritt.slots.store');
+            Route::post('/freigeben', [SlotController::class, 'release'])->name('uebertritt.slots.release');
+            Route::put('/{slot}', [SlotController::class, 'update'])->whereUuid('slot')->name('uebertritt.slots.update');
+            Route::delete('/{slot}', [SlotController::class, 'destroy'])->whereUuid('slot')->name('uebertritt.slots.destroy');
+        });
         // Termin des Zweitgesprächs durch die KLP (#215, U51): nur Datum, Zeit, Ort; Mitteilung an die Sek-LP gedrosselt
         Route::put('/kinder/{student}/zweites-gespraech', [SecondTalkAppointmentController::class, 'update'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk');
         // Anfrage für ein Zweitgespräch mit Nachricht (#229)
@@ -629,11 +672,64 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'show'])->name('uebertritt.special-needs');
         Route::put('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'update'])->name('uebertritt.special-needs.update');
         Route::get('/kinder/{student}/rueckseite.pdf', [SpecialNeedsController::class, 'pdf'])->name('uebertritt.special-needs.pdf');
+        // Elternzugang der eigenen Klasse (#224 E1): nur mit eingeschaltetem Elternzugang, sonst 404 (Auflage 730)
+        Route::middleware(EnsureParentAccessEnabled::class)->prefix('eltern')->group(function (): void {
+            Route::get('/', [TransitionParentAccessController::class, 'index'])->name('uebertritt.parents');
+            Route::middleware('throttle:30,1')->group(function (): void {
+                Route::post('/{guardian}/bestaetigung', [TransitionParentAccessController::class, 'confirm'])->whereUuid('guardian')->name('uebertritt.parents.confirm');
+                Route::post('/{guardian}/zugang', [TransitionParentAccessController::class, 'send'])->whereUuid('guardian')->name('uebertritt.parents.send');
+                Route::post('/{guardian}/brief', [TransitionParentAccessController::class, 'letter'])->whereUuid('guardian')->name('uebertritt.parents.letter');
+                Route::post('/{guardian}/widerruf', [TransitionParentAccessController::class, 'revoke'])->whereUuid('guardian')->name('uebertritt.parents.revoke');
+                Route::post('/{guardian}/kein-zugang', [TransitionParentAccessController::class, 'noAccess'])->whereUuid('guardian')->name('uebertritt.parents.no-access');
+                Route::delete('/{guardian}/kein-zugang', [TransitionParentAccessController::class, 'allowAccess'])->whereUuid('guardian')->name('uebertritt.parents.allow-access');
+                // Einladungen zum Gespräch (#226 E3): je Kind, ganze Klasse, Sammelbrief der Klasse
+                Route::post('/kinder/{student}/einladen', [TransitionParentAccessController::class, 'invite'])->whereUuid('student')->name('uebertritt.parents.invite');
+                Route::post('/einladen', [TransitionParentAccessController::class, 'inviteAll'])->middleware('throttle:5,1')->name('uebertritt.parents.invite-all');
+                Route::post('/briefe', [TransitionParentAccessController::class, 'letters'])->middleware('throttle:10,1')->name('uebertritt.parents.letters');
+            });
+        });
         Route::get('/vorlagen/{template}', TemplateController::class)->name('uebertritt.vorlagen');
         // Ausführlicher Leitfaden nur angemeldet (#152); Kontakt aus den Einstellungen, nie fest im Code
         Route::get('/leitfaden', fn () => Inertia::render('uebertritt/leitfaden', [
             'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),
             'guide_url' => RegistrySettings::guideUrl(),
         ]))->name('uebertritt.leitfaden');
+    });
+});
+
+/*
+| Elternzugang ohne Konto (#224 E1, Entscheid U55, Auflagen 730–737): Link aus der Mail (Token im URL-Fragment, per POST)
+| und Papiercode. Alles nur mit eingeschaltetem Elternzugang (sonst 404), ohne Zwischenspeicher und Referrer, Browser-
+| Historie verschlüsselt. Eigene Grenze «parent-access» je IP und für die ganze Instanz. Seiten mit Sitzung tragen keine
+| Kind-ID in der Adresse (Kind und Zugang aus ParentSession).
+*/
+Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, EncryptHistoryMiddleware::class])->prefix('eltern')->group(function (): void {
+    Route::get('/', [ParentLoginController::class, 'start'])->name('eltern.start');
+    Route::post('/', [ParentLoginController::class, 'link'])->middleware('throttle:parent-access')->name('eltern.link');
+    Route::get('/adresse', [ParentLoginController::class, 'address'])->name('eltern.address');
+    Route::post('/adresse', [ParentLoginController::class, 'confirmAddress'])->middleware('throttle:parent-access')->name('eltern.address.confirm');
+    Route::get('/code', [ParentLoginController::class, 'code'])->name('eltern.code');
+    Route::post('/code', [ParentLoginController::class, 'verify'])->middleware('throttle:parent-access')->name('eltern.code.verify');
+    Route::post('/abmelden', [ParentLoginController::class, 'logout'])->name('eltern.logout');
+    Route::get('/abgemeldet', [ParentLoginController::class, 'signedOut'])->name('eltern.signed-out');
+
+    Route::middleware(EnsureParentSession::class)->group(function (): void {
+        Route::get('/uebersicht', [ParentOverviewController::class, 'show'])->name('eltern.overview');
+        // Angaben (#225 E2): bestätigen, Korrektur melden, zweite Person melden; Meldungen prüft das Sekretariat
+        Route::get('/angaben', [ParentDetailsController::class, 'show'])->name('eltern.details');
+        Route::middleware('throttle:30,1')->group(function (): void {
+            Route::post('/angaben/bestaetigen', [ParentDetailsController::class, 'confirm'])->name('eltern.details.confirm');
+            Route::post('/angaben/korrektur', [ParentDetailsController::class, 'report'])->name('eltern.details.report');
+            Route::post('/angaben/zweite-person', [ParentDetailsController::class, 'second'])->name('eltern.details.second');
+        });
+        // Gesprächstermin (#227 E4): freie Fenster der eigenen Klasse buchen, umbuchen, absagen (bis 48 h vorher)
+        Route::get('/termin', [ParentBookingController::class, 'show'])->name('eltern.booking');
+        Route::middleware('throttle:20,1')->group(function (): void {
+            Route::post('/termin', [ParentBookingController::class, 'store'])->name('eltern.booking.store');
+            Route::delete('/termin', [ParentBookingController::class, 'destroy'])->name('eltern.booking.destroy');
+        });
+        // Vorinformation (#228 E5): «einverstanden» bzw. «im Gespräch besprechen», änderbar bis zum Gespräch
+        Route::get('/rueckmeldung', [ParentResponseController::class, 'show'])->name('eltern.response');
+        Route::put('/rueckmeldung', [ParentResponseController::class, 'update'])->middleware('throttle:20,1')->name('eltern.response.update');
     });
 });

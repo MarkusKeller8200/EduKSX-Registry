@@ -46,7 +46,10 @@ export default function TransitionLayout({
                 ) : null}
             </AppHeader>
             {signedIn && page.component !== 'uebertritt/code' ? (
-                <TransitionNav path={page.url.split('?')[0]} />
+                <TransitionNav
+                    path={page.url.split('?')[0]}
+                    parents={page.props.parentAccess === true}
+                />
             ) : null}
             <TestModeBar />
             <main
@@ -76,14 +79,18 @@ const TRANSITION_NAV = [
         also: '/uebertritt/kinder',
     },
     { href: '/uebertritt/gespraeche', label: 'Gespräche', also: null },
+    // Elternzugang (#224): nur mit eingeschaltetem Elternzugang (gemeinsame Angabe `parentAccess`)
+    { href: '/uebertritt/eltern', label: 'Eltern', also: null, parents: true },
     { href: '/uebertritt/leitfaden', label: 'Leitfaden', also: null },
 ];
 
-function TransitionNav({ path }: { path: string }) {
+function TransitionNav({ path, parents }: { path: string; parents: boolean }) {
     return (
         <nav aria-label="Menü" className="border-b border-border bg-background">
             <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6">
-                {TRANSITION_NAV.map((item) => {
+                {TRANSITION_NAV.filter(
+                    (item) => parents || !('parents' in item),
+                ).map((item) => {
                     const current =
                         path === item.href ||
                         (item.also !== null &&

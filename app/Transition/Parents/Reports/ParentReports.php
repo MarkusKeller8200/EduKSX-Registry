@@ -1,0 +1,507 @@
+<?php
+
+namespace App\Transition\Parents\Reports;
+
+use App\Models\ParentAccess;
+use App\Models\ParentReportItem;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Models\User;
+use App\Support\Organization;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\RelationshipType;
+use EduKSX\Core\Data\DataChanges;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Personalien bestätigen oder Korrektur melden (#225, Paket E2, Auflagen 738, 741, 742):
+ *
+ * - «Angaben stimmen» speichert nur den Zeitpunkt am Zugang (`personal_data_confirmed_at`), keine Kopie der Daten.
+ * - «Korrektur melden» und «zweite erziehungsberechtigte Person» legen je Feld eine Meldung an (Wert verschlüsselt),
+ *   ändern aber nie die Personalien. Erlaubt sind nur die Felder aus FIELDS (nie AHV, K4, K5, Abteilung); die zweite
+ *   Person nur mit den bestehenden Spalten von transition_guardians.
+ * - Das Sekretariat (Recht `parent_reports.write`) übernimmt oder verwirft je Feld bzw. alle eines Kindes. Erst
+ *   «übernehmen» ändert die Personalien. Beim Entscheid wird der Wert geleert. Eine übernommene neue E-Mail-Adresse gilt
+ *   erst nach erneuter Bestätigung (E1a, HMAC passt nicht mehr) als Zustelladresse.
+ * - Die KLP sieht nur «Korrektur offen» bzw. «bestätigt am» (O8), nie den Inhalt.
+ * - Löschen: 30 Tage nach dem Entscheid (prune), mit dem Kind, bei «nicht eintretend» und beim Abschluss.
+ * - Protokoll nur mit IDs, Ziel und Feld, nie mit Werten; erst nach dem Commit.
+ * - Höchstens eine offene Meldung je Person, Ziel und Feld bzw. je Kind und Feld der zweiten Person (Teil-UNIQUE,
+ *   Migration `2026_12_16_030700`): Doppelklick oder gleichzeitige Meldungen ergeben keinen 500.
+ */
+final class ParentReports
+{
+    public const STUDENT = 'student';
+
+    public const GUARDIAN = 'guardian';
+
+    public const SECOND_GUARDIAN = 'second_guardian';
+
+    /** @var array<string, string> Bezeichnung der Ziele (Verwaltung) */
+    public const TARGET_LABELS = [
+        self::STUDENT => 'Kind',
+        self::GUARDIAN => 'Erziehungsberechtigte Person',
+        self::SECOND_GUARDIAN => 'Neue zweite erziehungsberechtigte Person',
+    ];
+
+    /** @var array<string, string> Felder des Kindes (ohne AHV-Nummer, ohne Nationalität/Erstsprache als Code) */
+    public const STUDENT_FIELDS = [
+        'family_name' => 'Name',
+        'given_name' => 'Vorname',
+        'born_on' => 'Geburtsdatum',
+        'street_address' => 'Strasse und Nummer',
+        'postal_code' => 'PLZ',
+        'locality' => 'Ort',
+        'phone' => 'Telefon',
+    ];
+
+    /** @var array<string, string> Felder einer erziehungsberechtigten Person (nur bestehende Spalten) */
+    public const GUARDIAN_FIELDS = [
+        'last_name' => 'Name',
+        'first_name' => 'Vorname',
+        'relationship_type' => 'Beziehung zum Kind',
+        'email' => 'E-Mail',
+        'mobile_phone' => 'Telefon mobil',
+    ];
+
+    /** Frist bis zum Löschen entschiedener Meldungen (Tage) */
+    public const RETENTION_DAYS = 30;
+
+    /** @return array<string, string> */
+    public static function fields(string $target): array
+    {
+        return $target === self::STUDENT ? self::STUDENT_FIELDS : self::GUARDIAN_FIELDS;
+    }
+
+    /**
+     * Prüfregeln je Feld (wie das Formular der KLP).
+     *
+     * @return list<mixed>
+     */
+    public static function rules(string $field): array
+    {
+        return match ($field) {
+            'family_name', 'given_name', 'last_name' => ['required', 'string', 'max:100'],
+            'first_name', 'locality' => ['required', 'string', 'max:100'],
+            'born_on' => ['required', 'date_format:Y-m-d', 'before:today', 'after:'.now()->subYears(25)->toDateString()],
+            'street_address' => ['required', 'string', 'max:200'],
+            'postal_code' => ['required', 'string', 'max:10'],
+            'phone', 'mobile_phone' => ['required', 'string', 'max:40'],
+            'email' => ['required', 'email', 'max:254'],
+            'relationship_type' => ['required', Rule::enum(RelationshipType::class)],
+            default => ['prohibited'],
+        };
+    }
+
+    /** «Angaben stimmen»: nur der Zeitpunkt (wie Auflage 602). */
+    public function confirm(ParentAccess $access): void
+    {
+        self::assertOpen($access);
+        $access->forceFill(['personal_data_confirmed_at' => now()])->save();
+        self::log('parent_report.confirmed', $access, []);
+    }
+
+    /**
+     * Korrektur eines Feldes melden (Kind oder eigene Angaben). Eine noch offene Meldung desselben Feldes wird ersetzt.
+     *
+     * @throws ValidationException
+     */
+    public function report(ParentAccess $access, string $target, string $field, string $value): ParentReportItem
+    {
+        self::assertOpen($access);
+        if (! in_array($target, [self::STUDENT, self::GUARDIAN], true) || ! array_key_exists($field, self::fields($target))) {
+            abort(404);
+        }
+        $value = self::validated($field, $value);
+        $student = $access->student;
+        $guardianId = $target === self::GUARDIAN ? $access->transition_guardian_id : null;
+
+        $write = fn (): ParentReportItem => DB::transaction(function () use ($access, $student, $target, $field, $value, $guardianId): ParentReportItem {
+            ParentReportItem::query()->where('transition_student_id', $student->id)->where('target', $target)
+                ->where('field', $field)->where('status', ParentReportItem::OPEN)
+                ->where('parent_access_id', $access->id)->get()->each->delete();
+
+            return $this->create($access, $target, $field, $value, $guardianId);
+        });
+        try {
+            $item = $write();
+        } catch (UniqueConstraintViolationException) {
+            // gleichzeitige Meldung derselben Person (Doppelklick): ausserhalb der abgebrochenen Transaktion noch einmal;
+            // die neuere Meldung ersetzt die andere
+            $item = $write();
+        }
+        self::log('parent_report.reported', $access, ['target' => $target, 'fields' => [$field]]);
+
+        return $item;
+    }
+
+    /**
+     * Zweite erziehungsberechtigte Person melden: nur, wenn keine erfasst und keine gemeldet ist. Name ist Pflicht.
+     *
+     * @param  array<string, mixed>  $values
+     *
+     * @throws ValidationException
+     */
+    public function reportSecondGuardian(ParentAccess $access, array $values): int
+    {
+        self::assertOpen($access);
+        $student = $access->student;
+        $taken = fn (): ValidationException => ValidationException::withMessages(['second' => 'Eine zweite erziehungsberechtigte Person ist bereits erfasst oder gemeldet.']);
+        if (! self::canReportSecond($student)) {
+            throw $taken();
+        }
+        $clean = [];
+        foreach (array_keys(self::GUARDIAN_FIELDS) as $field) {
+            $raw = $values[$field] ?? null;
+            $raw = is_string($raw) ? trim($raw) : null;
+            if ($field === 'last_name' || ($raw !== null && $raw !== '')) {
+                try {
+                    $clean[$field] = self::validated($field, (string) $raw);
+                } catch (ValidationException $e) {
+                    throw ValidationException::withMessages([$field => $e->validator->errors()->first('value')]);
+                }
+            }
+        }
+        try {
+            DB::transaction(function () use ($access, $student, $clean, $taken): void {
+                // erneut in der Transaktion: inzwischen erfasst oder von der anderen Person gemeldet?
+                if (! self::canReportSecond($student)) {
+                    throw $taken();
+                }
+                foreach ($clean as $field => $value) {
+                    $this->create($access, self::SECOND_GUARDIAN, $field, $value, null);
+                }
+            });
+        } catch (UniqueConstraintViolationException) {
+            // gleichzeitig gemeldet (Teil-UNIQUE je Kind und Feld): die erste Meldung gilt
+            throw $taken();
+        }
+        self::log('parent_report.reported', $access, ['target' => self::SECOND_GUARDIAN, 'fields' => array_keys($clean)]);
+
+        return count($clean);
+    }
+
+    /** Darf eine zweite Person gemeldet werden (keine zweite erfasst, keine Meldung offen)? */
+    public static function canReportSecond(TransitionStudent $student): bool
+    {
+        return TransitionGuardian::query()->where('transition_student_id', $student->id)->count() < TransitionGuardian::MAX
+            && ! ParentReportItem::query()->where('transition_student_id', $student->id)
+                ->where('target', self::SECOND_GUARDIAN)->where('status', ParentReportItem::OPEN)->exists();
+    }
+
+    /**
+     * Meldung übernehmen: ändert die Personalien, leert den Wert (Auflage 741).
+     *
+     * @throws ValidationException
+     */
+    public function accept(ParentReportItem $item, ?User $user): void
+    {
+        DB::transaction(fn () => $this->acceptLocked($item, $user));
+        SecurityLog::record('parent_report.accepted', Organization::id(), self::ids($item));
+    }
+
+    /** Meldung verwerfen: Personalien unverändert, Wert geleert. */
+    public function reject(ParentReportItem $item, ?User $user): void
+    {
+        DB::transaction(function () use ($item, $user): void {
+            /** @var ParentReportItem|null $fresh */
+            $fresh = ParentReportItem::query()->whereKey($item->id)->lockForUpdate()->first();
+            if ($fresh === null || $fresh->status !== ParentReportItem::OPEN) {
+                throw ValidationException::withMessages(['report' => 'Diese Meldung ist bereits entschieden.']);
+            }
+            $this->decide($fresh, ParentReportItem::REJECTED, $user);
+            $item->setRawAttributes($fresh->getAttributes(), true);
+        });
+        SecurityLog::record('parent_report.rejected', Organization::id(), self::ids($item));
+    }
+
+    /**
+     * Alle offenen Meldungen eines Kindes übernehmen (Name der zweiten Person zuerst); Anzahl.
+     *
+     * @throws ValidationException
+     */
+    public function acceptAll(TransitionStudent $student, ?User $user): int
+    {
+        $items = self::open($student)->sortBy(fn (ParentReportItem $i): int => $i->target === self::SECOND_GUARDIAN && $i->field === 'last_name' ? 0 : 1)->values();
+        DB::transaction(function () use ($items, $user): void {
+            foreach ($items as $item) {
+                $this->acceptLocked($item, $user);
+            }
+        });
+        // Protokoll erst nach dem Commit (alles oder nichts)
+        foreach ($items as $item) {
+            SecurityLog::record('parent_report.accepted', Organization::id(), self::ids($item));
+        }
+
+        return $items->count();
+    }
+
+    /**
+     * Übernehmen innerhalb einer Transaktion des Aufrufers: Zeile sperren, Personalien ändern, Wert leeren.
+     *
+     * @throws ValidationException
+     */
+    private function acceptLocked(ParentReportItem $item, ?User $user): void
+    {
+        /** @var ParentReportItem|null $fresh */
+        $fresh = ParentReportItem::query()->whereKey($item->id)->lockForUpdate()->first();
+        if ($fresh === null || $fresh->status !== ParentReportItem::OPEN) {
+            throw ValidationException::withMessages(['report' => 'Diese Meldung ist bereits entschieden.']);
+        }
+        $this->apply($fresh);
+        $this->decide($fresh, ParentReportItem::ACCEPTED, $user);
+        $item->setRawAttributes($fresh->getAttributes(), true);
+    }
+
+    /** @return Collection<int, ParentReportItem> */
+    public static function open(TransitionStudent $student): Collection
+    {
+        return ParentReportItem::query()->where('transition_student_id', $student->id)
+            ->where('status', ParentReportItem::OPEN)->orderBy('created_at')->get()->toBase();
+    }
+
+    /**
+     * Stand für die KLP (O8): nur «Korrektur offen» und «bestätigt am», kein Inhalt.
+     *
+     * @return array{open: bool, confirmed_on: string|null}
+     */
+    public static function teacherStatus(TransitionStudent $student): array
+    {
+        return self::teacherStatuses([$student->id])[$student->id];
+    }
+
+    /**
+     * Stand für die KLP für mehrere Kinder in zwei Abfragen (Seite «Eltern», keine Abfrage je Kind).
+     *
+     * @param  list<string>  $studentIds
+     * @return array<string, array{open: bool, confirmed_on: string|null}>
+     */
+    public static function teacherStatuses(array $studentIds): array
+    {
+        $confirmed = ParentAccess::query()->whereIn('transition_student_id', $studentIds)
+            ->groupBy('transition_student_id')->selectRaw('transition_student_id, max(personal_data_confirmed_at) as confirmed')
+            ->pluck('confirmed', 'transition_student_id');
+        $open = ParentReportItem::query()->whereIn('transition_student_id', $studentIds)->where('status', ParentReportItem::OPEN)
+            ->distinct()->pluck('transition_student_id')->flip();
+        $out = [];
+        foreach ($studentIds as $id) {
+            $at = $confirmed->get($id);
+            $out[$id] = [
+                'open' => $open->has($id),
+                'confirmed_on' => $at !== null ? Carbon::parse((string) $at)->setTimezone('Europe/Zurich')->toDateString() : null,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Eigene Meldungen für die Eltern: Feld, Stand, bei offenen der gemeldete Wert (ihr eigener).
+     *
+     * @return list<array{id: string, target: string, field: string, label: string, status: string, value: string|null}>
+     */
+    public static function forParent(ParentAccess $access): array
+    {
+        return array_values(ParentReportItem::query()->where('parent_access_id', $access->id)->orderBy('created_at')->get()
+            ->map(fn (ParentReportItem $item): array => [
+                'id' => $item->id,
+                'target' => $item->target,
+                'field' => $item->field,
+                'label' => self::fields($item->target)[$item->field] ?? $item->field,
+                'status' => $item->status,
+                'value' => $item->status === ParentReportItem::OPEN ? self::display($item->field, $item->new_value) : null,
+            ])->values()->all());
+    }
+
+    /** Wert zur Anzeige (Beziehung als Text, Datum Schweizer Schreibweise). */
+    public static function display(string $field, ?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return match ($field) {
+            'relationship_type' => RelationshipType::tryFrom($value)?->label() ?? $value,
+            'born_on' => Carbon::createFromFormat('Y-m-d', $value)?->format('d.m.Y') ?? $value,
+            default => $value,
+        };
+    }
+
+    /** Aktueller Wert der Personalien zu einer Meldung (Verwaltung). */
+    public static function currentValue(ParentReportItem $item): ?string
+    {
+        $value = match ($item->target) {
+            self::STUDENT => $item->field === 'born_on' ? $item->student->born_on->toDateString() : $item->student->getAttribute($item->field),
+            default => $item->guardian?->getAttribute($item->field),
+        };
+        if ($value instanceof RelationshipType) {
+            $value = $value->value;
+        }
+
+        return self::display($item->field, is_scalar($value) ? (string) $value : null);
+    }
+
+    /** Meldungen eines Kindes löschen («nicht eintretend»); Anzahl. */
+    public static function forgetStudent(TransitionStudent $student): int
+    {
+        $count = 0;
+        foreach (ParentReportItem::query()->where('transition_student_id', $student->id)->get() as $item) {
+            $item->delete();
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /** Meldungen einer Einschulung löschen (Abschluss); Anzahl. */
+    public static function forgetRound(TransitionRound $round): int
+    {
+        $count = 0;
+        foreach (ParentReportItem::query()->where('transition_round_id', $round->id)->get() as $item) {
+            $item->delete();
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /** Entschiedene Meldungen nach der Frist löschen (alle Organisationen der Instanz bzw. der aktuellen); Anzahl. */
+    public static function prune(?Carbon $now = null): int
+    {
+        $limit = ($now ?? now())->copy()->subDays(self::RETENTION_DAYS);
+
+        return DB::transaction(function () use ($limit): int {
+            $deleted = ParentReportItem::query()->where('status', '<>', ParentReportItem::OPEN)
+                ->where('decided_at', '<', $limit)->delete();
+            if ($deleted > 0) {
+                // am Modell vorbei gelöscht: Sammeleintrag in der Historie (nur Anzahl, Werte sind schon geleert)
+                DataChanges::write('parent_report_items', Organization::id(), 'deleted', ['pruned' => $deleted], Organization::id());
+            }
+
+            return $deleted;
+        });
+    }
+
+    private function create(ParentAccess $access, string $target, string $field, string $value, ?string $guardianId): ParentReportItem
+    {
+        $item = new ParentReportItem;
+        $item->forceFill([
+            'transition_round_id' => $access->student->transition_round_id,
+            'transition_student_id' => $access->transition_student_id,
+            'transition_guardian_id' => $guardianId,
+            'parent_access_id' => $access->id,
+            'target' => $target,
+            'field' => $field,
+            'new_value' => $value,
+            'status' => ParentReportItem::OPEN,
+        ])->save();
+
+        return $item;
+    }
+
+    /** @throws ValidationException */
+    private function apply(ParentReportItem $item): void
+    {
+        $value = (string) $item->new_value;
+        if ($item->target === self::STUDENT) {
+            $student = TransitionStudent::query()->whereKey($item->transition_student_id)->lockForUpdate()->firstOrFail();
+            $student->forceFill([$item->field => $value])->save();
+
+            return;
+        }
+        if ($item->target === self::GUARDIAN) {
+            $guardian = TransitionGuardian::query()->whereKey($item->transition_guardian_id)->lockForUpdate()->firstOrFail();
+            $guardian->forceFill([$item->field => $value])->save();
+
+            return;
+        }
+        // zweite Person: zuerst mit dem Namen anlegen, danach die übrigen Felder auf diese Person
+        if ($item->transition_guardian_id !== null) {
+            $guardian = TransitionGuardian::query()->whereKey($item->transition_guardian_id)->lockForUpdate()->firstOrFail();
+            $guardian->forceFill([$item->field => $value])->save();
+
+            return;
+        }
+        if ($item->field !== 'last_name') {
+            throw ValidationException::withMessages(['report' => 'Bitte zuerst den Namen der zweiten Person übernehmen.']);
+        }
+        $used = TransitionGuardian::query()->where('transition_student_id', $item->transition_student_id)->pluck('position')->all();
+        if (count($used) >= TransitionGuardian::MAX) {
+            throw ValidationException::withMessages(['report' => 'Für dieses Kind sind inzwischen zwei Personen erfasst. Bitte die Meldung prüfen und verwerfen.']);
+        }
+        $guardian = TransitionGuardian::query()->create([
+            'transition_student_id' => $item->transition_student_id,
+            'position' => in_array(1, $used, true) ? 2 : 1,
+            // Beziehung erst mit ihrer eigenen Meldung; bis dahin «Erziehungsberechtigte Person»
+            'relationship_type' => RelationshipType::Guardian->value,
+            'last_name' => $value,
+        ]);
+        // die übrigen offenen Felder der Meldung gehören zu dieser Person
+        ParentReportItem::query()->where('transition_student_id', $item->transition_student_id)
+            ->where('target', self::SECOND_GUARDIAN)->where('status', ParentReportItem::OPEN)
+            ->update(['transition_guardian_id' => $guardian->id]);
+        $item->transition_guardian_id = $guardian->id;
+    }
+
+    private function decide(ParentReportItem $item, string $status, ?User $user): void
+    {
+        $item->forceFill([
+            'status' => $status,
+            'new_value' => null,
+            'decided_at' => now(),
+            'decided_by_id' => $user?->id,
+        ])->save();
+    }
+
+    /** @throws ValidationException */
+    private static function validated(string $field, string $value): string
+    {
+        $value = trim($value);
+        Validator::make(['value' => $value], ['value' => self::rules($field)], [
+            'value.required' => 'Bitte einen Wert eintragen.',
+            'value.max' => 'Der Wert ist zu lang.',
+            'value.email' => 'Bitte eine gültige E-Mail-Adresse eintragen.',
+            'value.date_format' => 'Bitte ein gültiges Datum eintragen.',
+            'value.before' => 'Bitte ein gültiges Datum eintragen.',
+            'value.after' => 'Bitte ein gültiges Datum eintragen.',
+        ])->validate();
+
+        return $value;
+    }
+
+    /** @throws ValidationException */
+    private static function assertOpen(ParentAccess $access): void
+    {
+        if (! ParentAccessService::studentOpen($access->student)) {
+            throw ValidationException::withMessages(['report' => 'Für dieses Kind sind keine Meldungen mehr möglich.']);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private static function ids(ParentReportItem $item): array
+    {
+        return [
+            'report_item_id' => $item->id,
+            'student_id' => $item->transition_student_id,
+            'target' => $item->target,
+            'field' => $item->field,
+        ];
+    }
+
+    /** @param array<string, mixed> $extra */
+    private static function log(string $event, ParentAccess $access, array $extra): void
+    {
+        SecurityLog::record($event, Organization::id(), [
+            'parent_access_id' => $access->id,
+            'student_id' => $access->transition_student_id,
+        ] + $extra, null, ParentAccessService::actor($access));
+    }
+}

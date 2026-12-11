@@ -249,6 +249,40 @@ final class Purposes
                 'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
+            // Elternzugang ohne Konto (#224, Paket E1, Entscheid U55, Auflagen 730–750)
+            'parent_accesses' => [
+                'purpose' => 'Zugang der Erziehungsberechtigten ohne Konto je Kind und Person mit Link aus der Mail (bestätigte Adresse) und Papiercode; nur Hashes und Zeitpunkte, Vermerk «kein Elternzugang» ohne Grund (#224)',
+                'legal_basis' => self::LEGAL_BASIS.' (Elternzugang und elektronische Kommunikation ZU PRÜFEN, Auflagen 732, 733)',
+                'retention' => 'mit der Person bzw. dem Kind (Einschulung); sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung (Auflage 744)',
+                'proposal' => true,
+            ],
+            // Gesprächsfenster für Eltern (#227, Paket E4, Auflage 748)
+            'conversation_slots' => [
+                'purpose' => 'Zeitfenster der Klassenlehrperson für das Zuteilungsgespräch (Beginn, Dauer, Ort), die Eltern im Elternzugang buchen (#227); ohne Bezug zu einem Kind',
+                'legal_basis' => self::LEGAL_BASIS.' (wie Gespräche planen, ZU PRÜFEN, Auflage 260; Elternzugang Auflagen 732, 733)',
+                'retention' => 'mit der Klasse (Einschulung); beim Abschluss der Einschulung',
+                'proposal' => true,
+            ],
+            'conversation_slot_bookings' => [
+                'purpose' => 'Buchung eines Gesprächsfensters durch die Eltern: Verbindung Fenster ↔ Termin des Kindes (#227)',
+                'legal_basis' => self::LEGAL_BASIS.' (wie Gespräche planen, ZU PRÜFEN, Auflage 260; Elternzugang Auflagen 732, 733)',
+                'retention' => 'mit dem Termin (Absage, Löschen durch die KLP, «nicht eintretend» U31) bzw. mit dem Fenster',
+                'proposal' => true,
+            ],
+            // Vorinformation der Eltern vor dem Gespräch (#228, Paket E5, Auflage 743)
+            'parent_preliminary_responses' => [
+                'purpose' => 'Vorinformation einer erziehungsberechtigten Person vor dem Zuteilungsgespräch («einverstanden» bzw. «im Gespräch besprechen»), damit sich die Klassenlehrperson vorbereiten kann (#228); ohne Rechtswirkung, nie in Druck, Export, PDF oder Escola',
+                'legal_basis' => self::LEGAL_BASIS.' (Elternzugang ZU PRÜFEN, Auflagen 732, 733)',
+                'retention' => 'bis der ZE1 mit der Erklärung der Eltern erfasst ist; mit Zugang und Kind (Einschulung), sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung',
+                'proposal' => true,
+            ],
+            // Meldungen der Eltern zu den Personalien (#225, Paket E2, Auflage 741)
+            'parent_report_items' => [
+                'purpose' => 'Korrekturen der Personalien und Angaben zu einer zweiten erziehungsberechtigten Person, gemeldet von den Eltern im Elternzugang, bis das Sekretariat sie übernimmt oder verwirft (#225); Wert verschlüsselt und beim Entscheid geleert',
+                'legal_basis' => self::LEGAL_BASIS.' (Elternzugang ZU PRÜFEN, Auflagen 732, 733)',
+                'retention' => '30 Tage nach dem Entscheid; mit dem Kind (Einschulung), sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung',
+                'proposal' => true,
+            ],
             'placement_wishes' => [
                 'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31); erfasst durch die Verwaltung Sek und die Klassenlehrperson im Gespräch (U46)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260; «nicht mit Kind» Erforderlichkeit ZU PRÜFEN, Auflage 640)',

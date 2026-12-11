@@ -168,6 +168,7 @@ final class MailRoutesTest extends TestCase
         $this->app->detectEnvironment(fn (): string => 'production');
         $this->assertFalse(MailGroup::Invitations->routable());
         $this->assertFalse(MailGroup::Parents->routable());
+        $this->assertFalse(MailGroup::ParentAccess->routable(), 'Elternzugang wie Linkmails (#224, Auflage 551)');
         $this->assertTrue(MailGroup::Notices->routable());
         // gespeicherte Zuordnung wirkt nicht (in Produktion gilt «Nur Protokoll» ohnehin nie, Auflage 290)
         $fallback = MailRouting::mailerFor(MailGroup::Account);
@@ -257,7 +258,7 @@ final class MailRoutesTest extends TestCase
             $class = 'App\\Mail\\'.basename($file, '.php');
             $this->assertContains(RoutedMail::class, class_uses($class), $class);
         }
-        $this->assertSame(['invitations', 'reminders', 'notices', 'parents'], array_map(fn (MailGroup $g): string => $g->value, MailGroup::assignable()));
+        $this->assertSame(['invitations', 'reminders', 'notices', 'parents', 'parent_access'], array_map(fn (MailGroup $g): string => $g->value, MailGroup::assignable()));
     }
 
     /** Mail aus der Warteschlange: Mailer erst beim Ausführen wählen; nicht übernommener Mailer wird nachgeladen. */

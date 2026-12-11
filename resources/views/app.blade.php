@@ -15,8 +15,8 @@
         <link rel="manifest" href="/manifest.webmanifest">
         <meta name="apple-mobile-web-app-title" content="Registry">
         <meta name="theme-color" content="#222222">
-        {{-- Zugang der Klassenlehrperson und Link zum Passwort: kein Referrer (Auflage 4); Info-Seite mit Link zum Leitfaden (Auflage 689); die Kopfzeile setzt eduksx/core global --}}
-        <meta name="referrer" content="{{ request()->is('uebertritt', 'uebertritt/*', 'anmelden/passwort/*', 'info/lehrpersonen/details') ? 'no-referrer' : 'strict-origin-when-cross-origin' }}">
+        {{-- Zugang der Klassenlehrperson, Elternzugang (#224, Auflage 734) und Link zum Passwort: kein Referrer (Auflage 4); Info-Seite mit Link zum Leitfaden (Auflage 689); die Kopfzeile setzt eduksx/core global --}}
+        <meta name="referrer" content="{{ request()->is('uebertritt', 'uebertritt/*', 'eltern', 'eltern/*', 'anmelden/passwort/*', 'info/lehrpersonen/details') ? 'no-referrer' : 'strict-origin-when-cross-origin' }}">
 
         {{-- Farbschema und Kontrast vor dem ersten Zeichnen (#38, KONZEPT-ADMIN AD21, EduKSX-UI DS19): wörtlich
              `colorSchemeInitScript()` aus @eduksx/ui (Gleichheit prüft AppearanceScriptTest). Liest nur feste Werte aus
@@ -31,7 +31,8 @@
             <meta name="registry-test-mode" content="1">
         @endif
 
-        @if (config('registry.glossary.enabled'))
+        {{-- Nicht auf den Elternseiten (#224): dort keine Einbindung von aussen (Datensparsamkeit, Auflage 734) --}}
+        @if (config('registry.glossary.enabled') && ! request()->is('eltern', 'eltern/*'))
             <script id="eduksx-glossary" src="{{ config('registry.glossary.src') }}" integrity="{{ config('registry.glossary.integrity') }}" crossorigin="anonymous" referrerpolicy="no-referrer" async data-scope="main" @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif></script>
         @endif
 

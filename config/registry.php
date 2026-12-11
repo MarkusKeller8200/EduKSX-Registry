@@ -241,6 +241,31 @@ return [
         'enabled' => (bool) env('REGISTRY_PARENT_DECISION_MAIL', false),
     ],
 
+    /*
+    | Elternzugang ohne Konto (#224, Paket E, Entscheid U55, Auflagen 730–750): je Kind und erziehungsberechtigte Person
+    | ein Zugang mit Link aus der Mail (an eine bestätigte Adresse) UND Papiercode. Vorgabe AUS. Einschalten erst nach
+    | den Auflagen 731–733, 739, 746 sowie 286, 287, 288, 558 und 654 (DSFA, docs/DATENSCHUTZ.md § 8). Aus: alle
+    | Adressen /eltern… und /uebertritt/eltern… 404, kein Menüpunkt, keine Props. Getrennt von parent_mail (Z6).
+    |
+    | - confirm_hours: Gültigkeit des Bestätigungslinks (Double-Opt-in, E1a)
+    | - link_days_after_appointment / link_max_days: Link bis Gesprächstermin + 7 Tage, höchstens 30 Tage (F1/O1)
+    | - idle_minutes / absolute_minutes: Sitzung 15 Minuten Leerlauf, 1 Stunde absolut (F1/O1)
+    | - lock_after_failures: Sperre nach 10 Fehlversuchen (Entsperren nur durch die Verwaltung, O7)
+    | - mails_per_day: Bestätigungs- und Zugangsmails je Person höchstens 1 je Minute und 5 je Tag
+    */
+    'parents' => [
+        'enabled' => (bool) env('REGISTRY_PARENT_ACCESS', false),
+        'confirm_hours' => 72,
+        'link_days_after_appointment' => 7,
+        'link_max_days' => 30,
+        'idle_minutes' => 15,
+        'absolute_minutes' => 60,
+        'lock_after_failures' => 10,
+        'mails_per_day' => 5,
+        // Gesprächsfenster (#227, O11): Eltern buchen, buchen um oder sagen ab bis so viele Stunden vor dem Termin
+        'booking_change_hours' => 48,
+    ],
+
     'signature' => [
         'driver' => (string) env('REGISTRY_SIGNATURE_DRIVER', 'fake'),
         'connector_url' => rtrim((string) env('DEEPSIGN_CONNECTOR_URL', ''), '/'),

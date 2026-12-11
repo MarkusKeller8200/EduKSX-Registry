@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BelongsToOrganization;
+use EduKSX\Core\Data\RecordsDataChanges;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * Elternzugang je Kind und erziehungsberechtigte Person (#224, Paket E1, Entscheid U55): nur Hashes und Zeitpunkte, nie
+ * Adresse, Link oder Code im Klartext (App\Transition\Parents\Access\ParentAccessService). Gelöscht mit der Person,
+ * dem Kind, bei «nicht eintretend» und beim Abschluss der Einschulung (Auflage 744).
+ *
+ * @property string $id
+ * @property string $organization_id
+ * @property string $transition_student_id
+ * @property string $transition_guardian_id
+ * @property string|null $email_hash
+ * @property Carbon|null $email_confirmed_at
+ * @property string|null $confirm_token_hash
+ * @property Carbon|null $confirm_expires_at
+ * @property Carbon|null $confirm_sent_at
+ * @property string|null $link_token_hash
+ * @property Carbon|null $link_expires_at
+ * @property Carbon|null $link_sent_at
+ * @property string|null $code_hash
+ * @property Carbon|null $code_issued_at
+ * @property int $failed_attempts
+ * @property Carbon|null $locked_at
+ * @property Carbon|null $revoked_at
+ * @property Carbon|null $last_used_at
+ * @property int $session_version
+ * @property Carbon|null $no_access_at
+ * @property Carbon|null $personal_data_confirmed_at
+ * @property Carbon|null $invited_at
+ * @property Carbon|null $invited_for
+ * @property int $lock_version
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read TransitionStudent $student
+ * @property-read TransitionGuardian $guardian
+ */
+class ParentAccess extends Model
+{
+    use BelongsToOrganization, HasUuids, RecordsDataChanges;
+
+    /** @var list<string> Alle Änderungen nur über den Dienst (forceFill) */
+    protected $fillable = [];
+
+    /** @var list<string> Hashes nie in Ausgaben des Modells */
+    protected $hidden = ['email_hash', 'confirm_token_hash', 'link_token_hash', 'code_hash'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['failed_attempts' => 0, 'session_version' => 0, 'lock_version' => 0];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'email_confirmed_at' => 'datetime',
+            'confirm_expires_at' => 'datetime',
+            'confirm_sent_at' => 'datetime',
+            'link_expires_at' => 'datetime',
+            'link_sent_at' => 'datetime',
+            'code_issued_at' => 'datetime',
+            'failed_attempts' => 'integer',
+            'locked_at' => 'datetime',
+            'revoked_at' => 'datetime',
+            'last_used_at' => 'datetime',
+            'session_version' => 'integer',
+            'no_access_at' => 'datetime',
+            'personal_data_confirmed_at' => 'datetime',
+            'invited_at' => 'datetime',
+            'invited_for' => 'datetime',
+            'lock_version' => 'integer',
+        ];
+    }
+
+    /** @return BelongsTo<TransitionStudent, $this> */
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(TransitionStudent::class, 'transition_student_id');
+    }
+
+    /** @return BelongsTo<TransitionGuardian, $this> */
+    public function guardian(): BelongsTo
+    {
+        return $this->belongsTo(TransitionGuardian::class, 'transition_guardian_id');
+    }
+}

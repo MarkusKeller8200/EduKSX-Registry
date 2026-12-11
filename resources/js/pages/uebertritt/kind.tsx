@@ -169,6 +169,10 @@ type Props = Omit<FormData, 'remarks'> & {
     onsite: OnsiteProps;
     /** PDF ZE1/ZE2 per E-Mail an die Eltern (#205, Z6); null, solange die Funktion aus ist */
     parent_mail: ParentMailProps | null;
+    /** Angaben der Eltern im Elternzugang (#225 E2, O8): nur Stand; null, solange der Elternzugang aus ist */
+    parent_reports: { open: boolean; confirmed_on: string | null } | null;
+    /** Vorinformation der Eltern (#228 E5): nur der Stand, ohne wer; null = Elternzugang aus */
+    parent_preinfo: 'none' | 'agreed' | 'discuss' | null;
 };
 
 type SignatureDocument = {
@@ -825,6 +829,18 @@ export default function TransitionStudentForm(props: Props) {
                         </StepPart>
 
                         <StepPart title="Erziehungsberechtigte">
+                            {props.parent_reports &&
+                            (props.parent_reports.open ||
+                                props.parent_reports.confirmed_on) ? (
+                                <p className="text-sm" role="note">
+                                    {props.parent_reports.confirmed_on
+                                        ? `Die Eltern haben die Angaben im Elternzugang am ${formatDate(props.parent_reports.confirmed_on)} bestätigt. `
+                                        : ''}
+                                    {props.parent_reports.open
+                                        ? 'Eine Korrektur der Eltern ist beim Sekretariat offen; es übernimmt sie in die Personalien.'
+                                        : ''}
+                                </p>
+                            ) : null}
                             {(['1', '2'] as const).map((position) => (
                                 <fieldset
                                     key={position}
@@ -1086,6 +1102,18 @@ export default function TransitionStudentForm(props: Props) {
                                     {ze1.field('conversation_place', 'Ort')}
                                 </div>
                             )}
+                            {props.parent_preinfo &&
+                            props.parent_preinfo !== 'none' &&
+                            !ze1.d.parent_consent ? (
+                                <p className="text-sm" role="note">
+                                    {props.parent_preinfo === 'agreed'
+                                        ? 'Vorinformation aus dem Elternzugang: Die Eltern sind mit der besprochenen Zuteilung einverstanden.'
+                                        : 'Vorinformation aus dem Elternzugang: Die Eltern möchten die Zuteilung im Gespräch noch besprechen.'}{' '}
+                                    Massgebend ist die Erklärung der Eltern
+                                    hier; die Vorinformation wird gelöscht,
+                                    sobald die Erklärung gespeichert ist.
+                                </p>
+                            ) : null}
                             <ChoiceGroup
                                 legend="Erklärung der Eltern"
                                 name="ze1-consent"

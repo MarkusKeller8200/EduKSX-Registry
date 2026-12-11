@@ -9,6 +9,28 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-11: Elternzugang (#224–#228, Meilenstein 0.4.0)
+
+Freigabe Markus 11.12.2026 («Freigeben wie empfohlen»), Plan `p224-elternzugang-plan.md` (Claude-Projekt). Branch
+`claude/project-thread-g5o94m`, ein Commit je Paket (E1–E5) und ein Commit mit den Befunden der Abschlussprüfung,
+**PR #237**. Alles hinter dem Schalter
+`REGISTRY_PARENT_ACCESS` (Vorgabe aus). Details: KONZEPT-UEBERTRITT (Umsetzungsnotizen Elternzugang und
+Elternfunktionen), DATENSCHUTZ.md § 8 (Auflagen 730–750), CHANGELOG «Unveröffentlicht».
+
+| Paket | Inhalt | Issue | Migration |
+|---|---|---|---|
+| E1 | Elternzugang ohne Konto (Link + Papiercode), Seite «Eltern» der KLP, «Elternzugänge» der Verwaltung | #224 | `030100`, `030200`, `030600` |
+| E2 | Angaben bestätigen, Korrektur melden; Verwaltung «Meldungen der Eltern», Recht `parent_reports.write` | #225 | `030300` |
+| E3 | Einladung zum Gespräch je Kind bzw. Klasse, Sammelbrief | #226 | – |
+| E4 | Gesprächsfenster der KLP, Buchung durch die Eltern (bis 48 h vorher) | #227 | `030400` |
+| E5 | Vorinformation «einverstanden» / «im Gespräch besprechen» | #228 | `030500` |
+| Prüfung | Befunde der Abschlussprüfung (reviewer, database-designer, ui-designer, privacy-reviewer) | #224–#228 | `030700`, `030800` |
+
+- Abschlussprüfung eingearbeitet (Details KONZEPT-UEBERTRITT «Abschlussprüfung (PR #237)», DATENSCHUTZ.md § 8
+  Auflagen 751–755); neuer Befehl `registry:elternzugaenge-aufraeumen` (täglich 03:31).
+- Offen: Bildschirmfotos; vor dem Einschalten Auflagen 731–734, 739 (mit 755), 745 (Webserver-Logs), 746, 750, 751
+  sowie 286, 287, 288, 558, 654.
+
 ## Nachtrag 2026-12-11: Leitfaden Zweitgespräche (#213–#218, Meilenstein 0.4.0)
 
 Freigabe Markus 11.12.2026, 17:29, Plan `leitfaden-umsetzung-plan.md` (Claude-Projekt). Details: KONZEPT-UEBERTRITT

@@ -3,6 +3,8 @@
 namespace App\Transition\Process;
 
 use App\Models\ConversationAppointment;
+use App\Models\ConversationSlot;
+use App\Models\ConversationSlotBooking;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
@@ -25,10 +27,18 @@ use Illuminate\Validation\ValidationException;
  * - Gleichzeitige Bearbeitung über lock_version (0 = noch kein Termin).
  * - Nach Ablauf der Frist der Klasse und in einer abgeschlossenen Einschulung nur lesen.
  * - Protokoll nur mit IDs (kein Termin, kein Ort).
+ * - Gesprächsfenster (#227, E4): `book` legt bzw. ändert den Termin aus einem Fenster in derselben Transaktion wie die
+ *   Buchung (UNIQUE je Fenster: «Dieses Zeitfenster ist inzwischen vergeben»), `cancelBooking` gibt das Fenster frei;
+ *   Eltern ändern nur bis 48 Stunden vor dem Termin (O11). Ändert die KLP die Zeit eines gebuchten Termins, gilt die
+ *   Buchung nicht mehr (Fenster frei); löscht sie den Termin, löscht die Datenbank die Buchung mit.
  */
 final class ConversationAppointments
 {
     public const STALE = 'Der Termin wurde inzwischen geändert. Bitte die Seite neu laden und erneut speichern.';
+
+    public const TAKEN = 'Dieses Zeitfenster ist inzwischen vergeben. Bitte wählen Sie ein anderes.';
+
+    public const APPOINTMENT_TAKEN = 'Inzwischen ist für Ihr Kind ein Termin eingetragen. Bitte laden Sie die Seite neu.';
 
     /**
      * Termin speichern (anlegen oder ändern).
@@ -52,6 +62,11 @@ final class ConversationAppointments
                     $appointment->assertLockVersion($version);
                 }
                 $appointment->forceFill(['scheduled_at' => $scheduledAt, 'place' => $place])->save();
+                // gebuchtes Fenster (#227): andere Zeit → Buchung gilt nicht mehr, das Fenster ist wieder frei
+                $booking = ConversationSlotBooking::query()->where('conversation_appointment_id', $appointment->id)->with('slot')->first();
+                if ($booking !== null && ! $booking->slot->starts_at->equalTo($scheduledAt)) {
+                    $booking->delete();
+                }
 
                 return $appointment;
             });
@@ -96,6 +111,113 @@ final class ConversationAppointments
                 'round_id' => $student->transition_round_id,
             ]);
         }
+    }
+
+    /**
+     * Gesprächsfenster buchen bzw. umbuchen (Eltern, #227 E4): Termin aus dem Fenster anlegen oder ändern und die
+     * Buchung speichern, alles in einer Transaktion. Ein fremdes Fenster (andere Klasse) ergibt 404.
+     *
+     * @throws ValidationException vergeben, nicht freigegeben, zu kurzfristig, Termin durch die KLP festgelegt
+     */
+    public function book(TransitionStudent $student, ConversationSlot $slot): ConversationAppointment
+    {
+        if ($slot->transition_class_id !== $student->transition_class_id) {
+            abort(404);
+        }
+        self::assertWritable($student);
+        try {
+            $appointment = DB::transaction(function () use ($student, $slot): ConversationAppointment {
+                /** @var ConversationSlot|null $fresh */
+                $fresh = ConversationSlot::query()->whereKey($slot->id)->lockForUpdate()->first();
+                if ($fresh === null || $fresh->released_at === null || ! self::beforeChangeLimit($fresh->starts_at)) {
+                    throw ValidationException::withMessages(['slot' => 'Dieses Zeitfenster ist nicht mehr verfügbar. Bitte wählen Sie ein anderes.']);
+                }
+                if (ConversationSlotBooking::query()->where('conversation_slot_id', $fresh->id)->exists()) {
+                    throw ValidationException::withMessages(['slot' => self::TAKEN]);
+                }
+                $appointment = ConversationAppointment::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
+                $existing = $appointment !== null
+                    ? ConversationSlotBooking::query()->where('conversation_appointment_id', $appointment->id)->with('slot')->first()
+                    : null;
+                if ($appointment !== null && $existing === null) {
+                    throw ValidationException::withMessages(['slot' => 'Der Termin ist bereits festgelegt. Für eine Änderung wenden Sie sich bitte an die Klassenlehrperson.']);
+                }
+                if ($existing !== null) {
+                    if (! self::beforeChangeLimit($existing->slot->starts_at)) {
+                        throw ValidationException::withMessages(['slot' => self::limitMessage()]);
+                    }
+                    $existing->delete();
+                }
+                if ($appointment === null) {
+                    $appointment = new ConversationAppointment;
+                    $appointment->forceFill(['transition_student_id' => $student->id, 'lock_version' => 1]);
+                }
+                $appointment->forceFill(['scheduled_at' => $fresh->starts_at, 'place' => $fresh->place])->save();
+                $booking = new ConversationSlotBooking;
+                $booking->forceFill(['conversation_slot_id' => $fresh->id, 'conversation_appointment_id' => $appointment->id])->save();
+
+                return $appointment;
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            // gleichzeitig hat jemand für dasselbe Kind einen Termin angelegt (andere Person, KLP) – nicht das Fenster
+            if (str_contains($e->getMessage(), 'conversation_appointments')) {
+                throw ValidationException::withMessages(['slot' => self::APPOINTMENT_TAKEN]);
+            }
+            throw ValidationException::withMessages(['slot' => self::TAKEN]);
+        }
+        SecurityLog::record('conversation_slot.booked', Organization::id(), [
+            'slot_id' => $slot->id,
+            'appointment_id' => $appointment->id,
+            'student_id' => $student->id,
+        ]);
+
+        return $appointment;
+    }
+
+    /**
+     * Online gebuchten Termin absagen (Eltern, #227 E4): Termin und Buchung löschen, das Fenster ist wieder frei.
+     *
+     * @throws ValidationException kein online gebuchter Termin oder zu kurzfristig
+     */
+    public function cancelBooking(TransitionStudent $student): void
+    {
+        self::assertWritable($student);
+        $deleted = DB::transaction(function () use ($student): string {
+            $appointment = ConversationAppointment::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
+            $booking = $appointment !== null
+                ? ConversationSlotBooking::query()->where('conversation_appointment_id', $appointment->id)->with('slot')->first()
+                : null;
+            if ($appointment === null || $booking === null) {
+                throw ValidationException::withMessages(['slot' => 'Es gibt keinen online gebuchten Termin. Für Änderungen wenden Sie sich bitte an die Klassenlehrperson.']);
+            }
+            if (! self::beforeChangeLimit($booking->slot->starts_at)) {
+                throw ValidationException::withMessages(['slot' => self::limitMessage()]);
+            }
+            $booking->delete();
+            $appointment->delete();
+
+            return $appointment->id;
+        });
+        SecurityLog::record('conversation_slot.cancelled', Organization::id(), [
+            'appointment_id' => $deleted,
+            'student_id' => $student->id,
+        ]);
+    }
+
+    /** Darf der Termin noch durch die Eltern geändert werden (mehr als 48 Stunden vorher, O11)? */
+    public static function beforeChangeLimit(Carbon $startsAt): bool
+    {
+        return $startsAt->greaterThan(now()->addHours(self::changeHours()));
+    }
+
+    public static function changeHours(): int
+    {
+        return max(0, (int) config('registry.parents.booking_change_hours', 48));
+    }
+
+    public static function limitMessage(): string
+    {
+        return 'Bis '.self::changeHours().' Stunden vor dem Termin können Sie ihn online ändern. Jetzt wenden Sie sich bitte an die Klassenlehrperson.';
     }
 
     /** Termin des Kindes noch änderbar (Frist der Klasse bzw. des Kindes, Einschulung offen). */

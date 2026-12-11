@@ -130,17 +130,20 @@ class TransitionClassController extends Controller
             'onsiteSignatures' => fn ($query) => $query->select(OnsiteSignatures::LIST_COLUMNS)])->orderBy('family_name')->orderBy('given_name')->get();
         // Ergebnis (Elternerklärung, ZE2) nur mit read_sensitive, sonst nur offen / in Arbeit / abgeschlossen
         $withResult = Gate::forUser($this->user($request))->allows('placement_decisions.read_sensitive');
+        // Zusatzformular (Z7, #202, Auflage 632): schon «erforderlich» ist K4 – Stand der Rückseite nur mit dem Recht dafür
+        $withSpecialNeeds = Gate::forUser($this->user($request))->allows('transition_students.read_special_needs');
         if ($withResult) {
             ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $class->transition_round_id);
         }
 
         return Inertia::render('verwaltung/klassen/show', [
             'class' => ['id' => $class->id, 'name' => $class->name, 'school' => $class->school->name, 'round_id' => $class->transition_round_id],
-            // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) keine Spalte «Rückseite auf Papier»
-            'special_needs_page' => $class->round->special_needs_page,
+            // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) keine Spalte «Rückseite auf Papier»; ohne Recht für
+            // die Rückseite ebenso (Z7, #202, Auflage 632: die Spalte verriete, für wen sie erforderlich ist)
+            'special_needs_page' => $class->round->special_needs_page && $withSpecialNeeds,
             // Spalte «Zuteilung» (massgebende Abteilung mit Quelle, #66) nur mit read_sensitive
             'with_placement' => $withResult,
-            'students' => $students->map(function (TransitionStudent $student) use ($withResult, $class): array {
+            'students' => $students->map(function (TransitionStudent $student) use ($withResult, $withSpecialNeeds, $class): array {
                 $student->setRelation('transitionClass', $class);
                 // Stand nach U30 (#66): ohne read_sensitive neutral, auch kein «Rekurs hängig» (Auflage 196)
                 $stage = StudentStage::of($student, $withResult);
@@ -151,13 +154,13 @@ class TransitionClassController extends Controller
                     'status' => $stage->value,
                     'status_label' => $stage->label(),
                     'placement' => $withResult ? EffectivePlacement::of($student)?->label() : null,
-                    'paper_confirmed' => $student->form?->paper_signature_confirmed_at !== null,
-                    // Stand der digitalen Unterschrift je Dokument (#16), ohne Inhalte
+                    'paper_confirmed' => $withSpecialNeeds && $student->form?->paper_signature_confirmed_at !== null,
+                    // Stand der digitalen Unterschrift je Dokument (#16), ohne Inhalte; Rückseite nur mit Recht (Z7)
                     'signatures' => array_values(array_map(fn (array $s): array => [
                         'label' => $s['label'],
                         'status' => $s['status'],
                         'status_label' => $s['status_label'],
-                    ], SignatureWorkflow::summary($student))),
+                    ], self::signatureSummary($student, $withSpecialNeeds))),
                 ];
             })->values()->all(),
         ]);
@@ -311,6 +314,8 @@ class TransitionClassController extends Controller
         $student->load(['round', 'form', 'placementDecisions', 'signatureRequests.signees', 'guardians',
             'onsiteSignatures' => fn ($query) => $query->select(OnsiteSignatures::LIST_COLUMNS)]);
         $sensitive = Gate::forUser($user)->allows('placement_decisions.read_sensitive');
+        // Zusatzformular (Z7, #202, Auflage 632): Stand der Rückseite (auch ob sie erforderlich ist) nur mit dem Recht dafür
+        $specialNeeds = Gate::forUser($user)->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student);
         $schoolForm = SchoolModel::schoolFormFor($student);
         $stage = StudentStage::of($student, $sensitive);
         $decisions = null;
@@ -347,19 +352,27 @@ class TransitionClassController extends Controller
             'gymnasium' => $decisions !== null && $schoolForm ? (bool) $student->form->is_registered_gymnasium : null,
             'private_school' => $decisions !== null && $schoolForm ? (bool) $student->form->is_registered_private_school : null,
             'school_form' => $schoolForm,
-            // Rückseite K4 der Einschulung (#124, M6, Entscheid B)
-            'special_needs_page' => SchoolModel::specialNeedsPageFor($student),
-            'special_needs_completed' => $student->form?->special_needs_completed_at !== null,
-            'paper_confirmed' => $student->form?->paper_signature_confirmed_at !== null,
+            // Rückseite K4 der Einschulung (#124, M6, Entscheid B), nur wenn für das Kind erforderlich und nur mit dem Recht
+            // für die Rückseite (Z7, #202, Auflage 632)
+            'special_needs_page' => $specialNeeds,
+            'special_needs_completed' => $specialNeeds && $student->form?->special_needs_completed_at !== null,
+            'paper_confirmed' => $specialNeeds && $student->form?->paper_signature_confirmed_at !== null,
             // Formular auf Papier unterschrieben (Papier zuordnen, Entscheid 11.12.2026)
             'form_paper_confirmed_on' => $student->form?->form_paper_confirmed_at?->toDateString(),
             'submitted' => $student->form?->submitted_at !== null,
             // Digitale Unterschrift (#16): Stand je Dokument ohne Adressen; Download nach Recht
-            'signatures' => SignatureWorkflow::summary($student),
+            'signatures' => self::signatureSummary($student, $specialNeeds),
             'signature_downloads' => [
                 'form' => Gate::forUser($user)->allows('placement_decisions.read_sensitive'),
                 'ze2' => Gate::forUser($user)->allows('placement_decisions.read_sensitive'),
-                'special_needs' => Gate::forUser($user)->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsPageFor($student),
+                'special_needs' => $specialNeeds,
+            ],
+            // Zurückziehen, erneut senden, Papier bestätigen je Dokument (Z7, #202, Auflage 650): Rückseite auch mit
+            // signature_requests.write_special_needs, nur wenn sie für das Kind erforderlich ist und das Recht dafür besteht
+            'signature_control' => [
+                'form' => SignatureController::mayControl($user, SignatureRequest::KIND_FORM),
+                'ze2' => SignatureController::mayControl($user, SignatureRequest::KIND_SECOND_DECISION),
+                'special_needs' => $specialNeeds && SignatureController::mayControl($user, SignatureRequest::KIND_SPECIAL_NEEDS),
             ],
             'reopened_at' => $student->form?->reopened_at?->toIso8601String(),
             // Grund nur mit read_sensitive: «Elternentscheid geändert» verrät die Elternerklärung (Auflagen 14, 26, 171)
@@ -430,15 +443,19 @@ class TransitionClassController extends Controller
     {
         $canMark = Gate::forUser($user)->allows('transition_students.mark_not_entering');
         $marked = $student->not_entering_at !== null;
+        // Zahlen ohne Recht für die Rückseite ohne die Rückseite: schon dass es sie gibt, ist K4 (Z7, #202, Auflage 632)
+        $withSpecialNeeds = Gate::forUser($user)->allows('transition_students.read_special_needs');
 
         return [
             'at' => $student->not_entering_at?->toIso8601String(),
             'can_mark' => $canMark && ! $marked && $student->career_transferred_at === null,
-            'preview' => $canMark && ! $marked ? $service->preview($student) : null,
+            'preview' => $canMark && ! $marked ? $service->preview($student, $withSpecialNeeds) : null,
             // noch in Escola liegende Dateien: Aufgabe für die Administration (Liste «Escola-Entfernung offen»)
-            'escola_open' => $marked ? EscolaTransfer::query()->where('transition_student_id', $student->id)->removable()->count() : 0,
+            'escola_open' => $marked ? EscolaTransfer::query()->where('transition_student_id', $student->id)->removable()
+                ->when(! $withSpecialNeeds, fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS))->count() : 0,
             // bei Deepsign noch nicht gelöscht (Löschen läuft mit Wartezeit über den Abgleich)
             'deepsign_open' => $marked ? SignatureRequest::query()->where('transition_student_id', $student->id)
+                ->when(! $withSpecialNeeds, fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS))
                 ->whereNotNull('provider_document_id')->whereNull('remote_deleted_at')->count() : 0,
         ];
     }
@@ -450,8 +467,12 @@ class TransitionClassController extends Controller
      */
     public function confirmPaper(Request $request, TransitionStudent $student, PaperConfirmation $paper): RedirectResponse
     {
-        // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) nichts zu bestätigen; 404 ohne Hinweis (Auflage 332)
-        abort_unless(SchoolModel::specialNeedsPageFor($student), 404);
+        // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) nichts zu bestätigen; 404 ohne Hinweis (Auflage 332).
+        // Auf der Seite des Kindes nur mit dem Recht für die Rückseite (Z7, #202, Auflage 632); sonst über «Papier zuordnen»
+        $user = $this->user($request);
+        abort_unless(Gate::forUser($user)->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student), 404);
+        // signature_requests.write_special_needs oder signature_requests.write (Z7, #202, Auflage 650)
+        abort_unless(SignatureController::mayControl($user, SignatureRequest::KIND_SPECIAL_NEEDS), 403);
         RoundLock::assertWritable($student->round, 'form');
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die unterschriebene Rückseite auf Papier vorliegt.']);
 
@@ -534,11 +555,23 @@ class TransitionClassController extends Controller
         return $user;
     }
 
+    /**
+     * Stand der digitalen Unterschrift je Dokument; die Rückseite nur mit dem Recht dafür (Z7, #202, Auflage 632).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function signatureSummary(TransitionStudent $student, bool $withSpecialNeeds): array
+    {
+        $summary = SignatureWorkflow::summary($student);
+
+        return $withSpecialNeeds ? $summary : array_diff_key($summary, [SignatureRequest::KIND_SPECIAL_NEEDS => true]);
+    }
+
     public function specialNeedsPdf(TransitionStudent $student, FormPdf $pdf): HttpResponse
     {
         $form = $student->form;
         // sichtbar nach digitaler Unterschrift (abgelegt) oder bestätigtem Papier (#16); nur mit Rückseite (#124, Entscheid B)
-        if ($form === null || ! SchoolModel::specialNeedsPageFor($student) || $student->not_entering_at !== null || $form->special_needs_completed_at === null || $form->submitted_at === null || ! SignatureWorkflow::specialNeedsSigned($student)) {
+        if ($form === null || ! SchoolModel::specialNeedsRequiredFor($student) || $student->not_entering_at !== null || $form->special_needs_completed_at === null || $form->submitted_at === null || ! SignatureWorkflow::specialNeedsSigned($student)) {
             abort(404);
         }
         ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);

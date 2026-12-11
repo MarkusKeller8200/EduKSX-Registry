@@ -295,9 +295,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::post('/kinder/{student}/wieder-oeffnen', [TransitionClassController::class, 'reopen'])->middleware('can:transition_rounds.write')->name('kinder.reopen');
         Route::get('/kinder/{student}', [TransitionClassController::class, 'student'])->middleware('can:placement_decisions.read')->name('kinder.show');
         // Papier-Rückfall für die Rückseite mit Bestätigung und Sicherheitsprotokoll (#16, Auflage 153)
-        Route::post('/kinder/{student}/unterschrift-bestaetigen', [TransitionClassController::class, 'confirmPaper'])->middleware('can:signature_requests.write')->name('kinder.confirm');
-        // Digitale Unterschrift (#16): zurückziehen, erneut senden; signierte PDFs mit Recht und Leseprotokoll
-        Route::middleware('can:signature_requests.write')->group(function (): void {
+        // Recht im Controller (SignatureController::mayControl): Rückseite auch mit signature_requests.write_special_needs
+        // und dem Recht für die Rückseite (Z7, #202, Auflage 650)
+        Route::post('/kinder/{student}/unterschrift-bestaetigen', [TransitionClassController::class, 'confirmPaper'])->middleware('can:placement_decisions.read')->name('kinder.confirm');
+        // Digitale Unterschrift (#16): zurückziehen, erneut senden (Recht je Dokumentart im Controller, siehe oben);
+        // signierte PDFs mit Recht und Leseprotokoll
+        Route::middleware('can:placement_decisions.read')->group(function (): void {
             Route::post('/kinder/{student}/unterschrift/{kind}/zurueckziehen', [SignatureController::class, 'withdraw'])->whereIn('kind', array_keys(SignatureController::KINDS))->name('kinder.signature.withdraw');
             Route::post('/kinder/{student}/unterschrift/{kind}/erneut-senden', [SignatureController::class, 'resend'])->whereIn('kind', array_keys(SignatureController::KINDS))->name('kinder.signature.resend');
         });

@@ -36,6 +36,8 @@ final class TransitionFollowUpTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->createClassWithStudents();
+        // Rückseite wie bisher: Zusatzformular erforderlich (Z7, #202)
+        $this->requireSpecialNeeds($this->student);
     }
 
     private function emailUrl(): string
@@ -183,6 +185,7 @@ final class TransitionFollowUpTest extends TestCase
 
     public function test_nach_fristende_kein_klassenabschluss_und_keine_rueckseite(): void
     {
+        $this->requireSpecialNeeds($this->student, true);
         $this->signInTeacher();
         $url = '/uebertritt/kinder/'.$this->student->id;
         $this->round->forceFill(['submission_due_on' => now()->subDay()->toDateString()])->save();

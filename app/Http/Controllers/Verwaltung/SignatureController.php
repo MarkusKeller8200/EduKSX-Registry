@@ -21,7 +21,8 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
- * Verwaltung Sek, digitale Unterschrift (#16, Entscheid E2): zurückziehen und erneut senden (signature_requests.write),
+ * Verwaltung Sek, digitale Unterschrift (#16, Entscheid E2): zurückziehen und erneut senden (signature_requests.write,
+ * für die Rückseite auch signature_requests.write_special_needs mit dem Recht für die Rückseite, Z7, #202),
  * signierte PDFs herunterladen – Formular bzw. Zuteilungsentscheide mit placement_decisions.read_sensitive, Rückseite mit
  * transition_students.read_special_needs (admin nie, U15, Auflage 152) – mit Leseprotokoll, no-store und neutralem
  * Dateinamen.
@@ -40,7 +41,7 @@ class SignatureController extends Controller
 
     public function withdraw(Request $request, TransitionStudent $student, string $kind, SignatureWorkflow $workflow): RedirectResponse
     {
-        $documentKind = self::kind($kind);
+        $documentKind = self::kind($kind, $request);
         $signatureRequest = SignatureRequest::query()->where('transition_student_id', $student->id)
             ->where('document_kind', $documentKind)->whereIn('status', SignatureRequest::WITHDRAWABLE)->first();
         if ($signatureRequest === null) {
@@ -59,7 +60,7 @@ class SignatureController extends Controller
 
     public function resend(Request $request, TransitionStudent $student, string $kind, SignatureWorkflow $workflow): RedirectResponse
     {
-        $documentKind = self::kind($kind);
+        $documentKind = self::kind($kind, $request);
         // abgeschlossene Einschulung: nur noch lesen (H2, #21); Zurückziehen bleibt möglich
         RoundLock::assertWritable($student->round, 'signature');
         if ($student->form?->submitted_at === null) {
@@ -116,9 +117,37 @@ class SignatureController extends Controller
         return $document;
     }
 
-    private static function kind(string $kind): string
+    /**
+     * Dokumentart aus dem Pfad und Recht dafür. Rückseite nur mit transition_students.read_special_needs (Z7, #202,
+     * Auflage 632): schon ob es sie für ein Kind gibt, ist K4; sonst 404 ohne Hinweis. Steuern (zurückziehen, erneut
+     * senden) dann mit signature_requests.write_special_needs oder signature_requests.write (Auflage 650); alle anderen
+     * Dokumente unverändert mit signature_requests.write.
+     */
+    private static function kind(string $kind, Request $request): string
     {
-        return self::KINDS[$kind] ?? abort(404);
+        $documentKind = self::KINDS[$kind] ?? abort(404);
+        $user = $request->user();
+        if ($documentKind === SignatureRequest::KIND_SPECIAL_NEEDS && ! ($user?->can('transition_students.read_special_needs') ?? false)) {
+            abort(404);
+        }
+        abort_unless($user instanceof User && self::mayControl($user, $documentKind), 403);
+
+        return $documentKind;
+    }
+
+    /**
+     * Darf die Person die Unterschrift dieses Dokuments steuern (zurückziehen, erneut senden, Papier bestätigen)?
+     * Rückseite: transition_students.read_special_needs und (signature_requests.write_special_needs oder
+     * signature_requests.write); sonst signature_requests.write (Z7, #202, Auflage 650).
+     */
+    public static function mayControl(User $user, string $documentKind): bool
+    {
+        if ($documentKind === SignatureRequest::KIND_SPECIAL_NEEDS) {
+            return $user->can('transition_students.read_special_needs')
+                && ($user->can('signature_requests.write_special_needs') || $user->can('signature_requests.write'));
+        }
+
+        return $user->can('signature_requests.write');
     }
 
     private function user(Request $request): User

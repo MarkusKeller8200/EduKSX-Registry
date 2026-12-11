@@ -132,7 +132,7 @@ class FormPdf
      */
     public function formValues(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): array
     {
-        $student->loadMissing(['transitionClass.school', 'transitionClass.teachers', 'guardians', 'placementDecisions', 'form']);
+        $student->loadMissing(['transitionClass.school', 'transitionClass.teachers', 'guardians', 'placementDecisions', 'form', 'round']);
         $first = $this->decision($student, 1);
         $second = $this->decision($student, 2);
 
@@ -148,8 +148,10 @@ class FormPdf
                 $student->transitionClass?->name,
                 $this->teachers($student)->map(fn (TransitionTeacher $t): string => trim($t->given_name.' '.$t->family_name))->implode(', '),
             ])),
-            // Hinweis auf die Rückseite, sobald die Klassenlehrperson sie ausgefüllt hat (Auflage 210)
-            'special_needs_hint' => $student->form?->special_needs_completed_at !== null,
+            // Hinweis auf die Rückseite (Auflage 210): darf weder vom Inhalt noch von «erforderlich» abhängen (Z7, #202,
+            // Auflage 632), weil das Formular an Personen ohne read_special_needs geht; gleich für alle abgeschlossenen
+            // Formulare einer Einschulung mit Rückseite
+            'special_needs_hint' => $student->round->special_needs_page && $student->form?->submitted_at !== null,
         ] + self::headerValues();
         if ($withPersonal) {
             $values += [

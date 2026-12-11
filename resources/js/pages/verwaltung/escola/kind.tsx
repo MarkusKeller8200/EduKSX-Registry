@@ -77,10 +77,17 @@ type Props = {
         available: boolean;
         transferred_at: string | null;
     }[];
+    /** noch nicht übertragene Dokumente (Server, ohne Art und Anzahl, Z7, #202) */
+    pending: boolean;
     transfers: Transfer[];
     candidates: Candidate[] | null;
     searched: boolean;
-    plan: { ok: boolean; error: string | null; items: PlanItem[] } | null;
+    plan: {
+        ok: boolean;
+        error: string | null;
+        message: string | null;
+        items: PlanItem[];
+    } | null;
     dry_run_ready: boolean;
 };
 
@@ -104,9 +111,8 @@ export default function EscolaStudent(props: Props) {
     const [transferConfirmed, setTransferConfirmed] = useState(false);
     const [undo, setUndo] = useState<Transfer | null>(null);
     const base = `/verwaltung/escola/kinder/${student.id}`;
-    const pending = props.documents.filter(
-        (d) => d.available && d.transferred_at === null,
-    );
+    // vom Server: auch Dokumente, die hier nicht aufgeführt sind (Rückseite ohne Recht dafür, Z7, #202)
+    const pending = props.pending;
     const canWork = escola.authenticated;
 
     const submitSearch = (event: FormEvent) => {
@@ -292,7 +298,7 @@ export default function EscolaStudent(props: Props) {
                         </li>
                     ))}
                 </ul>
-                {link && canWork && pending.length > 0 ? (
+                {link && canWork && pending ? (
                     <div className="flex flex-wrap gap-2">
                         <Button
                             variant="outline"
@@ -315,7 +321,7 @@ export default function EscolaStudent(props: Props) {
                         </h3>
                         {!props.plan.ok ? (
                             <Alert variant="destructive" announce>
-                                Abgebrochen. Die Escola-Anmeldung wurde beendet.
+                                {`Abgebrochen. ${props.plan.message ? `${props.plan.message} ` : ''}Die Escola-Anmeldung wurde beendet.`}
                             </Alert>
                         ) : null}
                         <Table scrollLabel="Probelauf">
@@ -351,13 +357,10 @@ export default function EscolaStudent(props: Props) {
                         </Table>
                     </div>
                 ) : null}
-                {link &&
-                canWork &&
-                props.dry_run_ready &&
-                pending.length > 0 ? (
+                {link && canWork && props.dry_run_ready && pending ? (
                     <div className="flex flex-col gap-3">
                         <Checkbox
-                            label={`Ich habe den Probelauf geprüft und übertrage ${pending.length === 1 ? 'das Dokument' : 'die Dokumente'} ins Dossier von Escola-ID ${link.escola_student_id}.`}
+                            label={`Ich habe den Probelauf geprüft und übertrage die offenen Dokumente ins Dossier von Escola-ID ${link.escola_student_id}.`}
                             checked={transferConfirmed}
                             onChange={(e) =>
                                 setTransferConfirmed(e.target.checked)

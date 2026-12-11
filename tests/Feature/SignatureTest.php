@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Signature\ConnectorsSignatureService;
 use App\Signature\CreatedDocument;
 use App\Signature\FakeSignatureService;
+use App\Signature\PaperConfirmation;
 use App\Signature\RemoteStatus;
 use App\Signature\SignatureDocument;
 use App\Signature\SignatureException;
@@ -56,6 +57,8 @@ final class SignatureTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->createClassWithStudents();
+        // Rückseite wie bisher: Zusatzformular erforderlich (Z7, #202)
+        $this->requireSpecialNeeds($this->student);
         $this->fake = new FakeSignatureService;
         $this->app->instance(SignatureService::class, $this->fake);
         // Webhook nur mit https (Auflage 151)
@@ -583,7 +586,8 @@ final class SignatureTest extends TestCase
         $this->assertSame('sent', $this->request('form')->status);
 
         $this->round->forceFill(['status' => RoundStatus::Closed, 'closed_at' => now()])->save();
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift/rueckseite/erneut-senden')->assertSessionHasErrors('signature');
+        // Rückseite ohne Recht dafür: 404 (Z7, #202, Auflage 632)
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift/rueckseite/erneut-senden')->assertNotFound();
         $this->assertSame(0, SignatureRequest::query()->where('document_kind', 'special_needs')->count());
     }
 
@@ -594,14 +598,19 @@ final class SignatureTest extends TestCase
         $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
         $url = '/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen';
 
+        // ohne Recht für die Rückseite nicht auf der Seite des Kindes, 404 ohne Hinweis (Z7, #202, Auflage 632)
         $this->signIn('reader');
-        $this->post($url, ['confirm' => true])->assertForbidden();
+        $this->post($url, ['confirm' => true])->assertNotFound();
 
-        $user = $this->signIn('editor');
-        $this->post($url)->assertSessionHasErrors('confirm');
+        $this->signIn('editor');
+        $this->post($url, ['confirm' => true])->assertNotFound();
+
+        $this->post($url)->assertNotFound();
         $this->assertNull(TransitionForm::query()->firstOrFail()->paper_signature_confirmed_at);
 
-        $this->post($url, ['confirm' => true])->assertSessionHasNoErrors();
+        // gleiche Logik wie «Papier zuordnen» (Code), für Personen mit signature_requests.write
+        $user = $this->signIn('editor');
+        app(PaperConfirmation::class)->confirm(TransitionStudent::query()->findOrFail($this->student->id), $user, 'code');
         $this->assertNotNull(TransitionForm::query()->firstOrFail()->paper_signature_confirmed_at);
         // Auflage 153: Akteur im Sicherheitsprotokoll
         $event = DB::table('security_events')->where('action', 'signatures.paper_confirmed')->first();

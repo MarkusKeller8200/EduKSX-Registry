@@ -69,6 +69,8 @@ type FormData = {
     personal: Personal;
     /** Vermerk «Mit den Eltern geprüft» im Schritt «Daten prüfen» (#193); gespeichert wird nur der Zeitpunkt */
     data_checked: boolean;
+    /** Zusatzformular (Rückseite) erforderlich (Z7, #202); nur mit Rückseite in der Einschulung */
+    special_needs_required: boolean;
     guardians: Record<'1' | '2', Guardian>;
     /** Gespräch voraussichtliche Zuteilung (#66, U34) */
     preliminary_talk_on: string;
@@ -108,6 +110,8 @@ type Props = Omit<FormData, 'remarks'> & {
     school_form: boolean;
     /** Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B), unabhängig vom Formular */
     special_needs_page: boolean;
+    /** Für die Rückseite sind Angaben gespeichert (Rückfrage vor dem Ausschalten, Z7) */
+    special_needs_has_data: boolean;
     student: {
         id: string;
         class: string;
@@ -219,7 +223,11 @@ function stepOfField(key: string): StepId | null {
     if (key === 'ze2' || key.startsWith('ze2.')) {
         return 'ze2';
     }
-    if (key.startsWith('remarks.') || key === 'special_needs') {
+    if (
+        key.startsWith('remarks.') ||
+        key === 'special_needs' ||
+        key === 'special_needs_required'
+    ) {
         return 'abschluss';
     }
 
@@ -321,6 +329,7 @@ export default function TransitionStudentForm(props: Props) {
     const form = useForm<FormData>({
         personal: props.personal,
         data_checked: props.data_checked,
+        special_needs_required: props.special_needs_required,
         guardians: props.guardians,
         preliminary_talk_on: props.preliminary_talk_on,
         ze1: props.ze1,
@@ -329,6 +338,12 @@ export default function TransitionStudentForm(props: Props) {
     });
     const schoolForm = props.school_form;
     const specialNeedsPage = props.special_needs_page;
+    // Zusatzformular (Z7, #202): gespeicherter Stand; die Rückseite gibt es nur, wenn sie erforderlich ist
+    const specialNeedsRequired =
+        specialNeedsPage && props.special_needs_required;
+    // Ausschalten mit vorhandenen Angaben: erst nach Rückfrage, dann löscht das Speichern die Angaben der Rückseite
+    const [discardAsk, setDiscardAsk] = useState(false);
+    const [discard, setDiscard] = useState(false);
     // Fehler vom Abschliessen (router.post) stehen in den Seiten-Props, nicht im Formular
     const page = usePage<{ errors: Record<string, string | undefined> }>();
     const pageErrors = page.props.errors;
@@ -406,24 +421,44 @@ export default function TransitionStudentForm(props: Props) {
     /** Entwurf speichern; mit `then` danach zu diesem Schritt («Weiter»). */
     const save = (then?: StepId) => {
         // ohne Formular der Sekundarschule keine Bemerkungen und kein Gymnasium/Privatschule senden (#124)
-        form.transform(({ remarks, ...data }) => {
-            if (schoolForm) {
-                return { ...data, remarks, lock_version: props.lock_version };
-            }
-            const {
-                is_registered_gymnasium: _gymnasium,
-                is_registered_private_school: _privateSchool,
-                ...ze1
-            } = data.ze1;
+        form.transform(
+            ({ remarks, special_needs_required: required, ...data }) => {
+                // Zusatzformular nur mit Rückseite in der Einschulung (Z7)
+                const specialNeeds = specialNeedsPage
+                    ? {
+                          special_needs_required: required,
+                          special_needs_discard: discard,
+                      }
+                    : {};
+                if (schoolForm) {
+                    return {
+                        ...data,
+                        ...specialNeeds,
+                        remarks,
+                        lock_version: props.lock_version,
+                    };
+                }
+                const {
+                    is_registered_gymnasium: _gymnasium,
+                    is_registered_private_school: _privateSchool,
+                    ...ze1
+                } = data.ze1;
 
-            return { ...data, ze1, lock_version: props.lock_version };
-        });
+                return {
+                    ...data,
+                    ...specialNeeds,
+                    ze1,
+                    lock_version: props.lock_version,
+                };
+            },
+        );
         // Fragment in der Adresse: Inertia behält es nach der Weiterleitung zurück auf diese Seite
         form.put(
             `/uebertritt/kinder/${student.id}${STEP_PREFIX}${then ?? step}`,
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    setDiscard(false);
                     if (then) {
                         goTo(then);
                     }
@@ -1293,13 +1328,54 @@ export default function TransitionStudentForm(props: Props) {
                                 <h3 className="text-lg font-semibold">
                                     Rückseite: Sonderpädagogische Massnahmen
                                 </h3>
+                                <Checkbox
+                                    label="Zusatzformular «Sonderpädagogische Massnahmen» für dieses Kind erforderlich"
+                                    checked={form.data.special_needs_required}
+                                    disabled={readOnly}
+                                    onChange={(e) => {
+                                        if (
+                                            !e.target.checked &&
+                                            props.special_needs_has_data
+                                        ) {
+                                            setDiscardAsk(true);
+                                            return;
+                                        }
+                                        setDiscard(false);
+                                        form.setData(
+                                            'special_needs_required',
+                                            e.target.checked,
+                                        );
+                                    }}
+                                    error={errors.special_needs_required}
+                                />
+                                <p className="text-sm">
+                                    Nur ankreuzen, wenn für das Kind
+                                    sonderpädagogische Massnahmen,
+                                    Nachteilsausgleich oder ein besonderes
+                                    Augenmerk zu melden sind. Sonst gibt es
+                                    keine Rückseite. Aus Datenschutzgründen wird
+                                    das Zusatzformular getrennt vom übrigen
+                                    Formular gedruckt und abgelegt. Die Registry
+                                    versendet das Zusatzformular nie per E-Mail.
+                                    Für die digitale Unterschrift lädt Deepsign
+                                    per Link ein.
+                                </p>
+                                {discard ? (
+                                    <Alert variant="warning">
+                                        Beim Speichern werden die Angaben der
+                                        Rückseite gelöscht.
+                                    </Alert>
+                                ) : null}
                                 {readOnly ? (
-                                    <p>
-                                        {student.submitted
-                                            ? 'Nach dem Abschluss ist die Rückseite für Sie nicht mehr einsehbar.'
-                                            : 'Nach Ablauf der Frist ist die Rückseite für Sie nicht mehr einsehbar.'}
-                                    </p>
-                                ) : (
+                                    specialNeedsRequired ? (
+                                        <p>
+                                            {student.submitted
+                                                ? 'Nach dem Abschluss ist die Rückseite für Sie nicht mehr einsehbar.'
+                                                : 'Nach Ablauf der Frist ist die Rückseite für Sie nicht mehr einsehbar.'}
+                                        </p>
+                                    ) : null
+                                ) : specialNeedsRequired &&
+                                  form.data.special_needs_required ? (
                                     <p>
                                         {student.special_needs_completed
                                             ? 'Ausgefüllt.'
@@ -1311,7 +1387,12 @@ export default function TransitionStudentForm(props: Props) {
                                             Rückseite öffnen
                                         </Link>
                                     </p>
-                                )}
+                                ) : form.data.special_needs_required ? (
+                                    <p>
+                                        Bitte speichern; danach können Sie die
+                                        Rückseite öffnen.
+                                    </p>
+                                ) : null}
                             </section>
                         ) : null}
 
@@ -1377,7 +1458,7 @@ export default function TransitionStudentForm(props: Props) {
                                 <p className="text-sm">
                                     {signatureIntro(
                                         schoolForm,
-                                        specialNeedsPage,
+                                        specialNeedsRequired,
                                         props.signature.documents.some(
                                             (d) => d.kind === 'ze2',
                                         ),
@@ -1527,12 +1608,24 @@ export default function TransitionStudentForm(props: Props) {
                 onOpenChange={setConfirming}
                 title="Formular abschliessen?"
                 description={
-                    specialNeedsPage
+                    specialNeedsRequired
                         ? 'Bitte zuerst speichern. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen, und die Rückseite ist für Sie nicht mehr einsehbar.'
                         : 'Bitte zuerst speichern. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen.'
                 }
                 confirmLabel="Abschliessen"
                 onConfirm={submit}
+            />
+            <AlertDialog
+                open={discardAsk}
+                onOpenChange={setDiscardAsk}
+                title="Angaben der Rückseite löschen?"
+                description="Für die Rückseite sind schon Angaben erfasst. Ist das Zusatzformular nicht erforderlich, werden sie beim Speichern gelöscht (Massnahmen, Nachteilsausgleich, besonderes Augenmerk, Daten und Dokumentcodes). Das lässt sich nicht rückgängig machen."
+                confirmLabel="Beim Speichern löschen"
+                onConfirm={() => {
+                    setDiscard(true);
+                    form.setData('special_needs_required', false);
+                    setDiscardAsk(false);
+                }}
             />
             <AlertDialog
                 open={sending}

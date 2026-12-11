@@ -10,6 +10,7 @@ use App\Models\EmailDispatch;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
+use App\Signature\PaperConfirmation;
 use App\Transition\Form\TransitionFormService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,8 @@ final class TransitionWorkflowTest extends TestCase
         Mail::fake();
         config(['registry.teacher_email.allowed_domains' => ['example.org']]);
         $this->createClassWithStudents();
+        // Rückseite wie bisher: Zusatzformular erforderlich (Z7, #202)
+        $this->requireSpecialNeeds($this->student);
     }
 
     /** @return array<string, mixed> */
@@ -156,7 +159,9 @@ final class TransitionWorkflowTest extends TestCase
         $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'incorrect_data'])->assertForbidden();
 
         $editor = $this->signIn('editor');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen')->assertRedirect();
+        // Rückseite auf Papier: ohne Recht dafür nicht auf der Seite des Kindes (Z7, Auflage 632), sondern über den Code
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen', ['confirm' => true])->assertNotFound();
+        app(PaperConfirmation::class)->confirm(TransitionStudent::query()->findOrFail($this->student->id), $editor, 'code');
         $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => ''])->assertSessionHasErrors('reason');
         // Freitext statt Kategorie wird abgelehnt (#86, Auflage 139)
         $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'Abteilung falsch erfasst'])->assertSessionHasErrors('reason');
@@ -281,6 +286,7 @@ final class TransitionWorkflowTest extends TestCase
     {
         $this->signInTeacher();
         $url = '/uebertritt/kinder/'.$this->student->id;
+        $this->requireSpecialNeeds($this->student, true);
         $this->round->forceFill(['submission_due_on' => now()->subDay()->toDateString()])->save();
 
         $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
@@ -356,7 +362,7 @@ final class TransitionWorkflowTest extends TestCase
             'links_valid_until_on' => $round->links_valid_until_on->toDateString(),
             'status' => 'closed', 'lock_version' => $round->lock_version,
         ])->assertSessionHasErrors('status');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen')->assertSessionHasErrors('form');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen')->assertNotFound();
         $this->assertNotSame('Geändert', $round->refresh()->name);
         $this->assertSame('klp.6a@example.org', $this->teacher->refresh()->email);
     }

@@ -96,7 +96,8 @@ final class SignatureWorkflow
     /**
      * Dokumente der Unterschrift für ein Kind: Formular bzw. Zuteilungsentscheid 1; ohne Formular der Sekundarschule bei
      * Nichteinigung der Zuteilungsentscheid 2 als eigenes Dokument (#124, Entscheid 08.12.2026 14:32); die Rückseite nur,
-     * wenn die Einschulung sie verwendet (#124, M6, Entscheid B, Auflage 338).
+     * wenn die Einschulung sie verwendet (#124, M6, Entscheid B, Auflage 338) und sie für dieses Kind erforderlich ist
+     * (Zusatzformular, Z7, #202, U47).
      *
      * @return list<string>
      */
@@ -106,7 +107,7 @@ final class SignatureWorkflow
         if (self::separateSecondDecision($student)) {
             $kinds[] = SignatureRequest::KIND_SECOND_DECISION;
         }
-        if (SchoolModel::specialNeedsPageFor($student)) {
+        if (SchoolModel::specialNeedsRequiredFor($student)) {
             $kinds[] = SignatureRequest::KIND_SPECIAL_NEEDS;
         }
 
@@ -301,8 +302,8 @@ final class SignatureWorkflow
         $student = $request->student()->with(['form', 'guardians', 'placementDecisions', 'round'])->firstOrFail();
         // Formular der Sekundarschule oder VSA-Zuteilungsentscheide (#124, M6, Entscheid A); eingefrorene Kopie der Einschulung
         $schoolForm = SchoolModel::schoolFormFor($student);
-        if ($request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! SchoolModel::specialNeedsPageFor($student)) {
-            $this->fail($request, 'internal_error');   // Auflage 338: keine Rückseite ohne Rückseite in der Einschulung
+        if ($request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! SchoolModel::specialNeedsRequiredFor($student)) {
+            $this->fail($request, 'internal_error');   // Auflage 338: keine Rückseite ohne Rückseite in der Einschulung bzw. ohne «erforderlich» (Z7)
 
             return;
         }

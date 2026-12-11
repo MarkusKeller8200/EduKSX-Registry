@@ -85,6 +85,11 @@ class StudentController extends Controller
             'school_form' => $model->schoolForm,
             // Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B), unabhängig vom Formular
             'special_needs_page' => $model->specialNeedsPage,
+            // Zusatzformular «erforderlich» (Z7, #202, U47): nur hier für die Klassenlehrperson der eigenen Klasse
+            // (Auflage 632); has_data für die Rückfrage vor dem Ausschalten (löscht die Angaben der Rückseite)
+            'special_needs_required' => $model->specialNeedsPage && (bool) $form?->special_needs_required,
+            'special_needs_has_data' => $model->specialNeedsPage && $form !== null && (bool) $form->special_needs_required
+                && TransitionFormService::hasSpecialNeedsData($form),
             'personal' => [
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
@@ -362,6 +367,9 @@ class StudentController extends Controller
             'personal.phone' => ['nullable', 'string', 'max:40'],
             'personal.reviewed' => ['boolean'],
             'data_checked' => ['sometimes', 'boolean'],
+            // Zusatzformular «erforderlich» (Z7, #202) nur, wenn die Einschulung die Rückseite verwendet
+            'special_needs_required' => $model->specialNeedsPage ? ['sometimes', 'boolean'] : ['prohibited'],
+            'special_needs_discard' => $model->specialNeedsPage ? ['sometimes', 'boolean'] : ['prohibited'],
             // höchstens zwei Erziehungsberechtigte (Position 1 und 2)
             'guardians' => ['nullable', 'array:1,2'],
             'guardians.*.relationship_type' => ['nullable', Rule::enum(RelationshipType::class)],

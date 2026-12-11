@@ -2,6 +2,8 @@
 
 namespace App\Transition\Form;
 
+use App\Models\DocumentCode;
+use App\Models\OnsiteSignature;
 use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
@@ -35,6 +37,9 @@ use InvalidArgumentException;
 final class TransitionFormService
 {
     public const REOPEN_BOARD = 'Die Schulpflege ist mit diesem Kind befasst. Das Formular lässt sich deshalb nicht mehr wieder öffnen.';
+
+    /** Rückfrage vor dem Ausschalten des Zusatzformulars mit vorhandenen Angaben (Z7, #202). */
+    public const DISCARD_CONFIRM = 'Für die Rückseite sind schon Angaben erfasst. Bitte bestätigen, dass sie gelöscht werden sollen.';
 
     /**
      * Stand eines Kindes für Listen (ohne Inhalte). Ohne `$withResult` (Rolle ohne placement_decisions.read_sensitive)
@@ -139,6 +144,18 @@ final class TransitionFormService
                 $form->fill(array_intersect_key($remarks, array_flip(['remarks', 'remarks_signed_place', 'remarks_signed_on'])));
             }
             ProcessFields::applyForm($form, $data);
+            // Zusatzformular «erforderlich» (Z7, #202, U47): nur, wenn die Einschulung die Rückseite verwendet. Ausschalten
+            // löscht vorhandene Angaben der Rückseite, aber nur nach Rückfrage (special_needs_discard)
+            if (array_key_exists('special_needs_required', $data) && SchoolModel::specialNeedsPageFor($student)) {
+                $required = (bool) $data['special_needs_required'];
+                if (! $required && $form->special_needs_required && self::hasSpecialNeedsData($form)) {
+                    if (! (bool) ($data['special_needs_discard'] ?? false)) {
+                        throw ValidationException::withMessages(['special_needs_required' => self::DISCARD_CONFIRM]);
+                    }
+                    self::forgetSpecialNeeds($student, $form);
+                }
+                $form->special_needs_required = $required;
+            }
             // Vermerk «Mit den Eltern geprüft» (#193, Auflage 602): nur der Zeitpunkt; fehlt der Schlüssel, bleibt er
             if (array_key_exists('data_checked', $data)) {
                 $form->forceFill(['data_checked_at' => (bool) $data['data_checked'] ? ($form->data_checked_at ?? now()) : null]);
@@ -216,8 +233,9 @@ final class TransitionFormService
                 $missing['ze2.parent_consent'] = 'Bitte die Erklärung der Eltern zum ZE2 wählen.';
             }
         }
-        // Rückseite K4 nur, wenn die Einschulung sie verwendet (#124, M6, Entscheid B: eigene Einstellung)
-        if ($model->specialNeedsPage && $form?->special_needs_completed_at === null) {
+        // Rückseite K4 nur, wenn die Einschulung sie verwendet (#124, M6, Entscheid B: eigene Einstellung) und sie für
+        // dieses Kind erforderlich ist (Zusatzformular, Z7, #202)
+        if (SchoolModel::specialNeedsRequiredFor($student) && $form?->special_needs_completed_at === null) {
             $missing['special_needs'] = 'Bitte die Rückseite «Sonderpädagogische Massnahmen» ausfüllen und abschliessen (auch wenn keine Massnahmen bestehen).';
         }
 
@@ -314,6 +332,45 @@ final class TransitionFormService
             $form->special_needs_completed_at = $complete ? ($form->special_needs_completed_at ?? now()) : null;
             $form->save();
         });
+    }
+
+    /** Liegen Angaben der Rückseite vor (Werte, Abschluss, Papier, Massnahmen, Dokumentcode, Unterschrift vor Ort)? */
+    public static function hasSpecialNeedsData(TransitionForm $form): bool
+    {
+        foreach ([...TransitionForm::SPECIAL_NEEDS_COLUMNS, 'paper_signature_confirmed_at'] as $column) {
+            if (($form->getAttributes()[$column] ?? null) !== null) {
+                return true;
+            }
+        }
+        $student = $form->transition_student_id;
+
+        return TransitionMeasure::query()->where('transition_student_id', $student)->exists()
+            || DocumentCode::query()->where('transition_student_id', $student)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists()
+            || OnsiteSignature::query()->where('transition_student_id', $student)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists();
+    }
+
+    /**
+     * Angaben der Rückseite löschen (Zusatzformular ausgeschaltet, Z7, #202): Werte wie bei «nicht eintretend»
+     * (NotEnteringService), Massnahmen, Dokumentcodes und Unterschriften vor Ort der Rückseite; einzeln gelöscht, damit die
+     * Historie nur «deleted» ohne Werte festhält. Sicherheitsprotokoll nur mit IDs. Speichert das Formular nicht.
+     */
+    private static function forgetSpecialNeeds(TransitionStudent $student, TransitionForm $form): void
+    {
+        $measures = 0;
+        foreach (TransitionMeasure::query()->where('transition_student_id', $student->id)->get() as $measure) {
+            $measure->delete();
+            $measures++;
+        }
+        $codes = DocumentCodes::forget($student, DocumentCodes::SPECIAL_NEEDS);
+        $onsite = OnsiteSignatures::forget($student, DocumentCodes::SPECIAL_NEEDS);
+        $form->forceFill(array_fill_keys([...TransitionForm::SPECIAL_NEEDS_COLUMNS, 'paper_signature_confirmed_at'], null));
+        SecurityLog::record('special_needs.discarded', Organization::id(), [
+            'student_id' => $student->id,
+            'round_id' => $student->transition_round_id,
+            'measures' => $measures,
+            'document_codes' => $codes,
+            'onsite_signatures' => $onsite,
+        ]);
     }
 
     /**

@@ -30,6 +30,7 @@
 | `service_accounts.manage` | Servicekonten und Token verwalten | `registry:service_accounts.admin` | privileged |  |  | ✓ |  |  |  |  |  | ✓ |
 | `settings.write` | Einstellungen ändern | `registry:settings.write` | privileged |  |  | ✓ |  |  |  |  |  | ✓ |
 | `signature_requests.write` | Digitale Unterschrift zurückziehen, erneut senden oder auf Papier bestätigen | `registry:signature_requests.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  | ✓ |
+| `signature_requests.write_special_needs` | Unterschrift der Rückseite zurückziehen, erneut senden oder auf Papier bestätigen | `registry:signature_requests.write` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  |  |  | – |
 | `statistics.read` | Statistik lesen (Aggregate, Kleinzahlregel) | `registry:statistics.admin` | privileged |  |  | ✓ | ✓ |  |  |  |  | ✓ |
 | `statistics.read_sensitive` | Statistik mit Verteilung der Abteilungen lesen | `registry:statistics.admin` | privileged, besonders schützenswert |  |  | ✓ | ✓ |  |  |  |  | – |
 | `system.read` | Systemzustand und Sicherungen ansehen | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  | ✓ |

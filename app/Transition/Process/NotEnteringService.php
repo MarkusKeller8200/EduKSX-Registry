@@ -77,18 +77,21 @@ final class NotEnteringService
      * Was beim Markieren geschieht, nur Zahlen (Dialog der Verwaltung).
      *
      * class_assignment: das Kind ist einem Sek-Schulhaus bzw. einer Sek-Klasse eingeteilt (nur ja/nein, ohne Namen;
-     * Auflage 542).
+     * Auflage 542). Ohne $withSpecialNeeds ohne die Rückseite (Z7, #202).
      *
      * @return array{signatures_running: int, signed_documents: int, escola_files: int, class_assignment: bool}
      */
-    public function preview(TransitionStudent $student): array
+    public function preview(TransitionStudent $student, bool $withSpecialNeeds = true): array
     {
-        $requests = SignatureRequest::query()->where('transition_student_id', $student->id);
+        // ohne Recht für die Rückseite zählt sie nicht mit (Z7, #202, Auflage 632); gelöscht wird sie trotzdem
+        $requests = SignatureRequest::query()->where('transition_student_id', $student->id)
+            ->when(! $withSpecialNeeds, fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS));
 
         return [
             'signatures_running' => (clone $requests)->whereIn('status', SignatureRequest::WITHDRAWABLE)->count(),
             'signed_documents' => SignedDocument::query()->whereIn('signature_request_id', (clone $requests)->select('id'))->count(),
-            'escola_files' => EscolaTransfer::query()->where('transition_student_id', $student->id)->removable()->count(),
+            'escola_files' => EscolaTransfer::query()->where('transition_student_id', $student->id)->removable()
+                ->when(! $withSpecialNeeds, fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS))->count(),
             'class_assignment' => SecondaryClassAssignment::query()->where('transition_round_id', $student->transition_round_id)
                 ->where('transition_student_id', $student->id)->exists(),
         ];
@@ -186,6 +189,8 @@ final class NotEnteringService
                 $form->forceFill(array_fill_keys([...self::FORM_COLUMNS, ...TransitionForm::SPECIAL_NEEDS_COLUMNS], null) + [
                     'is_registered_gymnasium' => false,
                     'is_registered_private_school' => false,
+                    // Zusatzformular «erforderlich» ist K4 (Z7, #202, Auflage 632)
+                    'special_needs_required' => false,
                 ])->save();
             }
             foreach (PlacementDecision::query()->where('transition_student_id', $fresh->id)->get() as $decision) {

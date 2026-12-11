@@ -11,6 +11,7 @@ use App\Models\EmailDispatch;
 use App\Models\TransitionClass;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\ConversationAppointments;
 use App\Transition\Process\NotEnteringService;
 use Illuminate\Database\Migrations\Migration;
@@ -82,6 +83,10 @@ final class ConversationSlotsTest extends TestCase
         $slot = ConversationSlot::query()->orderBy('starts_at')->firstOrFail();
         $this->put('/uebertritt/gespraeche/fenster/'.$slot->id, ['date' => $date, 'time' => '13:30', 'duration' => 30, 'place' => 'Raum B', 'lock_version' => $slot->lock_version])->assertSessionHasNoErrors();
         $this->assertSame('13:30', $slot->refresh()->starts_at->setTimezone('Europe/Zurich')->format('H:i'));
+        // vergangener Zeitpunkt wie beim Anlegen abgelehnt (R9); heute früh am Morgen
+        $this->put('/uebertritt/gespraeche/fenster/'.$slot->id, ['date' => now('Europe/Zurich')->toDateString(), 'time' => '00:00', 'duration' => 30, 'lock_version' => $slot->lock_version])
+            ->assertSessionHasErrors(['date' => ConversationSlots::PAST]);
+        $this->assertSame('13:30', $slot->refresh()->starts_at->setTimezone('Europe/Zurich')->format('H:i'));
         $this->delete('/uebertritt/gespraeche/fenster/'.$slot->id)->assertSessionHasNoErrors();
         $this->assertSame(3, ConversationSlot::query()->count());
 
@@ -113,14 +118,16 @@ final class ConversationSlotsTest extends TestCase
             ->where('slots.0.id', $free->id));
         $props = $this->assertParentProps($response, BookingController::PROPS);
         $json = (string) json_encode($props, JSON_UNESCAPED_UNICODE);
-        foreach (['Léa', 'Testerin', 'Tina', $booked->id, $this->lea->id, '6a', 'Bärtschi'] as $value) {
+        // Klasse als JSON-Wert (sonst trifft «6a» zufällig eine UUID)
+        foreach (['Léa', 'Testerin', 'Tina', $booked->id, $this->lea->id, '"6a"', 'Bärtschi'] as $value) {
             $this->assertStringNotContainsString($value, $json, $value);
         }
     }
 
     public function test_buchen_legt_termin_an_klp_sieht_kind_und_mail(): void
     {
-        $slot = $this->slot(now()->addDays(5)->setTime(14, 0)->toDateTimeString());
+        $start = now()->addDays(5)->setTime(14, 0);
+        $slot = $this->slot($start->toDateTimeString());
         $this->signInParent();
         $this->post('/eltern/termin', ['slot' => $slot->id])->assertRedirect('/eltern/termin')->assertSessionHasNoErrors();
         $appointment = ConversationAppointment::query()->where('transition_student_id', $this->student->id)->sole();
@@ -137,7 +144,7 @@ final class ConversationSlotsTest extends TestCase
         $mail = Mail::sent(ParentBookingMail::class)->last();
         $this->assertInstanceOf(ParentBookingMail::class, $mail);
         $text = $mail->render();
-        $this->assertStringContainsString(now()->addDays(5)->format('d.m.Y').', 14:00 Uhr', $text);
+        $this->assertStringContainsString($start->format('d.m.Y').', 14:00 Uhr', $text);
         foreach (['Zoë', 'Bärtschi', '6a', 'Schulzimmer', '#t='] as $value) {
             $this->assertStringNotContainsString($value, $text, $value);
         }

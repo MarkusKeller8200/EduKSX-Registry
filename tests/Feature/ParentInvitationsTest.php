@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\ParentInvitationMail;
 use App\Models\ConversationAppointment;
+use App\Models\ConversationSlot;
 use App\Models\EmailDispatch;
 use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
@@ -53,7 +54,9 @@ final class ParentInvitationsTest extends TestCase
     public function test_einladung_je_bestaetigte_person_ohne_kind_code_und_ort(): void
     {
         ['code' => $code] = $this->prepareAccess();
-        $this->appointment(now()->addDays(10)->setTime(16, 30)->toDateTimeString());
+        // Termin vor dem Zeitsprung festhalten (kurz vor Mitternacht wechselt sonst das Datum)
+        $at = now()->addDays(10)->setTime(16, 30);
+        $this->appointment($at->toDateTimeString());
         $this->signInTeacher();
         $this->travel(2)->minutes();
         $this->post('/uebertritt/eltern/kinder/'.$this->student->id.'/einladen')->assertSessionHasNoErrors();
@@ -65,7 +68,7 @@ final class ParentInvitationsTest extends TestCase
         $this->assertSame(ParentInvitationMail::SUBJECT, $mail->envelope()->subject);
         $text = $mail->render();
         $this->assertStringContainsString('Guten Tag Erika', $text);
-        $this->assertStringContainsString(now()->addDays(10)->format('d.m.Y').', 16:30 Uhr', $text);
+        $this->assertStringContainsString($at->format('d.m.Y').', 16:30 Uhr', $text);
         $this->assertStringContainsString('/eltern#t=registry_par_', $text);
         foreach (['Zoë', 'Bärtschi', '6a', 'Schulzimmer', 'Testhaus', $code, 'Emil', 'Elternteil'] as $value) {
             $this->assertStringNotContainsString($value, $text, $value);
@@ -109,8 +112,20 @@ final class ParentInvitationsTest extends TestCase
         $this->prepareAccess();
         $this->signInTeacher();
         $this->travel(2)->minutes();
+        // ohne freie Zeitfenster: neutral (U6/U7), auf der Seite keine «Wahl online»
+        $this->post('/uebertritt/eltern/kinder/'.$this->student->id.'/einladen')->assertSessionHasNoErrors();
+        $mail = $this->lastInvitation()->render();
+        $this->assertStringContainsString('Die Klassenlehrperson teilt Ihnen den Termin mit.', $mail);
+        $this->assertStringNotContainsString('online einen Termin', $mail);
+        $this->get('/uebertritt/eltern')->assertInertia(fn (AssertableInertia $page) => $page->where('free_slots', 0));
+
+        // mit einem freigegebenen freien Fenster: online wählen
+        $slot = new ConversationSlot;
+        $slot->forceFill(['transition_class_id' => $this->class->id, 'starts_at' => now()->addDays(10), 'duration_minutes' => 20, 'released_at' => now()])->save();
+        $this->travel(2)->minutes();
         $this->post('/uebertritt/eltern/kinder/'.$this->student->id.'/einladen')->assertSessionHasNoErrors();
         $this->assertStringContainsString('Bitte wählen Sie online einen Termin.', $this->lastInvitation()->render());
+        $this->get('/uebertritt/eltern')->assertInertia(fn (AssertableInertia $page) => $page->where('free_slots', 1));
     }
 
     public function test_ohne_bestaetigte_adresse_nur_brief(): void

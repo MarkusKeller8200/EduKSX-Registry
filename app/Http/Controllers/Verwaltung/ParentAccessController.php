@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\ParentAccess;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Models\User;
 use App\Transition\Parents\Access\ParentAccessService;
+use EduKSX\Core\Data\Actor;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,17 +43,25 @@ class ParentAccessController extends Controller
         ]);
     }
 
-    public function unlock(ParentAccess $access, ParentAccessService $accesses): RedirectResponse
+    public function unlock(Request $request, ParentAccess $access, ParentAccessService $accesses): RedirectResponse
     {
-        $accesses->unlock($access);
+        $accesses->unlock($access, self::actor($request));
 
         return back()->with('status', 'Zugang entsperrt.');
     }
 
-    public function revoke(ParentAccess $access, ParentAccessService $accesses): RedirectResponse
+    public function revoke(Request $request, ParentAccess $access, ParentAccessService $accesses): RedirectResponse
     {
-        $accesses->revoke($access);
+        $accesses->revoke($access, self::actor($request));
 
         return back()->with('status', 'Zugang widerrufen. Link und Code gelten nicht mehr.');
+    }
+
+    /** Angemeldete Person der Verwaltung als Handelnde in Protokoll und Historie (wie ParentReportController::user()). */
+    private static function actor(Request $request): ?Actor
+    {
+        $user = $request->user();
+
+        return $user instanceof User ? new Actor('user', $user->id) : null;
     }
 }

@@ -317,8 +317,30 @@ export default function Appointments({
  * Fenster ändern oder löschen. Gebuchte Fenster zeigen das Kind (nur eigene Klasse); ändern bzw. löschen lässt sich
  * dann nur der Termin oben. Eltern sehen nur freie Fenster ohne Namen.
  */
+/** Fehler eines eigenen Fehlerbeutels (Inertia errorBag), sonst leer. */
+function bag(
+    errors: Record<string, string | Record<string, string>>,
+    name: string,
+): Record<string, string> {
+    const value = errors[name];
+
+    return typeof value === 'object' && value !== null ? value : {};
+}
+
+/**
+ * Zeitfenster für Eltern (#227). «Serie anlegen» und «Fenster ändern» haben je einen eigenen Fehlerbeutel (`slots`,
+ * `slotEdit`): Fehler erscheinen nur im betroffenen Formular, nicht bei den Terminen der Kinder.
+ */
 function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
-    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const { errors } = usePage<{
+        errors: Record<string, string | Record<string, string>>;
+    }>().props;
+    const seriesErrors = bag(errors, 'slots');
+    const editErrors = bag(errors, 'slotEdit');
+    const general = typeof errors.slot === 'string' ? errors.slot : null;
+    const [busy, setBusy] = useState<'series' | 'edit' | 'release' | null>(
+        null,
+    );
     const [series, setSeries] = useState({
         date: '',
         time: '',
@@ -336,6 +358,22 @@ function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
     const [deleting, setDeleting] = useState<Slot | null>(null);
     const unreleased = slots.items.filter((s) => !s.released).length;
     const options = { preserveScroll: true };
+    const saveEdit = () => {
+        if (!editing) {
+            return;
+        }
+        router.put(
+            `/uebertritt/gespraeche/fenster/${editing.id}`,
+            { ...edit, lock_version: editing.lock_version },
+            {
+                ...options,
+                errorBag: 'slotEdit',
+                onStart: () => setBusy('edit'),
+                onFinish: () => setBusy(null),
+                onSuccess: () => setEditing(null),
+            },
+        );
+    };
 
     return (
         <PageSection
@@ -357,9 +395,9 @@ function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
                 </>
             }
         >
-            {errors.slot ? (
+            {general ? (
                 <p role="alert" className="text-sm text-destructive">
-                    {errors.slot}
+                    {general}
                 </p>
             ) : null}
             {slots.locked ? (
@@ -373,14 +411,22 @@ function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
                         e.preventDefault();
                         router.post('/uebertritt/gespraeche/fenster', series, {
                             ...options,
+                            errorBag: 'slots',
+                            onStart: () => setBusy('series'),
+                            onFinish: () => setBusy(null),
                             onSuccess: () =>
                                 setSeries({ ...series, date: '', time: '' }),
                         });
                     }}
                 >
                     <h3 className="font-semibold">Serie anlegen</h3>
+                    {seriesErrors.slot ? (
+                        <p role="alert" className="text-sm text-destructive">
+                            {seriesErrors.slot}
+                        </p>
+                    ) : null}
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <Field label="Datum" error={errors.date} required>
+                        <Field label="Datum" error={seriesErrors.date} required>
                             <Input
                                 type="date"
                                 value={series.date}
@@ -392,7 +438,11 @@ function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
                                 }
                             />
                         </Field>
-                        <Field label="Erste Zeit" error={errors.time} required>
+                        <Field
+                            label="Erste Zeit"
+                            error={seriesErrors.time}
+                            required
+                        >
                             <Input
                                 type="time"
                                 value={series.time}
@@ -406,7 +456,7 @@ function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
                         </Field>
                         <Field
                             label="Dauer (Minuten)"
-                            error={errors.duration}
+                            error={seriesErrors.duration}
                             required
                         >
                             <Input
@@ -422,7 +472,11 @@ function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
                                 }
                             />
                         </Field>
-                        <Field label="Anzahl" error={errors.count} required>
+                        <Field
+                            label="Anzahl"
+                            error={seriesErrors.count}
+                            required
+                        >
                             <Input
                                 type="number"
                                 min={1}
@@ -439,8 +493,8 @@ function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
                     </div>
                     <Field
                         label="Ort"
-                        hint="Zum Beispiel das Schulzimmer. Höchstens 200 Zeichen."
-                        error={errors.place}
+                        hint="Zum Beispiel das Schulzimmer. Die Eltern sehen den Ort im Elternzugang, nicht in der E-Mail. Höchstens 200 Zeichen."
+                        error={seriesErrors.place}
                     >
                         <Input
                             value={series.place}
@@ -451,16 +505,28 @@ function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
                         />
                     </Field>
                     <div className="flex flex-wrap gap-2">
-                        <Button type="submit">Fenster anlegen</Button>
+                        <Button
+                            type="submit"
+                            loading={busy === 'series'}
+                            disabled={busy !== null}
+                        >
+                            Fenster anlegen
+                        </Button>
                         {unreleased > 0 ? (
                             <Button
                                 type="button"
                                 variant="outline"
+                                loading={busy === 'release'}
+                                disabled={busy !== null}
                                 onClick={() =>
                                     router.post(
                                         '/uebertritt/gespraeche/fenster/freigeben',
                                         {},
-                                        options,
+                                        {
+                                            ...options,
+                                            onStart: () => setBusy('release'),
+                                            onFinish: () => setBusy(null),
+                                        },
                                     )
                                 }
                             >
@@ -569,29 +635,33 @@ function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
                             Abbrechen
                         </Button>
                         <Button
-                            onClick={() => {
-                                if (editing) {
-                                    router.put(
-                                        `/uebertritt/gespraeche/fenster/${editing.id}`,
-                                        {
-                                            ...edit,
-                                            lock_version: editing.lock_version,
-                                        },
-                                        {
-                                            ...options,
-                                            onSuccess: () => setEditing(null),
-                                        },
-                                    );
-                                }
-                            }}
+                            type="submit"
+                            form="fenster-aendern"
+                            loading={busy === 'edit'}
+                            disabled={busy !== null}
                         >
                             Speichern
                         </Button>
                     </>
                 }
             >
-                <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Datum" error={errors.date}>
+                <form
+                    id="fenster-aendern"
+                    className="grid gap-4 sm:grid-cols-2"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        saveEdit();
+                    }}
+                >
+                    {editErrors.slot ? (
+                        <p
+                            role="alert"
+                            className="text-sm text-destructive sm:col-span-2"
+                        >
+                            {editErrors.slot}
+                        </p>
+                    ) : null}
+                    <Field label="Datum" error={editErrors.date}>
                         <Input
                             type="date"
                             value={edit.date}
@@ -600,7 +670,7 @@ function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
                             }
                         />
                     </Field>
-                    <Field label="Zeit" error={errors.time}>
+                    <Field label="Zeit" error={editErrors.time}>
                         <Input
                             type="time"
                             value={edit.time}
@@ -609,7 +679,7 @@ function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
                             }
                         />
                     </Field>
-                    <Field label="Dauer (Minuten)" error={errors.duration}>
+                    <Field label="Dauer (Minuten)" error={editErrors.duration}>
                         <Input
                             type="number"
                             min={5}
@@ -620,7 +690,11 @@ function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
                             }
                         />
                     </Field>
-                    <Field label="Ort" error={errors.place}>
+                    <Field
+                        label="Ort"
+                        hint="Sichtbar im Elternzugang, nicht in der E-Mail."
+                        error={editErrors.place}
+                    >
                         <Input
                             value={edit.place}
                             maxLength={200}
@@ -629,7 +703,7 @@ function SlotSection({ slots }: { slots: NonNullable<Slots> }) {
                             }
                         />
                     </Field>
-                </div>
+                </form>
             </Dialog>
             <AlertDialog
                 open={deleting !== null}

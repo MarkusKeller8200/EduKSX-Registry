@@ -78,12 +78,14 @@ final class ParentInvitations
     public function invite(TransitionStudent $student, ?Actor $actor = null): int
     {
         $student->loadMissing(['guardians', 'conversationAppointment']);
+        $accesses = self::accessesOf([$student]);
         $sent = 0;
         foreach ($student->guardians as $guardian) {
-            if (! self::mailable(ParentAccessService::find($guardian), $guardian)) {
+            $access = $accesses->get($guardian->id);
+            if ($access === null || ! self::mailable($access, $guardian)) {
                 continue;
             }
-            $this->send($student, $guardian, $actor);
+            $this->send($student, $guardian, $access, $actor);
             $sent++;
         }
         if ($sent === 0) {
@@ -103,14 +105,18 @@ final class ParentInvitations
     {
         $mails = 0;
         $skipped = 0;
+        $students = collect($students);
+        // Zugänge aller Kinder vorab (keine Abfrage je Person)
+        $accesses = self::accessesOf($students->all());
         foreach ($students as $student) {
             $student->loadMissing(['guardians', 'conversationAppointment']);
             foreach ($student->guardians as $guardian) {
-                if (! self::mailable(ParentAccessService::find($guardian), $guardian)) {
+                $access = $accesses->get($guardian->id);
+                if ($access === null || ! self::mailable($access, $guardian)) {
                     continue;
                 }
                 try {
-                    $this->send($student, $guardian, $actor);
+                    $this->send($student, $guardian, $access, $actor);
                     $mails++;
                 } catch (ValidationException) {
                     $skipped++;
@@ -137,15 +143,29 @@ final class ParentInvitations
     }
 
     /** @throws ValidationException */
-    private function send(TransitionStudent $student, TransitionGuardian $guardian, ?Actor $actor): void
+    private function send(TransitionStudent $student, TransitionGuardian $guardian, ParentAccess $access, ?Actor $actor): void
     {
-        $access = ParentAccessService::find($guardian);
+        $guardian->setRelation('student', $student);
         $current = $student->conversationAppointment?->scheduled_at;
-        $changed = $access?->invited_at !== null && ! self::sameMoment($access->invited_for, $current);
+        $changed = $access->invited_at !== null && ! self::sameMoment($access->invited_for, $current);
         $this->accesses->mailLink($guardian, SendParentMail::INVITATION, [
             'invited_at' => now(),
             'invited_for' => $current,
-        ], $changed ? self::CHANGED : '', 'parent_access.invited', $actor);
+        ], $changed ? self::CHANGED : '', 'parent_access.invited', $actor, $access);
+    }
+
+    /**
+     * Zugänge der Personen dieser Kinder, nach Person.
+     *
+     * @param  array<int, TransitionStudent>  $students
+     * @return Collection<string, ParentAccess>
+     */
+    private static function accessesOf(array $students): Collection
+    {
+        $ids = array_map(fn (TransitionStudent $s): string => $s->id, $students);
+
+        /** @var Collection<string, ParentAccess> */
+        return ParentAccess::query()->whereIn('transition_student_id', $ids)->get()->keyBy('transition_guardian_id')->toBase();
     }
 
     private static function sameMoment(?Carbon $a, ?Carbon $b): bool

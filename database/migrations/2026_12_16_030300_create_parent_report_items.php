@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Schema;
 | - transition_guardian_id: die betroffene Person (eigene Angaben bzw. die beim Übernehmen angelegte zweite Person);
 |   Fremdschlüssel (organization_id, transition_student_id, transition_guardian_id) «cascade» (null = nicht geprüft).
 | - parent_access_id: wer gemeldet hat (für den Stand bei den Eltern), «set null» beim Löschen des Zugangs.
+|   Nicht zusammengesetzt mit dem Kind (sonst leerte «set null» auch die übrigen Spalten); Kind und Einschulung setzt
+|   ParentReports::create immer aus dem Zugang (Abschlussprüfung DB3, Migration 030800).
 |
 | Gelöscht mit dem Kind bzw. der Einschulung (cascade), sofort bei «nicht eintretend» und beim Abschluss der Einschulung.
 | down() bricht ab, sobald Meldungen bestehen.

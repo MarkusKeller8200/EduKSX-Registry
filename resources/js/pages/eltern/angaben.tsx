@@ -10,6 +10,7 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import FocusMessage from '@/components/focus-message';
 import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
@@ -44,7 +45,8 @@ type Props = {
 const STATUS: Record<Report['status'], string> = {
     open: 'eingegangen, die Schule prüft',
     accepted: 'übernommen',
-    rejected: 'nicht übernommen, die Schule meldet sich',
+    rejected:
+        'nicht übernommen. Bei Fragen wenden Sie sich an die Klassenlehrperson.',
 };
 
 /**
@@ -79,6 +81,11 @@ export default function ParentDetails({
         email: '',
         mobile_phone: '',
     });
+
+    // Fehler ohne eigenes Feld (Kind nicht mehr offen, zweite Person schon gemeldet) im jeweiligen Dialog (U4)
+    const correctionError = (correction.errors as Record<string, string>)
+        .report;
+    const secondError = (secondForm.errors as Record<string, string>).second;
 
     const openReport = (target: Target, field: string) =>
         reports.find(
@@ -173,11 +180,18 @@ export default function ParentDetails({
                 Bitte prüfen Sie die Angaben. Stimmt etwas nicht, melden Sie
                 eine Korrektur. Die Schule prüft jede Meldung.
             </PageBand>
-            {errors.report || errors.second ? (
+            {/* Fehler zu Korrektur bzw. zweiter Person erscheinen im jeweiligen Dialog (U4) */}
+            <FocusMessage
+                trigger={
+                    editing === null && !second
+                        ? (errors.report ?? errors.second)
+                        : null
+                }
+            >
                 <Alert variant="destructive" announce>
                     {errors.report ?? errors.second}
                 </Alert>
-            ) : null}
+            </FocusMessage>
             <PageSection
                 number={1}
                 title="Ihr Kind"
@@ -247,7 +261,7 @@ export default function ParentDetails({
                             })
                         }
                     >
-                        Angaben stimmen
+                        {confirmedOn ? 'Erneut bestätigen' : 'Angaben stimmen'}
                     </Button>
                 </div>
                 {decided.length > 0 ? (
@@ -275,6 +289,11 @@ export default function ParentDetails({
                     className="flex flex-col gap-4"
                     noValidate
                 >
+                    {correctionError ? (
+                        <Alert variant="destructive" announce>
+                            {correctionError}
+                        </Alert>
+                    ) : null}
                     <Field
                         label={`Richtiger Wert: ${editing?.label ?? ''}`}
                         hint={
@@ -306,7 +325,10 @@ export default function ParentDetails({
                                         ? 'date'
                                         : editing?.field === 'email'
                                           ? 'email'
-                                          : 'text'
+                                          : editing?.field === 'phone' ||
+                                              editing?.field === 'mobile_phone'
+                                            ? 'tel'
+                                            : 'text'
                                 }
                                 value={correction.data.value}
                                 maxLength={254}
@@ -342,6 +364,11 @@ export default function ParentDetails({
                     className="flex flex-col gap-4"
                     noValidate
                 >
+                    {secondError ? (
+                        <Alert variant="destructive" announce>
+                            {secondError}
+                        </Alert>
+                    ) : null}
                     <Field
                         label="Name"
                         error={secondForm.errors.last_name}

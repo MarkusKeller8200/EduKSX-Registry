@@ -39,7 +39,7 @@ class OverviewController extends Controller
             'appointment' => $at !== null ? [
                 'date' => $at->toDateString(),
                 'time' => $at->format('H:i'),
-                'place' => $appointment?->place,
+                'place' => $appointment->place,
             ] : null,
             // Stand je Bereich für «nächster Schritt» (#225–#228); nur eigene Angaben dieses Zugangs
             'sections' => [

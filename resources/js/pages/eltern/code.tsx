@@ -43,7 +43,8 @@ export default function ParentCode({
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post('/eltern/code', { onFinish: () => form.reset('code') });
+        // nur nach Erfolg leeren: bei einem Tippfehler bleibt der Code zum Korrigieren stehen
+        form.post('/eltern/code', { onSuccess: () => form.reset('code') });
     };
 
     const error = form.errors.code ?? errors.token;
@@ -115,6 +116,11 @@ export default function ParentCode({
                     title="So melden Sie sich an"
                     columns={1}
                 >
+                    {error ? (
+                        <Alert variant="destructive" announce>
+                            {error}
+                        </Alert>
+                    ) : null}
                     <ol className="flex list-decimal flex-col gap-2 pl-5">
                         <li>
                             Öffnen Sie den persönlichen Link aus der E-Mail der

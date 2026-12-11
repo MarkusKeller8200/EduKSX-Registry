@@ -11,7 +11,10 @@ use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Data\DataChanges;
+use EduKSX\Core\Data\DataClasses;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -25,16 +28,21 @@ use Illuminate\Validation\ValidationException;
  * - Ausstellen: «Zugang senden» erzeugt einen neuen Link (der bisherige gilt nicht mehr, E1c); gültig bis
  *   Gesprächstermin + 7 Tage, höchstens 30 Tage (F1). Der Code entsteht nur beim Druck des Briefs (`issueCode`);
  *   «Neuer Code» macht den alten Brief ungültig (Entscheid F5: nur Hash, kein Nachdruck desselben Codes).
- * - Anmelden (`verify`): gleiche Antwort und gleicher Aufwand für alle Fehlerfälle (Auflage 735); nach 10
- *   Fehlversuchen gesperrt, Entsperren nur durch die Verwaltung (O7).
- * - Widerruf (KLP eigene Klasse, Verwaltung), Vermerk «kein Elternzugang» (Auflage 739) und Sperre erhöhen
- *   `session_version`: laufende Sitzungen enden sofort.
+ * - Anmelden (`verify`): gleiche Antwort und gleicher Aufwand für alle Fehlerfälle (Auflage 735, beim unbekannten Link
+ *   eine Ersatzabfrage, Auflage 754); nach 10 Fehlversuchen gesperrt, Entsperren nur durch die Verwaltung (O7). Ein
+ *   richtiger Code mit abgelaufenem Link zählt als Fehlversuch (der Zugang ist nicht nutzbar).
+ * - Widerruf (KLP eigene Klasse, Verwaltung), Vermerk «kein Elternzugang» (Auflage 739), neuer Code und Sperre erhöhen
+ *   `session_version` atomar in der Datenbank (`session_version + 1`, mit Eintrag in der Historie): laufende Sitzungen
+ *   enden sofort.
  * - Löschen: mit dem Kind, bei «nicht eintretend» und beim Abschluss der Einschulung (Auflage 744).
  * - Protokoll (SecurityLog) nur mit IDs, nie Adresse, Link oder Code (Auflage 745).
  */
 final class ParentAccessService
 {
     public const SENT = 'sent';
+
+    /** Platzhalter-Hash (nie vergeben): Ersatzabfrage und Vergleich beim unbekannten Link */
+    private const NO_HASH = '0000000000000000000000000000000000000000000000000000000000000000';
 
     public static function enabled(): bool
     {
@@ -118,7 +126,7 @@ final class ParentAccessService
             'confirmed' => $confirmed,
             'confirmation_pending' => $pending,
             'link_active' => $linkActive,
-            'link_valid_until' => $linkActive ? $date($access?->link_expires_at) : null,
+            'link_valid_until' => $linkActive ? $date($access->link_expires_at) : null,
             'has_code' => $hasCode,
             'code_issued_on' => $date($access?->code_issued_at),
             'locked' => $access?->locked_at !== null,
@@ -127,21 +135,33 @@ final class ParentAccessService
         ];
     }
 
-    /** Zugang der Person (angelegt beim ersten Bedarf). */
-    public function accessFor(TransitionGuardian $guardian): ParentAccess
+    /**
+     * Zugang der Person (angelegt beim ersten Bedarf). Legen zwei Anfragen gleichzeitig an, gewinnt die erste (UNIQUE je
+     * Person); die zweite liest den Zugang neu, statt mit einem Fehler abzubrechen. Das Anlegen läuft in einer eigenen
+     * (verschachtelt: Savepoint) Transaktion, damit die Verletzung in PostgreSQL eine äussere Transaktion nicht abbricht.
+     */
+    public function accessFor(TransitionGuardian $guardian, ?ParentAccess $known = null): ParentAccess
     {
-        /** @var ParentAccess|null $access */
-        $access = ParentAccess::query()->where('transition_guardian_id', $guardian->id)->first();
+        $access = $known ?? self::find($guardian);
         if ($access !== null) {
             return $access;
         }
-        $access = new ParentAccess;
-        $access->forceFill([
-            'transition_student_id' => $guardian->transition_student_id,
-            'transition_guardian_id' => $guardian->id,
-        ])->save();
+        try {
+            return DB::transaction(function () use ($guardian): ParentAccess {
+                $access = new ParentAccess;
+                $access->forceFill([
+                    'transition_student_id' => $guardian->transition_student_id,
+                    'transition_guardian_id' => $guardian->id,
+                ])->save();
 
-        return $access;
+                return $access;
+            });
+        } catch (UniqueConstraintViolationException) {
+            /** @var ParentAccess $access */
+            $access = ParentAccess::query()->where('transition_guardian_id', $guardian->id)->firstOrFail();
+
+            return $access;
+        }
     }
 
     /** Bestehender Zugang der Person, ohne anzulegen. */
@@ -172,11 +192,11 @@ final class ParentAccessService
      *
      * @throws ValidationException
      */
-    public function mailLink(TransitionGuardian $guardian, string $type, array $fill, string $variant, string $event, ?Actor $actor = null): ParentAccess
+    public function mailLink(TransitionGuardian $guardian, string $type, array $fill, string $variant, string $event, ?Actor $actor = null, ?ParentAccess $known = null): ParentAccess
     {
         $student = $guardian->student;
         $this->assertWritable($student);
-        $access = $this->accessFor($guardian);
+        $access = $this->accessFor($guardian, $known);
         if ($access->no_access_at !== null) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «kein Elternzugang» vermerkt.']);
         }
@@ -207,15 +227,16 @@ final class ParentAccessService
 
     /**
      * Neuen Papiercode erzeugen (Brief, E1b): nur der Hash wird gespeichert, der Code geht nur in das PDF zurück. Ein
-     * bestehender Code gilt danach nicht mehr (Entscheid F5); laufende Sitzungen enden.
+     * bestehender Code gilt danach nicht mehr (Entscheid F5); laufende Sitzungen enden. Der Aufrufer schliesst Code und
+     * PDF in eine Transaktion ein: scheitert das PDF, bleibt der bisherige Code gültig.
      *
      * @throws ValidationException
      */
-    public function issueCode(TransitionGuardian $guardian, bool $replace, ?Actor $actor = null): string
+    public function issueCode(TransitionGuardian $guardian, bool $replace, ?Actor $actor = null, ?ParentAccess $known = null): string
     {
         $student = $guardian->student;
         $this->assertWritable($student);
-        $access = $this->accessFor($guardian);
+        $access = $this->accessFor($guardian, $known);
         if ($access->no_access_at !== null) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «kein Elternzugang» vermerkt.']);
         }
@@ -228,11 +249,15 @@ final class ParentAccessService
         }
         $code = ParentCode::generate();
         $normalized = (string) ParentCode::normalize($code);
-        $access->forceFill([
-            'code_hash' => ParentCode::hash($access->id, $normalized),
-            'code_issued_at' => now(),
-            'session_version' => $access->session_version + ($existing ? 1 : 0),
-        ])->save();
+        DB::transaction(function () use ($access, $normalized, $existing): void {
+            $access->forceFill([
+                'code_hash' => ParentCode::hash($access->id, $normalized),
+                'code_issued_at' => now(),
+            ])->save();
+            if ($existing) {
+                self::endSessions($access);
+            }
+        });
         $this->log($existing ? 'parent_access.code_replaced' : 'parent_access.code_issued', $access, $actor);
 
         return $code;
@@ -245,12 +270,11 @@ final class ParentAccessService
      */
     public function verify(?string $linkHash, string $normalizedCode): ?ParentAccess
     {
+        // immer eine Abfrage, auch ohne Link (gleicher Aufwand)
         /** @var ParentAccess|null $access */
-        $access = $linkHash !== null
-            ? ParentAccess::query()->where('link_token_hash', $linkHash)->with(['guardian', 'student.round'])->first()
-            : null;
-        $given = ParentCode::hash($access?->id ?? 'unbekannt', $normalizedCode);
-        $expected = $access?->code_hash ?? str_repeat('0', 64);
+        $access = ParentAccess::query()->where('link_token_hash', $linkHash ?? self::NO_HASH)->with(['guardian', 'student.round'])->first();
+        $given = ParentCode::hash($access->id ?? 'unbekannt', $normalizedCode);
+        $expected = $access->code_hash ?? self::NO_HASH;
         $matches = hash_equals($expected, $given);
 
         if ($access !== null && $matches && self::usable($access)) {
@@ -261,20 +285,37 @@ final class ParentAccessService
         }
 
         if ($access === null) {
+            // unbekannter Link: Ersatzabfrage wie beim Zählen (ändert nichts), damit die Antwortzeit nichts verrät (Auflage 754)
+            ParentAccess::query()->where('link_token_hash', self::NO_HASH)->toBase()->increment('failed_attempts');
+            ParentAccess::query()->where('link_token_hash', self::NO_HASH)->value('failed_attempts');
             SecurityLog::record('login.failed', Organization::id(), ['parent_access_id' => null, 'area' => 'parents']);
 
             return null;
         }
         if ($access->locked_at === null) {
-            // atomar zählen: gleichzeitige Versuche überschreiten die Grenze nicht
-            ParentAccess::query()->whereKey($access->id)->toBase()->increment('failed_attempts');
-            $failures = (int) ParentAccess::query()->whereKey($access->id)->value('failed_attempts');
-            if ($failures >= (int) config('registry.parents.lock_after_failures', 10)) {
-                ParentAccess::query()->whereKey($access->id)->whereNull('locked_at')->toBase()->update([
-                    'locked_at' => now(),
-                    'session_version' => $access->session_version + 1,
-                    'updated_at' => now(),
-                ]);
+            // atomar zählen: gleichzeitige Versuche überschreiten die Grenze nicht; am Modell vorbei, darum Eintrag in
+            // der Historie von Hand (DataChanges::write)
+            $locked = DB::transaction(function () use ($access): bool {
+                ParentAccess::query()->whereKey($access->id)->toBase()->increment('failed_attempts', 1, ['updated_at' => now()]);
+                $failures = (int) ParentAccess::query()->whereKey($access->id)->value('failed_attempts');
+                $changes = ['failed_attempts' => ['old' => $failures - 1, 'new' => $failures]];
+                $locked = false;
+                if ($failures >= (int) config('registry.parents.lock_after_failures', 10)) {
+                    $locked = ParentAccess::query()->whereKey($access->id)->whereNull('locked_at')->toBase()->update([
+                        'locked_at' => now(),
+                        'session_version' => DB::raw('session_version + 1'),
+                        'updated_at' => now(),
+                    ]) > 0;
+                    if ($locked) {
+                        $version = (int) ParentAccess::query()->whereKey($access->id)->value('session_version');
+                        $changes += ['locked_at' => ['old' => null, 'new' => now()->toDateTimeString()], 'session_version' => ['old' => $version - 1, 'new' => $version]];
+                    }
+                }
+                self::history($access, $changes);
+
+                return $locked;
+            });
+            if ($locked) {
                 SecurityLog::record('parent_access.locked', Organization::id(), ['parent_access_id' => $access->id, 'student_id' => $access->transition_student_id], null, self::actor($access));
             }
         }
@@ -286,16 +327,18 @@ final class ParentAccessService
     /** Widerruf (KLP eigene Klasse, Verwaltung): Link, Bestätigungslink und Code gelten nicht mehr, Sitzungen enden. */
     public function revoke(ParentAccess $access, ?Actor $actor = null): void
     {
-        $access->forceFill([
-            'revoked_at' => now(),
-            'link_token_hash' => null,
-            'link_expires_at' => null,
-            'confirm_token_hash' => null,
-            'confirm_expires_at' => null,
-            'code_hash' => null,
-            'code_issued_at' => null,
-            'session_version' => $access->session_version + 1,
-        ])->save();
+        DB::transaction(function () use ($access): void {
+            $access->forceFill([
+                'revoked_at' => now(),
+                'link_token_hash' => null,
+                'link_expires_at' => null,
+                'confirm_token_hash' => null,
+                'confirm_expires_at' => null,
+                'code_hash' => null,
+                'code_issued_at' => null,
+            ])->save();
+            self::endSessions($access);
+        });
         $this->log('parent_access.revoked', $access, $actor);
     }
 
@@ -328,18 +371,20 @@ final class ParentAccessService
         if ($access->no_access_at !== null) {
             return;
         }
-        $access->forceFill([
-            'no_access_at' => now(),
-            'email_hash' => null,
-            'email_confirmed_at' => null,
-            'confirm_token_hash' => null,
-            'confirm_expires_at' => null,
-            'link_token_hash' => null,
-            'link_expires_at' => null,
-            'code_hash' => null,
-            'code_issued_at' => null,
-            'session_version' => $access->session_version + 1,
-        ])->save();
+        DB::transaction(function () use ($access): void {
+            $access->forceFill([
+                'no_access_at' => now(),
+                'email_hash' => null,
+                'email_confirmed_at' => null,
+                'confirm_token_hash' => null,
+                'confirm_expires_at' => null,
+                'link_token_hash' => null,
+                'link_expires_at' => null,
+                'code_hash' => null,
+                'code_issued_at' => null,
+            ])->save();
+            self::endSessions($access);
+        });
         $this->log('parent_access.no_access_set', $access, $actor);
     }
 
@@ -433,6 +478,53 @@ final class ParentAccessService
         }
 
         return mb_substr($email, 0, 1).'…'.substr($email, $at);
+    }
+
+    /**
+     * Abgelaufene Links und Bestätigungslinks entfernen (Hash und Ablauf leeren, R3): Ein abgelaufener Hash nützt
+     * niemandem mehr. Täglich über `registry:elternzugaenge-aufraeumen`; Anzahl geleerter Links.
+     */
+    public static function pruneExpiredTokens(?Carbon $now = null): int
+    {
+        $now ??= now();
+        $count = 0;
+        $expired = ParentAccess::query()->where(fn ($q) => $q->where('link_expires_at', '<', $now)->orWhere('confirm_expires_at', '<', $now));
+        foreach ($expired->get() as $access) {
+            $fill = [];
+            if ($access->link_expires_at !== null && $access->link_expires_at->lessThan($now)) {
+                $fill += ['link_token_hash' => null, 'link_expires_at' => null];
+                $count++;
+            }
+            if ($access->confirm_expires_at !== null && $access->confirm_expires_at->lessThan($now)) {
+                $fill += ['confirm_token_hash' => null, 'confirm_expires_at' => null];
+                $count++;
+            }
+            $access->forceFill($fill)->save();
+        }
+
+        return $count;
+    }
+
+    /**
+     * Laufende Sitzungen beenden: `session_version` atomar in der Datenbank erhöhen (gleichzeitige Änderungen gehen nicht
+     * verloren) und am Modell nachführen; Eintrag in der Historie von Hand, weil am Modell vorbei.
+     */
+    private static function endSessions(ParentAccess $access): void
+    {
+        ParentAccess::query()->whereKey($access->id)->toBase()->update(['session_version' => DB::raw('session_version + 1')]);
+        $version = (int) ParentAccess::query()->whereKey($access->id)->value('session_version');
+        self::history($access, ['session_version' => ['old' => $version - 1, 'new' => $version]]);
+        $access->forceFill(['session_version' => $version])->syncOriginalAttribute('session_version');
+    }
+
+    /**
+     * Eintrag in der Historie für Änderungen am Modell vorbei (Muster DataChanges::write, gefiltert nach Datenklasse).
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    private static function history(ParentAccess $access, array $changes): void
+    {
+        DataChanges::write('parent_accesses', $access->id, 'updated', DataClasses::filterChanges('parent_accesses', $changes), $access->organization_id);
     }
 
     /** Handelnde Person «Elternzugang» in Historie und Protokoll. */

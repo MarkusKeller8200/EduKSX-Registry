@@ -77,7 +77,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U52 | Liste der Sek-Lehrpersonen für Zweitgespräche (L4, #216) | Die Schulleitung Sek meldet je Einschulung die Lehrpersonen für Zweitgespräche (`second_talk_teachers`: Name, dienstliche Adresse verschlüsselt); neues Recht `second_talk_teachers.write` (`school_head`, `admin`); die ZE2-Planung wählt daraus, «andere Lehrperson» von Hand bleibt. **Befristete Ausnahme vom Nichtziel** «keine eigene Führung der Stammdaten» wie U40; Ablösung durch connect **ZU PRÜFEN**. Auflagen 681–684, 691 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29); umgesetzt #216 |
 | U53 | Unterschrift vor Ort auch Schulleitung und Sek-LP (L5, #217) | Beim ZE2 bzw. beim Formular mit ZE2 unterschreiben vor Ort zusätzlich die Lehrperson der Sekundarschule und die Schulleitung (Namen aus dem ZE2, Felder wie bei Deepsign); übrige Regeln von U44 (Auflagen 606–613) unverändert. Ergänzt U44. Auflagen 685–688 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29); umgesetzt #217 |
 | U54 | Hilfetexte und Link «Leitfaden der Schule» (L6, #218) | Leitfaden für Lehrpersonen um das Gespräch ohne Einigung ergänzt (Rollen, Ablauf, Checkliste; keine Schnitte nennen, Zeugnisnoten ja; Unterlagen direkt an die Sek-LP, nicht über die Registry), Info für Eltern (wer teilnimmt, Unterschrift auch später). Einstellung «Leitfaden der Schule (Link)» (`school.guide_url`, nur https) in der Gruppe der Schulangaben, verlinkt im Leitfaden für Lehrpersonen. Ohne Ortsnamen. Auflagen 689, 690 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29); umgesetzt #218 |
-| U55 | Elternzugang ohne Konto (#224, Paket E) | Ausnahme zum Nichtziel «keine Anmeldung und Konten» (analog U2 für die KLP): Erziehungsberechtigte erhalten je Kind **und** je Person einen Zugang ohne Benutzername und Passwort, nur mit dem Link aus der Mail (an eine per Double-Opt-in bestätigte Adresse) **und** dem Papiercode vom Brief. Ohne bestätigte Mail kein Online-Zugang (F2). Je Person eigener Zugang, die andere Person nur «erfasst ja/nein» (F4). Code nur als Hash, Nachdruck = neuer Code (F5). Vermerk «kein Elternzugang» je Person ohne Grund. Gültigkeit und Sperre nach F1 (Link bis Termin + 7 Tage, höchstens 30 Tage; Sitzung 15 Min./1 h; Sperre nach 10 Fehlversuchen). Schalter `REGISTRY_PARENT_ACCESS`, Vorgabe aus. Auflagen 730–750 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 21:37, Karte «Freigeben wie empfohlen»); E1 umgesetzt #224, Einschalten erst nach 731–733, 739, 746, 286–288, 558, 654 |
+| U55 | Elternzugang ohne Konto (#224, Paket E) | Ausnahme zum Nichtziel «keine Anmeldung und Konten» (analog U2 für die KLP): Erziehungsberechtigte erhalten je Kind **und** je Person einen Zugang ohne Benutzername und Passwort, nur mit dem Link aus der Mail (an eine per Double-Opt-in bestätigte Adresse) **und** dem Papiercode vom Brief. Ohne bestätigte Mail kein Online-Zugang (F2). Je Person eigener Zugang, die andere Person nur «erfasst ja/nein» (F4). Code nur als Hash, Nachdruck = neuer Code (F5). Vermerk «kein Elternzugang» je Person ohne Grund. Gültigkeit und Sperre nach F1 (Link bis Termin + 7 Tage, höchstens 30 Tage; Sitzung 15 Min./1 h; Sperre nach 10 Fehlversuchen). Schalter `REGISTRY_PARENT_ACCESS`, Vorgabe aus. Auflagen 730–750 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 21:37, Karte «Freigeben wie empfohlen»); E1–E5 umgesetzt #224–#228 (PR #237), Einschalten erst nach 731–734, 739, 745, 746, 750, 751, 755, 286–288, 558, 654 |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -977,8 +977,9 @@ DATENSCHUTZ.md § 8. E2–E5 (#225–#228): siehe «Umsetzungsnotizen Elternfunk
   Widerrufen mit frischem zweitem Faktor, neues Recht `parent_access.write` (Sekretariat, Administration).
 - **Löschen:** Cascade mit Person, Kind und Einschulung; `NotEnteringService` und der Abschluss der Einschulung löschen
   ausdrücklich (Auflage 744).
-- **Offen:** 731 (Nachtrag Nichtziel im Blueprint-Block), 732, 733, 739 (Sorgerecht), 745 (Core-IP), 746 (Wortlaut mit
-  der Schule), strenge CSP aus 734; Bildschirmfotos `registry/elternzugang/`.
+- **Offen:** 731 (Nachtrag Nichtziel im Blueprint-Block), 732, 733, 739 (Sorgerecht, mit 755), 745 (Webserver-Logs;
+  das Sicherheitsprotokoll von eduksx/core speichert keine IP), 746 (Wortlaut mit der Schule), 750, 751, strenge CSP aus
+  734; Bildschirmfotos `registry/elternzugang/`.
 
 ## Umsetzungsnotizen Elternfunktionen (#225–#228, Pakete E2–E5)
 
@@ -1042,3 +1043,35 @@ Die Elternseiten lesen Kind und Zugang nur aus der Sitzung (`ParentSession`), je
   dazu `NotEnteringService`, Abschluss der Einschulung, Cascade. Sicherheitsprotokoll `parent_preinfo.saved` nur mit IDs.
 - **Übersicht Elternzugang:** «Nächster Schritt» (Angaben prüfen → Termin wählen → Rückmeldung geben, sonst «nichts zu
   tun») und Stand je Bereich; nur eigene Angaben des Zugangs, von der anderen Person nur «erfasst ja/nein».
+- **Abschlussprüfung (PR #237, 2026-12-11):** reviewer, database-designer, ui-designer und privacy-reviewer; eingearbeitet:
+  - **Anmelden:** Ein richtiger Code mit **abgelaufenem** Link zählt als Fehlversuch (der Zugang ist nicht nutzbar;
+    gleiche Meldung wie alle Fehler, Auflage 735). Beim unbekannten Link läuft eine Ersatzabfrage (ähnliche Laufzeit,
+    Auflage 754). Abgelaufene Links leert `registry:elternzugaenge-aufraeumen` (täglich 03:31: Hash und Ablauf von
+    Zugangs- und Bestätigungslink); danach ist der Link «unbekannt» und zählt nicht mehr als Fehlversuch.
+  - **Sitzungen beenden:** `session_version` steigt atomar in der Datenbank (`session_version + 1`) bei Sperre,
+    neuem Code, Widerruf und Vermerk; weil am Modell vorbei, mit Eintrag in der Historie (`DataChanges::write`), ebenso
+    das Zählen der Fehlversuche.
+  - **Gleichzeitigkeit:** Erstes Anlegen eines Zugangs bzw. der Vorinformation fängt die UNIQUE-Verletzung ab (eigene
+    Transaktion bzw. Savepoint) und liest neu bzw. versucht es noch einmal. Migration `2026_12_16_030700`: höchstens
+    eine offene Meldung je Zugang, Ziel und Feld bzw. je Kind und Feld der zweiten Person (Teil-UNIQUE, SQLite und
+    PostgreSQL); `canReportSecond` zusätzlich in der Transaktion. Migration `030800`: UNIQUE
+    `(organization_id, transition_student_id, id)` auf `parent_accesses`. **Abweichung:** keine zusammengesetzten
+    Fremdschlüssel auf `parent_preliminary_responses` und `parent_report_items` (SQLite verlangte einen Neubau der
+    Tabellen); Kind und Einschulung kommen im Code immer aus dem Zugang (Kommentar in den Migrationen). Buchung:
+    verletzt die Buchung den UNIQUE je Kind (Termin gleichzeitig eingetragen), eigene Meldung «Inzwischen ist für Ihr
+    Kind ein Termin eingetragen».
+  - **Brief:** neuer Code und PDF in einer Transaktion, Antwort erst nach dem Commit (scheitert das PDF, bleibt der alte
+    Code gültig). Brief ohne Code ohne Erklärung zum Zugang, nur «Möchten Sie den Zugang im Internet nutzen, geben Sie
+    der Klassenlehrperson Ihre E-Mail-Adresse an.»; Brief mit Code zusätzlich: bearbeitete Daten (Angaben, Korrekturen,
+    Termin, Vorinformation), Vorinformation ohne Rechtswirkung und gelöscht mit dem ZE1, Auskunft bei der Schule.
+    Schulname im Briefkopf aus den Einstellungen (U10: belassen, projektweit üblich).
+  - **Ohne freie Zeitfenster** (Prop `free_slots`): Seite «Eltern» zeigt «offen» statt «Wahl online», «Alle einladen»
+    warnt «Es sind keine freien Zeitfenster freigegeben.», die Einladung sagt «Die Klassenlehrperson teilt Ihnen den
+    Termin mit.», die Übersicht der Eltern «Termin ansehen».
+  - **Oberfläche:** «Serie anlegen» und «Fenster ändern» mit eigenem Fehlerbeutel (`slots`, `slotEdit`); ein Fenster
+    lässt sich nicht in die Vergangenheit verschieben. Sitzungswarnung: Schliessen bzw. Esc wirkt wie «Angemeldet
+    bleiben». Meldungen auf Elternseiten rollen in den sichtbaren Bereich und erhalten den Fokus. Fehler zu Korrektur
+    und zweiter Person im jeweiligen Dialog. Texte Rückmeldung und «nicht übernommen» nach ui-designer. «Verwerfen»
+    der Verwaltung mit Rückfrage. N+1 auf «Eltern» und im Sammelbrief beseitigt (Stand je Klasse vorab geladen).
+  - **Protokoll:** Verwaltung (Entsperren, Widerrufen) mit der angemeldeten Person als Handelnde; «Alle übernehmen»
+    protokolliert erst nach dem Commit.

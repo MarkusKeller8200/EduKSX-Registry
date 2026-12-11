@@ -18,6 +18,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class EnsureParentSession
 {
+    /** Leerlauf oder Höchstdauer abgelaufen (ui-designer) */
+    public const EXPIRED = 'Ihre Sitzung ist abgelaufen. Melden Sie sich mit Link und Code neu an.';
+
     public function handle(Request $request, Closure $next): Response
     {
         $data = ParentSession::data($request);
@@ -34,9 +37,11 @@ final class EnsureParentSession
 
             return $request->expectsJson() && ! $request->header('X-Inertia')
                 ? response()->json(['message' => 'Bitte neu anmelden.'], 401)
-                : redirect('/eltern/abgemeldet')->with('status', $data !== null
-                    ? 'Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und geben Sie den Code ein.'
-                    : 'Bitte öffnen Sie den Link aus der E-Mail und geben Sie den Code vom Brief ein.');
+                : redirect('/eltern/abgemeldet')->with('status', match (true) {
+                    $expired => self::EXPIRED,
+                    $data !== null => 'Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und geben Sie den Code ein.',
+                    default => 'Bitte öffnen Sie den Link aus der E-Mail und geben Sie den Code vom Brief ein.',
+                });
         }
 
         $data['seen_at'] = now()->getTimestamp();

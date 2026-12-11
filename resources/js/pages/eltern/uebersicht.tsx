@@ -148,7 +148,9 @@ export default function ParentOverview({
                         href="/eltern/termin"
                         className="font-medium underline underline-offset-4"
                     >
-                        {appointment ? 'Termin ansehen' : 'Termin wählen'}
+                        {appointment || sections.booking.free_slots === 0
+                            ? 'Termin ansehen'
+                            : 'Termin wählen'}
                     </Link>
                 </p>
             </PageSection>

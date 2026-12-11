@@ -13,6 +13,7 @@ use App\Support\MailRouting;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentAccessToken;
 use App\Transition\Parents\Invitations\ParentInvitations;
+use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\ConversationAppointments;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -92,7 +93,9 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         $mail = match ($this->type) {
             self::EMAIL_CONFIRM => new ParentConfirmMail($access->guardian->first_name, url('/eltern/adresse').'#t='.$this->token, (int) config('registry.parents.confirm_hours', 72)),
             self::BOOKING => new ParentBookingMail($access->guardian->first_name, ParentInvitations::appointmentText($access->student, false), $this->variant === self::CANCELLED, ConversationAppointments::changeHours()),
-            self::INVITATION => new ParentInvitationMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, ParentInvitations::appointmentText($access->student, false), $this->variant === ParentInvitations::CHANGED),
+            self::INVITATION => new ParentInvitationMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, ParentInvitations::appointmentText($access->student, false), $this->variant === ParentInvitations::CHANGED,
+                // ohne Termin: «online wählen» nur, wenn freie Fenster freigegeben sind (sonst neutral)
+                ConversationSlots::freeCount($access->student->transition_class_id, $this->organizationId) > 0),
             default => new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
         };
         $sent = Mail::to($email)->send($mail);

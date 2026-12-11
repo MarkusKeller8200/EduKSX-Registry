@@ -37,9 +37,8 @@ export default function ParentResponse({ response, editable, session }: Props) {
                     )
                 }
             >
-                Die Klassenlehrperson hat mit Ihrem Kind und mit Ihnen über die
-                voraussichtliche Zuteilung gesprochen. Teilen Sie ihr mit, ob
-                Sie einverstanden sind.
+                Die Klassenlehrperson bespricht mit Ihnen die voraussichtliche
+                Zuteilung. Teilen Sie ihr vorher mit, ob Sie einverstanden sind.
             </PageBand>
             <PageSection
                 number={1}
@@ -100,8 +99,8 @@ export default function ParentResponse({ response, editable, session }: Props) {
                             </p>
                         ) : null}
                         <p>
-                            Das Gespräch hat stattgefunden. Eine Rückmeldung ist
-                            nicht mehr nötig und lässt sich nicht mehr ändern.
+                            Eine Rückmeldung ist nicht mehr möglich. Massgebend
+                            ist der Zuteilungsentscheid.
                         </p>
                     </>
                 )}

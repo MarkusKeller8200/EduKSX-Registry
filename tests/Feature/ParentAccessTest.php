@@ -13,16 +13,19 @@ use App\Models\EmailDispatch;
 use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Support\Organization;
 use App\Transition\Parents\Access\EmailConfirmations;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentCode;
 use App\Transition\Parents\Letter\ParentLetterPdf;
 use App\Transition\Process\NotEnteringService;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
@@ -291,10 +294,14 @@ final class ParentAccessTest extends TestCase
         $this->post('/verwaltung/elternzugaenge/'.$access->id.'/entsperren')->assertRedirect('/bestaetigen');
         $this->assertNotNull($access->refresh()->locked_at);
         $this->flushSession();
-        $this->signIn('secretariat');
+        $secretary = $this->signIn('secretariat');
         $this->post('/verwaltung/elternzugaenge/'.$access->id.'/entsperren')->assertRedirect()->assertSessionHasNoErrors();
         $this->assertNull($access->refresh()->locked_at);
         $this->assertSame(0, $access->failed_attempts);
+        // Handelnde Person im Protokoll ist die angemeldete Person der Verwaltung (R4)
+        $this->assertSame(['actor_type' => 'user', 'actor_id' => $secretary->id], (array) DB::table('security_events')->where('action', 'parent_access.unlocked')->select('actor_type', 'actor_id')->sole());
+        // Sperre am Modell vorbei: Eintrag in der Historie mit der neuen Sitzungsversion (DB4)
+        $this->assertTrue(DB::table('data_changes')->where('subject_type', 'parent_accesses')->where('subject_id', $access->id)->where('changes', 'like', '%locked_at%')->where('changes', 'like', '%session_version%')->exists());
 
         $this->flushSession();
         $this->login($token, $code)->assertRedirect('/eltern/uebersicht');
@@ -572,6 +579,107 @@ final class ParentAccessTest extends TestCase
         $this->assertSame(0, ParentAccess::query()->count());
     }
 
+    public function test_widerruf_verwaltung_mit_handelnder_person_und_sitzungsversion_atomar(): void
+    {
+        ['token' => $token, 'code' => $code] = $this->prepare();
+        $access = ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole();
+        $before = $access->session_version;
+        // eine andere Anfrage hat inzwischen die Version erhöht: der Widerruf darf sie nicht zurücksetzen
+        ParentAccess::query()->whereKey($access->id)->toBase()->update(['session_version' => $before + 5]);
+        $admin = $this->signIn('secretariat');
+        $this->post('/verwaltung/elternzugaenge/'.$access->id.'/widerrufen')->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame($before + 6, $access->refresh()->session_version);
+        $this->assertSame(['actor_type' => 'user', 'actor_id' => $admin->id], (array) DB::table('security_events')->where('action', 'parent_access.revoked')->select('actor_type', 'actor_id')->sole());
+        $this->assertTrue(DB::table('data_changes')->where('subject_type', 'parent_accesses')->where('subject_id', $access->id)->where('changes', 'like', '%session_version%')->exists());
+        $this->flushSession();
+        $this->login($token, $code)->assertSessionHasErrors(['code' => self::FAILED]);
+    }
+
+    public function test_gleichzeitiges_anlegen_liest_den_zugang_neu(): void
+    {
+        // Wettlauf nachstellen: gleich nach der Suche (kein Zugang) legt «eine andere Anfrage» den Zugang an
+        $other = null;
+        DB::listen(function (QueryExecuted $query) use (&$other): void {
+            if ($other === null && str_starts_with($query->sql, 'select') && str_contains($query->sql, 'parent_accesses') && str_contains($query->sql, 'transition_guardian_id')) {
+                $other = (string) Str::uuid7();
+                DB::table('parent_accesses')->insert(['id' => $other, 'organization_id' => Organization::id(), 'transition_student_id' => $this->student->id, 'transition_guardian_id' => $this->mother->id, 'created_at' => now(), 'updated_at' => now()]);
+            }
+        });
+        $access = DB::transaction(fn (): ParentAccess => app(ParentAccessService::class)->accessFor($this->mother));
+        $this->assertSame($other, $access->id);
+        $this->assertSame(1, ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->count());
+    }
+
+    public function test_unbekannter_link_aendert_nichts_und_abgelaufene_links_werden_geleert(): void
+    {
+        ['token' => $token, 'code' => $code] = $this->prepare();
+        // unbekannter Link mit Ersatzabfrage (Auflage 754): keine Änderung an bestehenden Zugängen
+        $this->assertNull(app(ParentAccessService::class)->verify(hash('sha256', 'unbekannt'), (string) ParentCode::normalize($code)));
+        $this->assertNull(app(ParentAccessService::class)->verify(null, (string) ParentCode::normalize($code)));
+        $access = ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole();
+        $this->assertSame(0, $access->failed_attempts);
+
+        // Bestätigungslink des Vaters läuft ab, Link der Mutter noch nicht
+        app(EmailConfirmations::class)->request($this->father);
+        $this->travel(4)->days();
+        $this->artisan('registry:elternzugaenge-aufraeumen')->assertSuccessful();
+        $father = ParentAccess::query()->where('transition_guardian_id', $this->father->id)->sole();
+        $this->assertNull($father->confirm_token_hash);
+        $this->assertNull($father->confirm_expires_at);
+        $this->assertNotNull($access->refresh()->link_token_hash);
+
+        // Link abgelaufen: Hash und Ablauf geleert, Code und Bestätigung bleiben
+        $this->travel(40)->days();
+        $this->artisan('registry:elternzugaenge-aufraeumen')->assertSuccessful();
+        $access->refresh();
+        $this->assertNull($access->link_token_hash);
+        $this->assertNull($access->link_expires_at);
+        $this->assertNotNull($access->code_hash);
+        $this->assertNotNull($access->email_confirmed_at);
+        $this->login($token, $code)->assertSessionHasErrors(['code' => self::FAILED]);
+    }
+
+    public function test_brief_scheitert_alter_code_bleibt_gueltig(): void
+    {
+        ['token' => $token, 'code' => $old] = $this->prepare();
+        $hash = ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole()->code_hash;
+        $this->signInTeacher();
+        $this->app->instance(ParentLetterPdf::class, new class extends ParentLetterPdf
+        {
+            public function bytes(TransitionStudent $student, TransitionGuardian $guardian, ?ParentAccess $access, #[\SensitiveParameter] ?string $code): string
+            {
+                throw new RuntimeException('PDF kaputt (Test)');
+            }
+
+            public function classBytes(#[\SensitiveParameter] array $letters): string
+            {
+                throw new RuntimeException('PDF kaputt (Test)');
+            }
+        });
+        $this->postJson('/uebertritt/eltern/'.$this->mother->id.'/brief', ['new_code' => true])->assertStatus(500);
+        $this->postJson('/uebertritt/eltern/briefe', ['new_code' => true])->assertStatus(500);
+        $this->assertSame($hash, ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole()->code_hash);
+        $this->assertFalse(DB::table('security_events')->where('action', 'parent_access.code_replaced')->exists());
+
+        $this->flushSession();
+        $this->login($token, $old)->assertRedirect('/eltern/uebersicht');
+    }
+
+    public function test_brief_mit_code_eine_seite_ohne_code_ohne_zugangserklaerung(): void
+    {
+        ConversationAppointment::factory()->create(['transition_student_id' => $this->student->id, 'scheduled_at' => now()->addWeek(), 'place' => 'Zimmer 12']);
+        $pdf = new ParentLetterPdf;
+        $with = $pdf->bytes($this->student->refresh(), $this->mother, null, 'ABCDE-FGHJK-M');
+        $this->assertSame(1, preg_match_all('#/Type /Page\b(?!s)#', $with));
+        $classBytes = $pdf->classBytes([
+            ['student' => $this->student, 'guardian' => $this->mother, 'access' => null, 'code' => 'ABCDE-FGHJK-M'],
+            ['student' => $this->student, 'guardian' => $this->father, 'access' => null, 'code' => null],
+        ]);
+        $this->assertSame(2, preg_match_all('#/Type /Page\b(?!s)#', $classBytes));
+        $this->assertStringContainsString('E-Mail-Adresse an', ParentLetterPdf::WITHOUT_CODE);
+        $this->assertStringContainsString('keine rechtliche Wirkung', ParentLetterPdf::DATA_TEXT);
+    }
+
     public function test_migrationen_hin_und_zurueck(): void
     {
         /** @var Migration $migration */
@@ -584,8 +692,21 @@ final class ParentAccessTest extends TestCase
             $this->addToAssertionCount(1);
         }
         ParentAccess::query()->delete();
+        // abhängige Tabellen zuerst zurück (PostgreSQL verweigert sonst das Löschen wegen der Fremdschlüssel)
+        $dependents = array_map(fn (string $name): Migration => require base_path("database/migrations/{$name}.php"), [
+            '2026_12_16_030800_add_student_unique_to_parent_accesses',
+            '2026_12_16_030700_add_open_unique_to_parent_report_items',
+            '2026_12_16_030500_create_parent_preliminary_responses',
+            '2026_12_16_030300_create_parent_report_items',
+        ]);
+        foreach ($dependents as $dependent) {
+            $dependent->down();
+        }
         $migration->down();
         $migration->up();
+        foreach (array_reverse($dependents) as $dependent) {
+            $dependent->up();
+        }
 
         /** @var Migration $dispatches */
         $dispatches = require base_path('database/migrations/2026_12_16_030600_add_parent_access_to_email_dispatches.php');

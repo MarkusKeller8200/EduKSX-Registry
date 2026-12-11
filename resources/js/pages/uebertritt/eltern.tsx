@@ -78,10 +78,13 @@ const INVITATION_LABEL: Record<Student['invitation']['state'], string> = {
  */
 export default function TransitionParents({
     class: klass,
+    free_slots: freeSlots,
     preview,
     students,
 }: {
     class: { name: string; school: string };
+    /** freie, freigegebene Zeitfenster (#227); ohne sie keine Wahl online */
+    free_slots: number;
     preview: Preview;
     students: Student[];
 }) {
@@ -353,7 +356,9 @@ export default function TransitionParents({
                                         <TableCell>
                                             {student.has_appointment
                                                 ? 'geplant'
-                                                : 'Wahl online'}
+                                                : freeSlots > 0
+                                                  ? 'Wahl online'
+                                                  : 'offen'}
                                         </TableCell>
                                         <TableCell>
                                             <Badge
@@ -434,7 +439,7 @@ export default function TransitionParents({
                 }
                 description={
                     classAction === 'invite'
-                        ? `${preview.mails === 1 ? '1 E-Mail geht' : `${preview.mails} E-Mails gehen`} an die Eltern von ${preview.children === 1 ? '1 Kind' : `${preview.children} Kindern`}. ${preview.letters === 1 ? '1 Person braucht' : `${preview.letters} Personen brauchen`} einen Brief, weil keine E-Mail-Adresse bestätigt ist. Jede E-Mail enthält einen neuen Link; ein früherer Link gilt nicht mehr.`
+                        ? `${preview.mails === 1 ? '1 E-Mail geht' : `${preview.mails} E-Mails gehen`} an die Eltern von ${preview.children === 1 ? '1 Kind' : `${preview.children} Kindern`}. ${preview.letters === 1 ? '1 Person braucht' : `${preview.letters} Personen brauchen`} einen Brief, weil keine E-Mail-Adresse bestätigt ist. Jede E-Mail enthält einen neuen Link; ein früherer Link gilt nicht mehr.${freeSlots === 0 && students.some((s) => !s.has_appointment) ? ' Es sind keine freien Zeitfenster freigegeben. Eltern ohne Termin erfahren, dass die Klassenlehrperson ihnen den Termin mitteilt.' : ''}`
                         : `Für alle Personen mit bestätigter Adresse entsteht ein neuer Code. ${preview.codes_printed === 1 ? 'Der bisherige Brief gilt' : `Die ${preview.codes_printed} bisherigen Briefe gelten`} danach nicht mehr.`
                 }
                 confirmLabel={
@@ -620,10 +625,19 @@ function Actions({
                 <Button
                     variant="outline"
                     size="sm"
-                    aria-label={`Zugang an ${g.name} senden`}
+                    aria-label={
+                        g.link_active
+                            ? `Neuen Link an ${g.name} senden; der bisherige Link gilt dann nicht mehr`
+                            : `Zugang an ${g.name} senden`
+                    }
+                    title={
+                        g.link_active
+                            ? 'Der bisherige Link gilt dann nicht mehr.'
+                            : undefined
+                    }
                     onClick={onSend}
                 >
-                    Zugang senden
+                    {g.link_active ? 'Neuen Link senden' : 'Zugang senden'}
                 </Button>
             ) : null}
             {!g.has_code ? (

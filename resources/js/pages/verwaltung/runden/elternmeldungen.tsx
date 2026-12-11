@@ -57,6 +57,11 @@ export default function ParentReports({
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [pending, setPending] = useState<Student | null>(null);
+    const [rejecting, setRejecting] = useState<{
+        id: string;
+        label: string;
+        student: string;
+    } | null>(null);
     const open = students.reduce((sum, s) => sum + s.items.length, 0);
     const post = (url: string) =>
         router.post(url, {}, { preserveScroll: true });
@@ -186,9 +191,12 @@ export default function ParentReports({
                                                         variant="ghost"
                                                         aria-label={`${item.field_label} von ${student.name} verwerfen`}
                                                         onClick={() =>
-                                                            post(
-                                                                `/verwaltung/elternmeldungen/${item.id}/verwerfen`,
-                                                            )
+                                                            setRejecting({
+                                                                id: item.id,
+                                                                label: item.field_label,
+                                                                student:
+                                                                    student.name,
+                                                            })
                                                         }
                                                     >
                                                         Verwerfen
@@ -203,6 +211,22 @@ export default function ParentReports({
                     ))
                 )}
             </PageSection>
+            <AlertDialog
+                open={rejecting !== null}
+                onOpenChange={(value) => (value ? null : setRejecting(null))}
+                title="Meldung verwerfen?"
+                description={`${rejecting?.label ?? ''} von ${rejecting?.student ?? ''}: Die Personalien bleiben unverändert, der gemeldete Wert wird gelöscht.`}
+                confirmLabel="Verwerfen"
+                tone="destructive"
+                onConfirm={() => {
+                    if (rejecting) {
+                        post(
+                            `/verwaltung/elternmeldungen/${rejecting.id}/verwerfen`,
+                        );
+                    }
+                    setRejecting(null);
+                }}
+            />
             <AlertDialog
                 open={pending !== null}
                 onOpenChange={(value) => (value ? null : setPending(null))}

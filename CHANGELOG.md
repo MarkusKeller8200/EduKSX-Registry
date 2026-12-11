@@ -48,6 +48,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Verwaltung, nie in Druck, Export, PDF oder Escola. Gelöscht, sobald der ZE1 mit der Erklärung der Eltern erfasst
   ist. Die Übersicht im Elternzugang zeigt den Stand je Bereich und den nächsten Schritt. Migration
   `2026_12_16_030500`.
+- Elternzugang, Abschlussprüfung (#224–#228, PR #237): Abgelaufene Links werden täglich geleert
+  (`registry:elternzugaenge-aufraeumen`, 03:31). Brief: neuer Code und PDF gemeinsam – scheitert das PDF, bleibt der
+  alte Code gültig; Brief ohne Code nur mit dem Hinweis, wie man den Zugang erhält; Brief mit Code nennt die
+  bearbeiteten Daten, dass die Vorinformation keine Rechtswirkung hat und mit dem ZE1 gelöscht wird, und die Auskunft
+  bei der Schule. Ohne freie Zeitfenster bietet weder die Seite «Eltern» noch die Einladung noch die Übersicht der
+  Eltern eine Wahl online an. Höchstens eine offene Meldung je Person und Feld bzw. je Kind und Feld der zweiten
+  Person; gleichzeitiges Anlegen und Doppelklicks ergeben keinen Fehler 500 mehr. Fenster lassen sich nicht in die
+  Vergangenheit verschieben; Fehler von «Serie anlegen» und «Fenster ändern» erscheinen nur im jeweiligen Formular.
+  Sitzungswarnung: Schliessen wirkt wie «Angemeldet bleiben»; abgelaufene Sitzung mit eigenem Hinweis. Meldungen auf
+  den Elternseiten werden fokussiert. «Verwerfen» einer Meldung mit Rückfrage. Migrationen `2026_12_16_030700`
+  (Teil-UNIQUE offene Meldungen) und `030800` (UNIQUE Kind und Zugang).
 - Jede Eingabeseite hat einen Menüpunkt: Ablauf, Kinder importieren, Klassenlisten prüfen, die Gruppe
   «Klasseneinteilung» (Klassen der Sekundarschule, Kinder einteilen, Stand der Einteilung) und Escola › Sammellauf
   über feste Adressen `/verwaltung/einschulung/…` (laufende Einschulung); Primarschule mit Kinder, Schulhäuser und

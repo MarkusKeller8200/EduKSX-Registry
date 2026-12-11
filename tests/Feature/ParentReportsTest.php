@@ -11,7 +11,9 @@ use App\Transition\Form\FormPdf;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\NotEnteringService;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -256,6 +258,58 @@ final class ParentReportsTest extends TestCase
         $this->assertSame(0, ParentReportItem::query()->count());
     }
 
+    public function test_offene_meldung_hoechstens_einmal_je_person_und_feld(): void
+    {
+        $this->signInParent();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zora'])->assertSessionHasNoErrors();
+        $this->assertSame(1, ParentReportItem::query()->where('status', 'open')->count());
+        // Teil-UNIQUE (DB2): eine zweite offene Zeile derselben Person für dasselbe Feld scheitert
+        $item = ParentReportItem::query()->sole();
+        $this->expectException(UniqueConstraintViolationException::class);
+        $copy = $item->replicate();
+        $copy->forceFill(['new_value' => 'Zia', 'status' => 'open'])->save();
+    }
+
+    public function test_zweite_person_gleichzeitig_gemeldet_gilt_die_erste(): void
+    {
+        $this->father->delete();
+        $this->signInParent();
+        $mother = $this->access();
+        // Wettlauf nachstellen: gleich nach der ersten Prüfung meldet «die andere Person» ebenfalls eine zweite Person
+        $done = false;
+        DB::listen(function (QueryExecuted $query) use (&$done, $mother): void {
+            if (! $done && str_contains($query->sql, 'parent_report_items') && str_contains($query->sql, 'exists')) {
+                $done = true;
+                $item = new ParentReportItem;
+                $item->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => $mother->id, 'target' => 'second_guardian', 'field' => 'last_name', 'new_value' => 'Andere', 'status' => 'open'])->save();
+            }
+        });
+        $this->post('/eltern/angaben/zweite-person', ['last_name' => 'Zweitperson'])->assertSessionHasErrors('second');
+        $this->assertSame(['Andere'], ParentReportItem::query()->where('target', 'second_guardian')->get()->map(fn (ParentReportItem $i) => $i->new_value)->all());
+        // Teil-UNIQUE je Kind und Feld (DB2)
+        $this->expectException(UniqueConstraintViolationException::class);
+        $item = new ParentReportItem;
+        $item->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => null, 'target' => 'second_guardian', 'field' => 'last_name', 'new_value' => 'Dritte', 'status' => 'open'])->save();
+    }
+
+    public function test_alle_uebernehmen_scheitert_ganz_ohne_protokoll(): void
+    {
+        $this->father->delete();
+        $this->signInParent();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe'])->assertSessionHasNoErrors();
+        // Meldung der zweiten Person ohne Namen: Übernehmen scheitert
+        $item = new ParentReportItem;
+        $item->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => $this->access()->id, 'target' => 'second_guardian', 'field' => 'email', 'new_value' => 'zweit@eltern.example', 'status' => 'open'])->save();
+        $this->flushSession();
+        $this->signIn('secretariat');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/elternmeldungen/uebernehmen')->assertSessionHasErrors('report');
+        $this->assertSame(2, ParentReportItem::query()->where('status', 'open')->count());
+        $this->assertNotSame('Zoe', $this->student->refresh()->given_name);
+        // Protokoll erst nach dem Commit (R10): nichts übernommen, nichts protokolliert
+        $this->assertFalse(DB::table('security_events')->where('action', 'parent_report.accepted')->exists());
+    }
+
     public function test_migration_hin_und_zurueck(): void
     {
         /** @var Migration $migration */
@@ -269,8 +323,12 @@ final class ParentReportsTest extends TestCase
             $this->addToAssertionCount(1);
         }
         ParentReportItem::query()->delete();
+        /** @var Migration $unique */
+        $unique = require base_path('database/migrations/2026_12_16_030700_add_open_unique_to_parent_report_items.php');
+        $unique->down();
         $migration->down();
         $migration->up();
+        $unique->up();
         $this->assertSame(0, ParentReportItem::query()->count());
     }
 }

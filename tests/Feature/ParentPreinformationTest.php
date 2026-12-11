@@ -9,11 +9,15 @@ use App\Models\ParentPreliminaryResponse;
 use App\Models\PlacementDecision;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
+use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Process\NotEnteringService;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use RuntimeException;
 use Tests\Concerns\ParentAccessFixtures;
@@ -79,6 +83,45 @@ final class ParentPreinformationTest extends TestCase
         $log = (string) DB::table('security_events')->where('action', 'parent_preinfo.saved')->pluck('details')->implode(' ');
         $this->assertStringNotContainsString('discuss', $log);
         $this->assertStringNotContainsString('agreed', $log);
+    }
+
+    public function test_erste_antwort_gleichzeitig_ergibt_keine_zweite_zeile(): void
+    {
+        $this->signInParent();
+        $access = $this->access();
+        // Wettlauf nachstellen: gleich nach der Suche (keine Antwort) speichert «eine andere Anfrage» die erste Antwort
+        $done = false;
+        DB::listen(function (QueryExecuted $query) use (&$done, $access): void {
+            if (! $done && str_starts_with($query->sql, 'select') && str_contains($query->sql, 'parent_preliminary_responses')) {
+                $done = true;
+                DB::table('parent_preliminary_responses')->insert(['id' => (string) Str::uuid7(), 'organization_id' => $access->organization_id, 'transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => $access->id, 'response' => Crypt::encryptString('agreed'), 'created_at' => now(), 'updated_at' => now()]);
+            }
+        });
+        // UNIQUE je Zugang verletzt: eigene Transaktion (Savepoint) und neuer Versuch statt 500
+        app(ParentPreinformation::class)->save($access, 'discuss');
+        $this->assertSame(1, ParentPreliminaryResponse::query()->count());
+        $this->assertSame('discuss', ParentPreliminaryResponse::query()->sole()->response);
+    }
+
+    public function test_ze1_nur_ueber_eloquent_geschrieben(): void
+    {
+        // Wächter (Auflage 743): Die Vorinformation löscht PlacementDecision::saved. Schreibt Code die Erklärung der
+        // Eltern am Modell vorbei (Query-Builder), bliebe sie stehen – darum hier verboten.
+        $offending = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path())) as $file) {
+            if (! $file->isFile() || $file->getExtension() !== 'php') {
+                continue;
+            }
+            foreach (file($file->getPathname()) ?: [] as $number => $line) {
+                if (str_contains($line, 'parent_consent') && preg_match('/->(update|insert|upsert|updateOrInsert)\(|DB::table\(/', $line) === 1) {
+                    $offending[] = $file->getPathname().':'.($number + 1);
+                }
+                if (preg_match("/DB::table\\('placement_decisions'\\)|PlacementDecision::query\\(\\).*->update\\(/", $line) === 1) {
+                    $offending[] = $file->getPathname().':'.($number + 1);
+                }
+            }
+        }
+        $this->assertSame([], $offending);
     }
 
     public function test_andere_person_sieht_antwort_nicht_widerspruch_gibt_gespraech_verlangt(): void

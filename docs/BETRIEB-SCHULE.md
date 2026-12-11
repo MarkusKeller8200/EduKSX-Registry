@@ -70,8 +70,8 @@ Pflicht in `.env`:
 Nicht ändern: `APP_KEY` bleibt leer, `REGISTRY_TENANTS` leer, `REGISTRY_TEST_MODE=false`, `REGISTRY_FORM_LOGO` leer
 (kein Logo der Sek Bülach), Unterschrift und Escola `fake`, `REGISTRY_ESCOLA_WRITE_ALLOWLIST` leer,
 `REGISTRY_PARENT_DECISION_MAIL=false` (PDF an die Eltern per E-Mail, #205: erst nach den Mail-Auflagen 286, 287 und
-558 einschalten, Auflage 623), `REGISTRY_PARENT_ACCESS=false` (Elternzugang, #224: erst nach den Auflagen 731–733, 739,
-746, 286–288, 558 und 654 einschalten, Auflage 730).
+558 einschalten, Auflage 623), `REGISTRY_PARENT_ACCESS=false` (Elternzugang, #224: erst nach den Auflagen 731–734, 739,
+745, 746, 750, 751, 755, 286–288, 558 und 654 einschalten, Auflage 730; Betrieb siehe § 8a).
 
 ## 4. Eigener Schlüssel, eigene Datenbank
 
@@ -179,6 +179,23 @@ Unter Administration › Einstellungen:
    einer weiteren geprüften Verbindung zuordnen (Einladungen und Erinnerungen in Produktion erst nach Auflage 286);
    je Absenderpostfach «Gesendete Elemente» regeln (Auflage 558).
 6. **Primarschulgemeinden** unter Administration › Primarschulgemeinden selbst anlegen.
+
+## 8a. Elternzugang (erst nach Freigabe einschalten)
+
+Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
+
+- **Anmeldegrenze der Instanz beobachten:** Neben der Grenze je IP (10 je Minute, 100 je Tag) gilt für alle Eltern einer
+  Instanz zusammen höchstens **600 Anmeldeversuche je Stunde** (Auflage 735). Melden viele Eltern einer grossen Schule
+  gleichzeitig an (z. B. am Abend nach dem Versand der Einladungen), kann die Grenze erreicht werden; dann sehen alle
+  dieselbe Meldung wie bei einem falschen Code. In den ersten Wochen das Sicherheitsprotokoll (`login.failed`,
+  Bereich `parents`) und Rückmeldungen der Klassenlehrpersonen beobachten; bei Bedarf die Grenze im Code anpassen
+  (Issue).
+- **Sammelbrief der Klasse** (PDF mit allen Codes): ausdrucken, die Datei danach sofort löschen (auch aus
+  «Downloads» und dem Papierkorb), nicht ablegen, nicht weiterleiten und nicht auf Netzlaufwerke speichern
+  (Auflage 752). Verlorene Briefe ersetzt «Neuer Code»; der alte Brief gilt dann nicht mehr.
+- **Aufräumen:** Täglich um 03:31 leert `registry:elternzugaenge-aufraeumen` abgelaufene Links (Zugangs- und
+  Bestätigungslink); um 03:29 löscht `registry:elternmeldungen-aufraeumen` entschiedene Meldungen nach 30 Tagen. Beide
+  laufen mit dem Zeitplan des Containers.
 
 ## 9. Prüfliste «keine Daten von Bülach»
 

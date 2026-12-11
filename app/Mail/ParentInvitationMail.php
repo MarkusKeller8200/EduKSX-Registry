@@ -9,7 +9,7 @@ use Illuminate\Mail\Mailables\Envelope;
 /**
  * Einladung zum Gespräch über den Übertritt (#226 E3, Auflagen 740, 747): reine Text-Mail an eine bestätigte Adresse,
  * je Person eine eigene Mail. Nur Anrede mit dem Vornamen, Termin (Datum und Zeit, kein Ort) bzw. «Bitte wählen Sie
- * online einen Termin», Link zum Elternzugang und Hinweis auf den Code vom Brief. Kein Name des Kindes, keine Klasse,
+ * online einen Termin» (nur mit freien Zeitfenstern, sonst «Die Klassenlehrperson teilt Ihnen den Termin mit»), Link zum Elternzugang und Hinweis auf den Code vom Brief. Kein Name des Kindes, keine Klasse,
  * keine Abteilung, kein Code, kein Ortsname. Erzeugt nur durch App\Jobs\SendParentMail.
  */
 final class ParentInvitationMail extends Mailable
@@ -24,6 +24,7 @@ final class ParentInvitationMail extends Mailable
         public readonly string $validUntil,
         public readonly ?string $appointment,
         public readonly bool $changed,
+        public readonly bool $canChoose = true,
     ) {}
 
     public function envelope(): Envelope

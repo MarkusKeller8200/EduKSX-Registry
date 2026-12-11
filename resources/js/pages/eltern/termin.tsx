@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Alert, AlertDialog, Badge, Button } from '@eduksx/ui';
 import { useState } from 'react';
+import FocusMessage from '@/components/focus-message';
 import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
@@ -81,11 +82,11 @@ export default function ParentBooking({
                 Termin für das Gespräch mit der Klassenlehrperson über den
                 Übertritt.
             </PageBand>
-            {errors.slot ? (
+            <FocusMessage trigger={errors.slot}>
                 <Alert variant="destructive" announce>
                     {errors.slot}
                 </Alert>
-            ) : null}
+            </FocusMessage>
             <PageSection
                 number={1}
                 title="Ihr Termin"

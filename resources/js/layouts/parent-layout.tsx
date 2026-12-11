@@ -3,6 +3,7 @@ import { Alert, AppHeader, Button, cn, Dialog } from '@eduksx/ui';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
+import FocusMessage from '@/components/focus-message';
 import RegistryFooter from '@/components/registry-footer';
 import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
@@ -95,11 +96,11 @@ export default function ParentLayout({
                 id="inhalt"
                 className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-6"
             >
-                {flash.status ? (
+                <FocusMessage trigger={flash.status}>
                     <Alert variant="info" announce>
                         {flash.status}
                     </Alert>
-                ) : null}
+                </FocusMessage>
                 {children}
             </main>
             {signedIn && session ? <SessionWarning session={session} /> : null}
@@ -110,13 +111,20 @@ export default function ParentLayout({
 
 /**
  * Hinweis vor dem Ablauf der Sitzung (WCAG 2.2.1 «Zeiteinteilung anpassbar»): 2 Minuten vorher ein Dialog mit
- * «Angemeldet bleiben» (lädt die Restzeit neu und setzt den Leerlauf zurück) und «Abmelden». Endet die Sitzung wegen
- * der Höchstdauer, gibt es nur den Hinweis. Nach dem Ablauf geht die Seite auf «Abgemeldet».
+ * «Angemeldet bleiben» (lädt die Restzeit neu und setzt den Leerlauf zurück) und «Abmelden». Schliessen oder Esc
+ * wirken wie «Angemeldet bleiben» (ui-designer U2). Endet die Sitzung wegen der Höchstdauer, gibt es nur den Hinweis.
+ * Nach dem Ablauf geht die Seite auf «Abgemeldet».
  */
 function SessionWarning({ session }: { session: ParentSessionTime }) {
     const [warn, setWarn] = useState(false);
     const absoluteLimit = session.absolute_seconds <= session.idle_seconds;
     const seconds = Math.min(session.idle_seconds, session.absolute_seconds);
+    const stay = () => {
+        setWarn(false);
+        if (!absoluteLimit) {
+            router.reload({ only: ['session'] });
+        }
+    };
 
     useEffect(() => {
         setWarn(false);
@@ -138,7 +146,7 @@ function SessionWarning({ session }: { session: ParentSessionTime }) {
     return (
         <Dialog
             open={warn}
-            onOpenChange={(open) => setWarn(open)}
+            onOpenChange={(open) => (open ? setWarn(true) : stay())}
             title="Ihre Sitzung endet bald"
             description={
                 absoluteLimit
@@ -154,14 +162,7 @@ function SessionWarning({ session }: { session: ParentSessionTime }) {
                         Abmelden
                     </Button>
                     {absoluteLimit ? null : (
-                        <Button
-                            onClick={() => {
-                                setWarn(false);
-                                router.reload({ only: ['session'] });
-                            }}
-                        >
-                            Angemeldet bleiben
-                        </Button>
+                        <Button onClick={stay}>Angemeldet bleiben</Button>
                     )}
                 </>
             }

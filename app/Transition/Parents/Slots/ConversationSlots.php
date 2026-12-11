@@ -14,8 +14,10 @@ use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Process\ConversationAppointments;
 use App\Transition\RoundLock;
+use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +38,8 @@ final class ConversationSlots
 {
     public const DUPLICATE = 'Zu dieser Zeit gibt es in der Klasse schon ein Fenster.';
 
+    public const PAST = 'Bitte einen Zeitpunkt in der Zukunft wählen.';
+
     /** Höchstzahl Fenster je Serie */
     public const MAX_SERIES = 30;
 
@@ -48,7 +52,7 @@ final class ConversationSlots
     {
         self::assertWritable($class);
         if ($first->isPast()) {
-            throw ValidationException::withMessages(['date' => 'Bitte einen Zeitpunkt in der Zukunft wählen.']);
+            throw ValidationException::withMessages(['date' => self::PAST]);
         }
         try {
             DB::transaction(function () use ($class, $first, $duration, $count, $place): void {
@@ -92,6 +96,9 @@ final class ConversationSlots
     public function update(ConversationSlot $slot, Carbon $startsAt, int $duration, ?string $place, int $version): void
     {
         self::assertWritable($slot->transitionClass);
+        if ($startsAt->isPast()) {
+            throw ValidationException::withMessages(['date' => self::PAST]);
+        }
         try {
             DB::transaction(function () use ($slot, $startsAt, $duration, $place, $version): void {
                 $fresh = ConversationSlot::query()->whereKey($slot->id)->lockForUpdate()->firstOrFail();
@@ -129,7 +136,7 @@ final class ConversationSlots
      */
     public static function forClass(TransitionClass $class): array
     {
-        return ConversationSlot::query()->where('transition_class_id', $class->id)
+        return array_values(ConversationSlot::query()->where('transition_class_id', $class->id)
             ->with('booking.appointment.student')->orderBy('starts_at')->get()
             ->map(function (ConversationSlot $slot): array {
                 $at = $slot->starts_at->copy()->setTimezone('Europe/Zurich');
@@ -145,7 +152,7 @@ final class ConversationSlots
                     'booked_by' => $student !== null ? trim($student->given_name.' '.$student->family_name) : null,
                     'lock_version' => $slot->lock_version,
                 ];
-            })->values()->all();
+            })->all());
     }
 
     /**
@@ -156,10 +163,7 @@ final class ConversationSlots
      */
     public static function freeFor(TransitionStudent $student): array
     {
-        return ConversationSlot::query()->where('transition_class_id', $student->transition_class_id)
-            ->whereNotNull('released_at')
-            ->where('starts_at', '>', now()->addHours(ConversationAppointments::changeHours()))
-            ->whereDoesntHave('booking')->orderBy('starts_at')->get()
+        return array_values(self::free($student->transition_class_id)->orderBy('starts_at')->get()
             ->map(function (ConversationSlot $slot): array {
                 $at = $slot->starts_at->copy()->setTimezone('Europe/Zurich');
 
@@ -170,7 +174,34 @@ final class ConversationSlots
                     'duration' => $slot->duration_minutes,
                     'place' => $slot->place,
                 ];
-            })->values()->all();
+            })->all());
+    }
+
+    /**
+     * Anzahl freier Fenster der Klasse für die Eltern (Seite «Eltern» der KLP, Einladung). Mit $organizationId ausserhalb
+     * einer Anfrage (Mail-Job): ausdrücklich diese Schule statt der aktuellen.
+     */
+    public static function freeCount(TransitionClass|string $class, ?string $organizationId = null): int
+    {
+        $query = self::free($class instanceof TransitionClass ? $class->id : $class);
+        if ($organizationId !== null) {
+            $query->withoutGlobalScope('organization')->where('organization_id', $organizationId);
+        }
+
+        return $query->count();
+    }
+
+    /**
+     * Freie Fenster einer Klasse: freigegeben, nicht gebucht, mehr als 48 Stunden in der Zukunft.
+     *
+     * @return Builder<ConversationSlot>
+     */
+    private static function free(string $classId): Builder
+    {
+        return ConversationSlot::query()->where('transition_class_id', $classId)
+            ->whereNotNull('released_at')
+            ->where('starts_at', '>', now()->addHours(ConversationAppointments::changeHours()))
+            ->whereDoesntHave('booking');
     }
 
     /** Online gebuchtes Fenster des Kindes (oder null). */
@@ -208,7 +239,15 @@ final class ConversationSlots
     {
         $classes = TransitionClass::query()->where('transition_round_id', $round->id)->select('id');
 
-        return ConversationSlot::query()->whereIn('transition_class_id', $classes)->delete();
+        return DB::transaction(function () use ($classes, $round): int {
+            $deleted = ConversationSlot::query()->whereIn('transition_class_id', $classes)->delete();
+            if ($deleted > 0) {
+                // am Modell vorbei gelöscht: Sammeleintrag in der Historie (nur Anzahl)
+                DataChanges::write('conversation_slots', $round->id, 'deleted', ['round_closed' => $deleted], $round->organization_id);
+            }
+
+            return $deleted;
+        });
     }
 
     /** @throws ValidationException */

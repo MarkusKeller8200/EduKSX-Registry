@@ -38,6 +38,8 @@ final class ConversationAppointments
 
     public const TAKEN = 'Dieses Zeitfenster ist inzwischen vergeben. Bitte wählen Sie ein anderes.';
 
+    public const APPOINTMENT_TAKEN = 'Inzwischen ist für Ihr Kind ein Termin eingetragen. Bitte laden Sie die Seite neu.';
+
     /**
      * Termin speichern (anlegen oder ändern).
      *
@@ -156,7 +158,11 @@ final class ConversationAppointments
 
                 return $appointment;
             });
-        } catch (UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException $e) {
+            // gleichzeitig hat jemand für dasselbe Kind einen Termin angelegt (andere Person, KLP) – nicht das Fenster
+            if (str_contains($e->getMessage(), 'conversation_appointments')) {
+                throw ValidationException::withMessages(['slot' => self::APPOINTMENT_TAKEN]);
+            }
             throw ValidationException::withMessages(['slot' => self::TAKEN]);
         }
         SecurityLog::record('conversation_slot.booked', Organization::id(), [

@@ -10,6 +10,7 @@ use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\Parents\Access\ParentAccessService;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -22,7 +23,8 @@ use Illuminate\Validation\ValidationException;
  * - Die andere Person sieht die Antwort nicht. Die KLP sieht in «Meine Klasse» nur «Rückmeldung ja/nein», den Stand je
  *   Kind («einverstanden», «Gespräch verlangt»; bei Widerspruch «Gespräch verlangt», ohne wer) nur auf der Seite
  *   «Eltern» und beim Kind. Nichts für die Verwaltung, nie in Druck, Export, PDF oder Escola (Auflage 601).
- * - Gelöscht, sobald der ZE1 mit der Erklärung der Eltern erfasst ist (PlacementDecision::saved), bei «nicht
+ * - Gelöscht, sobald der ZE1 mit der Erklärung der Eltern erfasst ist (PlacementDecision::saved; der Ereignis-Hook greift
+ *   nur bei Eloquent – Wächter im Test `test_ze1_nur_ueber_eloquent_geschrieben`), bei «nicht
  *   eintretend», beim Abschluss der Einschulung und mit Zugang, Kind bzw. Einschulung (Cascade).
  */
 final class ParentPreinformation
@@ -73,9 +75,10 @@ final class ParentPreinformation
         }
         $student = $access->student;
         if (! self::editable($student)) {
-            throw ValidationException::withMessages(['response' => 'Das Gespräch hat stattgefunden. Die Rückmeldung lässt sich nicht mehr ändern.']);
+            throw ValidationException::withMessages(['response' => 'Eine Rückmeldung ist nicht mehr möglich. Massgebend ist der Zuteilungsentscheid.']);
         }
-        DB::transaction(function () use ($access, $student, $response): void {
+        // Kind und Einschulung immer aus dem Zugang (kein zusammengesetzter Fremdschlüssel, Migration 030800)
+        $write = fn () => DB::transaction(function () use ($access, $student, $response): void {
             $row = ParentPreliminaryResponse::query()->where('parent_access_id', $access->id)->lockForUpdate()->first()
                 ?? new ParentPreliminaryResponse;
             $row->forceFill([
@@ -85,6 +88,12 @@ final class ParentPreinformation
                 'response' => $response,
             ])->save();
         });
+        try {
+            $write();
+        } catch (UniqueConstraintViolationException) {
+            // erste Antwort gleichzeitig zweimal gesendet: die Zeile besteht jetzt, also ändern statt anlegen
+            $write();
+        }
         // ohne Inhalt der Antwort
         SecurityLog::record('parent_preinfo.saved', Organization::id(), [
             'parent_access_id' => $access->id,
@@ -104,13 +113,27 @@ final class ParentPreinformation
      */
     public static function summary(TransitionStudent $student): string
     {
-        $responses = ParentPreliminaryResponse::query()->where('transition_student_id', $student->id)->get()
-            ->map(fn (ParentPreliminaryResponse $row): string => (string) $row->response);
-        if ($responses->isEmpty()) {
-            return self::NONE;
+        return self::summaries([$student->id])[$student->id];
+    }
+
+    /**
+     * Stand für mehrere Kinder in einer Abfrage (Seite «Eltern» der KLP, keine Abfrage je Kind).
+     *
+     * @param  list<string>  $studentIds
+     * @return array<string, string>
+     */
+    public static function summaries(array $studentIds): array
+    {
+        $byStudent = ParentPreliminaryResponse::query()->whereIn('transition_student_id', $studentIds)->get()
+            ->groupBy('transition_student_id');
+        $out = [];
+        foreach ($studentIds as $id) {
+            $responses = $byStudent->get($id, collect())->map(fn (ParentPreliminaryResponse $row): string => (string) $row->response);
+            $out[$id] = $responses->isEmpty() ? self::NONE
+                : ($responses->every(fn (string $r): bool => $r === ParentPreliminaryResponse::AGREED) ? self::AGREED : self::DISCUSS);
         }
 
-        return $responses->every(fn (string $r): bool => $r === ParentPreliminaryResponse::AGREED) ? self::AGREED : self::DISCUSS;
+        return $out;
     }
 
     /** Antworten eines Kindes löschen (ZE1 erfasst, «nicht eintretend»); Anzahl. */

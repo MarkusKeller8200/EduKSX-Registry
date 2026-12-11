@@ -39,7 +39,7 @@ class BookingController extends Controller
             'appointment' => $at !== null ? [
                 'date' => $at->toDateString(),
                 'time' => $at->format('H:i'),
-                'place' => $appointment?->place,
+                'place' => $appointment->place,
                 'duration' => $booking?->slot->duration_minutes,
             ] : null,
             'booking' => [

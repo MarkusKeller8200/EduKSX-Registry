@@ -8,8 +8,10 @@ Wir laden Sie zum Gespräch über den Übertritt in die Sekundarstufe ein.
 
 @if ($appointment)
 Termin: {!! $appointment !!}
-@else
+@elseif ($canChoose)
 Bitte wählen Sie online einen Termin.
+@else
+Die Klassenlehrperson teilt Ihnen den Termin mit.
 @endif
 
 Im Elternzugang sehen Sie den Ort, können Angaben prüfen und vor dem Gespräch eine Rückmeldung geben:

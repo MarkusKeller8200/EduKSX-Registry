@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Schema;
 | - response: verschlüsselt (App-Schlüssel), Werte agreed / discuss (geprüft im Dienst, wegen der Verschlüsselung ohne
 |   CHECK).
 | - parent_access_id: UNIQUE – je Person eine Antwort; Fremdschlüssel «cascade» (Zugang gelöscht = Antwort gelöscht).
+|   Kein zusammengesetzter Fremdschlüssel (organization_id, transition_student_id, parent_access_id): Kind und
+|   Einschulung setzt ParentPreinformation::save immer aus dem Zugang (Abschlussprüfung DB3, Migration 030800).
 |
 | Gelöscht, sobald der ZE1 mit der Erklärung der Eltern erfasst ist, mit dem Kind bzw. der Einschulung (cascade),
 | sofort bei «nicht eintretend» und beim Abschluss der Einschulung. down() bricht ab, sobald Antworten bestehen.

@@ -112,7 +112,7 @@ class SignatureRequest extends Model
     /** @return HasMany<SignatureSignee, $this> */
     public function signees(): HasMany
     {
-        return $this->hasMany(SignatureSignee::class)->orderBy('signing_order')->orderBy('created_at');
+        return $this->hasMany(SignatureSignee::class)->orderBy('signing_order')->orderBy('created_at')->orderBy('id');
     }
 
     /** @return HasOne<SignedDocument, $this> */

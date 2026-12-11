@@ -132,7 +132,7 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 99242,
+        "stars": 99244,
         "archived": false,
         "pushed": "2026-12-09",
         "full_name": "tailwindlabs/tailwindcss",
@@ -161,7 +161,7 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 51528,
+        "stars": 51527,
         "archived": false,
         "pushed": "2026-12-11",
         "full_name": "DefinitelyTyped/DefinitelyTyped",
@@ -190,7 +190,7 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 51528,
+        "stars": 51527,
         "archived": false,
         "pushed": "2026-12-11",
         "full_name": "DefinitelyTyped/DefinitelyTyped",
@@ -301,14 +301,14 @@
         "stufe": "frei"
       },
       "checked": {
-        "version": "1.89.0",
+        "version": "1.90.0",
         "license": "ISC",
-        "date": "2026-12-09"
+        "date": "2026-12-11"
       },
       "repo_info": {
         "stars": 26434,
         "archived": false,
-        "pushed": "2026-12-10",
+        "pushed": "2026-12-11",
         "full_name": "lucide-icons/lucide",
         "license": "eigene",
         "date": "2026-12-11"
@@ -335,7 +335,7 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 252516,
+        "stars": 252522,
         "archived": false,
         "pushed": "2026-12-11",
         "full_name": "react/react",
@@ -364,7 +364,7 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 252516,
+        "stars": 252522,
         "archived": false,
         "pushed": "2026-12-11",
         "full_name": "react/react",
@@ -423,7 +423,7 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 99242,
+        "stars": 99244,
         "archived": false,
         "pushed": "2026-12-09",
         "full_name": "tailwindlabs/tailwindcss",
@@ -481,7 +481,7 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 112049,
+        "stars": 112051,
         "archived": false,
         "pushed": "2026-12-11",
         "full_name": "microsoft/TypeScript",
@@ -511,7 +511,7 @@
         "date": "2026-12-10"
       },
       "repo_info": {
-        "stars": 6770,
+        "stars": 6771,
         "archived": false,
         "pushed": "2026-12-11",
         "full_name": "voidzero-dev/vite-plus",
@@ -598,7 +598,7 @@
         "date": "2026-12-10"
       },
       "repo_info": {
-        "stars": 51528,
+        "stars": 51527,
         "archived": false,
         "pushed": "2026-12-11",
         "full_name": "DefinitelyTyped/DefinitelyTyped",
@@ -627,7 +627,7 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 252516,
+        "stars": 252522,
         "archived": false,
         "pushed": "2026-12-11",
         "full_name": "react/react",
@@ -657,7 +657,7 @@
         "date": "2026-12-10"
       },
       "repo_info": {
-        "stars": 6770,
+        "stars": 6771,
         "archived": false,
         "pushed": "2026-12-11",
         "full_name": "voidzero-dev/vite-plus",
@@ -764,7 +764,7 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 99242,
+        "stars": 99244,
         "archived": false,
         "pushed": "2026-12-09",
         "full_name": "tailwindlabs/tailwindcss",
@@ -793,7 +793,7 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 99242,
+        "stars": 99244,
         "archived": false,
         "pushed": "2026-12-09",
         "full_name": "tailwindlabs/tailwindcss",
@@ -823,7 +823,7 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 7750,
+        "stars": 7751,
         "archived": false,
         "pushed": "2026-12-08",
         "full_name": "parcel-bundler/lightningcss",
@@ -853,7 +853,7 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 7750,
+        "stars": 7751,
         "archived": false,
         "pushed": "2026-12-08",
         "full_name": "parcel-bundler/lightningcss",
@@ -1024,14 +1024,14 @@
         "stufe": "frei"
       },
       "checked": {
-        "version": "5.15.4",
+        "version": "5.16.0",
         "license": "MIT",
-        "date": "2026-12-10"
+        "date": "2026-12-11"
       },
       "repo_info": {
         "stars": 1297,
         "archived": false,
-        "pushed": "2026-12-09",
+        "pushed": "2026-12-11",
         "full_name": "openspout/openspout",
         "license": "MIT",
         "date": "2026-12-11"
@@ -1252,7 +1252,7 @@
         "date": "2026-12-10"
       },
       "repo_info": {
-        "stars": 20068,
+        "stars": 20069,
         "archived": false,
         "pushed": "2026-12-11",
         "full_name": "sebastianbergmann/phpunit",
@@ -1470,7 +1470,7 @@
         "date": "2026-12-11"
       },
       "repo_info": {
-        "stars": 1938,
+        "stars": 1939,
         "archived": false,
         "pushed": "2026-12-05",
         "full_name": "tecnickcom/tc-lib-pdf",

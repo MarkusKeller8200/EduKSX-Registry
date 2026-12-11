@@ -19,6 +19,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   «Regel Schulhäuser». «Kinder einteilen» schlägt bei Kindern ohne Einteilung das Schulhaus vor (Hinweis je
   Kind und Auswahl je Schulhaus für die Sammelzuteilung); gespeichert wird nur, was die Verwaltung zuteilt
   (Migration `2026_12_16_010300`, Auflagen 708–711).
+- Anfrage Zweitgespräch (#229, Kontrollpunkte 22 und 23): Die Klassenlehrperson fragt beim Kind mit ZE1 «nicht
+  einverstanden» ein Zweitgespräch mit kurzer Nachricht an. Die Anfrage geht an die Schulleitung des Sek-Schulhauses
+  (Einteilung, sonst Regel), ohne Schulleitung an die Verwaltung Sek; Mitteilung ohne Personendaten. Neue Seite
+  Zuteilung › «Anfragen Zweitgespräch» mit Stand offen, geplant, erledigt; Schulleitungen sehen nur ihr Schulhaus
+  (Migrationen `2026_12_16_020100`, `020200`, Auflagen 715–722).
+- Einladung der Eltern zum Zweitgespräch (#230, Kontrollpunkt 25): Auf «Zuteilungsentscheid 2» je geplantem Termin
+  «Einladung Eltern (PDF)» als Brief; per E-Mail nur mit eingeschalteter Elternmail (`REGISTRY_PARENT_DECISION_MAIL`,
+  Vorgabe aus), ohne Link und ohne Namen des Kindes (Auflagen 723–728).
 - Jede Eingabeseite hat einen Menüpunkt: Ablauf, Kinder importieren, Klassenlisten prüfen, die Gruppe
   «Klasseneinteilung» (Klassen der Sekundarschule, Kinder einteilen, Stand der Einteilung) und Escola › Sammellauf
   über feste Adressen `/verwaltung/einschulung/…` (laufende Einschulung); Primarschule mit Kinder, Schulhäuser und

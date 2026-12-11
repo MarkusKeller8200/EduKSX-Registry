@@ -26,6 +26,7 @@ use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\OnsiteSignatureController;
 use App\Http\Controllers\Uebertritt\ParentMailController;
 use App\Http\Controllers\Uebertritt\SecondTalkAppointmentController;
+use App\Http\Controllers\Uebertritt\SecondTalkRequestController as UebertrittSecondTalkRequestController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
@@ -53,6 +54,8 @@ use App\Http\Controllers\Verwaltung\RoundScheduleController;
 use App\Http\Controllers\Verwaltung\SecondaryHouseRuleController;
 use App\Http\Controllers\Verwaltung\SecondarySchoolController;
 use App\Http\Controllers\Verwaltung\SecondTalkController;
+use App\Http\Controllers\Verwaltung\SecondTalkInvitationController;
+use App\Http\Controllers\Verwaltung\SecondTalkRequestController;
 use App\Http\Controllers\Verwaltung\SecondTalkTeacherController;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
@@ -238,7 +241,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/', [PaperCodeController::class, 'check'])->middleware('throttle:paper-code')->name('papier.check');
                 Route::post('/bestaetigen', [PaperCodeController::class, 'confirm'])->middleware('throttle:paper-code')->name('papier.confirm');
             });
-            Route::get('/{part}', [AllocationController::class, 'go'])->whereIn('part', ['klassen', 'pruefliste', 'ze1', 'ze2', 'ze2-lehrpersonen', 'schulpflege', 'wuensche'])->name('go');
+            Route::get('/{part}', [AllocationController::class, 'go'])->whereIn('part', ['klassen', 'pruefliste', 'ze1', 'ze2', 'ze2-lehrpersonen', 'ze2-anfragen', 'schulpflege', 'wuensche'])->name('go');
         });
 
         // Feste Menüadressen für die übrigen Seiten der laufenden Einschulung: jede Eingabeseite hat einen Menüpunkt.
@@ -435,6 +438,11 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::put('/kinder/{student}/ze2-planung', [SecondTalkController::class, 'update'])->whereUuid('student')->name('kinder.second_talk');
             Route::post('/kinder/{student}/ze2-planung/mitteilung', [SecondTalkController::class, 'notify'])->whereUuid('student')->middleware('throttle:20,1')->name('kinder.second_talk.notify');
             Route::post('/einschulungen/{round}/ze2/mitteilungen', [SecondTalkController::class, 'notifyAll'])->whereUuid('round')->middleware('throttle:10,1')->name('runden.second_talks.notify');
+            // Anfragen der Klassenlehrpersonen für Zweitgespräche (#229) und Einladung der Eltern (#230)
+            Route::get('/einschulungen/{round}/ze2-anfragen', [SecondTalkRequestController::class, 'index'])->whereUuid('round')->name('runden.second_talk_requests');
+            Route::put('/ze2-anfragen/{secondTalkRequest}/erledigt', [SecondTalkRequestController::class, 'done'])->whereUuid('secondTalkRequest')->middleware('throttle:60,1')->name('second_talk_requests.done');
+            Route::get('/kinder/{student}/ze2-einladung.pdf', [SecondTalkInvitationController::class, 'pdf'])->whereUuid('student')->middleware('throttle:60,1')->name('kinder.second_talk.invitation_pdf');
+            Route::post('/kinder/{student}/ze2-einladung/mail', [SecondTalkInvitationController::class, 'mail'])->whereUuid('student')->middleware('throttle:10,1')->name('kinder.second_talk.invitation_mail');
         });
         /*
         | Lehrpersonen der Sek für Zweitgespräche (#216, U52): meldet die Schulleitung je Einschulung; ohne read_sensitive
@@ -584,6 +592,8 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::delete('/gespraeche/{student}', [AppointmentController::class, 'destroy'])->name('uebertritt.appointments.destroy');
         // Termin des Zweitgesprächs durch die KLP (#215, U51): nur Datum, Zeit, Ort; Mitteilung an die Sek-LP gedrosselt
         Route::put('/kinder/{student}/zweites-gespraech', [SecondTalkAppointmentController::class, 'update'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk');
+        // Anfrage für ein Zweitgespräch mit Nachricht (#229)
+        Route::post('/kinder/{student}/zweitgespraech-anfrage', [UebertrittSecondTalkRequestController::class, 'store'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk-request');
         Route::get('/kinder/{student}', [StudentController::class, 'show'])->name('uebertritt.student');
         Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
         Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');

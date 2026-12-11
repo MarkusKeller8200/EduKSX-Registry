@@ -10,6 +10,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Transition\ParentConsent;
+use App\Transition\Process\ParentDecisionMail;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\Process\SecondTalkTeachers;
 use App\Transition\ReadLog;
@@ -71,6 +72,8 @@ class SecondTalkController extends Controller
             'teachers' => $listed->concat($used)->values()->all(),
             'can_manage_teachers' => request()->user()?->can('second_talk_teachers.write') ?? false,
             'allowed_domains' => SecondTalkPlanning::allowedDomains(),
+            // Einladung der Eltern per E-Mail (#230): nur mit eingeschalteter Elternmail (Auflage 725)
+            'parent_mail' => ParentDecisionMail::enabled(),
         ]);
     }
 

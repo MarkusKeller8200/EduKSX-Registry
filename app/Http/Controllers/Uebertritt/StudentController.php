@@ -22,6 +22,7 @@ use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
 use App\Transition\Process\ParentDecisionMail;
 use App\Transition\Process\SecondTalkPlanning;
+use App\Transition\Process\SecondTalkRequests;
 use App\Transition\ReadLog;
 use App\Transition\RelationshipType;
 use App\Transition\ReopenReason;
@@ -31,6 +32,7 @@ use EduKSX\Core\Data\SocialSecurityNumberRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -50,7 +52,7 @@ class StudentController extends Controller
     public function show(Request $request, TransitionStudent $student): Response
     {
         $this->authorizeStudent($request, $student);
-        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school', 'round', 'secondTalkPlan', 'conversationAppointment', 'onsiteSignatures']);
+        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school', 'round', 'secondTalkPlan', 'secondTalkRequest', 'conversationAppointment', 'onsiteSignatures']);
         $first = $student->placementDecisions->firstWhere('stage', 1);
         $second = $student->placementDecisions->firstWhere('stage', 2);
         // Planung der Sekundarschule (#114, Auflage 264): nur dieses Kind der eigenen Klasse, solange sie gilt
@@ -149,6 +151,8 @@ class StudentController extends Controller
                 'place' => $plan->place,
                 'secondary_teacher_name' => $plan->secondary_teacher_name,
             ] + self::teacherContact($plan, $student),
+            // Anfrage Zweitgespräch (#229): nur bei «nicht einverstanden» bzw. bestehender Anfrage, eigenes Kind
+            'second_talk_request' => $this->secondTalkRequestProps($student, $deadline),
             // Zuteilungswünsche der Eltern im Gespräch (#204, Z9): nur selbst erfasste, Auswahl nur eigene Klasse (641)
             'wishes' => WishController::props($student),
             'remarks' => $model->schoolForm ? [
@@ -162,6 +166,31 @@ class StudentController extends Controller
             // PDF ZE1/ZE2 auf Wunsch der Eltern per E-Mail (#205, Z6): null, solange die Funktion aus ist (Auflage 623)
             'parent_mail' => ParentDecisionMail::props($student),
         ]);
+    }
+
+    /**
+     * Anfrage für ein Zweitgespräch (#229, Auflage 716): Stand, eigene Nachricht und zuständige Stelle (Name der
+     * Schulleitung bzw. «Verwaltung der Sekundarschule»); null, wenn weder zulässig noch vorhanden.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function secondTalkRequestProps(TransitionStudent $student, Carbon $deadline): ?array
+    {
+        $request = $student->secondTalkRequest;
+        if ($request === null && ! SecondTalkPlanning::applies($student)) {
+            return null;
+        }
+        $request?->setRelation('student', $student);
+        $heads = SecondTalkRequests::heads($student);
+
+        return [
+            'lock_version' => $request->lock_version ?? 0,
+            'message' => $request->message ?? '',
+            'requested_at' => $request?->requested_at->toIso8601String(),
+            'status' => $request === null ? 'none' : SecondTalkRequests::status($request),
+            'editable' => ! Deadline::passed($deadline) && ! $student->round->isClosed(),
+            'responsible' => $heads->isNotEmpty() ? 'Schulleitung '.$heads->pluck('name')->implode(', ') : 'Verwaltung der Sekundarschule',
+        ];
     }
 
     /**

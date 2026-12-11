@@ -550,6 +550,16 @@ final class RegistryDataClasses
                 'availability' => self::P,
                 'lock_version' => self::I,
             ],
+            // Anfrage Zweitgespräch (#229, Auflage 715): verrät die Uneinigkeit der Eltern, Nachricht S, Historie nur «changed»
+            'second_talk_requests' => $standard + [
+                'transition_round_id' => self::I,
+                'transition_student_id' => self::I,
+                'message' => self::S,
+                'requested_at' => self::S,
+                'notified_at' => self::I,
+                'done_at' => self::I,
+                'lock_version' => self::I,
+            ],
             // Termin des Zuteilungsgesprächs ZE1 (#198): Personendaten (P), verrät keine Uneinigkeit wie der ZE2-Termin
             'conversation_appointments' => $standard + [
                 'transition_student_id' => self::I,

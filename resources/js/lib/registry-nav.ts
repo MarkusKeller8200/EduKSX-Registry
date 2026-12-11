@@ -11,6 +11,7 @@ import {
     Gavel,
     Grid3x3,
     Import,
+    Inbox,
     KeyRound,
     LayoutDashboard,
     LayoutList,
@@ -151,6 +152,18 @@ export function sekNav(can: Can): NavGroup[] {
                 label: 'Zuteilungsentscheid 2',
                 href: '/verwaltung/zuteilung/ze2',
                 icon: icon(FileText),
+            },
+            // Anfragen der Klassenlehrpersonen für Zweitgespräche (#229): Schulleitung sieht ihr Schulhaus
+            has(
+                can,
+                'transition_rounds.read',
+                'second_talks.write',
+                'placement_decisions.read_sensitive',
+            ) && {
+                id: 'zuteilung-ze2-anfragen',
+                label: 'Anfragen Zweitgespräch',
+                href: '/verwaltung/zuteilung/ze2-anfragen',
+                icon: icon(Inbox),
             },
             // Lehrpersonen der Sek für Zweitgespräche (#216): meldet die Schulleitung
             has(
@@ -412,6 +425,7 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
     'zuteilung-pruefliste': [new RegExp(`${ROUND_PAGE}pruefliste(/|$)`)],
     'zuteilung-ze1': [new RegExp(`${ROUND_PAGE}pruefstand(/|$)`)],
     'zuteilung-ze2': [new RegExp(`${ROUND_PAGE}ze2(/|$)`)],
+    'zuteilung-ze2-anfragen': [new RegExp(`${ROUND_PAGE}ze2-anfragen(/|$)`)],
     'zuteilung-ze2-lehrpersonen': [
         new RegExp(`${ROUND_PAGE}ze2-lehrpersonen(/|$)`),
     ],

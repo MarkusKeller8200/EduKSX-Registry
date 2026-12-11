@@ -4,6 +4,7 @@ import {
     AlertDialog,
     Badge,
     Button,
+    buttonClasses,
     Dialog,
     Field,
     Input,
@@ -325,6 +326,7 @@ export default function SecondTalks({
     pending,
     teachers,
     can_manage_teachers: canManageTeachers,
+    parent_mail: parentMail,
 }: {
     round: {
         id: string;
@@ -338,11 +340,14 @@ export default function SecondTalks({
     pending: number;
     teachers: Teacher[];
     can_manage_teachers: boolean;
+    /** Einladung der Eltern per E-Mail (#230): nur mit eingeschalteter Elternmail */
+    parent_mail: boolean;
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const closed = round.status === 'closed';
     const [editing, setEditing] = useState<Row | null>(null);
     const [notifying, setNotifying] = useState<Row | null>(null);
+    const [inviting, setInviting] = useState<Row | null>(null);
     const [notifyingAll, setNotifyingAll] = useState(false);
 
     return (
@@ -412,6 +417,11 @@ export default function SecondTalks({
                 <Alert variant="info">
                     Die Einschulung ist abgeschlossen. Die Planung ist nur noch
                     lesbar.
+                </Alert>
+            ) : null}
+            {errors.invitation ? (
+                <Alert variant="destructive" announce>
+                    {errors.invitation}
                 </Alert>
             ) : null}
             {errors.plan || errors.lock_version ? (
@@ -513,6 +523,36 @@ export default function SecondTalks({
                                                             : 'Mitteilung senden'}
                                                     </Button>
                                                 ) : null}
+                                                {row.plan?.date ? (
+                                                    <a
+                                                        href={`/verwaltung/kinder/${row.id}/ze2-einladung.pdf`}
+                                                        target="_blank"
+                                                        rel="noreferrer noopener"
+                                                        aria-label={`Einladung der Eltern von ${row.name} als PDF`}
+                                                        className={buttonClasses(
+                                                            {
+                                                                variant:
+                                                                    'outline',
+                                                                size: 'sm',
+                                                            },
+                                                        )}
+                                                    >
+                                                        Einladung Eltern (PDF)
+                                                    </a>
+                                                ) : null}
+                                                {row.plan?.date &&
+                                                parentMail ? (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`Einladung an die Eltern von ${row.name} per E-Mail senden`}
+                                                        onClick={() =>
+                                                            setInviting(row)
+                                                        }
+                                                    >
+                                                        Einladung mailen
+                                                    </Button>
+                                                ) : null}
                                             </div>
                                         ) : null}
                                     </TableCell>
@@ -543,6 +583,23 @@ export default function SecondTalks({
                         );
                     }
                     setNotifying(null);
+                }}
+            />
+            <AlertDialog
+                open={inviting !== null}
+                onOpenChange={(open) => (open ? null : setInviting(null))}
+                title="Einladung an die Eltern senden?"
+                description="Je erziehungsberechtigte Person mit erfasster Adresse geht eine E-Mail ohne Link mit Termin und Ort, ohne Namen des Kindes."
+                confirmLabel="Senden"
+                onConfirm={() => {
+                    if (inviting) {
+                        router.post(
+                            `/verwaltung/kinder/${inviting.id}/ze2-einladung/mail`,
+                            {},
+                            { preserveScroll: true },
+                        );
+                    }
+                    setInviting(null);
                 }}
             />
             <AlertDialog

@@ -58,6 +58,8 @@ export default defineConfig({
             // Vom Blueprint erzeugt bzw. überschrieben (apply.py, release.py) – nicht umformatieren
             '*.md',
             'docs/**',
+            // Erzeugte Schriften für TCPDF 7 (tc-lib-pdf-font), unverändert übernehmen
+            'resources/fonts/**',
         ],
         sortTailwindcss: {
             functions: ['clsx', 'cn', 'cva'],

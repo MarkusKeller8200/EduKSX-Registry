@@ -11,12 +11,14 @@ use App\Transition\Access\TransitionSession;
 use App\Transition\Form\FormPdf;
 use App\Transition\Parents\Access\EmailConfirmations;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Letter\ParentLetterPdf;
 use App\Transition\Parents\Reports\ParentReports;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,8 +27,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Seite «Eltern» der Klassenlehrperson (#224 E1, Menüpunkt `/uebertritt/eltern`): je Kind der eigenen Klasse und je
  * erziehungsberechtigte Person der Stand des Elternzugangs und die Aktionen Bestätigung anfordern, Zugang senden,
  * Brief (PDF), Neuer Code, Widerrufen und Vermerk «kein Elternzugang». Nur Kinder der eigenen Klasse (BOLA wie das
- * Formular, sonst 404), nur mit eingeschaltetem Elternzugang (Middleware, sonst 404). E3 ergänzt die Seite um
- * Einladungen.
+ * Formular, sonst 404), nur mit eingeschaltetem Elternzugang (Middleware, sonst 404). Dazu Einladungen zum Gespräch
+ * (#226 E3: je Kind, ganze Klasse mit Vorschau, Sammelbrief) und der Stand der Angaben (#225 E2).
  */
 class ParentAccessController extends Controller
 {
@@ -36,11 +38,21 @@ class ParentAccessController extends Controller
         $students = $class->students()->entering()->with(['guardians', 'conversationAppointment'])
             ->orderBy('family_name')->orderBy('given_name')->get();
         $accesses = ParentAccess::query()->whereIn('transition_student_id', $students->pluck('id'))->get()->keyBy('transition_guardian_id');
+        $invitations = $students->mapWithKeys(fn (TransitionStudent $student): array => [$student->id => ParentInvitations::state($student, $accesses)]);
 
         return Inertia::render('uebertritt/eltern', [
             'class' => ['name' => $class->name, 'school' => $class->school->name],
+            // Vorschau «Alle einladen» (#226 E3): nur Zahlen
+            'preview' => [
+                'children' => $invitations->filter(fn (array $i): bool => $i['mails'] > 0)->count(),
+                'mails' => $invitations->sum('mails'),
+                'letters' => $invitations->sum('letters'),
+                'codes_printed' => $accesses->filter(fn (ParentAccess $a): bool => $a->code_hash !== null)->count(),
+            ],
             'students' => $students->map(fn (TransitionStudent $student): array => [
                 'id' => $student->id,
+                // Einladung (#226 E3): nicht eingeladen / eingeladen am / Termin seither geändert
+                'invitation' => $invitations->get($student->id),
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
                 'has_appointment' => $student->conversationAppointment !== null,
@@ -94,6 +106,72 @@ class ParentAccessController extends Controller
         ], null, $this->actor($request));
 
         return FormPdf::download($bytes, ParentLetterPdf::FILENAME);
+    }
+
+    /** Einladung zum Gespräch an die bestätigten Personen eines Kindes (#226 E3). */
+    public function invite(Request $request, TransitionStudent $student, ParentInvitations $invitations): RedirectResponse
+    {
+        StudentController::authorizeStudent($request, $student);
+        $count = $invitations->invite($student, $this->actor($request));
+
+        return back()->with('status', $count === 1 ? 'Die Einladung ist unterwegs (1 E-Mail).' : "Die Einladungen sind unterwegs ({$count} E-Mails).");
+    }
+
+    /** Ganze Klasse einladen (#226 E3, nach der Vorschau mit Anzahl Mails und Briefen). */
+    public function inviteAll(Request $request, ParentInvitations $invitations): RedirectResponse
+    {
+        $class = TransitionSession::link($request)->transitionClass;
+        $students = $class->students()->entering()->with(['guardians', 'conversationAppointment', 'round'])->get();
+        ['mails' => $mails, 'skipped' => $skipped] = $invitations->inviteMany($students, $this->actor($request));
+        if ($mails === 0 && $skipped === 0) {
+            throw ValidationException::withMessages(['parent_access' => 'In der Klasse ist keine E-Mail-Adresse bestätigt. Bitte Briefe drucken.']);
+        }
+
+        return back()->with('status', "Einladungen unterwegs: {$mails} E-Mails.".($skipped > 0 ? " {$skipped} Personen wurden übersprungen, weil für sie heute schon genug Mails ausgelöst wurden." : ''));
+    }
+
+    /**
+     * Sammelbrief der Klasse als PDF (#226 E3): eine Seite je Person. Personen mit bestätigter Adresse erhalten einen
+     * Brief mit Code; wer schon einen Brief hat, nur mit `new_code` (der alte Brief gilt dann nicht mehr). Personen ohne
+     * bestätigte Adresse erhalten einen Brief ohne Code. Vermerk «kein Elternzugang»: kein Brief.
+     */
+    public function letters(Request $request, ParentAccessService $accesses, ParentLetterPdf $letter): Response
+    {
+        $replace = (bool) ($request->validate(['new_code' => ['sometimes', 'boolean']])['new_code'] ?? false);
+        $class = TransitionSession::link($request)->transitionClass;
+        $students = $class->students()->entering()->with(['guardians', 'conversationAppointment', 'round'])
+            ->orderBy('family_name')->orderBy('given_name')->get();
+        $letters = [];
+        $withCode = 0;
+        foreach ($students as $student) {
+            foreach ($student->guardians->sortBy('position') as $guardian) {
+                $access = ParentAccessService::find($guardian);
+                if ($access?->no_access_at !== null) {
+                    continue;
+                }
+                $confirmed = $access !== null && ParentAccessService::confirmed($access, $guardian);
+                if ($confirmed && $access->code_hash !== null && ! $replace) {
+                    continue;
+                }
+                $code = $confirmed ? $accesses->issueCode($guardian, $replace, $this->actor($request)) : null;
+                $withCode += $code !== null ? 1 : 0;
+                $letters[] = ['student' => $student, 'guardian' => $guardian, 'access' => $access?->refresh(), 'code' => $code];
+            }
+        }
+        if ($letters === []) {
+            throw ValidationException::withMessages(['parent_access' => 'Alle Briefe sind schon gedruckt. Für einen Nachdruck «Neue Codes» wählen; die bisherigen Briefe gelten dann nicht mehr.']);
+        }
+        $bytes = $letter->classBytes($letters);
+        $count = count($letters);
+        unset($letters);
+        SecurityLog::record('parent_access.class_letters_printed', Organization::id(), [
+            'class_id' => $class->id,
+            'letters' => $count,
+            'with_code' => $withCode,
+            'new_code' => $replace,
+        ], null, $this->actor($request));
+
+        return FormPdf::download($bytes, ParentLetterPdf::CLASS_FILENAME);
     }
 
     public function revoke(Request $request, TransitionGuardian $guardian, ParentAccessService $accesses): RedirectResponse

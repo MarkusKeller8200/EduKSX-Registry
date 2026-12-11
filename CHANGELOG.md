@@ -24,6 +24,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   «Korrektur offen». Entschiedene Meldungen werden 30 Tage nach dem Entscheid gelöscht
   (`registry:elternmeldungen-aufraeumen`, täglich). Migration `2026_12_16_030300`. Menü im Elternzugang: Übersicht ·
   Angaben · Termin · Rückmeldung.
+- Elternzugang, Teil E3 (#226): Auf der Seite «Eltern» lädt die Klassenlehrperson die Eltern zum Gespräch ein – je
+  Kind («Einladen», «Erneut senden») oder die ganze Klasse («Alle einladen» mit Rückfrage: Anzahl E-Mails und Anzahl
+  nötiger Briefe). Jede Person mit bestätigter Adresse erhält eine eigene Mail mit dem Termin (nur Datum und Zeit)
+  bzw. «Bitte wählen Sie online einen Termin» und einem neuen Link, ohne Kind, Klasse, Code und Ort. Stand je Kind:
+  «nicht eingeladen», «eingeladen am …», «Termin seither geändert» (die nächste Mail sagt «Der Termin hat sich
+  geändert»). Neu: Sammelbrief der Klasse als PDF (eine Seite je Person; Nachdruck nur mit neuem Code). Der Hinweis
+  auf «Gespräche planen» nennt bei eingeschaltetem Elternzugang die Seite «Eltern».
 - Jede Eingabeseite hat einen Menüpunkt: Ablauf, Kinder importieren, Klassenlisten prüfen, die Gruppe
   «Klasseneinteilung» (Klassen der Sekundarschule, Kinder einteilen, Stand der Einteilung) und Escola › Sammellauf
   über feste Adressen `/verwaltung/einschulung/…` (laufende Einschulung); Primarschule mit Kinder, Schulhäuser und

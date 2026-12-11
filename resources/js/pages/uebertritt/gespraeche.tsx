@@ -167,7 +167,8 @@ function AppointmentRow({
 /**
  * Gespräche planen (#198, Paket Z3 aus #189): Termine der Zuteilungsgespräche (ZE1) mit Eltern und Kind für die
  * eigene Klasse, je Kind Datum, Zeit und Ort. Druckansicht als Terminliste (nur Name, Termin, Ort). Die Eltern
- * erhalten keine Nachricht aus der Registry (Auflage 605); die Verwaltung Sek sieht nur die Anzahl.
+ * erhalten keine Nachricht aus der Registry (Auflage 605), ausser mit eingeschaltetem Elternzugang über die Seite
+ * «Eltern» (#226); die Verwaltung Sek sieht nur die Anzahl.
  */
 export default function Appointments({
     class: klass,
@@ -177,6 +178,9 @@ export default function Appointments({
     students: Student[];
 }) {
     const [active, setActive] = useState<string | null>(null);
+    // Elternzugang eingeschaltet (#224, #226): Einladungen über «Eltern», sonst kein Versand (Auflage 605)
+    const parentAccess =
+        usePage<{ parentAccess?: boolean }>().props.parentAccess === true;
     const planned = students.filter((s) => s.date !== null).length;
     const title = `Gespräche planen – Klasse ${klass.name}`;
 
@@ -221,8 +225,10 @@ export default function Appointments({
                             Planen Sie hier das Zuteilungsgespräch mit den
                             Eltern und dem Kind: Datum, Zeit und Ort. Der Termin
                             erscheint im Formular des Kindes im Schritt
-                            «Gespräch». Die Eltern laden Sie selbst ein; die
-                            Registry sendet ihnen keine Nachricht.
+                            «Gespräch».{' '}
+                            {parentAccess
+                                ? 'Einladungen an die Eltern senden Sie auf der Seite «Eltern».'
+                                : 'Die Eltern laden Sie selbst ein; die Registry sendet ihnen keine Nachricht.'}
                         </p>
                     }
                     panel={false}

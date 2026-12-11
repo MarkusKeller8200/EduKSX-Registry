@@ -5,11 +5,13 @@ namespace App\Jobs;
 use App\Jobs\Middleware\InOrganization;
 use App\Mail\ParentAccessMail;
 use App\Mail\ParentConfirmMail;
+use App\Mail\ParentInvitationMail;
 use App\Models\EmailDispatch;
 use App\Models\ParentAccess;
 use App\Support\MailRouting;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentAccessToken;
+use App\Transition\Parents\Invitations\ParentInvitations;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -26,8 +28,8 @@ use Throwable;
  * wie beim Auslösen; Zugangslink: Adresse bestätigt). Sonst wird nichts gesendet; Versandprotokoll «failed» mit Grund
  * `skipped_<grund>`, Sicherheitsprotokoll nur mit IDs.
  *
- * E3/E4 docken hier an: weitere Arten (`parent_invitation`, `parent_booking`) mit eigener Mail und denselben
- * Prüfungen (Adresse bestätigt).
+ * Einladung (#226 E3, `parent_invitation`): wie der Zugangslink (gleiches Token, Adresse bestätigt), Termin frisch aus
+ * der Planung (nur Datum und Zeit, kein Ort); `variant` «changed» für «Der Termin hat sich geändert».
  */
 final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
 {
@@ -36,6 +38,8 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
     public const EMAIL_CONFIRM = 'parent_email_confirm';
 
     public const ACCESS_LINK = 'parent_access_link';
+
+    public const INVITATION = 'parent_invitation';
 
     public int $tries = 5;
 
@@ -46,6 +50,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         public readonly string $type,
         #[\SensitiveParameter]
         public readonly string $token,
+        public readonly string $variant = '',
     ) {}
 
     /** @return list<object> */
@@ -72,9 +77,12 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             return;
         }
         $email = trim((string) $access->guardian->email);
-        $mail = $this->type === self::EMAIL_CONFIRM
-            ? new ParentConfirmMail($access->guardian->first_name, url('/eltern/adresse').'#t='.$this->token, (int) config('registry.parents.confirm_hours', 72))
-            : new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $access->link_expires_at?->copy()->setTimezone('Europe/Zurich')->format('d.m.Y') ?? '');
+        $validUntil = $access->link_expires_at?->copy()->setTimezone('Europe/Zurich')->format('d.m.Y') ?? '';
+        $mail = match ($this->type) {
+            self::EMAIL_CONFIRM => new ParentConfirmMail($access->guardian->first_name, url('/eltern/adresse').'#t='.$this->token, (int) config('registry.parents.confirm_hours', 72)),
+            self::INVITATION => new ParentInvitationMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, ParentInvitations::appointmentText($access->student, false), $this->variant === ParentInvitations::CHANGED),
+            default => new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
+        };
         $sent = Mail::to($email)->send($mail);
         $dispatch->forceFill([
             'status' => 'sent',
@@ -116,7 +124,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             return $access->email_hash !== null && hash_equals($access->email_hash, ParentAccessService::emailHash((string) $access->guardian->email))
                 ? null : 'address';
         }
-        if ($this->type === self::ACCESS_LINK) {
+        if ($this->type === self::ACCESS_LINK || $this->type === self::INVITATION) {
             if ($access->link_token_hash === null || ! hash_equals($access->link_token_hash, $hash)) {
                 return 'stale';
             }

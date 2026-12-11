@@ -7,6 +7,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
 use App\Transition\Form\OverlayPdf;
+use App\Transition\Parents\Invitations\ParentInvitations;
 use Illuminate\Support\Carbon;
 use TCPDF;
 
@@ -18,11 +19,13 @@ use TCPDF;
  *
  * Ohne bestätigte Mailadresse gibt es keinen Online-Zugang (Entscheid F2): Brief ohne Code. Der Code kommt nur als
  * Argument herein und wird nirgends gespeichert (nur sein Hash, Entscheid F5). Metadaten und Dateiname ohne Namen.
- * E3 (Einladung) kann den Brief um den Einladungstext ergänzen.
+ * Sammelbrief einer Klasse (#226 E3): `classBytes`, eine Seite je Brief.
  */
 class ParentLetterPdf
 {
     public const FILENAME = 'uebertritt-elternbrief.pdf';
+
+    public const CLASS_FILENAME = 'uebertritt-elternbriefe-klasse.pdf';
 
     public const TITLE = 'Zugang Übertritt';
 
@@ -32,6 +35,30 @@ class ParentLetterPdf
 
     /** PDF-Bytes; $code null = Brief ohne Code (kein Online-Zugang). */
     public function bytes(TransitionStudent $student, TransitionGuardian $guardian, ?ParentAccess $access, #[\SensitiveParameter] ?string $code): string
+    {
+        $pdf = $this->document();
+        $this->page($pdf, $student, $guardian, $access, $code);
+
+        return $pdf->Output('', 'S');
+    }
+
+    /**
+     * Sammelbrief einer Klasse (#226 E3): eine Seite je Brief, in der gegebenen Reihenfolge. Codes nur als Argument,
+     * nirgends gespeichert (nur ihr Hash).
+     *
+     * @param  list<array{student: TransitionStudent, guardian: TransitionGuardian, access: ParentAccess|null, code: string|null}>  $letters
+     */
+    public function classBytes(#[\SensitiveParameter] array $letters): string
+    {
+        $pdf = $this->document();
+        foreach ($letters as $letter) {
+            $this->page($pdf, $letter['student'], $letter['guardian'], $letter['access'], $letter['code']);
+        }
+
+        return $pdf->Output('', 'S');
+    }
+
+    private function document(): TCPDF
     {
         $pdf = new TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
         $pdf->setPrintHeader(false);
@@ -44,6 +71,12 @@ class ParentLetterPdf
         $pdf->SetAuthor('');
         // Metadaten ohne Namen (wie Auflage 20)
         $pdf->SetTitle(self::TITLE);
+
+        return $pdf;
+    }
+
+    private function page(TCPDF $pdf, TransitionStudent $student, TransitionGuardian $guardian, ?ParentAccess $access, #[\SensitiveParameter] ?string $code): void
+    {
         $pdf->AddPage();
 
         $y = 20.0;
@@ -82,8 +115,6 @@ class ParentLetterPdf
         $y = $this->text($pdf, $y, 'Was wird gespeichert und wann gelöscht?', 11, 'B', 1);
         $y = $this->text($pdf, $y, 'Die Schule speichert den Code nicht, nur eine Prüfsumme. Den Zugang löscht sie spätestens mit dem Abschluss des Übertrittsverfahrens.', 10, '', 3);
         $this->text($pdf, $y, 'Bei Fragen wenden Sie sich bitte an die Klassenlehrperson.', 10, '', 0);
-
-        return $pdf->Output('', 'S');
     }
 
     /** «Guten Tag Erika Elternteil» */
@@ -94,19 +125,10 @@ class ParentLetterPdf
         return $name !== '' ? 'Guten Tag '.$name : 'Guten Tag';
     }
 
-    /** Termin des Zuteilungsgesprächs (Z3) als Text oder null. */
+    /** Termin des Zuteilungsgesprächs (Z3) als Text mit Ort oder null. */
     public static function appointment(TransitionStudent $student): ?string
     {
-        $appointment = $student->conversationAppointment;
-        if ($appointment === null) {
-            return null;
-        }
-        $at = $appointment->scheduled_at->copy()->setTimezone('Europe/Zurich');
-        $at->locale('de');
-        $text = $at->isoFormat('dddd, DD.MM.YYYY').', '.$at->format('H:i').' Uhr';
-        $place = trim((string) $appointment->place);
-
-        return $place !== '' ? $text.', '.$place : $text;
+        return ParentInvitations::appointmentText($student, true);
     }
 
     private static function validity(?ParentAccess $access): string

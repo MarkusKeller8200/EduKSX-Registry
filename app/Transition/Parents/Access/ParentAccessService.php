@@ -161,6 +161,19 @@ final class ParentAccessService
      */
     public function sendLink(TransitionGuardian $guardian, ?Actor $actor = null): ParentAccess
     {
+        return $this->mailLink($guardian, SendParentMail::ACCESS_LINK, [], '', 'parent_access.link_sent', $actor);
+    }
+
+    /**
+     * Neuen Link erzeugen und mit einer Mail der Art $type senden (Zugangslink E1b, Einladung E3). Der bisherige Link gilt
+     * nicht mehr; $fill ergänzt den Zugang (z. B. invited_at), $variant geht an die Mail (z. B. «Termin geändert»).
+     *
+     * @param  array<string, mixed>  $fill
+     *
+     * @throws ValidationException
+     */
+    public function mailLink(TransitionGuardian $guardian, string $type, array $fill, string $variant, string $event, ?Actor $actor = null): ParentAccess
+    {
         $student = $guardian->student;
         $this->assertWritable($student);
         $access = $this->accessFor($guardian);
@@ -177,17 +190,17 @@ final class ParentAccessService
 
         ['token' => $token, 'hash' => $hash] = ParentAccessToken::generate(ParentAccessToken::LINK);
         $expires = self::linkExpiry($student);
-        DB::transaction(function () use ($access, $student, $guardian, $token, $hash, $expires): void {
+        DB::transaction(function () use ($access, $student, $guardian, $token, $hash, $expires, $type, $fill, $variant): void {
             $access->forceFill([
                 'link_token_hash' => $hash,
                 'link_expires_at' => $expires,
                 'link_sent_at' => now(),
                 'revoked_at' => null,
-            ])->save();
-            $dispatch = self::dispatchRecord($student, (string) $guardian->email, SendParentMail::ACCESS_LINK);
-            SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, SendParentMail::ACCESS_LINK, $token)->afterCommit();
+            ] + $fill)->save();
+            $dispatch = self::dispatchRecord($student, (string) $guardian->email, $type);
+            SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, $type, $token, $variant)->afterCommit();
         });
-        $this->log('parent_access.link_sent', $access, $actor);
+        $this->log($event, $access, $actor);
 
         return $access;
     }

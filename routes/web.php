@@ -642,6 +642,10 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
                 Route::post('/{guardian}/widerruf', [TransitionParentAccessController::class, 'revoke'])->whereUuid('guardian')->name('uebertritt.parents.revoke');
                 Route::post('/{guardian}/kein-zugang', [TransitionParentAccessController::class, 'noAccess'])->whereUuid('guardian')->name('uebertritt.parents.no-access');
                 Route::delete('/{guardian}/kein-zugang', [TransitionParentAccessController::class, 'allowAccess'])->whereUuid('guardian')->name('uebertritt.parents.allow-access');
+                // Einladungen zum Gespräch (#226 E3): je Kind, ganze Klasse, Sammelbrief der Klasse
+                Route::post('/kinder/{student}/einladen', [TransitionParentAccessController::class, 'invite'])->whereUuid('student')->name('uebertritt.parents.invite');
+                Route::post('/einladen', [TransitionParentAccessController::class, 'inviteAll'])->middleware('throttle:5,1')->name('uebertritt.parents.invite-all');
+                Route::post('/briefe', [TransitionParentAccessController::class, 'letters'])->middleware('throttle:10,1')->name('uebertritt.parents.letters');
             });
         });
         Route::get('/vorlagen/{template}', TemplateController::class)->name('uebertritt.vorlagen');

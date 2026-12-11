@@ -28,6 +28,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   «Einladung Eltern (PDF)» als Brief; per E-Mail nur mit eingeschalteter Elternmail (`REGISTRY_PARENT_DECISION_MAIL`,
   Vorgabe aus), ohne Link und ohne Namen des Kindes (Auflagen 723–729). Empfänger:innen werden einzeln gewählt; eine
   Schulleitung lädt nur für Kinder ihres Schulhauses ein; nach Abschluss der Einschulung keine Mail mehr.
+- Scan einlesen (#231): Unter Zuteilung › «Scan einlesen» einen Stapel-Scan (PDF, PNG, JPEG) der unterschriebenen
+  Blätter wählen; der Browser liest den Dokumentcode jeder Seite (pdf.js, jsQR, kein externer Dienst), die Registry
+  ordnet die Seiten Kind und Dokument zu. Für die gewählten Einträge «Papier liegt vor» bestätigen und den Scan
+  verschlüsselt ablegen (Tabelle `paper_scans`, Migration `2026_12_16_040100`, Löschjob `registry:scans-aufraeumen`).
+  Seiten ohne Code oder mit Problem stehen in einer Prüfliste und lassen sich über den gedruckten Code zuordnen. Die
+  Seite des Kindes zeigt die abgelegten Scans je nach Recht. Auflagen 770–779.
+- Escola-Importdatei (#142): Nach dem Abschluss der Klasseneinteilung lädt die Administration auf der Seite der
+  Einschulung eine CSV-Datei mit allen Angaben der Gemeindelisten der eintretenden Kinder (mit Sek-Schulhaus,
+  Sek-Klasse, AHV-Nummer und besonderen Angaben) herunter, wahlweise mit den Spalten des Escola-Exports (64) oder der
+  Vorlage der Sek «SUS Eintritt» (102, mit Abteilung). Frischer zweiter Faktor, Leseprotokoll; Auflagen 780–789.
 - Jede Eingabeseite hat einen Menüpunkt: Ablauf, Kinder importieren, Klassenlisten prüfen, die Gruppe
   «Klasseneinteilung» (Klassen der Sekundarschule, Kinder einteilen, Stand der Einteilung) und Escola › Sammellauf
   über feste Adressen `/verwaltung/einschulung/…` (laufende Einschulung); Primarschule mit Kinder, Schulhäuser und

@@ -106,8 +106,9 @@ return [
             // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): admin, in Produktion für niemanden
             'developer.read' => ['scope_action' => 'admin', 'label' => 'Technische Angaben ansehen (Entwickler, nicht in Produktion)'],
             // Export für Escola (#116, Plan P4): Personalien K1 mit massgebender Abteilung, nur admin; zusätzlich
-            // placement_decisions.read_sensitive und frischer zweiter Faktor (Route). Abteilung im Export: Auflage 274 ZU PRÜFEN
-            'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung)', 'sensitive' => true],
+            // placement_decisions.read_sensitive und frischer zweiter Faktor (Route). Abteilung im Export: Auflage 274 ZU PRÜFEN.
+            // Escola-Importdatei (#142): alle Angaben inkl. AHV und K5 (Entscheid Markus 11.12.2026, Abweichung U15, Auflage 780)
+            'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Escola-Importdatei herunterladen (mit AHV und besonderen Angaben)', 'sensitive' => true],
             // Lieferung der Listen durch die Primarschulgemeinden (#111, Entscheid Markus 2026-12-08): Einladen ist eine
             // Kontoänderung und verlangt einen frischen zweiten Faktor (Route, Auflage 252)
             'primary_offices.invite' => ['scope_action' => 'write', 'label' => 'Schulverwaltung einer Primarschulgemeinde einladen und erinnern'],

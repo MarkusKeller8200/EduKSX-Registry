@@ -19,6 +19,7 @@ import {
     ListChecks,
     MessageSquareHeart,
     QrCode,
+    ScanLine,
     Route,
     School,
     Send,
@@ -199,6 +200,13 @@ export function sekNav(can: Can): NavGroup[] {
                 label: 'Papier zuordnen',
                 href: '/verwaltung/zuteilung/papier',
                 icon: icon(QrCode),
+            },
+            // Scan einlesen (#231): Stapel-Scan, Codes im Browser erkennen, Papier bestätigen und Scan ablegen
+            has(can, 'transition_rounds.read', 'signature_requests.write') && {
+                id: 'zuteilung-scan',
+                label: 'Scan einlesen',
+                href: '/verwaltung/zuteilung/scan',
+                icon: icon(ScanLine),
             },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);

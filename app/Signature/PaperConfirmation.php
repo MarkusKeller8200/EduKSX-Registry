@@ -39,7 +39,7 @@ final class PaperConfirmation
     public function __construct(private readonly SignatureWorkflow $workflow) {}
 
     /**
-     * @param  string  $via  page (Seite des Kindes) oder code (Papier zuordnen)
+     * @param  string  $via  page (Seite des Kindes), code (Papier zuordnen) oder scan (Scan einlesen, #231)
      * @return string Meldung für die Oberfläche
      *
      * @throws ValidationException mit Meldung unter «form»
@@ -74,11 +74,12 @@ final class PaperConfirmation
      * «Papier liegt vor» für Formular, ZE1 oder ZE2 über «Papier zuordnen» (Dokumentcode).
      *
      * @param  string  $document  DocumentCodes::FORM, FIRST_DECISION oder SECOND_DECISION
+     * @param  string  $via  code (Papier zuordnen) oder scan (Scan einlesen, #231)
      * @return string Meldung für die Oberfläche
      *
      * @throws ValidationException mit Meldung unter «form»
      */
-    public function confirmDocument(TransitionStudent $student, User $user, string $document): string
+    public function confirmDocument(TransitionStudent $student, User $user, string $document, string $via = 'code'): string
     {
         RoundLock::assertWritable($student->round, 'form');
         if ($student->not_entering_at !== null) {
@@ -107,7 +108,7 @@ final class PaperConfirmation
         } else {
             $decision->forceFill(['signed_form_received_on' => now()->toDateString()])->save();
         }
-        $this->log($student, $document, 'code');
+        $this->log($student, $document, $via);
 
         return self::DONE;
     }
@@ -173,6 +174,6 @@ final class PaperConfirmation
             'student_id' => $student->id,
             'round_id' => $student->transition_round_id,
             'kind' => $kind,
-        ] + ($via === 'code' ? ['via' => 'code'] : []));
+        ] + ($via !== 'page' ? ['via' => $via] : []));
     }
 }

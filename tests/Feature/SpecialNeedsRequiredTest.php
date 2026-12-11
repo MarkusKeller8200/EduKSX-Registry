@@ -244,7 +244,7 @@ final class SpecialNeedsRequiredTest extends TestCase
         $event = DB::table('security_events')->where('action', 'special_needs.discarded')->first();
         $this->assertNotNull($event);
         $details = (array) json_decode((string) $event->details, true);
-        $this->assertSame(['student_id', 'round_id', 'measures', 'document_codes', 'onsite_signatures'], array_keys($details));
+        $this->assertSame(['student_id', 'round_id', 'measures', 'document_codes', 'onsite_signatures', 'paper_scans'], array_keys($details));
         // Historie: Schalter nur als «geändert», ohne Wert
         $history = DB::table('data_changes')->where('subject_type', 'transition_forms')->pluck('changes')->implode("\n");
         $this->assertStringContainsString('special_needs_required', $history);

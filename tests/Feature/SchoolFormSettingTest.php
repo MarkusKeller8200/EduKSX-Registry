@@ -132,25 +132,25 @@ final class SchoolFormSettingTest extends TestCase
             /** @var list<string> */
             public array $calls = [];
 
-            public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): string
+            public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true): string
             {
                 $this->calls[] = 'form:'.($withSocialSecurityNumber ? 'ahv' : 'ohne-ahv');
 
-                return parent::formBytes($student, $withSocialSecurityNumber, $withPersonal);
+                return parent::formBytes($student, $withSocialSecurityNumber, $withPersonal, $withOnsite);
             }
 
-            public function placementDecisionBytes(TransitionStudent $student, int $stage): string
+            public function placementDecisionBytes(TransitionStudent $student, int $stage, bool $withOnsite = true): string
             {
                 $this->calls[] = 'ze:'.$stage;
 
-                return parent::placementDecisionBytes($student, $stage);
+                return parent::placementDecisionBytes($student, $stage, $withOnsite);
             }
 
-            public function specialNeedsBytes(TransitionStudent $student): string
+            public function specialNeedsBytes(TransitionStudent $student, bool $withOnsite = true): string
             {
                 $this->calls[] = 'special_needs';
 
-                return parent::specialNeedsBytes($student);
+                return parent::specialNeedsBytes($student, $withOnsite);
             }
         };
         $this->app->instance(FormPdf::class, $spy);

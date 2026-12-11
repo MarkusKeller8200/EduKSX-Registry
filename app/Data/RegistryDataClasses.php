@@ -589,6 +589,17 @@ final class RegistryDataClasses
                 'code' => self::P,
                 'code_hash' => self::X,
             ],
+            // Unterschrift vor Ort (#201, Auflagen 606–608): Bild und eingetippter Name besonders schützenswert (S,
+            // verschlüsselt, Rückseite mit dem K4-Schlüssel); Historie nur «changed»
+            'onsite_signatures' => $standard + [
+                'transition_student_id' => self::I,
+                'document' => self::I,
+                'signer_role' => self::I,
+                'image' => self::S,
+                'typed_name' => self::S,
+                'signed_at' => self::P,
+                'lock_version' => self::I,
+            ],
             // Schullaufbahn (#31, K8): Zuteilung mit Zeitraum, ohne Abteilung (Auflage 534)
             'career_class_assignments' => $standard + [
                 'learner_id' => self::I,

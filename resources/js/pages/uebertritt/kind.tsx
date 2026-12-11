@@ -13,6 +13,10 @@ import {
 import DemoHint from '@/components/demo-hint';
 import { useEffect, useRef, useState } from 'react';
 import { ChoiceGroup } from '@/components/choice-group';
+import {
+    type OnsiteProps,
+    OnsiteSignatures,
+} from '@/components/onsite-signature';
 import { StepNav } from '@/components/step-nav';
 import {
     type SignatureSignee,
@@ -137,6 +141,8 @@ type Props = Omit<FormData, 'remarks'> & {
         test_mode: boolean;
         documents: SignatureDocument[];
     };
+    /** Unterschrift vor Ort (#201, U44): nach dem Abschluss, vor Ablauf der Frist */
+    onsite: OnsiteProps;
 };
 
 type SignatureDocument = {
@@ -1337,6 +1343,14 @@ export default function TransitionStudentForm(props: Props) {
                                 ) : null}
                             </div>
                         </section>
+
+                        {props.onsite.available ? (
+                            <OnsiteSignatures
+                                studentId={student.id}
+                                onsite={props.onsite}
+                                errors={errors}
+                            />
+                        ) : null}
 
                         {props.signature.available ? (
                             <section

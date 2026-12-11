@@ -23,6 +23,7 @@ use App\Http\Controllers\TestModeController;
 use App\Http\Controllers\Uebertritt\AccessController;
 use App\Http\Controllers\Uebertritt\AppointmentController;
 use App\Http\Controllers\Uebertritt\ClassController;
+use App\Http\Controllers\Uebertritt\OnsiteSignatureController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
@@ -547,6 +548,9 @@ Route::middleware(TransitionHeaders::class)->prefix('uebertritt')->group(functio
         Route::get('/kinder/{student}/zuteilungsentscheid-{stage}.pdf', [StudentController::class, 'placementDecisionPdf'])->whereIn('stage', ['1', '2'])->name('uebertritt.student.placement-decision-pdf');
         // Versand zur digitalen Unterschrift nach dem Abschluss (#16, Entscheid E2)
         Route::post('/kinder/{student}/unterschrift', [TransitionSignatureController::class, 'store'])->middleware('throttle:10,1')->name('uebertritt.student.signature');
+        // Unterschrift vor Ort (#201, Z4, U44): nach dem Abschluss, Bild oder eingetippter Name je Person und Dokument
+        Route::post('/kinder/{student}/unterschrift-vor-ort', [OnsiteSignatureController::class, 'store'])->middleware('throttle:30,1')->name('uebertritt.student.onsite');
+        Route::get('/kinder/{student}/unterschrift-vor-ort/code', [OnsiteSignatureController::class, 'code'])->name('uebertritt.student.onsite.code');
         Route::get('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'show'])->name('uebertritt.special-needs');
         Route::put('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'update'])->name('uebertritt.special-needs.update');
         Route::get('/kinder/{student}/rueckseite.pdf', [SpecialNeedsController::class, 'pdf'])->name('uebertritt.special-needs.pdf');

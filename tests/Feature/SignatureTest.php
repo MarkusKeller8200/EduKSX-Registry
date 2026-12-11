@@ -162,11 +162,11 @@ final class SignatureTest extends TestCase
             /** @var list<bool> */
             public array $ssn = [];
 
-            public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): string
+            public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true): string
             {
                 $this->ssn[] = $withSocialSecurityNumber;
 
-                return parent::formBytes($student, $withSocialSecurityNumber, $withPersonal);
+                return parent::formBytes($student, $withSocialSecurityNumber, $withPersonal, $withOnsite);
             }
         };
         $this->app->instance(FormPdf::class, $spy);

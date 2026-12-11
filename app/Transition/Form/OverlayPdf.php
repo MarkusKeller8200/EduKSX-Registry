@@ -19,11 +19,16 @@ use RuntimeException;
  * @phpstan-type Signature array{label: string, x: float|int, y: float|int, width: float|int, height: float|int}
  * @phpstan-type CodeSpot array{qr: array{x: float|int, y: float|int, size: float|int}, text: array{x: float|int, y: float|int, rotate?: 0|90}}
  * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>, signatures?: array<string, Signature>, code?: CodeSpot}
+ * @phpstan-type Mark array{x: float, y: float, width: float, height: float, image: string|null, text: string|null}
  *
  * Dokumentcode (#199, Z5): Mit einem Code setzt render() auf jede Seite «Dokumentcode (für die Verwaltung):
  * XXXX-XXXX-XXXX» in Monospace (CODE_SIZE) und einen QR-Code nur mit dem Code an die Stelle «code» des Layouts – auf
  * freien Rand der Vorlage, nie über Felder (Test FormPdfTest). Liegt kein Rand unten frei, steht der Text senkrecht im
  * rechten Rand (rotate 90, von unten nach oben).
+ *
+ * Unterschrift vor Ort (#201, Z4): Mit Marken setzt render() je unterschreibende Person das Bild (Graustufen-PNG aus
+ * App\Signature\SignatureImage, nur aus dem Speicher, ohne temporäre Datei) bzw. den eingetippten Namen in das
+ * Unterschriftsfeld der Vorlage (Feld aus SignatureFields, unten bündig, Seitenverhältnis bleibt).
  */
 final class OverlayPdf
 {
@@ -65,21 +70,23 @@ final class OverlayPdf
     /**
      * PDF-Bytes: Vorlage mit Einträgen. Unbekannte Werte werden ignoriert, fehlende Felder bleiben leer.
      *
-     * Mit $code (kompakt, DocumentCode) zusätzlich der Dokumentcode auf jeder Seite.
+     * Mit $code (kompakt, DocumentCode) zusätzlich der Dokumentcode auf jeder Seite; mit $marks die Unterschriften vor
+     * Ort (#201).
      *
      * @param  Layout  $layout
      * @param  array<string, string|bool|null>  $values
+     * @param  list<Mark>  $marks
      */
-    public function render(array $layout, array $values, ?string $code = null): string
+    public function render(array $layout, array $values, ?string $code = null, array $marks = []): string
     {
-        return $this->renderPages([[$layout, $values, $code]]);
+        return $this->renderPages([[$layout, $values, $code, $marks]]);
     }
 
     /**
      * Mehrere Seiten in einem PDF (z. B. leere Vorlage mit Vorder- und Rückseite); Titel aus dem ersten Layout. Dritter
-     * Eintrag je Seite: Dokumentcode oder null.
+     * Eintrag je Seite: Dokumentcode oder null, vierter: Unterschriften vor Ort.
      *
-     * @param  list<array{0: Layout, 1: array<string, string|bool|null>, 2?: string|null}>  $pages
+     * @param  list<array{0: Layout, 1: array<string, string|bool|null>, 2?: string|null, 3?: list<Mark>}>  $pages
      */
     public function renderPages(array $pages): string
     {
@@ -106,6 +113,9 @@ final class OverlayPdf
                     'image' => $this->image($pdf, $field, (string) $value),
                     default => $this->text($pdf, $field, (string) $value),
                 };
+            }
+            foreach ($entry[3] ?? [] as $mark) {
+                $this->mark($pdf, $mark);
             }
             $code = $entry[2] ?? null;
             if ($code !== null) {
@@ -284,6 +294,32 @@ final class OverlayPdf
             default => $w - $iw,
         };
         $pdf->Image($path, $x, (float) $field['y'], $iw, $ih);
+    }
+
+    /**
+     * Unterschrift vor Ort im Feld: Bild eingepasst (Seitenverhältnis, unten links bündig) oder der eingetippte Name.
+     *
+     * @param  Mark  $mark
+     */
+    private function mark(TemplatePdf $pdf, array $mark): void
+    {
+        $png = $mark['image'];
+        if ($png !== null) {
+            // Abmessungen aus dem Kopf des (selbst kodierten) PNG; kein getimagesize, keine Datei
+            $size = unpack('Nwidth/Nheight', substr($png, 16, 8));
+            if (! is_array($size) || (int) $size['width'] <= 0 || (int) $size['height'] <= 0) {
+                return;
+            }
+            $scale = min($mark['width'] / (int) $size['width'], $mark['height'] / (int) $size['height']);
+            $w = (int) $size['width'] * $scale;
+            $h = (int) $size['height'] * $scale;
+            $pdf->Image('@'.$png, $mark['x'], $mark['y'] + $mark['height'] - $h, $w, $h, 'PNG');
+
+            return;
+        }
+        if ($mark['text'] !== null && $mark['text'] !== '') {
+            $this->text($pdf, ['type' => 'text', 'x' => $mark['x'], 'y' => $mark['y'], 'w' => $mark['width'], 'h' => $mark['height'], 'size' => 11.0, 'style' => 'I'], $mark['text']);
+        }
     }
 
     /**

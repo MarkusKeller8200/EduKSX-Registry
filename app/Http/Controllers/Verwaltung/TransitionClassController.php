@@ -13,6 +13,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
+use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
@@ -123,7 +124,9 @@ class TransitionClassController extends Controller
 
     public function show(Request $request, TransitionClass $class): Response
     {
-        $students = $class->students()->with(['form', 'placementDecisions', 'signatureRequests.signees'])->orderBy('family_name')->orderBy('given_name')->get();
+        $students = $class->students()->with(['form', 'placementDecisions', 'signatureRequests.signees', 'guardians',
+            // Unterschrift vor Ort (#201): nur Stand, ohne Bild und Name
+            'onsiteSignatures' => fn ($query) => $query->select(OnsiteSignatures::LIST_COLUMNS)])->orderBy('family_name')->orderBy('given_name')->get();
         // Ergebnis (Elternerklärung, ZE2) nur mit read_sensitive, sonst nur offen / in Arbeit / abgeschlossen
         $withResult = Gate::forUser($this->user($request))->allows('placement_decisions.read_sensitive');
         if ($withResult) {
@@ -304,7 +307,8 @@ class TransitionClassController extends Controller
     public function student(Request $request, TransitionStudent $student, NotEnteringService $notEntering): Response
     {
         $user = $this->user($request);
-        $student->load(['round', 'form', 'placementDecisions', 'signatureRequests.signees']);
+        $student->load(['round', 'form', 'placementDecisions', 'signatureRequests.signees', 'guardians',
+            'onsiteSignatures' => fn ($query) => $query->select(OnsiteSignatures::LIST_COLUMNS)]);
         $sensitive = Gate::forUser($user)->allows('placement_decisions.read_sensitive');
         $schoolForm = SchoolModel::schoolFormFor($student);
         $stage = StudentStage::of($student, $sensitive);

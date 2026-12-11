@@ -8,6 +8,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Unterschrift vor Ort (#201, Paket Z4 aus #189, Entscheid U44): Nach dem Abschluss unterschreiben die
+  Erziehungsberechtigten (wie im Formular erfasst) und die Klassenlehrperson im Schritt «Abschluss» direkt auf dem
+  Gerät, je Dokument der Einschulung (Formular der Sekundarschule bzw. ZE1, ZE2 als eigenes Dokument, Rückseite nur mit
+  frischem Code). Unterschriftsfeld mit Maus, Stift oder Finger (Pointer Events, `touch-action: none`), «Löschen»,
+  «Übernehmen», danach «Neu unterschreiben» mit Rückfrage; Tastatur-Alternative «Name eintippen und bestätigen». Das
+  Bild wird nur als PNG angenommen, serverseitig geprüft und ohne Metadaten neu kodiert, verschlüsselt gespeichert
+  (Rückseite mit dem K4-Schlüssel; Tabelle `onsite_signatures`, Migration `2026_12_13_040100`) und in die
+  Unterschriftsfelder der PDFs gesetzt; der Dokumentcode bleibt gleich. Sind alle Personen eines Dokuments vor Ort
+  unterschrieben, gilt es als «vor Ort unterschrieben» (Checkliste, Seite des Kindes der Verwaltung mit Datum, kein
+  Deepsign-Versand mehr); ein laufender Deepsign-Auftrag wird bei der ersten Unterschrift zurückgezogen. Gelöscht beim
+  Wiederöffnen, bei «nicht eintretend» und mit dem Kind. Rechtswirkung ZU PRÜFEN; Datenschutz-Auflagen 606–613.
 - «Papier liegt vor» für Formular, ZE1 und ZE2 unter Zuteilung › Papier zuordnen (Entscheid 11.12.2026, Z5 aus #189):
   Nach dem Abschluss durch die Klassenlehrperson lässt sich ein auf Papier unterschriebenes Formular, ZE1 oder ZE2 über
   den Dokumentcode als unterschrieben bestätigen (bisher nur die Rückseite). Gespeichert wird nur der Zeitpunkt

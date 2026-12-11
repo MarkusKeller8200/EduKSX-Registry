@@ -184,6 +184,10 @@ final class SignatureWorkflow
             if ($student->form?->submitted_at === null) {
                 $problems[] = 'Das Formular ist noch nicht abgeschlossen.';
             }
+            // vor Ort unterschrieben (#201, U44): nichts mehr an Deepsign senden
+            if (OnsiteSignatures::completedKind($student, $kind)) {
+                $problems[] = 'Das Dokument ist bereits vor Ort unterschrieben.';
+            }
             if ($teacher === null) {
                 $problems[] = 'Keine Klassenlehrperson zugeordnet.';
             } else {
@@ -329,13 +333,13 @@ final class SignatureWorkflow
             $inputs[] = new SigneeInput($email, $signee->signing_order, $positions[$index]);
         }
 
-        // PDF jedes Mal neu, ohne AHV-Nummer (Auflage 148); nur im Arbeitsspeicher. Ohne Formular der Sekundarschule
+        // PDF jedes Mal neu, ohne AHV-Nummer (Auflage 148) und ohne Unterschriften vor Ort (#201); nur im Arbeitsspeicher. Ohne Formular der Sekundarschule
         // ZE1 und (nur bei Nichteinigung) ZE2 je als eigenes Dokument (Auflage 335)
         $bytes = match (true) {
-            $request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS => $this->pdf->specialNeedsBytes($student),
-            $request->document_kind === SignatureRequest::KIND_SECOND_DECISION => $this->pdf->placementDecisionBytes($student, 2),
-            $schoolForm => $this->pdf->formBytes($student, false, true),
-            default => $this->pdf->placementDecisionBytes($student, 1),
+            $request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS => $this->pdf->specialNeedsBytes($student, false),
+            $request->document_kind === SignatureRequest::KIND_SECOND_DECISION => $this->pdf->placementDecisionBytes($student, 2, false),
+            $schoolForm => $this->pdf->formBytes($student, false, true, false),
+            default => $this->pdf->placementDecisionBytes($student, 1, false),
         };
         $token = bin2hex(random_bytes(32));
         $reference = strtoupper(bin2hex(random_bytes(4)));
@@ -754,7 +758,7 @@ final class SignatureWorkflow
      * Schlüssel wie kinds(): form, bei eigenem ZE2 ze2 (auch bei noch aktivem bzw. abgelegtem ZE2-Auftrag), mit Rückseite
      * special_needs.
      *
-     * @return array<string, array{kind: string, label: string, status: string|null, status_label: string, failure: string|null, sent_at: string|null, completed_at: string|null, stored: bool, active: bool, withdrawable: bool, signees: list<array{role: string, role_label: string, signed: bool, declined: bool}>}>
+     * @return array<string, array{kind: string, label: string, status: string|null, status_label: string, failure: string|null, sent_at: string|null, completed_at: string|null, stored: bool, active: bool, withdrawable: bool, onsite_signed_on: string|null, signees: list<array{role: string, role_label: string, signed: bool, declined: bool}>}>
      */
     public static function summary(TransitionStudent $student): array
     {
@@ -787,6 +791,10 @@ final class SignatureWorkflow
                 'stored' => $request?->status === 'stored',
                 'active' => $request?->isActive() ?? false,
                 'withdrawable' => $request !== null && in_array($request->status, SignatureRequest::WITHDRAWABLE, true),
+                // Unterschrift vor Ort (#201): nur das Datum, nie Bild oder Name
+                'onsite_signed_on' => in_array($kind, self::kinds($student), true)
+                    ? OnsiteSignatures::completedAt($student, OnsiteSignatures::documentFor($student, $kind))?->copy()->setTimezone('Europe/Zurich')->toDateString()
+                    : null,
                 'signees' => $request === null ? [] : array_values($request->signees->map(fn (SignatureSignee $s): array => [
                     'role' => $s->role,
                     'role_label' => SignatureSignee::roleLabel($s->role),

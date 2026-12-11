@@ -6,10 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\PlacementDecision;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Signature\OnsiteSignatures;
+use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
 use App\Support\SocialSecurityNumber;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Deadline;
+use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\ProcessFields;
@@ -43,7 +46,7 @@ class StudentController extends Controller
     public function show(Request $request, TransitionStudent $student): Response
     {
         $this->authorizeStudent($request, $student);
-        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school', 'round', 'secondTalkPlan', 'conversationAppointment']);
+        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school', 'round', 'secondTalkPlan', 'conversationAppointment', 'onsiteSignatures']);
         $first = $student->placementDecisions->firstWhere('stage', 1);
         $second = $student->placementDecisions->firstWhere('stage', 2);
         // Planung der Sekundarschule (#114, Auflage 264): nur dieses Kind der eigenen Klasse, solange sie gilt
@@ -134,6 +137,7 @@ class StudentController extends Controller
             ] : null,
             'missing' => $this->forms->missing($student),
             'signature' => $this->signatureProps($request, $student),
+            'onsite' => $this->onsiteProps($request, $student),
         ]);
     }
 
@@ -232,6 +236,69 @@ class StudentController extends Controller
                 'active' => $status[$kind]['active'],
                 'signees' => $status[$kind]['signees'],
             ], SignatureWorkflow::kinds($student)),
+        ];
+    }
+
+    /**
+     * Unterschrift vor Ort (#201, Z4, U44): je Dokument die nötigen Personen und ihr Stand. Bild bzw. eingetippter Name
+     * nur hier für die Klassenlehrperson der eigenen Klasse (keine eigene Bild-Adresse); die Rückseite nur mit frischem
+     * Code und mit Leseprotokoll wie die Rückseite selbst.
+     *
+     * @return array<string, mixed>
+     */
+    private function onsiteProps(Request $request, TransitionStudent $student): array
+    {
+        $deadline = Deadline::forStudent($student);
+        $available = $student->form?->submitted_at !== null && ! Deadline::passed($deadline);
+        $rows = OnsiteSignatures::of($student, true);
+        $teacher = TransitionSession::link($request)->teacher;
+        $specialNeedsAllowed = TransitionSession::specialNeedsAllowed($request);
+        $status = SignatureWorkflow::summary($student);
+        $documents = [];
+        foreach (OnsiteSignatures::documents($student) as $document => $kind) {
+            $showContent = $document !== DocumentCodes::SPECIAL_NEEDS || $specialNeedsAllowed;
+            if ($document === DocumentCodes::SPECIAL_NEEDS && $showContent && ($rows[$document] ?? []) !== []) {
+                ReadLog::specialNeeds('detail', [$student->id], $student->transition_round_id);
+            }
+            $signers = [];
+            foreach (OnsiteSignatures::signers($student) as $role => $roleLabel) {
+                $row = $rows[$document][$role] ?? null;
+                $guardian = match ($role) {
+                    OnsiteSignatures::GUARDIAN_1 => OnsiteSignatures::guardian($student, 1),
+                    OnsiteSignatures::GUARDIAN_2 => OnsiteSignatures::guardian($student, 2),
+                    default => null,
+                };
+                $image = $row !== null && $showContent ? $row->imageBytes() : null;
+                $signers[] = [
+                    'role' => $role,
+                    'role_label' => $roleLabel,
+                    'name' => $guardian !== null ? trim($guardian->first_name.' '.$guardian->last_name)
+                        : ($teacher !== null ? trim($teacher->given_name.' '.$teacher->family_name) : ''),
+                    'signed' => $row !== null,
+                    'signed_at' => $row?->signed_at->toIso8601String(),
+                    'lock_version' => $row?->lock_version,
+                    'image' => $image !== null ? 'data:image/png;base64,'.base64_encode($image) : null,
+                    'typed_name' => $row !== null && $showContent ? $row->typedName() : null,
+                ];
+            }
+            $completed = OnsiteSignatures::completedAt($student, $document);
+            $documents[] = [
+                'document' => $document,
+                'label' => DocumentCodes::LABELS[$document],
+                'completed_at' => $completed?->toIso8601String(),
+                'signed_elsewhere' => PaperConfirmation::confirmedOn($student, $document) !== null
+                    || in_array($status[$kind]['status'] ?? null, ['completed', 'stored'], true),
+                'needs_completion' => $document === DocumentCodes::SPECIAL_NEEDS && $student->form?->special_needs_completed_at === null,
+                'code_needed' => $document === DocumentCodes::SPECIAL_NEEDS && ! $specialNeedsAllowed,
+                'signers' => $signers,
+            ];
+        }
+
+        return [
+            'available' => $available,
+            'legal_note' => OnsiteSignatures::LEGAL_NOTE,
+            'parent_info' => OnsiteSignatures::PARENT_INFO,
+            'documents' => $documents,
         ];
     }
 

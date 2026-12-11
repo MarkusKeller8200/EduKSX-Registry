@@ -1,0 +1,159 @@
+import { Head, Link, router } from '@inertiajs/react';
+import { Alert, Field, NativeSelect } from '@eduksx/ui';
+import AdminLayout from '@/layouts/admin-layout';
+import { formatDate } from '@/types/shared';
+
+type Step = {
+    number: number;
+    total: number;
+    key: string;
+    label: string;
+    office: string;
+    state: 'open' | 'running' | 'done' | 'planned';
+    state_label: string;
+    overdue: boolean;
+    progress: string | null;
+    deadline: string | null;
+    link: { href: string; label: string } | null;
+    note: string | null;
+    current: boolean;
+};
+
+/**
+ * Zuteilung › Übersicht (#192, Z1 aus #189): Stand der Zuteilungsschritte der laufenden Einschulung aus dem
+ * Assistenten (#110). Nur Zahlen, keine Kindernamen; Zahlen zu ZE2 und Schulpflege nur mit
+ * `placement_decisions.read_sensitive` (Auflagen 242, 600). Mehrere laufende Einschulungen: Auswahl, gilt für die
+ * Sitzung und alle Einträge unter «Zuteilung».
+ */
+export default function AllocationOverview({
+    round,
+    rounds,
+    steps,
+}: {
+    round: {
+        id: string;
+        name: string;
+        status: string;
+        status_label: string;
+    } | null;
+    rounds: { id: string; name: string }[];
+    steps: Step[];
+}) {
+    if (round === null) {
+        return (
+            <AdminLayout>
+                <Head title="Zuteilung – Übersicht" />
+                <h1 className="text-2xl font-semibold tracking-tight">
+                    Zuteilung
+                </h1>
+                <Alert variant="info">
+                    Zurzeit läuft keine Einschulung.{' '}
+                    <Link
+                        href="/verwaltung/einschulungen"
+                        className="underline underline-offset-4"
+                    >
+                        Zu Vorbereitung und Planung
+                    </Link>
+                </Alert>
+            </AdminLayout>
+        );
+    }
+
+    return (
+        <AdminLayout>
+            <Head title="Zuteilung – Übersicht" />
+            <h1 className="text-2xl font-semibold tracking-tight">
+                Zuteilung {round.name}
+            </h1>
+            <p>
+                Die Klassenlehrpersonen führen die Gespräche und füllen die
+                Zuteilungsentscheide aus. Hier sehen Sie den Stand der
+                Einschulung, nur als Zahlen.
+            </p>
+            {rounds.length > 1 ? (
+                <div className="max-w-sm">
+                    <Field
+                        label="Einschulung"
+                        hint="Gilt für alle Einträge unter «Zuteilung»."
+                    >
+                        <NativeSelect
+                            value={round.id}
+                            onChange={(e) =>
+                                router.get('/verwaltung/zuteilung', {
+                                    einschulung: e.target.value,
+                                })
+                            }
+                        >
+                            {rounds.map((r) => (
+                                <option key={r.id} value={r.id}>
+                                    {r.name}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                </div>
+            ) : null}
+            <ol
+                className="flex flex-col gap-4"
+                aria-label="Schritte der Zuteilung"
+            >
+                {steps.map((step) => (
+                    <li
+                        key={step.key}
+                        aria-current={step.current ? 'step' : undefined}
+                        className={
+                            step.current
+                                ? 'rounded-md border-2 border-foreground p-4'
+                                : 'rounded-md border p-4'
+                        }
+                    >
+                        <h2 className="text-lg font-semibold">
+                            {step.label}
+                            {step.current ? ' (aktuell)' : ''}
+                        </h2>
+                        <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+                            <dt className="font-medium">Stand</dt>
+                            <dd>
+                                {step.state_label}
+                                {step.overdue ? ', überfällig' : ''}
+                                {step.progress ? ` – ${step.progress}` : ''}
+                            </dd>
+                            <dt className="font-medium">Zuständig</dt>
+                            <dd>{step.office}</dd>
+                            <dt className="font-medium">Frist</dt>
+                            <dd>
+                                {step.deadline
+                                    ? formatDate(step.deadline)
+                                    : 'keine'}
+                            </dd>
+                            {step.link ? (
+                                <>
+                                    <dt className="font-medium">Funktion</dt>
+                                    <dd>
+                                        <Link
+                                            href={step.link.href}
+                                            className="inline-flex min-h-11 items-center underline underline-offset-4"
+                                        >
+                                            {step.link.label}
+                                        </Link>
+                                    </dd>
+                                </>
+                            ) : null}
+                        </dl>
+                        {step.note ? (
+                            <p className="mt-2 text-sm">{step.note}</p>
+                        ) : null}
+                    </li>
+                ))}
+            </ol>
+            <p className="text-sm">
+                <Link
+                    href={`/verwaltung/einschulungen/${round.id}/ablauf`}
+                    className="underline underline-offset-4"
+                >
+                    Ganzer Ablauf der Einschulung
+                </Link>
+            </p>
+        </AdminLayout>
+    );
+}

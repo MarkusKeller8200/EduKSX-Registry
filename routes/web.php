@@ -25,6 +25,7 @@ use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
+use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Http\Controllers\Verwaltung\AssistantController;
 use App\Http\Controllers\Verwaltung\BoardDecisionController;
 use App\Http\Controllers\Verwaltung\CareerController;
@@ -213,6 +214,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Frühere Adressen /verwaltung/runden/… (vor der Umbenennung in «Einschulung») leiten dauerhaft weiter
         Route::get('/runden/{pfad?}', fn (?string $pfad = null) => redirect('/verwaltung/einschulungen'.($pfad !== null ? '/'.$pfad : ''), 301))
             ->where('pfad', '[A-Za-z0-9\\-/]+');
+
+        // Bereich «Zuteilung» (#192, Z1 aus #189): Übersicht und feste Menüadressen auf die laufende Einschulung
+        Route::middleware('can:transition_rounds.read')->prefix('zuteilung')->name('zuteilung.')->group(function (): void {
+            Route::get('/', [AllocationController::class, 'index'])->name('index');
+            Route::get('/{part}', [AllocationController::class, 'go'])->whereIn('part', ['klassen', 'ze1', 'ze2', 'schulpflege', 'wuensche'])->name('go');
+        });
 
         Route::get('/einschulungen', [TransitionRoundController::class, 'index'])->middleware('can:transition_rounds.read')->name('runden.index');
         Route::post('/einschulungen', [TransitionRoundController::class, 'store'])->middleware('can:transition_rounds.write')->name('runden.store');

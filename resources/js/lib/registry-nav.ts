@@ -4,11 +4,16 @@ import {
     Building2,
     CalendarRange,
     ChartColumn,
+    ClipboardCheck,
     Code,
+    FileCheck,
+    FileText,
+    Gavel,
     Import,
     KeyRound,
     LayoutDashboard,
     List,
+    MessageSquareHeart,
     Route,
     School,
     Send,
@@ -84,6 +89,69 @@ export function sekNav(can: Can): NavGroup[] {
             icon: icon(ArrowRightLeft),
             color: 'var(--chart-1)',
             items: transition,
+        });
+    }
+
+    // Zuteilung (#192, Z1 aus #189): die KLP führt ZE1/ZE2, die Sek überwacht (Entscheid D1). Feste Adressen unter
+    // /verwaltung/zuteilung leiten auf die laufende Einschulung weiter; ein Eintrag nur mit dem Recht der Zielseite
+    // (Auflage 600).
+    const allocation = (
+        [
+            has(can, 'transition_rounds.read') && {
+                id: 'zuteilung-uebersicht',
+                label: 'Übersicht',
+                href: '/verwaltung/zuteilung',
+                icon: icon(LayoutDashboard),
+            },
+            has(can, 'transition_rounds.read', 'placement_decisions.read') && {
+                id: 'zuteilung-klassen',
+                label: 'Klassen und Kinder',
+                href: '/verwaltung/zuteilung/klassen',
+                icon: icon(Users),
+            },
+            has(can, 'transition_rounds.read', 'placement_decisions.read') && {
+                id: 'zuteilung-ze1',
+                label: 'Zuteilungsentscheid 1',
+                href: '/verwaltung/zuteilung/ze1',
+                icon: icon(FileCheck),
+            },
+            has(
+                can,
+                'transition_rounds.read',
+                'second_talks.write',
+                'placement_decisions.read_sensitive',
+            ) && {
+                id: 'zuteilung-ze2',
+                label: 'Zuteilungsentscheid 2',
+                href: '/verwaltung/zuteilung/ze2',
+                icon: icon(FileText),
+            },
+            has(
+                can,
+                'transition_rounds.read',
+                'placement_wishes.write',
+                'placement_decisions.read_sensitive',
+            ) && {
+                id: 'zuteilung-schulpflege',
+                label: 'Schulpflege und Rekurs',
+                href: '/verwaltung/zuteilung/schulpflege',
+                icon: icon(Gavel),
+            },
+            has(can, 'transition_rounds.read', 'placement_wishes.write') && {
+                id: 'zuteilung-wuensche',
+                label: 'Zuteilungswünsche',
+                href: '/verwaltung/zuteilung/wuensche',
+                icon: icon(MessageSquareHeart),
+            },
+        ] as (NavLink | false)[]
+    ).filter((item): item is NavLink => item !== false);
+    if (allocation.length > 0) {
+        groups.push({
+            id: 'zuteilung',
+            label: 'Zuteilung',
+            icon: icon(ClipboardCheck),
+            color: 'var(--chart-4)',
+            items: allocation,
         });
     }
 
@@ -203,6 +271,18 @@ const ALIASES: Record<string, string[]> = {
     'primar-start': ['/primar/einschulungen', '/primar/importe'],
 };
 
+/**
+ * Seiten einer Einschulung, die unter «Zuteilung» stehen (#192): Adresse mit Einschulungs-ID, darum als Muster. Der
+ * Treffer ist länger als «/verwaltung/einschulungen» und gewinnt damit vor «Vorbereitung und Planung».
+ */
+const ROUND_PAGE = '^/verwaltung/einschulungen/[0-9a-f-]{36}/';
+const PATTERN_ALIASES: Record<string, RegExp[]> = {
+    'zuteilung-klassen': [new RegExp(`${ROUND_PAGE}(klassen|pruefliste)(/|$)`)],
+    'zuteilung-ze1': [new RegExp(`${ROUND_PAGE}pruefstand(/|$)`)],
+    'zuteilung-ze2': [new RegExp(`${ROUND_PAGE}ze2(/|$)`)],
+    'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}rekurse-wuensche(/|$)`)],
+};
+
 export type NavMatch = {
     id: string;
     /** Adresse des Eintrags */
@@ -241,6 +321,12 @@ export function matchNav(groups: NavGroup[], path: string): NavMatch | null {
             consider(link.id, link.href, here);
             for (const alias of ALIASES[link.id] ?? []) {
                 consider(link.id, alias, here);
+            }
+            for (const pattern of PATTERN_ALIASES[link.id] ?? []) {
+                const found = pattern.exec(path);
+                if (found) {
+                    consider(link.id, found[0].replace(/\/$/, ''), here);
+                }
             }
             if (link.items) {
                 walk(link.items, here);

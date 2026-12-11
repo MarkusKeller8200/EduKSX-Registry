@@ -6,10 +6,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
-## [0.3.0] – 2026-12-11
-
 ### Hinzugefügt
 
+- Bereich «Zuteilung» in der Seitenleiste der Verwaltung Sek (#192, Z1 aus #189): Übersicht mit dem Stand der
+  Zuteilungsschritte der laufenden Einschulung (nur Zahlen, aus dem Ablauf) und Einträge Klassen und Kinder,
+  Zuteilungsentscheid 1, Zuteilungsentscheid 2, Schulpflege und Rekurs, Zuteilungswünsche. Feste Adressen unter
+  `/verwaltung/zuteilung/…` führen zur laufenden Einschulung; bei mehreren lässt sie sich auf der Übersicht wählen
+  (gilt für die Sitzung). Ein Eintrag erscheint nur mit dem Recht der Zielseite (Auflage 600).
 - Formular der Klassenlehrperson in Schritten (#193, Paket Z2 aus #189): Die Seite des Kindes ist gegliedert in «Daten
   prüfen» · «Gespräch» · «Zuteilungsentscheid 1» · «Zuteilungsentscheid 2» (nur bei «nicht einverstanden») ·
   «Abschluss»; ein Formular-Zustand, der Schritt steht im URL-Fragment (`#schritt=ze1`). Schrittleiste als `nav` mit

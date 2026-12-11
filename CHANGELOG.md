@@ -35,6 +35,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   `2026_12_13_090100` (`placement_wishes`: Einschulung, Schulhaus, Wunschziel, Lehrperson verschlüsselt, Herkunft;
   Fremdschlüssel nur auf Kinder derselben Einschulung). Wünsche verschwinden mit der Einschulung und bei «nicht
   eintretend» des Kindes oder des genannten Kindes. Datenschutz-Auflagen 640–647.
+- Anhörung vor der Schulpflege (#203, Z8 aus #189, Entscheid U45, ändert U29): Im Abschnitt «Schulpflege und Rekurs»
+  der Seite Rekurse und Wünsche lässt sich je überwiesenes Kind ein Gesprächstermin mit den Eltern (Datum, Zeit, Ort)
+  erfassen, ändern und löschen und eine Einladung ohne Link an die Schulleitung und die Lehrperson der Sekundarschule
+  senden (Betreff «Gesprächstermin Übertritt», Kind nur «Vorname N.», keine Mail an die Eltern); der Stand zeigt
+  «Eingeladen am …, Termin seither geändert». Nur mit `placement_decisions.board_write` und `read_sensitive`. Neue
+  Tabelle `board_hearings` (Adressen verschlüsselt, Migration `2026_12_13_080100`), Mailart `hearing_invitation`
+  (Migration `2026_12_13_080200`). Datenschutz-Auflagen 637–639.
 - «Papier liegt vor» für Formular, ZE1 und ZE2 unter Zuteilung › Papier zuordnen (Entscheid 11.12.2026, Z5 aus #189):
   Nach dem Abschluss durch die Klassenlehrperson lässt sich ein auf Papier unterschriebenes Formular, ZE1 oder ZE2 über
   den Dokumentcode als unterschrieben bestätigen (bisher nur die Rückseite). Gespeichert wird nur der Zeitpunkt

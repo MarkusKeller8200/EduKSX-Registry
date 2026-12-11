@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Controllers\Verwaltung;
+
+use App\Http\Controllers\Controller;
+use App\Models\TransitionStudent;
+use App\Transition\Process\BoardHearings;
+use App\Transition\Process\SecondTalkPlanning;
+use Closure;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Anhörung vor der Schulpflege (#203, Paket Z8, U45): Termin erfassen, ändern, löschen und Einladung ohne Link an
+ * Schulleitung und Lehrperson Sek senden. Routen verlangen placement_decisions.board_write und
+ * placement_decisions.read_sensitive sowie einen frischen zweiten Faktor wie die Stufe 3 (Auflage 639). Angezeigt wird
+ * der Termin im Abschnitt «Schulpflege und Rekurs» der Seite Rekurse und Wünsche (PlacementWishController).
+ */
+class BoardHearingController extends Controller
+{
+    public function update(Request $request, TransitionStudent $student, BoardHearings $hearings): RedirectResponse
+    {
+        $request->merge(array_map(fn (mixed $v): string => trim((string) $v), $request->only([
+            'school_head_name', 'school_head_email', 'secondary_teacher_name', 'secondary_teacher_email', 'place',
+        ])));
+        $domain = function (string $attribute, mixed $value, Closure $fail): void {
+            if ((string) $value !== '' && ! SecondTalkPlanning::allowsSecondaryEmail((string) $value)) {
+                $allowed = SecondTalkPlanning::allowedDomains();
+                $fail($allowed === []
+                    ? 'Für Lehrpersonen ist noch keine Domain freigegeben. Bitte die Administration informieren.'
+                    : 'Nur Adressen der Schule. Erlaubt: '.implode(', ', $allowed).'.');
+            }
+        };
+        $data = $request->validate([
+            'lock_version' => ['required', 'integer', 'min:0'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'time' => ['required', 'date_format:H:i'],
+            'place' => ['nullable', 'string', 'max:200'],
+            'school_head_name' => ['required', 'string', 'max:200'],
+            'school_head_email' => ['required', 'string', 'email', 'max:254', $domain],
+            'secondary_teacher_name' => ['nullable', 'required_with:secondary_teacher_email', 'string', 'max:200'],
+            'secondary_teacher_email' => ['nullable', 'required_with:secondary_teacher_name', 'string', 'email', 'max:254', $domain],
+        ], [
+            'date.required' => 'Bitte das Datum eintragen.',
+            'time.required' => 'Bitte die Zeit eintragen.',
+            'school_head_name.required' => 'Bitte den Namen der Schulleitung eintragen.',
+            'school_head_email.required' => 'Bitte die E-Mail-Adresse der Schulleitung eintragen.',
+            'secondary_teacher_name.required_with' => 'Bitte auch den Namen der Lehrperson eintragen.',
+            'secondary_teacher_email.required_with' => 'Bitte auch die E-Mail-Adresse der Lehrperson eintragen.',
+        ]);
+        $teacher = (string) ($data['secondary_teacher_name'] ?? '');
+        $place = (string) ($data['place'] ?? '');
+        $scheduled = Carbon::createFromFormat('!Y-m-d H:i', $data['date'].' '.$data['time']);
+        if (! $scheduled instanceof Carbon) {
+            throw ValidationException::withMessages(['date' => 'Bitte ein gültiges Datum eintragen.']);
+        }
+        $hearings->save($student, [
+            'scheduled_at' => $scheduled,
+            'place' => $place !== '' ? $place : null,
+            'school_head_name' => (string) $data['school_head_name'],
+            'school_head_email' => (string) $data['school_head_email'],
+            'secondary_teacher_name' => $teacher !== '' ? $teacher : null,
+            'secondary_teacher_email' => $teacher !== '' ? (string) $data['secondary_teacher_email'] : null,
+        ], (int) $data['lock_version']);
+
+        return back()->with('status', 'Anhörungstermin gespeichert.');
+    }
+
+    public function destroy(Request $request, TransitionStudent $student, BoardHearings $hearings): RedirectResponse
+    {
+        $data = $request->validate(['lock_version' => ['required', 'integer', 'min:1']]);
+        $hearings->delete($student, (int) $data['lock_version']);
+
+        return back()->with('status', 'Anhörungstermin gelöscht.');
+    }
+
+    public function invite(TransitionStudent $student, BoardHearings $hearings): RedirectResponse
+    {
+        $result = $hearings->invite($student);
+        $message = 'Einladung an '.$result['recipients'].' Person(en) versendet.';
+        if ($result['skipped'] > 0) {
+            $message .= ' '.$result['skipped'].' Adresse(n) ausserhalb der erlaubten Domains nicht angeschrieben.';
+        }
+
+        return back()->with('status', $message);
+    }
+}

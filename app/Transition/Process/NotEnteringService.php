@@ -4,6 +4,7 @@ namespace App\Transition\Process;
 
 use App\Career\TransitionTakeover;
 use App\Escola\EscolaTransfers;
+use App\Models\BoardHearing;
 use App\Models\CareerClassAssignment;
 use App\Models\ConversationAppointment;
 use App\Models\EscolaTransfer;
@@ -31,8 +32,8 @@ use InvalidArgumentException;
  *
  * - Löscht sofort und endgültig K2 (erweiterte Personalien, Erziehungsberechtigte), K3 (AHV-Nummer) und K4 (Rückseite,
  *   Massnahmen), dazu Bemerkungen, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, Gesprächsbemerkung
- *   und Adressen ZE2 sowie die signierten PDFs, die Planung des zweiten Gesprächs und die Einteilungswünsche (#114,
- *   #115, Auflage 267) und die Klasseneinteilung samt daraus übernommener Klassenzuteilung der Schullaufbahn (#31,
+ *   und Adressen ZE2 sowie die signierten PDFs, die Planung des zweiten Gesprächs, den Anhörungstermin vor der Schulpflege (#203) und die
+ *   Einteilungswünsche (#114, #115, Auflage 267) und die Klasseneinteilung samt daraus übernommener Klassenzuteilung der Schullaufbahn (#31,
  *   Auflagen 535, 542) und die Dokumentcodes der gedruckten Blätter (#199). K1 (Name, Vorname, Geburtsdatum,
  *   Klasse) bleibt bis zur ordentlichen Löschfrist (#22). Kein Grund gespeichert; die Angaben «angemeldet am Gymnasium/an einer Privatschule» werden
  *   zurückgesetzt, weil ihr Zweck entfällt und sie sonst faktisch den Grund nennen (Auflage 203).
@@ -96,7 +97,7 @@ final class NotEnteringService
     /**
      * Kind als «nicht eintretend» markieren und K2–K5 löschen.
      *
-     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, board_hearings: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
      * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
@@ -149,6 +150,12 @@ final class NotEnteringService
                 $appointment->delete();
                 $appointments++;
             }
+            // Anhörungstermin vor der Schulpflege (#203, U45)
+            $hearings = 0;
+            foreach (BoardHearing::query()->where('transition_student_id', $fresh->id)->get() as $hearing) {
+                $hearing->delete();
+                $hearings++;
+            }
             // Zuteilungswünsche des Kindes und solche, die es als Wunschziel nennen (#204, Auflage 644)
             $wishes = PlacementWishes::deleteFor($fresh);
             // Klasseneinteilung (#31, Auflage 535): das Kind fällt aus der Einteilung heraus
@@ -198,6 +205,7 @@ final class NotEnteringService
                 'measures' => $measures,
                 'second_talk_plans' => $plans,
                 'conversation_appointments' => $appointments,
+                'board_hearings' => $hearings,
                 'wishes' => $wishes,
                 'class_assignments' => $classAssignments,
                 'career_class_assignments' => $careerClassAssignments,

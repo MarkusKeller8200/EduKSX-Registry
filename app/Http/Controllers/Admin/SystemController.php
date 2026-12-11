@@ -38,6 +38,7 @@ class SystemController extends Controller
         'one_time_code' => 'Einmalcode',
         'reminder' => 'Erinnerung',
         'second_talk_notice' => 'Zweites Gespräch',
+        'hearing_invitation' => 'Gesprächstermin Übertritt',
     ];
 
     private const MAIL_STATUS = [

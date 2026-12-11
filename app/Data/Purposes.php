@@ -221,6 +221,13 @@ final class Purposes
                 'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
+            // Anhörung vor der Schulpflege (#203, Paket Z8, Entscheid U45, Auflage 637); Rechtsgrundlage wie die Stufe 3 (U29)
+            'board_hearings' => [
+                'purpose' => 'Termin der Anhörung der Eltern vor der Schulpflege der Sekundarstufe (Datum, Zeit, Ort) und Einladung ohne Link an Schulleitung und Lehrperson der Sekundarschule (#203, U45)',
+                'legal_basis' => self::LEGAL_BASIS.' (wie Stufe 3, U29; ZU PRÜFEN, Auflage 637)',
+                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'proposal' => true,
+            ],
             'placement_wishes' => [
                 'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31); erfasst durch die Verwaltung Sek und die Klassenlehrperson im Gespräch (U46)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260; «nicht mit Kind» Erforderlichkeit ZU PRÜFEN, Auflage 640)',

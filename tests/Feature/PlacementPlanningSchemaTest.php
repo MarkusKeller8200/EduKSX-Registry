@@ -32,6 +32,8 @@ final class PlacementPlanningSchemaTest extends TestCase
 
     private const DISPATCH_MIGRATION = 'database/migrations/2026_12_09_030300_add_second_talk_notice_to_email_dispatches.php';
 
+    private const LATER_DISPATCH_MIGRATION = 'database/migrations/2026_12_13_080200_add_hearing_invitation_to_email_dispatches.php';
+
     /** @param  array<string, mixed>  $values */
     private function insert(string $table, array $values, ?TransitionStudent $student = null): void
     {
@@ -170,6 +172,11 @@ final class PlacementPlanningSchemaTest extends TestCase
             $this->addToAssertionCount(1);
         }
 
+        // spätere Erweiterung des CHECK (#203, Einladung zum Gesprächstermin) zuerst zurücknehmen
+        /** @var Migration $later */
+        $later = require base_path(self::LATER_DISPATCH_MIGRATION);
+        $later->down();
+
         /** @var Migration $migration */
         $migration = require base_path(self::DISPATCH_MIGRATION);
         try {
@@ -190,5 +197,6 @@ final class PlacementPlanningSchemaTest extends TestCase
         $migration->up();
         DB::table('email_dispatches')->insert($row('second_talk_notice'));
         $this->assertSame(2, DB::table('email_dispatches')->count());
+        $later->up();
     }
 }

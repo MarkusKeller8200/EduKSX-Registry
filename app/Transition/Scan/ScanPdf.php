@@ -14,7 +14,7 @@ final class ScanPdf
 {
     public const MAX_PAGES = 20;
 
-    public const MAX_PAGE_BYTES = 2 * 1024 * 1024;
+    public const MAX_PAGE_BYTES = 1024 * 1024;
 
     public const MIN_SIDE = 200;
 

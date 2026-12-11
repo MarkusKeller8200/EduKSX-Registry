@@ -80,9 +80,12 @@ function pagesLabel(pages: number[]): string {
  */
 export default function ScanImport({
     entries,
+    batch,
     limits,
 }: {
     entries: Entry[];
+    /** zufällige ID des geprüften Stapels; Ablegen nur mit ihr (kein Vertauschen über ein zweites Fenster) */
+    batch: string | null;
     limits: Limits;
 }) {
     const { errors } = usePage<{ errors: Record<string, string | undefined> }>()
@@ -200,7 +203,12 @@ export default function ScanImport({
         return new Promise((resolve) => {
             router.post(
                 `/verwaltung/zuteilung/scan/${entry.index}/ablegen`,
-                { confirm: true, pages: files },
+                {
+                    confirm: true,
+                    batch: batch ?? '',
+                    page_numbers: entry.pages,
+                    pages: files,
+                },
                 {
                     forceFormData: true,
                     preserveState: true,
@@ -229,9 +237,9 @@ export default function ScanImport({
         setChecked(false);
         setTried(false);
         setSummary(
-            `${done} ${done === 1 ? 'Eintrag' : 'Einträge'} abgelegt` +
+            `Papier liegt vor, Scan abgelegt: ${done} ${done === 1 ? 'Eintrag' : 'Einträge'}` +
                 (failed > 0
-                    ? `, ${failed} nicht möglich (siehe Prüfliste bzw. Meldung oben).`
+                    ? `. ${failed} nicht möglich, siehe Meldung oben und Spalte «Stand».`
                     : '.'),
         );
     }
@@ -274,9 +282,9 @@ export default function ScanImport({
                         </p>
                         <p>
                             Abgelegte Scans werden nach der Löschfrist
-                            automatisch gelöscht, ebenso beim Wiederöffnen des
-                            Formulars. Die Datei auf dem Scanner oder Laufwerk
-                            bitte danach löschen.
+                            automatisch gelöscht, ebenso wenn die Verwaltung das
+                            Formular wieder öffnet. Die Datei auf dem Scanner
+                            oder Laufwerk bitte danach löschen.
                         </p>
                     </>
                 }
@@ -308,22 +316,16 @@ export default function ScanImport({
                             Einlesen
                         </Button>
                     </div>
-                    {reading ? (
-                        <p role="status" className="text-sm">
-                            {reading}
-                        </p>
-                    ) : null}
+                    <p role="status" className="text-sm empty:hidden">
+                        {reading ??
+                            (loaded
+                                ? `${pages.length} ${pages.length === 1 ? 'Seite' : 'Seiten'} gelesen, davon ${pages.filter((p) => p.code).length} mit Code.`
+                                : '')}
+                    </p>
                     {readError ? (
                         <Alert variant="destructive" announce>
                             {readError}
                         </Alert>
-                    ) : null}
-                    {loaded ? (
-                        <p className="text-sm" role="status">
-                            {pages.length}{' '}
-                            {pages.length === 1 ? 'Seite' : 'Seiten'} gelesen,
-                            davon {pages.filter((p) => p.code).length} mit Code.
-                        </p>
                     ) : null}
                 </form>
             </PageSection>
@@ -368,6 +370,8 @@ export default function ScanImport({
                                                 <Checkbox
                                                     label={
                                                         <span className="sr-only">
+                                                            {e.document_label}{' '}
+                                                            von{' '}
                                                             {e.student?.name}{' '}
                                                             ablegen
                                                         </span>
@@ -401,7 +405,7 @@ export default function ScanImport({
                                             {e.student ? (
                                                 <Link
                                                     href={`/verwaltung/kinder/${e.student.id}`}
-                                                    className="underline underline-offset-4"
+                                                    className="inline-flex min-h-11 items-center underline underline-offset-4"
                                                 >
                                                     {e.student.name}
                                                 </Link>
@@ -511,6 +515,7 @@ export default function ScanImport({
                                             >
                                                 <Field
                                                     label="Dokumentcode"
+                                                    hint="Zum Beispiel 7K4M-Q2PX-R9TB"
                                                     error={
                                                         manualError[
                                                             item.pages[0]
@@ -540,6 +545,7 @@ export default function ScanImport({
                                                         }
                                                         maxLength={64}
                                                         autoComplete="off"
+                                                        autoCapitalize="characters"
                                                         spellCheck={false}
                                                         className="font-mono"
                                                     />
@@ -547,7 +553,7 @@ export default function ScanImport({
                                                 <Button
                                                     type="submit"
                                                     variant="secondary"
-                                                    loading={checking}
+                                                    disabled={checking}
                                                 >
                                                     Code übernehmen
                                                 </Button>
@@ -604,7 +610,7 @@ export default function ScanImport({
                 }}
             >
                 <Checkbox
-                    label="Unterschrift auf dem Papier geprüft"
+                    label="Unterschriften der Eltern auf dem Papier geprüft"
                     checked={checked}
                     onChange={(e) => setChecked(e.target.checked)}
                     error={
@@ -613,11 +619,9 @@ export default function ScanImport({
                             : undefined
                     }
                 />
-                {storing ? (
-                    <p role="status" className="mt-2 text-sm">
-                        {storing}
-                    </p>
-                ) : null}
+                <p role="status" className="mt-2 text-sm empty:hidden">
+                    {storing ?? ''}
+                </p>
             </AlertDialog>
         </AdminLayout>
     );

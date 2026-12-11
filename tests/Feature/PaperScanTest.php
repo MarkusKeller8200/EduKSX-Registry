@@ -19,6 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia;
 use InvalidArgumentException;
 use Tests\Concerns\TransitionFixtures;
@@ -62,6 +63,19 @@ final class PaperScanTest extends TestCase
     private static function upload(int $n, string $name = 'seite-grau.jpg'): UploadedFile
     {
         return UploadedFile::fake()->createWithContent("seite-{$n}.jpg", self::jpeg($name));
+    }
+
+    /**
+     * Stapel-ID und Seitennummern des Eintrags, wie sie die Seite mitschickt.
+     *
+     * @return array{batch: string, page_numbers: list<int>}
+     */
+    private function batch(int $index): array
+    {
+        return [
+            'batch' => (string) session('zuteilung_scan.batch'),
+            'page_numbers' => session('zuteilung_scan.entries.'.$index.'.pages') ?? [1],
+        ];
     }
 
     private function code(string $document): string
@@ -111,7 +125,7 @@ final class PaperScanTest extends TestCase
             $this->assertStringNotContainsString($first, (string) $details);
         }
         // Sitzung nur mit IDs (Auflage 776)
-        $this->assertStringNotContainsString($back, (string) json_encode(session('zuteilung_scan')));
+        $this->assertStringNotContainsString($back, (string) json_encode(session()->all()));
     }
 
     public function test_papier_liegt_vor_und_scan_verschluesselt_ablegen(): void
@@ -124,13 +138,13 @@ final class PaperScanTest extends TestCase
         $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $back], ['page' => 2, 'code' => $back]]])->assertSessionHasNoErrors();
 
         // Bestätigung und passende Seiten sind Pflicht
-        $this->post(self::URL.'/0/ablegen', ['pages' => [self::upload(1), self::upload(2)]])->assertSessionHasErrors('confirm');
-        $this->post(self::URL.'/0/ablegen', ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasErrors(['scan' => PaperScanController::PAGE_MISMATCH]);
-        $this->post(self::URL.'/0/ablegen', ['confirm' => true, 'pages' => [UploadedFile::fake()->createWithContent('a.jpg', '%PDF-1.4 nicht ein Bild'), self::upload(2)]])->assertSessionHasErrors(['scan' => PaperScanController::BAD_PAGES]);
-        $this->post(self::URL.'/7/ablegen', ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasErrors(['scan' => PaperScanController::NOT_READY]);
+        $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['pages' => [self::upload(1), self::upload(2)]])->assertSessionHasErrors('confirm');
+        $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasErrors(['scan' => PaperScanController::PAGE_MISMATCH]);
+        $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [UploadedFile::fake()->createWithContent('a.jpg', '%PDF-1.4 nicht ein Bild'), self::upload(2)]])->assertSessionHasErrors(['scan' => PaperScanController::BAD_PAGES]);
+        $this->post(self::URL.'/7/ablegen', $this->batch(7) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasErrors(['scan' => PaperScanController::NOT_READY]);
         $this->assertSame(0, PaperScan::query()->count());
 
-        $this->post(self::URL.'/0/ablegen', ['confirm' => true, 'pages' => [self::upload(1), self::upload(2, 'seite-farbe-quer.jpg')]])
+        $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1), self::upload(2, 'seite-farbe-quer.jpg')]])
             ->assertSessionHasNoErrors()->assertRedirect(self::URL);
         $this->assertNotNull(TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail()->paper_signature_confirmed_at);
         $scan = PaperScan::query()->sole();
@@ -153,11 +167,39 @@ final class PaperScanTest extends TestCase
 
         $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('entries.0.status', 'confirmed')->where('entries.0.selectable', false));
 
-        // Scan nachreichen ersetzt den alten (je Kind und Dokument einer)
+        // bereits abgelegt: nicht noch einmal
         $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $back]]])->assertSessionHasNoErrors();
         $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('entries.0.status', 'confirmed'));
-        $this->post(self::URL.'/0/ablegen', ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasNoErrors();
-        $this->assertSame(1, PaperScan::query()->sole()->pages);
+        $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasErrors(['scan' => PaperScanController::NOT_READY]);
+        $this->assertSame(2, PaperScan::query()->sole()->pages);
+    }
+
+    public function test_eintrag_aus_einem_anderen_stapel_wird_abgelehnt(): void
+    {
+        $student = $this->prepared();
+        $pdf = app(FormPdf::class);
+        $pdf->formBytes($student, true);
+        $pdf->placementDecisionBytes($student, 1);
+        $form = $this->code('formular');
+        $first = $this->code('ze1');
+
+        $this->signIn('admin');
+        // Fenster A prüft das Formular
+        $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $form]]])->assertSessionHasNoErrors();
+        $old = $this->batch(0);
+        // Fenster B prüft einen anderen Stapel (ZE1 auf Seite 3)
+        $this->post(self::URL, ['pages' => [['page' => 3, 'code' => $first]]])->assertSessionHasNoErrors();
+        // Fenster A legt ab: alte Stapel-ID → abgelehnt, nichts bestätigt
+        $this->post(self::URL.'/0/ablegen', $old + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasErrors(['scan' => PaperScanController::OTHER_BATCH]);
+        // richtige ID, falsche Seiten → ebenso
+        $this->post(self::URL.'/0/ablegen', ['batch' => $this->batch(0)['batch'], 'page_numbers' => [1], 'confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasErrors(['scan' => PaperScanController::OTHER_BATCH]);
+        $this->assertSame(0, PaperScan::query()->count());
+        $this->assertNull(PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 1)->sole()->signed_form_received_on);
+        $this->assertNull(TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail()->form_paper_confirmed_at);
+
+        // erneut prüfen derselben Codes zählt nicht doppelt gegen die Tagesgrenze
+        $this->post(self::URL, ['pages' => [['page' => 3, 'code' => $first]]])->assertSessionHasNoErrors();
+        $this->assertSame(2, RateLimiter::attempts('paper-scan-codes:'.auth()->id()));
     }
 
     public function test_ze2_ohne_recht_ohne_kind_und_nicht_ablegbar(): void
@@ -172,7 +214,7 @@ final class PaperScanTest extends TestCase
             ->where('entries.0.status', 'no_right')
             ->where('entries.0.student', null)
             ->where('entries.0.document', null));
-        $this->post(self::URL.'/0/ablegen', ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasErrors(['scan' => PaperScanController::NOT_READY]);
+        $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasErrors(['scan' => PaperScanController::NOT_READY]);
         $this->assertNull(PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->sole()->signed_form_received_on);
     }
 
@@ -219,7 +261,7 @@ final class PaperScanTest extends TestCase
         $this->post(self::URL, ['pages' => [['page' => 1, 'code' => 'A']]])->assertForbidden();
 
         $this->signIn('editor');
-        for ($i = 0; $i < 5; $i++) {
+        for ($i = 0; $i < 20; $i++) {
             $this->post(self::URL, ['pages' => [['page' => 1, 'code' => DocumentCode::generate()]]])->assertSessionHasNoErrors();
         }
         $this->post(self::URL, ['pages' => [['page' => 1, 'code' => DocumentCode::generate()]]])->assertStatus(429);
@@ -233,8 +275,8 @@ final class PaperScanTest extends TestCase
         $pdf->formBytes($student, true);
         $this->signIn('admin');
         $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $this->code('rueckseite')], ['page' => 2, 'code' => $this->code('formular')]]])->assertSessionHasNoErrors();
-        $this->post(self::URL.'/0/ablegen', ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasNoErrors();
-        $this->post(self::URL.'/1/ablegen', ['confirm' => true, 'pages' => [self::upload(2)]])->assertSessionHasNoErrors();
+        $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasNoErrors();
+        $this->post(self::URL.'/1/ablegen', $this->batch(1) + ['confirm' => true, 'pages' => [self::upload(2)]])->assertSessionHasNoErrors();
         $this->assertSame(2, PaperScan::query()->count());
 
         // admin: Formular ja, Rückseite (K4) nein (U15)
@@ -261,7 +303,7 @@ final class PaperScanTest extends TestCase
         $pdf->formBytes($student, true);
         $this->signIn('admin');
         $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $this->code('formular')]]])->assertSessionHasNoErrors();
-        $this->post(self::URL.'/0/ablegen', ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasNoErrors();
+        $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasNoErrors();
         $scan = PaperScan::query()->sole();
         $this->assertSame(sprintf('%04d-02-01', $student->round->school_year_start + 1), $scan->delete_after->toDateString());
 

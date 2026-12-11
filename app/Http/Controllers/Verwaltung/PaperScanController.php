@@ -17,10 +17,12 @@ use App\Transition\ReadLog;
 use App\Transition\Scan\PaperScans;
 use App\Transition\Scan\ScanPdf;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -59,8 +61,13 @@ class PaperScanController extends Controller
 
     public const BAD_PAGES = 'Die Seiten des Scans liessen sich nicht lesen. Bitte erneut versuchen.';
 
-    /** Ergebnis des letzten Stapels: Liste von [row (ID|null), pages, status] */
+    public const OTHER_BATCH = 'Dieser Eintrag gehört zu einem anderen Stapel (z. B. in einem zweiten Fenster geprüft). Bitte den Stapel erneut einlesen.';
+
+    /** Ergebnis des letzten Stapels: [batch (zufällige ID), entries: Liste von [row (ID|null), pages, status]] */
     private const SESSION = 'zuteilung_scan';
+
+    /** HMAC der in dieser Sitzung bereits gezählten Codes (Tagesgrenze, Auflage 772), nie der Code selbst */
+    private const SESSION_COUNTED = 'zuteilung_scan_gezaehlt';
 
     /** @var array<string, string> */
     public const STATUS_LABELS = [
@@ -77,13 +84,20 @@ class PaperScanController extends Controller
 
     public function show(Request $request): Response
     {
+        $list = $this->entries($request);
+        // alle Code-Zeilen mit einer Abfrage (kein N+1 bei bis zu 300 Einträgen)
+        $rows = DocumentCode::query()->with('student.transitionClass.school', 'student.round')
+            ->whereIn('id', array_values(array_filter(array_column($list, 'row'))))->get()->keyBy('id');
         $entries = [];
-        foreach ($this->entries($request) as $index => $entry) {
-            $entries[] = $this->describe($index, $entry);
+        foreach ($list as $index => $entry) {
+            $entries[] = $this->describe($index, $entry, $entry['row'] !== null ? $rows->get($entry['row']) : null);
         }
+
+        $batch = $request->session()->get(self::SESSION.'.batch');
 
         return Inertia::render('verwaltung/zuteilung/scan', [
             'entries' => $entries,
+            'batch' => is_string($batch) ? $batch : null,
             'limits' => ['pages' => self::MAX_PAGES, 'file_mb' => 50, 'pages_per_document' => ScanPdf::MAX_PAGES],
         ]);
     }
@@ -106,7 +120,7 @@ class PaperScanController extends Controller
             $code = Code::normalize((string) $item['code']);
             $groups[$code ?? '?'.$i][] = $page;
         }
-        $this->countCodes($request, count($groups));
+        $this->countCodes($request, array_keys($groups));
 
         $entries = [];
         $unknown = 0;
@@ -115,7 +129,8 @@ class PaperScanController extends Controller
             sort($pages);
             $row = str_starts_with($key, '?') ? null : DocumentCodes::find($key);
             $status = $row === null ? 'unknown' : $this->status($request, $row);
-            if ($status === 'unknown') {
+            // «kein Recht» zählt wie «unbekannt» für den Abbruch (Auflage 772)
+            if (in_array($status, ['unknown', 'no_right'], true)) {
                 $unknown++;
             }
             $counts[$status]++;
@@ -135,7 +150,7 @@ class PaperScanController extends Controller
             throw ValidationException::withMessages(['pages' => self::TOO_MANY_UNKNOWN]);
         }
         SecurityLog::record('paper_codes.batch', Organization::id(), ['result' => 'checked', 'pages' => count((array) $request->input('pages'))] + array_filter($counts));
-        $request->session()->put(self::SESSION, $entries);
+        $request->session()->put(self::SESSION, ['batch' => Str::random(32), 'entries' => $entries]);
 
         return redirect()->route('verwaltung.zuteilung.scan');
     }
@@ -145,7 +160,15 @@ class PaperScanController extends Controller
     {
         $entries = $this->entries($request);
         $entry = $entries[$index] ?? null;
-        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die Unterschrift auf dem Papier geprüft ist.']);
+        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die Unterschriften auf dem Papier geprüft sind.']);
+        // Stapel und Seiten müssen zum Eintrag passen: ein in einem anderen Fenster geprüfter Stapel ersetzt die Sitzung,
+        // und der Index zeigte sonst auf ein anderes Kind (Fehlzuordnung)
+        $request->validate(['batch' => ['required', 'string', 'max:64'], 'page_numbers' => ['required', 'array', 'max:'.ScanPdf::MAX_PAGES], 'page_numbers.*' => ['integer']]);
+        $batch = $request->session()->get(self::SESSION.'.batch');
+        $numbers = array_map('intval', (array) $request->input('page_numbers'));
+        if (! is_string($batch) || ! hash_equals($batch, (string) $request->input('batch')) || ($entry !== null && $numbers !== $entry['pages'])) {
+            throw ValidationException::withMessages(['scan' => self::OTHER_BATCH]);
+        }
         $row = $entry !== null && $entry['row'] !== null
             ? DocumentCode::query()->with('student.form', 'student.round')->find($entry['row'])
             : null;
@@ -153,7 +176,7 @@ class PaperScanController extends Controller
             throw ValidationException::withMessages(['scan' => self::NOT_READY]);
         }
         $status = $this->status($request, $row);
-        if (! in_array($status, ['ready', 'scan_missing', 'confirmed'], true)) {
+        if (! in_array($status, ['ready', 'scan_missing'], true)) {
             $this->update($request, $index, $status);
             throw ValidationException::withMessages(['scan' => self::NOT_READY]);
         }
@@ -190,10 +213,17 @@ class PaperScanController extends Controller
         } catch (HttpExceptionInterface) {
             throw ValidationException::withMessages(['scan' => self::NOT_READY]);
         }
-        $scans->store($student->refresh(), $row, $jpegs, $user);
+        // Bestätigung und Ablage sind getrennt: scheitert die Ablage, bleibt der Eintrag «Papier bestätigt, Scan fehlt»
+        try {
+            $scans->store($student->refresh(), $row, $jpegs, $user);
+        } catch (UniqueConstraintViolationException) {
+            // gleichzeitig in einem zweiten Fenster abgelegt
+            throw ValidationException::withMessages(['scan' => self::NOT_READY]);
+        }
         $this->update($request, $index, 'confirmed');
 
-        return redirect()->route('verwaltung.zuteilung.scan')->with('status', 'Papier liegt vor, Scan abgelegt: '.trim($student->given_name.' '.$student->family_name).', '.(DocumentCodes::LABELS[$row->document] ?? $row->document).'.');
+        // Rückmeldung zeigt die Seite (Zusammenfassung aller Einträge), keine eigene Meldung je Eintrag
+        return redirect()->route('verwaltung.zuteilung.scan');
     }
 
     /** Gespeicherten Scan ansehen (Seite des Kindes), mit Recht je Dokument und Leseprotokoll. */
@@ -235,22 +265,37 @@ class PaperScanController extends Controller
     }
 
     /**
-     * Höchstens 1000 Codes je Tag und Konto (Auflage 772), zusätzlich zum Rate-Limit je Anfrage.
+     * Höchstens 1000 Codes je Tag und Konto (Auflage 772), zusätzlich zum Rate-Limit je Anfrage. Gezählt werden nur Codes,
+     * die in dieser Sitzung noch nicht geprüft wurden (erneutes Prüfen nach einer Korrektur in der Prüfliste zählt nicht
+     * doppelt); in der Sitzung steht nur der HMAC des Codes.
+     *
+     * @param  list<string>  $keys  normalisierte Codes bzw. «?n» für ungültige Eingaben
      */
-    private function countCodes(Request $request, int $codes): void
+    private function countCodes(Request $request, array $keys): void
     {
+        $counted = (array) $request->session()->get(self::SESSION_COUNTED, []);
+        $new = [];
+        foreach ($keys as $key) {
+            $hash = str_starts_with($key, '?') ? null : Code::hash($key);
+            if ($hash === null || ! in_array($hash, $counted, true)) {
+                $new[] = $hash;
+            }
+        }
         $key = 'paper-scan-codes:'.($request->user()?->getAuthIdentifier() ?? $request->ip());
-        if (RateLimiter::attempts($key) + $codes > self::MAX_CODES_PER_DAY) {
-            SecurityLog::record('paper_codes.batch', Organization::id(), ['result' => 'daily_limit', 'codes' => $codes]);
+        if (RateLimiter::attempts($key) + count($new) > self::MAX_CODES_PER_DAY) {
+            SecurityLog::record('paper_codes.batch', Organization::id(), ['result' => 'daily_limit', 'codes' => count($new)]);
             throw ValidationException::withMessages(['pages' => self::DAILY_LIMIT]);
         }
-        RateLimiter::increment($key, 86400, $codes);
+        if ($new !== []) {
+            RateLimiter::increment($key, 86400, count($new));
+        }
+        $request->session()->put(self::SESSION_COUNTED, array_slice(array_values(array_unique([...$counted, ...array_filter($new)])), -self::MAX_CODES_PER_DAY));
     }
 
     /** @return list<array{row: string|null, pages: list<int>, status: string}> */
     private function entries(Request $request): array
     {
-        $entries = $request->session()->get(self::SESSION);
+        $entries = $request->session()->get(self::SESSION.'.entries');
 
         return is_array($entries) ? array_values($entries) : [];
     }
@@ -260,7 +305,7 @@ class PaperScanController extends Controller
         $entries = $this->entries($request);
         if (isset($entries[$index])) {
             $entries[$index]['status'] = $status;
-            $request->session()->put(self::SESSION, $entries);
+            $request->session()->put(self::SESSION.'.entries', $entries);
         }
     }
 
@@ -271,9 +316,8 @@ class PaperScanController extends Controller
      * @param  array{row: string|null, pages: list<int>, status: string}  $entry
      * @return array<string, mixed>
      */
-    private function describe(int $index, array $entry): array
+    private function describe(int $index, array $entry, ?DocumentCode $row): array
     {
-        $row = $entry['row'] !== null ? DocumentCode::query()->with('student.transitionClass.school', 'student.round')->find($entry['row']) : null;
         $status = $entry['status'];
         if ($row === null && ! in_array($status, ['unknown', 'no_right'], true)) {
             $status = 'unknown';

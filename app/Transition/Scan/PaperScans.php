@@ -34,6 +34,8 @@ final class PaperScans
         $pdf = ScanPdf::fromJpegs($jpegs);
 
         return DB::transaction(function () use ($student, $code, $jpegs, $user, $pdf): PaperScan {
+            // gleichzeitiges Ablegen für dasselbe Kind nacheinander (sonst verletzt das zweite UNIQUE)
+            TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->first();
             $replaced = self::forget($student, $code->document, log: false) > 0;
             $scan = new PaperScan([
                 'transition_student_id' => $student->id,

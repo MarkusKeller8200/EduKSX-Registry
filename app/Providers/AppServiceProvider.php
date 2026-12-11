@@ -129,11 +129,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(20)->by('paper-code:'.self::limiterKey($request)),
             Limit::perDay(200)->by('paper-code-day:'.self::limiterKey($request)),
         ]);
-        // Scan einlesen (#231, Auflage 772): Stapel prüfen 5 je Minute und 30 je Tag (dazu höchstens 1000 Codes je Tag im
-        // Controller), Ablegen je Eintrag 120 je Minute und 1000 je Tag
+        // Scan einlesen (#231, Auflage 772): Stapel prüfen (auch nach Korrekturen in der Prüfliste) 20 je Minute und 200
+        // je Tag (dazu höchstens 1000 neue Codes je Tag im Controller), Ablegen je Eintrag 120 je Minute und 1000 je Tag
         RateLimiter::for('paper-scan', fn (Request $request): array => [
-            Limit::perMinute(5)->by('paper-scan:'.self::limiterKey($request)),
-            Limit::perDay(30)->by('paper-scan-day:'.self::limiterKey($request)),
+            Limit::perMinute(20)->by('paper-scan:'.self::limiterKey($request)),
+            Limit::perDay(200)->by('paper-scan-day:'.self::limiterKey($request)),
         ]);
         RateLimiter::for('paper-scan-store', fn (Request $request): array => [
             Limit::perMinute(120)->by('paper-scan-store:'.self::limiterKey($request)),

@@ -501,9 +501,7 @@ export default function AdminStudentShow(props: Props) {
                                         <li key={scan.document}>
                                             <a
                                                 href={scan.url}
-                                                target="_blank"
-                                                rel="noopener"
-                                                className="underline underline-offset-4"
+                                                className="inline-flex min-h-11 items-center underline underline-offset-4"
                                             >
                                                 {scan.label} (Scan,{' '}
                                                 {scan.pages === 1
@@ -514,7 +512,7 @@ export default function AdminStudentShow(props: Props) {
                                             <span className="block text-xs text-muted-foreground">
                                                 abgelegt am{' '}
                                                 {formatDate(scan.stored_on)},
-                                                gelöscht am{' '}
+                                                wird gelöscht am{' '}
                                                 {formatDate(scan.delete_after)}
                                             </span>
                                         </li>

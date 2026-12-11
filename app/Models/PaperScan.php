@@ -39,8 +39,8 @@ class PaperScan extends Model
 {
     use BelongsToOrganization, HasUuids, RecordsDataChanges;
 
-    /** Grösse des PDF höchstens (20 Seiten zu je höchstens 2 MB plus Rahmen). */
-    public const MAX_BYTES = 41 * 1024 * 1024;
+    /** Grösse des PDF höchstens (20 Seiten zu je höchstens 1 MB plus Rahmen; im Browser rund 0,3 MB je Seite). */
+    public const MAX_BYTES = 21 * 1024 * 1024;
 
     /** @var list<string> */
     protected $fillable = ['transition_student_id', 'document', 'document_code_id', 'pages', 'uploaded_by_id', 'delete_after'];

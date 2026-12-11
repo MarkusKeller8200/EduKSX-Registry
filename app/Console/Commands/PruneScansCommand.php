@@ -18,8 +18,9 @@ class PruneScansCommand extends Command
     public function handle(): int
     {
         $deleted = 0;
+        // lazyById: Löschen während des Blätterns überspringt keine Zeilen
         PaperScan::query()->withoutContent()->where('delete_after', '<=', now())
-            ->each(function (PaperScan $scan) use (&$deleted): void {
+            ->lazyById()->each(function (PaperScan $scan) use (&$deleted): void {
                 $scan->delete();
                 $deleted++;
             });

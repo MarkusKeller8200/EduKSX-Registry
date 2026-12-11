@@ -47,6 +47,7 @@ return new class extends Migration
             $t->index(['uploaded_by_id'], 'paper_scans_uploaded_by_index');
             $t->foreign(['organization_id', 'transition_student_id'], 'paper_scans_student_fk')
                 ->references(['organization_id', 'id'])->on('transition_students')->cascadeOnDelete();
+            // nur über die ID (nullOnDelete); gesetzt wird der Wert nur aus der Code-Zeile desselben Mandanten
             $t->foreign('document_code_id', 'paper_scans_document_code_fk')->references('id')->on('document_codes')->nullOnDelete();
             $t->foreign('uploaded_by_id', 'paper_scans_uploaded_by_fk')->references('id')->on('users')->nullOnDelete();
         });
@@ -54,7 +55,7 @@ return new class extends Migration
             'paper_scans_document_check' => '"document" in (\'formular\', \'rueckseite\', \'ze1\', \'ze2\')',
             'paper_scans_key_ref_check' => '"key_ref" in (\'app\', \'special_needs\')',
             'paper_scans_sha256_check' => 'length("sha256") = 64',
-            'paper_scans_size_check' => '"size_bytes" > 0',
+            'paper_scans_size_check' => '"size_bytes" between 1 and 22020096',
             'paper_scans_pages_check' => '"pages" between 1 and 20',
         ]);
     }

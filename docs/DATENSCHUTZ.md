@@ -160,7 +160,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559 und 600–653
+## 8. Register der Datenschutz-Auflagen 82–345, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559 und 600–655
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -173,7 +173,7 @@ E-Mail-Versand (#107, #108) vom 2026-12-08, Urteil «mit Auflagen»; 280–285 v
 Echtbetrieb (#45). Auflage 290: Review PR #129 (E-Mail-Versand) vom 2026-12-08. Auflagen 520–540: Planprüfung #31
 (Klasseneinteilung) vom 2026-12-10, Urteil «mit Auflagen»; blockierend vor dem Merge 522, 524, 525, 529; 537 und 539
 ZU PRÜFEN mit #45. Auflagen 541–542 und Nachschärfung 527: Review der Umsetzung #31 vom 2026-12-10, Urteil «mit
-Auflagen», Blocker erfüllt. Auflagen 600–653: Planprüfung Menü «Zuteilung» (#189) vom 2026-12-11 und Prüfungen der
+Auflagen», Blocker erfüllt. Auflagen 600–655: Planprüfung Menü «Zuteilung» (#189) vom 2026-12-11 und Prüfungen der
 Pakete Z1–Z9; 623–630 gehören zu Paket Z6 (#205, PDF ZE1/ZE2 per E-Mail an die Eltern, Urteil der Planprüfung
 «bedenklich» → gebaut, aber abgeschaltet bis 623 erfüllt ist).
 
@@ -575,6 +575,8 @@ Pakete Z1–Z9; 623–630 gehören zu Paket Z6 (#205, PDF ZE1/ZE2 per E-Mail an 
 | 651 | Deepsign versendet die Rückseite nicht als Mail-Anhang (Einladung nur per Link); im Formular sagt der Hinweis nur, was registry tut («versendet das Zusatzformular nie per E-Mail»), nicht mehr «nie per E-Mail» schlechthin | Vertrag bzw. Konfiguration Deepsign; Hinweis in `uebertritt/kind.tsx` | Hinweis umgesetzt (#202); Deepsign ZU PRÜFEN – #45 (mit Auflage 163) |
 | 652 | Lesezugriff auf `security_events` und `data_changes` mit Bezug zur Rückseite (z. B. `signatures.withdrawn` mit `kind: special_needs`, `escola.transferred` mit `kinds`, Historie der Rückseite) nur für Personen mit `transition_students.read_special_needs` | Core (Protokollansichten) | OFFEN – Core |
 | 653 | Entfernung einer Rückseite aus Escola nach «nicht eintretend» bzw. nach Ausschalten oder Wiederöffnen: Aufgabe für SL/SHP (die Liste «Escola-Entfernung offen» zeigt sie Personen ohne Recht für die Rückseite nicht mehr) | `EscolaController::pendingRemovals` | OFFEN |
+| 654 | Z6: DSFA (#45) um den Versand von ZE1/ZE2 per E-Mail an die Eltern ergänzen (besonders schützenswerte Daten; Mailanbieter als Bearbeiten im Auftrag nach § 6 IDG und § 25 IDV: Vertrag, Datenstandort, Zugriff aus dem Ausland). Vor dem Einschalten | DSFA (#45) | OFFEN |
+| 655 | Z6: Die Klassenlehrperson kann Adressen der Erziehungsberechtigten ändern, solange das Formular nicht abgeschlossen ist; «keine freie Adresse» hängt an den erfassten Daten. Vor dem Einschalten entscheiden, ob der Versand erst nach Abschluss des Formulars möglich ist oder ob eine Adressänderung kurz vor dem Versand protokolliert bzw. angezeigt wird | `ParentDecisionMail` | ZU PRÜFEN |
 
 ## Entscheide
 

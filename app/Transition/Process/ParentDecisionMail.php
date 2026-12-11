@@ -153,7 +153,8 @@ final class ParentDecisionMail
                 $sent++;
                 $positions[] = $guardian->position;
             } catch (Throwable $e) {
-                report($e);
+                // Meldung des Mailservers kann die Elternadresse enthalten: nur die Fehlerklasse ins Log
+                report(new \RuntimeException('Mail an Eltern nicht versendet: '.$e::class));
                 $this->protocol($student, $email, 'failed', Str::limit(class_basename($e), 60, ''));
                 $failed++;
             }

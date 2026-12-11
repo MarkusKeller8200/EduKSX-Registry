@@ -18,6 +18,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
@@ -286,6 +287,17 @@ final class ParentDecisionMailTest extends TestCase
         $this->assertSame(['failed'], EmailDispatch::query()->where('message_type', ParentDecisionMail::MESSAGE_TYPE)->pluck('status')->unique()->values()->all());
         $this->assertTrue(DB::table('security_events')->where('action', 'parent_mail.failed')->exists());
         $this->assertNull(ParentMailRequest::query()->sole()->last_sent_at);
+    }
+
+    public function test_fehlermeldung_ohne_elternadresse_im_log(): void
+    {
+        Exceptions::fake();
+        $this->signInTeacher();
+        $this->post($this->url());
+        Mail::shouldReceive('to')->andThrow(new RuntimeException('550 Mailbox unbekannt <eltern.beispiel@example.org>'));
+        $this->send()->assertStatus(502);
+        Exceptions::assertReported(fn (RuntimeException $e): bool => ! str_contains($e->getMessage(), '@'));
+        Exceptions::assertNotReported(fn (RuntimeException $e): bool => str_contains($e->getMessage(), '@'));
     }
 
     public function test_nicht_eintretend_loescht_vermerke(): void

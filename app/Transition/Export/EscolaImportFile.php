@@ -13,8 +13,8 @@ use Illuminate\Support\Str;
 
 /**
  * Escola-Importdatei nach Abschluss der Klasseneinteilung (#142, Paket X, Plan p142). Zwei feste Spaltenfolgen, weil
- * das Importformat von Escola nicht bekannt ist: «escola» wie der Escola-Export der Primar (Format B, 64 Spalten wie die Kopfzeile in ImportVorlagenTest, ohne
- * Abteilung, Auflage 783) und «vorlage» wie die Vorlage der Sek «SUS Eintritt (CMI Import)» (Format A, 102 Spalten mit
+ * das Importformat von Escola nicht bekannt ist: «escola» wie der Escola-Export der Primar (Format B, 64 Spalten wie
+ * die Kopfzeile in ImportVorlagenTest, ohne Abteilung, Auflage 783) und «vorlage» wie die Vorlage der Sek «SUS Eintritt (CMI Import)» (Format A, 102 Spalten mit
  * leeren Trennspalten). Kopfzeilen exakt wie die Originale (auch deren Schreibfehler).
  *
  * Zeilen wie #116: nur eintretende Kinder mit massgebender Abteilung, sortiert nach Sek-Schulhaus, Sek-Klasse, Name,

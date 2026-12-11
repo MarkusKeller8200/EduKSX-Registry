@@ -6,9 +6,9 @@ use App\Support\Organization;
 use EduKSX\Core\Security\SecurityLog;
 
 /**
- * Leseprotokoll (DB B11, Datenschutz-Auflagen 14 und 47): jeder Lesezugriff auf Zuteilungsentscheide, AHV-Nummern (K3)
- * die Rückseite (K4) und die besonderen Angaben der Gemeindeliste (K5, #142) – Detail, Listen, PDF, Export – kommt ins Sicherheitsprotokoll; nur IDs und Anzahl, nie
- * Inhalte. Dazu die Namenslisten der Klasseneinteilung (#31, Auflage 529).
+ * Leseprotokoll (DB B11, Datenschutz-Auflagen 14 und 47): jeder Lesezugriff auf Zuteilungsentscheide, AHV-Nummern (K3),
+ * die Rückseite (K4) und die besonderen Angaben der Gemeindeliste (K5, #142) – Detail, Listen, PDF, Export – kommt ins
+ * Sicherheitsprotokoll; nur IDs und Anzahl, nie Inhalte. Dazu die Namenslisten der Klasseneinteilung (#31, Auflage 529).
  */
 final class ReadLog
 {

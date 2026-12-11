@@ -49,7 +49,7 @@ final class EscolaImportFileTest extends TestCase
             'isr' => 'no',
             'personal' => ['nationality_text' => 'Schweiz', 'call_name' => 'Zoe', 'emergency1_phone' => '000 000 00 01', 'emergency1_person' => 'Erfunden Gotte', 'moved_in_on' => '2020-08-01', 'unbekannt' => 'GEHEIM-NICHT-EXPORTIEREN'],
             'schooling' => ['curriculum' => 'Lehrplan 21', 'division' => 'PRIMAR-ABTEILUNG'],
-            'special' => ['religion' => 'erfunden-konfession', 'allergies' => 'Erfundene Allergie', 'medication' => 'Erfundenes Medikament', 'remarks' => 'Erfundene K5-Bemerkung', 'no_pork' => 'yes'],
+            'special' => ['religion' => 'erfunden-konfession', 'allergies' => 'Erfundene Allergie', 'medication' => 'Erfundenes Medikament', 'remarks' => 'Erfundene K5-Bemerkung', 'no_pork' => 'yes', 'complaints' => '=SUMME(A1)'],
         ]);
         TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 1, 'relationship_type' => 'mother',
             'last_name' => 'Bärtschi', 'first_name' => 'Anna', 'email' => 'anna@example.org', 'mobile_phone' => '000 000 00 02',
@@ -225,6 +225,8 @@ final class EscolaImportFileTest extends TestCase
         $this->assertSame('Erfundene K5-Bemerkung', $z['Bemerkungen']);
         $this->assertSame('', $z['A_Parentkey']);
         $this->assertSame('', $z['LP']);
+        // Schutz vor Formeln auch in den Zusatzangaben
+        $this->assertSame("'=SUMME(A1)", $z['Beschwerden']);
     }
 
     public function test_download_wird_protokolliert(): void

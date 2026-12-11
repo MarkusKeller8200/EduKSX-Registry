@@ -616,6 +616,7 @@ Umsetzung «unbedenklich»: vor dem Merge 670 und 672–687, 689 erfüllt; vor d
 | 787 | DSFA um die Massenausgabe K3/K5 ergänzen (§ 10 IDG, mit 277 und 452); Vorabkontrolle prüfen | – | ZU PRÜFEN – #45 |
 | 788 | Löschfristen in der Registry nach dem Import in Escola festlegen (Auflage 456), auch für Notfallkontakte (Dritte) und deren Information (454) | – | OFFEN – #45 |
 | 789 | Escola als Bearbeiten im Auftrag: Vertrag nach § 25 IDV, Datenstandort, Unterauftragnehmer (Auflage 74) | – | OFFEN – #45 |
+| 790 | Download der Escola-Importdatei der Schulleitung mitteilen (Ausgleich zur Abweichung 780, § 7 IDG) | – | OFFEN – #45 |
 
 ## Entscheide
 

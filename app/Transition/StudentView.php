@@ -55,8 +55,9 @@ final class StudentView
             ReadLog::socialSecurityNumbers($context, [$student->id], $student->transition_round_id);
         }
 
-        // ohne Rückseite K4 in der Einschulung (#124, M6, Entscheid B, Auflage 338): Schlüssel fehlt ganz
-        if ($gate->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsPageFor($student)) {
+        // ohne Rückseite K4 in der Einschulung (#124, M6, Entscheid B, Auflage 338) bzw. ohne «erforderlich» (Z7, #202):
+        // Schlüssel fehlt ganz
+        if ($gate->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student)) {
             $form = $student->form;
             // sichtbar nach digitaler Unterschrift (abgelegt) oder bestätigtem Papier (#16, Auflage 37)
             if ($form !== null && $form->submitted_at !== null && $form->special_needs_completed_at !== null && SignatureWorkflow::specialNeedsSigned($student)) {

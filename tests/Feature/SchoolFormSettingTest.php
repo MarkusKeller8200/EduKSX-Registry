@@ -11,7 +11,9 @@ use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Models\User;
 use App\Signature\FakeSignatureService;
+use App\Signature\PaperConfirmation;
 use App\Signature\SignatureFields;
 use App\Signature\SignatureService;
 use App\Signature\SignatureWorkflow;
@@ -51,6 +53,8 @@ final class SchoolFormSettingTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->createClassWithStudents();
+        // Rückseite wie bisher: Zusatzformular erforderlich (Z7, #202)
+        $this->requireSpecialNeeds($this->student);
         $this->fake = new FakeSignatureService;
         $this->app->instance(SignatureService::class, $this->fake);
     }
@@ -326,27 +330,41 @@ final class SchoolFormSettingTest extends TestCase
         $this->signIn('admin');
         $base = '/verwaltung/kinder/'.$student->id;
 
-        $this->get($base)->assertOk()->assertInertia(function (AssertableInertia $page) use ($schoolForm, $specialNeedsPage) {
+        // admin ohne Recht für die Rückseite sieht keinen Stand der Rückseite (Z7, #202, Auflage 632)
+        $this->get($base)->assertOk()->assertInertia(function (AssertableInertia $page) use ($schoolForm) {
             $page->where('school_form', $schoolForm)
-                ->where('special_needs_page', $specialNeedsPage)
+                ->where('special_needs_page', false)
                 ->where('gymnasium', $schoolForm ? true : null)
                 ->where('private_school', $schoolForm ? false : null)
                 ->where('signatures.form.label', $schoolForm ? 'Formular' : 'Zuteilungsentscheid 1')
-                ->where('signature_downloads.special_needs', false);
+                ->where('signature_downloads.special_needs', false)
+                ->missing('signatures.special_needs');
+        });
+        $this->get('/verwaltung/klassen/'.$this->class->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('special_needs_page', false)
+            ->has('students.0.signatures', 1));
+        // mit dem Recht für die Rückseite wie bisher
+        $this->signIn('special_needs');
+        $this->get($base)->assertOk()->assertInertia(function (AssertableInertia $page) use ($specialNeedsPage) {
+            $page->where('special_needs_page', $specialNeedsPage)->where('signature_downloads.special_needs', $specialNeedsPage);
             $specialNeedsPage ? $page->has('signatures.special_needs') : $page->missing('signatures.special_needs');
         });
         $this->get('/verwaltung/klassen/'.$this->class->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('special_needs_page', $specialNeedsPage)
             ->has('students.0.signatures', $specialNeedsPage ? 2 : 1));
+        $this->signIn('admin');
 
         $formPdf = $this->get($base.'/formular.pdf');
         $schoolForm ? $formPdf->assertOk() : $formPdf->assertNotFound();
         $this->get($base.'/zuteilungsentscheid-1.pdf')->assertOk();
 
-        // Papierbestätigung der Rückseite nur mit Rückseite
-        $paper = $this->post($base.'/unterschrift-bestaetigen', ['confirm' => true]);
-        $specialNeedsPage ? $paper->assertSessionHasNoErrors() : $paper->assertNotFound();
-        $this->assertSame($specialNeedsPage, $student->form?->refresh()->paper_signature_confirmed_at !== null);
+        // Papierbestätigung der Rückseite auf der Seite des Kindes nur mit dem Recht für die Rückseite (Z7, Auflage 632);
+        // sonst über «Papier zuordnen»
+        $this->post($base.'/unterschrift-bestaetigen', ['confirm' => true])->assertNotFound();
+        if ($specialNeedsPage) {
+            app(PaperConfirmation::class)->confirm($student->refresh(), User::query()->where('role', 'admin')->firstOrFail(), 'code');
+        }
+        $this->assertSame($specialNeedsPage, TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail()->paper_signature_confirmed_at !== null);
 
         // Rückseite auch mit Recht auf K4 nur, wenn es sie gibt (Auflage 338)
         $this->signIn('special_needs');
@@ -407,7 +425,8 @@ final class SchoolFormSettingTest extends TestCase
         // Rückseite lässt sich ohne Rückseite auch über die Verwaltung nicht senden (Auflage 338)
         if (! $specialNeedsPage) {
             $this->signIn('admin');
-            $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/rueckseite/erneut-senden')->assertSessionHasErrors('signature');
+            // ohne Recht für die Rückseite 404 (Z7, #202, Auflage 632)
+            $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/rueckseite/erneut-senden')->assertNotFound();
             $this->assertSame(0, SignatureRequest::query()->where('document_kind', 'special_needs')->count());
         }
     }

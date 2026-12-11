@@ -7,6 +7,7 @@ use App\Mail\OneTimeCodeMail;
 use App\Models\AccessLink;
 use App\Models\TransitionClass;
 use App\Models\TransitionClassTeacher;
+use App\Models\TransitionForm;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
@@ -48,6 +49,32 @@ trait TransitionFixtures
         // Kind einer anderen Klasse derselben Einschulung (BOLA)
         $other = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'name' => '6b']);
         $this->foreignStudent = TransitionStudent::factory()->create(['transition_class_id' => $other->id, 'family_name' => 'Fremdklasse', 'given_name' => 'Tim']);
+    }
+
+    /**
+     * Zusatzformular (Rückseite) für die Kinder als erforderlich vermerken (Z7, #202), wie es die Klassenlehrperson im
+     * Formular tut: bestehende Formulare sofort, später angelegte beim Anlegen (Factory oder Speichern der KLP), sofern
+     * der Test den Schalter nicht selbst setzt. Mit $create wird das Formular (Stand 0) gleich angelegt.
+     */
+    protected function requireSpecialNeeds(TransitionStudent $student, bool $create = false): void
+    {
+        $students = [$student];
+        $ids = array_map(fn (TransitionStudent $s): string => $s->id, $students);
+        if ($create) {
+            foreach ($ids as $id) {
+                TransitionForm::query()->firstOrCreate(['transition_student_id' => $id]);
+            }
+        }
+        TransitionForm::query()->whereIn('transition_student_id', $ids)->get()
+            ->each(fn (TransitionForm $f) => $f->forceFill(['special_needs_required' => true])->saveQuietly());
+        TransitionForm::creating(function (TransitionForm $form) use ($ids): void {
+            if (in_array($form->transition_student_id, $ids, true) && ! $form->isDirty('special_needs_required')) {
+                $form->special_needs_required = true;
+            }
+        });
+        foreach ($students as $student) {
+            $student->unsetRelation('form');
+        }
     }
 
     /** Einladung ausstellen und das Token aus der (gefälschten) Mail lesen. */

@@ -72,6 +72,8 @@ final class NotEnteringTest extends TestCase
         Mail::fake();
         config(['registry.teacher_email.allowed_domains' => ['example.org']]);
         $this->createClassWithStudents();
+        // Rückseite wie bisher: Zusatzformular erforderlich (Z7, #202)
+        $this->requireSpecialNeeds($this->student);
         $this->signatureFake = new FakeSignatureService;
         $this->app->instance(SignatureService::class, $this->signatureFake);
         $this->escolaFake = new FakeEscolaClient(EscolaAllowlist::fromConfig());

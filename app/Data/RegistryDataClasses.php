@@ -232,7 +232,8 @@ final class RegistryDataClasses
                 'remarks' => self::S,
                 'remarks_signed_place' => self::P,
                 'remarks_signed_on' => self::P,
-                // K4 Rückseite
+                // K4 Rückseite; schon «erforderlich» ist K4 (Z7, #202, Auflage 632): Historie ohne Wert
+                'special_needs_required' => self::S,
                 'disadvantage_compensation' => self::S,
                 'disadvantage_compensation_note' => self::S,
                 'special_attention' => self::S,

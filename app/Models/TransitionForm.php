@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $disadvantage_compensation_note
  * @property bool|null $special_attention
  * @property string|null $special_attention_note
+ * @property bool $special_needs_required Zusatzformular (Rückseite) erforderlich (Z7, #202, U47); schon das ist K4 (Auflage 632)
  * @property Carbon|null $special_needs_completed_at
  * @property Carbon|null $special_needs_teacher_signed_on
  * @property Carbon|null $parents_confirmed_completeness_on
@@ -70,7 +71,7 @@ class TransitionForm extends Model
     ];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['is_registered_gymnasium' => false, 'is_registered_private_school' => false, 'lock_version' => 0];
+    protected $attributes = ['is_registered_gymnasium' => false, 'is_registered_private_school' => false, 'special_needs_required' => false, 'lock_version' => 0];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -84,6 +85,7 @@ class TransitionForm extends Model
             'disadvantage_compensation_note' => SpecialNeedsEncrypted::class,
             'special_attention' => SpecialNeedsEncrypted::class.':bool',
             'special_attention_note' => SpecialNeedsEncrypted::class,
+            'special_needs_required' => 'boolean',
             'special_needs_completed_at' => 'datetime',
             'special_needs_teacher_signed_on' => 'date',
             'parents_confirmed_completeness_on' => 'date',

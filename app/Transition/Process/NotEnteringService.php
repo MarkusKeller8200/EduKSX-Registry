@@ -186,6 +186,8 @@ final class NotEnteringService
                 $form->forceFill(array_fill_keys([...self::FORM_COLUMNS, ...TransitionForm::SPECIAL_NEEDS_COLUMNS], null) + [
                     'is_registered_gymnasium' => false,
                     'is_registered_private_school' => false,
+                    // Zusatzformular «erforderlich» ist K4 (Z7, #202, Auflage 632)
+                    'special_needs_required' => false,
                 ])->save();
             }
             foreach (PlacementDecision::query()->where('transition_student_id', $fresh->id)->get() as $decision) {

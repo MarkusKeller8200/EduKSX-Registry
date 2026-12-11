@@ -178,7 +178,7 @@ class PaperCodeController extends Controller
         }
 
         return match ($row->document) {
-            DocumentCodes::SPECIAL_NEEDS => SchoolModel::specialNeedsPageFor($student) && $form->special_needs_completed_at !== null,
+            DocumentCodes::SPECIAL_NEEDS => SchoolModel::specialNeedsRequiredFor($student) && $form->special_needs_completed_at !== null,
             DocumentCodes::FORM => true,
             DocumentCodes::FIRST_DECISION, DocumentCodes::SECOND_DECISION => PlacementDecision::query()
                 ->where('transition_student_id', $student->id)

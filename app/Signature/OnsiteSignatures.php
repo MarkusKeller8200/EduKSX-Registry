@@ -230,12 +230,14 @@ final class OnsiteSignatures
         ]);
     }
 
-    /** Alle Unterschriften vor Ort eines Kindes löschen (Wiederöffnen, «nicht eintretend», Auflage 608); Anzahl. */
-    public static function forget(TransitionStudent $student): int
+    /** Unterschriften vor Ort eines Kindes löschen (Wiederöffnen, «nicht eintretend», Auflage 608; mit $document nur dieses Dokument, Z7); Anzahl. */
+    public static function forget(TransitionStudent $student, ?string $document = null): int
     {
         $count = 0;
         // einzeln, damit die Historie «deleted» ohne Werte festhält
-        foreach (OnsiteSignature::query()->where('transition_student_id', $student->id)->get() as $row) {
+        $rows = OnsiteSignature::query()->where('transition_student_id', $student->id)
+            ->when($document !== null, fn ($q) => $q->where('document', $document))->get();
+        foreach ($rows as $row) {
             $row->delete();
             $count++;
         }

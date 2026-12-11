@@ -117,10 +117,11 @@ final class DocumentCodes
         return DocumentCodeModel::query()->where('code_hash', DocumentCode::hash($code))->first();
     }
 
-    /** Alle Codes eines Kindes löschen («nicht eintretend», U31); Anzahl. */
-    public static function forget(TransitionStudent $student): int
+    /** Codes eines Kindes löschen («nicht eintretend», U31; mit $document nur dieses Dokument, Z7); Anzahl. */
+    public static function forget(TransitionStudent $student, ?string $document = null): int
     {
-        return DocumentCodeModel::query()->where('transition_student_id', $student->id)->delete();
+        return DocumentCodeModel::query()->where('transition_student_id', $student->id)
+            ->when($document !== null, fn ($q) => $q->where('document', $document))->delete();
     }
 
     private function existing(TransitionStudent $student, string $document, string $state): ?string

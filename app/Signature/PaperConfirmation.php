@@ -48,7 +48,8 @@ final class PaperConfirmation
     public function confirm(TransitionStudent $student, User $user, string $via = 'page'): string
     {
         // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) nichts zu bestätigen; 404 ohne Hinweis (Auflage 332)
-        if (! SchoolModel::specialNeedsPageFor($student)) {
+        // ebenso, wenn das Zusatzformular für dieses Kind nicht erforderlich ist (Z7, #202)
+        if (! SchoolModel::specialNeedsRequiredFor($student)) {
             throw new NotFoundHttpException;
         }
         RoundLock::assertWritable($student->round, 'form');

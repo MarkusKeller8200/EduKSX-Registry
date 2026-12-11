@@ -50,6 +50,8 @@ final class OnsiteSignatureTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->createClassWithStudents();
+        // Rückseite wie bisher: Zusatzformular erforderlich (Z7, #202)
+        $this->requireSpecialNeeds($this->student);
         $this->fake = new FakeSignatureService;
         $this->app->instance(SignatureService::class, $this->fake);
         URL::forceRootUrl('https://registry.example');

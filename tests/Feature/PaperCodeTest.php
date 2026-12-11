@@ -38,6 +38,8 @@ final class PaperCodeTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->createClassWithStudents();
+        // Rückseite wie bisher: Zusatzformular erforderlich (Z7, #202)
+        $this->requireSpecialNeeds($this->student);
     }
 
     private function prepared(): TransitionStudent

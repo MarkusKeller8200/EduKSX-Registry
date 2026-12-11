@@ -40,7 +40,7 @@ class SignatureController extends Controller
 
     public function withdraw(Request $request, TransitionStudent $student, string $kind, SignatureWorkflow $workflow): RedirectResponse
     {
-        $documentKind = self::kind($kind);
+        $documentKind = self::kind($kind, $request);
         $signatureRequest = SignatureRequest::query()->where('transition_student_id', $student->id)
             ->where('document_kind', $documentKind)->whereIn('status', SignatureRequest::WITHDRAWABLE)->first();
         if ($signatureRequest === null) {
@@ -59,7 +59,7 @@ class SignatureController extends Controller
 
     public function resend(Request $request, TransitionStudent $student, string $kind, SignatureWorkflow $workflow): RedirectResponse
     {
-        $documentKind = self::kind($kind);
+        $documentKind = self::kind($kind, $request);
         // abgeschlossene Einschulung: nur noch lesen (H2, #21); Zurückziehen bleibt möglich
         RoundLock::assertWritable($student->round, 'signature');
         if ($student->form?->submitted_at === null) {
@@ -116,9 +116,18 @@ class SignatureController extends Controller
         return $document;
     }
 
-    private static function kind(string $kind): string
+    /**
+     * Dokumentart aus dem Pfad. Rückseite nur mit transition_students.read_special_needs (Z7, #202, Auflage 632): schon
+     * ob es sie für ein Kind gibt, ist K4; sonst 404 ohne Hinweis.
+     */
+    private static function kind(string $kind, Request $request): string
     {
-        return self::KINDS[$kind] ?? abort(404);
+        $documentKind = self::KINDS[$kind] ?? abort(404);
+        if ($documentKind === SignatureRequest::KIND_SPECIAL_NEEDS && ! ($request->user()?->can('transition_students.read_special_needs') ?? false)) {
+            abort(404);
+        }
+
+        return $documentKind;
     }
 
     private function user(Request $request): User

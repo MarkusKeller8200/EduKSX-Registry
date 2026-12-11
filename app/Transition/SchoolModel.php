@@ -75,6 +75,17 @@ final readonly class SchoolModel
         return $student->round->special_needs_page;
     }
 
+    /**
+     * Zusatzformular (Rückseite K4) für dieses Kind erforderlich (Z7, #202, U47)? Nur, wenn die Einschulung die Rückseite
+     * verwendet und die Klassenlehrperson den Schalter gesetzt hat. Sonst gibt es keine Rückseite: keine Pflicht, kein
+     * PDF, kein Dokumentcode, keine Unterschrift. Schon das Ergebnis ist K4 (Auflage 632): nur für die Klassenlehrperson
+     * der eigenen Klasse und Personen mit transition_students.read_special_needs.
+     */
+    public static function specialNeedsRequiredFor(TransitionStudent $student): bool
+    {
+        return self::specialNeedsPageFor($student) && $student->form?->special_needs_required === true;
+    }
+
     public static function fromStrings(string $divisions, string $subjects, string $levels, bool $schoolForm = true, bool $specialNeedsPage = true): self
     {
         $split = fn (string $v): array => array_values(array_filter(array_map('trim', explode(',', $v))));

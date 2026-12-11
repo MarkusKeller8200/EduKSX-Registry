@@ -26,6 +26,8 @@ class TransitionFormFactory extends Factory
     public function withSpecialNeeds(): static
     {
         return $this->state([
+            // Zusatzformular erforderlich (Z7, #202)
+            'special_needs_required' => true,
             'disadvantage_compensation' => true,
             'disadvantage_compensation_note' => 'Erfundener Nachteilsausgleich: mehr Zeit bei Prüfungen.',
             'special_attention' => false,

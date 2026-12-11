@@ -8,6 +8,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Zusatzformular «Sonderpädagogische Massnahmen» nur wenn erforderlich (#202, Paket Z7 aus #189, Entscheid U47): Die
+  Klassenlehrperson kreuzt im Schritt «Abschluss» je Kind an, ob das Zusatzformular (die Rückseite) erforderlich ist.
+  Ohne Kreuz gibt es für das Kind keine Rückseite: keine Pflicht für den Abschluss, kein PDF, kein Dokumentcode, keine
+  Unterschrift (Deepsign, vor Ort, Papier). Ausschalten mit erfassten Angaben löscht diese nach Rückfrage. Schon
+  «erforderlich» ist K4: sichtbar nur für die Klassenlehrperson der eigenen Klasse und mit dem Recht für die Rückseite;
+  die Verwaltung ohne dieses Recht sieht keinen Stand der Rückseite mehr (Papier der Rückseite über «Papier
+  zuordnen»). Bestehende Formulare mit Angaben zur Rückseite gelten als «erforderlich» (Migration
+  `2026_12_13_070100`). Das Zusatzformular geht nie per Mail. Datenschutz-Auflagen 631–636.
 - Unterschrift vor Ort (#201, Paket Z4 aus #189, Entscheid U44): Nach dem Abschluss unterschreiben die
   Erziehungsberechtigten (wie im Formular erfasst) und die Klassenlehrperson im Schritt «Abschluss» direkt auf dem
   Gerät, je Dokument der Einschulung (Formular der Sekundarschule bzw. ZE1, ZE2 als eigenes Dokument, Rückseite nur mit

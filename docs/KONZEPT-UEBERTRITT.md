@@ -69,6 +69,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U44 | Unterschrift vor Ort (D2 aus #189, Paket Z4, #201) | Drei Wege je Dokument: **vor Ort** (neu, Unterschriftsfeld im KLP-Formular, einfache elektronische Unterschrift der Erziehungsberechtigten und der Klassenlehrperson), **Deepsign** (AES, U18, bestehend) und **Papier mit Code** (Z5, bestehend). Rechtswirkung der Bildunterschrift **ZU PRÜFEN** (VSA/Rechtsdienst, Auflage 610); bis dahin bleibt das von Hand unterschriebene bzw. mit Deepsign signierte Blatt massgebend. **Zusatz (Teamleitung nach Datenschutzprüfung, 11.12.2026):** Bis zur Klärung 610 ergänzt die Unterschrift vor Ort Deepsign/Papier, ersetzt sie nicht (kein Rückzug laufender Deepsign-Aufträge, Deepsign-Versand bleibt möglich). Auflagen 606–613, 648 | BESCHLOSSEN 2026-12-11 (Entscheid Markus, Karte D2); umgesetzt Paket Z4 (#201) |
 | U45 | Anhörung vor der Schulpflege (Z8, #203) | «Rekurs» im Wunsch zum Menü «Zuteilung» heisst: Anhörung der Eltern vor der Schulpflege. Je Kind mit Stufe 3 (an die Schulpflege überwiesen, noch nicht entschieden) ein Gesprächstermin (Datum, Zeit, Ort ≤ 200 Zeichen) mit den Eltern; Einladung ohne Link an Schulleitung und (freiwillig) Lehrperson der Sek, Kind nur «Vorname N.», neutraler Text ohne «Schulpflege»/«Rekurs»; kein Versand an die Eltern; Recht `placement_decisions.board_write` und `read_sensitive`. **Ändert U29** (bisher ohne `hearing_on`); weiterhin ohne Begründung und Akten. Rechtsgrundlage wie Stufe 3 (ZU PRÜFEN mit Auflage 260) | BESCHLOSSEN 2026-12-11 (Markus, Karte D4); umgesetzt Paket Z8, Auflagen 637–639 |
 | U46 | Zuteilungswünsche mit Auswahl (Entscheid D5, Z9 aus #189) | Wünsche erfasst die Verwaltung Sek für alle Kinder der Einschulung **und** die Klassenlehrperson im Gespräch für Kinder der eigenen Klasse (Auswahl «mit / nicht mit» nur aus der eigenen Klasse). Arten: Schulhaus (Auswahl Sek-Schulhäuser), mit Kind, nicht mit Kind (Kind derselben Einschulung), bei Lehrperson (Sek-LP; mangels Liste Name, höchstens 100 Zeichen); **kein «nicht bei Lehrperson»**. Negative Wünsche nur mit `placement_decisions.read_sensitive` (Schulleitung) bzw. für die KLP nur die selbst erfassten der eigenen Klasse. In der Klasseneinteilung als Hinweis, ohne Automatik. Ergänzt U41. Erforderlichkeit «nicht mit Kind» und Auskunft Dritter **ZU PRÜFEN** (Auflagen 640, 645). KLP sieht selbst erfasste Wünsche inkl. «nicht mit»; gilt für alle mit Klassenzugang (Vertretungen) – Bestätigung Markus **ZU PRÜFEN** (Auflage 642) | BESCHLOSSEN 2026-12-11 (Markus «A und B», Freigabe #204); umgesetzt Paket Z9, Auflagen 640–647 |
+| U47 | Zusatzformular sonderpädagogische Massnahmen nur wenn erforderlich (Z7 aus #189, #202) | «Aus Datenschutzgründen muss das Zusatzformular getrennt vom übrigen Formular gedruckt und abgelegt werden; es wird nie per Mail versendet und ist nur für Personen mit dem Recht für die Rückseite bzw. die KLP der eigenen Klasse sichtbar.» Das Zusatzformular ist die bestehende Rückseite K4 (U14); die Klassenlehrperson setzt je Kind den Schalter «erforderlich», sonst gibt es für das Kind keine Rückseite (keine Pflicht, kein PDF, kein Code, keine Unterschrift). Schon «erforderlich» ist K4. Auflagen 631–636 | von Claude im Auftrag gewählt (Auftrag Markus 11.12.2026 «Rest 0.4.0 umsetzen, selbst entscheiden»), Bestätigung Markus offen; umgesetzt Paket Z7 (#202) |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -773,3 +774,38 @@ Entscheid U45 (Markus 11.12.2026, Karte D4; ändert U29); Datenschutz-Auflagen 6
   Recht, keine API-Operation. Sicherheitsprotokoll `board_hearing.saved|deleted|invited|invitation_skipped` nur mit IDs.
 - **OFFEN:** Rechtsgrundlage (mit Auflage 260, #45), Löschfrist nach dem Entscheid der Schulpflege (#22).
 
+## Umsetzungsnotizen Zusatzformular nur wenn erforderlich (#202, Paket Z7 aus #189)
+
+Entscheid U47 (von Claude im Auftrag gewählt, Bestätigung Markus offen). Datenschutz-Auflagen 631–636 (DATENSCHUTZ § 8).
+
+- **Schalter:** `transition_forms.special_needs_required` (boolean, Vorgabe `false`, Migration `2026_12_13_070100`,
+  Datenklasse S: Historie nur «geändert»). Die Klassenlehrperson setzt ihn im Schritt «Abschluss» des Formulars
+  (Abschnitt «Rückseite»); gespeichert mit dem normalen Speichern (`lock_version`). Nur wirksam, wenn die Einschulung
+  die Rückseite verwendet; sonst ist das Feld verboten (`prohibited`). Massgebend ist
+  `SchoolModel::specialNeedsRequiredFor` (Einschulung mit Rückseite **und** Schalter an).
+- **Schalter aus:** keine Pflicht für den Abschluss (`TransitionFormService::missing`), Seite, Speichern und PDF der
+  Rückseite 404 (`SpecialNeedsController`), kein Deepsign-Dokument (`SignatureWorkflow::kinds`, auch nicht beim
+  Versand), keine Unterschrift vor Ort (`OnsiteSignatures::documents`), keine Papierbestätigung (`PaperConfirmation`,
+  `PaperCodeController::confirmable`), kein Dokumentcode (entsteht erst beim Druck der Rückseite), keine Sicht in
+  `StudentView`.
+- **Ausschalten mit Angaben:** Rückfrage in der Oberfläche («Angaben der Rückseite löschen?»); der Server verlangt
+  dafür `special_needs_discard`, sonst Meldung unter `special_needs_required`. Gelöscht werden die Werte der Rückseite
+  (wie bei «nicht eintretend»), Massnahmen, Dokumentcodes und Unterschriften vor Ort der Rückseite; Protokoll
+  `special_needs.discarded` nur mit IDs und Zahlen. Nur vor dem Abschluss möglich (danach ist das Formular gesperrt;
+  das Wiederöffnen ersetzt laufende bzw. abgelegte Deepsign-Aufträge schon heute). «Nicht eintretend» setzt den
+  Schalter zurück.
+- **Bestand:** Die Migration setzt den Schalter für Formulare, zu denen schon Angaben der Rückseite vorliegen
+  (abgeschlossen, Werte im Entwurf, Papierbestätigung oder Massnahmen). `down()` entfernt nur den Schalter.
+- **Sichtbarkeit (Auflage 632):** Die Klassenlehrperson der eigenen Klasse sieht den Schalter nur auf der Seite des
+  Kindes, nicht in der Klassenliste. In der Verwaltung zeigen Seite des Kindes und Klassenliste den Stand der Rückseite
+  (Rückseite, Deepsign-Stand, «Rückseite auf Papier») nur mit `transition_students.read_special_needs`; Zurückziehen,
+  erneut Senden und Papierbestätigung der Rückseite auf der Seite des Kindes verlangen dieses Recht zusätzlich (sonst
+  404). **Abweichung bzw. Folge:** Keine Standardrolle hat zugleich `signature_requests.write` und das Recht für die
+  Rückseite; Papier der Rückseite läuft deshalb über «Papier zuordnen» (Code), Zurückziehen und erneut Senden der
+  Rückseite sind in der Verwaltung vorerst nicht möglich (Rollenzuschnitt ZU PRÜFEN).
+- **Hinweis-Kästchen** «… siehe Rückseite» auf dem Formular der Sekundarschule: angekreuzt für jedes abgeschlossene
+  Formular einer Einschulung mit Rückseite, unabhängig vom Schalter (Auflage 210), weil das Formular an Personen ohne
+  das Recht für die Rückseite geht.
+- **Nie per Mail (Auflage 633):** Keine Mail von registry hat einen Anhang; Test als Absicherung für Z6.
+- **Offen:** Escola-Seite des Kindes (admin) zeigt weiterhin, ob eine signierte Rückseite vorliegt (ZU PRÜFEN, #45);
+  Leseprotokoll für den Schalter selbst nicht eingeführt (Auflage 635, ZU PRÜFEN).

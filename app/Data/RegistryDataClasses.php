@@ -545,6 +545,9 @@ final class RegistryDataClasses
                 'name' => self::S,
                 'email' => self::S,
                 'email_hash' => self::X,
+                // Telefon (verschlüsselt) und Erreichbarkeit (#222, Auflage 704): Personendaten, Historie nur «changed»
+                'phone' => self::P,
+                'availability' => self::P,
                 'lock_version' => self::I,
             ],
             // Termin des Zuteilungsgesprächs ZE1 (#198): Personendaten (P), verrät keine Uneinigkeit wie der ZE2-Termin
@@ -604,6 +607,17 @@ final class RegistryDataClasses
                 'archived_at' => self::I,
                 'platform_id' => self::I,
                 'lock_version' => self::I,
+            ],
+            // Schulleitung je Sek-Schulhaus (#221, Auflage 700): Bezug Konto ↔ Schulhaus, dienstlich (I)
+            'secondary_school_house_heads' => $standard + [
+                'secondary_school_house_id' => self::I,
+                'user_id' => self::I,
+            ],
+            // Regel Primarschulhaus → Sek-Schulhaus (#223, Auflage 708): keine Personendaten
+            'secondary_house_rules' => $standard + [
+                'transition_round_id' => self::I,
+                'sending_school_id' => self::I,
+                'secondary_school_house_id' => self::I,
             ],
             'secondary_classes' => $standard + [
                 'transition_round_id' => self::I,

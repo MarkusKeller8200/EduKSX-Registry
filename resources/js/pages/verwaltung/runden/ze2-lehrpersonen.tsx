@@ -29,10 +29,12 @@ type Teacher = {
     id: string;
     name: string;
     email: string;
+    phone: string | null;
+    availability: string | null;
     lock_version: number;
 };
 
-/** Erfassen bzw. ändern (mit `teacher`): Name und dienstliche Adresse (#216). */
+/** Erfassen bzw. ändern (mit `teacher`): Name und dienstliche Adresse (#216), Telefon und Erreichbarkeit (#222). */
 function TeacherDialog({
     roundId,
     teacher,
@@ -49,15 +51,19 @@ function TeacherDialog({
     const form = useForm<{
         name: string;
         email: string;
+        phone: string;
+        availability: string;
         lock_version?: number;
     }>(
         teacher
             ? {
                   name: teacher.name,
                   email: teacher.email,
+                  phone: teacher.phone ?? '',
+                  availability: teacher.availability ?? '',
                   lock_version: teacher.lock_version,
               }
-            : { name: '', email: '' },
+            : { name: '', email: '', phone: '', availability: '' },
     );
     const errors = form.errors as Record<string, string | undefined>;
     const submit = () => {
@@ -77,7 +83,7 @@ function TeacherDialog({
             open={open}
             onOpenChange={(value) => (value ? null : onClose())}
             title={teacher ? 'Lehrperson ändern' : 'Lehrperson erfassen'}
-            description="Nur Name und dienstliche E-Mail-Adresse. Die Lehrperson erhält beim Erfassen keine Mail."
+            description="Name und dienstliche E-Mail-Adresse, optional dienstliches Telefon und Erreichbarkeit. Die Lehrperson erhält beim Erfassen keine Mail."
             footer={
                 <>
                     <Button variant="outline" onClick={onClose}>
@@ -119,6 +125,33 @@ function TeacherDialog({
                         autoComplete="off"
                         value={form.data.email}
                         onChange={(e) => form.setData('email', e.target.value)}
+                    />
+                </Field>
+                <Field
+                    label="Telefon (optional)"
+                    hint="Dienstliche Nummer, z. B. des Lehrerzimmers. Höchstens 40 Zeichen."
+                    error={errors.phone}
+                >
+                    <Input
+                        type="tel"
+                        maxLength={40}
+                        autoComplete="off"
+                        value={form.data.phone}
+                        onChange={(e) => form.setData('phone', e.target.value)}
+                    />
+                </Field>
+                <Field
+                    label="Erreichbarkeit (optional)"
+                    hint="Nur Tage und Zeiten, z. B. «Mo und Do ab 15 Uhr». Keine Gründe für Abwesenheiten, keine privaten Angaben. Höchstens 200 Zeichen."
+                    error={errors.availability}
+                >
+                    <Input
+                        maxLength={200}
+                        autoComplete="off"
+                        value={form.data.availability}
+                        onChange={(e) =>
+                            form.setData('availability', e.target.value)
+                        }
                     />
                 </Field>
             </div>
@@ -207,12 +240,14 @@ export default function SecondTalkTeachers({
                             <TableRow>
                                 <TableHead>Name</TableHead>
                                 <TableHead>E-Mail-Adresse</TableHead>
+                                <TableHead>Telefon</TableHead>
+                                <TableHead>Erreichbarkeit</TableHead>
                                 <TableHead>Aktion</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {teachers.length === 0 ? (
-                                <TableEmpty colSpan={3}>
+                                <TableEmpty colSpan={5}>
                                     Noch keine Lehrperson gemeldet.
                                 </TableEmpty>
                             ) : (
@@ -220,6 +255,12 @@ export default function SecondTalkTeachers({
                                     <TableRow key={teacher.id}>
                                         <TableCell>{teacher.name}</TableCell>
                                         <TableCell>{teacher.email}</TableCell>
+                                        <TableCell className="whitespace-nowrap">
+                                            {teacher.phone ?? '–'}
+                                        </TableCell>
+                                        <TableCell>
+                                            {teacher.availability ?? '–'}
+                                        </TableCell>
                                         <TableCell>
                                             {!closed ? (
                                                 <div className="flex flex-wrap gap-2">

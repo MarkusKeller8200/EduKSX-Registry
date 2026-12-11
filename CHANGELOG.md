@@ -8,6 +8,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Schulleitung je Schulhaus der Sekundarschule (#221, Kontrollpunkt 1.3): Unter «Klassen der Sekundarschule» wählt
+  die Verwaltung je Schulhaus die zuständige Schulleitung (nur aktive Konten mit der Rolle Schulleitung; Konten ohne
+  Rolle werden markiert und zählen nicht). Grundlage für die Weiterleitung von Anfragen zu Zweitgesprächen
+  (Migration `2026_12_16_010100`, Auflagen 700–703).
+- Telefon und Erreichbarkeit der Lehrpersonen für Zweitgespräche (#222, Kontrollpunkt 1.4): optional, dienstlich,
+  Telefon verschlüsselt. Sichtbar auf der Liste, in der ZE2-Planung und für die Klassenlehrperson beim Zweitgespräch
+  ihres Kindes (Migration `2026_12_16_010200`, Auflagen 704–707).
+- Regel «Primarschulhaus → Sek-Schulhaus» (#223, Kontrollpunkt 1.5): optional je Einschulung, Menü Klasseneinteilung ›
+  «Regel Schulhäuser». «Kinder einteilen» schlägt bei Kindern ohne Einteilung das Schulhaus vor (Hinweis je
+  Kind und Auswahl je Schulhaus für die Sammelzuteilung); gespeichert wird nur, was die Verwaltung zuteilt
+  (Migration `2026_12_16_010300`, Auflagen 708–711).
 - Jede Eingabeseite hat einen Menüpunkt: Ablauf, Kinder importieren, Klassenlisten prüfen, die Gruppe
   «Klasseneinteilung» (Klassen der Sekundarschule, Kinder einteilen, Stand der Einteilung) und Escola › Sammellauf
   über feste Adressen `/verwaltung/einschulung/…` (laufende Einschulung); Primarschule mit Kinder, Schulhäuser und

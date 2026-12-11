@@ -72,6 +72,12 @@ class SecondarySchoolHouse extends Model
         $query->orderBy('sort_order')->orderBy('name')->orderBy('id');
     }
 
+    /** @return HasMany<SecondarySchoolHouseHead, $this> Schulleitungen (#221) */
+    public function heads(): HasMany
+    {
+        return $this->hasMany(SecondarySchoolHouseHead::class);
+    }
+
     /** @return HasMany<SecondaryClass, $this> */
     public function classes(): HasMany
     {

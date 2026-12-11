@@ -54,7 +54,15 @@ type Row = {
 };
 
 /** Lehrperson zur Auswahl (#216): gemeldet durch die Schulleitung oder bereits von Hand verwendet */
-type Teacher = { name: string; email: string; listed: boolean; talks: number };
+type Teacher = {
+    name: string;
+    email: string;
+    /** Telefon und Erreichbarkeit aus der Liste der Schulleitung (#222) */
+    phone: string | null;
+    availability: string | null;
+    listed: boolean;
+    talks: number;
+};
 
 function divisions(row: Row): string {
     if (!row.division) {
@@ -199,6 +207,18 @@ function PlanDialog({
                         Lehrpersonen gemeldet. Bitte von Hand erfassen.
                     </p>
                 )}
+                {chosen && (chosen.phone || chosen.availability) ? (
+                    <p className="text-sm text-muted-foreground">
+                        {[
+                            chosen.phone ? `Telefon ${chosen.phone}` : null,
+                            chosen.availability
+                                ? `erreichbar: ${chosen.availability}`
+                                : null,
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </p>
+                ) : null}
                 <p className="text-sm">
                     Keine Lehrperson wählen, die nach den Sommerferien eine 1.
                     Klasse übernimmt.

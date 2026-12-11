@@ -39,6 +39,9 @@ class SecondTalkController extends Controller
         $listed = SecondTalkTeachers::of($round)->map(fn (SecondTalkTeacher $t): array => [
             'name' => $t->name,
             'email' => $t->email,
+            // Telefon und Erreichbarkeit (#222)
+            'phone' => $t->phone,
+            'availability' => $t->availability,
             'listed' => true,
             'talks' => $counts[mb_strtolower($t->email)] ?? 0,
         ]);
@@ -46,6 +49,8 @@ class SecondTalkController extends Controller
         $used = $plans->map(fn (SecondTalkPlan $p): array => [
             'name' => $p->secondary_teacher_name,
             'email' => $p->secondary_teacher_email,
+            'phone' => null,
+            'availability' => null,
             'listed' => false,
             'talks' => $counts[mb_strtolower($p->secondary_teacher_email)] ?? 0,
         ])->reject(fn (array $t): bool => in_array(mb_strtolower($t['email']), $known, true))

@@ -56,6 +56,7 @@ class AllocationController extends Controller
         'ablauf' => 'ablauf',
         'import' => 'import',
         'sek-klassen' => 'sek-klassen',
+        'schulhaus-regeln' => 'schulhaus-regeln',
         'klasseneinteilung' => 'klasseneinteilung',
         'einteilung-stand' => 'klasseneinteilung/uebersicht',
         'escola-sammellauf' => '/verwaltung/escola/einschulungen/{round}/sammellauf',

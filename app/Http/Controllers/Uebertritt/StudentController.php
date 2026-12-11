@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Uebertritt;
 
 use App\Http\Controllers\Controller;
 use App\Models\PlacementDecision;
+use App\Models\SecondTalkPlan;
+use App\Models\SecondTalkTeacher;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Signature\OnsiteSignatures;
@@ -146,7 +148,7 @@ class StudentController extends Controller
                 'time' => $plan->scheduled_at?->copy()->setTimezone('Europe/Zurich')->format('H:i'),
                 'place' => $plan->place,
                 'secondary_teacher_name' => $plan->secondary_teacher_name,
-            ],
+            ] + self::teacherContact($plan, $student),
             // Zuteilungswünsche der Eltern im Gespräch (#204, Z9): nur selbst erfasste, Auswahl nur eigene Klasse (641)
             'wishes' => WishController::props($student),
             'remarks' => $model->schoolForm ? [
@@ -160,6 +162,23 @@ class StudentController extends Controller
             // PDF ZE1/ZE2 auf Wunsch der Eltern per E-Mail (#205, Z6): null, solange die Funktion aus ist (Auflage 623)
             'parent_mail' => ParentDecisionMail::props($student),
         ]);
+    }
+
+    /**
+     * Telefon und Erreichbarkeit der zugeteilten Lehrperson Sek aus der Liste der Schulleitung (#222), nur für das
+     * Zweitgespräch des eigenen Kindes; ohne Eintrag auf der Liste leer.
+     *
+     * @return array{secondary_teacher_phone: string|null, secondary_teacher_availability: string|null}
+     */
+    private static function teacherContact(SecondTalkPlan $plan, TransitionStudent $student): array
+    {
+        $teacher = SecondTalkTeacher::query()->where('transition_round_id', $student->transition_round_id)
+            ->where('email_hash', SecondTalkTeacher::emailHash($plan->secondary_teacher_email))->first();
+
+        return [
+            'secondary_teacher_phone' => $teacher?->phone,
+            'secondary_teacher_availability' => $teacher?->availability,
+        ];
     }
 
     public function update(Request $request, TransitionStudent $student): RedirectResponse

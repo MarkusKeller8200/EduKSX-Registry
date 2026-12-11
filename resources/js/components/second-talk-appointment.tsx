@@ -15,6 +15,9 @@ export type SecondTalkProps = {
     time: string | null;
     place: string | null;
     secondary_teacher_name: string;
+    /** aus der Liste der Schulleitung (#222), sonst leer */
+    secondary_teacher_phone?: string | null;
+    secondary_teacher_availability?: string | null;
 };
 
 /**
@@ -51,6 +54,25 @@ export function SecondTalkAppointment({
             <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
                 <dt className="font-medium">Lehrperson Sekundarschule</dt>
                 <dd>{talk.secondary_teacher_name}</dd>
+                {talk.secondary_teacher_phone ? (
+                    <>
+                        <dt className="font-medium">Telefon</dt>
+                        <dd>
+                            <a
+                                href={`tel:${talk.secondary_teacher_phone.replace(/[^+0-9]/g, '')}`}
+                                className="underline underline-offset-4"
+                            >
+                                {talk.secondary_teacher_phone}
+                            </a>
+                        </dd>
+                    </>
+                ) : null}
+                {talk.secondary_teacher_availability ? (
+                    <>
+                        <dt className="font-medium">Erreichbar</dt>
+                        <dd>{talk.secondary_teacher_availability}</dd>
+                    </>
+                ) : null}
                 <dt className="font-medium">Termin</dt>
                 <dd>
                     {when}

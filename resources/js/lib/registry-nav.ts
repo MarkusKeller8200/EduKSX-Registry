@@ -213,6 +213,18 @@ export function sekNav(can: Can): NavGroup[] {
                 href: '/verwaltung/einschulung/sek-klassen',
                 icon: icon(School),
             },
+            // Regel Primarschulhaus → Sek-Schulhaus (#223), optional
+            has(
+                can,
+                'transition_rounds.read',
+                'class_assignments.write',
+                'placement_decisions.read_sensitive',
+            ) && {
+                id: 'schulhaus-regeln',
+                label: 'Regel Schulhäuser',
+                href: '/verwaltung/einschulung/schulhaus-regeln',
+                icon: icon(ArrowRightLeft),
+            },
             has(
                 can,
                 'transition_rounds.read',
@@ -405,6 +417,7 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
     ],
     'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}rekurse-wuensche(/|$)`)],
     'sek-klassen': [new RegExp(`${ROUND_PAGE}sek-klassen(/|$)`)],
+    'schulhaus-regeln': [new RegExp(`${ROUND_PAGE}schulhaus-regeln(/|$)`)],
     // «Kinder einteilen» und «Stand der Einteilung»: der längere Treffer (…/uebersicht) gewinnt
     klasseneinteilung: [new RegExp(`${ROUND_PAGE}klasseneinteilung(/|$)`)],
     'einteilung-stand': [

@@ -143,11 +143,11 @@ final class SchoolFormSettingTest extends TestCase
                 return parent::formBytes($student, $withSocialSecurityNumber, $withPersonal, $withOnsite);
             }
 
-            public function placementDecisionBytes(TransitionStudent $student, int $stage, bool $withOnsite = true): string
+            public function placementDecisionBytes(TransitionStudent $student, int $stage, bool $withOnsite = true, ?string $password = null): string
             {
                 $this->calls[] = 'ze:'.$stage;
 
-                return parent::placementDecisionBytes($student, $stage, $withOnsite);
+                return parent::placementDecisionBytes($student, $stage, $withOnsite, $password);
             }
 
             public function specialNeedsBytes(TransitionStudent $student, bool $withOnsite = true): string

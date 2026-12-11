@@ -18,6 +18,10 @@ import {
     OnsiteSignatures,
 } from '@/components/onsite-signature';
 import {
+    ParentDecisionMail,
+    type ParentMailProps,
+} from '@/components/parent-decision-mail';
+import {
     type ParentWishes,
     ParentWishesSection,
 } from '@/components/parent-wishes';
@@ -153,6 +157,8 @@ type Props = Omit<FormData, 'remarks'> & {
     };
     /** Unterschrift vor Ort (#201, U44): nach dem Abschluss, vor Ablauf der Frist */
     onsite: OnsiteProps;
+    /** PDF ZE1/ZE2 per E-Mail an die Eltern (#205, Z6); null, solange die Funktion aus ist */
+    parent_mail: ParentMailProps | null;
 };
 
 type SignatureDocument = {
@@ -1435,6 +1441,13 @@ export default function TransitionStudentForm(props: Props) {
                                 ) : null}
                             </div>
                         </section>
+
+                        {props.parent_mail ? (
+                            <ParentDecisionMail
+                                studentId={student.id}
+                                parentMail={props.parent_mail}
+                            />
+                        ) : null}
 
                         {props.onsite.available ? (
                             <OnsiteSignatures

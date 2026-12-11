@@ -230,6 +230,17 @@ return [
     |   (test+1@…, test+2@…); fehlt sie, wird nichts versendet.
     | - retention: Löschfristen signierter PDFs (Auflage 154, vorläufig, DATENSCHUTZ § 7).
     */
+    /*
+    | PDF des Zuteilungsentscheids (ZE1/ZE2) per E-Mail an die Eltern (#205, Paket Z6 aus #189, Entscheid D6):
+    | nur auf ausdrücklichen Wunsch der Eltern im Gespräch (Vermerk), nur an erfasste Erziehungsberechtigte, PDF mit
+    | Passwort (AES-256), Passwort nur einmal in der Oberfläche (getrennter Weg). Vorgabe AUS. Einschalten erst, wenn
+    | die Mail-Auflagen 286, 287 und 558 erfüllt sind (Auflage 623, blockierend, docs/DATENSCHUTZ.md § 8). Aus: kein
+    | Knopf, alle Adressen 404.
+    */
+    'parent_mail' => [
+        'enabled' => (bool) env('REGISTRY_PARENT_DECISION_MAIL', false),
+    ],
+
     'signature' => [
         'driver' => (string) env('REGISTRY_SIGNATURE_DRIVER', 'fake'),
         'connector_url' => rtrim((string) env('DEEPSIGN_CONNECTOR_URL', ''), '/'),

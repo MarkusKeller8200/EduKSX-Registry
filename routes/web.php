@@ -24,6 +24,7 @@ use App\Http\Controllers\Uebertritt\AccessController;
 use App\Http\Controllers\Uebertritt\AppointmentController;
 use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\OnsiteSignatureController;
+use App\Http\Controllers\Uebertritt\ParentMailController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
@@ -568,6 +569,10 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         // Zuteilungswünsche der Eltern im Gespräch (#204, Z9): nur Kinder der eigenen Klasse
         Route::post('/kinder/{student}/wuensche', [TransitionWishController::class, 'store'])->middleware('throttle:60,1')->name('uebertritt.student.wishes.store');
         Route::delete('/kinder/{student}/wuensche/{wish}', [TransitionWishController::class, 'destroy'])->whereUuid('wish')->middleware('throttle:60,1')->name('uebertritt.student.wishes.destroy');
+        // PDF ZE1/ZE2 auf Wunsch der Eltern per E-Mail mit Passwort (#205, Z6): nur mit REGISTRY_PARENT_DECISION_MAIL, sonst 404
+        Route::post('/kinder/{student}/eltern-mail/{document}', [ParentMailController::class, 'store'])->whereIn('document', ['ze1', 'ze2'])->middleware('throttle:30,1')->name('uebertritt.student.parent-mail.store');
+        Route::delete('/kinder/{student}/eltern-mail/{document}', [ParentMailController::class, 'destroy'])->whereIn('document', ['ze1', 'ze2'])->middleware('throttle:30,1')->name('uebertritt.student.parent-mail.destroy');
+        Route::post('/kinder/{student}/eltern-mail/{document}/senden', [ParentMailController::class, 'send'])->whereIn('document', ['ze1', 'ze2'])->middleware('throttle:10,1')->name('uebertritt.student.parent-mail.send');
         Route::get('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'show'])->name('uebertritt.special-needs');
         Route::put('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'update'])->name('uebertritt.special-needs.update');
         Route::get('/kinder/{student}/rueckseite.pdf', [SpecialNeedsController::class, 'pdf'])->name('uebertritt.special-needs.pdf');

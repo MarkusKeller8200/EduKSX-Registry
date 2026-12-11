@@ -19,6 +19,7 @@ use App\Transition\Form\ProcessFields;
 use App\Transition\Form\ReviewState;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
+use App\Transition\Process\ParentDecisionMail;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\ReadLog;
 use App\Transition\RelationshipType;
@@ -145,6 +146,8 @@ class StudentController extends Controller
             'missing' => $this->forms->missing($student),
             'signature' => $this->signatureProps($request, $student),
             'onsite' => $this->onsiteProps($request, $student),
+            // PDF ZE1/ZE2 auf Wunsch der Eltern per E-Mail (#205, Z6): null, solange die Funktion aus ist (Auflage 623)
+            'parent_mail' => ParentDecisionMail::props($student),
         ]);
     }
 

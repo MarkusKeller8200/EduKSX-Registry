@@ -1,11 +1,14 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-11: Version **0.3.0** (Release, Meilenstein 0.3.0 geschlossen; nächste Version 0.4.0). Neu:
+> Stand 2026-12-11: Version **0.3.0** (Release, Meilenstein 0.3.0 geschlossen; nächste Version 0.4.0, in Arbeit:
+> Bereich «Zuteilung» #189, Pakete Z0–Z9, Beta-Test durch Markus am Ende). Neu in 0.3.0:
 > Klasseneinteilung (#31, PR #185), Primar-Verwaltung von Hand (#180, PR #184), Versand nach Mailart (#131, PR #183),
 > Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Renovate für Core (#173), Wartung (#105,
 > #172, #2). Deepsign/Escola weiter mit Treiber `fake`. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
+
+> 2026-12-11: Bereich «Zuteilung» (#189, Meilenstein 0.4.0): Menü Übertritt neu (Z0, PR #190); Zuteilung und Formular der KLP in Schritten (Z1/Z2, #192/#193), Gespräche planen (Z3, #198), Dokumentcode und «Papier zuordnen» (Z5, #199), alle PR #195; «Papier liegt vor» für alle Formulare (PR #200); Unterschrift vor Ort (Z4, #201, PR #206); Zuteilungswünsche mit Auswahl (Z9, #204, PR #207); Anhörung vor der Schulpflege (Z8, #203, PR #208); Zusatzformular nur wenn erforderlich (Z7, #202, PR #209); PDF ZE1/ZE2 per Mail an die Eltern (Z6, #205, PR folgt, standardmässig aus). Entscheide U44–U48 (U47 Bestätigung Markus offen), Auflagen 600–655.
 
 > 2026-12-10: Klasseneinteilung (#31, Schritt 11, PR #185 gemergt): Sek-Schulhäuser und -Klassen, Einteilung mit Sammelleiste, Übersicht und Klassenliste (Druck), Abschlussvermerk, Export «Schulhaus/Klasse Sek», Klassenzuteilungen in der Schullaufbahn. Recht `class_assignments.write`, Auflagen 520–542 (537/539 ZU PRÜFEN, #45); Befunde des Reviews eingearbeitet.
 
@@ -50,11 +53,27 @@
 | Testmodus: Test-Postfach `REGISTRY_TEST_MODE_MAIL_TO` für alle Mails auf dev (nur Tester:in, erlaubte Domain, Testinstanz) | main (#136, Beta) | 0.2.0-beta.2 | Auflagen 400, 401 |
 | Testmodus: Super-Testperson «Test Alle Rollen» (`test_all`, Rechte aller Sek-Rollen nur im eingeschalteten Testmodus, nur Testpersonen, Rolle fest) und Schnellwechsel «Seite behalten» im Banner | main (#138, Beta) | 0.2.0-beta.3 | KONZEPT-ADMIN AD23; Auflagen 410–419; #137 |
 | Vorlage «eine Schule, eine Instanz»: `docker/schule.env.example`, Anleitung `docs/BETRIEB-SCHULE.md`, mehrere Instanzen je Server (`REGISTRY_INSTANCE`), `registry-deploy` prüft Instanz gegen Ordner | main (#139, Beta) | 0.2.0-beta.3 | KONZEPT-MANDANTEN § 4; #126 |
+| Menü Übertritt neu geordnet (Statistik, Vorbereitung und Planung, Schulen erfassen; Titel ohne «1 –») | PR #190 (Beta) | – | Plan Zuteilung Z0 |
+| Bereich «Zuteilung» der Verwaltung Sek (Übersicht nur Zahlen, feste Adressen `/verwaltung/zuteilung/…`, Eintrag nur mit Recht der Zielseite); Formular der KLP in Schritten mit Vermerk «Mit den Eltern geprüft» | PR #195 (Beta) | – | KONZEPT-UEBERTRITT Z1/Z2; Auflagen 600–602; #192, #193 |
+| Gespräche planen durch die KLP (Termin und Ort je Kind, Terminliste, `conversation_appointments`), kein Versand an Eltern | PR #195 (Beta) | – | Z3; Auflagen 603–605; #198 |
+| Dokumentcode auf jedem Blatt (QR + Klartext, zufällig, verschlüsselt), «Papier zuordnen» (`signature_requests.write`, Rate-Limit); «Papier liegt vor» für Formular, ZE1 und ZE2 | PR #195, PR #200 (Beta) | – | Z5; Auflagen 614–622; #199 |
+| Unterschrift vor Ort (Erziehungsberechtigte und KLP, PNG verschlüsselt, `onsite_signatures`), ergänzt Deepsign und Papier bis zur Klärung der Rechtswirkung | PR #206 (Beta) | – | U44; Auflagen 606–613, 648; #201 |
+| Zuteilungswünsche mit Auswahl (Schulhaus, mit / nicht mit Kind, bei Lehrperson), erfasst von Sek und KLP (eigene Klasse), Hinweis in der Klasseneinteilung | PR #207 (Beta) | – | U46; Auflagen 640–647; #204 |
+| Anhörung vor der Schulpflege: Termin je überwiesenes Kind, Einladung ohne Link an SL und Sek-LP (`board_hearings`, Mailart `hearing_invitation`) | PR #208 (Beta) | – | U45 (ändert U29); Auflagen 637–639, 649; #203 |
+| Zusatzformular (Rückseite) nur wenn erforderlich, Schalter je Kind (K4); Recht `signature_requests.write_special_needs` | PR #209 (Beta) | – | U47 (Bestätigung offen); Auflagen 631–636, 650–653; #202 |
+| PDF ZE1/ZE2 auf Wunsch der Eltern per Mail (AES-256-Passwort-PDF, Mailart `decision_pdf_parents`), Einstellung `REGISTRY_PARENT_DECISION_MAIL` standardmässig aus | PR folgt | – | U48; Auflagen 623–630, 654, 655; #205 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 
 ## Offen bzw. geplant
 
+- Zuteilung (#189, 0.4.0): Z6 (#205) PR folgt; Beta-Test aller Pakete durch Markus am Ende (`_3 Beta-Test`).
+  Bestätigung U47 (Markus). Vor dem Echtbetrieb (#45): 610/613 Rechtswirkung Unterschrift vor Ort und DSFA,
+  Lockerung Auflage 523, Löschfristen 628/644/649, Escola-Restableitung 632, Rollenschnitt 650, 651 Deepsign-Mail,
+  652 Lesezugriff Protokolle (Core), 653 Escola-Entfernung der Rückseite. Z6 erst einschalten nach 286, 287, 558 und
+  654; 624, 626, 630, 655 klären.
+- Blockiert in 0.4.0: #161 AHV-Prüfziffer und #143 Fehlergrund Testmail (brauchen EduKSX-Core: AHV-Prüfung bzw.
+  `MailFailure`; Core-Arbeit nicht aus diesem Projekt), #127 Mandanten T4 (Bedarf und Vorabkontrolle fehlen).
 - E-Mail-Versand (#107, #108): Sichtprüfung `@eduksx/ui` 0.9.0 (z-Index, Druck); Handtest unter Apache (POST ohne
   Schrägstrich am Pfadende). Betrieb: dev bleibt `EDUKSX_MAIL_ENVIRONMENT=true`, in Produktion `MAIL_MAILER` nie
   `log`. Folge-Issues EduKSX-UI #189, EduKSX-Core #117, registry #131 (Triage).

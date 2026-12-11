@@ -551,6 +551,15 @@ final class RegistryDataClasses
                 'notified_version' => self::I,
                 'lock_version' => self::I,
             ],
+            // Vermerk «Eltern wünschen Mail» (#205, Z6): ein Vermerk zum ZE2 verrät die Uneinigkeit der Eltern (S),
+            // Historie nur «changed»; kein Passwort, keine Adresse
+            'parent_mail_requests' => $standard + [
+                'transition_student_id' => self::I,
+                'document' => self::S,
+                'requested_at' => self::P,
+                'transition_teacher_id' => self::I,
+                'last_sent_at' => self::P,
+            ],
             // Zuteilungswünsche (#115, #204): Wunsch kann andere Kinder nennen, Grund S (Auflage 265); Wunschziel, Schulhaus
             // und Lehrperson P (Daten über Dritte, Historie ohne Werte, Auflagen 640, 645)
             'placement_wishes' => $standard + [

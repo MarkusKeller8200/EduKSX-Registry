@@ -1,12 +1,37 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-11 (Version 0.3.0)** – Release 0.3.0, nächste Version 0.4.0 (Meilenstein Nr. 8). Neu in 0.3.0:
-Klasseneinteilung (#31), Primar-Verwaltung von Hand (#180), Versand nach Mailart (#131), Vorbereitung und Planung
-(#155–#159), Demo-Modus (#162), Info-Seiten, Core-Updates per Renovate (#173), Wartung (#105, #172, #2). DEV wird bei
-jedem Push auf `main` ausgerollt.
+Stand: **2026-12-11 (Version 0.3.0, Arbeit an 0.4.0)** – Release 0.3.0, nächste Version 0.4.0 (Meilenstein Nr. 8).
+In Arbeit für 0.4.0: Menü Übertritt neu und Bereich «Zuteilung» (Sammel-Issue #189, Pakete Z0–Z9, siehe Nachtrag
+2026-12-11). Neu in 0.3.0: Klasseneinteilung (#31), Primar-Verwaltung von Hand (#180), Versand nach Mailart (#131),
+Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Updates per Renovate (#173), Wartung (#105,
+#172, #2). DEV wird bei jedem Push auf `main` ausgerollt.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
+
+## Nachtrag 2026-12-11: Bereich «Zuteilung» (#189, Meilenstein 0.4.0)
+
+Wunsch Markus 11.12.2026, Plan `zuteilung-menue-plan.md` (Claude-Projekt), Entscheide D1–D6 per Karte; Auftrag Markus
+07:33 «Rest in 0.4.0 ausführen, selbst entscheiden, vollständig abschliessen». Details: KONZEPT-UEBERTRITT
+(Umsetzungsnotizen Z1–Z9, Entscheide U44–U48), DATENSCHUTZ.md § 8 (Auflagen 600–655), CHANGELOG «Unveröffentlicht».
+
+| Paket | Inhalt | Issue | PR |
+|---|---|---|---|
+| Z0 | Menü Übertritt neu geordnet, Titel ohne «1 –» | – | #190 |
+| Z1 + Z2 | Bereich «Zuteilung» (Verwaltung Sek, Übersicht, feste Adressen `/verwaltung/zuteilung/…`); Formular der KLP in Schritten, Vermerk «Mit den Eltern geprüft» | #192, #193 | #195 |
+| Z3 | Gespräche planen (KLP, `conversation_appointments`) | #198 | #195 |
+| Z5 | Dokumentcode auf jedem Blatt, «Papier zuordnen» | #199 | #195 |
+| – | «Papier liegt vor» für Formular, ZE1 und ZE2 | – | #200 |
+| Z4 | Unterschrift vor Ort (U44), ergänzt Deepsign und Papier | #201 | #206 |
+| Z9 | Zuteilungswünsche mit Auswahl (U46) | #204 | #207 |
+| Z8 | Anhörung vor der Schulpflege (U45, ändert U29) | #203 | #208 |
+| Z7 | Zusatzformular nur wenn erforderlich (U47), neues Recht `signature_requests.write_special_needs` | #202 | #209 |
+| Z6 | PDF ZE1/ZE2 per Mail an die Eltern (U48), `REGISTRY_PARENT_DECISION_MAIL` standardmässig aus | #205 | folgt |
+
+- U47 (Satz zum Zusatzformular) hat Claude im Auftrag gesetzt; Bestätigung Markus offen.
+- Z6 bleibt abgeschaltet, bis die Auflagen 286, 287, 558 und 654 erfüllt sind (Auflage 623).
+- Neue Migrationen `2026_12_13_02xxxx` bis `09xxxx` und `2026_12_14_060100`; vor dem Deploy Sicherung prüfen.
+- Markus testet am Ende alles zusammen (Beta-Test, Label `_3 Beta-Test`).
 
 ## Nachtrag 2026-12-10: Klasseneinteilung (#31)
 
@@ -25,15 +50,28 @@ Markus im Issue. Code: `app/Demo/`, `DemoController`, `EnsureDemoMode`/`EnsureNo
 Seiten `resources/js/pages/demo/`. Offen vor Inbetriebnahme: Einrichtung bei Infomaniak nach DEPLOY.md «Demo-Instanz»,
 Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12 Monate für die Meldungen bestätigen.
 
-## Start nächster Chat (Übergabe 2026-12-11, Version 0.3.0)
+## Start nächster Chat (Übergabe 2026-12-11, Zuteilung 0.4.0)
 
 - 0.3.0 ist veröffentlicht, alle Issues des Meilensteins von Markus getestet und geschlossen.
-- Meilenstein **0.4.0** (Nr. 8): #127 Mandanten T4 (Bedarf und Vorabkontrolle), #143 Fehlergrund Testmail (braucht
-  `MailFailure` in EduKSX-Core), #161 AHV-Prüfziffer (braucht EduKSX-Core #119), #189 Menü «Zuteilung». Core-Arbeit im Core-Projekt.
-- Offen vor dem Echtbetrieb (#45): Auflagen 552, 557, 558 (Versand nach Mailart), 516 ZU PRÜFEN, 537/539
+- Meilenstein **0.4.0** (Nr. 8): Bereich «Zuteilung» (#189) mit Z0–Z9 umgesetzt (Übersicht im Nachtrag 2026-12-11);
+  Z6 (#205) PR folgt. **Markus testet am Ende alles zusammen** (Beta-Test, Label `_3 Beta-Test`).
+- Offen zu bestätigen bzw. ZU PRÜFEN vor dem Echtbetrieb (#45):
+  - U47 (Satz Zusatzformular, von Claude gesetzt) durch Markus bestätigen.
+  - 610/613: Rechtswirkung der Unterschrift vor Ort und DSFA; bis dahin ergänzt sie Deepsign bzw. Papier nur.
+  - Lockerung der Auflage 523 durch #204 (Wunsch-Hinweis in der Einteilung) bestätigen.
+  - Löschfristen 628, 644, 649 (#22); Escola-Restableitung 632; Rollenschnitt 650.
+  - 651 Deepsign-Mail (Rückseite nicht als Anhang, mit 163); 652 Lesezugriff auf Protokolle mit Bezug zur Rückseite
+    (Core); 653 Escola-Entfernung der Rückseite durch SL/SHP.
+  - Z6 vor dem Einschalten von `REGISTRY_PARENT_DECISION_MAIL`: 286, 287, 558 und 654 erfüllen; 624, 626 (getrennte
+    Eltern), 630 (Rechtsgrundlage elektronische Zustellung), 655 (Adressänderung vor Versand) klären.
+- Blockiert in 0.4.0, bleiben offen: #161 AHV-Prüfziffer (braucht AHV-Prüfung in EduKSX-Core #119) und #143
+  Fehlergrund Testmail (braucht `MailFailure` in EduKSX-Core) – Core-Arbeit nicht aus diesem Projekt; #127 Mandanten
+  T4 (Bedarf und Vorabkontrolle fehlen).
+- Weiter offen vor dem Echtbetrieb (#45): Auflagen 552, 557, 558 (Versand nach Mailart), 516 ZU PRÜFEN, 537/539
   (Klasseneinteilung) sowie die älteren offenen Auflagen.
-- Dependabot-PRs #174–#176 offen; #174 bringt TCPDF 7 und braucht eine Prüfung der erzeugten PDF.
+- TCPDF 7 (#174) steht im CHANGELOG «Unveröffentlicht»; Stand der Dependabot-PRs #175/#176 prüfen.
 - #181 (Blueprint 0.11.0) steht ohne Meilenstein auf `_3 Beta-Test`.
+- Kopien im Claude-Projekt (`claude/uebergabe.md`, `claude/projektstand.md`) nachführen.
 
 ## Start nächster Chat (Übergabe 2026-12-08, E-Mail-Versand)
 
@@ -281,6 +319,11 @@ gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
 Beschlüsse mit Datum, damit sie nicht erneut diskutiert werden («Entscheid JJJJ-MM-TT: …»). Dauerhafte Regeln
 gehören zusätzlich in AGENTS.md.
 
+- Entscheid 2026-12-11 (#189, Karten D1–D6, Markus): D1 KLP führt ZE1/ZE2, Sek überwacht; D2 Unterschrift vor Ort
+  zusätzlich zu Deepsign und Papier (U44); D4 Anhörung vor der Schulpflege, ändert U29 (U45); D5 Zuteilungswünsche von
+  Sek und KLP, ohne «nicht bei LP», negative Wünsche nur mit `read_sensitive` (U46); D6 Druck sofort, Mail nur auf
+  Wunsch mit Passwort-PDF, erst nach den Mail-Auflagen, Zusatzformular nie per Mail (U48). Auftrag 07:33: Rest von
+  0.4.0 umsetzen und selbst entscheiden; U47 (Satz Zusatzformular) von Claude gesetzt, Bestätigung Markus offen.
 - Entscheid 2026-12-08 (#107, #108): E-Mail-Versand nach AD24 freigegeben («Freigeben wie empfohlen», 08:49;
   KONZEPT-ADMIN § 4).
 - Entscheid 2026-12-08 (#110–#116): Assistent Übertritt in den Paketen P1–P4 freigegeben (Markus).

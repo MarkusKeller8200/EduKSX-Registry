@@ -170,7 +170,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'email_dispatches' => [
-                'purpose' => 'Nachweis des Versands von Zugang, Code, Erinnerung und Lieferaufträgen an die Primarschulgemeinden (ohne Inhalt)',
+                'purpose' => 'Nachweis des Versands von Zugang, Code, Erinnerung und Lieferaufträgen an die Primarschulgemeinden sowie des PDF an die Eltern (#205: nur gekürzte Adresse; ohne Inhalt, ohne Passwort)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
                 'retention' => 'mit der Einschulung plus 30 Tage',
                 'proposal' => true,
@@ -225,6 +225,13 @@ final class Purposes
             'board_hearings' => [
                 'purpose' => 'Termin der Anhörung der Eltern vor der Schulpflege der Sekundarstufe (Datum, Zeit, Ort) und Einladung ohne Link an Schulleitung und Lehrperson der Sekundarschule (#203, U45)',
                 'legal_basis' => self::LEGAL_BASIS.' (wie Stufe 3, U29; ZU PRÜFEN, Auflage 637)',
+                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'proposal' => true,
+            ],
+            // PDF des Zuteilungsentscheids per E-Mail an die Eltern (#205, Paket Z6, Entscheid D6, Auflagen 623–630)
+            'parent_mail_requests' => [
+                'purpose' => 'Vermerk, dass die Eltern im Gespräch den Zuteilungsentscheid (ZE1/ZE2) als PDF mit Passwort per E-Mail wünschen (wann, von wem, zuletzt gesendet); Grundlage für den Versand nur an erfasste Erziehungsberechtigte (#205)',
+                'legal_basis' => self::LEGAL_BASIS.' (elektronische Zustellung an die Eltern ZU PRÜFEN, Auflage 630)',
                 'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],

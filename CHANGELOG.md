@@ -8,6 +8,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- PDF des Zuteilungsentscheids auf Wunsch der Eltern per E-Mail (#205, Paket Z6 aus #189, Entscheid D6 = U48),
+  **Vorgabe abgeschaltet** (`REGISTRY_PARENT_DECISION_MAIL=false`; einschalten erst nach den Mail-Auflagen 286, 287
+  und 558, Auflage 623). Eingeschaltet vermerkt die Klassenlehrperson im Schritt «Abschluss» den ausdrücklichen
+  Wunsch der Eltern (wann, von wem; Tabelle `parent_mail_requests`, Migration `2026_12_13_060100`) und sendet das PDF
+  des Zuteilungsentscheids 1 bzw. 2 an erfasste Erziehungsberechtigte (Auswahl, keine freie Adresse, je Person eine
+  eigene Mail). Das PDF ist mit AES-256 und einem frischen Passwort verschlüsselt; das Passwort erscheint nur einmal
+  in der Oberfläche, geht nie per Mail und wird nicht gespeichert. Betreff und Dateiname ohne Namen und ohne
+  Dokumentart, keine Unterschriften vor Ort, nie das Zusatzformular. Neue Mailart `decision_pdf_parents` (Migration
+  `2026_12_14_060100`, Versandprotokoll mit gekürzter Adresse) und Mailgruppe «Dokumente an Eltern» (eigene Verbindung
+  nur ausserhalb der Produktion). Datenschutz-Auflagen 623–630; getrennte Eltern, Rechtsgrundlage der elektronischen
+  Zustellung und Löschfrist des Versandprotokolls offen.
 - Zusatzformular «Sonderpädagogische Massnahmen» nur wenn erforderlich (#202, Paket Z7 aus #189, Entscheid U47): Die
   Klassenlehrperson kreuzt im Schritt «Abschluss» je Kind an, ob das Zusatzformular (die Rückseite) erforderlich ist.
   Ohne Kreuz gibt es für das Kind keine Rückseite: keine Pflicht für den Abschluss, kein PDF, kein Dokumentcode, keine

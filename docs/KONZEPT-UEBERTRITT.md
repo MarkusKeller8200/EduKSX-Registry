@@ -66,6 +66,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U41 | Rekurse und Einteilungswünsche (Schritt 10) | Übersicht je Einschulung: Schulpflege/Rekurs (nur `placement_decisions.read_sensitive`) und Ein-/Umteilungswünsche der Eltern (Schulhaus, Klasse, mit wem; Ergebnis offen / berücksichtigt / nicht berücksichtigt mit Grund) als Grundlage der Klasseneinteilung (#31); `placement_wishes`, Recht `placement_wishes.write` für `admin`, `school_head`, `secretariat`; Ergebnis und Grund nur mit `read_sensitive`. Rechtsgrundlage (**ZU PRÜFEN**, Auflage 260) | BESCHLOSSEN 2026-12-08 (Freigabe #115); umgesetzt Paket P3 |
 | U42 | Alle Felder der Gemeindelisten (#159 Teil B) | Der Import übernimmt alle Spalten der Vorlage der Sek («SUS Eintritt (CMI Import)») und des Escola-Exports, weil sie später in Escola gebraucht werden: auch Geschlecht (verschlüsselt), AHV (K3) und besondere Angaben K5 (Konfession, ISR, Beschwerden, Allergien, Medikamente, Bemerkungen, Ernährung; eigener Schlüssel, nur `secretariat`). **Hebt «kein Geschlecht» aus U7/U13 auf.** BISTA-Pflichtfelder je Kind: AHV, Name, Vorname, Geschlecht, Geburtsdatum, Nationalität, Erstsprache, ISR. Zuordnung der Spalten automatisch, unsichere mit «!» und Bestätigung. Diagnosen und Abklärungen weiterhin nie. Datenschutz später (Auflagen 450–457). **Paket I2:** Schulhaus, Klasse und KLP freiwillig, Abgleich über den normalisierten Namen («!» = ähnlich, mit Bestätigung), Kinder «ohne Klasse» direkt an Gemeinde und Einschulung; BISTA-Ampel je Kind; Primar-Verwaltung teilt Kinder ohne Klasse zu, trägt BISTA nach und schliesst die Lieferung ab (gesperrt bei BISTA-Lücken eintretender Kinder; neuer Import setzt zurück; «Klassen geprüft» erst ohne Kinder ohne Klasse). Auflagen 458–466 | BESCHLOSSEN 2026-12-09 (Entscheid Markus, Chat; Entscheide 1–5 zu I2 09.12.2026 16:46); umgesetzt Pakete I1 und I2 |
 | U43 | Schulhaus- und Klasseneinteilung (Schritt 11, #31) | Sek-Schulhäuser dauerhaft je Schule, Sek-Klassen je Einschulung von Hand (befristete Ausnahme zu KONZEPT-REGISTRY R6, F1); Recht `class_assignments.write` nur `admin` und `school_head`, Einteilung zusätzlich nur mit `placement_decisions.read_sensitive` (F2); einteilbar nur eintretende Kinder mit massgebender Zuteilung, übrige als Zahl «Zuteilung noch offen» (F4); erst Schulhaus, Klasse später möglich (F5); Abteilung je Klasse optional, nur Warnung bei Abweichung (F6); kein Geschlecht in 0.3.0 (F7); Abschluss als Vermerk «abgeschlossen am … durch …», Umteilungen danach erlaubt und markiert (F8); Schritt heisst «Schulhaus- und Klasseneinteilung» (F9); KLP Sek nur Datenbasis (F10); kein automatischer Vorschlag (F11); keine Kleinzahlregel in der Arbeitsübersicht (F12); Übernahme in die Schullaufbahn als Zuteilung mit Zeitraum, nach Escola nur über den CSV-Export (F3); Fristen mit den Übertrittsdaten bzw. der Person (F13, Rechtsgrundlage ZU PRÜFEN mit Auflagen 260/268, #45) | BESCHLOSSEN 2026-12-10 (Freigabe #31, «Freigeben wie empfohlen»); Auflagen 520–540 |
+| U44 | Unterschrift vor Ort (D2 aus #189, Paket Z4, #201) | Drei Wege je Dokument: **vor Ort** (neu, Unterschriftsfeld im KLP-Formular, einfache elektronische Unterschrift der Erziehungsberechtigten und der Klassenlehrperson), **Deepsign** (AES, U18, bestehend) und **Papier mit Code** (Z5, bestehend). Rechtswirkung der Bildunterschrift **ZU PRÜFEN** (VSA/Rechtsdienst, Auflage 610); bis dahin bleibt das von Hand unterschriebene bzw. mit Deepsign signierte Blatt massgebend. **Zusatz (Teamleitung nach Datenschutzprüfung, 11.12.2026):** Bis zur Klärung 610 ergänzt die Unterschrift vor Ort Deepsign/Papier, ersetzt sie nicht (kein Rückzug laufender Deepsign-Aufträge, Deepsign-Versand bleibt möglich). Auflagen 606–613, 648 | BESCHLOSSEN 2026-12-11 (Entscheid Markus, Karte D2); umgesetzt Paket Z4 (#201) |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -579,6 +580,67 @@ Plan freigegeben von Markus am 11.12.2026 (Entscheid D1); Datenschutz-Auflagen 6
 - **Verwaltung Sek:** Übersicht «Zuteilung» zeigt «N Gespräche geplant» (Prop `planned_talks`, nur die Zahl, Recht
   `transition_rounds.read` der Seite). Kein neues Recht, keine API-Operation.
 - Kein Versand an die Eltern (Auflage 605); Terminbestätigung erst mit Z6.
+
+## Umsetzungsnotizen Unterschrift vor Ort (#201, Paket Z4 aus #189)
+
+Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, selbst entscheiden». Datenschutz-Auflagen
+606–613 und 648 (DATENSCHUTZ § 8).
+
+- **Wo:** Seite des Kindes der Klassenlehrperson, Schritt «Abschluss», Abschnitt «Unterschrift vor Ort» (Komponente
+  `components/onsite-signature.tsx`), je Dokument ein Block je Person. **Entscheid (selbst):** Unterschreiben erst nach
+  dem Abschluss des Formulars und vor Ablauf der Frist (`OnsiteSignatures::sign`). Damit sind die Werte des Dokuments
+  für die KLP ohnehin gesperrt; geändert wird nur über das Wiederöffnen durch die Verwaltung (wie heute). Kein eigener
+  Sperrvermerk nötig.
+- **Dokumente** wie bei Deepsign (`SignatureWorkflow::kinds`): Formular der Sekundarschule bzw. ohne Formular der ZE1,
+  bei Nichteinigung ohne Formular der ZE2 als eigenes Dokument, die Rückseite nur, wenn die Einschulung sie verwendet,
+  sie ausgefüllt ist und die KLP einen frischen Code hat (`TransitionSession::specialNeedsAllowed`, Step-up über
+  `/uebertritt/kinder/{id}/unterschrift-vor-ort/code`). Die Rückseite bleibt nach dem Abschluss für die KLP
+  unlesbar; im Block erscheinen nur Bezeichnung und Unterschriften (ZU PRÜFEN mit ui-designer: die Eltern sehen die
+  Rückseite im Gespräch auf Papier).
+- **Personen:** Erziehungsberechtigte an Position 1 und 2 (mit Namen) und die Klassenlehrperson; alle müssen
+  unterschreiben, damit das Dokument «vor Ort unterschrieben» ist. Lehrperson Sek und Schulleitung (ZE2) unterschreiben
+  nicht vor Ort; das Kind nicht, weil keine Vorlage ein Feld dafür hat (Auflage 609). Ist ein Dokument vollständig,
+  lässt sich keine Unterschrift mehr ersetzen; vorher «Neu unterschreiben» mit Rückfrage und `lock_version`.
+- **Feld:** Canvas 640 × 280 Pixel, angezeigt mindestens 320 × 140, `touch-action: none`, Pointer Events (Maus, Stift,
+  Finger), Rand mit Kontrast ≥ 3:1, «Löschen», «Übernehmen»; Tastatur-Alternative «Name eintippen» + «Name bestätigen»
+  (gespeichert als Text, im PDF kursiv in DejaVu Sans). Kein Vollbild. Kein `localStorage`; gesendet wird erst beim
+  Übernehmen (Auflage 612); Bild und Name stehen in `dontFlash` (nie «old input» in der Sitzung).
+- **Bild** (`App\Signature\SignatureImage`): nur PNG (Data-URL), höchstens 200 KB, 100–1600 × 40–800 Pixel, 8 Bit
+  Graustufen/RGB mit oder ohne Alpha, ohne Interlacing; Prüfsummen der Blöcke, entpackt höchstens die erwartete Menge.
+  Neu kodiert ohne GD/Imagick als Graustufen-PNG auf weissem Grund, auf die Striche zugeschnitten, nur IHDR/IDAT/IEND
+  (keine Metadaten, keine Schreibdynamik, Auflage 606). Ein Bild ohne Striche gilt als leer.
+- **Speicher:** Tabelle `onsite_signatures` (Migration `2026_12_13_040100`): Kind (FK «cascade»), `document`
+  (`formular`, `ze1`, `ze2`, `rueckseite`), `signer_role` (`guardian_1`, `guardian_2`, `teacher`), `image` bzw.
+  `typed_name` (genau eines, CHECK), `signed_at`, `lock_version`, UNIQUE je Kind, Dokument und Rolle. Verschlüsselt mit
+  dem App-Schlüssel, die Rückseite mit dem K4-Schlüssel (`OnsiteSignature::setImage`, Auflage 607); `$hidden`;
+  Datenklasse S (Historie nur «changed»). Gelöscht beim Wiederöffnen (`TransitionFormService::reopen`), bei «nicht
+  eintretend» (`NotEnteringService`, Zahl `onsite_signatures` im Protokoll) und mit dem Kind (Auflage 608).
+- **Deepsign (Entscheid Teamleitung nach Datenschutzprüfung):** Bis zur Klärung 610 ergänzt die Unterschrift vor Ort
+  Deepsign/Papier, ersetzt sie nicht. Sie zieht keinen laufenden Deepsign-Auftrag zurück, und auch ein vollständig vor
+  Ort unterschriebenes Dokument lässt sich weiter an Deepsign senden. Ist das Dokument schon mit Deepsign oder auf
+  Papier unterschrieben, gibt es keine Unterschrift vor Ort. Das PDF für Deepsign enthält keine Unterschriften vor Ort.
+- **PDF:** `FormPdf` gibt die Unterschriften an `OverlayPdf::render` (Marken); sie stehen in den Unterschriftsfeldern
+  wie bei Deepsign (`SignatureFields`, zwei Erziehungsberechtigte teilen sich ein Feld), Bild aus dem Speicher ohne
+  temporäre Datei. Der Stand des Dokumentcodes (`DocumentCodes::stateHash`) enthält die Unterschriften **nicht**: Der
+  Code bleibt gleich, das Blatt mit und ohne Unterschrift gehört zum selben Stand.
+- **Stand:** Checkliste der KLP zählt «vor Ort unterschrieben» als unterschrieben (ohne Rückseite, Auflage 248);
+  `SignatureWorkflow::summary` liefert `onsite_signed_on` (nur Datum), die Seite des Kindes der Verwaltung zeigt
+  «Vor Ort unterschrieben am …». Bild bzw. Name sieht die KLP der eigenen Klasse auf der Seite des Kindes nur, solange
+  das Unterschreiben möglich ist (nach dem Abschluss, vor der Frist; Rückseite nur mit frischem Code und
+  Leseprotokoll), sonst nur Stand und Datum; ebenso im PDF der KLP nur vor der Frist. Die Verwaltung bekommt Bild bzw.
+  Name nur im PDF und nur mit `placement_decisions.read_sensitive` und `transition_students.read_personal` (wie die
+  Personalien; Rückseite mit dem Recht für die Rückseite). Keine eigene Bild-Adresse, keine API, kein Export, keine
+  Mail.
+- **Browser-Historie (Auflage 648):** Für alle Routen unter `/uebertritt` ist die Inertia-History verschlüsselt
+  (`Inertia\EncryptHistoryMiddleware` in `routes/web.php`); `TransitionSession::end` (Abmelden, abgelaufene Sitzung)
+  setzt `clearHistory`, die nächste Seite leert die Historie.
+- **Protokoll:** `signatures.onsite_signed` mit IDs, Dokument, Rolle, Art (`image`/`typed`) und `complete`, nie Bild
+  oder Name.
+- **Hinweise in der Oberfläche:** Zweck und Löschung für die Eltern (Auflage 611) und «ersetzt bis zur Klärung nicht das
+  unterschriebene Blatt bzw. Deepsign» (Auflage 610).
+- **Abweichung vom UI-Vorschlag (§ 7 des Plans):** keine Wahl «Vor Ort / Deepsign / Auf Papier» je Person, sondern ein
+  eigener Abschnitt neben «Digitale Unterschrift» (Papier läuft über «Papier zuordnen» der Verwaltung); kein Vollbild
+  «Zum Unterschreiben übergeben», keine Sitzungs-Vorwarnung (ZU PRÜFEN mit ui-designer).
 
 ## Umsetzungsnotizen Bereich «Zuteilung» (#192, Paket Z1 aus #189)
 

@@ -4,6 +4,7 @@ namespace App\Transition\Access;
 
 use App\Models\AccessLink;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 /**
  * Sitzung der Klassenlehrperson (Konzept §3, Auflage 7): getrennt vom Login der Verwaltung, an genau einen Link
@@ -55,6 +56,8 @@ final class TransitionSession
         // auch die Sicht aus dem Testmodus (KONZEPT-ADMIN AD23) endet
         $request->session()->forget([self::KEY, self::PENDING, 'testmode.transition']);
         $request->session()->regenerate();
+        // Browser-Historie der KLP-Seiten (verschlüsselt) beim nächsten Seitenaufruf leeren (#201, Auflage 648)
+        Inertia::clearHistory();
     }
 
     /** @return array{link_id: string, started_at: int, seen_at: int, code_at: int}|null */

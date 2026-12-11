@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Uebertritt;
 
 use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
+use App\Signature\OnsiteSignatures;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\ClassStatus;
@@ -26,7 +27,9 @@ class ClassController extends Controller
     {
         $link = TransitionSession::link($request);
         $class = $link->transitionClass;
-        $students = $class->students()->with(['form', 'placementDecisions', 'signatureRequests'])->orderBy('family_name')->orderBy('given_name')->get();
+        // Unterschriften vor Ort (#201) ohne Inhalt: die Checkliste braucht nur, wer wann unterschrieben hat
+        $students = $class->students()->with(['form', 'placementDecisions', 'signatureRequests', 'guardians',
+            'onsiteSignatures' => fn ($query) => $query->select(OnsiteSignatures::LIST_COLUMNS)])->orderBy('family_name')->orderBy('given_name')->get();
         // Stand inkl. Elternerklärung: Leseprotokoll (Auflage 14); Kinder «nicht eintretend» ohne Stand (#67)
         ReadLog::placementDecisions('list', $students->whereNull('not_entering_at')->pluck('id')->values()->all(), $class->transition_round_id);
         $deadline = Deadline::forClass($class);

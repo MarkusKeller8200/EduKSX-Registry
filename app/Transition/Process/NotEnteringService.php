@@ -18,6 +18,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
+use App\Signature\OnsiteSignatures;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
@@ -96,7 +97,7 @@ final class NotEnteringService
     /**
      * Kind als «nicht eintretend» markieren und K2–K5 löschen.
      *
-     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
      * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
@@ -173,6 +174,8 @@ final class NotEnteringService
 
             // Dokumentcodes (#199): Papier lässt sich danach nicht mehr zuordnen
             $documentCodes = DocumentCodes::forget($fresh);
+            // Unterschriften vor Ort (#201, Auflage 608)
+            $onsiteSignatures = OnsiteSignatures::forget($fresh);
 
             $form = TransitionForm::query()->where('transition_student_id', $fresh->id)->first();
             if ($form !== null) {
@@ -203,6 +206,7 @@ final class NotEnteringService
                 'class_assignments' => $classAssignments,
                 'career_class_assignments' => $careerClassAssignments,
                 'document_codes' => $documentCodes,
+                'onsite_signatures' => $onsiteSignatures,
                 'signatures_withdrawn' => $recall['withdrawn'],
                 'signatures_not_withdrawn' => $recall['not_withdrawn'],
                 'signed_documents' => $recall['documents'],

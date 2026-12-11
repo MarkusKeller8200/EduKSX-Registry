@@ -7,6 +7,7 @@ use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
+use App\Signature\OnsiteSignatures;
 use App\Support\Organization;
 use App\Transition\ClassStatus;
 use App\Transition\ParentConsent;
@@ -277,6 +278,8 @@ final class TransitionFormService
             ])->save();
             PlacementDecision::query()->where('transition_student_id', $student->id)->whereIn('stage', [1, 2])->get()
                 ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'draft', 'submitted_at' => null, 'signed_form_received_on' => null])->save());
+            // Unterschriften vor Ort gelten nur für den abgeschlossenen Stand (#201, Auflage 608)
+            OnsiteSignatures::forget($student);
             $class = $student->transitionClass;
             if ($class !== null && $class->status === ClassStatus::Submitted) {
                 $class->forceFill(['status' => ClassStatus::InProgress])->save();

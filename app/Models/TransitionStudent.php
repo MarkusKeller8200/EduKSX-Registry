@@ -58,6 +58,7 @@ use Illuminate\Support\Carbon;
  * @property-read TransitionForm|null $form
  * @property-read Collection<int, PlacementDecision> $placementDecisions
  * @property-read Collection<int, TransitionGuardian> $guardians
+ * @property-read Collection<int, OnsiteSignature> $onsiteSignatures
  * @property-read Collection<int, TransitionMeasure> $measures
  * @property-read Collection<int, SignatureRequest> $signatureRequests
  * @property-read SecondTalkPlan|null $secondTalkPlan
@@ -251,6 +252,16 @@ class TransitionStudent extends Model
     public function conversationAppointment(): HasOne
     {
         return $this->hasOne(ConversationAppointment::class);
+    }
+
+    /**
+     * Unterschriften vor Ort (#201, Z4): Inhalt verschlüsselt, nur über OnsiteSignatures
+     *
+     * @return HasMany<OnsiteSignature, $this>
+     */
+    public function onsiteSignatures(): HasMany
+    {
+        return $this->hasMany(OnsiteSignature::class);
     }
 
     /**

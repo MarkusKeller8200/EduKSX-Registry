@@ -253,6 +253,13 @@ final class Purposes
                 'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
+            // Unterschrift vor Ort (#201, Z4 aus #189, Entscheid U44, Auflagen 606–613)
+            'onsite_signatures' => [
+                'purpose' => 'Einfache elektronische Unterschrift der Erziehungsberechtigten und der Klassenlehrperson im Gespräch (Bild oder eingetippter Name), nur um sie in das PDF des Dokuments zu setzen; Rechtswirkung ZU PRÜFEN (Auflage 610)',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 260, 610)',
+                'retention' => 'mit dem Kind (Einschulung); sofort beim Wiederöffnen des Formulars und bei «nicht eintretend» (U31, Auflage 608)',
+                'proposal' => true,
+            ],
             'career_class_assignments' => [
                 'purpose' => 'Klassenzuteilung mit Zeitraum in der Schullaufbahn (#31, K8, R6)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 537)',

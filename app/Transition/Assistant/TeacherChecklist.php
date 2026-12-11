@@ -4,6 +4,7 @@ namespace App\Transition\Assistant;
 
 use App\Models\SignatureRequest;
 use App\Models\TransitionStudent;
+use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
 use App\Transition\Form\DocumentCodes;
@@ -46,7 +47,7 @@ final class TeacherChecklist
     /**
      * Alle nötigen Dokumente ausser der Rückseite (Auflage 248) unterschrieben: Formular bzw. Zuteilungsentscheid 1 und,
      * ohne Formular der Sekundarschule bei Nichteinigung, der Zuteilungsentscheid 2 als eigenes Dokument (#124). Digital
-     * (Deepsign) oder auf Papier bestätigt (Papier zuordnen, Entscheid 11.12.2026).
+     * (Deepsign), auf Papier bestätigt (Papier zuordnen, Entscheid 11.12.2026) oder vor Ort unterschrieben (#201, U44).
      */
     private static function signed(TransitionStudent $student): bool
     {
@@ -55,7 +56,7 @@ final class TeacherChecklist
             $done = $student->signatureRequests->contains(
                 fn (SignatureRequest $r): bool => $r->document_kind === $kind && in_array($r->status, ['completed', 'stored'], true),
             );
-            if (! $done && ! self::onPaper($student, $kind)) {
+            if (! $done && ! self::onPaper($student, $kind) && ! OnsiteSignatures::completedKind($student, $kind)) {
                 return false;
             }
         }

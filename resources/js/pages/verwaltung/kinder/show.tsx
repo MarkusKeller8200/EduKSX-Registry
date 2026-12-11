@@ -186,6 +186,8 @@ type Signature = {
     stored: boolean;
     active: boolean;
     withdrawable: boolean;
+    /** Unterschrift vor Ort (#201): nur das Datum, nie das Bild */
+    onsite_signed_on: string | null;
     signees: SignatureSignee[];
 };
 
@@ -749,6 +751,12 @@ export default function AdminStudentShow(props: Props) {
                                 </p>
                                 {sig.failure ? (
                                     <p className="text-sm">{sig.failure}</p>
+                                ) : null}
+                                {sig.onsite_signed_on ? (
+                                    <p className="text-sm font-medium">
+                                        Vor Ort unterschrieben am{' '}
+                                        {formatDate(sig.onsite_signed_on)}
+                                    </p>
                                 ) : null}
                                 <SigneeList signees={sig.signees} />
                                 <div className="flex flex-wrap gap-2">

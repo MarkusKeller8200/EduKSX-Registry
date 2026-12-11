@@ -6,6 +6,7 @@ use App\Models\PlacementDecision;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
+use App\Signature\OnsiteSignatures;
 use App\Support\RegistrySettings;
 use App\Transition\Level;
 use App\Transition\LevelSubject;
@@ -83,11 +84,27 @@ class FormPdf
      * Formular (ohne Rückseite) als PDF-Bytes. Der Dokumentcode (#199) folgt dem Stand ohne AHV-Nummer und mit allen
      * Personalien, damit dasselbe Blatt unabhängig von den Rechten der druckenden Person denselben Code trägt.
      */
-    public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): string
+    public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true): string
     {
         $code = $this->codes->codeFor($student, DocumentCodes::FORM, $this->documentValues($student, DocumentCodes::FORM));
 
-        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_FORM), $this->formValues($student, $withSocialSecurityNumber, $withPersonal), $code);
+        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_FORM), $this->formValues($student, $withSocialSecurityNumber, $withPersonal), $code, $this->marks($student, DocumentCodes::FORM, $withOnsite));
+    }
+
+    /**
+     * Unterschriften vor Ort (#201) für das PDF; nicht im Stand des Dokumentcodes (der Code bleibt gleich) und nicht im
+     * PDF für Deepsign ($withOnsite false).
+     *
+     * @return list<array{x: float, y: float, width: float, height: float, image: string|null, text: string|null}>
+     */
+    private function marks(TransitionStudent $student, string $document, bool $withOnsite): array
+    {
+        if (! $withOnsite) {
+            return [];
+        }
+        $student->loadMissing(['guardians', 'placementDecisions', 'round']);
+
+        return OnsiteSignatures::marks($student, $document);
     }
 
     /**
@@ -168,11 +185,11 @@ class FormPdf
     }
 
     /** Rückseite «Sonderpädagogische Massnahmen» (K4) als eigenes Dokument. */
-    public function specialNeedsBytes(TransitionStudent $student): string
+    public function specialNeedsBytes(TransitionStudent $student, bool $withOnsite = true): string
     {
         $values = $this->specialNeedsValues($student);
 
-        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_SPECIAL_NEEDS), $values, $this->codes->codeFor($student, DocumentCodes::SPECIAL_NEEDS, $values));
+        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_SPECIAL_NEEDS), $values, $this->codes->codeFor($student, DocumentCodes::SPECIAL_NEEDS, $values), $this->marks($student, DocumentCodes::SPECIAL_NEEDS, $withOnsite));
     }
 
     /** @return array<string, string|bool|null> */
@@ -334,14 +351,14 @@ class FormPdf
     }
 
     /** VSA-Formular Zuteilungsentscheid 1 oder 2 als PDF-Bytes. */
-    public function placementDecisionBytes(TransitionStudent $student, int $stage): string
+    public function placementDecisionBytes(TransitionStudent $student, int $stage, bool $withOnsite = true): string
     {
         $name = self::LAYOUT_PLACEMENT_DECISION[$stage] ?? throw new InvalidArgumentException("Zuteilungsentscheid {$stage} gibt es nicht.");
 
         $values = $this->placementDecisionValues($student, $stage);
         $document = $stage === 1 ? DocumentCodes::FIRST_DECISION : DocumentCodes::SECOND_DECISION;
 
-        return $this->overlay->render(OverlayPdf::layout($name), $values, $this->codes->codeFor($student, $document, $values));
+        return $this->overlay->render(OverlayPdf::layout($name), $values, $this->codes->codeFor($student, $document, $values), $this->marks($student, $document, $withOnsite));
     }
 
     /** @return array<string, string|bool|null> */
@@ -398,9 +415,10 @@ class FormPdf
         return array_filter(self::FORM_SIGNATURES, fn (array $field): bool => $withSecondStage || $field['stage'] === 1);
     }
 
-    public function form(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): Response
+    /** $withOnsite: Unterschriften vor Ort (#201) einsetzen (Verwaltung nur mit read_personal, KLP nur vor der Frist). */
+    public function form(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true): Response
     {
-        return self::download($this->formBytes($student, $withSocialSecurityNumber, $withPersonal), 'uebertritt-formular.pdf');
+        return self::download($this->formBytes($student, $withSocialSecurityNumber, $withPersonal, $withOnsite), 'uebertritt-formular.pdf');
     }
 
     public function specialNeeds(TransitionStudent $student): Response
@@ -408,9 +426,9 @@ class FormPdf
         return self::download($this->specialNeedsBytes($student), 'uebertritt-rueckseite.pdf');
     }
 
-    public function placementDecision(TransitionStudent $student, int $stage): Response
+    public function placementDecision(TransitionStudent $student, int $stage, bool $withOnsite = true): Response
     {
-        return self::download($this->placementDecisionBytes($student, $stage), 'uebertritt-zuteilungsentscheid-'.$stage.'.pdf');
+        return self::download($this->placementDecisionBytes($student, $stage, $withOnsite), 'uebertritt-zuteilungsentscheid-'.$stage.'.pdf');
     }
 
     /** Antwort ohne Zwischenspeicher, Dateiname ohne Kindernamen. */

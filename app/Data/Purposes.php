@@ -214,6 +214,13 @@ final class Purposes
                 'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
+            // Gespräche planen (#198, Paket Z3, Auflage 603); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
+            'conversation_appointments' => [
+                'purpose' => 'Planung des Zuteilungsgesprächs (ZE1) mit Eltern und Kind durch die Klassenlehrperson der eigenen Klasse (Datum, Zeit, Ort); die Verwaltung Sek sieht nur die Anzahl (#198)',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
+                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'proposal' => true,
+            ],
             'placement_wishes' => [
                 'purpose' => 'Ein- und Umteilungswünsche der Eltern als Grundlage der Klasseneinteilung (#115, #31)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',

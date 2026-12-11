@@ -114,6 +114,12 @@ type Props = Omit<FormData, 'remarks'> & {
         /** Rückfrage der Verwaltung (#113): Grund aus fester Auswahl, sonst null */
         query_reason: string | null;
     };
+    /** Termin des Zuteilungsgesprächs (#198), geplant auf «Gespräche planen»; Datum und Zeit in Europe/Zurich */
+    conversation_appointment: {
+        date: string | null;
+        time: string | null;
+        place: string | null;
+    } | null;
     /** Planung des zweiten Gesprächs durch die Sekundarschule (#114), nur Hinweis */
     second_talk: {
         scheduled_at: string | null;
@@ -261,6 +267,36 @@ function signatureIntro(
  * Gymnasium/Privatschule, Elterngespräch, ZE2 bei Nichteinigung, Bemerkungen; Rückseite als eigene Seite.
  * Seitentitel ohne Namen (UI-Plan §5).
  */
+/** Termin des Zuteilungsgesprächs (#198) in den Schritten «Gespräch» und «Zuteilungsentscheid 1». */
+function AppointmentHint({
+    appointment,
+}: {
+    appointment: Props['conversation_appointment'];
+}) {
+    return (
+        <Alert variant="info" title="Geplantes Zuteilungsgespräch">
+            {appointment?.date ? (
+                <>
+                    <p>
+                        {`Termin: ${formatDate(appointment.date)}${appointment.time ? `, ${appointment.time} Uhr` : ''}`}
+                    </p>
+                    <p>{`Ort: ${appointment.place ?? 'noch offen'}`}</p>
+                </>
+            ) : (
+                <p>Noch kein Termin geplant.</p>
+            )}
+            <p className="mt-1">
+                <Link
+                    href="/uebertritt/gespraeche"
+                    className="underline underline-offset-4"
+                >
+                    Gespräche planen
+                </Link>
+            </p>
+        </Alert>
+    );
+}
+
 export default function TransitionStudentForm(props: Props) {
     const { student, missing } = props;
     // nach dem Abschluss oder nach Ablauf der Frist (H1) nur noch lesen
@@ -801,6 +837,9 @@ export default function TransitionStudentForm(props: Props) {
                                     ? ` (bis ${formatDate(student.preliminary_talk_due_on)}).`
                                     : ' (bis Mitte Februar).'}
                             </p>
+                            <AppointmentHint
+                                appointment={props.conversation_appointment}
+                            />
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <Field
                                     label="Gespräch stattgefunden am"
@@ -829,6 +868,9 @@ export default function TransitionStudentForm(props: Props) {
                             <h3 className="text-lg font-semibold">
                                 Zuteilungsentscheid 1
                             </h3>
+                            <AppointmentHint
+                                appointment={props.conversation_appointment}
+                            />
                             <p className="text-sm">
                                 Gestützt auf die Gesamtbeurteilung, welche die
                                 schulischen Leistungen in allen Fächern, das

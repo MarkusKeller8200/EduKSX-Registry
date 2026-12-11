@@ -21,6 +21,7 @@ use App\Http\Controllers\Primar\StudentsController as PrimaryStudentsController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TestModeController;
 use App\Http\Controllers\Uebertritt\AccessController;
+use App\Http\Controllers\Uebertritt\AppointmentController;
 use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
@@ -528,6 +529,10 @@ Route::middleware(TransitionHeaders::class)->prefix('uebertritt')->group(functio
     Route::middleware(EnsureTransitionAccess::class)->group(function (): void {
         Route::get('/klasse', [ClassController::class, 'index'])->name('uebertritt.class');
         Route::post('/klasse/abschliessen', [ClassController::class, 'submit'])->name('uebertritt.class.submit');
+        // Gespräche planen (#198, Z3): Termin des Zuteilungsgesprächs je Kind der eigenen Klasse, kein Versand an Eltern
+        Route::get('/gespraeche', [AppointmentController::class, 'index'])->name('uebertritt.appointments');
+        Route::put('/gespraeche/{student}', [AppointmentController::class, 'update'])->name('uebertritt.appointments.update');
+        Route::delete('/gespraeche/{student}', [AppointmentController::class, 'destroy'])->name('uebertritt.appointments.destroy');
         Route::get('/kinder/{student}', [StudentController::class, 'show'])->name('uebertritt.student');
         Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
         Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');

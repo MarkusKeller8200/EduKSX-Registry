@@ -103,6 +103,16 @@ export default function TransitionClass({
                 </Link>{' '}
                 mit Kriterien, Gesprächsvorbereitung, Terminen und Formularen.
             </p>
+            <p>
+                <Link
+                    href="/uebertritt/gespraeche"
+                    className="underline underline-offset-4"
+                >
+                    Gespräche planen
+                </Link>
+                : Termine der Zuteilungsgespräche mit Datum, Zeit und Ort, mit
+                Terminliste zum Drucken.
+            </p>
             <section aria-labelledby="checklist-heading">
                 <h2 id="checklist-heading" className="text-lg font-semibold">
                     Checkliste

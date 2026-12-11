@@ -5,6 +5,7 @@ namespace App\Transition\Process;
 use App\Career\TransitionTakeover;
 use App\Escola\EscolaTransfers;
 use App\Models\CareerClassAssignment;
+use App\Models\ConversationAppointment;
 use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
@@ -94,7 +95,7 @@ final class NotEnteringService
     /**
      * Kind als «nicht eintretend» markieren und K2–K5 löschen.
      *
-     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, wishes: int, class_assignments: int, career_class_assignments: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, wishes: int, class_assignments: int, career_class_assignments: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
      * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
@@ -140,6 +141,12 @@ final class NotEnteringService
             foreach (SecondTalkPlan::query()->where('transition_student_id', $fresh->id)->get() as $plan) {
                 $plan->delete();
                 $plans++;
+            }
+            // Termin des Zuteilungsgesprächs (#198, Auflage 603)
+            $appointments = 0;
+            foreach (ConversationAppointment::query()->where('transition_student_id', $fresh->id)->get() as $appointment) {
+                $appointment->delete();
+                $appointments++;
             }
             $wishes = 0;
             foreach (PlacementWish::query()->where('transition_student_id', $fresh->id)->get() as $wish) {
@@ -187,6 +194,7 @@ final class NotEnteringService
                 'details' => $details,
                 'measures' => $measures,
                 'second_talk_plans' => $plans,
+                'conversation_appointments' => $appointments,
                 'wishes' => $wishes,
                 'class_assignments' => $classAssignments,
                 'career_class_assignments' => $careerClassAssignments,

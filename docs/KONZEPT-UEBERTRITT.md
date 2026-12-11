@@ -561,6 +561,24 @@ Plan freigegeben von Markus am 11.12.2026 (Entscheid D1: KLP führt ZE1/ZE2, Sek
 - Auf schmalen Bildschirmen wechselt die Schritt-Auswahl erst mit «Gehe zu» (WCAG 3.2.2); scheitert das Speichern,
   springt die Seite zum ersten Schritt mit Fehler.
 
+## Umsetzungsnotizen Gespräche planen (#198, Paket Z3 aus #189)
+
+Plan freigegeben von Markus am 11.12.2026 (Entscheid D1); Datenschutz-Auflagen 603–605 und 643.
+
+- **Datenmodell:** `conversation_appointments` (eine Zeile je Kind, `scheduled_at` Pflicht, `place` ≤ 200 Zeichen,
+  `lock_version`, Migration `2026_12_13_030100`), zusammengesetzter Fremdschlüssel auf das Kind («cascade»),
+  gelöscht mit der Einschulung und sofort bei «nicht eintretend» (`NotEnteringService`). Eigener Zweck in `Purposes`,
+  Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN). Getrennt von `second_talk_plans` (ZE2, Auflage 604).
+- **KLP:** Seite «Gespräche planen» (`/uebertritt/gespraeche`, `Uebertritt\AppointmentController`, Logik
+  `App\Transition\Process\ConversationAppointments`): je Kind der eigenen Klasse (ohne «nicht eintretend») Datum,
+  Zeit (Europe/Zurich) und Ort speichern bzw. löschen, je Kind mit `lock_version`; nach Ablauf der Frist des Kindes
+  bzw. in einer abgeschlossenen Einschulung nur lesen. Druckansicht als Terminliste (Name, Vorname, Termin, Ort) über
+  die Druckfunktion des Browsers. Link auf der Klassenseite; der Termin erscheint im Formular des Kindes in den
+  Schritten «Gespräch» und «Zuteilungsentscheid 1». Protokoll `conversation_appointment.saved|deleted` nur mit IDs.
+- **Verwaltung Sek:** Übersicht «Zuteilung» zeigt «N Gespräche geplant» (Prop `planned_talks`, nur die Zahl, Recht
+  `transition_rounds.read` der Seite). Kein neues Recht, keine API-Operation.
+- Kein Versand an die Eltern (Auflage 605); Terminbestätigung erst mit Z6.
+
 ## Umsetzungsnotizen Bereich «Zuteilung» (#192, Paket Z1 aus #189)
 
 - Gruppe «Zuteilung» in der Seitenleiste der Verwaltung Sek nach «Übertritt»: Übersicht · Klassen und Kinder ·

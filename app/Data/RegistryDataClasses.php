@@ -528,6 +528,13 @@ final class RegistryDataClasses
                 'notified_version' => self::I,
                 'lock_version' => self::I,
             ],
+            // Termin des Zuteilungsgesprächs ZE1 (#198): Personendaten (P), verrät keine Uneinigkeit wie der ZE2-Termin
+            'conversation_appointments' => $standard + [
+                'transition_student_id' => self::I,
+                'scheduled_at' => self::P,
+                'place' => self::P,
+                'lock_version' => self::I,
+            ],
             // Ein-/Umteilungswünsche (#115): Wunsch kann Namen anderer Kinder enthalten, Grund S (Auflage 265)
             'placement_wishes' => $standard + [
                 'transition_student_id' => self::I,

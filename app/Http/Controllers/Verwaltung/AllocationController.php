@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Transition\Assistant\Assistant;
+use App\Transition\Process\ConversationAppointments;
 use App\Transition\RoundStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,6 +90,8 @@ class AllocationController extends Controller
             ],
             'rounds' => $rounds->map(fn (TransitionRound $r): array => ['id' => $r->id, 'name' => $r->name])->values()->all(),
             'steps' => $steps,
+            // Gespräche planen (#198): nur die Zahl geplanter Zuteilungsgespräche, keine Namen, keine Termine
+            'planned_talks' => $round === null ? null : ConversationAppointments::plannedCount($round),
         ]);
     }
 

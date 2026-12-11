@@ -43,7 +43,7 @@ class StudentController extends Controller
     public function show(Request $request, TransitionStudent $student): Response
     {
         $this->authorizeStudent($request, $student);
-        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school', 'round', 'secondTalkPlan']);
+        $student->load(['guardians', 'placementDecisions', 'form', 'transitionClass.school', 'round', 'secondTalkPlan', 'conversationAppointment']);
         $first = $student->placementDecisions->firstWhere('stage', 1);
         $second = $student->placementDecisions->firstWhere('stage', 2);
         // Planung der Sekundarschule (#114, Auflage 264): nur dieses Kind der eigenen Klasse, solange sie gilt
@@ -115,6 +115,9 @@ class StudentController extends Controller
                 'secondary_teacher_email' => self::filled($second?->secondary_teacher_email, $plan?->secondary_teacher_email),
                 'school_head_email' => $second->school_head_email ?? '',
             ],
+            // Termin des Zuteilungsgesprächs (#198), geplant auf «Gespräche planen»; nur dieses Kind der eigenen Klasse
+            'conversation_appointment' => $student->conversationAppointment === null ? null
+                : array_diff_key(AppointmentController::appointmentProps($student->conversationAppointment), ['lock_version' => true]),
             // Hinweis «Geplant durch die Sekundarschule»: Termin, Ort, Lehrperson (#114)
             'second_talk' => $plan === null ? null : [
                 'scheduled_at' => $plan->scheduled_at?->toIso8601String(),

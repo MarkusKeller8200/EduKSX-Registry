@@ -24,6 +24,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   bestätigt». Die Klassenseite zeigt je Kind den Stand der Schritte als Text (Daten geprüft, Zuteilung,
   Abgeschlossen). Datenschutz-Auflagen 601 (nur eigene Klasse, keine neuen Leserechte) und 602 (Vermerk ohne Kopie
   der Daten).
+- Gespräche planen (#198, Paket Z3 aus #189): Die Klassenlehrperson plant auf der neuen Seite «Gespräche planen»
+  (`/uebertritt/gespraeche`, Link auf der Klassenseite) je Kind der eigenen Klasse Datum, Zeit und Ort des
+  Zuteilungsgesprächs (Ort höchstens 200 Zeichen), ändert und löscht Termine und druckt die Terminliste (Name,
+  Termin, Ort). Der Termin erscheint im Formular des Kindes in den Schritten «Gespräch» und «Zuteilungsentscheid 1».
+  Die Übersicht «Zuteilung» der Verwaltung Sek zeigt nur die Zahl «N Gespräche geplant», ohne Namen und Termine.
+  Neue Tabelle `conversation_appointments` (eine Zeile je Kind, `lock_version`, Migration `2026_12_13_030100`),
+  gelöscht mit der Einschulung und sofort bei «nicht eintretend»; getrennt von der ZE2-Planung. Kein Versand an die
+  Eltern. Datenschutz-Auflagen 603–605.
 
 ## [0.3.0] – 2026-12-11
 

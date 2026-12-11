@@ -30,6 +30,7 @@ export default function AllocationOverview({
     round,
     rounds,
     steps,
+    planned_talks: plannedTalks,
 }: {
     round: {
         id: string;
@@ -39,6 +40,8 @@ export default function AllocationOverview({
     } | null;
     rounds: { id: string; name: string }[];
     steps: Step[];
+    /** Gespräche planen (#198): nur die Anzahl geplanter Zuteilungsgespräche, ohne Namen und Termine */
+    planned_talks: number | null;
 }) {
     const [chosen, setChosen] = useState(round?.id ?? '');
 
@@ -102,6 +105,15 @@ export default function AllocationOverview({
                         Wechseln
                     </Button>
                 </form>
+            ) : null}
+            {plannedTalks !== null ? (
+                <p>
+                    {plannedTalks === 1
+                        ? '1 Gespräch geplant'
+                        : `${plannedTalks} Gespräche geplant`}{' '}
+                    (Zuteilungsgespräche, geplant durch die
+                    Klassenlehrpersonen).
+                </p>
             ) : null}
             <ol
                 className="flex flex-col gap-4"

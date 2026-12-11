@@ -117,6 +117,12 @@ type Props = {
         ze2: boolean;
         special_needs: boolean;
     };
+    /** Zurückziehen, erneut senden, Papier bestätigen je Dokument (Rückseite mit eigenem Recht, Z7, #202) */
+    signature_control: {
+        form: boolean;
+        ze2: boolean;
+        special_needs: boolean;
+    };
     not_entering: NotEntering;
     /** Einteilungswünsche (#115): null ohne Recht «Wünsche erfassen» */
     wishes: Wish[] | null;
@@ -214,10 +220,11 @@ export default function AdminStudentShow(props: Props) {
     const { student } = props;
     // «nicht eintretend» (#67): nichts mehr bearbeiten, versenden oder herunterladen
     const notEntering = props.not_entering.at !== null;
-    const canManage =
-        auth?.can['signature_requests.write'] === true && !notEntering;
+    // Recht je Dokument vom Server: Rückseite mit signature_requests.write_special_needs (Z7, #202, Auflage 650)
+    const canManage = (kind: Signature['kind']) =>
+        props.signature_control[kind] && !notEntering;
     const canConfirm =
-        canManage &&
+        canManage('special_needs') &&
         props.special_needs_page &&
         props.submitted &&
         props.special_needs_completed &&
@@ -777,7 +784,7 @@ export default function AdminStudentShow(props: Props) {
                                             Signiertes PDF {sig.label}
                                         </a>
                                     ) : null}
-                                    {canManage && sig.withdrawable ? (
+                                    {canManage(kind) && sig.withdrawable ? (
                                         <Button
                                             variant="outline"
                                             onClick={() =>
@@ -790,7 +797,7 @@ export default function AdminStudentShow(props: Props) {
                                             {sig.label}: zurückziehen
                                         </Button>
                                     ) : null}
-                                    {canManage &&
+                                    {canManage(kind) &&
                                     !sig.stored &&
                                     !props.round_closed ? (
                                         <Button

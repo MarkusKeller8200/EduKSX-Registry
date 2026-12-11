@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Schema;
 | (transition_rounds.special_needs_page). Schon «erforderlich» ist K4 (Auflage 632): Datenklasse S, Historie ohne Wert.
 |
 | Bestand: Kinder, für die schon Angaben der Rückseite vorliegen (abgeschlossen, Entwurf mit Werten oder Massnahmen),
-| bekommen «erforderlich», damit nichts verborgen oder verloren geht. Additiv, PostgreSQL und SQLite.
+| bekommen «erforderlich», damit nichts verborgen oder verloren geht. Dokumentcodes der Rückseite aller übrigen Kinder
+| werden gelöscht (Prüfung #202). Sonst additiv, PostgreSQL und SQLite; down() stellt gelöschte Codes nicht wieder her.
 */
 return new class extends Migration
 {
@@ -38,6 +39,14 @@ return new class extends Migration
                         ->whereColumn('transition_measures.transition_student_id', 'transition_forms.transition_student_id'));
             })
             ->update(['special_needs_required' => true]);
+
+        // Dokumentcodes der Rückseite von Kindern ohne «erforderlich» (Prüfung #202, S2): ohne Rückseite gibt es keinen
+        // Code dafür; ein übriger Code verriete über «Papier zuordnen», dass einmal eine Rückseite gedruckt wurde. Nur
+        // Codes, keine Angaben (die gibt es bei diesen Kindern nicht, sonst wären sie oben «erforderlich»).
+        DB::table('document_codes')
+            ->where('document', 'rueckseite')
+            ->whereNotIn('transition_student_id', DB::table('transition_forms')->where('special_needs_required', true)->select('transition_student_id'))
+            ->delete();
     }
 
     public function down(): void

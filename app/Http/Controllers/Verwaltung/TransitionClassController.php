@@ -367,6 +367,13 @@ class TransitionClassController extends Controller
                 'ze2' => Gate::forUser($user)->allows('placement_decisions.read_sensitive'),
                 'special_needs' => $specialNeeds,
             ],
+            // Zurückziehen, erneut senden, Papier bestätigen je Dokument (Z7, #202, Auflage 650): Rückseite auch mit
+            // signature_requests.write_special_needs, nur wenn sie für das Kind erforderlich ist und das Recht dafür besteht
+            'signature_control' => [
+                'form' => SignatureController::mayControl($user, SignatureRequest::KIND_FORM),
+                'ze2' => SignatureController::mayControl($user, SignatureRequest::KIND_SECOND_DECISION),
+                'special_needs' => $specialNeeds && SignatureController::mayControl($user, SignatureRequest::KIND_SPECIAL_NEEDS),
+            ],
             'reopened_at' => $student->form?->reopened_at?->toIso8601String(),
             // Grund nur mit read_sensitive: «Elternentscheid geändert» verrät die Elternerklärung (Auflagen 14, 26, 171)
             'reopen_reason' => $sensitive ? ReopenReason::tryFrom((string) $student->form?->reopen_reason_category)?->label() : null,
@@ -436,15 +443,19 @@ class TransitionClassController extends Controller
     {
         $canMark = Gate::forUser($user)->allows('transition_students.mark_not_entering');
         $marked = $student->not_entering_at !== null;
+        // Zahlen ohne Recht für die Rückseite ohne die Rückseite: schon dass es sie gibt, ist K4 (Z7, #202, Auflage 632)
+        $withSpecialNeeds = Gate::forUser($user)->allows('transition_students.read_special_needs');
 
         return [
             'at' => $student->not_entering_at?->toIso8601String(),
             'can_mark' => $canMark && ! $marked && $student->career_transferred_at === null,
-            'preview' => $canMark && ! $marked ? $service->preview($student) : null,
+            'preview' => $canMark && ! $marked ? $service->preview($student, $withSpecialNeeds) : null,
             // noch in Escola liegende Dateien: Aufgabe für die Administration (Liste «Escola-Entfernung offen»)
-            'escola_open' => $marked ? EscolaTransfer::query()->where('transition_student_id', $student->id)->removable()->count() : 0,
+            'escola_open' => $marked ? EscolaTransfer::query()->where('transition_student_id', $student->id)->removable()
+                ->when(! $withSpecialNeeds, fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS))->count() : 0,
             // bei Deepsign noch nicht gelöscht (Löschen läuft mit Wartezeit über den Abgleich)
             'deepsign_open' => $marked ? SignatureRequest::query()->where('transition_student_id', $student->id)
+                ->when(! $withSpecialNeeds, fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS))
                 ->whereNotNull('provider_document_id')->whereNull('remote_deleted_at')->count() : 0,
         ];
     }
@@ -458,7 +469,10 @@ class TransitionClassController extends Controller
     {
         // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) nichts zu bestätigen; 404 ohne Hinweis (Auflage 332).
         // Auf der Seite des Kindes nur mit dem Recht für die Rückseite (Z7, #202, Auflage 632); sonst über «Papier zuordnen»
-        abort_unless(Gate::forUser($this->user($request))->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student), 404);
+        $user = $this->user($request);
+        abort_unless(Gate::forUser($user)->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student), 404);
+        // signature_requests.write_special_needs oder signature_requests.write (Z7, #202, Auflage 650)
+        abort_unless(SignatureController::mayControl($user, SignatureRequest::KIND_SPECIAL_NEEDS), 403);
         RoundLock::assertWritable($student->round, 'form');
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die unterschriebene Rückseite auf Papier vorliegt.']);
 

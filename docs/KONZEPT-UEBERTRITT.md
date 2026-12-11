@@ -776,7 +776,8 @@ Entscheid U45 (Markus 11.12.2026, Karte D4; ändert U29); Datenschutz-Auflagen 6
 
 ## Umsetzungsnotizen Zusatzformular nur wenn erforderlich (#202, Paket Z7 aus #189)
 
-Entscheid U47 (von Claude im Auftrag gewählt, Bestätigung Markus offen). Datenschutz-Auflagen 631–636 (DATENSCHUTZ § 8).
+Entscheid U47 (von Claude im Auftrag gewählt, Bestätigung Markus offen). Datenschutz-Auflagen 631–636 und 650–653
+(DATENSCHUTZ § 8).
 
 - **Schalter:** `transition_forms.special_needs_required` (boolean, Vorgabe `false`, Migration `2026_12_13_070100`,
   Datenklasse S: Historie nur «geändert»). Die Klassenlehrperson setzt ihn im Schritt «Abschluss» des Formulars
@@ -795,17 +796,39 @@ Entscheid U47 (von Claude im Auftrag gewählt, Bestätigung Markus offen). Daten
   das Wiederöffnen ersetzt laufende bzw. abgelegte Deepsign-Aufträge schon heute). «Nicht eintretend» setzt den
   Schalter zurück.
 - **Bestand:** Die Migration setzt den Schalter für Formulare, zu denen schon Angaben der Rückseite vorliegen
-  (abgeschlossen, Werte im Entwurf, Papierbestätigung oder Massnahmen). `down()` entfernt nur den Schalter.
+  (abgeschlossen, Werte im Entwurf, Papierbestätigung oder Massnahmen), und löscht die Dokumentcodes der Rückseite aller
+  übrigen Kinder (Prüfung #202). `down()` entfernt nur den Schalter.
 - **Sichtbarkeit (Auflage 632):** Die Klassenlehrperson der eigenen Klasse sieht den Schalter nur auf der Seite des
   Kindes, nicht in der Klassenliste. In der Verwaltung zeigen Seite des Kindes und Klassenliste den Stand der Rückseite
   (Rückseite, Deepsign-Stand, «Rückseite auf Papier») nur mit `transition_students.read_special_needs`; Zurückziehen,
   erneut Senden und Papierbestätigung der Rückseite auf der Seite des Kindes verlangen dieses Recht zusätzlich (sonst
-  404). **Abweichung bzw. Folge:** Keine Standardrolle hat zugleich `signature_requests.write` und das Recht für die
-  Rückseite; Papier der Rückseite läuft deshalb über «Papier zuordnen» (Code), Zurückziehen und erneut Senden der
-  Rückseite sind in der Verwaltung vorerst nicht möglich (Rollenzuschnitt ZU PRÜFEN).
+  404). Ohne das Recht zählen auch Zahlen die Rückseite nicht mit («nicht eintretend»: Vorschau, «bei Deepsign offen»,
+  «in Escola offen»; Meldung nach dem Markieren ohne Anzahl).
+- **Steuerung der Rückseite (Auflage 650, Prüfung #202):** neues Recht `signature_requests.write_special_needs` nur für
+  `school_head` und `special_needs`. Es erlaubt für die Rückseite zusammen mit `transition_students.read_special_needs`
+  Zurückziehen und erneut Senden (Deepsign) sowie die Papierbestätigung auf der Seite des Kindes
+  (`SignatureController::mayControl`, Routen mit `can:placement_decisions.read`, Recht je Dokumentart im Controller);
+  `signature_requests.write` mit dem Recht für die Rückseite genügt weiterhin. Formular und ZE2 unverändert nur mit
+  `signature_requests.write`. Die Seite des Kindes erhält `signature_control` je Dokument und zeigt die Knöpfe danach.
+  Notweg ohne diese Rollen: Formular wieder öffnen (ersetzt die Aufträge). «Papier zuordnen» bleibt bei
+  `signature_requests.write`. Rollenzuschnitt ZU PRÜFEN (Markus).
+- **Escola blind für die Rückseite (Prüfung #202, M1):** Ohne `transition_students.read_special_needs` (admin, U15)
+  zeigen Übersicht, Seite des Kindes, Probelauf, Protokoll und «Escola-Entfernung offen» keine Dokumentart Rückseite und
+  keine Anzahl, die sie einschliesst; Rückgängig einer Übertragung der Rückseite 404. Übertragen wird sie weiterhin mit
+  den übrigen Dokumenten des Kindes (Probelauf und Übertragen erscheinen, solange irgendein Dokument offen ist:
+  `pending` ohne Art und Anzahl). Der Sammellauf meldet schon je Kind. **Restschluss:** Der Stand je Kind
+  (bereit/übertragen) und `pending` schliessen die Rückseite ein; wer die Seite des Kindes mit übertragenem Formular
+  sieht, kann daraus auf eine offene Rückseite schliessen. Ein Probelauf, der an der Rückseite scheitert, zeigt nur die
+  Meldung des Laufs. Die Entfernung einer Rückseite aus Escola nach «nicht eintretend» bzw. Ausschalten ist Aufgabe für
+  SL/SHP (Auflage 653, OFFEN).
+- **Checkliste der Klassenlehrperson:** «Rückseite auf Papier» zählt nicht mehr als «Unterschrift» (Auflage 248).
 - **Hinweis-Kästchen** «… siehe Rückseite» auf dem Formular der Sekundarschule: angekreuzt für jedes abgeschlossene
   Formular einer Einschulung mit Rückseite, unabhängig vom Schalter (Auflage 210), weil das Formular an Personen ohne
   das Recht für die Rückseite geht.
-- **Nie per Mail (Auflage 633):** Keine Mail von registry hat einen Anhang; Test als Absicherung für Z6.
-- **Offen:** Escola-Seite des Kindes (admin) zeigt weiterhin, ob eine signierte Rückseite vorliegt (ZU PRÜFEN, #45);
-  Leseprotokoll für den Schalter selbst nicht eingeführt (Auflage 635, ZU PRÜFEN).
+- **Nie per Mail (Auflage 633):** Keine Mail von registry hat einen Anhang; Test als Absicherung für Z6. Der Hinweis im
+  Formular sagt nur, was registry tut («versendet das Zusatzformular nie per E-Mail; für die digitale Unterschrift lädt
+  Deepsign per Link ein»); ob Deepsign die Rückseite als Mail-Anhang verschickt, regeln Vertrag und Konfiguration
+  (Auflage 651, ZU PRÜFEN).
+- **Offen:** Restschluss in Escola (oben); Lesezugriff auf `security_events`/`data_changes` mit Bezug zur Rückseite
+  (Auflage 652, Core); Escola-Entfernung der Rückseite durch SL/SHP (Auflage 653); Leseprotokoll für den Schalter selbst
+  nicht eingeführt (Auflage 635, ZU PRÜFEN).

@@ -215,7 +215,8 @@ final class EscolaTransferTest extends TestCase
         $this->get('/verwaltung/escola')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('students.0.id', $this->student->id)
             ->where('students.0.escola_student_id', null)
-            ->where('students.0.documents', 2));
+            // ohne Recht für die Rückseite zählt sie nicht mit (Z7, #202, Auflage 632)
+            ->where('students.0.documents', 1));
         // ohne Escola-Anmeldung keine Suche
         $this->from($this->page())->post($this->page().'/suche', ['name' => 'SuS'])->assertRedirect($this->page())->assertSessionHasErrors('username');
 
@@ -312,6 +313,61 @@ final class EscolaTransferTest extends TestCase
         Http::assertNothingSent();
     }
 
+    /**
+     * Z7 (#202, Auflage 632): admin hat kein Recht für die Rückseite und sieht in Escola nirgends, ob es sie gibt – keine
+     * Dokumentart, keine Anzahl, die sie einschliesst, kein Protokolleintrag, keine Zeile im Probelauf, nicht in
+     * «Escola-Entfernung offen». Übertragen wird sie trotzdem (Rückmeldung je Kind). Keine Standardrolle hat zugleich
+     * Escola und das Recht für die Rückseite.
+     */
+    public function test_admin_ohne_recht_sieht_die_rueckseite_nirgends(): void
+    {
+        $this->storedDocuments();
+        $admin = $this->signIn('admin');
+        $this->assertFalse($admin->can('transition_students.read_special_needs'));
+        $this->linked();
+        // Formular schon übertragen, die Rückseite (später signiert) noch nicht
+        $form = SignedDocument::query()->withoutContent()->whereHas('request', fn ($q) => $q->where('document_kind', 'form'))->firstOrFail();
+        $form->forceFill(['transferred_at' => now()])->save();
+        EscolaTransfer::query()->create([
+            'transition_student_id' => $this->student->id, 'signed_document_id' => $form->id, 'document_kind' => 'form',
+            'escola_student_id' => 650, 'escola_file_id' => 9001, 'dry_run' => false, 'status' => 'succeeded',
+            'performed_by_id' => $admin->id, 'performed_at' => now(),
+        ]);
+        $blind = function (string $method, string $url, array $data = []): void {
+            $response = $this->call($method, $url, $data)->assertOk();
+            $props = json_encode($response->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
+            $this->assertIsString($props);
+            $this->assertStringNotContainsString('Rückseite', $props, $url);
+            $this->assertStringNotContainsString('"special_needs"', $props, $url);
+            $this->assertStringNotContainsString('Rueckseite', $props, $url);
+        };
+
+        $blind('GET', '/verwaltung/escola');
+        $this->get('/verwaltung/escola')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('students.0.documents', 1)->where('students.0.transferred', 1));
+        $blind('GET', $this->page());
+        $this->get($this->page())->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('documents', 1)->where('pending', true)->has('transfers', 1));
+        $blind('GET', '/verwaltung/escola/einschulungen/'.$this->round->id.'/sammellauf');
+
+        // Probelauf und Übertragung gehen über die Rückseite, ohne sie zu nennen
+        $this->escolaLogin();
+        $blind('POST', $this->page().'/probelauf');
+        $this->post($this->page().'/uebertragen', ['confirm' => true])->assertSessionHasNoErrors();
+        $this->assertSame(['Uebertritt-Rueckseite-signiert.pdf'], $this->fake->storedFiles(650, 65));
+        $blind('GET', $this->page());
+        $this->get($this->page())->assertInertia(fn (AssertableInertia $page) => $page->where('pending', false)->has('transfers', 1));
+        $special = EscolaTransfer::query()->where('document_kind', 'special_needs')->where('dry_run', false)->firstOrFail();
+
+        // «nicht eintretend»: Escola-Entfernung offen ohne die Rückseite (Aufgabe für SL/SHP, Auflage 653), Rückgängig 404
+        $this->student->forceFill(['not_entering_at' => now()])->save();
+        $blind('GET', '/verwaltung/escola');
+        $this->get('/verwaltung/escola')->assertInertia(fn (AssertableInertia $page) => $page->has('removals', 1));
+        $this->escolaLogin();
+        $this->post('/verwaltung/escola/transfers/'.$special->id.'/rueckgaengig', ['confirm' => true])->assertNotFound();
+        $this->assertSame('succeeded', $special->refresh()->status);
+    }
+
     public function test_probelauf_zeigt_ziel_und_schreibt_nichts(): void
     {
         $this->storedDocuments();
@@ -322,14 +378,13 @@ final class EscolaTransferTest extends TestCase
         $this->post($this->page().'/uebertragen', ['confirm' => true])->assertSessionHasErrors(['transfer' => 'Bitte zuerst den Probelauf ausführen.']);
         $this->post($this->page().'/probelauf')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('plan.ok', true)
-            ->has('plan.items', 2)
+            // admin ohne Recht für die Rückseite: nur die Zeile des Formulars (Z7, #202, Auflage 632); geprüft wird
+            // die Rückseite trotzdem (Protokoll unten: 2 Probeläufe)
+            ->has('plan.items', 1)
             ->where('plan.items.0.kind', 'form')
             ->where('plan.items.0.folder', 'Schüler:innen-Dokumente / Übertritt')
             ->where('plan.items.0.file_name', 'Uebertritt-Formular-signiert.pdf')
-            ->where('plan.items.1.kind', 'special_needs')
-            ->where('plan.items.1.folder', 'Schüler:innen-Dokumente / Schulleitung und SHP')
-            ->where('plan.items.1.file_name', 'Uebertritt-Rueckseite-signiert.pdf')
-            ->where('plan.items.1.size', fn (int $size): bool => $size > 0)
+            ->where('pending', true)
             ->where('link.escola_student_id', 650)
             ->where('dry_run_ready', true));
 
@@ -340,6 +395,7 @@ final class EscolaTransferTest extends TestCase
         $this->assertSame([], $this->fake->storedFiles(650, 65));
         $this->assertSame(0, SignedDocument::query()->whereNotNull('transferred_at')->count());
         $this->assertSame(2, EscolaTransfer::query()->where('dry_run', true)->where('status', 'succeeded')->whereNull('escola_file_id')->count());
+        $this->assertTrue(collect($this->fake->uploads)->contains(fn (array $u): bool => $u['name'] === 'Uebertritt-Rueckseite-signiert.pdf' && $u['folder'] === 65));
         $this->assertSame(0, EscolaTransfer::query()->where('dry_run', false)->count());
     }
 
@@ -384,7 +440,7 @@ final class EscolaTransferTest extends TestCase
         // nach der Übertragung bei Escola abgemeldet; erneut übertragen verlangt neue Anmeldung
         $this->assertFalse($this->fake->isActive($token));
         $this->from($this->page())->post($this->page().'/probelauf')->assertSessionHasErrors('username');
-        $this->get('/verwaltung/escola')->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.transferred', 2));
+        $this->get('/verwaltung/escola')->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.transferred', 1));
     }
 
     /** Auflage 342: abgelegter ZE2 (eigenes Dokument, #124) geht mit neutralem Dateinamen in den Ordner des Formulars. */
@@ -422,8 +478,10 @@ final class EscolaTransferTest extends TestCase
             $token = $this->escolaLogin();
             $this->post($this->page().'/probelauf')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('plan.ok', false)
-                ->where('plan.items.1.kind', 'special_needs')
-                ->where('plan.items.1.error', 'Der Zielordner in Escola ist nicht eingerichtet.'));
+                // ohne Recht für die Rückseite keine Zeile dafür, nur die Meldung des Laufs (Z7, #202, Auflage 632)
+                ->has('plan.items', 1)
+                ->where('plan.items.0.kind', 'form')
+                ->where('plan.message', 'Der Zielordner in Escola ist nicht eingerichtet.'));
             $this->assertFalse($this->fake->isActive($token), 'bei Fehler abgemeldet');
         }
         $this->assertFalse(collect($this->fake->uploads)->contains(fn (array $u): bool => $u['name'] === 'Uebertritt-Rueckseite-signiert.pdf'));

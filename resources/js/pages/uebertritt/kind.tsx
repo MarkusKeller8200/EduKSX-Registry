@@ -1355,8 +1355,10 @@ export default function TransitionStudentForm(props: Props) {
                                     Augenmerk zu melden sind. Sonst gibt es
                                     keine Rückseite. Aus Datenschutzgründen wird
                                     das Zusatzformular getrennt vom übrigen
-                                    Formular gedruckt und abgelegt; es wird nie
-                                    per E-Mail versendet.
+                                    Formular gedruckt und abgelegt. Die Registry
+                                    versendet das Zusatzformular nie per E-Mail.
+                                    Für die digitale Unterschrift lädt Deepsign
+                                    per Link ein.
                                 </p>
                                 {discard ? (
                                     <Alert variant="warning">

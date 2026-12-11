@@ -384,9 +384,16 @@ final class NotEnteringTest extends TestCase
         $documentId = (string) $request->provider_document_id;
         $this->assertTrue($this->signatureFake->exists($documentId));
 
+        // admin ohne Recht für die Rückseite: Zahl ohne die Rückseite (Z7, #202, Auflage 632); Schulleitung mit Recht zählt sie
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('not_entering.preview.signatures_running', 0));
+        $this->signIn('school_head');
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('not_entering.preview.signatures_running', 1));
-        $this->post($this->url(), ['confirm' => true])->assertSessionHasNoErrors();
+        $this->signIn('admin');
+        $response = $this->post($this->url(), ['confirm' => true])->assertSessionHasNoErrors();
+        // Meldung ohne Anzahl (sie schlösse die Rückseite ein)
+        $this->assertStringNotContainsString(': 1.', (string) $response->getSession()?->get('status'));
 
         $request->refresh();
         $this->assertSame('withdrawn', $request->status);

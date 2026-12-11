@@ -9,10 +9,12 @@ use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
+use App\Models\User;
 use App\Signature\FakeSignatureService;
 use App\Signature\OnsiteSignatures;
 use App\Signature\SignatureService;
 use App\Signature\SignatureWorkflow;
+use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
@@ -180,10 +182,9 @@ final class SpecialNeedsRequiredTest extends TestCase
             $this->signIn($role);
             foreach (['/verwaltung/kinder/'.$this->student->id, '/verwaltung/klassen/'.$this->class->id] as $page) {
                 $response = $this->get($page)->assertOk();
-                $props = json_encode($response->viewData('page')['props']);
+                $props = json_encode($response->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
                 $this->assertIsString($props);
                 $this->assertStringNotContainsString('special_needs_required', $props, $role);
-                $this->assertStringNotContainsString('Rückseite', $props, $role.' '.$page);
                 $this->assertStringNotContainsString('Rückseite', $props, $role.' '.$page);
             }
             $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
@@ -317,8 +318,15 @@ final class SpecialNeedsRequiredTest extends TestCase
             ['id' => (string) str()->uuid7(), 'organization_id' => $this->foreignStudent->organization_id, 'transition_student_id' => $this->foreignStudent->id, 'is_registered_gymnasium' => false, 'is_registered_private_school' => false, 'special_needs_completed_at' => null, 'lock_version' => 0, 'created_at' => now(), 'updated_at' => now()],
         ]);
         TransitionMeasure::factory()->create(['transition_student_id' => $this->foreignStudent->id]);
+        // Dokumentcodes der Rückseite (Prüfung #202, S2): bleiben nur bei «erforderlich»; Codes anderer Dokumente bleiben
+        $code = fn (TransitionStudent $s, string $document): array => ['id' => (string) str()->uuid7(), 'organization_id' => $s->organization_id,
+            'transition_student_id' => $s->id, 'document' => $document, 'state_hash' => hash('sha256', $s->id.$document),
+            'code' => 'erfunden', 'code_hash' => hash('sha256', 'code'.$s->id.$document), 'created_at' => now(), 'updated_at' => now()];
+        DB::table('document_codes')->insert([$code($zoe, 'rueckseite'), $code($lea, 'rueckseite'), $code($lea, 'formular')]);
 
         $migration->up();
+        $this->assertEqualsCanonicalizing([$zoe->id.' rueckseite', $lea->id.' formular'],
+            DB::table('document_codes')->get()->map(fn ($r): string => $r->transition_student_id.' '.$r->document)->all());
         $required = DB::table('transition_forms')->pluck('special_needs_required', 'transition_student_id')->map(fn ($v): bool => (bool) $v);
         $this->assertTrue($required[$zoe->id]);
         $this->assertFalse($required[$lea->id]);
@@ -329,6 +337,85 @@ final class SpecialNeedsRequiredTest extends TestCase
         $this->assertNotNull(DB::table('transition_forms')->where('transition_student_id', $zoe->id)->value('special_needs_completed_at'));
         $migration->up();
         $this->assertTrue(Schema::hasColumn('transition_forms', 'special_needs_required'));
+    }
+
+    /** Auflage 650: Steuerung der Rückseite mit eigenem Recht (Schulleitung, SHP), andere Dokumente unverändert. */
+    public function test_steuerung_der_rueckseite_mit_eigenem_recht(): void
+    {
+        foreach (['school_head' => true, 'special_needs' => true, 'reader' => false, 'editor' => false, 'admin' => false, 'secretariat' => false] as $role => $allowed) {
+            $this->assertSame($allowed, User::factory()->role($role)->create()->can('signature_requests.write_special_needs'), $role);
+        }
+        $this->signInTeacher();
+        $this->put($this->url(), $this->payload(['special_needs_required' => true]))->assertSessionHasNoErrors();
+        $this->completeSpecialNeeds();
+        $this->post($this->url('/abschliessen'), ['lock_version' => $this->version()])->assertRedirect();
+        $this->post($this->url('/unterschrift'))->assertSessionHasNoErrors();
+        $base = '/verwaltung/kinder/'.$this->student->id;
+        $special = fn (): SignatureRequest => SignatureRequest::query()->where('document_kind', 'special_needs')->latest('created_at')->latest('id')->firstOrFail();
+
+        // editor: Formular wie bisher, Rückseite 404 ohne Hinweis und keine Knöpfe
+        $this->signIn('editor');
+        $this->get($base)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('signature_control.form', true)->where('signature_control.special_needs', false));
+        $this->post($base.'/unterschrift/rueckseite/zurueckziehen')->assertNotFound();
+        $this->post($base.'/unterschrift/rueckseite/erneut-senden')->assertNotFound();
+
+        foreach (['special_needs', 'school_head'] as $role) {
+            $this->signIn($role);
+            $this->get($base)->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('signature_control.form', false)->where('signature_control.special_needs', true));
+            // Formular weiterhin nur mit signature_requests.write
+            $this->post($base.'/unterschrift/formular/zurueckziehen')->assertForbidden();
+            $this->post($base.'/unterschrift/formular/erneut-senden')->assertForbidden();
+            $this->assertSame('sent', SignatureRequest::query()->where('document_kind', 'form')->firstOrFail()->status);
+
+            $this->post($base.'/unterschrift/rueckseite/zurueckziehen')->assertSessionHasNoErrors();
+            $this->assertSame('withdrawn', $special()->status);
+            $this->post($base.'/unterschrift/rueckseite/erneut-senden')->assertSessionHasNoErrors();
+            $this->assertSame('sent', $special()->status);
+        }
+
+        // Papier der Rückseite auf der Seite des Kindes
+        $this->signIn('special_needs');
+        $this->post($base.'/unterschrift-bestaetigen', ['confirm' => true])->assertSessionHasNoErrors();
+        $this->assertNotNull(TransitionForm::query()->firstOrFail()->paper_signature_confirmed_at);
+        $this->assertSame('withdrawn', $special()->status);
+
+        // Sicherheitsprotokoll nur mit IDs und festen Codes
+        foreach (['signatures.withdrawn', 'signatures.paper_confirmed'] as $action) {
+            $events = DB::table('security_events')->where('action', $action)->pluck('details');
+            $this->assertNotEmpty($events, $action);
+            foreach ($events as $details) {
+                $decoded = (array) json_decode((string) $details, true);
+                $this->assertSame([], array_diff(array_keys($decoded), ['request_id', 'student_id', 'round_id', 'kind', 'reason', 'via']), $action);
+                $this->assertStringNotContainsString('Erfunden', (string) $details);
+            }
+        }
+    }
+
+    /** Prüfung #202 (S1): «Rückseite auf Papier» zählt in der Checkliste der KLP nicht als Unterschrift (Auflage 248). */
+    public function test_checkliste_papier_rueckseite_ist_keine_unterschrift(): void
+    {
+        TransitionForm::factory()->withSpecialNeeds()->create(['transition_student_id' => $this->student->id, 'submitted_at' => now(), 'paper_signature_confirmed_at' => now()]);
+        $student = TransitionStudent::query()->with(['form', 'placementDecisions', 'signatureRequests', 'round'])->findOrFail($this->student->id);
+        $this->assertFalse(TeacherChecklist::of($student, app(TransitionFormService::class))['signature']);
+    }
+
+    /** Prüfung #202 (S1): «nicht eintretend» – offene Zahlen ohne Recht für die Rückseite ohne die Rückseite. */
+    public function test_offene_zahlen_nicht_eintretend_ohne_rueckseite_ohne_recht(): void
+    {
+        TransitionForm::factory()->withSpecialNeeds()->create(['transition_student_id' => $this->student->id]);
+        $this->student->forceFill(['not_entering_at' => now()])->save();
+        $request = new SignatureRequest;
+        $request->forceFill([
+            'transition_student_id' => $this->student->id, 'document_kind' => 'special_needs', 'status' => 'withdrawn',
+            'provider' => 'fake', 'provider_document_id' => 'erfunden-1', 'initiated_by_type' => 'user', 'sent_at' => now(), 'withdrawn_at' => now(),
+        ])->save();
+        $base = '/verwaltung/kinder/'.$this->student->id;
+        $this->signIn('admin');
+        $this->get($base)->assertInertia(fn (AssertableInertia $page) => $page->where('not_entering.deepsign_open', 0)->where('not_entering.escola_open', 0));
+        $this->signIn('school_head');
+        $this->get($base)->assertInertia(fn (AssertableInertia $page) => $page->where('not_entering.deepsign_open', 1));
     }
 
     /** «nicht eintretend» setzt den Schalter zurück (K4 löschen). */

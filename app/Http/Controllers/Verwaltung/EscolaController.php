@@ -33,6 +33,9 @@ use InvalidArgumentException;
  * abgemeldet.
  *
  * Die Rückseite (K4) wird nur übertragen: Diese Seiten zeigen weder ihren Inhalt noch einen Download (U15, admin).
+ * Ohne transition_students.read_special_needs zeigen sie auch nicht, ob es sie gibt (Z7, #202, Auflage 632): keine
+ * Dokumentart «Rückseite» und keine Anzahl, die sie einschliesst, in Listen, Protokoll, Probelauf und «Escola-Entfernung
+ * offen». Übertragen wird sie trotzdem mit den übrigen Dokumenten des Kindes (Rückmeldung je Kind).
  */
 class EscolaController extends Controller
 {
@@ -45,9 +48,10 @@ class EscolaController extends Controller
 
     public function index(Request $request): Response
     {
+        $visible = self::visibleKinds($request);
         $students = TransitionStudent::query()->entering()
-            ->whereHas('signatureRequests', fn ($q) => $q->where('status', 'stored')->whereHas('signedDocument'))
-            ->with(['transitionClass', 'signatureRequests' => fn ($q) => $q->where('status', 'stored')
+            ->whereHas('signatureRequests', fn ($q) => $q->where('status', 'stored')->whereIn('document_kind', $visible)->whereHas('signedDocument'))
+            ->with(['transitionClass', 'signatureRequests' => fn ($q) => $q->where('status', 'stored')->whereIn('document_kind', $visible)
                 ->with(['signedDocument' => fn ($d) => $d->withoutContent()])])
             ->orderBy('family_name')->orderBy('given_name')->limit(500)->get();
 
@@ -66,7 +70,7 @@ class EscolaController extends Controller
                     'transferred' => $documents->filter(fn (SignedDocument $d): bool => $d->transferred_at !== null)->count(),
                 ];
             })->values()->all(),
-            'removals' => $this->pendingRemovals(),
+            'removals' => $this->pendingRemovals($visible),
             // Sammellauf je Einschulung (#116): Link und Stand (nur Zahlen)
             'rounds' => TransitionRound::query()->orderByDesc('school_year_start')->limit(10)->get()
                 ->map(fn (TransitionRound $round): array => [
@@ -79,13 +83,15 @@ class EscolaController extends Controller
 
     /**
      * «Escola-Entfernung offen» (#67, Plan P9, Auflage 193): Dateien von Kindern «nicht eintretend», die noch in Escola
-     * liegen (übertragen oder nicht vermerkt mit Datei-ID). Nur K1 zur Zuordnung; erledigte verschwinden.
+     * liegen (übertragen oder nicht vermerkt mit Datei-ID). Nur K1 zur Zuordnung; erledigte verschwinden. Die Rückseite nur
+     * mit dem Recht dafür (Z7, #202, Auflage 632; Entfernung durch SL/SHP: Auflage 653).
      *
+     * @param  list<string>  $visible  sichtbare Dokumentarten
      * @return list<array{id: string, student: string, class_name: string, label: string, escola_student_id: int, status_label: string, performed_at: string}>
      */
-    private function pendingRemovals(): array
+    private function pendingRemovals(array $visible): array
     {
-        return array_values(EscolaTransfer::query()->removable()
+        return array_values(EscolaTransfer::query()->removable()->whereIn('document_kind', $visible)
             ->whereHas('student', fn ($q) => $q->notEntering())
             ->with('student.transitionClass')
             ->orderBy('performed_at')->limit(200)->get()
@@ -246,7 +252,7 @@ class EscolaController extends Controller
             $this->session->end($request, 'error');
         }
 
-        return $this->studentPage($request, $student, plan: $result);
+        return $this->studentPage($request, $student, plan: self::visiblePlan($request, $result));
     }
 
     public function transfer(Request $request, TransitionStudent $student): RedirectResponse
@@ -284,6 +290,8 @@ class EscolaController extends Controller
 
     public function undo(Request $request, EscolaTransfer $transfer): RedirectResponse
     {
+        // Rückseite ohne Recht dafür: 404 ohne Hinweis (Z7, #202, Auflage 632)
+        abort_unless(in_array($transfer->document_kind, self::visibleKinds($request), true), 404);
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die Datei in Escola gelöscht wird.']);
         $token = $this->session->token($request);
         if ($token === null) {
@@ -314,8 +322,12 @@ class EscolaController extends Controller
     {
         $student->loadMissing('transitionClass.school');
         $confirmedBy = $student->escola_link_confirmed_by_id !== null ? User::query()->find($student->escola_link_confirmed_by_id) : null;
+        $visible = self::visibleKinds($request);
         $documents = $this->transfers->documents($student);
-        $transfers = EscolaTransfer::query()->where('transition_student_id', $student->id)
+        // offene Dokumente aller Arten (auch die Rückseite, die mitübertragen wird); ohne Recht für die Rückseite nur ja/nein
+        $pending = array_filter($documents, fn (SignedDocument $d): bool => $d->transferred_at === null) !== [];
+        $documents = array_intersect_key($documents, array_flip($visible));
+        $transfers = EscolaTransfer::query()->where('transition_student_id', $student->id)->whereIn('document_kind', $visible)
             ->orderByDesc('performed_at')->orderByDesc('created_at')->limit(30)->get();
 
         return Inertia::render('verwaltung/escola/kind', [
@@ -341,7 +353,9 @@ class EscolaController extends Controller
                 'label' => EscolaTransfers::KIND_LABELS[$kind],
                 'available' => isset($documents[$kind]),
                 'transferred_at' => isset($documents[$kind]) ? $documents[$kind]->transferred_at?->toIso8601String() : null,
-            ], array_values(array_filter(SignatureRequest::KINDS, fn (string $kind): bool => $kind !== SignatureRequest::KIND_SECOND_DECISION || isset($documents[$kind])))),
+            ], array_values(array_filter($visible, fn (string $kind): bool => $kind !== SignatureRequest::KIND_SECOND_DECISION || isset($documents[$kind])))),
+            // Probelauf und Übertragen anbieten: noch nicht übertragene Dokumente (ohne Art und Anzahl, Auflage 632)
+            'pending' => $pending,
             'transfers' => $transfers->map(fn (EscolaTransfer $t): array => [
                 'id' => $t->id,
                 'label' => EscolaTransfers::KIND_LABELS[$t->document_kind] ?? $t->document_kind,
@@ -360,6 +374,39 @@ class EscolaController extends Controller
             'plan' => $plan,
             'dry_run_ready' => $this->marker->has($request, $student),
         ]);
+    }
+
+    /**
+     * Dokumentarten, die die Person sehen darf: die Rückseite nur mit transition_students.read_special_needs (Z7, #202,
+     * Auflage 632; admin hat das Recht nie, U15).
+     *
+     * @return list<string>
+     */
+    private static function visibleKinds(Request $request): array
+    {
+        $withSpecialNeeds = $request->user()?->can('transition_students.read_special_needs') ?? false;
+
+        return $withSpecialNeeds ? SignatureRequest::KINDS : [SignatureRequest::KIND_FORM, SignatureRequest::KIND_SECOND_DECISION];
+    }
+
+    /**
+     * Probelauf ohne Zeilen der Rückseite für Personen ohne das Recht dafür; Ergebnis und Meldung (ohne Dokumentart)
+     * bleiben je Kind.
+     *
+     * @param  array{ok: bool, partial: bool, error: string|null, items: list<array<string, mixed>>}  $result
+     * @return array{ok: bool, partial: bool, error: string|null, message: string|null, items: list<array<string, mixed>>}
+     */
+    private static function visiblePlan(Request $request, array $result): array
+    {
+        $visible = self::visibleKinds($request);
+
+        return [
+            'ok' => $result['ok'],
+            'partial' => $result['partial'],
+            'error' => $result['error'],
+            'message' => $result['error'] !== null ? (EscolaTransfers::ERROR_LABELS[$result['error']] ?? EscolaTransfers::ERROR_LABELS['provider_error']) : null,
+            'items' => array_values(array_filter($result['items'], fn (array $item): bool => in_array($item['kind'], $visible, true))),
+        ];
     }
 
     /** @return array{driver: string, folders: bool, allowlist: list<int>|null, session_minutes: int} */

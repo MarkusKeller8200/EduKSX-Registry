@@ -76,6 +76,10 @@ return [
             'transition_students.mark_not_entering' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Kind als nicht eintretend markieren (löscht K2–K5 endgültig)'],
             // Digitale Unterschrift (#16): zurückziehen, erneut senden, Papier-Rückfall bestätigen
             'signature_requests.write' => ['scope_action' => 'write', 'label' => 'Digitale Unterschrift zurückziehen, erneut senden oder auf Papier bestätigen'],
+            // Rückseite (Zusatzformular, Z7, #202, Auflage 650): Deepsign zurückziehen, erneut senden, Papier auf der Seite des
+            // Kindes bestätigen – nur zusammen mit transition_students.read_special_needs (Controller); nur school_head und
+            // special_needs. «sensitive»: K4, nicht für Super-Admin
+            'signature_requests.write_special_needs' => ['scope_action' => 'write', 'label' => 'Unterschrift der Rückseite zurückziehen, erneut senden oder auf Papier bestätigen', 'sensitive' => true],
             // Escola (#17, Entscheid E4 vom 2026-12-06): vorerst nur admin; überträgt auch die Rückseite (K4), ohne sie
             // zu sehen (U15 bleibt, Abweichung zu Auflage 161 offen in #45)
             'escola_transfers.write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Signierte Dokumente ins Escola-Dossier übertragen'],
@@ -138,7 +142,7 @@ return [
             // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)
             'school_head' => [
                 'reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive',
-                'transition_students.read_special_needs', 'placement_decisions.board_write',
+                'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'placement_decisions.board_write',
                 'administration.access', 'roles.confirm', 'statistics.read', 'statistics.read_sensitive',
                 'career_events.read_sensitive',
                 'career_measures.read', 'career_measures.write',
@@ -146,7 +150,7 @@ return [
                 'second_talks.write', 'placement_wishes.write',
                 'class_assignments.write',
             ],
-            'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs', 'career_measures.read', 'career_measures.write'],
+            'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'career_measures.read', 'career_measures.write'],
             // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
             // nie die Rückseite K4 (U15)
             'secretariat' => ['editor', 'transition_students.read_ahv', 'transition_students.read_special_details', 'placement_wishes.write'],

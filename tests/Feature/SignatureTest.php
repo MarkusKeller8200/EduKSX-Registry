@@ -598,10 +598,10 @@ final class SignatureTest extends TestCase
         $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
         $url = '/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen';
 
+        // ohne Recht für die Rückseite nicht auf der Seite des Kindes, 404 ohne Hinweis (Z7, #202, Auflage 632)
         $this->signIn('reader');
-        $this->post($url, ['confirm' => true])->assertForbidden();
+        $this->post($url, ['confirm' => true])->assertNotFound();
 
-        // ohne Recht für die Rückseite nicht auf der Seite des Kindes (Z7, #202, Auflage 632)
         $this->signIn('editor');
         $this->post($url, ['confirm' => true])->assertNotFound();
 

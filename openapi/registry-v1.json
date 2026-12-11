@@ -977,7 +977,17 @@
                         "oidc": []
                     }
                 ],
-                "x-eduksx-ability": "signature_requests.write",
+                "x-eduksx-ability": "placement_decisions.read",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "transition_students.read_special_needs",
+                        "when": "immer; ohne das Recht oder wenn die Rückseite für das Kind nicht erforderlich ist 404 ohne Hinweis (Auflage 632)"
+                    },
+                    {
+                        "ability": "signature_requests.write_special_needs",
+                        "when": "immer, alternativ signature_requests.write; sonst 403 (Auflage 650)"
+                    }
+                ],
                 "x-registry-implementation": {
                     "status": "planned",
                     "web_route": "POST /verwaltung/kinder/{student}/unterschrift-bestaetigen"

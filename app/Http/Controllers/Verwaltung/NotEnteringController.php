@@ -35,11 +35,17 @@ class NotEnteringController extends Controller
         }
 
         $message = 'Als nicht eintretend markiert. Erweiterte Personalien, Eltern, AHV-Nummer und Rückseite sind gelöscht.';
-        if ($result['signatures_withdrawn'] > 0) {
-            $message .= ' Laufende digitale Unterschriften abgebrochen: '.$result['signatures_withdrawn'].'.';
-        }
-        if ($result['signed_documents'] > 0) {
-            $message .= ' Signierte Dokumente gelöscht: '.$result['signed_documents'].'.';
+        // Anzahlen schliessen die Rückseite ein: ohne Recht für die Rückseite weder ob noch wie viele, nur ein fester
+        // Hinweis (Z7, #202, Auflage 632)
+        if (! ($request->user()?->can('transition_students.read_special_needs') ?? false)) {
+            $message .= ' Allfällige laufende digitale Unterschriften sind abgebrochen und signierte Dokumente gelöscht.';
+        } else {
+            if ($result['signatures_withdrawn'] > 0) {
+                $message .= ' Laufende digitale Unterschriften abgebrochen: '.$result['signatures_withdrawn'].'.';
+            }
+            if ($result['signed_documents'] > 0) {
+                $message .= ' Signierte Dokumente gelöscht: '.$result['signed_documents'].'.';
+            }
         }
 
         return redirect()->route('verwaltung.kinder.show', $student)->with('status', $message);

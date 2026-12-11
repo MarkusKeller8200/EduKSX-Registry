@@ -150,7 +150,7 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
   `_test_failed`) schreibt seit 0.8 Core selbst, ebenso die Sperre der Testmail (409) und den Absender je Verbindung
   (#168); nach jeder erfolgreichen Änderung und Testmail `queue:restart` (Core übernimmt Verbindungen einmal je
   Prozess; die Testmail schaltet die Standard-Verbindung frei).
-  Anbieter «log» (ganze Mail ins Server-Log) nur in local, staging (dev) und testing (422, Auflage 290); Testmail bei
+  Anbieter «log» (ganze Mail ins Server-Log) nur in local und testing (wie eduksx/core 0.8, `MailConnections::logProviderAllowed`; dev = staging nicht mehr) (422, Auflage 290); Testmail (Core) bei
   `EDUKSX_MAIL_ENVIRONMENT=true` 409.
 - **Versandweg (Review PR #129):** Eine Standard-Verbindung versendet erst, wenn sie geprüft ist (`verified_at`, jede
   Änderung setzt es zurück). Bis dahin setzt `App\Support\MailRouting::enforce()` `mail.default` und `mail.from` nach

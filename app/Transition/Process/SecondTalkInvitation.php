@@ -112,7 +112,8 @@ final class SecondTalkInvitation
         $pdf->MultiCell(85, 0, implode("\n", $address), 0, 'L');
 
         $pdf->SetY(95);
-        $today = now('Europe/Zurich')->locale('de');
+        $today = now('Europe/Zurich');
+        $today->locale('de');
         $pdf->MultiCell(0, 0, trim(($school['locality'] !== '' ? $this->place($school['locality']).', ' : '').$today->isoFormat('D. MMMM YYYY')), 0, 'L');
         $pdf->Ln(8);
         $pdf->SetFont('dejavusans', 'B', 12);

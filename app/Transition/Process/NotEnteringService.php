@@ -8,7 +8,6 @@ use App\Models\CareerClassAssignment;
 use App\Models\ConversationAppointment;
 use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
-use App\Models\PlacementWish;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondTalkPlan;
 use App\Models\SignatureRequest;
@@ -150,11 +149,8 @@ final class NotEnteringService
                 $appointment->delete();
                 $appointments++;
             }
-            $wishes = 0;
-            foreach (PlacementWish::query()->where('transition_student_id', $fresh->id)->get() as $wish) {
-                $wish->delete();
-                $wishes++;
-            }
+            // Zuteilungswünsche des Kindes und solche, die es als Wunschziel nennen (#204, Auflage 644)
+            $wishes = PlacementWishes::deleteFor($fresh);
             // Klasseneinteilung (#31, Auflage 535): das Kind fällt aus der Einteilung heraus
             $classAssignments = 0;
             foreach (SecondaryClassAssignment::query()->where('transition_student_id', $fresh->id)->get() as $assignment) {

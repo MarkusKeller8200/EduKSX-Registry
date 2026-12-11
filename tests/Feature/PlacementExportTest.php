@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\PlacementDecision;
+use App\Models\PlacementWish;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondarySchoolHouse;
@@ -214,5 +215,28 @@ final class PlacementExportTest extends TestCase
             ->where('export', ['exportable' => 0, 'not_entering' => 0, 'without_placement' => 0]));
         $content = $this->content($this->get('/verwaltung/einschulungen/'.$round->id.'/export/einteilung.csv')->assertOk());
         $this->assertSame("\xEF\xBB\xBF".self::HEADER."\n", $content);
+    }
+
+    public function test_keine_zuteilungswuensche_im_export(): void
+    {
+        // Wünsche mit Auswahl und bisheriger Freitext (#204, Auflagen 640–645): nie im Export (Spalten fest)
+        $house = SecondarySchoolHouse::factory()->create(['name' => 'ERFUNDENES-WUNSCHSCHULHAUS']);
+        $classmate = TransitionStudent::query()->where('family_name', 'Testerin')->firstOrFail();
+        foreach ([
+            ['kind' => 'school_house', 'secondary_school_house_id' => $house->id],
+            ['kind' => 'not_with_student', 'target_student_id' => $classmate->id],
+            ['kind' => 'with_teacher', 'teacher_name' => 'ERFUNDENE-WUNSCHLEHRPERSON'],
+            ['kind' => 'companion', 'content' => 'ERFUNDENER-WUNSCHFREITEXT'],
+        ] as $values) {
+            (new PlacementWish)->forceFill($values + ['transition_student_id' => $this->student->id])->save();
+        }
+
+        $this->signIn('admin');
+        $content = $this->content($this->get($this->url())->assertOk());
+        $this->assertStringStartsWith(self::HEADER, substr($content, 3));
+        foreach (['ERFUNDENES-WUNSCHSCHULHAUS', 'ERFUNDENE-WUNSCHLEHRPERSON', 'ERFUNDENER-WUNSCHFREITEXT', 'Wunsch', 'Nicht mit'] as $marker) {
+            $this->assertStringNotContainsString($marker, $content);
+        }
+        $this->assertSame(5, substr_count(rtrim($content, "\n"), "\n") + 1);
     }
 }

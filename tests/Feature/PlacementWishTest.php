@@ -30,6 +30,8 @@ final class PlacementWishTest extends TestCase
 
     private const REASON = 'Erfundener Grund: Klasse bereits voll';
 
+    private const TEACHER = 'Erfundene Lehrperson Muster';
+
     private const OTHER_ORGANIZATION = '01937a00-0000-7000-8000-0000000000b2';
 
     protected function setUp(): void
@@ -85,11 +87,14 @@ final class PlacementWishTest extends TestCase
 
         // Sekretariat: erfassen, ändern, löschen, aber weder Ergebnis noch Grund noch Schulpflege (Auflage 266)
         $this->signIn('secretariat');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/wuensche', ['kind' => 'companion', 'content' => 'Erfundener Wunsch Sekretariat', 'received_on' => now()->toDateString()])
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/wuensche', ['kind' => 'with_teacher', 'teacher_name' => 'Erfundene Lehrperson Sekretariat', 'received_on' => now()->toDateString()])
             ->assertSessionHasNoErrors();
-        $this->put('/verwaltung/wuensche/'.$wish->id, ['kind' => 'school_house', 'content' => 'Geändert durch Sekretariat', 'lock_version' => 0])
-            ->assertSessionHasNoErrors();
-        $this->put('/verwaltung/wuensche/'.$wish->id.'/ergebnis', ['outcome' => 'considered', 'lock_version' => 1])->assertForbidden();
+        // bisheriger Freitext ohne read_sensitive nicht änderbar, nur löschen (Auflage 642); Ändern einer Auswahl:
+        // test_geaenderter_wunsch_setzt_ergebnis_zurueck
+        $this->put('/verwaltung/wuensche/'.$wish->id, ['kind' => 'with_teacher', 'teacher_name' => 'Geändert durch Sekretariat', 'lock_version' => 0])
+            ->assertForbidden();
+        $this->assertSame(self::WISH, $wish->refresh()->content);
+        $this->put('/verwaltung/wuensche/'.$wish->id.'/ergebnis', ['outcome' => 'considered', 'lock_version' => 0])->assertForbidden();
         $this->assertSame('open', $wish->refresh()->outcome);
         $this->assertSame(2, PlacementWish::query()->count());
 
@@ -98,13 +103,13 @@ final class PlacementWishTest extends TestCase
             $this->get($this->pageUrl())->assertOk();
         }
         $this->signIn('school_head');
-        $this->put('/verwaltung/wuensche/'.$wish->id.'/ergebnis', ['outcome' => 'not_considered', 'outcome_reason' => self::REASON, 'lock_version' => 1])
+        $this->put('/verwaltung/wuensche/'.$wish->id.'/ergebnis', ['outcome' => 'not_considered', 'outcome_reason' => self::REASON, 'lock_version' => 0])
             ->assertSessionHasNoErrors();
         $this->assertSame('not_considered', $wish->refresh()->outcome);
         $this->assertSame(self::REASON, $wish->outcome_reason);
 
         $this->signIn('secretariat');
-        $this->delete('/verwaltung/wuensche/'.$wish->id, ['lock_version' => 2])->assertSessionHasNoErrors();
+        $this->delete('/verwaltung/wuensche/'.$wish->id, ['lock_version' => 1])->assertSessionHasNoErrors();
         $this->assertNull(PlacementWish::query()->find($wish->id));
     }
 
@@ -119,7 +124,9 @@ final class PlacementWishTest extends TestCase
             ->component('verwaltung/runden/rekurse-wuensche')
             ->where('board_cases', null)
             ->has('wishes', 1)
-            ->where('wishes.0.content', self::WISH)
+            // bisheriger Freitext nur mit read_sensitive (Auflage 642)
+            ->where('wishes.0.detail', null)
+            ->where('wishes.0.editable', false)
             ->where('wishes.0.outcome', 'considered')
             ->where('wishes.0.outcome_reason', null)
             ->where('open_count', 0));
@@ -138,10 +145,46 @@ final class PlacementWishTest extends TestCase
             ->where('board_cases.0.status', 'board_decided')
             ->where('board_cases.0.status_label', 'Von der Schulpflege entschieden')
             ->where('board_cases.0.placement', 'Abteilung C – Entscheid der Schulpflege')
+            ->where('wishes.0.detail', self::WISH)
+            ->where('wishes.0.editable', true)
             ->where('wishes.0.outcome_reason', self::REASON));
         $event = DB::table('security_events')->where('action', ReadLog::ACTION)->orderByDesc('occurred_at')->first();
         $this->assertNotNull($event);
         $this->assertStringContainsString('"context":"list"', (string) $event->details);
+    }
+
+    public function test_bisheriger_freitext_ohne_read_sensitive_nur_art_und_ergebnis(): void
+    {
+        $wish = $this->wish(['kind' => 'companion', 'outcome' => 'considered']);
+        $house = $this->wish(['kind' => 'school_house']);
+
+        $this->signIn('secretariat');
+        $this->get($this->pageUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('wishes', 2)
+            ->where('wishes.0.detail', null)->where('wishes.0.legacy', true)->where('wishes.0.editable', false)
+            ->where('wishes.1.detail', null)->where('wishes.1.legacy', true)->where('wishes.1.editable', false));
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('wishes', 2)->where('wishes.0.detail', null)->where('wishes.0.kind_label', 'Mit wem (bisheriger Freitext)'));
+        // Freitext weder in der Liste noch auf der Kinderseite (Props für den Dialog «Ändern»)
+        $this->assertStringNotContainsString('Testkind Mila', (string) $this->get($this->pageUrl())->getContent());
+        $this->assertStringNotContainsString('Testkind Mila', (string) $this->get('/verwaltung/kinder/'.$this->student->id)->getContent());
+
+        // Ändern verwirft den Freitext nicht unbemerkt: ohne read_sensitive verweigert, löschen möglich
+        $this->put('/verwaltung/wuensche/'.$wish->id, ['kind' => 'with_teacher', 'teacher_name' => self::TEACHER, 'lock_version' => $wish->lock_version])
+            ->assertForbidden();
+        $wish->refresh();
+        $this->assertSame(self::WISH, $wish->content);
+        $this->assertSame('considered', $wish->outcome);
+        $this->delete('/verwaltung/wuensche/'.$house->id, ['lock_version' => $house->lock_version])->assertSessionHasNoErrors();
+        $this->assertNull(PlacementWish::query()->find($house->id));
+
+        // mit read_sensitive: Freitext sichtbar und änderbar (überführt in die Auswahl)
+        $this->signIn('school_head');
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('wishes.0.detail', self::WISH)->where('wishes.0.editable', true));
+        $this->put('/verwaltung/wuensche/'.$wish->id, ['kind' => 'with_teacher', 'teacher_name' => self::TEACHER, 'lock_version' => $wish->lock_version])
+            ->assertSessionHasNoErrors();
+        $this->assertNull($wish->refresh()->content);
     }
 
     // ── Daten ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -150,12 +193,16 @@ final class PlacementWishTest extends TestCase
     {
         $this->signIn('admin');
         $url = '/verwaltung/kinder/'.$this->student->id.'/wuensche';
-        $this->post($url, ['kind' => 'class', 'content' => str_repeat('x', 501)])->assertSessionHasErrors('content');
-        $this->post($url, ['kind' => 'gesundheit', 'content' => 'x'])->assertSessionHasErrors('kind');
-        $this->post($url, ['kind' => 'class', 'content' => 'x', 'received_on' => now()->addDay()->toDateString()])->assertSessionHasErrors('received_on');
-        $this->post($url, ['kind' => 'class', 'content' => self::WISH])->assertSessionHasNoErrors();
+        $this->post($url, ['kind' => 'with_teacher', 'teacher_name' => str_repeat('x', 101)])->assertSessionHasErrors('teacher_name');
+        $this->post($url, ['kind' => 'with_teacher'])->assertSessionHasErrors('teacher_name');
+        $this->post($url, ['kind' => 'gesundheit'])->assertSessionHasErrors('kind');
+        // bisherige Freitext-Arten nicht mehr neu erfassen (#204)
+        $this->post($url, ['kind' => 'class', 'content' => 'x'])->assertSessionHasErrors('kind');
+        $this->post($url, ['kind' => 'with_teacher', 'teacher_name' => 'x', 'received_on' => now()->addDay()->toDateString()])->assertSessionHasErrors('received_on');
+        $this->post($url, ['kind' => 'with_teacher', 'teacher_name' => self::TEACHER, 'content' => 'wird ignoriert'])->assertSessionHasNoErrors();
         $wish = PlacementWish::query()->firstOrFail();
         $this->assertSame('open', $wish->outcome);
+        $this->assertNull($wish->content);
 
         // Grund nur mit Ergebnis ausser «offen»
         $this->put('/verwaltung/wuensche/'.$wish->id.'/ergebnis', ['outcome' => 'open', 'outcome_reason' => self::REASON, 'lock_version' => 0])
@@ -166,16 +213,18 @@ final class PlacementWishTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $raw = (array) DB::table('placement_wishes')->where('id', $wish->id)->first();
-        $this->assertNotSame(self::WISH, $raw['content']);
-        $this->assertSame(self::WISH, Crypt::decryptString((string) $raw['content']));
+        $this->assertNotSame(self::TEACHER, $raw['teacher_name']);
+        $this->assertSame(self::TEACHER, Crypt::decryptString((string) $raw['teacher_name']));
         $this->assertSame(self::REASON, Crypt::decryptString((string) $raw['outcome_reason']));
         $this->assertSame('considered', $raw['outcome']);
-        $this->assertSame('class', $raw['kind']);
+        $this->assertSame('with_teacher', $raw['kind']);
+        $this->assertSame('school', $raw['source']);
+        $this->assertSame($this->round->id, $raw['transition_round_id']);
 
         // Historie und Protokoll ohne Inhalte
         foreach (['data_changes', 'security_events'] as $table) {
             $dump = json_encode(DB::table($table)->get(), JSON_UNESCAPED_UNICODE);
-            $this->assertStringNotContainsString('Testkind Mila', (string) $dump, $table);
+            $this->assertStringNotContainsString('Lehrperson Muster', (string) $dump, $table);
             $this->assertStringNotContainsString('bereits voll', (string) $dump, $table);
         }
         $this->assertTrue(DB::table('security_events')->where('action', 'placement_wish.outcome_set')->exists());
@@ -185,10 +234,12 @@ final class PlacementWishTest extends TestCase
     {
         $wish = $this->wish();
         $this->signIn('admin');
-        $this->put('/verwaltung/wuensche/'.$wish->id, ['kind' => 'class', 'content' => 'Erstes Fenster', 'lock_version' => 0])->assertSessionHasNoErrors();
-        $this->put('/verwaltung/wuensche/'.$wish->id, ['kind' => 'class', 'content' => 'Zweites Fenster', 'lock_version' => 0])
+        $this->put('/verwaltung/wuensche/'.$wish->id, ['kind' => 'with_teacher', 'teacher_name' => 'Erstes Fenster', 'lock_version' => 0])->assertSessionHasNoErrors();
+        $this->put('/verwaltung/wuensche/'.$wish->id, ['kind' => 'with_teacher', 'teacher_name' => 'Zweites Fenster', 'lock_version' => 0])
             ->assertSessionHasErrors(['lock_version' => PlacementWishController::STALE]);
-        $this->assertSame('Erstes Fenster', $wish->refresh()->content);
+        $this->assertSame('Erstes Fenster', $wish->refresh()->teacher_name);
+        // Ändern überführt den bisherigen Freitext in die Auswahl
+        $this->assertNull($wish->content);
     }
 
     public function test_loeschen_mit_locking_und_nicht_fuer_kind_nicht_eintretend(): void
@@ -197,7 +248,7 @@ final class PlacementWishTest extends TestCase
         $this->signIn('admin');
         $url = '/verwaltung/wuensche/'.$wish->id;
         $this->delete($url)->assertSessionHasErrors('lock_version');
-        $this->put($url, ['kind' => 'class', 'content' => 'Anderes Fenster', 'lock_version' => 0])->assertSessionHasNoErrors();
+        $this->put($url, ['kind' => 'with_teacher', 'teacher_name' => 'Anderes Fenster', 'lock_version' => 0])->assertSessionHasNoErrors();
         // veralteter Stand: nicht gelöscht
         $this->delete($url, ['lock_version' => 0])->assertSessionHasErrors(['lock_version' => PlacementWishController::STALE]);
         $this->assertNotNull(PlacementWish::query()->find($wish->id));
@@ -213,28 +264,28 @@ final class PlacementWishTest extends TestCase
         $this->assertTrue(DB::table('security_events')->where('action', 'placement_wish.deleted')->exists());
     }
 
-    public function test_geaenderter_wunschtext_setzt_ergebnis_zurueck(): void
+    public function test_geaenderter_wunsch_setzt_ergebnis_zurueck(): void
     {
-        $wish = $this->wish(['outcome' => 'considered']);
-        $wish->forceFill(['outcome_reason' => self::REASON])->save();
+        $wish = new PlacementWish;
+        $wish->forceFill(['transition_student_id' => $this->student->id, 'kind' => 'with_teacher', 'teacher_name' => self::TEACHER, 'outcome' => 'considered', 'outcome_reason' => self::REASON])->save();
         $version = $wish->refresh()->lock_version;
         $this->signIn('secretariat');
         $url = '/verwaltung/wuensche/'.$wish->id;
 
-        // gleicher Text, nur Eingangsdatum: Ergebnis bleibt
-        $this->put($url, ['kind' => 'school_house', 'content' => self::WISH, 'received_on' => now()->toDateString(), 'lock_version' => $version])
+        // gleiche Auswahl, nur Eingangsdatum: Ergebnis bleibt
+        $this->put($url, ['kind' => 'with_teacher', 'teacher_name' => self::TEACHER, 'received_on' => now()->toDateString(), 'lock_version' => $version])
             ->assertSessionHasNoErrors();
         $wish->refresh();
         $this->assertSame('considered', $wish->outcome);
         $this->assertSame(self::REASON, $wish->outcome_reason);
 
-        // neuer Text: Ergebnis «offen», Grund leer
-        $this->put($url, ['kind' => 'school_house', 'content' => 'Erfundener neuer Wunsch', 'lock_version' => $wish->lock_version])
+        // andere Lehrperson: Ergebnis «offen», Grund leer
+        $this->put($url, ['kind' => 'with_teacher', 'teacher_name' => 'Erfundene andere Lehrperson', 'lock_version' => $wish->lock_version])
             ->assertSessionHasNoErrors();
         $wish->refresh();
         $this->assertSame('open', $wish->outcome);
         $this->assertNull($wish->outcome_reason);
-        $this->assertSame('Erfundener neuer Wunsch', $wish->content);
+        $this->assertSame('Erfundene andere Lehrperson', $wish->teacher_name);
     }
 
     public function test_wunsch_einer_anderen_organisation_nicht_erreichbar(): void
@@ -275,6 +326,6 @@ final class PlacementWishTest extends TestCase
         $this->signIn('admin');
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->has('wishes', 3)->where('open_count', 2)
-            ->where('kinds', fn ($kinds): bool => collect($kinds)->pluck('value')->all() === ['school_house', 'class', 'companion']));
+            ->where('kinds', fn ($kinds): bool => collect($kinds)->pluck('value')->all() === ['school_house', 'with_student', 'not_with_student', 'with_teacher']));
     }
 }

@@ -536,11 +536,17 @@ final class RegistryDataClasses
                 'place' => self::P,
                 'lock_version' => self::I,
             ],
-            // Ein-/Umteilungswünsche (#115): Wunsch kann Namen anderer Kinder enthalten, Grund S (Auflage 265)
+            // Zuteilungswünsche (#115, #204): Wunsch kann andere Kinder nennen, Grund S (Auflage 265); Wunschziel, Schulhaus
+            // und Lehrperson P (Daten über Dritte, Historie ohne Werte, Auflagen 640, 645)
             'placement_wishes' => $standard + [
                 'transition_student_id' => self::I,
+                'transition_round_id' => self::I,
                 'kind' => self::P,
                 'content' => self::P,
+                'secondary_school_house_id' => self::P,
+                'target_student_id' => self::P,
+                'teacher_name' => self::P,
+                'source' => self::I,
                 'received_on' => self::P,
                 'outcome' => self::P,
                 'outcome_reason' => self::S,

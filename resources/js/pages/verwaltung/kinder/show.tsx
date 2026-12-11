@@ -121,6 +121,9 @@ type Props = {
     /** Einteilungswünsche (#115): null ohne Recht «Wünsche erfassen» */
     wishes: Wish[] | null;
     wish_kinds: Option[];
+    /** Auswahl (#204): Sek-Schulhäuser und Kinder derselben Einschulung (ohne dieses Kind) */
+    wish_houses: Option[];
+    wish_students: Option[];
     wish_outcomes: Option[];
     wish_hint: string;
     /** Klasseneinteilung (#31): null ohne «Einteilen» und «Zuteilung lesen» */
@@ -655,6 +658,8 @@ export default function AdminStudentShow(props: Props) {
                     studentName={`${student.given_name} ${student.family_name}`}
                     wishes={props.wishes}
                     kinds={props.wish_kinds}
+                    houses={props.wish_houses}
+                    students={props.wish_students}
                     outcomes={props.wish_outcomes}
                     hint={props.wish_hint}
                     readOnly={notEntering}

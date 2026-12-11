@@ -21,7 +21,17 @@ import AdminLayout from '@/layouts/admin-layout';
 import { kinder, kindern } from '@/lib/kinder';
 import { formatDate } from '@/types/shared';
 
-type WishMark = { kind_label: string; outcome: string; outcome_label: string };
+/**
+ * Zuteilungswunsch als Hinweis (#204, ohne Automatik): Art, Auswahl (Schulhaus, Kind, Lehrperson) und Ergebnis;
+ * bisheriger Freitext nie (detail null), «nicht mit Kind» nur mit «Zuteilung lesen».
+ */
+type WishMark = {
+    kind: string;
+    kind_label: string;
+    detail: string | null;
+    outcome: string;
+    outcome_label: string;
+};
 
 type Row = {
     id: string;
@@ -680,7 +690,7 @@ export default function ClassAssignment({
                                                 ? s.wishes
                                                       .map(
                                                           (w) =>
-                                                              `${w.kind_label}: ${w.outcome_label}`,
+                                                              `${w.kind_label}${w.detail ? ` ${w.detail}` : ''} (${w.outcome_label})`,
                                                       )
                                                       .join('; ')
                                                 : '–'}

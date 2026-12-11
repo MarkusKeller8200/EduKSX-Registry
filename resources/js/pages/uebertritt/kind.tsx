@@ -17,6 +17,10 @@ import {
     type OnsiteProps,
     OnsiteSignatures,
 } from '@/components/onsite-signature';
+import {
+    type ParentWishes,
+    ParentWishesSection,
+} from '@/components/parent-wishes';
 import { StepNav } from '@/components/step-nav';
 import {
     type SignatureSignee,
@@ -133,6 +137,8 @@ type Props = Omit<FormData, 'remarks'> & {
         place: string | null;
         secondary_teacher_name: string;
     } | null;
+    /** Zuteilungswünsche der Eltern (#204): nur selbst erfasste, Auswahl nur aus der eigenen Klasse */
+    wishes: ParentWishes;
     /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
     lock_version: number;
     missing: Record<string, string>;
@@ -865,6 +871,11 @@ export default function TransitionStudentForm(props: Props) {
                                 </Field>
                             </div>
                         </section>
+                        <ParentWishesSection
+                            studentId={student.id}
+                            wishes={props.wishes}
+                            readOnly={readOnly}
+                        />
                     </>
                 ) : null}
 

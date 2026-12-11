@@ -65,14 +65,18 @@ final class AppealsAndRequests extends BaseStep
     }
 
     /**
-     * Wünsche der eintretenden Kinder der Einschulung, gesamt und offen (eine Abfrage).
+     * Wünsche der eintretenden Kinder der Einschulung, gesamt und offen (eine Abfrage). Ohne
+     * placement_decisions.read_sensitive ohne «nicht mit Kind» (#204, Auflagen 642, 643): Zahl und Stand verraten sonst,
+     * dass es negative Wünsche gibt.
      *
      * @return array{total: int, open: int}
      */
     private static function wishes(RoundSnapshot $snapshot): array
     {
-        return $snapshot->remember('placement_wishes', function () use ($snapshot): array {
-            $row = PlacementWish::query()
+        $sensitive = $snapshot->can('placement_decisions.read_sensitive');
+
+        return $snapshot->remember('placement_wishes'.($sensitive ? '_sensitive' : ''), function () use ($snapshot, $sensitive): array {
+            $row = PlacementWish::query()->visibleTo($sensitive)
                 ->join('transition_students', fn ($j) => $j->on('transition_students.organization_id', '=', 'placement_wishes.organization_id')
                     ->on('transition_students.id', '=', 'placement_wishes.transition_student_id'))
                 ->where('transition_students.transition_round_id', $snapshot->round->id)

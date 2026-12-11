@@ -67,6 +67,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U42 | Alle Felder der Gemeindelisten (#159 Teil B) | Der Import übernimmt alle Spalten der Vorlage der Sek («SUS Eintritt (CMI Import)») und des Escola-Exports, weil sie später in Escola gebraucht werden: auch Geschlecht (verschlüsselt), AHV (K3) und besondere Angaben K5 (Konfession, ISR, Beschwerden, Allergien, Medikamente, Bemerkungen, Ernährung; eigener Schlüssel, nur `secretariat`). **Hebt «kein Geschlecht» aus U7/U13 auf.** BISTA-Pflichtfelder je Kind: AHV, Name, Vorname, Geschlecht, Geburtsdatum, Nationalität, Erstsprache, ISR. Zuordnung der Spalten automatisch, unsichere mit «!» und Bestätigung. Diagnosen und Abklärungen weiterhin nie. Datenschutz später (Auflagen 450–457). **Paket I2:** Schulhaus, Klasse und KLP freiwillig, Abgleich über den normalisierten Namen («!» = ähnlich, mit Bestätigung), Kinder «ohne Klasse» direkt an Gemeinde und Einschulung; BISTA-Ampel je Kind; Primar-Verwaltung teilt Kinder ohne Klasse zu, trägt BISTA nach und schliesst die Lieferung ab (gesperrt bei BISTA-Lücken eintretender Kinder; neuer Import setzt zurück; «Klassen geprüft» erst ohne Kinder ohne Klasse). Auflagen 458–466 | BESCHLOSSEN 2026-12-09 (Entscheid Markus, Chat; Entscheide 1–5 zu I2 09.12.2026 16:46); umgesetzt Pakete I1 und I2 |
 | U43 | Schulhaus- und Klasseneinteilung (Schritt 11, #31) | Sek-Schulhäuser dauerhaft je Schule, Sek-Klassen je Einschulung von Hand (befristete Ausnahme zu KONZEPT-REGISTRY R6, F1); Recht `class_assignments.write` nur `admin` und `school_head`, Einteilung zusätzlich nur mit `placement_decisions.read_sensitive` (F2); einteilbar nur eintretende Kinder mit massgebender Zuteilung, übrige als Zahl «Zuteilung noch offen» (F4); erst Schulhaus, Klasse später möglich (F5); Abteilung je Klasse optional, nur Warnung bei Abweichung (F6); kein Geschlecht in 0.3.0 (F7); Abschluss als Vermerk «abgeschlossen am … durch …», Umteilungen danach erlaubt und markiert (F8); Schritt heisst «Schulhaus- und Klasseneinteilung» (F9); KLP Sek nur Datenbasis (F10); kein automatischer Vorschlag (F11); keine Kleinzahlregel in der Arbeitsübersicht (F12); Übernahme in die Schullaufbahn als Zuteilung mit Zeitraum, nach Escola nur über den CSV-Export (F3); Fristen mit den Übertrittsdaten bzw. der Person (F13, Rechtsgrundlage ZU PRÜFEN mit Auflagen 260/268, #45) | BESCHLOSSEN 2026-12-10 (Freigabe #31, «Freigeben wie empfohlen»); Auflagen 520–540 |
 | U44 | Unterschrift vor Ort (D2 aus #189, Paket Z4, #201) | Drei Wege je Dokument: **vor Ort** (neu, Unterschriftsfeld im KLP-Formular, einfache elektronische Unterschrift der Erziehungsberechtigten und der Klassenlehrperson), **Deepsign** (AES, U18, bestehend) und **Papier mit Code** (Z5, bestehend). Rechtswirkung der Bildunterschrift **ZU PRÜFEN** (VSA/Rechtsdienst, Auflage 610); bis dahin bleibt das von Hand unterschriebene bzw. mit Deepsign signierte Blatt massgebend. **Zusatz (Teamleitung nach Datenschutzprüfung, 11.12.2026):** Bis zur Klärung 610 ergänzt die Unterschrift vor Ort Deepsign/Papier, ersetzt sie nicht (kein Rückzug laufender Deepsign-Aufträge, Deepsign-Versand bleibt möglich). Auflagen 606–613, 648 | BESCHLOSSEN 2026-12-11 (Entscheid Markus, Karte D2); umgesetzt Paket Z4 (#201) |
+| U46 | Zuteilungswünsche mit Auswahl (Entscheid D5, Z9 aus #189) | Wünsche erfasst die Verwaltung Sek für alle Kinder der Einschulung **und** die Klassenlehrperson im Gespräch für Kinder der eigenen Klasse (Auswahl «mit / nicht mit» nur aus der eigenen Klasse). Arten: Schulhaus (Auswahl Sek-Schulhäuser), mit Kind, nicht mit Kind (Kind derselben Einschulung), bei Lehrperson (Sek-LP; mangels Liste Name, höchstens 100 Zeichen); **kein «nicht bei Lehrperson»**. Negative Wünsche nur mit `placement_decisions.read_sensitive` (Schulleitung) bzw. für die KLP nur die selbst erfassten der eigenen Klasse. In der Klasseneinteilung als Hinweis, ohne Automatik. Ergänzt U41. Erforderlichkeit «nicht mit Kind» und Auskunft Dritter **ZU PRÜFEN** (Auflagen 640, 645). KLP sieht selbst erfasste Wünsche inkl. «nicht mit»; gilt für alle mit Klassenzugang (Vertretungen) – Bestätigung Markus **ZU PRÜFEN** (Auflage 642) | BESCHLOSSEN 2026-12-11 (Markus «A und B», Freigabe #204); umgesetzt Paket Z9, Auflagen 640–647 |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -696,3 +697,43 @@ Datenschutz-Auflagen 614–618 und 643 (DATENSCHUTZ § 8).
   KLP zählt Papier als unterschrieben; die Seite des Kindes zeigt das Datum. Protokoll `signatures.paper_confirmed`:
   `kind` ist bei der Rückseite `special_needs`, sonst die Dokumentart des Codes (`formular`, `ze1`, `ze2`), dazu
   `via: code`. Auflagen 619–622.
+
+## Umsetzungsnotizen Zuteilungswünsche mit Auswahl (#204, Paket Z9 aus #189)
+
+Entscheid D5 (U46) von Markus am 11.12.2026 («A und B»); Datenschutz-Auflagen 640–647 (DATENSCHUTZ § 8).
+
+- **Datenmodell:** `placement_wishes` erweitert statt neuer Tabelle (Migration `2026_12_13_090100`): neue Arten
+  `with_student`, `not_with_student`, `with_teacher`; `school_house` mit `secondary_school_house_id`. Neu
+  `transition_round_id` (aus dem Kind befüllt) mit zusammengesetzten Fremdschlüsseln auf
+  `transition_students(organization_id, transition_round_id, id)` für Kind und Wunschziel: das Ziel ist immer ein Kind
+  derselben Einschulung; beide «cascade». `teacher_name` verschlüsselt (höchstens 100 Zeichen, Prüfung in der
+  Anwendung), `source` (`school` bzw. `class_teacher`). CHECK je Art (`placement_wishes_detail_check`), Ziel nie das
+  Kind selbst, Klassenlehrperson nie mit Freitext. Datenklassen: Wunschziel, Schulhaus und Lehrperson P (Historie ohne
+  Werte).
+- **Bisherige Arten:** «Klasse» und «Mit wem» (Freitext) bleiben für bestehende Wünsche lesbar, mit Ergebnis und
+  löschbar, lassen sich aber nicht mehr neu erfassen; Ändern überführt den Wunsch in die Auswahl und leert den
+  Freitext. Bisherige «Schulhaus»-Wünsche mit Freitext bleiben gültig. Den Freitext sehen nur Personen mit
+  `placement_decisions.read_sensitive`; ohne das Recht zeigen Liste, Seite des Kindes und Dialog nur Art und
+  Ergebnis, und der Wunsch lässt sich nur löschen, nicht ändern (sonst würde der Freitext unbemerkt verworfen;
+  Auflage 642). Keine automatische Umwandlung (Freitext lässt
+  sich nicht sicher einem Schulhaus oder Kind zuordnen).
+- **Lehrpersonen der Sek:** Es gibt keine Liste (Planung ZE2 und Unterschrift führen Namen von Hand); deshalb Name als
+  Text, höchstens 100 Zeichen. Eine Auswahl folgt, sobald connect Lehrpersonen liefert.
+- **Verwaltung Sek** (`PlacementWishController`, Seite «Rekurse und Wünsche» und Seite des Kindes): Auswahl der Kinder
+  der Einschulung (ohne das Kind selbst) und der aktiven Sek-Schulhäuser; «nicht mit Kind» ohne
+  `placement_decisions.read_sensitive` weder in der Liste noch in den Arten, Zugriff über die Adresse 404; Zähler des
+  Ablaufs (Schritt 10) ohne negative Wünsche. Spalte «Erfasst von» (Verwaltung / Klassenlehrperson).
+- **Klassenlehrperson** (`Uebertritt\WishController`, Schritt «Gespräch»): erfassen und löschen (kein Ändern), Auswahl
+  nur aus der eigenen Klasse, sieht nur die selbst erfassten Wünsche ohne Ergebnis (inkl. «nicht mit»; gilt für alle
+  mit Klassenzugang, also auch Vertretungen – Bestätigung Markus **ZU PRÜFEN**, Auflage 642); nur solange das
+  Formular offen ist. Eigene Anfragen neben dem Formular, der Entwurf bleibt erhalten.
+- **Klasseneinteilung:** Hinweis je Kind mit Art, Auswahl und Ergebnis für alle mit Zugang zur Einteilungsseite
+  (`class_assignments.write` und `read_sensitive`), nicht mehr zusätzlich `placement_wishes.write`; bisheriger Freitext
+  weiterhin nur auf der Seite des Kindes (Auflage 523). Keine Automatik. Das lockert Auflage 523 (#31): Bestätigung
+  durch Projektverantwortliche:r **OFFEN**.
+- **Löschung:** mit dem Kind, dem genannten Kind und der Einschulung (cascade); «nicht eintretend» löscht Wünsche des
+  Kindes und solche, die es nennen (`PlacementWishes::deleteFor`). Löschfrist nach abgeschlossener Klasseneinteilung
+  und Rekursfrist: es gibt noch keine Fristmechanik dafür – **OFFEN** (Auflagen 268, 644). DSFA-Ergänzung um Z9
+  (negative Wünsche über Dritte, Erfassung durch KLP, Auskunft Dritter) **OFFEN** (Auflage 269).
+- **Abweichungen vom Plan:** keine «nicht bei Lehrperson» (Entscheid D5); Lehrperson als Name statt Auswahl (keine
+  Liste).

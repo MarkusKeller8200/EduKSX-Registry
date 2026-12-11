@@ -22,6 +22,19 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Klassenlehrperson nur bis zur Frist; die Verwaltung nur im PDF mit dem Recht für die Personalien. Die
   Inertia-History der Seiten unter `/uebertritt` ist verschlüsselt und wird beim Abmelden geleert. Gelöscht beim
   Wiederöffnen, bei «nicht eintretend» und mit dem Kind. Rechtswirkung ZU PRÜFEN; Datenschutz-Auflagen 606–613, 648.
+- Zuteilungswünsche mit Auswahl (#204, Paket Z9 aus #189, Entscheid D5 = U46): Wünsche der Eltern neu als Auswahl
+  statt Freitext – Schulhaus (aus den Sek-Schulhäusern), mit Kind, nicht mit Kind (Kind derselben Einschulung) und bei
+  Lehrperson (Name der Sek-Lehrperson, höchstens 100 Zeichen; es gibt keine Liste); kein «nicht bei Lehrperson». Die
+  Verwaltung Sek erfasst für alle Kinder der Einschulung, die Klassenlehrperson im Schritt «Gespräch» des Formulars
+  (Abschnitt «Zuteilungswünsche der Eltern») nur für Kinder der eigenen Klasse und mit Auswahl nur aus der eigenen
+  Klasse; sie sieht nur die selbst erfassten Wünsche. «Nicht mit Kind» nur mit `placement_decisions.read_sensitive`
+  (sonst weder gezeigt, gezählt noch erfassbar). Die Klasseneinteilung zeigt die Wünsche als Hinweis je Kind, ohne
+  Automatik. Bisherige Freitext-Wünsche bleiben lesbar und werden beim Ändern in die Auswahl überführt; den Freitext
+  sehen und ändern nur Personen mit `placement_decisions.read_sensitive`, ohne das Recht nur Art, Ergebnis und Löschen.
+  Migration
+  `2026_12_13_090100` (`placement_wishes`: Einschulung, Schulhaus, Wunschziel, Lehrperson verschlüsselt, Herkunft;
+  Fremdschlüssel nur auf Kinder derselben Einschulung). Wünsche verschwinden mit der Einschulung und bei «nicht
+  eintretend» des Kindes oder des genannten Kindes. Datenschutz-Auflagen 640–647.
 - «Papier liegt vor» für Formular, ZE1 und ZE2 unter Zuteilung › Papier zuordnen (Entscheid 11.12.2026, Z5 aus #189):
   Nach dem Abschluss durch die Klassenlehrperson lässt sich ein auf Papier unterschriebenes Formular, ZE1 oder ZE2 über
   den Dokumentcode als unterschrieben bestätigen (bisher nur die Rückseite). Gespeichert wird nur der Zeitpunkt

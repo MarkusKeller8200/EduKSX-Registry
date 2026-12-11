@@ -38,7 +38,7 @@ final class PlacementPlanningSchemaTest extends TestCase
         $student ??= TransitionStudent::factory()->create();
         $base = $table === 'second_talk_plans'
             ? ['secondary_teacher_name' => 'Erfundene Lehrperson', 'secondary_teacher_email' => 'verschluesselt', 'lock_version' => 1]
-            : ['kind' => 'class', 'content' => 'verschluesselt', 'outcome' => 'open', 'lock_version' => 0];
+            : ['kind' => 'class', 'content' => 'verschluesselt', 'outcome' => 'open', 'lock_version' => 0, 'transition_round_id' => $student->transition_round_id];
         DB::table($table)->insert($values + $base + [
             'id' => (string) Str::uuid7(),
             'organization_id' => $student->organization_id,

@@ -98,8 +98,9 @@ ZE2-Gespräche und Einteilungswünsche (#114, #115): Unter «ZE2-Gespräche» ei
 Schulleitung (Recht `second_talks.write` und «Zuteilung lesen») das zweite Übertrittsgespräch mit einer Lehrperson der
 Sekundarschule und senden die Mitteilung ohne Link an sie und die Klassenlehrpersonen; Adressen nur aus
 `REGISTRY_TEACHER_EMAIL_DOMAINS`; Versand und Fehlversand stehen im Mail-Protokoll der Administration. Unter «Rekurse und Wünsche» erfassen Administration, Schulleitung und Sekretariat
-(Recht `placement_wishes.write`) die Ein- und Umteilungswünsche der Eltern; Ergebnis, Grund und Fälle der Schulpflege
-nur mit «Zuteilung lesen».
+(Recht `placement_wishes.write`) die Zuteilungswünsche der Eltern als Auswahl (Schulhaus, mit Kind, nicht mit Kind, bei
+Lehrperson, #204); die Klassenlehrperson erfasst sie im Schritt «Gespräch» für Kinder der eigenen Klasse. «Nicht mit
+Kind», Ergebnis, Grund und Fälle der Schulpflege nur mit «Zuteilung lesen».
 
 ## Lizenz
 

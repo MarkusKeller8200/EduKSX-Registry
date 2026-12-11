@@ -21,6 +21,7 @@ import {
     WishDeleteDialog,
     WishDialog,
     WishOutcomeDialog,
+    wishDetail,
 } from '@/components/placement-wishes';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
@@ -49,7 +50,8 @@ const FILTERS = [
 ];
 
 /**
- * Rekurse und Ein-/Umteilungswünsche (#115, Schritt 10): Abschnitt Schulpflege/Rekurs nur mit «Zuteilung lesen»
+ * Rekurse und Zuteilungswünsche (#115, Schritt 10; Auswahl #204: Schulhaus, mit / nicht mit Kind, bei Lehrperson;
+ * «nicht mit Kind» liefert der Server nur mit «Zuteilung lesen»): Abschnitt Schulpflege/Rekurs nur mit «Zuteilung lesen»
  * (board_cases vom Server, sonst null); Wünsche erfassen, ändern, löschen; Ergebnis und Grund nur mit «Zuteilung
  * lesen» (Auflage 266). Wie im Backend auch nach Abschluss der Einschulung bearbeitbar (Wünsche und Rekurse kommen bis
  * zur Klasseneinteilung); Kinder «nicht eintretend» erscheinen nicht (gleich wie die Kinderseite).
@@ -61,6 +63,7 @@ export default function AppealsWishes({
     open_count,
     students,
     kinds,
+    houses,
     outcomes,
     content_hint,
 }: {
@@ -70,6 +73,7 @@ export default function AppealsWishes({
     open_count: number;
     students: Student[];
     kinds: Option[];
+    houses: Option[];
     outcomes: Option[];
     content_hint: string;
 }) {
@@ -87,6 +91,11 @@ export default function AppealsWishes({
     const shown =
         filter === 'open' ? wishes.filter((w) => w.outcome === 'open') : wishes;
     const columns = sensitive ? 7 : 6;
+    /** Kinder zur Auswahl «mit / nicht mit», ohne das Kind selbst */
+    const targetsFor = (studentId: string): Option[] =>
+        students
+            .filter((s) => s.id !== studentId)
+            .map((s) => ({ value: s.id, label: `${s.name} (${s.class})` }));
 
     return (
         <AdminLayout>
@@ -188,7 +197,7 @@ export default function AppealsWishes({
             >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 id="wishes-heading" className="text-lg font-semibold">
-                        {`Einteilungswünsche (${open_count} offen)`}
+                        {`Zuteilungswünsche (${open_count} offen)`}
                     </h2>
                     <Button
                         variant="outline"
@@ -208,10 +217,8 @@ export default function AppealsWishes({
                     options={FILTERS}
                     onChange={setFilter}
                 />
-                <Table scrollLabel="Einteilungswünsche">
-                    <TableCaption>
-                        Ein- und Umteilungswünsche der Eltern
-                    </TableCaption>
+                <Table scrollLabel="Zuteilungswünsche">
+                    <TableCaption>Zuteilungswünsche der Eltern</TableCaption>
                     <TableHeader>
                         <TableRow>
                             <TableHead>Kind</TableHead>
@@ -246,7 +253,10 @@ export default function AppealsWishes({
                                     </TableCell>
                                     <TableCell>{w.kind_label}</TableCell>
                                     <TableCell className="whitespace-pre-wrap">
-                                        {w.content}
+                                        {wishDetail(w)}
+                                        <span className="block text-xs text-muted-foreground">
+                                            {`Erfasst von: ${w.source_label}`}
+                                        </span>
                                     </TableCell>
                                     <TableCell>
                                         {formatDate(w.received_on)}
@@ -259,14 +269,18 @@ export default function AppealsWishes({
                                     ) : null}
                                     <TableCell>
                                         <div className="flex flex-wrap gap-2">
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                aria-label={`Wunsch «${w.kind_label}» für ${w.student} ändern`}
-                                                onClick={() => setEditing(w)}
-                                            >
-                                                Ändern
-                                            </Button>
+                                            {w.editable ? (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    aria-label={`Wunsch «${w.kind_label}» für ${w.student} ändern`}
+                                                    onClick={() =>
+                                                        setEditing(w)
+                                                    }
+                                                >
+                                                    Ändern
+                                                </Button>
+                                            ) : null}
                                             {sensitive ? (
                                                 <Button
                                                     variant="outline"
@@ -307,6 +321,8 @@ export default function AppealsWishes({
                     method="post"
                     wish={null}
                     kinds={kinds}
+                    houses={houses}
+                    students={targetsFor(pick.data.student_id)}
                     hint={content_hint}
                     onClose={() => setCreating(false)}
                     onMissingTarget={() =>
@@ -338,6 +354,8 @@ export default function AppealsWishes({
                     method="put"
                     wish={editing}
                     kinds={kinds}
+                    houses={houses}
+                    students={targetsFor(editing.student_id)}
                     hint={content_hint}
                     onClose={() => setEditing(null)}
                 />

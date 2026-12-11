@@ -14,6 +14,14 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import {
+    type HearingCase,
+    HearingDeleteDialog,
+    HearingDialog,
+    HearingInviteDialog,
+    hearingLabel,
+    hearingNoticeState,
+} from '@/components/board-hearing';
 import { ChoiceGroup } from '@/components/choice-group';
 import {
     type Option,
@@ -26,7 +34,7 @@ import {
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
-type BoardCase = {
+type BoardCase = HearingCase & {
     id: string;
     name: string;
     class: string;
@@ -59,6 +67,7 @@ const FILTERS = [
 export default function AppealsWishes({
     round,
     board_cases,
+    hearings_enabled,
     wishes,
     open_count,
     students,
@@ -69,6 +78,8 @@ export default function AppealsWishes({
 }: {
     round: { id: string; name: string; status: string };
     board_cases: BoardCase[] | null;
+    /** Anhörungstermine (#203): nur mit board_write und «Zuteilung lesen» */
+    hearings_enabled: boolean;
     wishes: WishRow[];
     open_count: number;
     students: Student[];
@@ -86,6 +97,16 @@ export default function AppealsWishes({
     const [creating, setCreating] = useState(false);
     const [deciding, setDeciding] = useState<WishRow | null>(null);
     const [deleting, setDeleting] = useState<WishRow | null>(null);
+    const [hearingEditing, setHearingEditing] = useState<BoardCase | null>(
+        null,
+    );
+    const [hearingInviting, setHearingInviting] = useState<BoardCase | null>(
+        null,
+    );
+    const [hearingDeleting, setHearingDeleting] = useState<BoardCase | null>(
+        null,
+    );
+    const boardColumns = hearings_enabled ? 9 : 8;
     const pick = useForm({ student_id: '' });
     const [pickError, setPickError] = useState<string | null>(null);
     const shown =
@@ -115,9 +136,9 @@ export default function AppealsWishes({
                 Grundlage für die Klasseneinteilung: Fälle der Schulpflege und
                 Rekurse sowie die Ein- und Umteilungswünsche der Eltern.
             </p>
-            {errors.wish || errors.lock_version ? (
+            {errors.wish || errors.lock_version || errors.hearing ? (
                 <Alert variant="destructive" announce>
-                    {errors.wish ?? errors.lock_version}
+                    {errors.wish ?? errors.lock_version ?? errors.hearing}
                 </Alert>
             ) : null}
 
@@ -129,6 +150,16 @@ export default function AppealsWishes({
                     <h2 id="board-heading" className="text-lg font-semibold">
                         Schulpflege und Rekurs
                     </h2>
+                    {hearings_enabled ? (
+                        <p className="text-sm">
+                            Anhörung: Planen Sie je überwiesenes Kind den
+                            Gesprächstermin mit den Eltern und laden Sie die
+                            Schulleitung und die Lehrperson der Sekundarschule
+                            ein. Die Einladung geht ohne Link und nennt das Kind
+                            nur mit Vornamen und Initiale; die Eltern erhalten
+                            keine E-Mail.
+                        </p>
+                    ) : null}
                     <Table scrollLabel="Schulpflege und Rekurs">
                         <TableCaption>
                             Kinder mit Entscheid der Schulpflege oder Rekurs
@@ -143,11 +174,14 @@ export default function AppealsWishes({
                                 <TableHead>Rekurs eingereicht</TableHead>
                                 <TableHead>Rekurs entschieden</TableHead>
                                 <TableHead>Massgebende Abteilung</TableHead>
+                                {hearings_enabled ? (
+                                    <TableHead>Anhörung</TableHead>
+                                ) : null}
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {board_cases.length === 0 ? (
-                                <TableEmpty colSpan={8}>
+                                <TableEmpty colSpan={boardColumns}>
                                     Kein Fall der Schulpflege.
                                 </TableEmpty>
                             ) : (
@@ -183,6 +217,20 @@ export default function AppealsWishes({
                                         <TableCell>
                                             {c.placement ?? '–'}
                                         </TableCell>
+                                        {hearings_enabled ? (
+                                            <TableCell>
+                                                <HearingCell
+                                                    row={c}
+                                                    onEdit={setHearingEditing}
+                                                    onInvite={
+                                                        setHearingInviting
+                                                    }
+                                                    onDelete={
+                                                        setHearingDeleting
+                                                    }
+                                                />
+                                            </TableCell>
+                                        ) : null}
                                     </TableRow>
                                 ))
                             )}
@@ -372,6 +420,87 @@ export default function AppealsWishes({
                 childName={deleting?.student ?? ''}
                 onClose={() => setDeleting(null)}
             />
+            {hearings_enabled ? (
+                <>
+                    <HearingDialog
+                        key={hearingEditing?.id ?? 'none'}
+                        row={hearingEditing}
+                        onClose={() => setHearingEditing(null)}
+                    />
+                    <HearingInviteDialog
+                        row={hearingInviting}
+                        onClose={() => setHearingInviting(null)}
+                    />
+                    <HearingDeleteDialog
+                        row={hearingDeleting}
+                        onClose={() => setHearingDeleting(null)}
+                    />
+                </>
+            ) : null}
         </AdminLayout>
+    );
+}
+
+/** Zelle «Anhörung»: Termin, Stand der Einladung und Aktionen (#203). */
+function HearingCell({
+    row,
+    onEdit,
+    onInvite,
+    onDelete,
+}: {
+    row: BoardCase;
+    onEdit: (row: BoardCase) => void;
+    onInvite: (row: BoardCase) => void;
+    onDelete: (row: BoardCase) => void;
+}) {
+    const hearing = row.hearing ?? null;
+    const open = row.hearing_open === true;
+    if (!hearing && !open) {
+        return <>–</>;
+    }
+
+    return (
+        <div className="flex flex-col gap-2">
+            <span>{hearingLabel(hearing)}</span>
+            {hearing ? (
+                <span className="text-xs text-muted-foreground">
+                    {hearingNoticeState(hearing)}
+                </span>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+                {open ? (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={`Anhörungstermin für ${row.name} ${hearing ? 'ändern' : 'erfassen'}`}
+                        onClick={() => onEdit(row)}
+                    >
+                        {hearing ? 'Ändern' : 'Termin erfassen'}
+                    </Button>
+                ) : null}
+                {open && hearing ? (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={`Einladung für ${row.name} ${hearing.notified_at ? 'erneut senden' : 'senden'}`}
+                        onClick={() => onInvite(row)}
+                    >
+                        {hearing.notified_at
+                            ? 'Erneut einladen'
+                            : 'Einladung senden'}
+                    </Button>
+                ) : null}
+                {hearing ? (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={`Anhörungstermin für ${row.name} löschen`}
+                        onClick={() => onDelete(row)}
+                    >
+                        Löschen
+                    </Button>
+                ) : null}
+            </div>
+        </div>
     );
 }

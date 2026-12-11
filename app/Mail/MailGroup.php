@@ -40,7 +40,7 @@ enum MailGroup: string
             self::Account => 'Einmalcodes, Passwort, Konten und Rollen.',
             self::Invitations => 'Zugänge der Klassenlehrpersonen und Einladungen der Schulverwaltungen Primar.',
             self::Reminders => 'Erinnerungen an Fristen.',
-            self::Notices => 'Eingang der Listen und Mitteilungen zum zweiten Gespräch.',
+            self::Notices => 'Eingang der Listen, Mitteilungen zum zweiten Gespräch und Einladungen zu Gesprächsterminen.',
         };
     }
 

@@ -14,8 +14,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Entscheid der Schulpflege der Sekundarstufe und Rekurs (#66, U29, U38): Stufe 3 in placement_decisions. Nur wenn die
  * Eltern dem ZE2 nicht zugestimmt haben («Schulpflegeentscheid verlangt»), auch nach Abschluss der Einschulung (der
- * Entscheid fällt im Mai/Juni). Ohne Anhörung, Begründung und Akten. Gleichzeitige Bearbeitung über lock_version der
- * Zeile (0 = noch keine Zeile). Sicherheitsprotokoll nur mit IDs, nie mit Abteilung, Ergebnis oder Geschäftsnummer.
+ * Entscheid fällt im Mai/Juni). Ohne Begründung und Akten; ein Anhörungstermin (BoardHearings, U45) wird mit dem
+ * Entscheid gelöscht. Gleichzeitige Bearbeitung über lock_version der Zeile (0 = noch keine Zeile). Sicherheitsprotokoll nur mit IDs, nie mit Abteilung, Ergebnis oder Geschäftsnummer.
  */
 final class BoardDecisionService
 {
@@ -44,7 +44,8 @@ final class BoardDecisionService
      */
     public function recordBoard(TransitionStudent $student, array $data, int $version): PlacementDecision
     {
-        $decision = $this->write($student, $version, function (PlacementDecision $decision) use ($data): void {
+        $purged = null;
+        $decision = $this->write($student, $version, function (PlacementDecision $decision) use ($data, $student, &$purged): void {
             if ($data['decided_on'] === null && $decision->appeal_filed_on !== null) {
                 throw ValidationException::withMessages(['decided_on' => 'Es ist ein Rekurs erfasst. Bitte zuerst den Rekurs entfernen.']);
             }
@@ -56,12 +57,19 @@ final class BoardDecisionService
                 'decision_reference' => $data['decision_reference'],
                 'notified_on' => $data['notified_on'],
             ]);
+            if ($data['decided_on'] !== null) {
+                // Löschfrist Anhörungstermin (#203, Auflage 637): gelöscht, sobald der Entscheid erfasst ist
+                $purged = BoardHearings::purgeDecided($student);
+            }
         });
         SecurityLog::record('placement.board_recorded', Organization::id(), [
             'student_id' => $student->id,
             'round_id' => $student->transition_round_id,
             'decision_id' => $decision->id,
         ]);
+        if ($purged !== null) {
+            BoardHearings::logDecided($purged, $student);
+        }
 
         return $decision;
     }

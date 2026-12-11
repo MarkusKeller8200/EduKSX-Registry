@@ -12,7 +12,7 @@ class TransitionRoundFactory extends Factory
 {
     public function definition(): array
     {
-        $year = fake()->unique()->numberBetween(2027, 2099); // eindeutig: (Organisation, Jahr) ist UNIQUE
+        $year = fake()->unique()->numberBetween(2040, 2099); // eindeutig: (Organisation, Jahr) ist UNIQUE; ab 2040, weil Tests feste Jahre 2021–2032 verwenden
 
         return [
             'name' => TransitionRound::defaultName($year),

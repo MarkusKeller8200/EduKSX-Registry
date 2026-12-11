@@ -8,6 +8,7 @@ use App\Models\PlacementWish;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Transition\Process\BoardHearings;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\StudentStage;
@@ -48,6 +49,7 @@ class PlacementWishController extends Controller
     public function index(Request $request, TransitionRound $round): Response
     {
         $sensitive = Gate::forUser($this->user($request))->allows('placement_decisions.read_sensitive');
+        $hearings = $sensitive && Gate::forUser($this->user($request))->allows('placement_decisions.board_write');
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
             ->with(['transitionClass', 'placementWishes' => fn ($q) => $q->visibleTo($sensitive)->with(['house', 'target.transitionClass'])])
             ->orderBy('family_name')->orderBy('given_name')->get();
@@ -63,7 +65,9 @@ class PlacementWishController extends Controller
         return Inertia::render('verwaltung/runden/rekurse-wuensche', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'status' => $round->status->value],
             // Abschnitt Schulpflege/Rekurs nur mit read_sensitive (Auflagen 196, 266), sonst null
-            'board_cases' => $sensitive ? $this->boardCases($round) : null,
+            'board_cases' => $sensitive ? $this->boardCases($round, $hearings) : null,
+            // Anhörungstermine (#203, U45) nur mit board_write und read_sensitive (Auflage 639)
+            'hearings_enabled' => $hearings,
             'wishes' => $wishes,
             'open_count' => count(array_filter($wishes, fn (array $w): bool => $w['outcome'] === WishOutcome::Open->value)),
             'students' => $students->map(fn (TransitionStudent $s): array => [
@@ -213,25 +217,25 @@ class PlacementWishController extends Controller
 
     /**
      * Kinder im Stand «Schulpflegeentscheid verlangt» bis «Rekurs entschieden» mit Daten und massgebender Abteilung;
-     * nur mit read_sensitive aufrufen (Leseprotokoll).
+     * nur mit read_sensitive aufrufen (Leseprotokoll). Mit $hearings (board_write) dazu der Anhörungstermin (#203).
      *
      * @return list<array<string, mixed>>
      */
-    private function boardCases(TransitionRound $round): array
+    private function boardCases(TransitionRound $round, bool $hearings): array
     {
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
             ->whereHas('form', fn ($q) => $q->whereNotNull('submitted_at'))
-            ->with(['transitionClass', 'form', 'placementDecisions'])
+            ->with(['transitionClass', 'form', 'placementDecisions', ...($hearings ? ['boardHearing', 'secondTalkPlan'] : [])])
             ->orderBy('family_name')->orderBy('given_name')->get()
             ->filter(fn (TransitionStudent $s): bool => StudentStage::of($s, true)->needsBoard())->values();
         ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $round->id);
 
-        return array_values($students->map(function (TransitionStudent $student): array {
+        return array_values($students->map(function (TransitionStudent $student) use ($hearings): array {
             $stage = StudentStage::of($student, true);
             /** @var PlacementDecision|null $board */
             $board = $student->placementDecisions->firstWhere('stage', 3);
 
-            return [
+            return ($hearings ? self::hearingProps($student) : []) + [
                 'id' => $student->id,
                 'name' => $student->family_name.', '.$student->given_name,
                 'class' => $student->className(),
@@ -245,6 +249,48 @@ class PlacementWishController extends Controller
                 'placement' => EffectivePlacement::of($student)?->label(),
             ];
         })->all());
+    }
+
+    /**
+     * Anhörungstermin (#203, U45) für den Abschnitt Schulpflege: Termin, Eingeladene, Stand der Einladung; ohne Termin
+     * Vorschläge für Schulleitung und Lehrperson Sek aus dem ZE2 bzw. der ZE2-Planung. Nur mit board_write und
+     * read_sensitive (Auflage 639).
+     *
+     * @return array{hearing: array<string, mixed>|null, hearing_open: bool, hearing_defaults: array<string, string>|null}
+     */
+    private static function hearingProps(TransitionStudent $student): array
+    {
+        $hearing = $student->boardHearing;
+        $defaults = null;
+        if ($hearing === null) {
+            /** @var PlacementDecision|null $second */
+            $second = $student->placementDecisions->firstWhere('stage', 2);
+            $plan = $student->secondTalkPlan;
+            $defaults = [
+                'school_head_name' => (string) ($second->school_head_name ?? ''),
+                'school_head_email' => (string) ($second->school_head_email ?? ''),
+                'secondary_teacher_name' => (string) ($second->secondary_teacher_name ?? $plan->secondary_teacher_name ?? ''),
+                'secondary_teacher_email' => (string) ($second->secondary_teacher_email ?? $plan->secondary_teacher_email ?? ''),
+            ];
+        }
+
+        return [
+            'hearing' => $hearing === null ? null : [
+                'lock_version' => $hearing->lock_version,
+                'date' => $hearing->scheduled_at->format('Y-m-d'),
+                'time' => $hearing->scheduled_at->format('H:i'),
+                'place' => $hearing->place,
+                'school_head_name' => $hearing->school_head_name,
+                'school_head_email' => $hearing->school_head_email,
+                'secondary_teacher_name' => $hearing->secondary_teacher_name,
+                'secondary_teacher_email' => $hearing->secondary_teacher_email,
+                'notified_at' => $hearing->notified_at?->toIso8601String(),
+                'changed_since_notice' => $hearing->changedSinceNotice(),
+            ],
+            // planen und einladen nur, solange überwiesen und nicht entschieden
+            'hearing_open' => BoardHearings::applies($student),
+            'hearing_defaults' => $defaults,
+        ];
     }
 
     /** @return array<string, mixed> */

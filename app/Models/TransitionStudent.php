@@ -63,6 +63,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, SignatureRequest> $signatureRequests
  * @property-read SecondTalkPlan|null $secondTalkPlan
  * @property-read ConversationAppointment|null $conversationAppointment Termin Zuteilungsgespräch ZE1 (#198)
+ * @property-read BoardHearing|null $boardHearing Anhörung vor der Schulpflege (#203)
  * @property-read TransitionStudentDetail|null $details
  * @property-read Collection<int, PlacementWish> $placementWishes
  * @property-read SecondaryClassAssignment|null $classAssignment Klasseneinteilung (#31)
@@ -262,6 +263,16 @@ class TransitionStudent extends Model
     public function onsiteSignatures(): HasMany
     {
         return $this->hasMany(OnsiteSignature::class);
+    }
+
+    /**
+     * Anhörung vor der Schulpflege (#203, U45)
+     *
+     * @return HasOne<BoardHearing, $this>
+     */
+    public function boardHearing(): HasOne
+    {
+        return $this->hasOne(BoardHearing::class);
     }
 
     /**

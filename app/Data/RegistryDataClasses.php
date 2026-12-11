@@ -536,6 +536,20 @@ final class RegistryDataClasses
                 'place' => self::P,
                 'lock_version' => self::I,
             ],
+            // Anhörung vor der Schulpflege (#203, U45): der Termin verrät das Verfahren vor der Schulpflege (S),
+            // Historie nur «changed»
+            'board_hearings' => $standard + [
+                'transition_student_id' => self::I,
+                'scheduled_at' => self::S,
+                'place' => self::P,
+                'school_head_name' => self::P,
+                'school_head_email' => self::P,
+                'secondary_teacher_name' => self::P,
+                'secondary_teacher_email' => self::P,
+                'notified_at' => self::I,
+                'notified_version' => self::I,
+                'lock_version' => self::I,
+            ],
             // Zuteilungswünsche (#115, #204): Wunsch kann andere Kinder nennen, Grund S (Auflage 265); Wunschziel, Schulhaus
             // und Lehrperson P (Daten über Dritte, Historie ohne Werte, Auflagen 640, 645)
             'placement_wishes' => $standard + [

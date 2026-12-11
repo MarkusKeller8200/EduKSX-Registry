@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\ConversationAppointment;
 use App\Models\TransitionStudent;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Deadline;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\ConversationAppointments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +28,7 @@ class AppointmentController extends Controller
     public function index(Request $request): Response
     {
         $class = TransitionSession::link($request)->transitionClass;
-        $students = $class->students()->entering()->with(['conversationAppointment', 'placementDecisions', 'round'])
+        $students = $class->students()->entering()->with(['conversationAppointment.booking', 'placementDecisions', 'round'])
             ->orderBy('family_name')->orderBy('given_name')->get();
 
         return Inertia::render('uebertritt/gespraeche', [
@@ -41,8 +44,15 @@ class AppointmentController extends Controller
                     'family_name' => $student->family_name,
                     'given_name' => $student->given_name,
                     'locked' => ! ConversationAppointments::writable($student),
+                    // von den Eltern online gebucht (#227 E4)
+                    'booked_online' => $appointment?->booking !== null,
                 ] + self::appointmentProps($appointment);
             })->values()->all(),
+            // Zeitfenster für Eltern (#227 E4): null, solange der Elternzugang aus ist
+            'slots' => ParentAccessService::enabled() ? [
+                'items' => ConversationSlots::forClass($class),
+                'locked' => $class->round->isClosed() || Deadline::passed(Deadline::forClass($class)),
+            ] : null,
         ]);
     }
 

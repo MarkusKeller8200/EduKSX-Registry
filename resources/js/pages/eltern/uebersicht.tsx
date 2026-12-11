@@ -12,7 +12,7 @@ type Props = {
     appointment: { date: string; time: string; place: string | null } | null;
     sections: {
         details: { confirmed_on: string | null; open_reports: number };
-        booking: boolean;
+        booking: { online: boolean; free_slots: number };
         response: boolean;
     };
     session: ParentSessionTime;
@@ -84,8 +84,20 @@ export default function ParentOverview({
                         {appointment.place ? `, ${appointment.place}` : ''}
                     </p>
                 ) : (
-                    <p>Noch kein Termin festgelegt.</p>
+                    <p>
+                        {sections.booking.free_slots > 0
+                            ? 'Noch kein Termin. Bitte wählen Sie einen Termin.'
+                            : 'Noch kein Termin festgelegt.'}
+                    </p>
                 )}
+                <p>
+                    <Link
+                        href="/eltern/termin"
+                        className="font-medium underline underline-offset-4"
+                    >
+                        {appointment ? 'Termin ansehen' : 'Termin wählen'}
+                    </Link>
+                </p>
             </PageSection>
             <PageSection
                 number={3}

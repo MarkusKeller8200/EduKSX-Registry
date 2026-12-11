@@ -19,6 +19,7 @@ use App\Transition\Export\PlacementExport;
 use App\Transition\MunicipalityCounts;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\Reminders;
 use App\Transition\RoundLock;
@@ -202,6 +203,7 @@ class TransitionRoundController extends Controller
 
                 // Elternzugänge und Elternfunktionen (#224–#228, Auflagen 741, 743, 744): mit dem Abschluss gelöscht
                 $reports = ParentReports::forgetRound($round);
+                ConversationSlots::forgetRound($round);
 
                 return [$invitations->revokeRound($round), ParentAccessService::forgetRound($round), $reports];
             });

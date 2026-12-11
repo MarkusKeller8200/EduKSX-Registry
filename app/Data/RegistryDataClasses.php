@@ -605,6 +605,19 @@ final class RegistryDataClasses
                 'invited_for' => self::P,
                 'lock_version' => self::I,
             ],
+            // Gesprächsfenster (#227, Paket E4): ohne Kindbezug intern; die Buchung verbindet Fenster und Termin (I)
+            'conversation_slots' => $standard + [
+                'transition_class_id' => self::I,
+                'starts_at' => self::I,
+                'duration_minutes' => self::I,
+                'place' => self::I,
+                'released_at' => self::I,
+                'lock_version' => self::I,
+            ],
+            'conversation_slot_bookings' => $standard + [
+                'conversation_slot_id' => self::I,
+                'conversation_appointment_id' => self::I,
+            ],
             // Meldungen der Eltern (#225, Paket E2): gemeldeter Wert verschlüsselt (S, Historie nur «changed»), Ziel und Feld
             // intern; Zeitpunkte P (verraten, wann Eltern gemeldet haben)
             'parent_report_items' => $standard + [

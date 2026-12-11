@@ -70,6 +70,18 @@ trait ParentAccessFixtures
         $this->loginParent($token, $code);
     }
 
+    /** Erneut anmelden (Adresse schon bestätigt): neuer Code, neuer Link. */
+    protected function signInParentAgain(?TransitionGuardian $guardian = null): void
+    {
+        $guardian ??= $this->mother;
+        $this->travel(2)->minutes();
+        $code = app(ParentAccessService::class)->issueCode($guardian, true);
+        app(ParentAccessService::class)->sendLink($guardian);
+        $mail = Mail::sent(ParentAccessMail::class)->last();
+        $this->assertInstanceOf(ParentAccessMail::class, $mail);
+        $this->loginParent(self::fragmentToken($mail->link), $code);
+    }
+
     protected function loginParent(string $token, string $code): TestResponse
     {
         $this->flushSession();

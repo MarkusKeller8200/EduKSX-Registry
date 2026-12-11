@@ -1011,3 +1011,21 @@ Die Elternseiten lesen Kind und Zugang nur aus der Sitzung (`ParentSession`), je
   Brief ohne Code; Vermerk «kein Elternzugang»: kein Brief). Routen `/uebertritt/eltern/kinder/{student}/einladen`,
   `/uebertritt/eltern/einladen`, `/uebertritt/eltern/briefe`. Auflage 605: Die Terminplanung selbst sendet weiterhin
   nichts; der Hinweis auf «Gespräche planen» verweist bei eingeschaltetem Elternzugang auf «Eltern».
+- **E4 Gesprächsfenster (#227):** Migration `2026_12_16_030400` `conversation_slots` (je Klasse: `starts_at`,
+  `duration_minutes` 5–240, `place` ≤ 200, `released_at`; UNIQUE Klasse + Beginn) und `conversation_slot_bookings`
+  (Fenster ↔ Termin Z3; UNIQUE je Fenster und je Termin, FK «cascade» auf beide). Dienst `Parents/Slots/ConversationSlots`
+  (Serie bis 30 Fenster, Freigeben, Ändern und Löschen nur freier Fenster), Buchung in
+  `ConversationAppointments::book()` (eine Transaktion: Termin anlegen oder ändern, Buchung anlegen; eine
+  UNIQUE-Verletzung wird zu «Dieses Zeitfenster ist inzwischen vergeben»), `cancelBooking()`. Regeln: Eltern sehen nur
+  freigegebene, freie Fenster der Klasse ihres Kindes, die mehr als 48 Stunden (`registry.parents.booking_change_hours`)
+  in der Zukunft liegen – nie, wer ein Fenster gebucht hat (Auflage 748); ein Fenster einer anderen Klasse gibt 404.
+  Hat die KLP den Termin selbst erfasst (ohne Buchung), gibt es keine Wahl. Ändert die KLP Datum oder Zeit eines
+  gebuchten Termins, endet die Buchung (Fenster wieder frei); löscht sie den Termin, löscht die Cascade die Buchung.
+  Mail `ParentBookingMail` (Mailart `parent_booking`, Betreff «Gesprächstermin Übertritt», nur Datum und Zeit, kein
+  Kind, kein Ort) an alle bestätigten Personen des Kindes nach Buchen, Umbuchen und Absagen durch die Eltern; die
+  Terminplanung der KLP sendet weiterhin nichts (Auflage 605). Seiten: Eltern `/eltern/termin`
+  (`Eltern\BookingController`), KLP Abschnitt «Zeitfenster für Eltern» auf `/uebertritt/gespraeche`
+  (`Uebertritt\SlotController`, Routen `/uebertritt/gespraeche/fenster…`). Löschen: mit der Klasse bzw. Einschulung
+  (Cascade), beim Abschluss der Einschulung alle Fenster der Runde; «nicht eintretend» löscht den Termin und damit die
+  Buchung. **Abweichung/Präzisierung zum Plan:** Fenster innerhalb der 48 Stunden werden den Eltern gar nicht mehr
+  angeboten (sonst wäre eine Buchung nicht mehr änderbar).

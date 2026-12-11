@@ -31,6 +31,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   «nicht eingeladen», «eingeladen am …», «Termin seither geändert» (die nächste Mail sagt «Der Termin hat sich
   geändert»). Neu: Sammelbrief der Klasse als PDF (eine Seite je Person; Nachdruck nur mit neuem Code). Der Hinweis
   auf «Gespräche planen» nennt bei eingeschaltetem Elternzugang die Seite «Eltern».
+- Elternzugang, Teil E4 (#227): Auf «Gespräche planen» legt die Klassenlehrperson im neuen Abschnitt «Zeitfenster
+  für Eltern» Fenster ihrer Klasse an (Serie: Datum, Beginn, Dauer, Anzahl, Ort), ändert, löscht und gibt sie frei.
+  Eltern wählen im Elternzugang unter «Termin» ein freies Fenster; die Buchung legt den Gesprächstermin des Kindes an
+  (Badge «online gebucht»). Umbuchen und Absagen online bis 48 Stunden vorher, danach nur über die Schule. Ein
+  Fenster lässt sich nur einmal buchen (auch bei gleichzeitigen Buchungen: «Dieses Zeitfenster ist inzwischen
+  vergeben»). Legt die Klassenlehrperson den Termin selbst fest, verschiebt oder löscht sie ihn, gilt ihre Angabe
+  und das Fenster wird frei. Beide Eltern erhalten eine kurze Bestätigung (Mailart `parent_booking`, nur Datum und
+  Zeit). Migration `2026_12_16_030400`.
 - Jede Eingabeseite hat einen Menüpunkt: Ablauf, Kinder importieren, Klassenlisten prüfen, die Gruppe
   «Klasseneinteilung» (Klassen der Sekundarschule, Kinder einteilen, Stand der Einteilung) und Escola › Sammellauf
   über feste Adressen `/verwaltung/einschulung/…` (laufende Einschulung); Primarschule mit Kinder, Schulhäuser und

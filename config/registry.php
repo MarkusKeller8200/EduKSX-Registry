@@ -262,6 +262,8 @@ return [
         'absolute_minutes' => 60,
         'lock_after_failures' => 10,
         'mails_per_day' => 5,
+        // Gesprächsfenster (#227, O11): Eltern buchen, buchen um oder sagen ab bis so viele Stunden vor dem Termin
+        'booking_change_hours' => 48,
     ],
 
     'signature' => [

@@ -249,6 +249,19 @@ final class Purposes
                 'retention' => 'mit der Person bzw. dem Kind (Einschulung); sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung (Auflage 744)',
                 'proposal' => true,
             ],
+            // Gesprächsfenster für Eltern (#227, Paket E4, Auflage 748)
+            'conversation_slots' => [
+                'purpose' => 'Zeitfenster der Klassenlehrperson für das Zuteilungsgespräch (Beginn, Dauer, Ort), die Eltern im Elternzugang buchen (#227); ohne Bezug zu einem Kind',
+                'legal_basis' => self::LEGAL_BASIS.' (wie Gespräche planen, ZU PRÜFEN, Auflage 260; Elternzugang Auflagen 732, 733)',
+                'retention' => 'mit der Klasse (Einschulung); beim Abschluss der Einschulung',
+                'proposal' => true,
+            ],
+            'conversation_slot_bookings' => [
+                'purpose' => 'Buchung eines Gesprächsfensters durch die Eltern: Verbindung Fenster ↔ Termin des Kindes (#227)',
+                'legal_basis' => self::LEGAL_BASIS.' (wie Gespräche planen, ZU PRÜFEN, Auflage 260; Elternzugang Auflagen 732, 733)',
+                'retention' => 'mit dem Termin (Absage, Löschen durch die KLP, «nicht eintretend» U31) bzw. mit dem Fenster',
+                'proposal' => true,
+            ],
             // Meldungen der Eltern zu den Personalien (#225, Paket E2, Auflage 741)
             'parent_report_items' => [
                 'purpose' => 'Korrekturen der Personalien und Angaben zu einer zweiten erziehungsberechtigten Person, gemeldet von den Eltern im Elternzugang, bis das Sekretariat sie übernimmt oder verwirft (#225); Wert verschlüsselt und beim Entscheid geleert',

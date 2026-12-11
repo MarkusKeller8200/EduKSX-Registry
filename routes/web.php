@@ -14,6 +14,7 @@ use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\Eltern\AccessController as ParentLoginController;
+use App\Http\Controllers\Eltern\BookingController as ParentBookingController;
 use App\Http\Controllers\Eltern\DetailsController as ParentDetailsController;
 use App\Http\Controllers\Eltern\OverviewController as ParentOverviewController;
 use App\Http\Controllers\Primar\ClassesController as PrimaryClassesController;
@@ -31,6 +32,7 @@ use App\Http\Controllers\Uebertritt\ParentAccessController as TransitionParentAc
 use App\Http\Controllers\Uebertritt\ParentMailController;
 use App\Http\Controllers\Uebertritt\SecondTalkAppointmentController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
+use App\Http\Controllers\Uebertritt\SlotController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
 use App\Http\Controllers\Uebertritt\WishController as TransitionWishController;
@@ -610,6 +612,13 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/gespraeche', [AppointmentController::class, 'index'])->name('uebertritt.appointments');
         Route::put('/gespraeche/{student}', [AppointmentController::class, 'update'])->name('uebertritt.appointments.update');
         Route::delete('/gespraeche/{student}', [AppointmentController::class, 'destroy'])->name('uebertritt.appointments.destroy');
+        // Zeitfenster für Eltern (#227 E4): nur mit eingeschaltetem Elternzugang (sonst 404), nur eigene Klasse
+        Route::middleware([EnsureParentAccessEnabled::class, 'throttle:60,1'])->prefix('gespraeche/fenster')->group(function (): void {
+            Route::post('/', [SlotController::class, 'store'])->name('uebertritt.slots.store');
+            Route::post('/freigeben', [SlotController::class, 'release'])->name('uebertritt.slots.release');
+            Route::put('/{slot}', [SlotController::class, 'update'])->whereUuid('slot')->name('uebertritt.slots.update');
+            Route::delete('/{slot}', [SlotController::class, 'destroy'])->whereUuid('slot')->name('uebertritt.slots.destroy');
+        });
         // Termin des Zweitgesprächs durch die KLP (#215, U51): nur Datum, Zeit, Ort; Mitteilung an die Sek-LP gedrosselt
         Route::put('/kinder/{student}/zweites-gespraech', [SecondTalkAppointmentController::class, 'update'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk');
         Route::get('/kinder/{student}', [StudentController::class, 'show'])->name('uebertritt.student');
@@ -681,6 +690,12 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, E
             Route::post('/angaben/bestaetigen', [ParentDetailsController::class, 'confirm'])->name('eltern.details.confirm');
             Route::post('/angaben/korrektur', [ParentDetailsController::class, 'report'])->name('eltern.details.report');
             Route::post('/angaben/zweite-person', [ParentDetailsController::class, 'second'])->name('eltern.details.second');
+        });
+        // Gesprächstermin (#227 E4): freie Fenster der eigenen Klasse buchen, umbuchen, absagen (bis 48 h vorher)
+        Route::get('/termin', [ParentBookingController::class, 'show'])->name('eltern.booking');
+        Route::middleware('throttle:20,1')->group(function (): void {
+            Route::post('/termin', [ParentBookingController::class, 'store'])->name('eltern.booking.store');
+            Route::delete('/termin', [ParentBookingController::class, 'destroy'])->name('eltern.booking.destroy');
         });
     });
 });

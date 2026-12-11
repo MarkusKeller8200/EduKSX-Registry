@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
 use App\Transition\Parents\Access\ParentSession;
+use App\Transition\Parents\Slots\ConversationSlots;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -45,7 +46,10 @@ class OverviewController extends Controller
                     'confirmed_on' => $access->personal_data_confirmed_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
                     'open_reports' => ParentReportItem::query()->where('parent_access_id', $access->id)->where('status', ParentReportItem::OPEN)->count(),
                 ],
-                'booking' => false,
+                'booking' => [
+                    'online' => ConversationSlots::bookingOf($student) !== null,
+                    'free_slots' => $appointment === null ? count(ConversationSlots::freeFor($student)) : 0,
+                ],
                 'response' => false,
             ],
             'session' => ParentSession::remaining($request),

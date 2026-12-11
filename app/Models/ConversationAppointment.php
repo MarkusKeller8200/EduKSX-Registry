@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -26,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TransitionStudent $student
+ * @property-read ConversationSlotBooking|null $booking Buchung eines Gesprächsfensters durch die Eltern (#227)
  */
 class ConversationAppointment extends Model
 {
@@ -51,5 +53,11 @@ class ConversationAppointment extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(TransitionStudent::class, 'transition_student_id');
+    }
+
+    /** @return HasOne<ConversationSlotBooking, $this> */
+    public function booking(): HasOne
+    {
+        return $this->hasOne(ConversationSlotBooking::class, 'conversation_appointment_id');
     }
 }

@@ -2,12 +2,35 @@
 
 Stand: **2026-12-11 (Version 0.3.0, Arbeit an 0.4.0)** – Release 0.3.0, nächste Version 0.4.0 (Meilenstein Nr. 8).
 In Arbeit für 0.4.0: Menü Übertritt neu und Bereich «Zuteilung» (Sammel-Issue #189, Pakete Z0–Z9, siehe Nachtrag
-2026-12-11). Neu in 0.3.0: Klasseneinteilung (#31), Primar-Verwaltung von Hand (#180), Versand nach Mailart (#131),
+2026-12-11) sowie Leitfaden Zweitgespräche (#213–#218, siehe Nachtrag 2026-12-11, Leitfaden). Neu in 0.3.0: Klasseneinteilung (#31), Primar-Verwaltung von Hand (#180), Versand nach Mailart (#131),
 Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Updates per Renovate (#173), Wartung (#105,
 #172, #2). DEV wird bei jedem Push auf `main` ausgerollt.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
+
+## Nachtrag 2026-12-11: Leitfaden Zweitgespräche (#213–#218, Meilenstein 0.4.0)
+
+Freigabe Markus 11.12.2026, 17:29, Plan `leitfaden-umsetzung-plan.md` (Claude-Projekt). Details: KONZEPT-UEBERTRITT
+(Entscheide U49–U54, Umsetzungsnotizen Leitfaden Zweitgespräche), DATENSCHUTZ.md § 8 (Auflagen 670–691), CHANGELOG
+«Unveröffentlicht». Stand: umgesetzt, noch **nicht committet** (geplant: ein PR, ein Commit je Punkt).
+
+| Punkt | Inhalt | Issue | Migration |
+|---|---|---|---|
+| L1 | Zeitplan Gespräche ohne Einigung («Meldung … bis», «Zweitgespräche ab», freiwillig) | #213 | `2026_12_15_010100` |
+| L2 | Abteilungswunsch der Eltern beim ZE1 «nicht einverstanden» (`placement_decisions.parent_division`) | #214 | `2026_12_15_020100` |
+| L3 | Termin des zweiten Gesprächs durch die KLP; Mitteilung auch ohne Termin («vorgesehen») | #215 | `2026_12_15_030100` |
+| L4 | Liste der Sek-Lehrpersonen, neue Tabelle `second_talk_teachers`, neues Recht `second_talk_teachers.write` | #216 | `2026_12_15_040100` |
+| L5 | Unterschrift vor Ort auch Schulleitung und Sek-LP (ZE2 bzw. Formular mit ZE2) | #217 | `2026_12_15_050100` |
+| L6 | Hilfetexte, Einstellung `school.guide_url` («Leitfaden der Schule (Link)», nur https) | #218 | – |
+
+- Abweichungen vom Plan: L3 `scheduled_by_teacher` (boolean) statt `scheduled_by`, dazu `secondary_notified_at`;
+  Mitteilung nach Eintrag der KLP 3 Minuten verzögert, nur der letzte Stand. L1 Assistent Schritt 9 Frist «Zweitgespräche
+  ab» statt «Meldung». Details in den Umsetzungsnotizen.
+- **L5 Bestand:** Vor Ort vollständig unterschriebene Formulare mit ZE2 gelten nach dem Update als unvollständig (SL und
+  Sek-LP fehlen); ohne Echtbetrieb unkritisch, auf dev beim Beta-Test beachten.
+- Datenschutz-Abschlussprüfung «unbedenklich»; offen vor Echtbetrieb (#45): 671, 688, 690, 691.
+- `docs/ROLLEN-RECHTE.md` ist mit dem neuen Recht bereits erzeugt.
 
 ## Nachtrag 2026-12-11: Bereich «Zuteilung» (#189, Meilenstein 0.4.0)
 
@@ -50,11 +73,17 @@ Markus im Issue. Code: `app/Demo/`, `DemoController`, `EnsureDemoMode`/`EnsureNo
 Seiten `resources/js/pages/demo/`. Offen vor Inbetriebnahme: Einrichtung bei Infomaniak nach DEPLOY.md «Demo-Instanz»,
 Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12 Monate für die Meldungen bestätigen.
 
-## Start nächster Chat (Übergabe 2026-12-11, Zuteilung 0.4.0)
+## Start nächster Chat (Übergabe 2026-12-11, Zuteilung und Leitfaden 0.4.0)
 
 - 0.3.0 ist veröffentlicht, alle Issues des Meilensteins von Markus getestet und geschlossen.
 - Meilenstein **0.4.0** (Nr. 8): Bereich «Zuteilung» (#189) mit Z0–Z9 umgesetzt (Übersicht im Nachtrag 2026-12-11);
   Z6 (#205) PR folgt. **Markus testet am Ende alles zusammen** (Beta-Test, Label `_3 Beta-Test`).
+- Leitfaden Zweitgespräche (#213–#218, L1–L6) umgesetzt, **noch nicht committet**: Commits je Punkt mit `Refs #n` und
+  ein PR. Neu: Tabelle `second_talk_teachers`, Recht `second_talk_teachers.write` (`school_head`, `admin`),
+  Einstellung `school.guide_url`, Migrationen `2026_12_15_010100`–`050100` (vor dem Deploy Sicherung prüfen).
+  L5: vor Ort vollständig unterschriebene Formulare mit ZE2 gelten danach als unvollständig.
+- Belegte Nummern: Auflagen bis **691** (Block 670–699, frei ab 692), Entscheide bis **U54**, Migrationen bis
+  `2026_12_15_05`.
 - Offen zu bestätigen bzw. ZU PRÜFEN vor dem Echtbetrieb (#45):
   - U47 (Satz Zusatzformular, von Claude gesetzt) durch Markus bestätigen.
   - 610/613: Rechtswirkung der Unterschrift vor Ort und DSFA; bis dahin ergänzt sie Deepsign bzw. Papier nur.
@@ -64,6 +93,9 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
     (Core); 653 Escola-Entfernung der Rückseite durch SL/SHP.
   - Z6 vor dem Einschalten von `REGISTRY_PARENT_DECISION_MAIL`: 286, 287, 558 und 654 erfüllen; 624, 626 (getrennte
     Eltern), 630 (Rechtsgrundlage elektronische Zustellung), 655 (Adressänderung vor Versand) klären.
+  - Leitfaden Zweitgespräche: 671 (Rechtsgrundlage 260 und DSFA 269 erweitern), 688 (Information SL/Sek-LP,
+    Rechtswirkung mit 610), 690 (Übermittlungsweg der Unterlagen mit der Schule abstimmen), 691 (Information der
+    Lehrpersonen der Liste); Ablösung der Liste durch connect ZU PRÜFEN (U52).
 - eduksx/core 0.8.0 übernommen (#168, #161, #187; Branch `wip-core08`): privacy-reviewer für Auflagen 660–663 und
   die Änderung am Sicherheitsprotokoll des E-Mail-Versands (282, 290) offen; Prüfung der AHV-Nummer im Browser wartet
   auf @eduksx/ui (663).

@@ -150,7 +150,14 @@ function websiteHref(website: string): string {
     return /^https?:\/\//i.test(website) ? website : `https://${website}`;
 }
 
-export default function TeacherGuide({ school }: { school: SchoolContact }) {
+export default function TeacherGuide({
+    school,
+    guideUrl = null,
+}: {
+    school: SchoolContact;
+    /** Leitfaden der Schule (#218, U54): nur https, sonst null */
+    guideUrl?: string | null;
+}) {
     return (
         <>
             <InfoSection
@@ -310,6 +317,73 @@ export default function TeacherGuide({ school }: { school: SchoolContact }) {
                     Bei weiterhin bestehender Uneinigkeit erfolgt die
                     Überweisung durch die Schulleitung der Primarschule.
                 </p>
+                <Sub title="Grundsätze für alle Gespräche">
+                    <Bullets
+                        items={[
+                            'Den Eltern werden weder Klassen- noch Prüfungsschnitte bekannt gegeben, weder mündlich noch schriftlich; Zeugnisnoten dürfen genannt werden.',
+                            'Im Mittelpunkt steht die Gesamtbeurteilung des Kindes, nicht ein Schnitt.',
+                            'Überfachliche Kompetenzen allein sind kein Massstab für die Zuteilung.',
+                            'Ist die Beziehung zu den Eltern schwierig, nimmt die Schulleitung schon am ersten Gespräch teil.',
+                        ]}
+                    />
+                </Sub>
+                <Sub title="Rollen im zweiten Gespräch">
+                    <TwoColumns
+                        label="Rollen im zweiten Gespräch"
+                        head={['Person', 'Aufgabe']}
+                        rows={[
+                            [
+                                'Klassenlehrperson',
+                                'Führt den Fall und moderiert: begrüsst, stellt die Sicht der Primarschule und die Empfehlung dar, fasst am Schluss zusammen.',
+                            ],
+                            [
+                                'Schulleitung der Primarschule',
+                                'Begrüsst und verabschiedet, vermittelt, klärt rechtliche Fragen und stärkt der Klassenlehrperson den Rücken; bricht das Gespräch bei anhaltender Uneinigkeit ab und erläutert den weiteren Weg.',
+                            ],
+                            [
+                                'Lehrperson der Sekundarschule',
+                                'Ergänzt mit Beispielen aus dem Alltag der Sekundarschule, zeigt Chancen und Anschlusslösungen aller Abteilungen auf und betont die Durchlässigkeit des Bildungssystems.',
+                            ],
+                        ]}
+                    />
+                    <p>
+                        Die Lehrperson der Sekundarschule unterrichtet das Kind
+                        nach den Sommerferien nicht.
+                    </p>
+                </Sub>
+                <Sub title="Checkliste zweites Gespräch">
+                    <Bullets
+                        items={[
+                            'Nach einem Gespräch ohne Einigung sofort die eigene Schulleitung informieren und die Erklärung «nicht einverstanden» im Formular erfassen, auf Wunsch mit der Abteilung, welche die Eltern wünschen;',
+                            'Haltung und Ziel mit der Schulleitung abstimmen;',
+                            'Die Sekundarschule teilt eine Lehrperson zu; Sie erhalten deren dienstliche Adresse per Mail;',
+                            'Vorgespräch mit der Lehrperson der Sekundarschule: Gesamtbeurteilung und Zeugnis persönlich oder über die dienstliche Adresse übergeben, nie über private Mail; mögliche Termine suchen;',
+                            'Termine mit der Schulleitung klären, die Eltern einladen und den festgelegten Termin auf der Seite des Kindes eintragen; die Lehrperson der Sekundarschule erhält dann eine Mitteilung, Schulleitung und Eltern informieren Sie selbst;',
+                            'Geeignete Unterlagen für das Gespräch vorbereiten;',
+                            'Im Gespräch: Begrüssung und Ablauf, Sicht der Primarschule, Sicht der Eltern, Ergänzung durch die Lehrperson der Sekundarschule, erneut die Eltern, Schulleitung, Abschluss;',
+                            'Alle Beteiligten unterschreiben den Zuteilungsentscheid 2, auch vor Ort am Gerät. Können die Eltern nicht sofort unterschreiben, geht es später auf Papier.',
+                        ]}
+                    />
+                </Sub>
+                {guideUrl ? (
+                    <p>
+                        Ausführlich beschreibt es der{' '}
+                        <a
+                            href={guideUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            referrerPolicy="no-referrer"
+                            className={external}
+                        >
+                            Leitfaden der Schule für Gespräche ohne Einigung
+                            <span className="sr-only">
+                                {' '}
+                                (öffnet in neuem Fenster)
+                            </span>
+                        </a>
+                        .
+                    </p>
+                ) : null}
                 <Alert variant="warning" title="Gesetzliche Frist: 30. April">
                     Gemäss § 34 Abs. 2 der Volksschulverordnung müssen
                     ordentliche Schullaufbahnentscheide bis Ende April getroffen

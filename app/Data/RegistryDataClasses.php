@@ -103,6 +103,9 @@ final class RegistryDataClasses
                 'info_event_on' => self::I,
                 'preliminary_talk_due_on' => self::I,
                 'assessment_due_on' => self::I,
+                // Zeitplan Gespräche ohne Einigung (#213, Auflage 670): nur Termine
+                'second_talk_report_due_on' => self::I,
+                'second_talks_from_on' => self::I,
                 'board_meeting_on' => self::I,
                 'effective_on' => self::I,
                 'lock_version' => self::I,
@@ -327,6 +330,8 @@ final class RegistryDataClasses
                 // Stand des Formulars, nicht abgeleitet aus der Zuteilung (Auflage 12)
                 'status' => self::I,
                 'division' => self::S,
+                // Abteilungswunsch der Eltern beim ZE1 ohne Einigung (#214, Auflage 672)
+                'parent_division' => self::S,
                 // Anforderungsstufen (#124): wie die Abteilung besonders schützenswert
                 'levels' => self::S,
                 'decided_place' => self::P,
@@ -528,6 +533,18 @@ final class RegistryDataClasses
                 'place' => self::P,
                 'notified_at' => self::I,
                 'notified_version' => self::I,
+                // Termin von der Klassenlehrperson eingetragen (#215, Auflage 680)
+                'scheduled_by_teacher' => self::I,
+                'secondary_notified_at' => self::I,
+                'lock_version' => self::I,
+            ],
+            // Lehrpersonen der Sek für Zweitgespräche (#216, Auflagen 681, 682): Name und Adresse nur «changed» in der
+            // Historie, HMAC nie
+            'second_talk_teachers' => $standard + [
+                'transition_round_id' => self::I,
+                'name' => self::S,
+                'email' => self::S,
+                'email_hash' => self::X,
                 'lock_version' => self::I,
             ],
             // Termin des Zuteilungsgesprächs ZE1 (#198): Personendaten (P), verrät keine Uneinigkeit wie der ZE2-Termin

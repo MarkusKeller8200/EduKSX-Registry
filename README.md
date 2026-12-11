@@ -97,7 +97,11 @@ Escola-Dossier stehen danach unter `/verwaltung/escola` in der Liste «Escola-En
 ZE2-Gespräche und Einteilungswünsche (#114, #115): Unter «ZE2-Gespräche» einer Einschulung planen Administration und
 Schulleitung (Recht `second_talks.write` und «Zuteilung lesen») das zweite Übertrittsgespräch mit einer Lehrperson der
 Sekundarschule und senden die Mitteilung ohne Link an sie und die Klassenlehrpersonen; Adressen nur aus
-`REGISTRY_TEACHER_EMAIL_DOMAINS`; Versand und Fehlversand stehen im Mail-Protokoll der Administration. Unter «Rekurse und Wünsche» erfassen Administration, Schulleitung und Sekretariat
+`REGISTRY_TEACHER_EMAIL_DOMAINS`; Versand und Fehlversand stehen im Mail-Protokoll der Administration. Der Termin ist
+freiwillig: Ohne Termin nennt die Mitteilung das Gespräch «vorgesehen» mit dem Kontakt der jeweils anderen Lehrperson,
+und die Klassenlehrperson trägt Datum, Zeit und Ort danach auf der Seite des Kindes ein (#215). Die Lehrpersonen zur
+Auswahl melden Schulleitung und Administration (Recht `second_talk_teachers.write`) je Einschulung unter Zuteilung ›
+«Lehrpersonen für Zweitgespräche» (#216). Unter «Rekurse und Wünsche» erfassen Administration, Schulleitung und Sekretariat
 (Recht `placement_wishes.write`) die Zuteilungswünsche der Eltern als Auswahl (Schulhaus, mit Kind, nicht mit Kind, bei
 Lehrperson, #204); die Klassenlehrperson erfasst sie im Schritt «Gespräch» für Kinder der eigenen Klasse. «Nicht mit
 Kind», Ergebnis, Grund und Fälle der Schulpflege nur mit «Zuteilung lesen».

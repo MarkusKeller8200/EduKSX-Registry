@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BelongsToOrganization;
+use EduKSX\Core\Data\RecordsDataChanges;
+use EduKSX\Core\Eloquent\OptimisticLocking;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * Lehrperson der Sekundarschule, die für Zweitgespräche zur Verfügung steht (#216, Entscheid U52): gemeldet durch die
+ * Schulleitung der Sek je Einschulung (Recht second_talk_teachers.write), Auswahl in der ZE2-Planung. Befristete
+ * Ausnahme zum Nichtziel «Stammdaten führt connect»: nur Name und dienstliche Adresse (Auflage 681). Adresse
+ * verschlüsselt, eindeutig je Einschulung über einen HMAC (Auflage 682). Gelöscht mit der Einschulung; ohne Bezug zu
+ * Planungen (Auflage 684). Nur über App\Transition\Process\SecondTalkTeachers.
+ *
+ * @property string $id
+ * @property string $organization_id
+ * @property string $transition_round_id
+ * @property string $name
+ * @property string $email verschlüsselt
+ * @property string $email_hash
+ * @property int $lock_version
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read TransitionRound $round
+ */
+class SecondTalkTeacher extends Model
+{
+    use BelongsToOrganization, HasUuids, OptimisticLocking, RecordsDataChanges;
+
+    /** @var list<string> */
+    protected $fillable = [];
+
+    /** @var list<string> */
+    protected $hidden = ['email', 'email_hash'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['lock_version' => 0];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'email' => 'encrypted',
+            'lock_version' => 'integer',
+        ];
+    }
+
+    /** HMAC der Adresse für die Eindeutigkeit (Auflage 682), kleingeschrieben und ohne Leerraum. */
+    public static function emailHash(string $email): string
+    {
+        return hash_hmac('sha256', 'second-talk-teacher|'.mb_strtolower(trim($email)), (string) config('app.key'));
+    }
+
+    /** @return BelongsTo<TransitionRound, $this> */
+    public function round(): BelongsTo
+    {
+        return $this->belongsTo(TransitionRound::class, 'transition_round_id');
+    }
+}

@@ -51,6 +51,9 @@ final class RegistrySettings
     /** Rückseite «Sonderpädagogische Massnahmen» (K4) verwenden (#124, M6, Entscheid B), unabhängig vom Formular. */
     public const SPECIAL_NEEDS_PAGE = 'special_needs.enabled';
 
+    /** Leitfaden der Schule für Gespräche ohne Einigung (#218, U54): Link, nur https (Auflage 689). */
+    public const GUIDE_URL = 'school.guide_url';
+
     /** Schalter je Niveaufach: school_model.level_<fach>. */
     public const LEVEL_SUBJECT_PREFIX = 'school_model.level_';
 
@@ -173,6 +176,12 @@ final class RegistrySettings
                 'group' => self::GROUP_MAIL_ROUTES, 'hint' => $group->hint(),
             ]);
         }
+        $settings->define(self::GUIDE_URL, [
+            'type' => 'text', 'label' => 'Leitfaden der Schule (Link)', 'max' => 300, 'default' => '',
+            'pattern' => '#^https://[^\s<>"]+$#', 'pattern_hint' => 'Nur Adressen mit https://.',
+            'group' => self::GROUP_SCHOOL,
+            'hint' => 'Vereinbarung mit den Primarschulen zu Gesprächen ohne Einigung (z. B. PDF auf der Website der Schule); erscheint im Leitfaden für Lehrpersonen. Leer = ohne. Keine Dokumente mit Personendaten verlinken.',
+        ]);
         $settings->define('school.requests_address', [
             'type' => 'text', 'label' => 'Adresse für Einteilungsgesuche', 'max' => 150, 'default' => '',
             'group' => self::GROUP_SCHOOL, 'hint' => 'Leer = Name, Strasse und PLZ Ort der Schule; keine Namen von Personen.',
@@ -206,6 +215,18 @@ final class RegistrySettings
 
         /** @var array{name: string, office: string, street: string, locality: string, phone: string, email: string, website: string, requests_address: string} */
         return $values;
+    }
+
+    /** Link zum Leitfaden der Schule (#218, Auflage 689): nur gültige https-Adresse, sonst null. */
+    public static function guideUrl(): ?string
+    {
+        try {
+            $url = trim(app(Settings::class)->string(self::GUIDE_URL));
+        } catch (Throwable) {
+            return null;
+        }
+
+        return str_starts_with($url, 'https://') && filter_var($url, FILTER_VALIDATE_URL) !== false ? $url : null;
     }
 
     /** Mehrzeilige Felder (Textfeld statt Eingabezeile). */

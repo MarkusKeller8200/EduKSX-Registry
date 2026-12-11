@@ -37,12 +37,12 @@ final class OpenSchoolYear extends BaseStep
             return StepState::Running;
         }
 
-        return $this->scheduled($snapshot) === count(RoundSchedule::FIELDS) ? StepState::Done : StepState::Running;
+        return $this->scheduled($snapshot) === self::required() ? StepState::Done : StepState::Running;
     }
 
     public function progress(RoundSnapshot $snapshot): string
     {
-        return 'Einschulung '.mb_strtolower($snapshot->round->status->label()).', '.$this->scheduled($snapshot).' von '.count(RoundSchedule::FIELDS).' Terminen im Terminplan';
+        return 'Einschulung '.mb_strtolower($snapshot->round->status->label()).', '.$this->scheduled($snapshot).' von '.self::required().' Terminen im Terminplan';
     }
 
     /** @return array{href: string, label: string} */
@@ -51,8 +51,14 @@ final class OpenSchoolYear extends BaseStep
         return ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id, 'label' => 'Einschulung und Terminplan'];
     }
 
+    /** Grundtermine; die Termine der Zweitgespräche sind freiwillig (#213, U49). */
+    private static function required(): int
+    {
+        return count(RoundSchedule::FIELDS) - count(RoundSchedule::OPTIONAL);
+    }
+
     private function scheduled(RoundSnapshot $snapshot): int
     {
-        return count(array_filter(RoundSchedule::dates($snapshot->round)));
+        return count(array_filter(array_diff_key(RoundSchedule::dates($snapshot->round), array_flip(RoundSchedule::OPTIONAL))));
     }
 }

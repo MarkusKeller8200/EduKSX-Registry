@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Schritt 9: ZE2 mit Sek-LP planen (#114). Fälle = Kinder mit ZE1 «nicht einverstanden» (auch Entwurf), erledigt =
- * Planung mitgeteilt und seither unverändert. Zahlen und Stand nur mit placement_decisions.read_sensitive (Auflagen
+ * Planung mitgeteilt und seither unverändert (Termin optional, den legt die Klassenlehrperson fest, #215). Zahlen und Stand nur mit placement_decisions.read_sensitive (Auflagen
  * 242, 261): ohne das Recht neutral «offen» ohne Zahl und ohne «überfällig».
  */
 final class PlanSecondDecision extends BaseStep
@@ -48,13 +48,16 @@ final class PlanSecondDecision extends BaseStep
         $counts = self::counts($snapshot);
 
         return $counts === null ? null
-            : $counts['cases'].' ZE2-Fälle (Eltern im ZE1 nicht einverstanden), '.$counts['planned'].' geplant, '.$counts['notified'].' mitgeteilt';
+            : $counts['cases'].' ZE2-Fälle (Eltern im ZE1 nicht einverstanden), '.$counts['planned'].' Lehrperson zugeteilt, '.$counts['notified'].' mitgeteilt';
     }
 
     public function deadline(RoundSnapshot $snapshot): ?Carbon
     {
-        // Frist nur mit read_sensitive: «überfällig» verriete sonst, dass es ZE2-Fälle gibt (Auflage 242)
-        return $snapshot->sensitive() ? $snapshot->round->second_submission_due_on : null;
+        // Frist nur mit read_sensitive: «überfällig» verriete sonst, dass es ZE2-Fälle gibt (Auflage 242). Mit dem Zeitplan
+        // für Gespräche ohne Einigung (#213) muss die Lehrperson vor den Zweitgesprächen zugeteilt sein.
+        $round = $snapshot->round;
+
+        return $snapshot->sensitive() ? ($round->second_talks_from_on ?? $round->second_submission_due_on) : null;
     }
 
     public function link(RoundSnapshot $snapshot): ?array
@@ -77,7 +80,8 @@ final class PlanSecondDecision extends BaseStep
 
         return $snapshot->remember('second_talks', function () use ($snapshot): array {
             $cases = SecondTalkPlanning::students($snapshot->round)->filter(fn (TransitionStudent $s): bool => SecondTalkPlanning::applies($s));
-            $planned = $cases->filter(fn (TransitionStudent $s): bool => $s->secondTalkPlan?->scheduled_at !== null);
+            // zugeteilt = Lehrperson Sek zugeteilt; den Termin legt die Klassenlehrperson fest (#215)
+            $planned = $cases->filter(fn (TransitionStudent $s): bool => $s->secondTalkPlan !== null);
 
             return [
                 'cases' => $cases->count(),

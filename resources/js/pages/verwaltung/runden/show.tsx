@@ -133,6 +133,9 @@ export default function RoundShow({
         info_event_on: round.schedule.info_event_on ?? '',
         preliminary_talk_due_on: round.schedule.preliminary_talk_due_on ?? '',
         assessment_due_on: round.schedule.assessment_due_on ?? '',
+        second_talk_report_due_on:
+            round.schedule.second_talk_report_due_on ?? '',
+        second_talks_from_on: round.schedule.second_talks_from_on ?? '',
         board_meeting_on: round.schedule.board_meeting_on ?? '',
         effective_on: round.schedule.effective_on ?? '',
         lock_version: round.lock_version,

@@ -43,6 +43,8 @@ final class SendSecondTalkNotice implements ShouldQueue
         public readonly bool $changed = false,
         /** lock_version der Planung beim Auslösen der Mitteilung; null = nicht prüfen */
         public readonly ?int $notifiedVersion = null,
+        /** Termin von der Klassenlehrperson eingetragen (#215): Text «Die Klassenlehrperson hat … festgelegt» */
+        public readonly bool $byTeacher = false,
     ) {}
 
     public function handle(): void
@@ -58,7 +60,7 @@ final class SendSecondTalkNotice implements ShouldQueue
             return;
         }
         $student = $this->student($plan);
-        if ($student === null || ! SecondTalkPlanning::applies($student) || $plan->scheduled_at === null) {
+        if ($student === null || ! SecondTalkPlanning::applies($student)) {
             $this->skip('not_applicable');
 
             return;
@@ -69,18 +71,31 @@ final class SendSecondTalkNotice implements ShouldQueue
 
             return;
         }
-        $scheduled = $plan->scheduled_at->copy();
-        $scheduled->locale('de');
+        $scheduledLabel = null;
+        if ($plan->scheduled_at !== null) {
+            $scheduled = $plan->scheduled_at->copy()->setTimezone('Europe/Zurich');
+            $scheduled->locale('de');
+            $scheduledLabel = $scheduled->isoFormat('dddd, DD.MM.YYYY').', '.$scheduled->format('H:i').' Uhr';
+        }
         $mail = new SecondTalkNoticeMail(
             trim($student->given_name).' '.mb_substr(trim($student->family_name), 0, 1).'.',
             $student->className(),
             $student->schoolName(),
-            $scheduled->isoFormat('dddd, DD.MM.YYYY').', '.$scheduled->format('H:i').' Uhr',
+            $scheduledLabel,
             $plan->place ?? 'wird noch mitgeteilt',
             $plan->secondary_teacher_name,
-            $this->changed,
+            // Mitteilung der KLP: «geändert» nur, wenn die Sek-LP schon eine Mitteilung erhalten hat (zusammengefasst, Auflage 679)
+            $this->byTeacher ? $plan->secondary_notified_at !== null : $this->changed,
+            $this->recipient === self::SECONDARY ? SecondTalkNoticeMail::FOR_SECONDARY : SecondTalkNoticeMail::FOR_CLASS_TEACHER,
+            $this->contacts($plan, $student),
+            $this->byTeacher,
         );
         Mail::to($email)->send($mail);
+        if ($this->recipient === self::SECONDARY) {
+            // ohne Modell-Ereignisse: kein neuer Stand (lock_version) und keine Historie für diesen Vermerk
+            SecondTalkPlan::query()->withoutGlobalScope('organization')->whereKey($plan->id)
+                ->toBase()->update(['secondary_notified_at' => now()]);
+        }
         $this->protocol($student, $email, 'sent', mailer: MailRouting::currentMailer($mail));
     }
 
@@ -133,6 +148,30 @@ final class SendSecondTalkNotice implements ShouldQueue
         $teacher = $student->transitionClass?->teachers->firstWhere('id', $this->recipient);
 
         return $teacher !== null && TeacherEmailDomains::allows($teacher, $teacher->email) ? $teacher->email : null;
+    }
+
+    /**
+     * Kontakt für das Vorgespräch (#215, Auflage 678): an die Sek-Lehrperson die Klassenlehrpersonen der Klasse, an
+     * eine Klassenlehrperson die Sek-Lehrperson; je Name und dienstliche Adresse, Adresse nur aus erlaubter Domain.
+     *
+     * @return list<string>
+     */
+    private function contacts(SecondTalkPlan $plan, TransitionStudent $student): array
+    {
+        if ($this->recipient !== self::SECONDARY) {
+            $email = SecondTalkPlanning::allowsSecondaryEmail($plan->secondary_teacher_email) ? $plan->secondary_teacher_email : null;
+
+            return [$plan->secondary_teacher_name.($email !== null ? ', '.$email : '')];
+        }
+        $contacts = [];
+        foreach ($student->transitionClass->teachers ?? [] as $teacher) {
+            /** @var TransitionTeacher $teacher */
+            $name = trim($teacher->given_name.' '.$teacher->family_name);
+            $email = TeacherEmailDomains::allows($teacher, $teacher->email) ? $teacher->email : null;
+            $contacts[] = $name.($email !== null ? ', '.$email : '');
+        }
+
+        return $contacts;
     }
 
     private function skip(string $reason): void

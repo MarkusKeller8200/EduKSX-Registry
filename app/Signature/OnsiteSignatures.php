@@ -27,8 +27,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Schule bzw. der Klassenlehrperson. Dritter Weg neben Deepsign (AES) und Papier mit Code.
  *
  * - Dokumente wie bei Deepsign (SignatureWorkflow::kinds): Formular der Sekundarschule bzw. ZE1, ZE2 als eigenes
- *   Dokument, Rückseite (nur mit frischem Code wie die Rückseite selbst, TransitionSession::specialNeedsAllowed). Die
- *   Lehrperson der Sekundarschule und die Schulleitung unterschreiben nicht vor Ort (nur KLP und Eltern); das Kind nur,
+ *   Dokument, Rückseite (nur mit frischem Code wie die Rückseite selbst, TransitionSession::specialNeedsAllowed). Am
+ *   Zweitgespräch unterschreiben alle Beteiligten (#217, U53): beim ZE2 bzw. beim Formular mit ZE2 auch die Lehrperson
+ *   der Sekundarschule und die Schulleitung (Namen aus dem ZE2, Auflagen 685–687), nie bei der Rückseite; das Kind nur,
  *   wenn eine Vorlage es verlangt – keine der heutigen Vorlagen hat ein Feld dafür (Auflage 609).
  * - Erst nach dem Abschluss des Formulars (dann ist es für die KLP ohnehin gesperrt) und vor Ablauf der Frist. Haben
  *   alle nötigen Personen eines Dokuments unterschrieben, gilt es als «vor Ort unterschrieben»; danach lässt sich keine
@@ -49,7 +50,13 @@ final class OnsiteSignatures
 
     public const TEACHER = 'teacher';
 
-    public const ROLES = [self::GUARDIAN_1, self::GUARDIAN_2, self::TEACHER];
+    /** Lehrperson der Sekundarschule am Zweitgespräch (#217), nur ZE2 bzw. Formular mit ZE2 */
+    public const SECONDARY_TEACHER = 'secondary_teacher';
+
+    /** Schulleitung am Zweitgespräch (#217), nur ZE2 bzw. Formular mit ZE2 */
+    public const SCHOOL_HEAD = 'school_head';
+
+    public const ROLES = [self::GUARDIAN_1, self::GUARDIAN_2, self::TEACHER, self::SECONDARY_TEACHER, self::SCHOOL_HEAD];
 
     /** Spalten ohne Inhalt (Bild, Name) für Listen und Stände */
     public const LIST_COLUMNS = ['id', 'organization_id', 'transition_student_id', 'document', 'signer_role', 'signed_at', 'lock_version'];
@@ -59,6 +66,9 @@ final class OnsiteSignatures
 
     /** Information für die Eltern (Auflage 611) */
     public const PARENT_INFO = 'Die Unterschrift wird nur gespeichert, um sie in dieses Dokument zu setzen. Sie liegt verschlüsselt bei der Sekundarschule und wird gelöscht, sobald das Formular wieder geöffnet wird, das Kind nicht in die Sekundarschule eintritt oder die Übertrittsdaten gelöscht werden.';
+
+    /** Information für Schulleitung und Lehrperson der Sekundarschule (#217, Auflage 688) */
+    public const SECOND_TALK_INFO = 'Schulleitung und Lehrperson der Sekundarschule unterschreiben den Zuteilungsentscheid 2 wie die Eltern: Die Unterschrift wird verschlüsselt gespeichert, nur in dieses Dokument gesetzt und gelöscht, sobald das Formular wieder geöffnet wird oder die Übertrittsdaten gelöscht werden.';
 
     public const DONE = 'Unterschrift übernommen.';
 
@@ -94,11 +104,13 @@ final class OnsiteSignatures
     }
 
     /**
-     * Nötige Personen: Erziehungsberechtigte an Position 1 und 2 (wie im Formular erfasst) und die Klassenlehrperson.
+     * Nötige Personen: Erziehungsberechtigte an Position 1 und 2 (wie im Formular erfasst) und die Klassenlehrperson; beim
+     * ZE2 bzw. beim Formular mit ZE2 zusätzlich Lehrperson der Sekundarschule und Schulleitung (#217, Auflage 685).
      *
+     * @param  string|null  $document  Dokument (DocumentCodes); ohne nur die Personen jedes Dokuments
      * @return array<string, string> Rolle → Bezeichnung (ohne Namen)
      */
-    public static function signers(TransitionStudent $student): array
+    public static function signers(TransitionStudent $student, ?string $document = null): array
     {
         $signers = [];
         foreach ([1 => self::GUARDIAN_1, 2 => self::GUARDIAN_2] as $position => $role) {
@@ -108,8 +120,39 @@ final class OnsiteSignatures
             }
         }
         $signers[self::TEACHER] = 'Klassenlehrperson';
+        if ($document !== null && self::withSecondTalk($student, $document)) {
+            $signers[self::SECONDARY_TEACHER] = 'Lehrperson Sekundarschule';
+            $signers[self::SCHOOL_HEAD] = 'Schulleitung';
+        }
 
         return $signers;
+    }
+
+    /**
+     * Unterschreiben Lehrperson Sek und Schulleitung dieses Dokument (#217)? ZE2 als eigenes Dokument, oder das Formular der
+     * Sekundarschule, wenn es den ZE2 enthält (ZE1 «nicht einverstanden» und ZE2 erfasst). Nie die Rückseite (685).
+     */
+    public static function withSecondTalk(TransitionStudent $student, string $document): bool
+    {
+        if ($document === DocumentCodes::SECOND_DECISION) {
+            return true;
+        }
+
+        return $document === DocumentCodes::FORM && SchoolModel::schoolFormFor($student)
+            && $student->placementDecisions->firstWhere('stage', 1)?->parent_consent === ParentConsent::Disagreed->value
+            && $student->placementDecisions->firstWhere('stage', 2) !== null;
+    }
+
+    /** Name einer Person am Zweitgespräch aus dem ZE2 (Auflage 687), sonst leer. */
+    public static function secondTalkName(TransitionStudent $student, string $role): string
+    {
+        $second = $student->placementDecisions->firstWhere('stage', 2);
+
+        return trim((string) match ($role) {
+            self::SECONDARY_TEACHER => $second?->secondary_teacher_name,
+            self::SCHOOL_HEAD => $second?->school_head_name,
+            default => '',
+        });
     }
 
     /** Erziehungsberechtigte Person an Position 1 bzw. 2 mit Namen, sonst null. */
@@ -143,7 +186,7 @@ final class OnsiteSignatures
     {
         $rows = self::of($student)[$document] ?? [];
         $last = null;
-        foreach (array_keys(self::signers($student)) as $role) {
+        foreach (array_keys(self::signers($student, $document)) as $role) {
             $row = $rows[$role] ?? null;
             if ($row === null) {
                 return null;
@@ -174,7 +217,7 @@ final class OnsiteSignatures
         RoundLock::assertWritable($student->round, 'onsite');
         $documents = self::documents($student);
         $kind = $documents[$document] ?? throw new NotFoundHttpException;
-        if (! isset(self::signers($student)[$role])) {
+        if (! isset(self::signers($student, $document)[$role])) {
             throw new NotFoundHttpException;
         }
         $form = $student->form;
@@ -269,8 +312,14 @@ final class OnsiteSignatures
             && $student->placementDecisions->firstWhere('stage', 2) !== null;
         $roles = [];
         $fields = [];
-        foreach (array_keys(self::signers($student)) as $role) {
-            $field = SignatureFields::field($kind, $role === self::TEACHER ? 'teacher' : 'guardian', $second, $schoolForm);
+        foreach (array_keys(self::signers($student, $document)) as $role) {
+            $fieldRole = match ($role) {
+                self::TEACHER => 'teacher',
+                self::SECONDARY_TEACHER => 'secondary_teacher',
+                self::SCHOOL_HEAD => 'school_head',
+                default => 'guardian',
+            };
+            $field = SignatureFields::field($kind, $fieldRole, $second, $schoolForm);
             if ($field !== null) {
                 $roles[] = $role;
                 $fields[] = $field;

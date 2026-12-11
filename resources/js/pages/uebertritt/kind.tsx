@@ -27,6 +27,10 @@ import {
 } from '@/components/parent-wishes';
 import { StepNav } from '@/components/step-nav';
 import {
+    SecondTalkAppointment,
+    type SecondTalkProps,
+} from '@/components/second-talk-appointment';
+import {
     type SignatureSignee,
     SigneeList,
 } from '@/components/signature-status';
@@ -81,6 +85,8 @@ type FormData = {
     ze1: Decision & {
         /** in_person oder correspondence (#66, U35) */
         conversation_mode: string;
+        /** Abteilungswunsch der Eltern bei «nicht einverstanden» (#214); sonst leer */
+        parent_division: string;
         /** nur mit dem Formular der Sekundarschule (#124, M6) */
         is_registered_gymnasium?: boolean;
         is_registered_private_school?: boolean;
@@ -127,6 +133,8 @@ type Props = Omit<FormData, 'remarks'> & {
         locked_message: string | null;
         /** Terminplan: Gespräch voraussichtliche Zuteilung bis (#66) */
         preliminary_talk_due_on: string | null;
+        /** Terminplan: Meldung Gespräche ohne Einigung bis (#213) */
+        second_talk_report_due_on: string | null;
         /** Rückfrage der Verwaltung (#113): Grund aus fester Auswahl, sonst null */
         query_reason: string | null;
     };
@@ -136,15 +144,8 @@ type Props = Omit<FormData, 'remarks'> & {
         time: string | null;
         place: string | null;
     } | null;
-    /** Planung des zweiten Gesprächs durch die Sekundarschule (#114), nur Hinweis */
-    second_talk: {
-        scheduled_at: string | null;
-        /** Datum (Y-m-d) und Zeit (H:i) in Europe/Zurich */
-        date: string | null;
-        time: string | null;
-        place: string | null;
-        secondary_teacher_name: string;
-    } | null;
+    /** Planung des zweiten Gesprächs (#114); Termin und Ort legt die KLP fest (#215) */
+    second_talk: SecondTalkProps | null;
     /** Zuteilungswünsche der Eltern (#204): nur selbst erfasste, Auswahl nur aus der eigenen Klasse */
     wishes: ParentWishes;
     /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
@@ -954,7 +955,20 @@ export default function TransitionStudentForm(props: Props) {
                                 options={props.school_model.divisions}
                                 disabled={readOnly}
                                 error={errors['ze1.division']}
-                                onChange={(v) => set('ze1', 'division', v)}
+                                onChange={(v) =>
+                                    form.setData((data) => ({
+                                        ...data,
+                                        ze1: {
+                                            ...data.ze1,
+                                            division: v,
+                                            // Wunsch gleich dem Antrag: keine Angabe (#214)
+                                            parent_division:
+                                                data.ze1.parent_division === v
+                                                    ? ''
+                                                    : data.ze1.parent_division,
+                                        },
+                                    }))
+                                }
                             />
                             {ze1.levels()}
                             {schoolForm ? (
@@ -1067,6 +1081,44 @@ export default function TransitionStudentForm(props: Props) {
                                     set('ze1', 'parent_consent', v)
                                 }
                             />
+                            {ze1.d.parent_consent === 'disagreed' ? (
+                                <>
+                                    {student.second_talk_report_due_on ? (
+                                        <Alert
+                                            variant="info"
+                                            title="Gespräch ohne Einigung"
+                                        >
+                                            {`Bitte erfassen Sie die Erklärung «nicht einverstanden» bis ${formatDate(student.second_talk_report_due_on)} und informieren Sie Ihre Schulleitung. Die Sekundarschule teilt danach eine Lehrperson für das zweite Gespräch zu.`}
+                                        </Alert>
+                                    ) : null}
+                                    <ChoiceGroup
+                                        legend="Abteilung gemäss Wunsch der Eltern (freiwillig)"
+                                        name="ze1-parent-division"
+                                        value={form.data.ze1.parent_division}
+                                        options={[
+                                            {
+                                                value: '',
+                                                label: 'Keine Angabe',
+                                            },
+                                            ...props.school_model.divisions.filter(
+                                                (option) =>
+                                                    option.value !==
+                                                    ze1.d.division,
+                                            ),
+                                        ]}
+                                        disabled={readOnly}
+                                        error={errors['ze1.parent_division']}
+                                        onChange={(v) =>
+                                            set('ze1', 'parent_division', v)
+                                        }
+                                    />
+                                    <p className="text-sm">
+                                        Nur die Abteilung, keine Begründung. Die
+                                        Sekundarschule wählt damit die
+                                        Lehrperson für das zweite Gespräch.
+                                    </p>
+                                </>
+                            ) : null}
                             <div className="grid gap-4 sm:grid-cols-2">
                                 {ze1.field(
                                     'parents_declared_place',
@@ -1126,29 +1178,19 @@ export default function TransitionStudentForm(props: Props) {
                                 Zuteilungsentscheid 2
                             </h3>
                             {props.second_talk ? (
-                                <Alert
-                                    variant="info"
-                                    title="Geplant durch die Sekundarschule"
-                                >
-                                    <p>
-                                        {`Termin: ${
-                                            props.second_talk.date
-                                                ? `${formatDate(props.second_talk.date)}${props.second_talk.time ? `, ${props.second_talk.time} Uhr` : ''}`
-                                                : 'noch offen'
-                                        }`}
+                                <>
+                                    <SecondTalkAppointment
+                                        key={props.second_talk.lock_version}
+                                        studentId={student.id}
+                                        talk={props.second_talk}
+                                    />
+                                    <p className="text-sm">
+                                        Name und E-Mail der Lehrperson
+                                        Sekundarschule sind unten vorausgefüllt,
+                                        wo die Felder leer waren; Ihre Eingaben
+                                        bleiben unverändert.
                                     </p>
-                                    <p>{`Ort: ${props.second_talk.place ?? 'noch offen'}`}</p>
-                                    <p>
-                                        {`Lehrperson Sekundarschule: ${props.second_talk.secondary_teacher_name}`}
-                                    </p>
-                                    <p className="mt-1">
-                                        Bitte laden Sie die Eltern zu diesem
-                                        Termin ein. Name und E-Mail der
-                                        Lehrperson Sekundarschule sind unten
-                                        vorausgefüllt, wo die Felder leer waren;
-                                        Ihre Eingaben bleiben unverändert.
-                                    </p>
-                                </Alert>
+                                </>
                             ) : null}
                             <div className="grid gap-4 sm:grid-cols-2">
                                 {ze2.field(

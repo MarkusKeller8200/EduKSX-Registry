@@ -144,6 +144,19 @@ final class TransitionAssistantTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->where('steps.11.link.href', '/verwaltung/escola/einschulungen/'.$this->round->id.'/sammellauf'));
     }
 
+    public function test_schritt_1_erledigt_ohne_die_freiwilligen_termine_der_zweitgespraeche(): void
+    {
+        // #213, U49: Meldung und «Zweitgespräche ab» sind freiwillig
+        $this->round->forceFill([
+            'status' => 'open', 'info_event_on' => '2027-01-10', 'preliminary_talk_due_on' => '2027-01-20', 'assessment_due_on' => '2027-02-01',
+            'board_meeting_on' => '2027-05-01', 'effective_on' => '2027-08-16',
+            'second_talk_report_due_on' => null, 'second_talks_from_on' => null,
+        ])->save();
+        $step = $this->step('open_school_year');
+        $this->assertSame('done', $step['state']);
+        $this->assertStringContainsString('5 von 5 Terminen', $step['progress']);
+    }
+
     public function test_ablauf_nur_angemeldet(): void
     {
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertRedirect();
@@ -231,7 +244,7 @@ final class TransitionAssistantTest extends TestCase
         $this->assertNull($this->step('appeals_and_requests', 'editor')['progress']);
         // Sekretariat: nur Wünsche, nichts zu Schulpflege und Rekurs (Auflage 266)
         $this->assertSame('0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'secretariat')['progress']);
-        $this->assertSame('1 ZE2-Fälle (Eltern im ZE1 nicht einverstanden), 0 geplant, 0 mitgeteilt', $this->step('plan_second_decision', 'admin')['progress']);
+        $this->assertSame('1 ZE2-Fälle (Eltern im ZE1 nicht einverstanden), 0 Lehrperson zugeteilt, 0 mitgeteilt', $this->step('plan_second_decision', 'admin')['progress']);
         $this->assertSame('1 an die Schulpflege überwiesen, 1 Rekurse; 0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'school_head')['progress']);
     }
 
@@ -242,7 +255,7 @@ final class TransitionAssistantTest extends TestCase
 
         $ze2 = $this->step('plan_second_decision', 'admin');
         $this->assertSame('open', $ze2['state']);
-        $this->assertSame('1 ZE2-Fälle (Eltern im ZE1 nicht einverstanden), 1 geplant, 0 mitgeteilt', $ze2['progress']);
+        $this->assertSame('1 ZE2-Fälle (Eltern im ZE1 nicht einverstanden), 1 Lehrperson zugeteilt, 0 mitgeteilt', $ze2['progress']);
         $this->assertSame('/verwaltung/einschulungen/'.$this->round->id.'/ze2', $ze2['link']['href']);
 
         // mitgeteilt und seither unverändert (ohne Ereignisse: Stand bleibt gleich)

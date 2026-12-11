@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Verwaltung;
 use App\Http\Controllers\Controller;
 use App\Models\PlacementDecision;
 use App\Models\SecondTalkPlan;
+use App\Models\SecondTalkTeacher;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Transition\ParentConsent;
 use App\Transition\Process\SecondTalkPlanning;
+use App\Transition\Process\SecondTalkTeachers;
 use App\Transition\ReadLog;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +21,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * ZE2-Gespräche planen (#114, Schritt 9): Liste je Einschulung, Zuteilen von Sek-Lehrperson, Termin und Ort, Mitteilung
+ * ZE2-Gespräche planen (#114, Schritt 9): Liste je Einschulung, Zuteilen von Sek-Lehrperson (Auswahl aus der Liste der
+ * Schulleitung, #216), Termin und Ort (optional: den Termin legt sonst die Klassenlehrperson fest, #215), Mitteilung
  * ohne Link. Routen verlangen second_talks.write und placement_decisions.read_sensitive, weil die Liste die
  * Elternerklärung verrät (Auflagen 196, 261); jede Liste mit Leseprotokoll. Abgeschlossene Einschulung: nur lesen.
  */
@@ -29,16 +32,39 @@ class SecondTalkController extends Controller
     {
         $students = SecondTalkPlanning::students($round);
         ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $round->id);
-        // Datalist: bereits verwendete Sek-Lehrpersonen dieser Einschulung (Quelle connect ZU PRÜFEN, vorerst von Hand)
-        $teachers = $students->map(fn (TransitionStudent $s): ?SecondTalkPlan => $s->secondTalkPlan)->filter()
-            ->map(fn (SecondTalkPlan $p): array => ['name' => $p->secondary_teacher_name, 'email' => $p->secondary_teacher_email])
-            ->unique(fn (array $t): string => mb_strtolower($t['name'].'|'.$t['email']))->sortBy('name')->values()->all();
+        // Auswahl (#216): gemeldete Lehrpersonen der Einschulung mit Anzahl zugeteilter Gespräche (nur hier, Auflage
+        // 683); dazu bereits verwendete, die nicht auf der Liste stehen (von Hand erfasst)
+        $plans = $students->map(fn (TransitionStudent $s): ?SecondTalkPlan => $s->secondTalkPlan)->filter();
+        $counts = $plans->countBy(fn (SecondTalkPlan $p): string => mb_strtolower($p->secondary_teacher_email))->all();
+        $listed = SecondTalkTeachers::of($round)->map(fn (SecondTalkTeacher $t): array => [
+            'name' => $t->name,
+            'email' => $t->email,
+            'listed' => true,
+            'talks' => $counts[mb_strtolower($t->email)] ?? 0,
+        ]);
+        $known = $listed->pluck('email')->map(fn (string $e): string => mb_strtolower($e))->all();
+        $used = $plans->map(fn (SecondTalkPlan $p): array => [
+            'name' => $p->secondary_teacher_name,
+            'email' => $p->secondary_teacher_email,
+            'listed' => false,
+            'talks' => $counts[mb_strtolower($p->secondary_teacher_email)] ?? 0,
+        ])->reject(fn (array $t): bool => in_array(mb_strtolower($t['email']), $known, true))
+            ->unique(fn (array $t): string => mb_strtolower($t['name'].'|'.$t['email']))->sortBy('name');
 
         return Inertia::render('verwaltung/runden/ze2', [
-            'round' => ['id' => $round->id, 'name' => $round->name, 'status' => $round->status->value],
+            'round' => [
+                'id' => $round->id,
+                'name' => $round->name,
+                'status' => $round->status->value,
+                // Zeitplan Gespräche ohne Einigung (#213)
+                'second_talk_report_due_on' => $round->second_talk_report_due_on?->toDateString(),
+                'second_talks_from_on' => $round->second_talks_from_on?->toDateString(),
+                'second_submission_due_on' => $round->second_submission_due_on?->toDateString(),
+            ],
             'students' => $students->map(fn (TransitionStudent $student): array => $this->row($student))->values()->all(),
             'pending' => SecondTalkPlanning::pendingCount($students),
-            'teachers' => $teachers,
+            'teachers' => $listed->concat($used)->values()->all(),
+            'can_manage_teachers' => request()->user()?->can('second_talk_teachers.write') ?? false,
             'allowed_domains' => SecondTalkPlanning::allowedDomains(),
         ]);
     }
@@ -100,7 +126,7 @@ class SecondTalkController extends Controller
     {
         $result = $planning->notifyPending($round);
         if ($result['plans'] === 0) {
-            return back()->with('status', 'Keine Mitteilung versendet: Es gibt keine geplanten Gespräche mit Termin ohne Mitteilung.');
+            return back()->with('status', 'Keine Mitteilung versendet: Es gibt keine Planung ohne Mitteilung.');
         }
         $message = 'Mitteilungen für '.$result['plans'].' Gespräch(e) an '.$result['recipients'].' Lehrperson(en) versendet.';
         if ($result['skipped'] > 0) {
@@ -117,6 +143,8 @@ class SecondTalkController extends Controller
     private function row(TransitionStudent $student): array
     {
         $plan = $student->secondTalkPlan;
+        /** @var PlacementDecision|null $first */
+        $first = $student->placementDecisions->firstWhere('stage', 1);
         /** @var PlacementDecision|null $second */
         $second = $student->placementDecisions->firstWhere('stage', 2);
         $class = $student->transitionClass;
@@ -131,6 +159,9 @@ class SecondTalkController extends Controller
             'class_teachers' => ($class->teachers ?? collect())->map(fn (TransitionTeacher $t): string => trim($t->given_name.' '.$t->family_name))->values()->all(),
             // ZE1 inzwischen «einverstanden»: Planung entfällt, nicht senden (Auflage 262)
             'cancelled' => ! SecondTalkPlanning::applies($student),
+            // Antrag und Abteilungswunsch der Eltern (#214, Auflage 674): Seite nur mit read_sensitive, Leseprotokoll
+            'division' => $first?->division,
+            'parent_division' => SecondTalkPlanning::applies($student) ? $first?->parent_division : null,
             'second_stage' => match (true) {
                 $second === null => 'open',
                 $second->parent_consent === ParentConsent::Agreed->value => 'agreed',
@@ -146,6 +177,8 @@ class SecondTalkController extends Controller
                 'time' => $plan->scheduled_at?->format('H:i'),
                 'scheduled_at' => $plan->scheduled_at?->toIso8601String(),
                 'place' => $plan->place,
+                // Termin von der Klassenlehrperson eingetragen (#215)
+                'scheduled_by_teacher' => $plan->scheduled_by_teacher,
                 'notified_at' => $plan->notified_at?->toIso8601String(),
                 'changed_since_notice' => $plan->changedSinceNotice(),
             ],

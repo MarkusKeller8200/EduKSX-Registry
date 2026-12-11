@@ -8,6 +8,56 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Zeitplan für Gespräche ohne Einigung (#213, Leitfaden Zweitgespräche): Der Terminplan der Einschulung hat neu die
+  freiwilligen Termine «Meldung Gespräche ohne Einigung bis» und «Zweitgespräche ab» (Migration `2026_12_15_010100`).
+  Sind sie gesetzt, prüft der Reihenfolgehinweis zwei Abläufe: Gespräche mit Einigung bis zur Frist ZE1, Gespräche
+  ohne Einigung über Meldung und Zweitgespräche bis zur Frist ZE2; die Frist ZE2 darf dann vor der Frist ZE1 liegen.
+  Ohne diese Termine bleibt alles wie bisher. Die Klassenlehrperson sieht bei «nicht einverstanden» auf der Seite des
+  Kindes, bis wann sie die Erklärung erfassen soll; die Seite ZE2-Gespräche zeigt den Zeitplan. Im Assistenten zählen
+  für Schritt 1 nur die fünf Grundtermine; Schritt 9 hat als Frist «Zweitgespräche ab» (die Lehrperson muss vor den
+  Gesprächen zugeteilt sein), sonst wie bisher die Frist ZE2. Datenschutz-Auflage 670.
+- Abteilungswunsch der Eltern beim ZE1 (#214, Leitfaden Zweitgespräche): Bei «nicht einverstanden» wählt die
+  Klassenlehrperson im Schritt «Zuteilungsentscheid 1» freiwillig die «Abteilung gemäss Wunsch der Eltern» (nur die
+  Abteilung, keine Begründung; Auswahl aus dem Sek-Modell der Einschulung). Ein Wunsch gleich dem Antrag wird
+  abgelehnt. Gespeichert verschlüsselt in `placement_decisions.parent_division` (Migration `2026_12_15_020100`);
+  geleert, sobald die Eltern einverstanden sind, nie beim ZE2 gespeichert und bei «nicht eintretend» gelöscht. Die
+  Seite ZE2-Gespräche zeigt «Antrag B, Wunsch Eltern A» (nur mit den Rechten der Seite, mit Leseprotokoll). Nicht auf
+  den PDFs, nicht in Export, API, Statistik und Mails; die Mitteilung an die Lehrperson der Sekundarschule bleibt
+  neutral. Datenschutz-Auflagen 672–675.
+- Termin des zweiten Gesprächs durch die Klassenlehrperson (#215, Leitfaden Zweitgespräche): Die Verwaltung Sek teilt
+  die Lehrperson der Sekundarschule zu, Termin und Ort sind freiwillig. «Mitteilen» geht auch ohne Termin: Die
+  Mitteilung nennt das Gespräch «vorgesehen», bittet um ein Vorgespräch und gibt Name und dienstliche Adresse der
+  jeweils anderen Lehrperson an (Adresse nur aus erlaubten Domains; ohne Link, Kind nur «Vorname N.»). Die
+  Klassenlehrperson trägt auf der Seite des Kindes im Block «Zweites Gespräch» Datum (ab heute), Zeit und Ort ein –
+  nur für die eigene Klasse, solange die Planung gilt, vor der Frist und in offener Einschulung. Die Lehrperson der
+  Sekundarschule erhält danach eine Mitteilung, um 3 Minuten verzögert und nur mit dem letzten Stand; «geändert» heisst
+  es nur, wenn sie schon eine Mitteilung erhalten hat. Als «mitgeteilt» gilt die Planung nur, wenn eine Mitteilung in
+  die Warteschlange ging. Die Verwaltung sieht «von der Klassenlehrperson eingetragen». Eltern und Schulleitung der
+  Primarschule erhalten keine Mail aus der Registry; der Termin erscheint nicht unter «Gespräche planen». Neue Spalten
+  `second_talk_plans.scheduled_by_teacher` und `secondary_notified_at` (Migration `2026_12_15_030100`).
+  Datenschutz-Auflagen 676–680.
+- Lehrpersonen für Zweitgespräche (#216, Leitfaden Zweitgespräche): Neue Seite unter Zuteilung › «Lehrpersonen für
+  Zweitgespräche» (`/verwaltung/zuteilung/ze2-lehrpersonen`). Schulleitung und Administration (neues Recht
+  `second_talk_teachers.write`) erfassen, ändern und entfernen je Einschulung Name und dienstliche Adresse der
+  Lehrpersonen der Sekundarschule (Adresse nur aus `REGISTRY_TEACHER_EMAIL_DOMAINS`, je Einschulung einmal); Hinweis,
+  keine Lehrperson zu melden, die nach den Sommerferien eine 1. Klasse übernimmt. Die ZE2-Planung wählt aus dieser
+  Liste (mit Anzahl zugeteilter Gespräche), eine andere Lehrperson von Hand bleibt möglich. Keine Mail beim Erfassen;
+  Entfernen ändert keine Planung. Neue Tabelle `second_talk_teachers` (Adresse verschlüsselt, gelöscht mit der
+  Einschulung, Migration `2026_12_15_040100`). Datenschutz-Auflagen 681–684.
+- Unterschrift vor Ort am zweiten Gespräch (#217, Leitfaden Zweitgespräche): Beim ZE2 bzw. beim Formular der
+  Sekundarschule mit ZE2 unterschreiben vor Ort neu auch die Lehrperson der Sekundarschule und die Schulleitung (Namen
+  aus dem ZE2, mit eigenem Hinweis zur Speicherung); nie bei der Rückseite. Fehlende Unterschriften dieser beiden
+  sperren weder die Eltern noch Deepsign oder Papier. Formulare mit ZE2, die schon vor Ort vollständig unterschrieben
+  waren, gelten nach dem Update als unvollständig, bis auch diese beiden unterschrieben haben (Migration
+  `2026_12_15_050100`). Datenschutz-Auflagen 685–688.
+- Hilfetexte und Link «Leitfaden der Schule» (#218, Leitfaden Zweitgespräche): Der Leitfaden für Lehrpersonen hat im
+  Abschnitt «Vorgehen bei Uneinigkeit» neu Grundsätze für alle Gespräche, die Rollen im zweiten Gespräch
+  (Klassenlehrperson, Schulleitung, Lehrperson der Sekundarschule) und eine Checkliste; Unterlagen gehen direkt an die
+  Lehrperson der Sekundarschule, nicht über die Registry. Die Info-Seite für Eltern nennt, wer am zweiten Gespräch
+  teilnimmt, und dass die Unterschrift auch später auf Papier möglich ist. Neue Einstellung «Leitfaden der Schule
+  (Link)» (`school.guide_url`, Gruppe «Sekundarschule (Formular)», nur https): Ist sie gesetzt, verlinkt der Leitfaden
+  für Lehrpersonen (`/uebertritt/leitfaden`, `/info/lehrpersonen/details`) darauf, ohne Referrer.
+  Datenschutz-Auflagen 689, 690.
 - PDF des Zuteilungsentscheids auf Wunsch der Eltern per E-Mail (#205, Paket Z6 aus #189, Entscheid D6 = U48),
   **Vorgabe abgeschaltet** (`REGISTRY_PARENT_DECISION_MAIL=false`; einschalten erst nach den Mail-Auflagen 286, 287
   und 558, Auflage 623). Eingeschaltet vermerkt die Klassenlehrperson im Schritt «Abschluss» den ausdrücklichen

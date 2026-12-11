@@ -127,6 +127,17 @@ export function sekNav(can: Can): NavGroup[] {
                 href: '/verwaltung/zuteilung/ze2',
                 icon: icon(FileText),
             },
+            // Lehrpersonen der Sek für Zweitgespräche (#216): meldet die Schulleitung
+            has(
+                can,
+                'transition_rounds.read',
+                'second_talk_teachers.write',
+            ) && {
+                id: 'zuteilung-ze2-lehrpersonen',
+                label: 'Lehrpersonen für Zweitgespräche',
+                href: '/verwaltung/zuteilung/ze2-lehrpersonen',
+                icon: icon(UserCheck),
+            },
             has(
                 can,
                 'transition_rounds.read',
@@ -288,6 +299,9 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
     'zuteilung-klassen': [new RegExp(`${ROUND_PAGE}(klassen|pruefliste)(/|$)`)],
     'zuteilung-ze1': [new RegExp(`${ROUND_PAGE}pruefstand(/|$)`)],
     'zuteilung-ze2': [new RegExp(`${ROUND_PAGE}ze2(/|$)`)],
+    'zuteilung-ze2-lehrpersonen': [
+        new RegExp(`${ROUND_PAGE}ze2-lehrpersonen(/|$)`),
+    ],
     'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}rekurse-wuensche(/|$)`)],
 };
 

@@ -67,7 +67,7 @@ final class NotEnteringService
     ];
 
     /** Spalten der Zuteilungsentscheide: Gesprächsbemerkung, Adressen für die Unterschrift ZE2 (Auflage 190). */
-    public const DECISION_COLUMNS = ['conversation_remark', 'school_head_email', 'secondary_teacher_email'];
+    public const DECISION_COLUMNS = ['conversation_remark', 'school_head_email', 'secondary_teacher_email', 'parent_division'];
 
     public function __construct(
         private readonly SignatureWorkflow $signatures,

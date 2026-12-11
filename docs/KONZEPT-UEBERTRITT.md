@@ -71,6 +71,12 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U46 | Zuteilungswünsche mit Auswahl (Entscheid D5, Z9 aus #189) | Wünsche erfasst die Verwaltung Sek für alle Kinder der Einschulung **und** die Klassenlehrperson im Gespräch für Kinder der eigenen Klasse (Auswahl «mit / nicht mit» nur aus der eigenen Klasse). Arten: Schulhaus (Auswahl Sek-Schulhäuser), mit Kind, nicht mit Kind (Kind derselben Einschulung), bei Lehrperson (Sek-LP; mangels Liste Name, höchstens 100 Zeichen); **kein «nicht bei Lehrperson»**. Negative Wünsche nur mit `placement_decisions.read_sensitive` (Schulleitung) bzw. für die KLP nur die selbst erfassten der eigenen Klasse. In der Klasseneinteilung als Hinweis, ohne Automatik. Ergänzt U41. Erforderlichkeit «nicht mit Kind» und Auskunft Dritter **ZU PRÜFEN** (Auflagen 640, 645). KLP sieht selbst erfasste Wünsche inkl. «nicht mit»; gilt für alle mit Klassenzugang (Vertretungen) – Bestätigung Markus **ZU PRÜFEN** (Auflage 642) | BESCHLOSSEN 2026-12-11 (Markus «A und B», Freigabe #204); umgesetzt Paket Z9, Auflagen 640–647 |
 | U47 | Zusatzformular sonderpädagogische Massnahmen nur wenn erforderlich (Z7 aus #189, #202) | «Aus Datenschutzgründen muss das Zusatzformular getrennt vom übrigen Formular gedruckt und abgelegt werden; es wird nie per Mail versendet und ist nur für Personen mit dem Recht für die Rückseite bzw. die KLP der eigenen Klasse sichtbar.» Das Zusatzformular ist die bestehende Rückseite K4 (U14); die Klassenlehrperson setzt je Kind den Schalter «erforderlich», sonst gibt es für das Kind keine Rückseite (keine Pflicht, kein PDF, kein Code, keine Unterschrift). Schon «erforderlich» ist K4. Auflagen 631–636 | von Claude im Auftrag gewählt (Auftrag Markus 11.12.2026 «Rest 0.4.0 umsetzen, selbst entscheiden»), Bestätigung Markus offen; umgesetzt Paket Z7 (#202) |
 | U48 | PDF des Zuteilungsentscheids per E-Mail an die Eltern (D6 aus #189, Paket Z6, #205) | Druck sofort (Z4/Z5); **zusätzlich** auf ausdrücklichen Wunsch der Eltern im Gespräch das PDF ZE1 bzw. ZE2 per E-Mail: Vermerk «Eltern wünschen Mail» (wann, von wem), nur an erfasste Erziehungsberechtigte, PDF mit Passwort (AES-256), Passwort auf getrenntem Weg (einmal in der Oberfläche, mündlich oder auf Papier), nie in der Mail und nie gespeichert; Zusatzformular (Rückseite, K4) nie per Mail. Funktion hinter einer Einstellung, Vorgabe aus; einschalten erst nach den Mail-Auflagen 286/287/558. Getrennte Eltern und Rechtsgrundlage der elektronischen Zustellung **ZU PRÜFEN**. Auflagen 623–630 | BESCHLOSSEN 2026-12-11 (Markus «A und B», Karte D6); umgesetzt Paket Z6 (#205), abgeschaltet |
+| U49 | Zeitplan für Gespräche ohne Einigung (Leitfaden L1, #213) | Je Einschulung zwei freiwillige Termine `second_talk_report_due_on` («Meldung Gespräche ohne Einigung bis») und `second_talks_from_on` («Zweitgespräche ab»), lokale Vereinbarung zwischen Primar und Sek. Mit ihnen gelten zwei Ketten für den Reihenfolgehinweis (Gespräche mit Einigung bis Frist ZE1; ohne Einigung über Meldung und Zweitgespräche bis Frist ZE2), die Frist ZE2 darf vor der Frist ZE1 liegen; ohne sie wie bisher (ZE1 vor ZE2). Anzeige auf der KLP-Seite des Kindes (nur «nicht einverstanden»), Seite ZE2-Gespräche und Assistent Schritt 9. Auflage 670 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29, Plan Leitfaden Zweitgespräche); umgesetzt #213 |
+| U50 | Abteilungswunsch der Eltern beim ZE1 (L2, #214) | Bei ZE1 «nicht einverstanden» erfasst die KLP freiwillig die Abteilung gemäss Wunsch der Eltern (`placement_decisions.parent_division`, verschlüsselt, nur Stufe 1, nur Abteilung ohne Begründung). Anzeige für die Verwaltung nur auf der Seite ZE2-Gespräche («Antrag B, Wunsch Eltern A»); nicht auf PDFs, in Export, API, Statistik und Mails; die Mitteilung an die Sek-LP bleibt neutral (Auflage 263), die Sek-LP erfährt den Wunsch im Vorgespräch. Auflagen 672–675 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29); umgesetzt #214 |
+| U51 | Terminfindung durch die Klassenlehrperson (L3, #215) | Die Verwaltung Sek teilt die Sek-LP zu, Termin optional; «Mitteilen» geht auch ohne Termin (Text «vorgesehen» mit gegenseitigem Kontakt, Bitte um Vorgespräch). Den Termin (Datum, Zeit, Ort) trägt die KLP auf der Seite des Kindes ein; die Sek-LP erhält dann eine Mitteilung. Eltern und Primarschulleitung lädt die KLP selbst ein, keine Mail aus der Registry. Ergänzt U40. Auflagen 676–680 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29); umgesetzt #215 (`scheduled_by_teacher` statt `scheduled_by`, siehe Umsetzungsnotizen) |
+| U52 | Liste der Sek-Lehrpersonen für Zweitgespräche (L4, #216) | Die Schulleitung Sek meldet je Einschulung die Lehrpersonen für Zweitgespräche (`second_talk_teachers`: Name, dienstliche Adresse verschlüsselt); neues Recht `second_talk_teachers.write` (`school_head`, `admin`); die ZE2-Planung wählt daraus, «andere Lehrperson» von Hand bleibt. **Befristete Ausnahme vom Nichtziel** «keine eigene Führung der Stammdaten» wie U40; Ablösung durch connect **ZU PRÜFEN**. Auflagen 681–684, 691 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29); umgesetzt #216 |
+| U53 | Unterschrift vor Ort auch Schulleitung und Sek-LP (L5, #217) | Beim ZE2 bzw. beim Formular mit ZE2 unterschreiben vor Ort zusätzlich die Lehrperson der Sekundarschule und die Schulleitung (Namen aus dem ZE2, Felder wie bei Deepsign); übrige Regeln von U44 (Auflagen 606–613) unverändert. Ergänzt U44. Auflagen 685–688 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29); umgesetzt #217 |
+| U54 | Hilfetexte und Link «Leitfaden der Schule» (L6, #218) | Leitfaden für Lehrpersonen um das Gespräch ohne Einigung ergänzt (Rollen, Ablauf, Checkliste; keine Schnitte nennen, Zeugnisnoten ja; Unterlagen direkt an die Sek-LP, nicht über die Registry), Info für Eltern (wer teilnimmt, Unterschrift auch später). Einstellung «Leitfaden der Schule (Link)» (`school.guide_url`, nur https) in der Gruppe der Schulangaben, verlinkt im Leitfaden für Lehrpersonen. Ohne Ortsnamen. Auflagen 689, 690 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29); umgesetzt #218 |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -478,6 +484,8 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-10: #31 Schulhaus- und Klasseneinteilung umgesetzt (U43, Schritt 11); Vermerk zu U15 (Auflage 538).
 - 2026-12-11: U45 Anhörung vor der Schulpflege (ändert U29), umgesetzt mit #203 (Paket Z8).
 - 2026-12-11: U48 PDF ZE1/ZE2 per E-Mail an die Eltern (D6), umgesetzt mit #205 (Paket Z6), Vorgabe abgeschaltet.
+- 2026-12-11: U49–U54 Leitfaden Zweitgespräche (L1–L6), umgesetzt mit #213–#218 (Umsetzungsnotizen unten); U51
+  ergänzt U40, U53 ergänzt U44.
 
 ## Datenschutz-Erweiterung
 
@@ -883,3 +891,44 @@ beurteilte Z6 als «bedenklich»; deshalb gebaut, aber **abgeschaltet**.
   Eltern bzw. Sorgerecht (626, ZU PRÜFEN); Löschfrist des Versandprotokolls (628, #22); Rechtsgrundlage der
   elektronischen Zustellung (630, ZU PRÜFEN); Terminbestätigung an die Eltern aus «Gespräche planen» (Auflage 605)
   ist nicht Teil von Z6.
+
+## Umsetzungsnotizen Leitfaden Zweitgespräche (#213–#218, L1–L6)
+
+Entscheide U49–U54 (Freigabe Markus 11.12.2026, 17:29, Plan `leitfaden-umsetzung-plan.md` im Claude-Projekt);
+Datenschutz-Auflagen 670–691 (DATENSCHUTZ § 8). Abschlussprüfung privacy-reviewer «unbedenklich»; offen vor dem
+Echtbetrieb (#45): 671 (Auflagen 260/269 erweitern), 688, 690, 691.
+
+- **L1 Zeitplan (#213, Migration `2026_12_15_010100`):** `transition_rounds.second_talk_report_due_on` und
+  `second_talks_from_on`, beide optional. `RoundSchedule::hints` prüft mit diesen Terminen zwei Ketten, sonst die
+  bisherige. Assistent: Schritt 1 zählt nur die fünf Grundtermine (`RoundSchedule::OPTIONAL`); Schritt 9 hat als Frist
+  «Zweitgespräche ab», sonst die Frist ZE2 – **Abweichung vom Plan** (dort «Meldung»), weil die Lehrperson vor den
+  Gesprächen zugeteilt sein muss; weiterhin nur mit `placement_decisions.read_sensitive`.
+- **L2 Abteilungswunsch (#214, Migration `2026_12_15_020100`):** `placement_decisions.parent_division`, verschlüsselt,
+  `$hidden`, Datenklasse S. Der Server lehnt einen Wunsch gleich dem Antrag ab. Geleert beim Speichern, sobald der ZE1
+  nicht «nicht einverstanden» ist (`PlacementDecision::booted`, gleich wer speichert); beim ZE2 nie gespeichert; bei
+  «nicht eintretend» mit den übrigen Angaben des ZE1 gelöscht (`NotEnteringService::DECISION_COLUMNS`).
+- **L3 Termin durch die KLP (#215, Migration `2026_12_15_030100`):** **Abweichung vom Plan:** statt `scheduled_by`
+  ('office' | 'teacher') ist `second_talk_plans.scheduled_by_teacher` (boolean, Vorgabe `false`) umgesetzt,
+  gleichwertig; ändert die Verwaltung Termin oder Ort, wird es wieder `false`. Neu `secondary_notified_at`: wann die
+  Sek-LP zuletzt tatsächlich eine Mitteilung erhielt; nur dann heisst der Text «geändert». Speichern der KLP
+  (`SecondTalkPlanning::scheduleByTeacher`, Route `PUT /uebertritt/kinder/{student}/zweites-gespraech`) stellt die
+  Mitteilung an die Sek-LP um 3 Minuten verzögert in die Warteschlange (`TEACHER_NOTICE_DELAY_MINUTES`); der Auftrag
+  sendet nur den letzten Stand. «Mitgeteilt» (`notified_at`) wird nur gesetzt, wenn eine Mitteilung in die
+  Warteschlange ging (Adresse der Sek-LP aus erlaubter Domain). Datum ab heute. Sicherheitsprotokoll
+  `second_talk.scheduled_by_teacher` nur mit IDs. Mitteilung ohne Termin: «vorgesehen» mit Name und dienstlicher
+  Adresse der jeweils anderen Lehrperson (`SendSecondTalkNotice::contacts`).
+- **L4 Liste der Sek-Lehrpersonen (#216, Migration `2026_12_15_040100`):** Tabelle `second_talk_teachers` (Name ≤ 200,
+  Adresse verschlüsselt, `email_hash` HMAC, UNIQUE je Organisation, Einschulung und Hash, `lock_version`, «cascade» mit
+  der Einschulung, kein Bezug zu `second_talk_plans`). Seite `/verwaltung/einschulungen/{round}/ze2-lehrpersonen`
+  (Menü Zuteilung › «Lehrpersonen für Zweitgespräche»), Recht `second_talk_teachers.write`.
+- **L5 Unterschrift vor Ort (#217, Migration `2026_12_15_050100`):** CHECK `onsite_signatures_signer_role_check` um
+  `secondary_teacher` und `school_head` erweitert; `OnsiteSignatures::withSecondTalk` bestimmt die Dokumente.
+  **Bestand:** Vor Ort vollständig unterschriebene Formulare mit ZE2 gelten nach dem Update als unvollständig (SL und
+  Sek-LP fehlen); ohne Echtbetrieb unkritisch.
+- **L6 Hilfetexte und Link (#218):** Einstellung `school.guide_url` (Gruppe «Sekundarschule (Formular)», höchstens 300
+  Zeichen, nur https, `RegistrySettings::guideUrl`). Link in `components/teacher-guide.tsx` (`/uebertritt/leitfaden`,
+  `/info/lehrpersonen/details`) mit `rel="noopener noreferrer"` und `referrerPolicy`. Den Referrer regelt das
+  Meta-Element in `app.blade.php` für `/info/lehrpersonen/details`, weil die Kopfzeile Core global setzt.
+- **Offen:** 671 (Rechtsgrundlage und DSFA erweitern), 688 (Text und Rechtswirkung mit 610), 690 (Übermittlungsweg der
+  Unterlagen mit der Schule abstimmen), 691 (Information der Lehrpersonen der Liste); Ablösung der Liste durch connect
+  (U52, ZU PRÜFEN).

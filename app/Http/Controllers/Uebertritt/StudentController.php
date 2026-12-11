@@ -74,6 +74,8 @@ class StudentController extends Controller
                 'locked_message' => Deadline::passed($deadline) ? Deadline::lockedMessage($deadline) : null,
                 // Terminplan (#66): Gespräch voraussichtliche Zuteilung bis
                 'preliminary_talk_due_on' => $student->round->preliminary_talk_due_on?->toDateString(),
+                // Zeitplan Gespräche ohne Einigung (#213): Hinweis nur bei «nicht einverstanden» (Auflage 670, Oberfläche)
+                'second_talk_report_due_on' => $student->round->second_talk_report_due_on?->toDateString(),
                 // Rückfrage der Sek-Verwaltung (#113, Auflage 240): nur hier, für die eigene Klasse, Grund als festes Label
                 'query_reason' => ReviewState::of($form) === ReviewState::Query
                     ? (ReopenReason::tryFrom((string) $form?->reopen_reason_category)?->label() ?? 'Rückfrage der Verwaltung')
@@ -114,7 +116,11 @@ class StudentController extends Controller
             ],
             // Prozess nach VSA (#66): Gespräch voraussichtliche Zuteilung (U34), Korrespondenzweg beim ZE1 (U35)
             'preliminary_talk_on' => $form?->preliminary_talk_on?->toDateString() ?? '',
-            'ze1' => $this->decisionProps($first) + ['conversation_mode' => $first->conversation_mode ?? ''] + ($model->schoolForm ? [
+            'ze1' => $this->decisionProps($first) + [
+                'conversation_mode' => $first->conversation_mode ?? '',
+                // Abteilungswunsch der Eltern bei «nicht einverstanden» (#214, Auflage 674): nur hier, eigenes Kind
+                'parent_division' => $first->parent_division ?? '',
+            ] + ($model->schoolForm ? [
                 'is_registered_gymnasium' => (bool) $form?->is_registered_gymnasium,
                 'is_registered_private_school' => (bool) $form?->is_registered_private_school,
             ] : []),
@@ -130,6 +136,10 @@ class StudentController extends Controller
                 : array_diff_key(AppointmentController::appointmentProps($student->conversationAppointment), ['lock_version' => true]),
             // Hinweis «Geplant durch die Sekundarschule»: Termin, Ort, Lehrperson (#114)
             'second_talk' => $plan === null ? null : [
+                // Termin durch die KLP (#215): Stand der Planung für «Termin speichern»
+                'lock_version' => $plan->lock_version,
+                'scheduled_by_teacher' => $plan->scheduled_by_teacher,
+                'editable' => ! Deadline::passed($deadline) && ! $student->round->isClosed(),
                 'scheduled_at' => $plan->scheduled_at?->toIso8601String(),
                 // Datum und Zeit getrennt in Europe/Zurich, unabhängig von der Zeitzone des Browsers
                 'date' => $plan->scheduled_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
@@ -275,7 +285,7 @@ class StudentController extends Controller
                 ReadLog::specialNeeds('detail', [$student->id], $student->transition_round_id);
             }
             $signers = [];
-            foreach (OnsiteSignatures::signers($student) as $role => $roleLabel) {
+            foreach (OnsiteSignatures::signers($student, $document) as $role => $roleLabel) {
                 $row = $rows[$document][$role] ?? null;
                 $guardian = match ($role) {
                     OnsiteSignatures::GUARDIAN_1 => OnsiteSignatures::guardian($student, 1),
@@ -286,8 +296,12 @@ class StudentController extends Controller
                 $signers[] = [
                     'role' => $role,
                     'role_label' => $roleLabel,
-                    'name' => $guardian !== null ? trim($guardian->first_name.' '.$guardian->last_name)
-                        : trim($teacher->given_name.' '.$teacher->family_name),
+                    'name' => match (true) {
+                        $guardian !== null => trim($guardian->first_name.' '.$guardian->last_name),
+                        // Zweitgespräch (#217): Namen nur aus dem ZE2 (Auflage 687)
+                        in_array($role, [OnsiteSignatures::SECONDARY_TEACHER, OnsiteSignatures::SCHOOL_HEAD], true) => OnsiteSignatures::secondTalkName($student, $role),
+                        default => trim($teacher->given_name.' '.$teacher->family_name),
+                    },
                     'signed' => $row !== null,
                     'signed_at' => $row?->signed_at->toIso8601String(),
                     'lock_version' => $row?->lock_version,
@@ -312,6 +326,7 @@ class StudentController extends Controller
             'available' => $available,
             'legal_note' => OnsiteSignatures::LEGAL_NOTE,
             'parent_info' => OnsiteSignatures::PARENT_INFO,
+            'second_talk_info' => OnsiteSignatures::SECOND_TALK_INFO,
             'documents' => $documents,
         ];
     }
@@ -387,6 +402,12 @@ class StudentController extends Controller
             // nur auf dem Formular der Sekundarschule (#124, M6)
             'ze1.is_registered_gymnasium' => $model->schoolForm ? ['boolean'] : ['prohibited'],
             'ze1.is_registered_private_school' => $model->schoolForm ? ['boolean'] : ['prohibited'],
+            // Abteilungswunsch der Eltern (#214): nur Abteilung, keine Begründung; geleert ausser bei «nicht einverstanden»
+            'ze1.parent_division' => ['nullable', Rule::in($model->divisionValues()), function (string $attribute, mixed $value, \Closure $fail): void {
+                if ($value !== null && $value === request()->input('ze1.division')) {
+                    $fail('Der Wunsch der Eltern entspricht dem Antrag. Bitte «Keine Angabe» wählen.');
+                }
+            }],
             'ze2' => ['nullable', 'array'],
             'ze2.secondary_teacher_name' => ['nullable', 'string', 'max:200'],
             'ze2.school_head_name' => ['nullable', 'string', 'max:200'],

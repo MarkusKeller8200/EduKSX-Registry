@@ -95,6 +95,9 @@ class StudentController extends Controller
                 'phone' => $student->phone ?? '',
                 'reviewed' => $student->personal_data_reviewed_at !== null,
             ],
+            // Schritt «Daten prüfen» (#193): Vermerk «Mit den Eltern geprüft», nur Zeitpunkt (Auflage 602)
+            'data_checked' => $form?->data_checked_at !== null,
+            'data_checked_on' => $form?->data_checked_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
             'guardians' => [
                 '1' => $this->guardianProps($student->guardians->firstWhere('position', 1)),
                 '2' => $this->guardianProps($student->guardians->firstWhere('position', 2)),
@@ -284,6 +287,7 @@ class StudentController extends Controller
             'personal.locality' => ['nullable', 'string', 'max:100'],
             'personal.phone' => ['nullable', 'string', 'max:40'],
             'personal.reviewed' => ['boolean'],
+            'data_checked' => ['sometimes', 'boolean'],
             // höchstens zwei Erziehungsberechtigte (Position 1 und 2)
             'guardians' => ['nullable', 'array:1,2'],
             'guardians.*.relationship_type' => ['nullable', Rule::enum(RelationshipType::class)],

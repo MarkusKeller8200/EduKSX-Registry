@@ -138,6 +138,10 @@ final class TransitionFormService
                 $form->fill(array_intersect_key($remarks, array_flip(['remarks', 'remarks_signed_place', 'remarks_signed_on'])));
             }
             ProcessFields::applyForm($form, $data);
+            // Vermerk «Mit den Eltern geprüft» (#193, Auflage 602): nur der Zeitpunkt; fehlt der Schlüssel, bleibt er
+            if (array_key_exists('data_checked', $data)) {
+                $form->forceFill(['data_checked_at' => (bool) $data['data_checked'] ? ($form->data_checked_at ?? now()) : null]);
+            }
             $form->save();
 
             // Anforderungsstufen nur der geführten Fächer (#124); ohne Niveaufächer bleibt levels leer

@@ -254,6 +254,8 @@ final class RegistryDataClasses
                 // Prüfstand der Sek-Verwaltung (#113): nur Zeitpunkt und prüfende Person
                 'reviewed_at' => self::I,
                 'reviewed_by_id' => self::I,
+                // Vermerk «Mit den Eltern geprüft» der Klassenlehrperson (#193, Auflage 602): nur Zeitpunkt
+                'data_checked_at' => self::I,
                 'lock_version' => self::I,
             ],
             'transition_measures' => $standard + [

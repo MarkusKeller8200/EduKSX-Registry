@@ -10,6 +10,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Formular der Klassenlehrperson in Schritten (#193, Paket Z2 aus #189): Die Seite des Kindes ist gegliedert in «Daten
+  prüfen» · «Gespräch» · «Zuteilungsentscheid 1» · «Zuteilungsentscheid 2» (nur bei «nicht einverstanden») ·
+  «Abschluss»; ein Formular-Zustand, der Schritt steht im URL-Fragment (`#schritt=ze1`). Schrittleiste als `nav` mit
+  geordneter Liste und `aria-current="step"`, auf schmalen Bildschirmen als Auswahl; Schritte mit Fehlern sind mit
+  «Fehler» beschriftet, die Liste «Noch offen» verlinkt auf den Schritt. «Weiter» speichert den Entwurf und setzt den
+  Fokus auf die Überschrift des nächsten Schritts. Neuer Vermerk «Mit den Eltern geprüft» im Schritt «Daten prüfen»
+  (nur Zeitpunkt `transition_forms.data_checked_at`, Migration `2026_12_13_020100`, bleibt beim Wiederöffnen,
+  wird bei «nicht eintretend» geleert); die Pflicht-Bestätigung der Personalien heisst neu «Personalien geprüft und
+  bestätigt». Die Klassenseite zeigt je Kind den Stand der Schritte als Text (Daten geprüft, Gespräch, ZE1, ZE2,
+  Abgeschlossen). Datenschutz-Auflagen 601 (nur eigene Klasse, keine neuen Leserechte) und 602 (Vermerk ohne Kopie
+  der Daten).
 - Schulhaus- und Klasseneinteilung (#31, Schritt 11, KONZEPT-UEBERTRITT U43): Sek-Schulhäuser dauerhaft je Schule,
   Sek-Klassen je Einschulung (`/verwaltung/einschulungen/{round}/sek-klassen`, mit «Aus letzter Einschulung
   übernehmen»); Einteilungsseite mit Filtern, Mehrfachauswahl und Sammelleiste «Zuteilen zu …», erst Schulhaus, Klasse

@@ -54,9 +54,13 @@ final class NotEnteringService
         'phone', 'personal_data_reviewed_at',
     ];
 
-    /** Spalten am Formular: Bemerkungen, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, dazu K4. */
+    /**
+     * Spalten am Formular: Bemerkungen, Grund des Wiederöffnens, Gespräch voraussichtliche Zuteilung, Vermerk «Mit den
+     * Eltern geprüft» (#193, wie personal_data_reviewed_at am Kind), dazu K4.
+     */
     public const FORM_COLUMNS = [
         'remarks', 'remarks_signed_place', 'remarks_signed_on', 'reopen_reason', 'reopen_reason_category', 'preliminary_talk_on',
+        'data_checked_at',
     ];
 
     /** Spalten der Zuteilungsentscheide: Gesprächsbemerkung, Adressen für die Unterschrift ZE2 (Auflage 190). */

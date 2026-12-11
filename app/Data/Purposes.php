@@ -91,7 +91,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_forms' => [
-                'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14)',
+                'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602)',
                 'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
                 'retention' => 'Rückseite (K4) nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; übrige Angaben mit der Einschulung; Grund des Wiederöffnens (reopen_reason_category, #86) spätestens mit K4; Rückseite, Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,

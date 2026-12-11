@@ -541,3 +541,18 @@ Freigabe Paket P1 durch Markus am 2026-12-08; Plan P1 mit Entscheiden der Teamle
   «Rückfrage», bis das Formular erneut abgeschlossen ist. Die Liste schreibt das Leseprotokoll (`list`, nur Anzahl).
 - **OFFEN:** Soll «geprüft» nur mit `placement_decisions.read_sensitive` möglich sein (E6, Auflage 246)? Testliste
   Auflage 120 und DSFA (Auflage 247).
+
+## Umsetzungsnotizen Formular in Schritten (#193, Paket Z2 aus #189)
+
+Plan freigegeben von Markus am 11.12.2026 (Entscheid D1: KLP führt ZE1/ZE2, Sek überwacht).
+
+- Seite des Kindes (`uebertritt/kind`) in Schritten: Daten prüfen · Gespräch (voraussichtliche Zuteilung) ·
+  Zuteilungsentscheid 1 (mit Elterngespräch) · Zuteilungsentscheid 2 (nur bei «nicht einverstanden») · Abschluss
+  (Bemerkungen, Rückseite, Dokumente, digitale Unterschrift). Ein Formular-Zustand und ein Speichern
+  (`lock_version` unverändert); der Schritt steht im URL-Fragment `#schritt=…` (nicht als eigene Adresse wie im
+  UI-Vorschlag des Plans). Schrittleiste `components/step-nav.tsx`.
+- Vermerk «Mit den Eltern geprüft»: `transition_forms.data_checked_at` (nur Zeitpunkt, Auflage 602), gesetzt bzw.
+  gelöscht mit dem normalen Speichern (`data_checked`), bleibt beim Wiederöffnen, wird bei «nicht eintretend» geleert.
+  Keine Pflicht für den Abschluss; Pflicht bleibt «Personalien geprüft und bestätigt» (`personal_data_reviewed_at`).
+- Klassenseite: Spalte «Schritte» je Kind (`App\Transition\Form\FormSteps`): Daten geprüft, Gespräch, ZE1, ZE2
+  (entfällt ohne Nichteinigung), Abgeschlossen – nur Ja/Nein der eigenen Klasse (Auflage 601).

@@ -519,6 +519,8 @@ Auflagen», Blocker erfüllt.
 | 557 | Verbindung erst zuordenbar, wenn Anbieter, Standort und Vertrag (§ 25 IDV, 287) je Verbindung erfasst sind; «Mitteilungen» sind nach Entscheid Markus (10.12.2026) auch in Produktion zuordenbar, Produktion gibt es erst nach Freigabe Datenschutz | organisatorisch / Betrieb | OFFEN – vor Echtbetrieb (blockierend, mit 552) |
 | 558 | «Gesendete Elemente» je Absenderpostfach: Kopie aus oder Löschfrist, Zugriff festlegen (288) | `docs/BETRIEB-SCHULE.md` | OFFEN – vor Echtbetrieb |
 | 559 | Jede Mail von registry hat eine Mailart (Architekturtest); Testmail von Core und Demo-Meldung haben keine; ohne Mailart gilt der Standard-Mailer | `RoutedMail`; Test `test_jede_mail_hat_eine_mailart` | umgesetzt (#131) |
+| 601 | Zuteilung Z2 (#193): Die Klassenlehrperson sieht weiterhin nur die eigene Klasse; Stand der Schritte auf der Klassenseite nur Ja/Nein aus Angaben, die sie ohnehin sieht, keine neuen Leserechte | `FormSteps`, `Uebertritt\ClassController`, `StudentController::authorizeStudent`; `TransitionFormStepsTest` | umgesetzt (#193) |
+| 602 | Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (`transition_forms.data_checked_at`), keine Kopie der geprüften Daten | Migration `2026_12_13_020100`, `TransitionFormService::save`; `TransitionFormStepsTest` | umgesetzt (#193) |
 
 ## Entscheide
 

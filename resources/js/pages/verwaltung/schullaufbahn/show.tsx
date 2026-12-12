@@ -383,6 +383,7 @@ export default function CareerShow({
                     measures={measures}
                     canWrite={canWriteMeasures}
                     today={today}
+                    number={class_assignments.length > 0 ? 3 : 2}
                 />
             ) : null}
             <Dialog

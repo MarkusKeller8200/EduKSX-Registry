@@ -281,6 +281,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Seitenstil D auf allen Eingabeseiten nachgezogen (#245, Prüfung aller 83 Seiten, 12.12.2026): Hauptknöpfe stehen im
+  Kopfband rechts, auch nach einem Umbruch (Einstellungen, Importprofil, Import-Schritte 1–3, Schulhäuser und
+  Sek-Klassen); Schulhäuser und Sek-Klassen sowie Schullaufbahn › Sonderpädagogische Massnahmen als nummerierte
+  Abschnitte; durchgehende Nummern auf der Seite des Kindes; Sammellauf ohne Nummern, Warnungen im Abschnitt «Stand»;
+  Hinweise der Benutzerverwaltung in der linken Spalte; Links im Kopfband als Knöpfe; Kopfband auf dem Einstieg der
+  Klassenlehrperson. Entscheid Markus: Grosse Arbeitstabellen (Klasseneinteilung, ZE2, Rekurse und Wünsche) dürfen als
+  «Tabellenseite» die volle Breite nutzen.
 - Demo-Modus (#240, ersetzt Teile von #162): kein Demo-Zugangskonto und keine Meldung «neuer Besuch» mit Schule, Name
   und E-Mail mehr; keine gemeinsame Demo, Rücksetzen um 00:00 statt 02:30. Sitzungen und Cache der Demo liegen in
   Dateien, die Warteschlange läuft sofort (`sync`). Banner: «Keine echten Namen eingeben; Eingaben werden spätestens um

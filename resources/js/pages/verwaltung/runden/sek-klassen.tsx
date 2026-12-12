@@ -20,7 +20,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
-import { PageBand } from '@/components/page-layout';
+import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder } from '@/lib/kinder';
 
@@ -391,25 +391,35 @@ export default function SecondaryClasses({
                 </p>
             ) : null}
 
-            {houses.map((house) => {
-                const headingId = `house-${house.id}`;
-
-                return (
-                    <section
-                        key={house.id}
-                        className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
-                        aria-labelledby={headingId}
-                    >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h2
-                                id={headingId}
-                                className="text-lg font-semibold"
-                            >
-                                {house.name}{' '}
-                                {house.archived ? (
-                                    <Badge variant="outline">archiviert</Badge>
-                                ) : null}
-                            </h2>
+            {houses.map((house, index) => (
+                <PageSection
+                    key={house.id}
+                    number={index + 1}
+                    panel={false}
+                    title={
+                        <span>
+                            {house.name}{' '}
+                            {house.archived ? (
+                                <Badge variant="outline">archiviert</Badge>
+                            ) : null}
+                        </span>
+                    }
+                    description={
+                        <>
+                            <p>
+                                <span className="font-medium text-foreground">
+                                    Schulleitung:{' '}
+                                </span>
+                                {house.heads.length === 0
+                                    ? 'noch nicht festgelegt'
+                                    : house.heads
+                                          .map((h) =>
+                                              h.active
+                                                  ? h.name
+                                                  : `${h.name} (keine Rolle Schulleitung mehr)`,
+                                          )
+                                          .join(', ')}
+                            </p>
                             <div className="flex flex-wrap gap-2">
                                 {house.archived ? (
                                     <Button
@@ -474,19 +484,10 @@ export default function SecondaryClasses({
                                     </>
                                 )}
                             </div>
-                        </div>
-                        <p className="text-sm">
-                            <span className="font-medium">Schulleitung: </span>
-                            {house.heads.length === 0
-                                ? 'noch nicht festgelegt'
-                                : house.heads
-                                      .map((h) =>
-                                          h.active
-                                              ? h.name
-                                              : `${h.name} (keine Rolle Schulleitung mehr)`,
-                                      )
-                                      .join(', ')}
-                        </p>
+                        </>
+                    }
+                >
+                    <TablePanel>
                         <Table scrollLabel={`Klassen – ${house.name}`}>
                             <TableCaption>
                                 {`Klassen – ${house.name} (${kinder(house.assigned)} eingeteilt)`}
@@ -559,9 +560,9 @@ export default function SecondaryClasses({
                                 )}
                             </TableBody>
                         </Table>
-                    </section>
-                );
-            })}
+                    </TablePanel>
+                </PageSection>
+            ))}
 
             {houseDialog !== null ? (
                 <HouseDialog

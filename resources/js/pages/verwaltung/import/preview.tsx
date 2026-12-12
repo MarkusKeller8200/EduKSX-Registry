@@ -236,6 +236,19 @@ export default function ImportPreview({
                         <Badge variant="outline">{run.round.name}</Badge>
                     </>
                 }
+                actions={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => router.post(urls.discard)}
+                        >
+                            Verwerfen
+                        </Button>
+                        <Button onClick={() => setConfirming(true)}>
+                            Import übernehmen
+                        </Button>
+                    </>
+                }
             />
             <PageSection number={3} title="Zusammenfassung" columns={1}>
                 <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
@@ -473,17 +486,6 @@ export default function ImportPreview({
                 </Table>
             </TablePanel>
 
-            <div className="flex flex-wrap justify-end gap-2">
-                <Button onClick={() => setConfirming(true)}>
-                    Import übernehmen
-                </Button>
-                <Button
-                    variant="outline"
-                    onClick={() => router.post(urls.discard)}
-                >
-                    Verwerfen
-                </Button>
-            </div>
             <AlertDialog
                 open={confirming}
                 onOpenChange={setConfirming}

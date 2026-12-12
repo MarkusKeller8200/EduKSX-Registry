@@ -69,6 +69,16 @@ export default function ImportCreate({
                         ) : null}
                     </>
                 }
+                actions={
+                    <Button
+                        type="submit"
+                        form="liste-einlesen"
+                        loading={form.processing}
+                        disabled={round.closed}
+                    >
+                        Weiter: Spalten zuordnen
+                    </Button>
+                }
             />
             <DemoHint>
                 Demo: Bitte nur die erfundenen Beispieldateien aus dem
@@ -81,6 +91,7 @@ export default function ImportCreate({
                 </Alert>
             ) : null}
             <form
+                id="liste-einlesen"
                 onSubmit={submit}
                 className="flex max-w-5xl flex-col gap-6"
                 noValidate
@@ -160,15 +171,6 @@ export default function ImportCreate({
                         />
                     </Field>
                 </PageSection>
-                <div className="flex justify-end gap-2">
-                    <Button
-                        type="submit"
-                        loading={form.processing}
-                        disabled={round.closed}
-                    >
-                        Weiter: Spalten zuordnen
-                    </Button>
-                </div>
             </form>
         </ImportFrame>
     );

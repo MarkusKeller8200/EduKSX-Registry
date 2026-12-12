@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Alert } from '@eduksx/ui';
 import { useEffect, useState } from 'react';
+import { PageBand } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 
 /**
@@ -39,9 +40,7 @@ export default function TransitionStart({
     return (
         <TransitionLayout>
             <Head title="Übertritt" />
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Übertritt in die Sekundarstufe
-            </h1>
+            <PageBand title="Übertritt in die Sekundarstufe" />
             {errors.token ? (
                 <Alert variant="destructive" announce>
                     {errors.token}

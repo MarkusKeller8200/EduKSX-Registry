@@ -583,7 +583,7 @@ export default function SecondTalks({
                                                 <Button
                                                     variant="outline"
                                                     size="sm"
-                                                    aria-label={`Zweites Gespräch für ${row.name} ${row.plan ? 'ändern' : 'planen'}`}
+                                                    aria-label={`${row.plan ? 'Ändern' : 'Planen'}: zweites Gespräch für ${row.name}`}
                                                     onClick={() =>
                                                         setEditing(row)
                                                     }
@@ -596,7 +596,7 @@ export default function SecondTalks({
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
-                                                        aria-label={`Mitteilung für ${row.name} ${row.plan.notified_at ? 'erneut senden' : 'senden'}`}
+                                                        aria-label={`${row.plan.notified_at ? 'Erneut senden' : 'Mitteilung senden'}: Mitteilung für ${row.name}`}
                                                         onClick={() =>
                                                             setNotifying(row)
                                                         }
@@ -612,7 +612,7 @@ export default function SecondTalks({
                                                         href={`/verwaltung/kinder/${row.id}/ze2-einladung.pdf`}
                                                         target="_blank"
                                                         rel="noreferrer noopener"
-                                                        aria-label={`Einladung der Eltern von ${row.name} als PDF`}
+                                                        aria-label={`Einladung Eltern (PDF) für ${row.name}`}
                                                         className={buttonClasses(
                                                             {
                                                                 variant:
@@ -631,7 +631,7 @@ export default function SecondTalks({
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
-                                                        aria-label={`Einladung an die Eltern von ${row.name} per E-Mail senden`}
+                                                        aria-label={`Einladung mailen an die Eltern von ${row.name}`}
                                                         onClick={() =>
                                                             setInviting(row)
                                                         }

@@ -15,12 +15,11 @@ import {
     useViewWidth,
 } from '@eduksx/ui';
 import type { AlertProps, NavGroup } from '@eduksx/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
-import AppearanceTabs from '@/components/appearance-tabs';
+import HeaderTools, { pagesFromNav } from '@/components/header-tools';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
-import ViewWidthTabs from '@/components/view-width-tabs';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import { FOCUS_RING } from '@/lib/focus';
 import { matchNav } from '@/lib/registry-nav';
@@ -51,6 +50,14 @@ export default function SidebarShell({
     const [view, setView] = useViewWidth();
     const path = page.url.split('?')[0];
     const match = matchNav(groups, path);
+    const searchPages = useMemo(
+        () => [
+            ...pagesFromNav(groups),
+            { label: 'Hilfe', href: '/hilfe' },
+            ...(auth ? [{ label: 'Sitemap', href: '/sitemap' }] : []),
+        ],
+        [groups, auth],
+    );
 
     return (
         <>
@@ -141,12 +148,11 @@ export default function SidebarShell({
                             />
                         </InertiaLinks>
                         <div className="flex shrink-0 items-center gap-2">
-                            <ViewWidthTabs
-                                value={view}
-                                onChange={setView}
-                                className="hidden sm:inline-flex"
+                            <HeaderTools
+                                pages={searchPages}
+                                view={view}
+                                onViewChange={setView}
                             />
-                            <AppearanceTabs />
                         </div>
                     </div>
                 }

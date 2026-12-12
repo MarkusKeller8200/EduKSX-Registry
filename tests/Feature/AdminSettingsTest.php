@@ -60,7 +60,7 @@ final class AdminSettingsTest extends TestCase
         $this->signIn('admin');
         $this->get('/admin/einstellungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/einstellungen/index')
-            ->has('groups', 6)
+            ->has('groups', 7)
             ->where('groups.0.settings.0.key', 'school_year.cutoff')
             ->where('groups.0.settings.0.source', 'default')
             // E-Mail-Versand (#107): ohne Standard-Verbindung gilt der Absender der Einstellungen

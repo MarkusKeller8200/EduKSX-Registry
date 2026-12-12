@@ -37,6 +37,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Person zusätzlich zur Rolle zugewiesen mit `php artisan registry:auskunft-rolle <email> --auftrag=<Geschäftsnummer>`
   (entziehen mit `--entziehen`); ein Rollenwechsel oder das Deaktivieren des Kontos entzieht sie. Migration `2026_12_17_020100`
   (`users.subject_access_at`). Die Benutzerliste zeigt «+ Auskunft».
+- Administration › Einstellungen › **Erscheinungsbild** (#251, DS11): Vorgabe-Theme der Schule (Orange, Blau, Violett,
+  Neutral) und welche Themes im Fenster «Erscheinungsbild» zur Wahl stehen; Orange und die Vorgabe sind immer wählbar.
+  Die Vorgabe steht schon im HTML (`data-theme`), damit nichts aufblitzt.
+- CI-Job **«barrierefreiheit»** (#252, DS7): axe-core prüft die öffentlichen Seiten und alle Seiten aus dem Menü einer
+  Demo mit Zufallsdaten, hell und dunkel (`scripts/barrierefreiheit.mjs`); «serious» und «critical» lassen den Job
+  scheitern, «moderate» und «minor» sind Warnungen. Erste Befunde behoben: Seitenhintergrund und Schrift jetzt aus den
+  Tokens (`bg-background`, `text-foreground` am `<body>`, im dunklen Schema vorher Browser-Hintergrund); Knöpfe der
+  Planung ZE2 nennen ihren sichtbaren Text zuerst (WCAG 2.5.3). Wortmarken gelten als Logo (ohne Kontrastvorgabe).
+- Hinweis **«Neue Version verfügbar»** (#250, DS30): Wird eine neue Version ausgerollt, zeigt ein offener Tab oben
+  «Neu laden» und «Später»; nie automatisch neu laden. Der Container schreibt beim Start `public/version.json`
+  (Version, Stufe, kurzer Commit), die Seite trägt dieselben Werte im Meta-Element `registry-version`.
 
 ### Geändert
 
@@ -44,6 +55,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   1. August (#22, Auflage 914).
 - Rechte-Matrix und `config/eduksx.php`: «Administration» für die Importdateien CMI/Escola ist die Rolle `admin`
   (Auflage 854, bestätigt Markus 12.12.2026).
+- UI- und Theme-Konzepte aus EduKSX-UI übernommen (#250, KONZEPT-DESIGN, KONZEPT-OBERFLAECHE): `@eduksx/ui` 0.12.0,
+  Symbole über `@eduksx/ui/lucide` (`lucide-react` entfernt, DS35). Jede Kopfzeile (Verwaltung, Administration, Primar,
+  Info-Seiten, Zugang der Klassenlehrperson, Elternzugang) hat jetzt dieselben Werkzeuge: **Suche und Befehle** (Lupe,
+  `Ctrl/⌘ K`, `/`; findet die Seiten aus dem eigenen Menü und schaltet Farbschema, Kontrast und Erscheinungsbild;
+  keine Suche in Datensätzen, DS23), Ansicht, Farbschema, Kontrast und das Fenster **«Erscheinungsbild»** mit Theme
+  (Orange, Blau, Violett, Neutral), Dichte, «Animationen reduzieren» und «Transparenz deaktivieren» (DS11, DS20–DS22).
+  Der Elternzugang hat neu auch den Umschalter Ansicht (DS15). Wahl nur im Browser (`localStorage`), kein Cookie.
+  Ebenen-Token statt festem `z-index` (DS27).
 
 ## [0.4.0] – 2026-12-12
 

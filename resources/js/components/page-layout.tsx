@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { cn } from '@eduksx/ui';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft } from '@eduksx/ui/lucide';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { FOCUS_RING } from '@/lib/focus';

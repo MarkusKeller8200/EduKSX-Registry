@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Access\AccountAdministration;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
+use App\Support\Appearance;
 use App\Support\MailRoutes;
 use App\Support\MailRouting;
 use App\Support\Organization;
@@ -235,7 +236,7 @@ class SettingsController extends Controller
     {
         return array_values(array_filter(
             array_keys($settings->definitions()),
-            fn (string $key): bool => in_array($settings->definition($key)->group, [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_MAIL, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_MODEL, RegistrySettings::GROUP_INVITATION, RegistrySettings::GROUP_SEARCH], true),
+            fn (string $key): bool => in_array($settings->definition($key)->group, [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_MAIL, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_MODEL, RegistrySettings::GROUP_INVITATION, RegistrySettings::GROUP_SEARCH, Appearance::GROUP], true),
         ));
     }
 }

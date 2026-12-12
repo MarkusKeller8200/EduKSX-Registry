@@ -10,6 +10,8 @@ export type SharedProps = {
     flash: { status: string | null };
     /** Fusszeile (#93): Angaben für `AppFooter` aus `@eduksx/ui`, ohne Personendaten. */
     footer: Omit<AppFooterProps, 'widthClassName' | 'className'>;
+    /** Erscheinungsbild der Schule (#251): Vorgabe-Theme und wählbare Themes (Schlüssel wie in @eduksx/ui) */
+    appearance?: { theme: string; themes: string[] };
     /** Seitenleiste (#165): Name der Schule aus den Einstellungen, kurzer Commit, Bezeichnung der Rolle. */
     shell: {
         organization: string;

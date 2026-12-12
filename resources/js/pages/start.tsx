@@ -17,11 +17,10 @@ import {
     useViewWidth,
 } from '@eduksx/ui';
 import { useState } from 'react';
-import AppearanceTabs from '@/components/appearance-tabs';
+import HeaderTools, { PUBLIC_PAGES } from '@/components/header-tools';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
 import TransitionTimeline from '@/components/transition-timeline';
-import ViewWidthTabs from '@/components/view-width-tabs';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import type { SharedProps } from '@/types/shared';
 
@@ -100,12 +99,11 @@ export default function Start({
         <div className="flex min-h-screen flex-col">
             <Head title="Start" />
             <AppHeader product="Registry" homeUrl="/">
-                <ViewWidthTabs
-                    value={view}
-                    onChange={setView}
-                    className="hidden sm:inline-flex"
+                <HeaderTools
+                    pages={PUBLIC_PAGES}
+                    view={view}
+                    onViewChange={setView}
                 />
-                <AppearanceTabs />
                 {auth ? (
                     <Button
                         variant="outline"

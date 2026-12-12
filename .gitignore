@@ -48,3 +48,4 @@ __pycache__/
 
 # pdf.js-Decoder für «Scan einlesen» (#231), von scripts/pdfjs-assets.mjs kopiert
 /public/vendor/pdfjs
+/public/version.json

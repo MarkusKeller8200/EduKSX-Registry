@@ -1,10 +1,10 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-11: Version **0.3.0** (Release, Meilenstein 0.3.0 geschlossen; nächste Version 0.4.0, in Arbeit:
-> Bereich «Zuteilung» #189, Pakete Z0–Z9, Leitfaden Zweitgespräche #213–#218, Beta-Test durch Markus am Ende). Neu in 0.3.0:
-> Klasseneinteilung (#31, PR #185), Primar-Verwaltung von Hand (#180, PR #184), Versand nach Mailart (#131, PR #183),
-> Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Renovate für Core (#173), Wartung (#105,
-> #172, #2). Deepsign/Escola weiter mit Treiber `fake`. Älteres: PROJEKTSTAND-ARCHIV.md.
+> Stand 2026-12-12: Version **0.4.0** (Release, Meilenstein 0.4.0 geschlossen; nächster Meilenstein 0.5.0, danach
+> Meilenstein «Echtbetrieb» Nr. 5). Neu in 0.4.0: Bereich «Zuteilung» (#189, Z0–Z9), Leitfaden Zweitgespräche
+> (#213–#218), Elternzugang (#224–#228, Schalter aus), Scan einlesen (#231), Export für CMI und Escola (#142),
+> Demo für Interessierte (#240), Sitemap (#238), Testmail mit Fehlergrund (#143), AHV-Prüfung aus Core (#161),
+> Seitenstil D überall (#245). Rückfragen zum CMI/Escola-Export (852, 854) in #247. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 

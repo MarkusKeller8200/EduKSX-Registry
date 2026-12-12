@@ -126,11 +126,11 @@ final class EscolaImportFileTest extends TestCase
     {
         $this->assertCount(64, EscolaImportFile::ESCOLA_COLUMNS);
         $this->assertCount(102, EscolaImportFile::CMI_COLUMNS);
-        // am Ende je Registry-ID und Plattform-ID (#142, Auflage 853)
-        $this->assertCount(66, EscolaImportFile::columns('escola'));
-        $this->assertCount(104, EscolaImportFile::columns('cmi'));
-        $this->assertSame(['Registry-ID', 'Plattform-ID'], array_slice(EscolaImportFile::columns('escola'), -2));
-        $this->assertSame(['Registry-ID', 'Plattform-ID'], array_slice(EscolaImportFile::columns('cmi'), -2));
+        // am Ende die Registry-ID, keine Plattform-ID (#142, Auflagen 852, 853)
+        $this->assertCount(65, EscolaImportFile::columns('escola'));
+        $this->assertCount(103, EscolaImportFile::columns('cmi'));
+        $this->assertSame(['Registry-ID'], array_slice(EscolaImportFile::columns('escola'), -1));
+        $this->assertSame(['Registry-ID'], array_slice(EscolaImportFile::columns('cmi'), -1));
         $this->assertSame(EscolaImportFile::ESCOLA_COLUMNS, array_slice(EscolaImportFile::columns('escola'), 0, 64));
         $this->assertSame(EscolaImportFile::CMI_COLUMNS, array_slice(EscolaImportFile::columns('cmi'), 0, 102));
         // Format B hat keine Abteilung (Auflage 783)
@@ -201,10 +201,10 @@ final class EscolaImportFileTest extends TestCase
         $this->assertSame(now()->format('d.m.Y'), $z['Erstelldatum']);
         $this->assertSame('', $z['Benutzername']);
         $this->assertSame('', $rows[0]['ID']);
-        // eindeutige Kennung und Plattform-ID (#142)
+        // eindeutige Kennung; platform_id nie im Export (#142, Auflage 852)
         $this->assertSame($this->student->id, $z['Registry-ID']);
-        $this->assertSame('00000000-0000-4000-8000-000000000142', $z['Plattform-ID']);
-        $this->assertSame('', $rows[0]['Plattform-ID']);
+        $this->assertArrayNotHasKey('Plattform-ID', $z);
+        $this->assertStringNotContainsString('00000000-0000-4000-8000-000000000142', (string) $response->streamedContent());
         $this->assertNotSame($z['Registry-ID'], $rows[0]['Registry-ID']);
 
         // nie: Bemerkung der Zuteilung, unbekannte Felder der Details, Abteilung der Primar, nicht eintretend

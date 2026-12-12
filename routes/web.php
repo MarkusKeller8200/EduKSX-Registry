@@ -101,6 +101,8 @@ Route::get('/', fn () => Inertia::render('start', [
 // Hilfe und Rechtliches (#97, #98): Pflichtlinks der Fusszeile (GUIDELINE §4.1); öffentlich, ohne Personendaten
 Route::get('/hilfe', fn () => Inertia::render('hilfe', [
     'contact' => (string) config('registry.contact.office'),
+    // Demo (#240, Auflage 812): verantwortliche:r Empfänger:in der Interesse-Mails; sonst null
+    'demoContact' => DemoMode::contact(),
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
 ]))->name('hilfe');
 Route::get('/rechtliches', fn () => Inertia::render('rechtliches', [

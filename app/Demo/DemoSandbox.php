@@ -3,8 +3,10 @@
 namespace App\Demo;
 
 use App\Testing\TestMode;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
@@ -16,6 +18,14 @@ use Illuminate\Support\Facades\File;
  * Auflage 800: Die Kennung (128 Bit, zufällig) steht nur in der Sitzung, nie in einer Adresse, einem Protokoll oder einer
  * Mail. Datei und Postfach heissen nach dem SHA-256 der Kennung, damit auch ein Pfad in einer Fehlermeldung die
  * Kennung nicht verrät. Kennung und Schlüssel werden vor jedem Dateizugriff streng geprüft.
+ *
+ * Auch der Cache gehört zur Spielwiese (Escola- und Deepsign-Simulation, Sperren, Sitzungen bei Escola): Während eine
+ * Spielwiese aktiv ist, zeigt der Standard-Cache auf einen Datei-Cache in ihrem Ordner (eigener Pfad und Präfix). Die
+ * Drosseln laufen über den Cache der Instanz (`cache.limiter`, DemoMode::applyConfig) und gelten über alle Spielwiesen.
+ *
+ * Sperre (Datei `.sperre` in der Ablage): Anfragen einer Spielwiese halten sie geteilt, Einstieg (Obergrenze), Löschen
+ * nach Inaktivität und Zurücksetzen exklusiv. Während des Zurücksetzens (Marke `.zuruecksetzen`) gibt es keinen neuen
+ * Einstieg und keine neue Anfrage auf einer Spielwiese; laufende Anfragen werden noch fertig.
  */
 final class DemoSandbox
 {
@@ -35,6 +45,27 @@ final class DemoSandbox
     private static ?string $current = null;
 
     private static ?string $previousDefault = null;
+
+    /** Name des Cache-Speichers der aktiven Spielwiese. */
+    private const CACHE_STORE = 'demo_sandbox';
+
+    private static ?string $previousCache = null;
+
+    /** Wartezeit auf die exklusive Sperre beim Einstieg (Sekunden). */
+    public const ENTER_WAIT_SECONDS = 2.0;
+
+    /** Wartezeit auf die exklusive Sperre beim Zurücksetzen und Aufräumen (Sekunden). */
+    public const RESET_WAIT_SECONDS = 120.0;
+
+    /** Marke des Zurücksetzens gilt höchstens so lange (Sekunden), falls ein Lauf abbricht. */
+    private const RESET_FLAG_SECONDS = 600;
+
+    /** @var resource|null */
+    private static $lock = null;
+
+    private static ?string $lockPath = null;
+
+    private static int $lockMode = LOCK_UN;
 
     /** Ablage der Demo: Vorlage und Spielwiesen (nie in Sicherungen, Auflage 806). */
     public static function root(): string
@@ -112,26 +143,35 @@ final class DemoSandbox
     }
 
     /**
-     * Neue Spielwiese aus der Vorlage: Kopie zuerst unter einem Zwischennamen, dann umbenannt (keine halbe Datei).
-     * Gibt die Kennung zurück; null, wenn die Obergrenze erreicht ist oder die Vorlage fehlt.
+     * Neue Spielwiese aus der Vorlage: unter der exklusiven Sperre (Obergrenze ohne Wettlauf), Kopie zuerst unter einem
+     * Zwischennamen, dann umbenannt (keine halbe Datei). Danach hält die Anfrage die Sperre geteilt, bis sie endet
+     * (releaseShared). Gibt die Kennung zurück; null, wenn die Obergrenze erreicht ist oder die Vorlage fehlt.
+     *
+     * @throws DemoBusyException während des Zurücksetzens
      */
     public static function create(): ?string
     {
-        if (! self::templateReady() || self::count() >= self::limit()) {
-            return null;
+        if (self::resetting()) {
+            throw new DemoBusyException;
         }
-        File::ensureDirectoryExists(self::sandboxDirectory(), 0750);
-        $id = bin2hex(random_bytes(16));
-        $path = self::databasePath($id);
-        $tmp = $path.'.neu';
-        if (! @copy(self::templatePath(), $tmp) || ! @rename($tmp, $path)) {
-            @unlink($tmp);
 
-            return null;
-        }
-        File::ensureDirectoryExists(self::mailDirectory($id), 0750);
+        return self::exclusive(function (): ?string {
+            if (! self::templateReady() || self::count() >= self::limit()) {
+                return null;
+            }
+            File::ensureDirectoryExists(self::sandboxDirectory(), 0750);
+            $id = bin2hex(random_bytes(16));
+            $path = self::databasePath($id);
+            $tmp = $path.'.neu';
+            if (! @copy(self::templatePath(), $tmp) || ! @rename($tmp, $path)) {
+                @unlink($tmp);
 
-        return $id;
+                return null;
+            }
+            File::ensureDirectoryExists(self::mailDirectory($id), 0750);
+
+            return $id;
+        }, self::ENTER_WAIT_SECONDS, LOCK_SH);
     }
 
     /** Höchstzahl gleichzeitiger Spielwiesen (Auflage 807). */
@@ -148,6 +188,7 @@ final class DemoSandbox
             throw new \RuntimeException('Spielwiese nicht vorhanden.');
         }
         self::useConnection(self::CONNECTION, $path);
+        self::useCache($id);
         self::$current = $id;
     }
 
@@ -159,6 +200,11 @@ final class DemoSandbox
             self::$previousDefault = null;
         }
         DB::purge(self::CONNECTION);
+        if (self::$previousCache !== null) {
+            config(['cache.default' => self::$previousCache]);
+            self::$previousCache = null;
+        }
+        self::forgetCache();
         self::$current = null;
     }
 
@@ -184,20 +230,122 @@ final class DemoSandbox
     public static function pruneInactive(int $hours): int
     {
         $limit = time() - max(1, $hours) * 3600;
-        $deleted = 0;
-        foreach (glob(self::sandboxDirectory().'/*.sqlite') ?: [] as $file) {
-            $key = basename($file, '.sqlite');
-            $time = @filemtime($file);
-            if (preg_match(self::KEY_PATTERN, $key) === 1 && $time !== false && $time < $limit) {
-                self::deleteKey($key);
-                $deleted++;
-            }
-        }
 
-        return $deleted;
+        return self::exclusive(function () use ($limit): int {
+            $deleted = 0;
+            foreach (glob(self::sandboxDirectory().'/*.sqlite') ?: [] as $file) {
+                $key = basename($file, '.sqlite');
+                $time = @filemtime($file);
+                if (preg_match(self::KEY_PATTERN, $key) === 1 && $time !== false && $time < $limit) {
+                    self::deleteKey($key);
+                    $deleted++;
+                }
+            }
+            // Ordner ohne Datenbank (z. B. Cache einer Anfrage, die nach dem Löschen noch schrieb)
+            foreach (glob(self::sandboxDirectory().'/*', GLOB_ONLYDIR) ?: [] as $dir) {
+                $key = basename($dir);
+                $time = @filemtime($dir);
+                if (preg_match(self::KEY_PATTERN, $key) === 1 && ! is_file($dir.'.sqlite') && $time !== false && $time < time() - 3600) {
+                    File::deleteDirectory($dir);
+                }
+            }
+
+            return $deleted;
+        }, self::RESET_WAIT_SECONDS);
     }
 
-    /** Alle Spielwiesen und Postfächer löschen (Mitternacht). */
+    /**
+     * Zurücksetzen (Mitternacht): neue Vorlage zuerst unter einem Zwischennamen bauen (die Demo läuft solange weiter),
+     * dann unter der exklusiven Sperre alle Spielwiesen löschen, $cleanup ausführen (Sitzungen, Cache) und die neue
+     * Vorlage atomar umbenennen. Schlägt der Bau fehl, werden die Spielwiesen trotzdem gelöscht (Auflage 806) und die
+     * bisherige Vorlage bleibt; der Fehler wird danach weitergegeben.
+     *
+     * @param  Closure(): void  $cleanup
+     */
+    public static function reset(Closure $cleanup, ?int $seed = null, int $children = DemoData::DEFAULT_CHILDREN): void
+    {
+        $tmp = null;
+        $error = null;
+        try {
+            $tmp = self::buildTemplateFile($seed, $children);
+        } catch (\Throwable $e) {
+            $error = $e;
+        }
+        $flag = self::resetFlagPath();
+        File::ensureDirectoryExists(self::root(), 0750);
+        @touch($flag);
+        try {
+            self::exclusive(function () use ($tmp, $cleanup): void {
+                self::deleteAll();
+                $cleanup();
+                if ($tmp !== null) {
+                    self::installTemplate($tmp);
+                }
+            }, self::RESET_WAIT_SECONDS);
+        } catch (\Throwable $e) {
+            if ($tmp !== null) {
+                @unlink($tmp);
+            }
+
+            throw $e;
+        } finally {
+            @unlink($flag);
+        }
+        if ($error !== null) {
+            throw $error;
+        }
+    }
+
+    /** Läuft gerade das Zurücksetzen? (Marke jünger als 10 Minuten) */
+    public static function resetting(): bool
+    {
+        $time = @filemtime(self::resetFlagPath());
+
+        return $time !== false && $time > time() - self::RESET_FLAG_SECONDS;
+    }
+
+    public static function resetFlagPath(): string
+    {
+        return self::root().'/.zuruecksetzen';
+    }
+
+    public static function lockPath(): string
+    {
+        return self::root().'/.sperre';
+    }
+
+    /**
+     * Anfrage auf einer Spielwiese: Sperre geteilt halten, damit Zurücksetzen und Aufräumen die Spielwiese nicht mitten
+     * in der Anfrage löschen. false während des Zurücksetzens (dann keine Spielwiese verwenden). Sonst wartet die
+     * Anfrage kurz, falls gerade ein Einstieg oder das Aufräumen die Sperre exklusiv hält.
+     */
+    public static function acquireShared(): bool
+    {
+        if (self::resetting()) {
+            return false;
+        }
+        $handle = self::lockHandle();
+        if (self::$lockMode !== LOCK_UN) {
+            return true;
+        }
+        if (! flock($handle, LOCK_SH)) {
+            return false;
+        }
+        self::$lockMode = LOCK_SH;
+
+        return true;
+    }
+
+    /** Sperre nach der Anfrage freigeben. */
+    public static function releaseShared(): void
+    {
+        if (self::$lock !== null && self::$lockMode !== LOCK_UN) {
+            flock(self::$lock, LOCK_UN);
+        }
+        self::$lockMode = LOCK_UN;
+    }
+
+    /** Alle Spielwiesen, Postfächer und Caches der Spielwiesen löschen (Mitternacht, unter der Sperre von reset). */
     public static function deleteAll(): void
     {
         self::deactivate();
@@ -205,10 +353,18 @@ final class DemoSandbox
     }
 
     /**
-     * Vorlage neu aufbauen: leere SQLite-Datei, alle Migrationen, als Testinstanz markieren, Zufallsdaten (DemoData) und
-     * Testpersonen. Erst die fertige Datei ersetzt die bisherige Vorlage.
+     * Vorlage neu aufbauen und gleich ablegen (Entwicklung, Tests, erster Start); das Zurücksetzen nimmt reset().
      */
     public static function buildTemplate(?int $seed = null, int $children = DemoData::DEFAULT_CHILDREN): void
+    {
+        self::installTemplate(self::buildTemplateFile($seed, $children));
+    }
+
+    /**
+     * Vorlage unter einem Zwischennamen bauen: leere SQLite-Datei, alle Migrationen, als Testinstanz markieren,
+     * Zufallsdaten (DemoData) und Testpersonen. Gibt den Pfad der fertigen Datei zurück.
+     */
+    private static function buildTemplateFile(?int $seed, int $children): string
     {
         File::ensureDirectoryExists(self::root(), 0750);
         $tmp = self::root().'/vorlage-'.bin2hex(random_bytes(6)).'.sqlite';
@@ -230,11 +386,106 @@ final class DemoSandbox
         }
         DB::purge(self::BUILD_CONNECTION);
         DB::setDefaultConnection($previous);
+
+        return $tmp;
+    }
+
+    /** Fertige Vorlage atomar an ihren Platz (rename im selben Ordner). */
+    private static function installTemplate(string $tmp): void
+    {
         if (! @rename($tmp, self::templatePath())) {
             @unlink($tmp);
 
             throw new \RuntimeException('Demo-Vorlage liess sich nicht ablegen.');
         }
+    }
+
+    /**
+     * Exklusiv unter der Sperre arbeiten; wartet höchstens $wait Sekunden, sonst DemoBusyException. Danach gilt $after
+     * (LOCK_UN, oder LOCK_SH für die laufende Anfrage nach dem Einstieg).
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    private static function exclusive(Closure $callback, float $wait, int $after = LOCK_UN): mixed
+    {
+        $handle = self::lockHandle();
+        $deadline = microtime(true) + $wait;
+        while (! flock($handle, LOCK_EX | LOCK_NB)) {
+            if (microtime(true) >= $deadline) {
+                self::$lockMode = LOCK_UN;
+
+                throw new DemoBusyException;
+            }
+            usleep(50_000);
+        }
+        self::$lockMode = LOCK_EX;
+        try {
+            return $callback();
+        } finally {
+            if ($after === LOCK_SH && flock($handle, LOCK_SH | LOCK_NB)) {
+                self::$lockMode = LOCK_SH;
+            } else {
+                flock($handle, LOCK_UN);
+                self::$lockMode = LOCK_UN;
+            }
+        }
+    }
+
+    /** @return resource */
+    private static function lockHandle()
+    {
+        $path = self::lockPath();
+        if (self::$lock !== null && self::$lockPath === $path) {
+            return self::$lock;
+        }
+        if (self::$lock !== null) {
+            flock(self::$lock, LOCK_UN);
+            fclose(self::$lock);
+            self::$lock = null;
+            self::$lockMode = LOCK_UN;
+        }
+        File::ensureDirectoryExists(self::root(), 0750);
+        $handle = @fopen($path, 'c');
+        if ($handle === false) {
+            throw new \RuntimeException('Sperre der Demo nicht verfügbar.');
+        }
+        self::$lock = $handle;
+        self::$lockPath = $path;
+
+        return $handle;
+    }
+
+    /**
+     * Standard-Cache auf den Datei-Cache der Spielwiese (eigener Ordner und Präfix). Die Drosseln behalten ihren
+     * Speicher (`cache.limiter`) und gelten weiter über alle Spielwiesen.
+     */
+    private static function useCache(string $id): void
+    {
+        $key = self::key($id);
+        $path = self::pathForKey($key).'/cache';
+        config(['cache.stores.'.self::CACHE_STORE => [
+            'driver' => 'file',
+            'path' => $path,
+            'lock_path' => $path,
+            'prefix' => 'spielwiese_'.substr($key, 0, 24).'_',
+        ]]);
+        if (self::$previousCache === null) {
+            $default = (string) config('cache.default');
+            self::$previousCache = $default !== self::CACHE_STORE ? $default : null;
+        }
+        self::forgetCache();
+        config(['cache.default' => self::CACHE_STORE]);
+    }
+
+    private static function forgetCache(): void
+    {
+        if (app()->resolved('cache')) {
+            Cache::forgetDriver(self::CACHE_STORE);
+        }
+        app()->forgetInstance('cache.store');
     }
 
     private static function useConnection(string $name, string $path, bool $remember = true): void

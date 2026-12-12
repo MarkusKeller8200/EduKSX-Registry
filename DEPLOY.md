@@ -172,6 +172,9 @@ EDUKSX_AUTH_LOCAL=true
 REGISTRY_DEMO_CODE=
 # Empfänger des Formulars «Ich habe Interesse»; leer = kein Formular
 REGISTRY_DEMO_NOTIFY_TO=
+# verantwortliche:r Empfänger:in, freier Text (z. B. «Vorname Name, Adresse, E-Mail»); steht im Formular und auf der
+# Hilfe der Demo; leer = kein Formular (Auflage 812)
+REGISTRY_DEMO_CONTACT=
 # einzige echte Mailverbindung (nur für «Ich habe Interesse»)
 MAIL_MAILER=smtp
 MAIL_HOST=
@@ -199,12 +202,19 @@ docker compose -f compose.demo.yaml up -d
 - Dienste: `registry-demo` (Web, CPU/RAM begrenzt) und `registry-demo-scheduler`. Beim ersten Start erzeugt das
   Startskript die Vorlage; der Scheduler löscht um **00:00 Europe/Zurich** alle Spielwiesen und Postfächer und erzeugt
   die Vorlage mit neuen Zufallsdaten (`registry:demo-zuruecksetzen --force`), **stündlich** Spielwiesen nach 4 Stunden
-  ohne Nutzung (`registry:demo-spielwiesen-aufraeumen`). Ohne Scheduler bleiben Eingaben liegen.
+  ohne Nutzung (`registry:demo-spielwiesen-aufraeumen`). Ohne Scheduler bleiben Eingaben liegen. Das Startskript ruft
+  `registry:demo-zuruecksetzen --force --nur-wenn-fehlt` auf; der Befehl prüft die Vorlage in der konfigurierten Ablage
+  (`REGISTRY_DEMO_STORAGE`, sonst `storage/demo`). Beim Zurücksetzen entsteht die neue Vorlage zuerst unter einem
+  Zwischennamen; nur das Löschen und Ersetzen läuft unter einer Sperre (`.sperre` in der Ablage), solange meldet der
+  Einstieg «Die Demo wird gerade vorbereitet».
 - Netz: eigenes Netz `registry-demo`; mit Produktion teilt die Demo nur das Netz des Traefik. Keine Volumes oder
   Datenbanken von Produktion einhängen.
 - `MAIL_*` ist die einzige echte Mailverbindung, nur für das Formular «Ich habe Interesse» an
   `REGISTRY_DEMO_NOTIFY_TO`; alle anderen Mails landen im Demo-Postfach der Spielwiese. Die Oberfläche «E-Mail-Versand»
-  ist in der Demo gesperrt; die Adresse lässt sich nur hier ändern.
+  ist in der Demo gesperrt; die Adresse lässt sich nur hier ändern. Das Formular erscheint nur mit
+  `REGISTRY_DEMO_NOTIFY_TO`, `REGISTRY_DEMO_CONTACT` und einem Mailer, der wirklich versendet: Mit `MAIL_MAILER=log`
+  oder `array` (auch innerhalb von `failover`/`roundrobin`) bleibt es aus, damit keine Angaben im Log landen
+  (Auflage 816).
 - Nur HTTPS mit HSTS, Suchmaschinen aussperren (`X-Robots-Tag: noindex`, Labels in `compose.demo.yaml`),
   `storage/logs` höchstens 7 Tage, **keine Sicherungen** von `storage/demo` (Spielwiesen und Vorlage; Auflage 806).
 - Vor der Inbetriebnahme klären (Auflagen 809, 810): verantwortliche Stelle der Demo, Vertrag mit dem Hoster

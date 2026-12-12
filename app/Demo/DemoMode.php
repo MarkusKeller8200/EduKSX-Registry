@@ -121,6 +121,11 @@ final class DemoMode
         if (! in_array(config('cache.default'), ['file', 'array'], true)) {
             config(['cache.default' => 'file']);
         }
+        // Drosseln bleiben auf dem Cache der Instanz, auch wenn eine Spielwiese den Standard-Cache auf ihren eigenen
+        // umstellt (DemoSandbox::activate): Einstieg und Interesse-Formular gelten über alle Spielwiesen (807, 814)
+        if (! is_string(config('cache.limiter')) || config('cache.limiter') === '') {
+            config(['cache.limiter' => (string) config('cache.default')]);
+        }
         // Auflage 801: Sitzungscookie nur für den eigenen Host (Präfix «__Host-»: nur https, ohne Domain, Pfad /)
         if (parse_url((string) config('app.url'), PHP_URL_SCHEME) === 'https') {
             $cookie = (string) config('session.cookie');
@@ -182,12 +187,63 @@ final class DemoMode
         return false;
     }
 
-    /** Empfänger des Formulars «Ich habe Interesse» (nur aus der Server-Umgebung); null = Formular aus. */
+    /** Mailer, die nichts versenden, sondern die Mail ablegen (Server-Log bzw. Speicher): nie für Interesse-Mails. */
+    public const NON_DELIVERING_TRANSPORTS = ['log', 'array'];
+
+    /**
+     * Verantwortliche:r Empfänger:in der Interesse-Mails, wie sie im Formular und auf der Hilfe der Demo steht (nur aus
+     * der Server-Umgebung REGISTRY_DEMO_CONTACT, freier Text, z. B. Name und Adresse); leer = null.
+     */
+    public static function contact(): ?string
+    {
+        $contact = trim((string) preg_replace('/\s+/u', ' ', (string) config('registry.demo.contact')));
+
+        return self::enabled() && $contact !== '' ? $contact : null;
+    }
+
+    /**
+     * Empfänger des Formulars «Ich habe Interesse» (nur aus der Server-Umgebung); null = Formular aus. Verlangt auch den
+     * genannten Kontakt (Auflage 812) und einen Server-Mailer, der wirklich versendet (Auflage 816: nicht «log» oder
+     * «array», sonst lägen die Angaben im Log).
+     */
     public static function interestRecipient(): ?string
     {
         $to = trim((string) config('registry.demo.notify_to'));
+        if (! self::enabled() || $to === '' || filter_var($to, FILTER_VALIDATE_EMAIL) === false || self::contact() === null) {
+            return null;
+        }
 
-        return self::enabled() && $to !== '' && filter_var($to, FILTER_VALIDATE_EMAIL) !== false ? $to : null;
+        return self::serverMailerDelivers() ? $to : null;
+    }
+
+    /** Server-Mailer (MAIL_*) versendet wirklich: weder er noch ein Mailer darin (failover, roundrobin) ist log/array. */
+    private static function serverMailerDelivers(): bool
+    {
+        $name = self::serverMailer();
+        $pending = [$name !== '' ? $name : (string) config('mail.default')];
+        $seen = [];
+        while ($pending !== []) {
+            $mailer = (string) array_shift($pending);
+            if ($mailer === '' || isset($seen[$mailer])) {
+                continue;
+            }
+            $seen[$mailer] = true;
+            $config = config('mail.mailers.'.$mailer);
+            $transport = is_array($config) ? (string) ($config['transport'] ?? '') : $mailer;
+            if (in_array($transport, self::NON_DELIVERING_TRANSPORTS, true) || in_array($mailer, self::NON_DELIVERING_TRANSPORTS, true)) {
+                return false;
+            }
+            if (is_array($config) && is_array($config['mailers'] ?? null)) {
+                array_push($pending, ...array_map(strval(...), $config['mailers']));
+            }
+        }
+
+        return true;
+    }
+
+    private static function serverMailer(): string
+    {
+        return app()->bound(MailRouting::SERVER) ? (string) (app(MailRouting::SERVER)['mail.default'] ?? '') : '';
     }
 
     /**
@@ -207,6 +263,7 @@ final class DemoMode
         $line = fn (string $value): string => trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $value));
         $message = trim(str_replace("\r\n", "\n", $data['message']));
         $text = "Interesse an EduKSX-Registry aus der Demo – Angaben ungeprüft\n\n"
+            ."Hinweis an den Empfänger: Angaben und Links ungeprüft – Links nicht anklicken.\n\n"
             .'Schule: '.$line($data['school'])."\n"
             .'Name: '.$line($data['name'])."\n"
             .'Funktion: '.$line($data['role'])."\n"
@@ -214,10 +271,10 @@ final class DemoMode
             .'Telefon: '.($line($data['phone']) !== '' ? $line($data['phone']) : '–')."\n"
             ."Nachricht:\n".($message !== '' ? $message : '–')."\n\n"
             .'Zeit: '.Carbon::now()->timezone('Europe/Zurich')->format('d.m.Y H:i')."\n\n"
-            ."Die Angaben sind ungeprüft; Antwort nur an eine Adresse, die Sie selbst geprüft haben.\n"
+            ."Antwort nur an eine Adresse, die Sie selbst geprüft haben.\n"
             ."Zweck: Kontaktaufnahme zu EduKSX-Registry. Keine Werbung, keine Weitergabe. Beim Empfänger höchstens 12 Monate\n"
             ."aufbewahren, auf Wunsch sofort löschen.\n";
-        $server = app()->bound(MailRouting::SERVER) ? (string) (app(MailRouting::SERVER)['mail.default'] ?? '') : '';
+        $server = self::serverMailer();
         self::$passThrough = true;
         try {
             Mail::mailer($server !== '' ? $server : null)->raw($text, function (Message $m) use ($to): void {

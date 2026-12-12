@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Auth\TwoFactor;
+use App\Demo\DemoBusyException;
 use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Demo\DemoSandbox;
@@ -54,6 +55,9 @@ final class DemoController extends Controller
      * Demo starten (#240): Kopie der Vorlage als eigene Spielwiese, Kennung nur in der Sitzung (Auflage 800), Anmeldung
      * direkt als «Test Alle Rollen» dieser Spielwiese. Keine Angaben, keine Meldung, kein Konto.
      */
+    /** Hinweis während des Zurücksetzens bzw. ohne Vorlage. */
+    public const BUSY_MESSAGE = 'Die Demo wird gerade vorbereitet. Bitte versuchen Sie es in einer Minute nochmals.';
+
     public function enter(Request $request): RedirectResponse
     {
         if (DemoMode::codeRequired()) {
@@ -62,8 +66,8 @@ final class DemoController extends Controller
                 throw ValidationException::withMessages(['code' => 'Der Demo-Code stimmt nicht.']);
             }
         }
-        if (! DemoSandbox::templateReady()) {
-            throw ValidationException::withMessages(['demo' => 'Die Demo wird gerade vorbereitet. Bitte versuchen Sie es in einigen Minuten nochmals.']);
+        if (! DemoSandbox::templateReady() || DemoSandbox::resetting()) {
+            throw ValidationException::withMessages(['demo' => self::BUSY_MESSAGE]);
         }
 
         // Neustart: bisherige Spielwiese dieser Sitzung gleich löschen
@@ -71,7 +75,12 @@ final class DemoController extends Controller
         if ($previous !== null) {
             DemoSandbox::delete($previous);
         }
-        $id = DemoSandbox::create();
+        try {
+            // unter der Sperre (Obergrenze ohne Wettlauf); danach hält die Anfrage die Sperre geteilt
+            $id = DemoSandbox::create();
+        } catch (DemoBusyException) {
+            throw ValidationException::withMessages(['demo' => self::BUSY_MESSAGE]);
+        }
         if ($id === null) {
             throw ValidationException::withMessages(['demo' => 'Die Demo ist im Moment ausgelastet. Bitte versuchen Sie es später nochmals.']);
         }
@@ -80,7 +89,7 @@ final class DemoController extends Controller
         if (! $visitor instanceof User || ! DemoMode::isVisitorAccount($visitor)) {
             DemoSandbox::delete($id);
 
-            throw ValidationException::withMessages(['demo' => 'Die Demo wird gerade vorbereitet. Bitte versuchen Sie es in einigen Minuten nochmals.']);
+            throw ValidationException::withMessages(['demo' => self::BUSY_MESSAGE]);
         }
 
         $request->session()->forget(['url.intended']);
@@ -102,7 +111,7 @@ final class DemoController extends Controller
     {
         $this->ensureInterest();
 
-        return Inertia::render('demo/interesse', ['sent' => false, 'messageMax' => DemoMode::INTEREST_MESSAGE_MAX]);
+        return Inertia::render('demo/interesse', ['sent' => false, 'messageMax' => DemoMode::INTEREST_MESSAGE_MAX, 'contact' => DemoMode::contact()]);
     }
 
     /**
@@ -149,7 +158,7 @@ final class DemoController extends Controller
     {
         $this->ensureInterest();
 
-        return Inertia::render('demo/interesse', ['sent' => true, 'messageMax' => DemoMode::INTEREST_MESSAGE_MAX]);
+        return Inertia::render('demo/interesse', ['sent' => true, 'messageMax' => DemoMode::INTEREST_MESSAGE_MAX, 'contact' => DemoMode::contact()]);
     }
 
     public function mailbox(Request $request): Response

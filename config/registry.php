@@ -353,6 +353,9 @@ return [
         // Empfänger des Formulars «Ich habe Interesse» (#240); einzige Mail, die die Demo wirklich versendet. Nur in der
         // Server-Umgebung, nie in der Oberfläche; leer = kein Formular
         'notify_to' => (string) env('REGISTRY_DEMO_NOTIFY_TO', ''),
+        // Verantwortliche:r Empfänger:in der Interesse-Mails (#240, Auflage 812), freier Text (z. B. Name, Adresse,
+        // E-Mail); steht im Formular und auf der Hilfe der Demo. Leer = kein Formular
+        'contact' => (string) env('REGISTRY_DEMO_CONTACT', ''),
         // Spielwiesen je Besuch (#240): Ablage, Obergrenze und Löschung nach Inaktivität (Auflagen 806, 807)
         'storage' => (string) env('REGISTRY_DEMO_STORAGE', ''),
         'max_sandboxes' => (int) env('REGISTRY_DEMO_MAX_SANDBOXES', 300),

@@ -22,7 +22,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Formular «Ich habe Interesse» in der Demo (#240, `/demo/interesse`): Schule, Name, Funktion, E-Mail, Telefon und
   Nachricht gehen genau einmal per Mail an `REGISTRY_DEMO_NOTIFY_TO` (Server-Einstellung, ohne Antwortadresse,
   «Angaben ungeprüft»); nichts davon in Datenbank, Protokoll, Sitzung oder Demo-Postfach. Lockfeld, Drossel 3 je
-  Stunde und IP bzw. 30 je Tag. Ohne Adresse kein Knopf. Auflagen 812–815.
+  Stunde und IP bzw. 30 je Tag. Ohne Adresse kein Knopf. Auflagen 812–816: Das Formular und die Hilfe der Demo nennen
+  die verantwortliche Stelle aus `REGISTRY_DEMO_CONTACT` (ohne sie kein Formular); mit Server-Mailer `log` oder
+  `array` bleibt das Formular aus; die Mail warnt den Empfänger «Angaben und Links ungeprüft, Links nicht anklicken».
+- Demo, Prüfungsfunde (#240): Jede Spielwiese hat einen eigenen Datei-Cache in ihrem Ordner (Escola- und
+  Deepsign-Simulation, Sperren); die Drosseln von Einstieg und Interesse-Formular gelten weiter über alle Spielwiesen.
+  Zurücksetzen ohne Lücke: Vorlage zuerst unter Zwischennamen bauen, Löschen und Ersetzen unter einer Sperre, Einstieg
+  solange «Die Demo wird gerade vorbereitet», Obergrenze unter der Sperre geprüft. Abgelaufene Spielwiese meldet nur
+  ab und behält das CSRF-Token (kein 419 beim Neustart). Startskript prüft die Vorlage in `REGISTRY_DEMO_STORAGE`
+  (`registry:demo-zuruecksetzen --nur-wenn-fehlt`).
 - Schulleitung je Schulhaus der Sekundarschule (#221, Kontrollpunkt 1.3): Unter «Klassen der Sekundarschule» wählt
   die Verwaltung je Schulhaus die zuständige Schulleitung (nur aktive Konten mit der Rolle Schulleitung; Konten ohne
   Rolle werden markiert und zählen nicht). Grundlage für die Weiterleitung von Anfragen zu Zweitgesprächen

@@ -8,6 +8,8 @@ type Props = {
     contact: string;
     /** Anmeldung der Verwaltung; null, wenn das lokale Login ausgeschaltet ist */
     loginUrl: string | null;
+    /** Nur Demo: verantwortliche Stelle für die Demo und das Formular «Ich habe Interesse» */
+    demoContact?: string | null;
 };
 
 const link = cn('underline underline-offset-4', FOCUS_RING);
@@ -17,7 +19,7 @@ const list = 'list-decimal space-y-2 pl-6';
  * Hilfe (#97, Pflichtlink der Fusszeile, GUIDELINE §4.1): Kurzanleitung für Klassenlehrpersonen der Primarschule und
  * die Verwaltung der Sekundarschule. Öffentlich, ohne Personendaten, ohne Zahlen oder Termine einer Einschulung.
  */
-export default function Hilfe({ contact, loginUrl }: Props) {
+export default function Hilfe({ contact, loginUrl, demoContact }: Props) {
     return (
         <InfoLayout
             title="Hilfe"
@@ -236,6 +238,13 @@ export default function Hilfe({ contact, loginUrl }: Props) {
 
             <InfoSection id="kontakt" title="Kontakt">
                 <p>{contact}</p>
+                {demoContact ? (
+                    <p>
+                        Demo und Formular «Ich habe Interesse»: verantwortlich
+                        und Empfänger der Angaben ist {demoContact}. Die Schule
+                        oben ist erfunden.
+                    </p>
+                ) : null}
             </InfoSection>
         </InfoLayout>
     );

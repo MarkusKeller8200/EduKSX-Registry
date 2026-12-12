@@ -15,6 +15,8 @@ type Props = {
     sent: boolean;
     /** Höchstlänge der Nachricht */
     messageMax: number;
+    /** Verantwortliche:r Empfänger:in (REGISTRY_DEMO_CONTACT, Auflage 812) */
+    contact: string | null;
 };
 
 /**
@@ -22,7 +24,7 @@ type Props = {
  * Entwicklung von EduKSX-Registry; die Demo speichert davon nichts. Hinweis zu Empfänger, Zweck und Aufbewahrung vor
  * dem Absenden. Das Feld «homepage» ist ein Lockfeld gegen automatische Einträge (für Menschen unsichtbar).
  */
-export default function DemoInteresse({ sent, messageMax }: Props) {
+export default function DemoInteresse({ sent, messageMax, contact }: Props) {
     const form = useForm({
         school: '',
         name: '',
@@ -47,9 +49,8 @@ export default function DemoInteresse({ sent, messageMax }: Props) {
             >
                 <InfoSection id="gesendet" title="Wie es weitergeht">
                     <p>
-                        Ihre Angaben sind einmal per E-Mail an die Entwicklung
-                        von EduKSX-Registry gegangen. In der Demo ist davon
-                        nichts gespeichert.
+                        Ihre Angaben sind einmal per E-Mail an {contact}{' '}
+                        gegangen. In der Demo ist davon nichts gespeichert.
                     </p>
                     <p>
                         <Link
@@ -78,15 +79,15 @@ export default function DemoInteresse({ sent, messageMax }: Props) {
                 </h2>
                 <ul className="list-disc space-y-1 pl-5">
                     <li>
-                        Empfänger: die Entwicklung von EduKSX-Registry (Kontakt
-                        unter{' '}
+                        Verantwortlich und Empfänger: {contact}. Die Angaben
+                        gehen einmal per E-Mail dorthin (auch unter{' '}
                         <Link
-                            href="/hilfe"
+                            href="/hilfe#kontakt"
                             className="underline underline-offset-2"
                         >
                             Hilfe
                         </Link>
-                        ). Die Angaben gehen einmal per E-Mail dorthin.
+                        ).
                     </li>
                     <li>
                         Zweck: Kontaktaufnahme zu Registry. Keine Werbung, kein

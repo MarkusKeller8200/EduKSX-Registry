@@ -26,6 +26,7 @@ trait DemoFixtures
             'registry.demo.enabled' => true,
             'registry.demo.code' => '',
             'registry.demo.notify_to' => '',
+            'registry.demo.contact' => '',
             'registry.demo.storage' => $this->demoRoot,
             'app.url' => 'http://localhost',
             ...$config,

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Demo\DemoBusyException;
 use App\Demo\DemoMode;
 use App\Demo\DemoSandbox;
 use Illuminate\Console\Command;
@@ -24,7 +25,13 @@ class PruneDemoSandboxesCommand extends Command
 
             return self::FAILURE;
         }
-        $deleted = DemoSandbox::pruneInactive((int) config('registry.demo.idle_hours', 4));
+        try {
+            $deleted = DemoSandbox::pruneInactive((int) config('registry.demo.idle_hours', 4));
+        } catch (DemoBusyException) {
+            $this->warn('Sperre der Demo belegt; nächste Stunde erneut.');
+
+            return self::SUCCESS;
+        }
         $this->info($deleted.' Spielwiese(n) gelöscht.');
 
         return self::SUCCESS;

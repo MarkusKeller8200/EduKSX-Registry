@@ -6,6 +6,9 @@ use App\Auth\TwoFactor;
 use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Demo\DemoSandbox;
+use App\Escola\EscolaClient;
+use App\Escola\FakeEscolaClient;
+use App\Http\Middleware\UseDemoSandbox;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionClass;
 use App\Models\User;
@@ -15,6 +18,7 @@ use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
 use Symfony\Component\Mime\Email;
@@ -192,6 +196,97 @@ final class DemoModeTest extends TestCase
         $this->assertTrue($this->inSandbox($x, fn (): bool => SendingMunicipality::query()->whereKey($municipality)->exists()));
         // Vorlage bleibt unverändert
         $this->assertStringNotContainsString('nur bei X', (string) file_get_contents(DemoSandbox::templatePath()));
+    }
+
+    public function test_escola_datei_aus_spielwiese_x_ist_in_y_unsichtbar(): void
+    {
+        $this->enableDemo();
+        $this->prepareTemplate();
+        $x = $this->startDemo();
+        $this->newVisitor();
+        $y = $this->startDemo();
+        $escola = app(EscolaClient::class);
+        $this->assertInstanceOf(FakeEscolaClient::class, $escola);
+
+        $token = $this->inSandbox($x, function () use ($escola): string {
+            $login = $escola->login('demo.besuch', 'beliebig');
+            $escola->verifyCode($login->token, FakeEscolaClient::CODE);
+            $escola->upload($login->token, 649, 64, 'Nur-bei-X.pdf', '%PDF-1.4 erfunden', false);
+            Cache::put('demo-test:inhalt', 'nur bei X');
+
+            return $login->token;
+        });
+
+        $this->assertSame(['Nur-bei-X.pdf'], $this->inSandbox($x, fn (): array => $escola->storedFiles(649, 64)));
+        $this->assertTrue($this->inSandbox($x, fn (): bool => $escola->isActive($token)));
+        // andere Spielwiese und Cache der Instanz sehen nichts davon
+        $this->assertSame([], $this->inSandbox($y, fn (): array => $escola->storedFiles(649, 64)));
+        $this->assertFalse($this->inSandbox($y, fn (): bool => $escola->isActive($token)));
+        $this->assertNull($this->inSandbox($y, fn (): mixed => Cache::get('demo-test:inhalt')));
+        $this->assertSame([], $escola->storedFiles(649, 64));
+        $this->assertNull(Cache::get('demo-test:inhalt'));
+
+        // Cache liegt im Ordner der Spielwiese und geht mit ihr
+        $this->assertDirectoryExists(DemoSandbox::sandboxDirectory().'/'.DemoSandbox::key($x).'/cache');
+        DemoSandbox::delete($x);
+        $this->assertDirectoryDoesNotExist(DemoSandbox::sandboxDirectory().'/'.DemoSandbox::key($x));
+    }
+
+    public function test_abgelaufene_spielwiese_meldet_ab_und_behaelt_das_csrf_token(): void
+    {
+        $this->enableDemo();
+        $this->prepareTemplate();
+        $id = $this->startDemo();
+        $token = session()->token();
+        DemoSandbox::delete($id);
+
+        $this->get('/demo')->assertOk()->assertInertia(fn ($page) => $page->where('entered', false));
+        $this->assertGuest();
+        $this->assertNull(session(DemoSandbox::SESSION_KEY));
+        $this->assertNull(session(TestMode::SESSION_TESTER));
+        $this->assertSame(UseDemoSandbox::EXPIRED_MESSAGE, session('status'));
+        $this->assertSame($token, session()->token(), 'Formular «Demo starten» bleibt gültig (kein 419)');
+
+        // Neustart aus dem offenen Formular mit demselben Token
+        $this->post('/demo', ['_token' => $token])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertTrue(DemoSandbox::exists(session(DemoSandbox::SESSION_KEY)));
+    }
+
+    public function test_waehrend_des_zuruecksetzens_kein_einstieg_und_keine_spielwiese(): void
+    {
+        $this->enableDemo();
+        $this->prepareTemplate();
+        $this->startDemo();
+        touch(DemoSandbox::resetFlagPath());
+
+        $this->get('/verwaltung/einschulungen')->assertRedirect('/demo');
+        $this->assertGuest();
+        $this->assertSame(UseDemoSandbox::RESETTING_MESSAGE, session('status'));
+        $this->post('/demo')->assertSessionHasErrors(['demo' => 'Die Demo wird gerade vorbereitet. Bitte versuchen Sie es in einer Minute nochmals.']);
+        $this->assertSame(1, DemoSandbox::count());
+
+        // veraltete Marke (abgebrochener Lauf) sperrt nicht
+        touch(DemoSandbox::resetFlagPath(), time() - 3600);
+        $this->startDemo();
+    }
+
+    public function test_einstieg_wartet_nicht_endlos_auf_die_sperre(): void
+    {
+        $this->enableDemo();
+        $this->prepareTemplate();
+        $other = fopen(DemoSandbox::lockPath(), 'c');
+        $this->assertNotFalse($other);
+        try {
+            // fremder Prozess hält die Sperre exklusiv (z. B. Zurücksetzen)
+            $this->assertTrue(flock($other, LOCK_EX | LOCK_NB));
+            $this->post('/demo')->assertSessionHasErrors('demo');
+            $this->assertSame(0, DemoSandbox::count());
+        } finally {
+            flock($other, LOCK_UN);
+            fclose($other);
+        }
+        $this->startDemo();
+        $this->assertSame(1, DemoSandbox::count());
     }
 
     public function test_pfad_der_spielwiese_streng_geprueft(): void

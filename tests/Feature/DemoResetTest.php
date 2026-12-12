@@ -65,6 +65,23 @@ final class DemoResetTest extends TestCase
         $this->assertNull(session(DemoSandbox::SESSION_KEY));
     }
 
+    public function test_erster_start_prueft_die_konfigurierte_ablage(): void
+    {
+        $this->enableDemo();
+        $this->assertFalse(DemoSandbox::templateReady());
+        $this->artisan('registry:demo-zuruecksetzen', ['--force' => true, '--nur-wenn-fehlt' => true, '--seed' => 5, '--kinder' => 8])->assertSuccessful();
+        $this->assertTrue(DemoSandbox::templateReady());
+        $this->assertStringStartsWith($this->demoRoot, DemoSandbox::templatePath());
+
+        $id = $this->startDemo();
+        $before = (int) filemtime(DemoSandbox::templatePath());
+        touch(DemoSandbox::templatePath(), $before - 3600);
+        $this->artisan('registry:demo-zuruecksetzen', ['--force' => true, '--nur-wenn-fehlt' => true])->assertSuccessful();
+        $this->assertSame($before - 3600, (int) filemtime(DemoSandbox::templatePath()), 'Vorlage vorhanden: nichts neu');
+        $this->assertTrue(DemoSandbox::exists($id));
+        $this->assertFileDoesNotExist(DemoSandbox::resetFlagPath());
+    }
+
     public function test_spielwiesen_nach_vier_stunden_ohne_nutzung_geloescht(): void
     {
         $this->enableDemo();

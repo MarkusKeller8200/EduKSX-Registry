@@ -685,6 +685,10 @@ Umsetzung (PR #237) vom 2026-12-11.
 | 788 | Löschfristen in der Registry nach dem Import in Escola festlegen (Auflage 456), auch für Notfallkontakte (Dritte) und deren Information (454) | – | OFFEN – #45 |
 | 789 | Escola als Bearbeiten im Auftrag: Vertrag nach § 25 IDV, Datenstandort, Unterauftragnehmer (Auflage 74) | – | OFFEN – #45 |
 | 790 | Download der Escola-Importdatei der Schulleitung mitteilen (Ausgleich zur Abweichung 780, § 7 IDG) | – | OFFEN – #45 |
+| 800 | Suchmaschinen (#238): Nur in Produktion (ohne Demo, abschaltbar in Administration › Einstellungen › «Suchmaschinen», Änderung mit frischem zweitem Faktor und Historie) sind die öffentlichen Seiten `/`, `/info…` (ohne die Seiten für Angemeldete), `/hilfe` und `/rechtliches` indexierbar, mit `sitemap.xml` und `robots.txt` (nur diese Pfade erlaubt, sonst `Disallow: /`). Alles andere und jede andere Umgebung bleibt `noindex`. Die Seiten enthalten keine Personendaten; Ausnahme ist der Name des Entwicklers auf `/rechtliches`, mit seinem Einverständnis | `App\Support\SearchIndex`, `resources/views/app.blade.php`, `routes/web.php`; `SitemapTest` | umgesetzt (#238) |
+| 801 | `REGISTRY_CONTACT` (Kontakt auf `/hilfe`) ist eine Funktionsadresse ohne Personennamen, weil die Seite in Produktion indexiert wird | `config/registry.php`, `DEPLOY.md` | umgesetzt (#238) |
+| 802 | Einverständnis der Schule, dass ihr Name und der Einsatz der Registry über Suchmaschinen auffindbar sind; sonst Einstellung «Suchmaschinen» aus | – | ZU PRÜFEN – #45 |
+| 803 | Sitemap für Angemeldete (`/sitemap`, #238): nur Menüpunkte und Seiten nach Recht wie das Menü, Bereiche ohne Konto (Klassenlehrperson, Eltern) nur als Text für die Verwaltung Sek, keine Personendaten. Die Adressmuster stehen im ausgelieferten Code; geschützt sind die Seiten weiterhin nur durch die Prüfung im Server | `resources/js/lib/sitemap.ts`, `pages/sitemap.tsx`; `SitemapTest` | umgesetzt (#238) |
 
 ## Entscheide
 

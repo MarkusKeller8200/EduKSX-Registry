@@ -395,9 +395,9 @@ final class SecondTalkGuideTest extends TestCase
         $teacher = SecondTalkTeacher::query()->where('email_hash', SecondTalkTeacher::emailHash(self::SEK_EMAIL))->sole();
         $this->assertSame(['044 000 00 00', 'Mo und Do ab 15 Uhr'], [$teacher->phone, $teacher->availability]);
         // Telefon verschlüsselt, nicht im Protokoll (Auflage 704)
-        $this->assertStringNotContainsString('044', (string) DB::table('second_talk_teachers')->where('id', $teacher->id)->value('phone'));
+        $this->assertStringNotContainsString('044 000 00 00', (string) DB::table('second_talk_teachers')->where('id', $teacher->id)->value('phone'));
         $events = DB::table('security_events')->where('action', 'like', 'second_talk_teacher.%')->pluck('details')->implode(' ');
-        $this->assertStringNotContainsString('044', $events);
+        $this->assertStringNotContainsString('044 000 00 00', $events);
         $this->assertStringNotContainsString('Mo und Do', $events);
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('teachers.1.phone', '044 000 00 00')

@@ -5,8 +5,8 @@
         <meta http-equiv="content-language" content="de-CH">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="description" content="EduKSX-Registry – Klasseneinteilung, Schullaufbahn und Statistik der Lernenden.">
-        {{-- Nicht für Suchmaschinen: Fachmodul mit Personendaten --}}
-        <meta name="robots" content="noindex, nofollow">
+        {{-- Suchmaschinen (#238): nur öffentliche Seiten in Produktion; alles mit Personendaten bzw. Zugang bleibt noindex --}}
+        <meta name="robots" content="{{ \App\Support\SearchIndex::allows(request()) ? 'index, follow' : 'noindex, nofollow' }}">
 
         {{-- Icon und Web-Manifest (#73): Dateien aus @eduksx/ui, erzeugt von scripts/eduksx-icons.mjs --}}
         <link rel="icon" href="/favicon.ico" sizes="32x32">

@@ -143,9 +143,9 @@ final class DemoSandbox
     }
 
     /**
-     * Neue Spielwiese aus der Vorlage: unter der exklusiven Sperre (Obergrenze ohne Wettlauf), Kopie zuerst unter einem
-     * Zwischennamen, dann umbenannt (keine halbe Datei). Danach hält die Anfrage die Sperre geteilt, bis sie endet
-     * (releaseShared). Gibt die Kennung zurück; null, wenn die Obergrenze erreicht ist oder die Vorlage fehlt.
+     * Neue Spielwiese aus der Vorlage: unter der Einstiegs-Sperre (Obergrenze ohne Wettlauf), Kopie zuerst unter einem
+     * Zwischennamen, dann umbenannt (keine halbe Datei). Danach hält die Anfrage die Anfrage-Sperre geteilt, bis sie
+     * endet (releaseShared). Gibt die Kennung zurück; null, wenn die Obergrenze erreicht ist oder die Vorlage fehlt.
      *
      * @throws DemoBusyException während des Zurücksetzens
      */
@@ -155,7 +155,11 @@ final class DemoSandbox
             throw new DemoBusyException;
         }
 
-        return self::exclusive(function (): ?string {
+        // Zuerst die Anfrage-Sperre geteilt (wie jede Anfrage einer Spielwiese); hält das Zurücksetzen sie exklusiv,
+        // wartet der Einstieg höchstens kurz. Geteilte Sperren anderer Besuche schliessen sich nicht aus.
+        self::acquireSharedWithin(self::ENTER_WAIT_SECONDS);
+
+        return self::entryExclusive(function (): ?string {
             if (! self::templateReady() || self::count() >= self::limit()) {
                 return null;
             }
@@ -171,7 +175,24 @@ final class DemoSandbox
             File::ensureDirectoryExists(self::mailDirectory($id), 0750);
 
             return $id;
-        }, self::ENTER_WAIT_SECONDS, LOCK_SH);
+        }, self::ENTER_WAIT_SECONDS);
+    }
+
+    /** Anfrage-Sperre geteilt nehmen, höchstens $wait Sekunden warten, sonst DemoBusyException. */
+    private static function acquireSharedWithin(float $wait): void
+    {
+        $handle = self::lockHandle();
+        if (self::$lockMode !== LOCK_UN) {
+            return;
+        }
+        $deadline = microtime(true) + $wait;
+        while (! flock($handle, LOCK_SH | LOCK_NB)) {
+            if (microtime(true) >= $deadline) {
+                throw new DemoBusyException;
+            }
+            usleep(50_000);
+        }
+        self::$lockMode = LOCK_SH;
     }
 
     /** Höchstzahl gleichzeitiger Spielwiesen (Auflage 807). */
@@ -231,7 +252,7 @@ final class DemoSandbox
     {
         $limit = time() - max(1, $hours) * 3600;
 
-        return self::exclusive(function () use ($limit): int {
+        return self::entryExclusive(function () use ($limit): int {
             $deleted = 0;
             foreach (glob(self::sandboxDirectory().'/*.sqlite') ?: [] as $file) {
                 $key = basename($file, '.sqlite');
@@ -401,15 +422,15 @@ final class DemoSandbox
     }
 
     /**
-     * Exklusiv unter der Sperre arbeiten; wartet höchstens $wait Sekunden, sonst DemoBusyException. Danach gilt $after
-     * (LOCK_UN, oder LOCK_SH für die laufende Anfrage nach dem Einstieg).
+     * Exklusiv unter der Anfrage-Sperre arbeiten (nur Zurücksetzen); wartet höchstens $wait Sekunden, bis laufende
+     * Anfragen ihre geteilte Sperre freigeben, sonst DemoBusyException.
      *
      * @template T
      *
      * @param  Closure(): T  $callback
      * @return T
      */
-    private static function exclusive(Closure $callback, float $wait, int $after = LOCK_UN): mixed
+    private static function exclusive(Closure $callback, float $wait): mixed
     {
         $handle = self::lockHandle();
         $deadline = microtime(true) + $wait;
@@ -425,12 +446,42 @@ final class DemoSandbox
         try {
             return $callback();
         } finally {
-            if ($after === LOCK_SH && flock($handle, LOCK_SH | LOCK_NB)) {
-                self::$lockMode = LOCK_SH;
-            } else {
-                flock($handle, LOCK_UN);
-                self::$lockMode = LOCK_UN;
+            flock($handle, LOCK_UN);
+            self::$lockMode = LOCK_UN;
+        }
+    }
+
+    /**
+     * Eigene Sperre für Einstieg und Aufräumen (Datei «.einstieg»): schützt Obergrenze und Löschen inaktiver
+     * Spielwiesen vor Wettläufen, ohne mit den geteilten Sperren laufender Anfragen zu konkurrieren (sonst fände der
+     * Einstieg bei Dauerlast kaum einen freien Moment). Nur das Zurücksetzen um Mitternacht nimmt die Anfrage-Sperre
+     * exklusiv. Wartet höchstens $wait Sekunden, sonst DemoBusyException.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    private static function entryExclusive(Closure $callback, float $wait): mixed
+    {
+        File::ensureDirectoryExists(self::root(), 0750);
+        $handle = @fopen(self::root().'/.einstieg', 'c');
+        if ($handle === false) {
+            throw new \RuntimeException('Sperre der Demo nicht verfügbar.');
+        }
+        $deadline = microtime(true) + $wait;
+        try {
+            while (! flock($handle, LOCK_EX | LOCK_NB)) {
+                if (microtime(true) >= $deadline) {
+                    throw new DemoBusyException;
+                }
+                usleep(50_000);
             }
+
+            return $callback();
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
         }
     }
 

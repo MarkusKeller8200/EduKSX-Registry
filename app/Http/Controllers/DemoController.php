@@ -51,13 +51,13 @@ final class DemoController extends Controller
         ]);
     }
 
+    /** Hinweis während des Zurücksetzens bzw. ohne Vorlage. */
+    public const BUSY_MESSAGE = 'Die Demo wird gerade vorbereitet. Bitte versuchen Sie es in einer Minute nochmals.';
+
     /**
      * Demo starten (#240): Kopie der Vorlage als eigene Spielwiese, Kennung nur in der Sitzung (Auflage 800), Anmeldung
      * direkt als «Test Alle Rollen» dieser Spielwiese. Keine Angaben, keine Meldung, kein Konto.
      */
-    /** Hinweis während des Zurücksetzens bzw. ohne Vorlage. */
-    public const BUSY_MESSAGE = 'Die Demo wird gerade vorbereitet. Bitte versuchen Sie es in einer Minute nochmals.';
-
     public function enter(Request $request): RedirectResponse
     {
         if (DemoMode::codeRequired()) {

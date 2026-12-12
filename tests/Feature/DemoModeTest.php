@@ -289,6 +289,23 @@ final class DemoModeTest extends TestCase
         $this->assertSame(1, DemoSandbox::count());
     }
 
+    public function test_einstieg_trotz_laufender_anfragen_anderer_besuche(): void
+    {
+        $this->enableDemo();
+        $this->prepareTemplate();
+        $other = fopen(DemoSandbox::lockPath(), 'c');
+        $this->assertNotFalse($other);
+        try {
+            // anderer Besuch hält die Anfrage-Sperre geteilt (laufende Anfrage): der Einstieg geht trotzdem
+            $this->assertTrue(flock($other, LOCK_SH | LOCK_NB));
+            $this->startDemo();
+            $this->assertSame(1, DemoSandbox::count());
+        } finally {
+            flock($other, LOCK_UN);
+            fclose($other);
+        }
+    }
+
     public function test_pfad_der_spielwiese_streng_geprueft(): void
     {
         $this->enableDemo();

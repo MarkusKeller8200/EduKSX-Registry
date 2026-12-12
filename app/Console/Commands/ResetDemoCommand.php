@@ -2,31 +2,27 @@
 
 namespace App\Console\Commands;
 
-use App\Demo\DemoMailbox;
+use App\Demo\DemoData;
 use App\Demo\DemoMode;
-use App\Models\SendingMunicipality;
-use App\Testing\TestMode;
+use App\Demo\DemoSandbox;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 
 /**
- * Demo zurücksetzen (#162, Entscheid 3): Datenbank neu aufbauen, Demo-Postfach und Cache leeren, Datenbank als
- * Testinstanz markieren, erfundene Primarschulgemeinden und Testpersonen anlegen. Nur auf der Demo-Instanz
- * (DemoMode::enabled); läuft jede Nacht über den Zeitplan. Danach sind alle Demo-Sitzungen beendet.
+ * Demo zurücksetzen (#162, #240, Auflage 806): alle Spielwiesen und ihre Postfächer löschen, Datei-Sitzungen und Cache
+ * leeren und die Vorlage mit neuen Zufallsdaten (DemoData) aufbauen. Nur auf der Demo-Instanz (DemoMode::enabled);
+ * läuft jede Nacht um 00:00 Europe/Zurich über den Zeitplan, beim ersten Start über das Startskript. Danach sind alle
+ * Besuche beendet.
  */
 class ResetDemoCommand extends Command
 {
-    /** Erfundene Primarschulgemeinden der Demo (passend zu den Beispieldateien): Name → Reihenfolge. */
-    public const MUNICIPALITIES = [
-        'Primarschule Ahorn' => 10,
-        'Primarschule Linde' => 20,
-    ];
+    protected $signature = 'registry:demo-zuruecksetzen
+        {--force : Ohne Rückfrage}
+        {--seed= : Fester Startwert der Zufallsdaten (gleicher Bestand bei gleichem Wert)}
+        {--kinder= : Zahl der Kinder (Vorgabe '.DemoData::DEFAULT_CHILDREN.')}';
 
-    protected $signature = 'registry:demo-zuruecksetzen {--force : Ohne Rückfrage}';
-
-    protected $description = 'Demo-Instanz auf den Ausgangsstand setzen (nur Demo-Modus): alle Eingaben und Mails löschen';
+    protected $description = 'Demo-Instanz auf den Ausgangsstand setzen (nur Demo-Modus): alle Spielwiesen löschen, Vorlage neu erzeugen';
 
     public function handle(): int
     {
@@ -35,30 +31,34 @@ class ResetDemoCommand extends Command
 
             return self::FAILURE;
         }
-        if (! $this->option('force') && ! $this->confirm('Alle Daten der Demo löschen und neu anlegen?')) {
+        if (! $this->option('force') && ! $this->confirm('Alle Spielwiesen der Demo löschen und die Vorlage neu erzeugen?')) {
             $this->warn('Abgebrochen.');
 
             return self::FAILURE;
         }
 
-        if (Artisan::call('migrate:fresh', ['--force' => true]) !== self::SUCCESS) {
-            $this->error('Neuaufbau der Datenbank fehlgeschlagen; Demo nicht zurückgesetzt.');
-
-            return self::FAILURE;
-        }
-        DemoMailbox::clear();
-        // Sitzungen als Dateien (falls SESSION_DRIVER=file) mit löschen; in der Datenbank leert sie migrate:fresh (Auflage 474)
-        if (config('session.driver') === 'file') {
+        DemoSandbox::deleteAll();
+        // Sitzungen als Dateien mit löschen (Spielwiese steht nur in der Sitzung)
+        if (config('session.driver') === 'file' && is_dir((string) config('session.files'))) {
             File::cleanDirectory((string) config('session.files'));
         }
         Cache::flush();
-        TestMode::markInstance(true, true);
-        foreach (self::MUNICIPALITIES as $name => $order) {
-            SendingMunicipality::query()->firstOrNew(['name' => $name])->forceFill(['sort_order' => $order])->save();
-        }
-        TestMode::personas();
 
-        $this->info('Demo zurückgesetzt.');
+        $seed = $this->option('seed');
+        $children = $this->option('kinder');
+        try {
+            DemoSandbox::buildTemplate(
+                is_numeric($seed) ? (int) $seed : null,
+                is_numeric($children) ? (int) $children : DemoData::DEFAULT_CHILDREN,
+            );
+        } catch (\Throwable $e) {
+            report($e);
+            $this->error('Vorlage der Demo nicht erzeugt: '.$e::class);
+
+            return self::FAILURE;
+        }
+
+        $this->info('Demo zurückgesetzt: Spielwiesen gelöscht, Vorlage mit neuen Zufallsdaten erzeugt.');
 
         return self::SUCCESS;
     }

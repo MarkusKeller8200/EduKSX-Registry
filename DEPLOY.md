@@ -142,32 +142,73 @@ Anwendung nicht, wenn `REGISTRY_TEST_MODE` gesetzt ist.
 
 Zustand und Protokoll ohne Shell: `ssh deploy@76.13.156.138 status` bzw. `logs` mit dem Registry-Schlüssel.
 
-## Demo-Instanz (Infomaniak, #162, KONZEPT-ADMIN AD25)
+## Demo-Instanz (#162, #240, KONZEPT-ADMIN AD25, AD26)
 
-Eigene Instanz für interessierte Schulen unter `registry.demo.eduksx.ch`, getrennt von dev und Produktion (eigene
-Datenbank, eigene `.env`, nie Daten oder Sicherungen aus dev bzw. Produktion). Checkliste (Auflage 475):
+Eigene Instanz für Interessierte: **gleiches Image** wie Produktion, auf **demselben Server**, aber eigenes
+Compose-Projekt, eigene Datenbank, eigener `APP_KEY`, eigenes Volume, eigenes Docker-Netz und eigene Adresse – eine
+**Nachbar-Subdomain** (z. B. `demo-registry.<domain>`), nie unterhalb des Hosts von Produktion (Auflagen 801, 808).
+Nie Daten oder Sicherungen aus dev bzw. Produktion. Jeder Besuch arbeitet in einer eigenen Spielwiese (Kopie der
+Vorlage `storage/demo/vorlage.sqlite` mit Zufallsdaten), ohne Konto und ohne Angaben.
+
+### Produktion: nur ein Link
+
+In der `.env` von Produktion (bzw. dev) genügt `REGISTRY_DEMO_LINK=https://demo-registry.<domain>` – die Startseite
+zeigt dann die Karte «Demo ansehen» mit statischem Link (`rel="noopener noreferrer"`, Auflage 802). Nur https, ohne
+Parameter, nicht der eigene Host und kein Host darunter; sonst erscheint kein Knopf. `REGISTRY_DEMO` bleibt in
+Produktion **ungesetzt** (die Anwendung startet sonst nicht).
+
+### Demo einrichten (Projektverantwortliche:r)
 
 ```bash
-APP_ENV=demo
+install -d -m 750 -o deploy -g deploy /docker/registry-demo
+cd /docker/registry-demo
+curl -fsSL https://raw.githubusercontent.com/MarkusKeller8200/EduKSX-Registry/main/docker/compose.demo.yaml -o compose.demo.yaml
+cat > .env <<'ENV'
+REGISTRY_DEMO_HOST=demo-registry.<domain>
 APP_DEBUG=false
-APP_URL=https://registry.demo.eduksx.ch
-REGISTRY_DEMO=true
-REGISTRY_DEMO_HOST=registry.demo.eduksx.ch
-REGISTRY_DEMO_CODE=<mindestens 12 zufällige Zeichen>
-REGISTRY_DEMO_NOTIFY_TO=<Adresse für die Meldung neuer Besuche>
-SESSION_DRIVER=database
-CACHE_STORE=database          # dauerhaft: die simulierte Unterschrift hält ihren Stand im Cache
-# nicht setzen: REGISTRY_TEST_MODE, REGISTRY_EVENTS_TARGET_URL, Connector-URLs und -Schlüssel von Deepsign/Escola
+LOG_LEVEL=warning
+EDUKSX_AUTH_LOCAL=true
+# optional: Demo-Code (mindestens 12 Zeichen); leer = offener Einstieg
+REGISTRY_DEMO_CODE=
+# Empfänger des Formulars «Ich habe Interesse»; leer = kein Formular
+REGISTRY_DEMO_NOTIFY_TO=
+# einzige echte Mailverbindung (nur für «Ich habe Interesse»)
+MAIL_MAILER=smtp
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM_ADDRESS=
+# Grenzen der Spielwiesen und des Containers (Auflage 807)
+REGISTRY_DEMO_MAX_SANDBOXES=300
+REGISTRY_DEMO_IDLE_HOURS=4
+REGISTRY_DEMO_CPUS=1.0
+REGISTRY_DEMO_MEMORY=768M
+# Netz des vorhandenen Traefik
+REGISTRY_DEMO_TRAEFIK_NETWORK=traefik
+ENV
+chmod 600 .env
+docker compose -f compose.demo.yaml up -d
 ```
 
-- `MAIL_*` ist die einzige echte Mailverbindung (nur für die Meldung neuer Besuche); alle anderen Mails landen im
-  Demo-Postfach. Die Oberfläche «E-Mail-Versand» ist in der Demo gesperrt.
-- Worker und Scheduler mit denselben Werten starten, sonst gehen Mails aus der Warteschlange wirklich hinaus. Der
-  Scheduler setzt die Demo jede Nacht um 02:30 zurück (`registry:demo-zuruecksetzen --force`); erstes Aufsetzen
-  ebenfalls mit diesem Befehl.
-- Nur HTTPS mit HSTS, Suchmaschinen aussperren (`X-Robots-Tag: noindex`), `storage/logs` höchstens 7 Tage, keine bzw.
-  höchstens eintägige Sicherungen der Demo-Datenbank beim Hoster (Auflage 474).
-- Vor der Inbetriebnahme klären (Auflage 476): verantwortliche Stelle, Vertrag/Auftragsverarbeitung mit Infomaniak,
-  Aufbewahrung der Meldungen.
-- Lokal: `REGISTRY_DEMO=true` mit `APP_ENV=local` und `APP_URL=http://localhost` startet die Demo ebenfalls; der
-  Scheduler setzt dann auch die lokale Datenbank nachts zurück.
+- `compose.demo.yaml` setzt fest: `APP_ENV=demo`, `REGISTRY_DEMO=true`, `QUEUE_CONNECTION=sync` (kein Worker),
+  `SESSION_DRIVER=file`, `CACHE_STORE=file`, `DB_CONNECTION=sqlite`, Deepsign und Escola `fake`, kein Testmodus und
+  keine Ereignisse an connect. Die Anwendung erzwingt Datei-Sitzungen, Datei-Cache und `sync` im Demo-Modus zusätzlich.
+- `APP_KEY` und die Schlüssel für Rückseite und besondere Angaben erzeugt der Container einmalig im eigenen Volume
+  `registry-demo-storage` – nie die Schlüssel von Produktion übernehmen.
+- Dienste: `registry-demo` (Web, CPU/RAM begrenzt) und `registry-demo-scheduler`. Beim ersten Start erzeugt das
+  Startskript die Vorlage; der Scheduler löscht um **00:00 Europe/Zurich** alle Spielwiesen und Postfächer und erzeugt
+  die Vorlage mit neuen Zufallsdaten (`registry:demo-zuruecksetzen --force`), **stündlich** Spielwiesen nach 4 Stunden
+  ohne Nutzung (`registry:demo-spielwiesen-aufraeumen`). Ohne Scheduler bleiben Eingaben liegen.
+- Netz: eigenes Netz `registry-demo`; mit Produktion teilt die Demo nur das Netz des Traefik. Keine Volumes oder
+  Datenbanken von Produktion einhängen.
+- `MAIL_*` ist die einzige echte Mailverbindung, nur für das Formular «Ich habe Interesse» an
+  `REGISTRY_DEMO_NOTIFY_TO`; alle anderen Mails landen im Demo-Postfach der Spielwiese. Die Oberfläche «E-Mail-Versand»
+  ist in der Demo gesperrt; die Adresse lässt sich nur hier ändern.
+- Nur HTTPS mit HSTS, Suchmaschinen aussperren (`X-Robots-Tag: noindex`, Labels in `compose.demo.yaml`),
+  `storage/logs` höchstens 7 Tage, **keine Sicherungen** von `storage/demo` (Spielwiesen und Vorlage; Auflage 806).
+- Vor der Inbetriebnahme klären (Auflagen 809, 810): verantwortliche Stelle der Demo, Vertrag mit dem Hoster
+  (inkl. IP-Logs), Aufbewahrung der Interesse-Mails beim Empfänger, ob Vorabkontrolle bzw. DSFA von Produktion wegen
+  des Demo-Containers nachzuführen ist.
+- Lokal: `REGISTRY_DEMO=true` mit `APP_ENV=local`, `APP_URL=http://localhost` und `php artisan
+  registry:demo-zuruecksetzen --force` startet die Demo ebenfalls (Spielwiesen unter `storage/demo`).

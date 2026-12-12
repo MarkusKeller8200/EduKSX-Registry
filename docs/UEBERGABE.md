@@ -9,6 +9,18 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-12: Demo für Interessierte (#240)
+
+Freigabe Markus 12.12.2026 11:34, Plan `plan/demo-prod-plan.md` (Claude-Projekt), Entscheid AD26 (KONZEPT-ADMIN),
+Auflagen 800–815 (DATENSCHUTZ.md § 8), Betrieb DEPLOY.md «Demo-Instanz». Branch `claude/project-thread-ycu0ip`.
+
+- Code: `app/Demo/DemoSandbox.php` (Spielwiesen), `DemoData.php` (Zufallsdaten), `DemoRateLimiter.php`,
+  Middleware `UseDemoSandbox`, Befehle `registry:demo-daten`, `registry:demo-zuruecksetzen` (00:00),
+  `registry:demo-spielwiesen-aufraeumen` (stündlich); Seiten `pages/demo/start.tsx`, `interesse.tsx`.
+- Abweichung: Namen aus festen Listen statt Faker de_CH (Faker ist nur Entwicklungsabhängigkeit, nicht im Image).
+- Offen vor Inbetriebnahme: Adresse (Nachbar-Subdomain) und Einrichtung nach `docker/compose.demo.yaml`, Auflagen 806
+  (Sicherungen, Logs), 808, **809 (blockierend)**, 810; Prüfung 812–815 durch den privacy-reviewer; Bildschirmfotos.
+
 ## Nachtrag 2026-12-11: Elternzugang (#224–#228, Meilenstein 0.4.0)
 
 Freigabe Markus 11.12.2026 («Freigeben wie empfohlen»), Plan `p224-elternzugang-plan.md` (Claude-Projekt). Branch

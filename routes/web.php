@@ -94,6 +94,8 @@ Route::get('/', fn () => Inertia::render('start', [
     // getrennte Demo-Instanz (REGISTRY_DEMO_LINK, Auflage 802), ohne Adresse kein Knopf
     'demoUrl' => DemoMode::enabled() ? '/demo' : DemoMode::externalLink(),
     'demoInstance' => DemoMode::enabled(),
+    // Demo-Instanz (#240): ohne Demo-Code startet der Knopf die Spielwiese direkt
+    'demoCodeRequired' => DemoMode::enabled() && DemoMode::codeRequired(),
 ]))->name('start');
 
 // Hilfe und Rechtliches (#97, #98): Pflichtlinks der Fusszeile (GUIDELINE §4.1); öffentlich, ohne Personendaten
@@ -147,11 +149,15 @@ if (config('eduksx.auth.local')) {
     });
 }
 
-// Demo-Modus (#162, KONZEPT-ADMIN AD25): nur auf der Demo-Instanz; ausserhalb 404 (EnsureDemoMode). Einstieg mit
-// Demo-Code (begrenzt gegen Durchprobieren), Demo-Postfach, Beispieldateien und simulierte Unterschrift.
+// Demo-Modus (#162, KONZEPT-ADMIN AD25, AD26): nur auf der Demo-Instanz; ausserhalb 404 (EnsureDemoMode). Einstieg in
+// die eigene Spielwiese (#240, Drossel je IP), Demo-Postfach, Beispieldateien, simulierte Unterschrift und Formular
+// «Ich habe Interesse» (nur mit REGISTRY_DEMO_NOTIFY_TO, sonst 404; Drossel 3/Stunde je IP, 30/Tag je Instanz).
 Route::middleware('demo')->prefix('demo')->name('demo.')->group(function (): void {
     Route::get('/', [DemoController::class, 'show'])->name('start');
     Route::post('/', [DemoController::class, 'enter'])->middleware('throttle:demo-enter')->name('enter');
+    Route::get('/interesse', [DemoController::class, 'interest'])->name('interest');
+    Route::post('/interesse', [DemoController::class, 'sendInterest'])->middleware('throttle:demo-interest')->name('interest.send');
+    Route::get('/interesse/gesendet', [DemoController::class, 'interestSent'])->name('interest.sent');
     Route::get('/beispieldateien/{file}', [DemoController::class, 'sample'])->middleware('throttle:30,1')->name('sample');
     Route::middleware('throttle:120,1')->group(function (): void {
         Route::get('/postfach', [DemoController::class, 'mailbox'])->name('mailbox');

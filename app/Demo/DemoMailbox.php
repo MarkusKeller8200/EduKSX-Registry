@@ -10,30 +10,37 @@ use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\Part\DataPart;
 
 /**
- * Demo-Postfach (#162, Entscheid 5): Im Demo-Modus verlässt keine Mail den Server. Jede Mail wird hier als Datei
- * abgelegt und auf der Seite «Demo-Postfach» gezeigt. Gemeinsam für alle Besuchenden (Entscheid 2), nachts gelöscht
- * (Entscheid 3, `registry:demo-zuruecksetzen`). Ablage ausserhalb der Datenbank, damit keine Tabelle in Produktion
- * entsteht.
+ * Demo-Postfach (#162, Entscheid 5; #240): Im Demo-Modus verlässt keine Mail den Server. Jede Mail wird als Datei im
+ * Postfach der Spielwiese des Besuchs abgelegt (`storage/demo/sandboxes/<schlüssel>/mail`) und auf der Seite
+ * «Demo-Postfach» gezeigt; andere Besuche sehen sie nicht. Gelöscht mit der Spielwiese (nach 4 Stunden ohne Nutzung bzw.
+ * um Mitternacht). Ohne aktive Spielwiese (z. B. im Scheduler) wird eine Mail verworfen, nie versendet.
  */
 final class DemoMailbox
 {
-    /** Höchstens so viele Mails; ältere fallen weg (Schutz vor Missbrauch des gemeinsamen Postfachs). */
-    public const LIMIT = 500;
+    /** Höchstens so viele Mails je Spielwiese; ältere fallen weg (Schutz vor Missbrauch). */
+    public const LIMIT = 200;
 
-    /** Höchstens so viel Platz für alle Mails zusammen (Auflage 472); ältere fallen weg. */
-    public const TOTAL_MAX_BYTES = 200 * 1024 * 1024;
+    /** Höchstens so viel Platz für alle Mails einer Spielwiese (Auflage 807); ältere fallen weg. */
+    public const TOTAL_MAX_BYTES = 20 * 1024 * 1024;
 
     /** Anhänge über dieser Grösse werden nur mit Namen gezeigt. */
     public const ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024;
 
-    public static function directory(): string
+    /** Postfach der aktiven Spielwiese; null ohne Spielwiese. */
+    public static function directory(): ?string
     {
-        return storage_path('app/private/demo-postfach');
+        $id = DemoSandbox::current();
+
+        return $id !== null ? DemoSandbox::mailDirectory($id) : null;
     }
 
     public static function store(Email $message): void
     {
-        File::ensureDirectoryExists(self::directory());
+        $directory = self::directory();
+        if ($directory === null) {
+            return;
+        }
+        File::ensureDirectoryExists($directory, 0750);
         $id = (string) Str::uuid();
         $attachments = [];
         foreach ($message->getAttachments() as $index => $part) {
@@ -59,7 +66,7 @@ final class DemoMailbox
             'attachments' => $attachments,
         ];
         $name = Carbon::now()->format('YmdHisu').'-'.$id.'.json';
-        File::put(self::directory().'/'.$name, (string) json_encode($mail, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        File::put($directory.'/'.$name, (string) json_encode($mail, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         self::prune();
     }
 
@@ -108,15 +115,20 @@ final class DemoMailbox
         return null;
     }
 
+    /** Postfach der aktiven Spielwiese leeren. */
     public static function clear(): void
     {
-        File::deleteDirectory(self::directory());
+        $directory = self::directory();
+        if ($directory !== null) {
+            File::cleanDirectory($directory);
+        }
     }
 
     /** @return list<string> Dateien, älteste zuerst */
     private static function files(): array
     {
-        $files = glob(self::directory().'/*.json') ?: [];
+        $directory = self::directory();
+        $files = $directory !== null ? (glob($directory.'/*.json') ?: []) : [];
         sort($files);
 
         return $files;

@@ -16,6 +16,7 @@ import {
     cn,
     useViewWidth,
 } from '@eduksx/ui';
+import { useState } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
@@ -34,6 +35,8 @@ type Props = {
     demoUrl?: string | null;
     /** true nur auf der Demo-Instanz selbst (dort keine Anmeldung, Auflage 479) */
     demoInstance?: boolean;
+    /** Demo-Instanz mit gesetztem Demo-Code (#240): Knopf führt zur Seite mit dem Code-Feld statt direkt in die Demo */
+    demoCodeRequired?: boolean;
 };
 
 /**
@@ -78,9 +81,15 @@ export default function Start({
     loginUrl,
     demoUrl = null,
     demoInstance = false,
+    demoCodeRequired = false,
 }: Props) {
     const page = usePage<SharedProps>();
-    const { auth } = page.props;
+    const { auth, demo } = page.props;
+    const [starting, setStarting] = useState(false);
+    // Einstieg nicht möglich (Demo ausgelastet bzw. in Vorbereitung, #240)
+    const demoError = (
+        page.props.errors as Record<string, string | undefined> | undefined
+    )?.demo;
     const [view, setView] = useViewWidth();
     const canWork = auth?.can['transition_rounds.read'] === true;
     const canAdmin = auth?.can['administration.access'] === true;
@@ -232,7 +241,39 @@ export default function Start({
                                                 Bitte keine echten Namen oder
                                                 Angaben über Kinder eingeben.
                                             </p>
-                                            {demoInstance ? (
+                                            {demoError ? (
+                                                <Alert
+                                                    variant="warning"
+                                                    announce
+                                                >
+                                                    {demoError}
+                                                </Alert>
+                                            ) : null}
+                                            {demoInstance &&
+                                            !demoCodeRequired ? (
+                                                <Button
+                                                    className="self-start"
+                                                    loading={starting}
+                                                    onClick={() =>
+                                                        router.post(
+                                                            '/demo',
+                                                            {},
+                                                            {
+                                                                onStart: () =>
+                                                                    setStarting(
+                                                                        true,
+                                                                    ),
+                                                                onFinish: () =>
+                                                                    setStarting(
+                                                                        false,
+                                                                    ),
+                                                            },
+                                                        )
+                                                    }
+                                                >
+                                                    Demo starten
+                                                </Button>
+                                            ) : demoInstance ? (
                                                 <Link
                                                     href={demoUrl}
                                                     className={cn(
@@ -260,6 +301,28 @@ export default function Start({
                                                     Demo starten
                                                 </a>
                                             )}
+                                        </CardContent>
+                                    </Card>
+                                ) : null}
+                                {demoInstance && demo?.interest ? (
+                                    <Card>
+                                        <CardHeader
+                                            level={2}
+                                            title="Registry an Ihrer Schule?"
+                                            description="Mehr erfahren oder eine Vorstellung vereinbaren."
+                                        />
+                                        <CardContent>
+                                            <Link
+                                                href="/demo/interesse"
+                                                className={cn(
+                                                    buttonClasses({
+                                                        variant: 'outline',
+                                                    }),
+                                                    'self-start',
+                                                )}
+                                            >
+                                                Ich habe Interesse
+                                            </Link>
                                         </CardContent>
                                     </Card>
                                 ) : null}

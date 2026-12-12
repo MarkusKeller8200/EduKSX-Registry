@@ -1,0 +1,101 @@
+# Demo-Instanz für Interessierte (#240, KONZEPT-ADMIN AD26, DEPLOY.md «Demo-Instanz»): gleiches Image wie Produktion,
+# derselbe Server, aber eigenes Compose-Projekt, eigene .env (APP_ENV=demo, eigener APP_KEY), eigenes Volume und eigenes
+# Docker-Netz ohne Zugriff auf Produktion (Auflage 808). Keine Warteschlange (QUEUE_CONNECTION=sync, kein Worker); der
+# Scheduler löscht um 00:00 alle Spielwiesen und stündlich inaktive (Auflage 806).
+#   cd /docker/registry-demo && docker compose -f compose.demo.yaml up -d
+# Hinter Traefik: das Netz des Traefik als externes Netz «traefik» eintragen (REGISTRY_DEMO_TRAEFIK_NETWORK).
+name: registry-demo
+
+x-logging: &logging
+    driver: json-file
+    options:
+        max-size: 10m
+        max-file: '3'
+
+x-demo: &demo
+    image: ${REGISTRY_IMAGE:-ghcr.io/markuskeller8200/eduksx-registry:main}
+    restart: unless-stopped
+    logging: *logging
+    env_file:
+        - path: .env
+          required: true
+    environment:
+        APP_ENV: demo
+        APP_URL: https://${REGISTRY_DEMO_HOST:?REGISTRY_DEMO_HOST fehlt}
+        REGISTRY_DEMO: 'true'
+        REGISTRY_DEMO_HOST: ${REGISTRY_DEMO_HOST}
+        QUEUE_CONNECTION: sync
+        SESSION_DRIVER: file
+        CACHE_STORE: file
+        DB_CONNECTION: sqlite
+        # nie auf der Demo: Testmodus, Ereignisse an connect, Connectors von Deepsign/Escola (Auflage 803)
+        REGISTRY_TEST_MODE: 'false'
+        REGISTRY_EVENTS_TARGET_URL: ''
+        REGISTRY_SIGNATURE_DRIVER: fake
+        REGISTRY_ESCOLA_DRIVER: fake
+    volumes:
+        - registry-demo-storage:/var/www/html/storage
+    networks:
+        - demo
+    deploy:
+        resources:
+            limits:
+                cpus: '${REGISTRY_DEMO_CPUS:-1.0}'
+                memory: ${REGISTRY_DEMO_MEMORY:-768M}
+
+services:
+    registry-demo:
+        <<: *demo
+        networks:
+            - demo
+            - traefik
+        labels:
+            - traefik.enable=true
+            - traefik.docker.network=${REGISTRY_DEMO_TRAEFIK_NETWORK:-traefik}
+            - traefik.http.routers.registry-demo.rule=Host(`${REGISTRY_DEMO_HOST}`)
+            - traefik.http.routers.registry-demo.entrypoints=websecure
+            - traefik.http.routers.registry-demo.tls.certresolver=letsencrypt
+            - traefik.http.routers.registry-demo.middlewares=registry-demo-headers
+            - traefik.http.middlewares.registry-demo-headers.headers.customresponseheaders.X-Robots-Tag=noindex, nofollow
+            - traefik.http.middlewares.registry-demo-headers.headers.stsSeconds=31536000
+            - traefik.http.services.registry-demo.loadbalancer.server.port=80
+
+    registry-demo-scheduler:
+        <<: *demo
+        user: www-data
+        depends_on:
+            - registry-demo
+        environment:
+            APP_ENV: demo
+            APP_URL: https://${REGISTRY_DEMO_HOST}
+            REGISTRY_DEMO: 'true'
+            REGISTRY_DEMO_HOST: ${REGISTRY_DEMO_HOST}
+            QUEUE_CONNECTION: sync
+            SESSION_DRIVER: file
+            CACHE_STORE: file
+            DB_CONNECTION: sqlite
+            REGISTRY_TEST_MODE: 'false'
+            REGISTRY_EVENTS_TARGET_URL: ''
+            REGISTRY_SIGNATURE_DRIVER: fake
+            REGISTRY_ESCOLA_DRIVER: fake
+            REGISTRY_ROLE: scheduler
+        command: php artisan schedule:work
+        healthcheck:
+            disable: true
+        deploy:
+            resources:
+                limits:
+                    cpus: '0.5'
+                    memory: 512M
+
+networks:
+    # eigenes Netz der Demo: kein gemeinsames Netz mit Produktion oder dev
+    demo:
+        name: registry-demo
+    traefik:
+        name: ${REGISTRY_DEMO_TRAEFIK_NETWORK:-traefik}
+        external: true
+
+volumes:
+    registry-demo-storage:
+        name: registry-demo-storage

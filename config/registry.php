@@ -348,10 +348,15 @@ return [
     // (bzw. local/testing) auf dem Demo-Host; in Produktion startet die Anwendung mit gesetztem Schalter nicht.
     'demo' => [
         'enabled' => (bool) env('REGISTRY_DEMO', false),
-        // Gemeinsamer Demo-Code (Entscheid 1); leer = kein Einstieg möglich
+        // Demo-Code (optional, #240): leer = Einstieg ohne Code; gesetzt mindestens 12 Zeichen
         'code' => (string) env('REGISTRY_DEMO_CODE', ''),
-        // Empfänger der Meldung «neuer Demo-Besuch» (Schule, Name, E-Mail); einzige Mail, die die Demo wirklich versendet
+        // Empfänger des Formulars «Ich habe Interesse» (#240); einzige Mail, die die Demo wirklich versendet. Nur in der
+        // Server-Umgebung, nie in der Oberfläche; leer = kein Formular
         'notify_to' => (string) env('REGISTRY_DEMO_NOTIFY_TO', ''),
+        // Spielwiesen je Besuch (#240): Ablage, Obergrenze und Löschung nach Inaktivität (Auflagen 806, 807)
+        'storage' => (string) env('REGISTRY_DEMO_STORAGE', ''),
+        'max_sandboxes' => (int) env('REGISTRY_DEMO_MAX_SANDBOXES', 300),
+        'idle_hours' => (int) env('REGISTRY_DEMO_IDLE_HOURS', 4),
         // Host der Demo-Instanz (Entscheid 4)
         'host' => (string) env('REGISTRY_DEMO_HOST', 'registry.demo.eduksx.ch'),
         // Adresse der getrennten Demo-Instanz für den Knopf «Demo starten» auf der Startseite (auch PROD, Auflage 802);

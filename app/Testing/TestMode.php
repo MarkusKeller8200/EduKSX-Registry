@@ -200,6 +200,10 @@ final class TestMode
      */
     public static function denial(User $actor, ?User $target, string $action = 'change'): ?string
     {
+        // Demo (#240): Der Besuch arbeitet als «Test Alle Rollen»; dieses Konto bleibt unverändert, sonst sperrt er sich aus
+        if ($target !== null && DemoMode::isVisitorAccount($target)) {
+            return 'Demo: «Test Alle Rollen» ist das Konto Ihres Besuchs und lässt sich nicht ändern.';
+        }
         if (self::isPersona($actor) && ($target === null || ! self::isPersona($target))) {
             return 'Testmodus: Testpersonen ändern nur Testpersonen.';
         }
@@ -213,9 +217,9 @@ final class TestMode
     /** Festgelegtes Testerkonto (REGISTRY_TEST_MODE_TESTERS), nie eine Testperson. */
     public static function isTester(User $user): bool
     {
-        // Demo-Modus (#162): das Demo-Zugangskonto des Besuchs übernimmt die Rolle der Tester:in
+        // Demo-Modus (#162, #240): «Test Alle Rollen» der Spielwiese übernimmt die Rolle der Tester:in (kein Konto)
         if (DemoMode::enabled()) {
-            return self::enabled() && DemoMode::isAccessUser($user) && $user->isActive();
+            return self::enabled() && DemoMode::isVisitorAccount($user) && $user->isActive();
         }
         /** @var list<string> $testers */
         $testers = config('registry.test_mode.testers', []);

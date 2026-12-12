@@ -8,6 +8,21 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Demo für Interessierte (#240, KONZEPT-ADMIN AD26): Die Startseite hat die Karten «Anmelden» und «Demo ansehen»;
+  Produktion verlinkt nur auf die getrennte Demo-Instanz (`REGISTRY_DEMO_LINK`, nur https, eigene Nachbar-Subdomain).
+  Auf der Demo-Instanz startet ein Knopf ohne Code und ohne Angaben (Demo-Code optional über `REGISTRY_DEMO_CODE`) eine
+  **eigene Spielwiese je Besuch**: Kopie der nächtlichen Vorlage als eigene SQLite-Datei, Kennung nur in der Sitzung,
+  Arbeit direkt als «Test Alle Rollen» ohne Konto, Demo-Postfach je Spielwiese mit anklickbaren Links nur auf die
+  Demo. Neuer Befehl `registry:demo-daten` (Zufallsdaten: drei erfundene Primarschulgemeinden, zwei Sek-Schulhäuser,
+  laufende Einschulung mit Kindern in allen Ständen bis zur Klasseneinteilung, keine AHV-Nummer, nur `.example`).
+  `registry:demo-zuruecksetzen` löscht um 00:00 alle Spielwiesen und erzeugt die Vorlage neu,
+  `registry:demo-spielwiesen-aufraeumen` stündlich Spielwiesen nach 4 Stunden ohne Nutzung. Obergrenze 300
+  Spielwiesen («Demo ausgelastet»), Drossel je IP. Compose-Datei `docker/compose.demo.yaml` (Dienst `registry-demo`).
+  Auflagen 800–811.
+- Formular «Ich habe Interesse» in der Demo (#240, `/demo/interesse`): Schule, Name, Funktion, E-Mail, Telefon und
+  Nachricht gehen genau einmal per Mail an `REGISTRY_DEMO_NOTIFY_TO` (Server-Einstellung, ohne Antwortadresse,
+  «Angaben ungeprüft»); nichts davon in Datenbank, Protokoll, Sitzung oder Demo-Postfach. Lockfeld, Drossel 3 je
+  Stunde und IP bzw. 30 je Tag. Ohne Adresse kein Knopf. Auflagen 812–815.
 - Schulleitung je Schulhaus der Sekundarschule (#221, Kontrollpunkt 1.3): Unter «Klassen der Sekundarschule» wählt
   die Verwaltung je Schulhaus die zuständige Schulleitung (nur aktive Konten mit der Rolle Schulleitung; Konten ohne
   Rolle werden markiert und zählen nicht). Grundlage für die Weiterleitung von Anfragen zu Zweitgesprächen
@@ -249,6 +264,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Demo-Modus (#240, ersetzt Teile von #162): kein Demo-Zugangskonto und keine Meldung «neuer Besuch» mit Schule, Name
+  und E-Mail mehr; keine gemeinsame Demo, Rücksetzen um 00:00 statt 02:30. Sitzungen und Cache der Demo liegen in
+  Dateien, die Warteschlange läuft sofort (`sync`). Banner: «Keine echten Namen eingeben; Eingaben werden spätestens um
+  Mitternacht gelöscht». Auflagen 470–472 abgelöst durch 800 ff.
 - eduksx/core **0.8.0** (#168, Brüche aus Core #117, #124–#126): `ProblemException` neu aus `EduKSX\Core\Problem`,
   Maskierung im Test über `EduKSX\Core\Data\Masking`. E-Mail-Versand: Core protokolliert Änderungen und Testmails
   selbst (`mail.connection_created`, `_updated`, `_default_set`, `_activated`, `_deactivated`, `_deleted`, `_tested`,

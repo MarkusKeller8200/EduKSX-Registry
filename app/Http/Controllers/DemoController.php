@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Auth\TwoFactor;
 use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
+use App\Demo\DemoSandbox;
 use App\Models\SignatureRequest;
 use App\Models\User;
 use App\Signature\SignatureException;
@@ -18,6 +19,7 @@ use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -26,9 +28,9 @@ use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
- * Demo-Modus (#162, KONZEPT-ADMIN AD25): Einstieg mit Demo-Code und Angaben zur besuchenden Person (Entscheid 1),
- * Demo-Postfach (Entscheid 5), Beispieldateien für den Import und simulierte Unterschrift (Deepsign «fake»). Die
- * Middleware EnsureDemoMode sperrt alles mit 404, wenn der Demo-Modus aus ist.
+ * Demo-Modus (#162, KONZEPT-ADMIN AD25, AD26): Einstieg ohne Angaben (Demo-Code nur, wenn gesetzt) in eine eigene
+ * Spielwiese (#240), Demo-Postfach der Spielwiese, Beispieldateien, simulierte Unterschrift (Deepsign «fake») und
+ * Formular «Ich habe Interesse». Die Middleware EnsureDemoMode sperrt alles mit 404, wenn der Demo-Modus aus ist.
  */
 final class DemoController extends Controller
 {
@@ -42,50 +44,112 @@ final class DemoController extends Controller
     {
         return Inertia::render('demo/start', [
             'entered' => DemoMode::entered($request),
+            'codeRequired' => DemoMode::codeRequired(),
+            'ready' => DemoSandbox::templateReady(),
             'samples' => array_keys(self::SAMPLE_FILES),
         ]);
     }
 
+    /**
+     * Demo starten (#240): Kopie der Vorlage als eigene Spielwiese, Kennung nur in der Sitzung (Auflage 800), Anmeldung
+     * direkt als «Test Alle Rollen» dieser Spielwiese. Keine Angaben, keine Meldung, kein Konto.
+     */
     public function enter(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'code' => ['required', 'string', 'max:100'],
-            'school' => ['required', 'string', 'max:120'],
-            'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'string', 'email:rfc', 'max:190'],
-            'accepted' => ['accepted'],
-        ], [
-            'accepted.accepted' => 'Bitte bestätigen Sie die Hinweise zur Demo.',
-        ], [
-            'code' => 'Demo-Code', 'school' => 'Schule', 'name' => 'Name', 'email' => 'E-Mail',
-        ]);
-        if (! DemoMode::codeMatches((string) $data['code'])) {
-            SecurityLog::record('demo.denied', Organization::id(), []);
-
-            throw ValidationException::withMessages(['code' => 'Der Demo-Code stimmt nicht.']);
+        if (DemoMode::codeRequired()) {
+            $data = $request->validate(['code' => ['required', 'string', 'max:100']], [], ['code' => 'Demo-Code']);
+            if (! DemoMode::codeMatches((string) $data['code'])) {
+                throw ValidationException::withMessages(['code' => 'Der Demo-Code stimmt nicht.']);
+            }
+        }
+        if (! DemoSandbox::templateReady()) {
+            throw ValidationException::withMessages(['demo' => 'Die Demo wird gerade vorbereitet. Bitte versuchen Sie es in einigen Minuten nochmals.']);
         }
 
-        // Angaben gehen nur per Mail an die Meldeadresse; in der Demo-Datenbank und im Protokoll bleibt davon nichts
-        DemoMode::sendNotice(trim((string) $data['school']), trim((string) $data['name']), trim((string) $data['email']));
+        // Neustart: bisherige Spielwiese dieser Sitzung gleich löschen
+        $previous = DemoSandbox::fromSession($request);
+        if ($previous !== null) {
+            DemoSandbox::delete($previous);
+        }
+        $id = DemoSandbox::create();
+        if ($id === null) {
+            throw ValidationException::withMessages(['demo' => 'Die Demo ist im Moment ausgelastet. Bitte versuchen Sie es später nochmals.']);
+        }
+        DemoSandbox::activate($id);
+        $visitor = User::query()->where('email', DemoMode::VISITOR_EMAIL)->first();
+        if (! $visitor instanceof User || ! DemoMode::isVisitorAccount($visitor)) {
+            DemoSandbox::delete($id);
 
-        $access = DemoMode::createAccessUser();
-        $personas = TestMode::personas();
-        $start = collect($personas)->first(fn (User $u): bool => $u->role === User::TEST_ALL) ?? $access;
+            throw ValidationException::withMessages(['demo' => 'Die Demo wird gerade vorbereitet. Bitte versuchen Sie es in einigen Minuten nochmals.']);
+        }
 
         $request->session()->forget(['url.intended']);
-        Auth::guard('web')->login($start);
+        Auth::guard('web')->login($visitor);
         $request->session()->regenerate(true);
         $request->session()->regenerateToken();
         // Anmeldung gilt als bestätigt, aber nicht als frisch: heikle Aktionen verlangen den Code aus dem Banner
         $stale = now()->subMinutes(max(1, (int) config('registry.accounts.step_up_minutes', 10)) + 1)->getTimestamp();
         $request->session()->put(TwoFactor::SESSION_CONFIRMED, $stale);
-        $request->session()->put(DemoMode::SESSION_ENTERED, now()->getTimestamp());
-        if ($start->id !== $access->id) {
-            $request->session()->put(TestMode::SESSION_TESTER, $access->id);
-        }
-        SecurityLog::record('demo.entered', Organization::id(), ['access_id' => $access->id], null, new Actor('user', $access->id));
+        $request->session()->put(DemoSandbox::SESSION_KEY, $id);
+        $request->session()->put(TestMode::SESSION_TESTER, $visitor->id);
+        SecurityLog::record('demo.entered', Organization::id(), [], null, new Actor('user', $visitor->id));
 
-        return redirect(HomeRoute::for($start))->with('status', 'Willkommen in der Demo. Sie arbeiten als «'.$start->name.'»; über das Banner wechseln Sie die Rolle.');
+        return redirect(HomeRoute::for($visitor))->with('status', 'Willkommen in der Demo. Sie arbeiten als «'.$visitor->name.'»; über das Banner wechseln Sie die Rolle.');
+    }
+
+    /** Formular «Ich habe Interesse» (#240); ohne Empfänger in der Server-Umgebung gibt es das Formular nicht. */
+    public function interest(): Response
+    {
+        $this->ensureInterest();
+
+        return Inertia::render('demo/interesse', ['sent' => false, 'messageMax' => DemoMode::INTEREST_MESSAGE_MAX]);
+    }
+
+    /**
+     * Interesse senden: genau eine Mail an REGISTRY_DEMO_NOTIFY_TO, sonst nichts gespeichert (Auflagen 812–815). Fehler
+     * ohne die Eingaben in die Sitzung (kein «old input»); das Formular behält die Werte im Browser. Ausgefülltes
+     * Lockfeld «homepage»: wie gesendet, aber ohne Mail.
+     */
+    public function sendInterest(Request $request): RedirectResponse
+    {
+        $this->ensureInterest();
+        $validator = Validator::make($request->only(['school', 'name', 'role', 'email', 'phone', 'message', 'homepage']), [
+            'school' => ['required', 'string', 'max:120'],
+            'name' => ['required', 'string', 'max:120'],
+            'role' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'string', 'email:rfc', 'max:190'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'message' => ['nullable', 'string', 'max:'.DemoMode::INTEREST_MESSAGE_MAX],
+            'homepage' => ['nullable', 'string', 'max:200'],
+        ], [], [
+            'school' => 'Schule', 'name' => 'Name', 'role' => 'Funktion', 'email' => 'E-Mail', 'phone' => 'Telefon', 'message' => 'Nachricht',
+        ]);
+        if ($validator->fails()) {
+            return back()->withErrors($validator);
+        }
+        $data = $validator->validated();
+        if (trim((string) ($data['homepage'] ?? '')) === '') {
+            $sent = DemoMode::sendInterest([
+                'school' => (string) $data['school'],
+                'name' => (string) $data['name'],
+                'role' => (string) $data['role'],
+                'email' => (string) $data['email'],
+                'phone' => (string) ($data['phone'] ?? ''),
+                'message' => (string) ($data['message'] ?? ''),
+            ]);
+            if (! $sent) {
+                return back()->withErrors(['interest' => 'Die Nachricht liess sich nicht senden. Bitte versuchen Sie es später nochmals.']);
+            }
+        }
+
+        return redirect('/demo/interesse/gesendet');
+    }
+
+    public function interestSent(): Response
+    {
+        $this->ensureInterest();
+
+        return Inertia::render('demo/interesse', ['sent' => true, 'messageMax' => DemoMode::INTEREST_MESSAGE_MAX]);
     }
 
     public function mailbox(Request $request): Response
@@ -115,6 +179,8 @@ final class DemoController extends Controller
 
         return Inertia::render('demo/mail', [
             'mail' => [...$found, 'attachments' => $attachments],
+            // Links der Vorschau nur auf die Demo selbst klickbar (Auflage 803)
+            'origin' => rtrim(url('/'), '/'),
         ]);
     }
 
@@ -188,9 +254,16 @@ final class DemoController extends Controller
 
     private function ensureEntered(Request $request): void
     {
-        // Einstieg in dieser Sitzung und gültiges Demo-Zugangskonto (nach der nächtlichen Rücksetzung nicht mehr)
+        // Spielwiese dieser Sitzung aktiv und «Test Alle Rollen» gültig
         if (! DemoMode::entered($request) || TestMode::tester($request) === null) {
             abort(403, 'Bitte zuerst die Demo starten.');
+        }
+    }
+
+    private function ensureInterest(): void
+    {
+        if (DemoMode::interestRecipient() === null) {
+            abort(404);
         }
     }
 }

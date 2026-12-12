@@ -6,9 +6,10 @@ import type { SharedProps } from '@/types/shared';
 type Demo = NonNullable<SharedProps['demo']>;
 
 /**
- * Banner «Demo» (#162, KONZEPT-ADMIN AD25): auf jeder Seite der Demo-Instanz, auch ohne Einstieg und in der Sicht der
- * Klassenlehrperson. Hinweise nach Entscheid 2 (gemeinsame Demo, nachts gelöscht), Link zum Demo-Postfach und der
- * Bestätigungscode, der in der Demo die Authenticator-App ersetzt.
+ * Banner «Demo» (#162, #240, KONZEPT-ADMIN AD25, AD26): auf jeder Seite der Demo-Instanz, auch ohne Einstieg und in der
+ * Sicht der Klassenlehrperson. Hinweis nach Auflage 805 (keine echten Namen, Löschung spätestens um Mitternacht), Link
+ * zum Demo-Postfach der eigenen Spielwiese, der Bestätigungscode statt Authenticator-App und – wenn eingerichtet – der
+ * Knopf «Ich habe Interesse».
  */
 function DemoStrip({ demo }: { demo: Demo }) {
     return (
@@ -19,9 +20,9 @@ function DemoStrip({ demo }: { demo: Demo }) {
         >
             <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1">
                 <p>
-                    <strong>Demo – bitte nur erfundene Daten eingeben.</strong>{' '}
-                    Eingaben sind für andere Besuchende sichtbar und werden jede
-                    Nacht gelöscht. Mails werden nicht versendet.
+                    <strong>Demo – keine echten Namen eingeben.</strong>{' '}
+                    Eingaben werden spätestens um Mitternacht gelöscht. Mails
+                    werden nicht versendet.
                 </p>
                 {demo.entered ? (
                     <>
@@ -52,6 +53,14 @@ function DemoStrip({ demo }: { demo: Demo }) {
                         Demo starten
                     </Link>
                 )}
+                {demo.interest ? (
+                    <Link
+                        href="/demo/interesse"
+                        className="ml-auto rounded-md border border-sky-700 px-2 py-0.5 font-semibold hover:bg-sky-200 dark:border-sky-300 dark:hover:bg-sky-900"
+                    >
+                        Ich habe Interesse
+                    </Link>
+                ) : null}
             </div>
         </section>
     );

@@ -1,34 +1,32 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import {
-    Alert,
-    Button,
-    Checkbox,
-    Field,
-    Input,
-    buttonClasses,
-} from '@eduksx/ui';
+import { Alert, Button, Field, Input, buttonClasses } from '@eduksx/ui';
 import type { FormEvent } from 'react';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 import type { SharedProps } from '@/types/shared';
 
 type Props = {
     entered: boolean;
+    /** Demo-Code verlangt (nur wenn auf dem Server gesetzt) */
+    codeRequired: boolean;
+    /** Vorlage mit den Zufallsdaten bereit */
+    ready: boolean;
     samples: string[];
 };
 
 /**
- * Einstieg in die Demo (#162, Entscheid 1): gemeinsamer Demo-Code und Angaben zur besuchenden Person. Schule, Name und
- * E-Mail gehen nur als Meldung an den Entwickler; in der Demo selbst bleibt davon nichts.
+ * Einstieg in die Demo (#162, #240): ein Knopf, ohne Angaben; nur wenn auf dem Server ein Demo-Code gesetzt ist, ein
+ * Feld dafür. Jeder Besuch erhält eine eigene Spielwiese mit erfundenen Daten, die spätestens um Mitternacht gelöscht
+ * wird (Auflage 805).
  */
-export default function DemoStart({ entered, samples }: Props) {
-    const { flash } = usePage<SharedProps>().props;
-    const form = useForm({
-        code: '',
-        school: '',
-        name: '',
-        email: '',
-        accepted: false,
-    });
+export default function DemoStart({
+    entered,
+    codeRequired,
+    ready,
+    samples,
+}: Props) {
+    const { flash, demo } = usePage<SharedProps>().props;
+    const form = useForm({ code: '' });
+    const errors = form.errors as Record<string, string | undefined>;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -38,7 +36,7 @@ export default function DemoStart({ entered, samples }: Props) {
     return (
         <InfoLayout
             title="Demo von EduKSX-Registry"
-            lead="Probieren Sie den ganzen Übertritt mit erfundenen Daten aus – in allen Rollen, ohne dass eine Mail versendet wird."
+            lead="Probieren Sie den ganzen Übertritt mit erfundenen Daten aus – in allen Rollen, ohne Konto und ohne dass eine Mail versendet wird."
         >
             {flash.status ? (
                 <Alert variant="info" announce>
@@ -66,6 +64,19 @@ export default function DemoStart({ entered, samples }: Props) {
                             Demo-Postfach
                         </Link>
                     </p>
+                    <p className="text-sm text-muted-foreground">
+                        «Demo neu starten» löscht Ihre Eingaben und beginnt mit
+                        frischen Beispieldaten.
+                    </p>
+                    <form onSubmit={submit}>
+                        <Button
+                            type="submit"
+                            variant="ghost"
+                            loading={form.processing}
+                        >
+                            Demo neu starten
+                        </Button>
+                    </form>
                 </InfoSection>
             ) : (
                 <section
@@ -75,120 +86,80 @@ export default function DemoStart({ entered, samples }: Props) {
                     <h2 id="einstieg" className="text-lg font-semibold">
                         Demo starten
                     </h2>
-                    <p className="text-sm text-muted-foreground">
-                        Den Demo-Code erhalten Sie vom Entwickler von
-                        EduKSX-Registry.
-                    </p>
-                    <div className="flex flex-col gap-2 rounded-md border p-3 text-sm">
-                        <p className="font-semibold">
-                            Was mit Ihren Angaben geschieht
-                        </p>
-                        <ul className="list-disc space-y-1 pl-5">
-                            <li>
-                                Schule, Name und E-Mail gehen einmal per Mail an
-                                den Entwickler von EduKSX-Registry (Kontakt
-                                unter{' '}
-                                <Link
-                                    href="/hilfe"
-                                    className="underline underline-offset-2"
-                                >
-                                    Hilfe
-                                </Link>
-                                ).
-                            </li>
-                            <li>
-                                Zweck: Rückfragen zur Demo und zum Einsatz an
-                                Ihrer Schule. Keine Werbung, kein Newsletter,
-                                keine Weitergabe.
-                            </li>
-                            <li>
-                                Die Mail liegt im Postfach des Entwicklers und
-                                bei dessen Mailanbieter; sie wird gelöscht,
-                                sobald sie nicht mehr nötig ist, spätestens nach
-                                12 Monaten – auf Wunsch per Mail sofort.
-                            </li>
-                            <li>
-                                In der Demo selbst werden die Angaben nicht
-                                gespeichert. Wie bei jeder Website protokolliert
-                                der Hoster Zugriffe mit IP-Adresse.
-                            </li>
-                        </ul>
-                    </div>
+                    <ul className="list-disc space-y-1 pl-5 text-sm">
+                        <li>
+                            Sie erhalten eine eigene Demo mit erfundenen
+                            Beispieldaten. Ihre Eingaben sieht niemand sonst.
+                        </li>
+                        <li>
+                            <strong>Bitte keine echten Namen eingeben.</strong>{' '}
+                            Eingaben werden spätestens um Mitternacht gelöscht,
+                            nach 4 Stunden ohne Nutzung schon früher.
+                        </li>
+                        <li>
+                            Sie brauchen kein Konto und geben keine Angaben zu
+                            Ihrer Person an. Wie bei jeder Website protokolliert
+                            der Hoster Zugriffe mit IP-Adresse.
+                        </li>
+                    </ul>
+                    {errors.demo ? (
+                        <Alert variant="warning" announce>
+                            {errors.demo}
+                        </Alert>
+                    ) : null}
+                    {!ready ? (
+                        <Alert variant="info">
+                            Die Demo wird gerade vorbereitet. Bitte versuchen
+                            Sie es in einigen Minuten nochmals.
+                        </Alert>
+                    ) : null}
                     <form
                         onSubmit={submit}
                         className="flex flex-col gap-4"
                         noValidate
                     >
-                        <Field
-                            label="Demo-Code"
-                            error={form.errors.code}
-                            required
-                        >
-                            <Input
-                                autoComplete="off"
-                                value={form.data.code}
-                                onChange={(e) =>
-                                    form.setData('code', e.target.value)
-                                }
-                            />
-                        </Field>
-                        <Field
-                            label="Schule"
-                            error={form.errors.school}
-                            required
-                        >
-                            <Input
-                                autoComplete="organization"
-                                value={form.data.school}
-                                onChange={(e) =>
-                                    form.setData('school', e.target.value)
-                                }
-                            />
-                        </Field>
-                        <Field label="Name" error={form.errors.name} required>
-                            <Input
-                                autoComplete="name"
-                                value={form.data.name}
-                                onChange={(e) =>
-                                    form.setData('name', e.target.value)
-                                }
-                            />
-                        </Field>
-                        <Field
-                            label="E-Mail"
-                            error={form.errors.email}
-                            required
-                        >
-                            <Input
-                                type="email"
-                                autoComplete="email"
-                                value={form.data.email}
-                                onChange={(e) =>
-                                    form.setData('email', e.target.value)
-                                }
-                            />
-                        </Field>
-                        <Checkbox
-                            label="Ich gebe in der Demo nur erfundene Daten ein. Mir ist bewusst, dass andere Besuchende meine Eingaben sehen und dass alles jede Nacht gelöscht wird."
-                            checked={form.data.accepted}
-                            onChange={(e) =>
-                                form.setData('accepted', e.target.checked)
-                            }
-                        />
-                        {form.errors.accepted ? (
-                            <p
-                                className="text-sm text-destructive"
-                                role="alert"
+                        {codeRequired ? (
+                            <Field
+                                label="Demo-Code"
+                                error={form.errors.code}
+                                required
                             >
-                                {form.errors.accepted}
-                            </p>
+                                <Input
+                                    autoComplete="off"
+                                    value={form.data.code}
+                                    onChange={(e) =>
+                                        form.setData('code', e.target.value)
+                                    }
+                                />
+                            </Field>
                         ) : null}
-                        <Button type="submit" loading={form.processing}>
+                        <Button
+                            type="submit"
+                            loading={form.processing}
+                            disabled={!ready}
+                            className="self-start"
+                        >
                             Demo starten
                         </Button>
                     </form>
                 </section>
             )}
+            {demo?.interest ? (
+                <InfoSection id="interesse" title="Registry an Ihrer Schule?">
+                    <p>
+                        Möchten Sie mehr erfahren oder Registry vorgestellt
+                        bekommen? Schreiben Sie uns.
+                    </p>
+                    <p>
+                        <Link
+                            href="/demo/interesse"
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Ich habe Interesse
+                        </Link>
+                    </p>
+                </InfoSection>
+            ) : null}
             <InfoSection id="so-gehts" title="So funktioniert die Demo">
                 <ul className="list-disc space-y-1 pl-5">
                     <li>
@@ -197,12 +168,15 @@ export default function DemoStart({ entered, samples }: Props) {
                         Klassenlehrperson oder der Primarschulverwaltung.
                     </li>
                     <li>
-                        Für den Import der Schülerlisten stehen erfundene
-                        Beispieldateien bereit.
+                        Eine laufende Einschulung mit erfundenen Kindern in
+                        allen Ständen ist schon da: offene Listen, Formulare in
+                        Arbeit und abgeschlossen, Zuteilungsentscheide,
+                        Zweitgespräche, Entscheide der Schulpflege und
+                        Klasseneinteilung.
                     </li>
                     <li>
-                        Mails landen im Demo-Postfach; Links darin lassen sich
-                        direkt öffnen.
+                        Mails landen in Ihrem Demo-Postfach; Links darin lassen
+                        sich direkt öffnen.
                     </li>
                     <li>
                         Wo sonst die Authenticator-App einen Code liefert, steht
@@ -216,6 +190,9 @@ export default function DemoStart({ entered, samples }: Props) {
             </InfoSection>
             {samples.length > 0 ? (
                 <InfoSection id="beispieldateien" title="Beispieldateien">
+                    <p>
+                        Erfundene Listen, um den Import selbst auszuprobieren.
+                    </p>
                     <ul className="list-disc space-y-1 pl-5">
                         {samples.map((file) => (
                             <li key={file}>

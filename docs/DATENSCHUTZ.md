@@ -14,6 +14,22 @@ Quelle bzw. Entscheid).
 Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 
 > **DSFA bzw. Vorabkontrolle:** Wegen besonders schützenswerter Daten ist zu klären, ob eine Datenschutz-Folgenabschätzung bzw. Vorabkontrolle nötig ist – dazu gibt es das Issue «Datenschutz: DSFA bzw. Vorabkontrolle klären».
+>
+> **Abklärung #8 (2026-12-12, Vorschlag – Bestätigung Markus):** Eine Vorabkontrolle nach § 10 IDG in Verbindung mit
+> § 24 IDV ist voraussichtlich **nötig**. Laut Merkblatt der Datenschutzbeauftragten des Kantons Zürich lösen besondere
+> Risiken sie aus; hier treffen mehrere zu:
+> - Sammlung einer Vielzahl besonderer Personendaten (Rückseite K4 mit sonderpädagogischen Massnahmen, Zuteilungs- und
+>   Rekursentscheide);
+> - gemeinsame Bearbeitung durch mindestens drei öffentliche Organe (Sekundarschule und die Primarschulgemeinden, mit
+>   eigenen Konten der Primar-Verwaltungen);
+> - Abrufverfahren (Primar-Verwaltung, Klassenlehrpersonen und Eltern greifen online zu);
+> - grosse Zahl betroffener Personen (jeder Jahrgang samt Erziehungsberechtigten).
+>
+> Einreichen muss das verantwortliche Organ (Schulpflege) in der Konzeptphase, vor dem Echtbetrieb, bei der
+> Datenschutzbeauftragten des Kantons Zürich (ob eine kommunale Datenschutzstelle zuständig ist: ZU PRÜFEN). Unterlagen:
+> ISDS-Konzept (nach Hermes), DSFA auf dem Formular der Datenschutzbeauftragten, Rechtsgrundlagenanalyse (§§ 8, 16, 17
+> IDG). In die DSFA gehören auch Lösch-Job (#22), Auskunft (#23), CMI/Escola-Export (786–789, 856), Elternzugang und
+> Demo-Instanz (830). Quelle: [Merkblatt Vorabkontrolle](https://docs.datenschutz.ch/u/d/publikationen/formulare-merkblaetter/merkblatt_vorabkontrolle.pdf).
 
 ## 1. Datenfluss
 

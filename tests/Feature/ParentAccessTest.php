@@ -464,7 +464,7 @@ final class ParentAccessTest extends TestCase
         $this->login($token, $code);
         $response = $this->get('/eltern/uebersicht')->assertOk();
         $props = $response->viewData('page')['props'];
-        $allowed = ['errors', 'name', 'auth', 'testMode', 'demo', 'flash', 'footer', 'shell', ...OverviewController::PROPS];
+        $allowed = ['errors', 'name', 'auth', 'testMode', 'demo', 'flash', 'footer', 'shell', 'appearance', ...OverviewController::PROPS];
         $this->assertSame([], array_values(array_diff(array_keys($props), $allowed)));
         $json = (string) json_encode($props, JSON_UNESCAPED_UNICODE);
         $ahv = (string) $this->student->refresh()->social_security_number;

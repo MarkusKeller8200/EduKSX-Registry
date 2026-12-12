@@ -45,7 +45,12 @@ async function check(page, path, scheme, findings) {
         });
         return;
     }
-    const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    // Wortmarken und Signatur (Farbsegmente mit data-tone) sind Logos: ohne Kontrastvorgabe (WCAG 1.4.3, Ausnahme
+    // «Logotypes»); ihr Name steht als aria-label am Element mit role="img"
+    const result = await new AxeBuilder({ page })
+        .withTags(TAGS)
+        .exclude('[data-tone]')
+        .analyze();
     for (const v of result.violations) {
         findings.push({
             path,

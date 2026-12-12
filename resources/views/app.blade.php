@@ -48,7 +48,7 @@
             <title>{{ config('app.name', 'EduKSX-Registry') }}</title>
         </x-inertia::head>
     </head>
-    <body class="font-sans antialiased">
+    <body class="bg-background font-sans text-foreground antialiased">
         {{-- Banner «Neue Version verfügbar» ganz oben, eigener React-Baum (resources/js/new-version.tsx) --}}
         <div id="neue-version"></div>
         <x-inertia::app />

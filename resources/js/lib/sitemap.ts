@@ -628,6 +628,18 @@ export function extraSections(can: Can): SitemapSection[] {
                     reach: 'link',
                     via: 'Demo-Postfach',
                 },
+                {
+                    path: '/demo/interesse',
+                    label: 'Ich habe Interesse',
+                    reach: 'link',
+                    via: 'Leiste des Demomodus › Ich habe Interesse',
+                },
+                {
+                    path: '/demo/interesse/gesendet',
+                    label: 'Interesse gesendet',
+                    reach: 'link',
+                    via: 'Ich habe Interesse › Senden',
+                },
             ].map((page) => pageNode(page as SitemapPage, false)),
         });
     }

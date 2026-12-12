@@ -1,0 +1,442 @@
+<?php
+
+namespace App\Demo;
+
+use App\Models\ConversationAppointment;
+use App\Models\PlacementDecision;
+use App\Models\SecondaryClass;
+use App\Models\SecondaryClassAssignment;
+use App\Models\SecondarySchoolHouse;
+use App\Models\SecondTalkPlan;
+use App\Models\SendingMunicipality;
+use App\Models\SendingSchool;
+use App\Models\TransitionClass;
+use App\Models\TransitionClassTeacher;
+use App\Models\TransitionForm;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Models\TransitionTeacher;
+use App\Testing\TestMode;
+use App\Transition\ClassStatus;
+use App\Transition\ParentConsent;
+use App\Transition\RoundStatus;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Random\Engine\Mt19937;
+use Random\Engine\Secure;
+use Random\Randomizer;
+
+/**
+ * Zufallsdaten der Demo (#240, `registry:demo-daten`, Auflage 824): erfundene Primarschulgemeinden, Schulhäuser,
+ * Klassenlehrpersonen und eine laufende Einschulung mit Kindern in allen Ständen (Liste offen, Formular in Arbeit bzw.
+ * abgeschlossen, ZE1, Zweitgespräch geplant, ZE2, Entscheid der Schulpflege, nicht eintretend, Klasseneinteilung),
+ * dazu die Testpersonen. Damit zeigt jede Seite der Demo Inhalt.
+ *
+ * Nur erfundene Werte: Namen aus festen Listen (die Anwendung enthält Faker nur in der Entwicklung, deshalb keine
+ * Faker-Abhängigkeit im Image), E-Mails nur unter `.example` (RFC 2606), Telefonnummern im ungültigen Bereich
+ * «+41 00», keine AHV-Nummer, keine Scans und keine Rückseite (K4). Nie Daten aus Produktion oder dev. Mit festem
+ * Seed entsteht immer derselbe Bestand (Tests).
+ */
+final class DemoData
+{
+    public const DEFAULT_CHILDREN = 75;
+
+    public const MIN_CHILDREN = 10;
+
+    public const MAX_CHILDREN = 200;
+
+    /** Erfundener Ort der Beispielschule (DemoMode::applyConfig). */
+    public const PLACE = 'Beispielhausen';
+
+    /** Primarschulgemeinden (ohne echten Ortsnamen): Name → [Schulhäuser, Domain]. */
+    public const MUNICIPALITIES = [
+        'Primarschule Ahorn' => [['Schulhaus Ahornweg', 'Schulhaus Erlenhof'], 'primar-ahorn.example'],
+        'Primarschule Linde' => [['Schulhaus Lindenplatz'], 'primar-linde.example'],
+        'Primarschule Birke' => [['Schulhaus Birkenrain'], 'primar-birke.example'],
+    ];
+
+    /** Schulhäuser der Sekundarschule mit ihren Klassen (Abteilung je Klasse). */
+    public const SECONDARY_HOUSES = [
+        'Schulhaus Bachwiese' => ['1a' => 'A', '1b' => 'B', '1c' => 'C'],
+        'Schulhaus Sonnenberg' => ['1d' => 'A', '1e' => 'B', '1f' => 'C'],
+    ];
+
+    private const GIVEN_NAMES = [
+        'Lina', 'Mia', 'Emma', 'Lea', 'Sofia', 'Elena', 'Lara', 'Nina', 'Alina', 'Leonie', 'Ella', 'Zoe', 'Laura', 'Sara',
+        'Anna', 'Mila', 'Jana', 'Elin', 'Amélie', 'Chiara', 'Noah', 'Liam', 'Luca', 'Leon', 'Elias', 'Matteo', 'Levin',
+        'Nico', 'Gian', 'Jonas', 'Samuel', 'Lio', 'Julian', 'David', 'Ben', 'Tim', 'Finn', 'Aaron', 'Dario', 'Ilias',
+        'Arian', 'Malik', 'Yanis', 'Rafael', 'Nora', 'Aurora', 'Hanna', 'Selina',
+    ];
+
+    private const FAMILY_NAMES = [
+        'Müller', 'Meier', 'Schmid', 'Keller', 'Weber', 'Huber', 'Schneider', 'Steiner', 'Fischer', 'Gerber', 'Brunner',
+        'Baumann', 'Frei', 'Zimmermann', 'Moser', 'Widmer', 'Wyss', 'Graf', 'Roth', 'Suter', 'Baumgartner', 'Bachmann',
+        'Studer', 'Bühler', 'Kälin', 'Lüthi', 'Hofer', 'Kunz', 'Lehmann', 'Marti', 'Ammann', 'Bucher', 'Hess', 'Egli',
+        'Arnold', 'Bosshard', 'Koller', 'Ferrari', 'Rossi', 'Bianchi', 'Da Silva', 'Ferreira', 'Berisha', 'Krasniqi',
+        'Yilmaz', 'Nguyen', 'Rexhepi', 'Haller', 'Vogel', 'Sommer',
+    ];
+
+    private const STREETS = ['Beispielweg', 'Ahornweg', 'Lindenstrasse', 'Bachweg', 'Sonnenrain', 'Wiesenstrasse', 'Gartenweg', 'Rebenstrasse'];
+
+    /** Nationalität und Erstsprache (Codes wie im Import). */
+    private const ORIGINS = [['CH', 'de'], ['CH', 'de'], ['CH', 'de'], ['CH', 'de'], ['DE', 'de'], ['IT', 'it'], ['PT', 'pt'], ['XK', 'sq'], ['CH', 'fr']];
+
+    /** Stand der Kinder je Profil einer Klasse: Stand → Gewicht. */
+    private const PROFILES = [
+        'submitted' => ['ze1' => 60, 'ze2_planned' => 12, 'ze2' => 14, 'board' => 14],
+        'in_progress' => ['open' => 20, 'draft' => 40, 'ze1' => 30, 'ze2_planned' => 10],
+        'link_sent' => ['open' => 65, 'draft' => 35],
+        'pending' => ['open' => 100],
+    ];
+
+    /** Klassen: Gemeinde, Schulhaus-Index, Klassenname, Profil. */
+    private const CLASSES = [
+        ['Primarschule Ahorn', 0, '6a', 'submitted'],
+        ['Primarschule Ahorn', 1, '6b', 'in_progress'],
+        ['Primarschule Linde', 0, '6a', 'submitted'],
+        ['Primarschule Linde', 0, '6b', 'link_sent'],
+        ['Primarschule Birke', 0, '6', 'pending'],
+    ];
+
+    private Randomizer $random;
+
+    private Carbon $today;
+
+    /** @var array<string, int> vergebene Namen, damit keine Doppel entstehen */
+    private array $used = [];
+
+    private function __construct(?int $seed)
+    {
+        $this->random = new Randomizer($seed !== null ? new Mt19937($seed) : new Secure);
+        $this->today = Carbon::today('Europe/Zurich');
+    }
+
+    /** Erzeugt den ganzen Bestand in der aktuellen Datenbank; gibt die Einschulung zurück. */
+    public static function generate(?int $seed = null, int $children = self::DEFAULT_CHILDREN): TransitionRound
+    {
+        $children = max(self::MIN_CHILDREN, min(self::MAX_CHILDREN, $children));
+
+        return DB::transaction(fn (): TransitionRound => (new self($seed))->run($children));
+    }
+
+    /** Schuljahr der laufenden Einschulung: ab August die übernächste, sonst die nächste Sekundarschulzeit. */
+    public static function schoolYear(?Carbon $today = null): int
+    {
+        $today ??= Carbon::today('Europe/Zurich');
+
+        return $today->month >= 8 ? $today->year + 1 : $today->year;
+    }
+
+    private function run(int $children): TransitionRound
+    {
+        $year = self::schoolYear($this->today);
+        $round = new TransitionRound;
+        $round->forceFill([
+            'name' => TransitionRound::defaultName($year),
+            'school_year_start' => $year,
+            'status' => RoundStatus::Open->value,
+            'info_event_on' => $this->date(-60),
+            'submission_due_on' => $this->date(21),
+            'second_submission_due_on' => $this->date(70),
+            'links_valid_until_on' => $this->date(150),
+            'board_meeting_on' => $this->date(90),
+        ])->save();
+
+        $schools = $this->municipalities();
+        $houses = $this->secondaryHouses($round);
+
+        // Kinder auf die Klassen verteilen (gleichmässig, Rest auf die ersten Klassen)
+        $count = count(self::CLASSES);
+        foreach (self::CLASSES as $index => [$municipality, $schoolIndex, $name, $profile]) {
+            $size = intdiv($children, $count) + ($index < $children % $count ? 1 : 0);
+            $this->transitionClass($round, $schools[$municipality][$schoolIndex], $name, $profile, $size, $houses);
+        }
+
+        TestMode::personas();
+
+        return $round;
+    }
+
+    /** @return array<string, list<SendingSchool>> */
+    private function municipalities(): array
+    {
+        $schools = [];
+        $order = 10;
+        foreach (self::MUNICIPALITIES as $name => [$houses, $domain]) {
+            $municipality = new SendingMunicipality;
+            $municipality->forceFill([
+                'name' => $name,
+                'sort_order' => $order,
+                'domain' => $domain,
+                'contact_email' => 'schulverwaltung@'.$domain,
+                'contact_phone' => '+41 00 000 00 '.sprintf('%02d', $order),
+            ])->save();
+            $order += 10;
+            foreach ($houses as $house) {
+                $schools[$name][] = SendingSchool::query()->create(['sending_municipality_id' => $municipality->id, 'name' => $house]);
+            }
+        }
+
+        return $schools;
+    }
+
+    /** @return array<string, SecondaryClass> Klassenname → Klasse */
+    private function secondaryHouses(TransitionRound $round): array
+    {
+        $classes = [];
+        $order = 0;
+        foreach (self::SECONDARY_HOUSES as $houseName => $houseClasses) {
+            $house = new SecondarySchoolHouse;
+            $house->forceFill(['name' => $houseName, 'sort_order' => $order++])->save();
+            $sort = 0;
+            foreach ($houseClasses as $className => $division) {
+                $classes[$className] = SecondaryClass::query()->create([
+                    'transition_round_id' => $round->id,
+                    'secondary_school_house_id' => $house->id,
+                    'name' => $className,
+                    'division' => $division,
+                    'sort_order' => $sort++,
+                ]);
+            }
+        }
+
+        return $classes;
+    }
+
+    /** @param array<string, SecondaryClass> $secondary */
+    private function transitionClass(TransitionRound $round, SendingSchool $school, string $name, string $profile, int $size, array $secondary): void
+    {
+        $class = TransitionClass::query()->create([
+            'transition_round_id' => $round->id,
+            'sending_school_id' => $school->id,
+            'name' => $name,
+            'status' => match ($profile) {
+                'submitted' => ClassStatus::Submitted->value,
+                'in_progress' => ClassStatus::InProgress->value,
+                'link_sent' => ClassStatus::LinkSent->value,
+                default => ClassStatus::Pending->value,
+            },
+        ]);
+        $domain = self::MUNICIPALITIES[$school->municipality->name][1] ?? 'primar.example';
+        [$given, $family] = $this->name();
+        $teacher = TransitionTeacher::query()->create([
+            'transition_round_id' => $round->id,
+            'given_name' => $given,
+            'family_name' => $family,
+            'email' => self::mailLocal($given, $family).'@'.$domain,
+            'phone' => '+41 00 000 '.sprintf('%02d %02d', $this->random->getInt(10, 99), $this->random->getInt(10, 99)),
+        ]);
+        TransitionClassTeacher::query()->create(['transition_class_id' => $class->id, 'transition_teacher_id' => $teacher->id]);
+
+        for ($i = 0; $i < $size; $i++) {
+            $stage = $this->pick(self::PROFILES[$profile]);
+            // ein Kind tritt nicht in die Sekundarschule ein (#67), nur in einer abgeschlossenen Klasse
+            if ($profile === 'submitted' && $i === $size - 1 && $name === '6a' && $school->municipality->name === 'Primarschule Ahorn') {
+                $stage = 'not_entering';
+            }
+            $this->student($round, $class, $stage, $secondary, $profile === 'submitted');
+        }
+    }
+
+    /** @param array<string, SecondaryClass> $secondary */
+    private function student(TransitionRound $round, TransitionClass $class, string $stage, array $secondary, bool $assign): void
+    {
+        [$given, $family] = $this->name();
+        [$nationality, $language] = $this->random->shuffleArray(self::ORIGINS)[0];
+        $year = $round->school_year_start - 13 + $this->random->getInt(0, 1);
+        $student = TransitionStudent::query()->create([
+            'transition_class_id' => $class->id,
+            'transition_round_id' => $round->id,
+            'family_name' => $family,
+            'given_name' => $given,
+            'born_on' => sprintf('%04d-%02d-%02d', $year, $this->random->getInt(1, 12), $this->random->getInt(1, 28)),
+            // keine AHV-Nummer in der Demo (Auflage 824)
+            'social_security_number' => null,
+            'nationality_code' => $nationality,
+            'first_language_code' => $language,
+            'street_address' => self::STREETS[$this->random->getInt(0, count(self::STREETS) - 1)].' '.$this->random->getInt(1, 60),
+            'postal_code' => '9990',
+            'locality' => self::PLACE,
+            'phone' => '+41 00 000 '.sprintf('%02d %02d', $this->random->getInt(10, 99), $this->random->getInt(10, 99)),
+        ]);
+        $this->guardians($student, $family);
+
+        if ($stage === 'not_entering') {
+            $student->forceFill(['not_entering_at' => $this->today->copy()->subDays(10)])->save();
+
+            return;
+        }
+        if ($stage === 'open') {
+            if ($this->random->getInt(0, 3) === 0) {
+                $this->appointment($student, $class);
+            }
+
+            return;
+        }
+
+        $division = $this->pick(['A' => 50, 'B' => 35, 'C' => 15]);
+        $talk = $this->date(-$this->random->getInt(5, 40));
+        $form = new TransitionForm;
+        $form->forceFill([
+            'transition_student_id' => $student->id,
+            'is_registered_gymnasium' => $division === 'A' && $this->random->getInt(0, 4) === 0,
+            'remarks' => $this->random->getInt(0, 3) === 0 ? 'Erfundene Bemerkung für die Demo.' : null,
+        ]);
+        if ($stage === 'draft') {
+            $form->save();
+            $this->appointment($student, $class);
+            $this->decision($student, 1, $division, null, null, false);
+
+            return;
+        }
+        $form->forceFill(['submitted_at' => $this->dateTime(-$this->random->getInt(1, 20)), 'data_checked_at' => $this->dateTime(-21)])->save();
+
+        $agreedFirst = $stage === 'ze1';
+        $this->decision($student, 1, $division, $agreedFirst ? ParentConsent::Agreed : ParentConsent::Disagreed, $talk, true);
+        $final = $agreedFirst ? $division : null;
+
+        if ($stage === 'ze2_planned') {
+            [$tGiven, $tFamily] = $this->name();
+            SecondTalkPlan::query()->create([
+                'transition_student_id' => $student->id,
+                'secondary_teacher_name' => $tGiven.' '.$tFamily,
+                'secondary_teacher_email' => self::mailLocal($tGiven, $tFamily).'@sek-beispiel.example',
+                'scheduled_at' => $this->dateTime($this->random->getInt(3, 30), $this->random->getInt(13, 17)),
+                'place' => array_key_first(self::SECONDARY_HOUSES).', Zimmer '.$this->random->getInt(1, 30),
+            ]);
+        }
+        if ($stage === 'ze2' || $stage === 'board') {
+            $second = $division === 'C' ? 'B' : ($division === 'B' ? $this->pick(['A' => 1, 'C' => 1]) : 'B');
+            $agreedSecond = $stage === 'ze2';
+            $this->decision($student, 2, $second, $agreedSecond ? ParentConsent::Agreed : ParentConsent::Disagreed, $this->date(-$this->random->getInt(1, 4)), true);
+            $final = $agreedSecond ? $second : null;
+        }
+        if ($stage === 'board') {
+            $board = new PlacementDecision;
+            $decided = $this->random->getInt(0, 2) > 0;
+            $board->forceFill([
+                'transition_student_id' => $student->id,
+                'stage' => 3,
+                'status' => 'submitted',
+                'division' => $division,
+                'referred_on' => $this->date(-3),
+                'decided_on' => $decided ? $this->date(-2) : null,
+                'notified_on' => $decided && $this->random->getInt(0, 1) === 1 ? $this->date(-1) : null,
+                'decision_reference' => $decided ? 'SP-'.$round->school_year_start.'-'.sprintf('%03d', $this->random->getInt(1, 999)) : null,
+            ])->save();
+            $final = $decided ? $division : null;
+        }
+
+        // Klasseneinteilung für Kinder mit feststehender Abteilung in abgeschlossenen Klassen
+        if ($assign && $final !== null && $this->random->getInt(0, 4) > 0) {
+            $candidates = array_values(array_filter($secondary, fn (SecondaryClass $c): bool => $c->division === $final));
+            $target = $candidates[$this->random->getInt(0, count($candidates) - 1)];
+            $assignment = new SecondaryClassAssignment;
+            $assignment->forceFill([
+                'transition_round_id' => $round->id,
+                'transition_student_id' => $student->id,
+                'secondary_school_house_id' => $target->secondary_school_house_id,
+                'secondary_class_id' => $target->id,
+                'division_at_assignment' => $final,
+                'assigned_at' => $this->dateTime(-1),
+            ])->save();
+        }
+    }
+
+    private function decision(TransitionStudent $student, int $stage, string $division, ?ParentConsent $consent, ?string $held, bool $submitted): void
+    {
+        $decision = new PlacementDecision;
+        $decision->forceFill([
+            'transition_student_id' => $student->id,
+            'stage' => $stage,
+            'status' => $submitted ? 'submitted' : 'draft',
+            'division' => $division,
+            'decided_place' => self::PLACE,
+            'conversation_mode' => $stage === 1 ? 'in_person' : null,
+            'conversation_held_on' => $held,
+            'conversation_remark' => $held !== null ? 'Erfundene Bemerkung zum Gespräch.' : null,
+            'parent_consent' => $consent?->value,
+            'parent_division' => $stage === 1 && $consent === ParentConsent::Disagreed ? ($division === 'C' ? 'B' : 'A') : null,
+            'parents_declared_on' => $consent !== null ? $held : null,
+            'parents_declared_place' => $consent !== null ? self::PLACE : null,
+            'decided_on' => $submitted ? $held : null,
+            'school_head_name' => $stage === 2 ? 'Erfundene Schulleitung' : null,
+            'secondary_teacher_name' => $stage === 2 ? 'Erfundene Sek-Lehrperson' : null,
+            'submitted_at' => $submitted ? $this->dateTime(-1) : null,
+        ])->save();
+    }
+
+    private function appointment(TransitionStudent $student, TransitionClass $class): void
+    {
+        ConversationAppointment::query()->create([
+            'transition_student_id' => $student->id,
+            'scheduled_at' => $this->dateTime($this->random->getInt(1, 20), $this->random->getInt(13, 18)),
+            'place' => 'Schulzimmer '.$class->name,
+        ]);
+    }
+
+    private function guardians(TransitionStudent $student, string $family): void
+    {
+        $types = $this->random->getInt(0, 4) === 0 ? ['mother'] : ['mother', 'father'];
+        foreach ($types as $position => $type) {
+            $given = $type === 'mother'
+                ? self::GIVEN_NAMES[$this->random->getInt(0, 19)]
+                : self::GIVEN_NAMES[$this->random->getInt(20, count(self::GIVEN_NAMES) - 5)];
+            TransitionGuardian::query()->create([
+                'transition_student_id' => $student->id,
+                'position' => $position + 1,
+                'relationship_type' => $type,
+                'last_name' => $family,
+                'first_name' => $given,
+                'email' => self::mailLocal($given, $family).'.'.$this->random->getInt(10, 99).'@eltern.example',
+                'mobile_phone' => '+41 00 000 '.sprintf('%02d %02d', $this->random->getInt(10, 99), $this->random->getInt(10, 99)),
+            ]);
+        }
+    }
+
+    /** @return array{0: string, 1: string} Vorname, Nachname; jede Kombination nur einmal */
+    private function name(): array
+    {
+        for ($try = 0; $try < 50; $try++) {
+            $given = self::GIVEN_NAMES[$this->random->getInt(0, count(self::GIVEN_NAMES) - 1)];
+            $family = self::FAMILY_NAMES[$this->random->getInt(0, count(self::FAMILY_NAMES) - 1)];
+            if (! isset($this->used[$given.'|'.$family])) {
+                break;
+            }
+        }
+        $this->used[$given.'|'.$family] = 1;
+
+        return [$given, $family];
+    }
+
+    /** @param  array<string, int>  $weights  Wert → Gewicht */
+    private function pick(array $weights): string
+    {
+        $roll = $this->random->getInt(1, max(1, array_sum($weights)));
+        foreach ($weights as $value => $weight) {
+            $roll -= $weight;
+            if ($roll <= 0) {
+                return (string) $value;
+            }
+        }
+
+        return (string) array_key_first($weights);
+    }
+
+    private function date(int $days): string
+    {
+        return $this->today->copy()->addDays($days)->toDateString();
+    }
+
+    private function dateTime(int $days, int $hour = 10): Carbon
+    {
+        return $this->today->copy()->addDays($days)->setTime($hour, $this->random->getInt(0, 3) * 15);
+    }
+
+    private static function mailLocal(string $given, string $family): string
+    {
+        return trim((string) preg_replace('/[^a-z0-9]+/', '-', Str::lower(Str::ascii($given.'.'.$family))), '-');
+    }
+}

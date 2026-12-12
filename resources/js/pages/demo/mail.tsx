@@ -19,15 +19,24 @@ type Props = {
             available: boolean;
         }[];
     };
+    /** Adresse der Demo selbst; nur Links darauf sind anklickbar (Auflage 823) */
+    origin: string;
 };
 
-/** Text der Mail mit anklickbaren Links (Einladungen sind reine Textmails). */
-function Linkified({ text }: { text: string }) {
+/**
+ * Text der Mail mit anklickbaren Links (Einladungen sind reine Textmails). Anklickbar sind nur Links auf die Demo
+ * selbst (#240, Auflage 823), alle anderen bleiben Text.
+ */
+function Linkified({ text, origin }: { text: string; origin: string }) {
     const parts = text.split(/(https?:\/\/[^\s<>"]+)/g);
+    const own = (part: string) =>
+        part === origin ||
+        part.startsWith(`${origin}/`) ||
+        part.startsWith(`${origin}#`);
     return (
         <>
             {parts.map((part, index) =>
-                /^https?:\/\//.test(part) ? (
+                /^https?:\/\//.test(part) && own(part) ? (
                     <a
                         // Reihenfolge der Teile ist fest
                         // eslint-disable-next-line react/no-array-index-key
@@ -49,10 +58,11 @@ const size = (bytes: number) =>
     bytes < 1024 ? `${bytes} B` : `${Math.round(bytes / 1024)} KB`;
 
 /**
- * Eine Mail im Demo-Postfach (#162). Die HTML-Fassung steht in einem abgeschotteten Rahmen ohne Skripte; Links darin
- * öffnen sich im selben Fenster (z. B. der Zugang der Klassenlehrperson).
+ * Eine Mail im Demo-Postfach der Spielwiese (#162, #240). Bevorzugt die Textfassung mit anklickbaren Links auf die Demo
+ * (z. B. Zugang der Klassenlehrperson, Code bestätigen). Eine reine HTML-Mail steht in einem abgeschotteten Rahmen ohne
+ * Skripte und ohne Navigation.
  */
-export default function DemoMail({ mail }: Props) {
+export default function DemoMail({ mail, origin }: Props) {
     return (
         <InfoLayout
             title={mail.subject || '(ohne Betreff)'}
@@ -70,17 +80,17 @@ export default function DemoMail({ mail }: Props) {
                     </>
                 ) : null}
             </dl>
-            {mail.html ? (
+            {mail.text || !mail.html ? (
+                <pre className="max-w-prose rounded-md border p-4 text-sm whitespace-pre-wrap">
+                    <Linkified text={mail.text ?? ''} origin={origin} />
+                </pre>
+            ) : (
                 <iframe
                     title="Inhalt der Mail"
-                    srcDoc={`<base target="_top">${mail.html}`}
-                    sandbox="allow-top-navigation-by-user-activation allow-popups"
+                    srcDoc={mail.html}
+                    sandbox=""
                     className="h-[32rem] w-full rounded-md border bg-white"
                 />
-            ) : (
-                <pre className="max-w-prose rounded-md border p-4 text-sm whitespace-pre-wrap">
-                    <Linkified text={mail.text ?? ''} />
-                </pre>
             )}
             {mail.attachments.length > 0 ? (
                 <section

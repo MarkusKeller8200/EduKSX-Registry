@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureTwoFactorConfirmed;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\TestModeGuard;
+use App\Http\Middleware\UseDemoSandbox;
 use EduKSX\Core\Http\Middleware\SessionTimeout;
 use EduKSX\Core\Http\Problem;
 use Illuminate\Foundation\Application;
@@ -16,6 +17,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -40,6 +42,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Schutz-Kopfzeilen und X-Request-Id für alle Antworten kommen aus eduksx/core.
 
         $middleware->web(append: [
+            // Demo (#240): Datenbank der Spielwiese dieses Besuchs; Priorität direkt nach StartSession (unten), also vor
+            // Routenbindung, Anmeldung und Drossel
+            UseDemoSandbox::class,
             // Sitzungsdauer nach AN5: Verwaltung 30 Minuten Leerlauf, absolut 12 Stunden (eduksx.auth.admin_paths)
             SessionTimeout::class,
             // Testmodus (KONZEPT-ADMIN AD23, nur dev): Ausschalten wirkt sofort, Aktionen mit Tester-ID (Auflagen 107, 111)
@@ -47,6 +52,8 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        $middleware->appendToPriorityList(StartSession::class, UseDemoSandbox::class);
 
         // Lokales Login der Verwaltung (Entscheid U6): Verwaltung nur mit bestätigtem zweitem Faktor
         $middleware->alias([

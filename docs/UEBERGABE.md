@@ -9,6 +9,22 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-12: Demo für Interessierte (#240)
+
+Freigabe Markus 12.12.2026 11:34, Plan `plan/demo-prod-plan.md` (Claude-Projekt), Entscheid AD26 (KONZEPT-ADMIN),
+Auflagen 820–836 (DATENSCHUTZ.md § 8), Betrieb DEPLOY.md «Demo-Instanz». Branch `claude/project-thread-ycu0ip`.
+
+- Code: `app/Demo/DemoSandbox.php` (Spielwiesen), `DemoData.php` (Zufallsdaten), `DemoRateLimiter.php`,
+  Middleware `UseDemoSandbox`, Befehle `registry:demo-daten`, `registry:demo-zuruecksetzen` (00:00),
+  `registry:demo-spielwiesen-aufraeumen` (stündlich); Seiten `pages/demo/start.tsx`, `interesse.tsx`.
+- Abweichung: Namen aus festen Listen statt Faker de_CH (Faker ist nur Entwicklungsabhängigkeit, nicht im Image).
+- Offen vor Inbetriebnahme: Adresse (Nachbar-Subdomain) und Einrichtung nach `docker/compose.demo.yaml`, Auflagen 826
+  (Sicherungen, Logs), 828, **829 (blockierend)**, 830; Bildschirmfotos.
+- Prüfungsfunde umgesetzt (Reviewer, privacy-reviewer 12.12.2026): Cache je Spielwiese (`DemoSandbox::useCache`, Drosseln
+  über `cache.limiter` instanzweit), Sperre `.sperre`/Marke `.zuruecksetzen` beim Zurücksetzen (`DemoSandbox::reset`,
+  `DemoBusyException`), abgelaufene Spielwiese ohne Verwerfen der Sitzung, Startskript `--nur-wenn-fehlt`;
+  `REGISTRY_DEMO_CONTACT` (832), Formular aus bei Mailer log/array (836), Warnhinweis in der Interesse-Mail.
+
 ## Nachtrag 2026-12-11: Elternzugang (#224–#228, Meilenstein 0.4.0)
 
 Freigabe Markus 11.12.2026 («Freigeben wie empfohlen»), Plan `p224-elternzugang-plan.md` (Claude-Projekt). Branch

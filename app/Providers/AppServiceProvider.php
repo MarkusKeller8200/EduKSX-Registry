@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Data\RegistryDataClasses;
 use App\Demo\DemoMode;
+use App\Demo\DemoRateLimiter;
 use App\Escola\ConnectorsEscolaClient;
 use App\Escola\EscolaAllowlist;
 use App\Escola\EscolaClient;
@@ -21,6 +22,7 @@ use EduKSX\Core\Access\Abilities;
 use EduKSX\Core\Data\DataClasses;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Settings\Settings;
+use Illuminate\Cache\RateLimiter as CacheRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
@@ -58,6 +60,12 @@ class AppServiceProvider extends ServiceProvider
 
         // E-Mail-Versand (#107): Mailer und Absender aus der Umgebung festhalten, bevor eduksx/core Verbindungen übernimmt
         MailRouting::rememberServer();
+
+        // Demo (#240): Drosseln je Spielwiese getrennt; ohne aktive Spielwiese (immer ausserhalb der Demo) wie bisher
+        // (extend statt singleton: der Cache-Provider ist aufgeschoben und würde eine eigene Bindung überschreiben)
+        $this->app->extend(CacheRateLimiter::class, fn (CacheRateLimiter $limiter, $app): DemoRateLimiter => new DemoRateLimiter(
+            $app->make('cache')->driver($app['config']->get('cache.limiter'))
+        ));
 
         // Einstellungen der Administration (#63): Definitionen zum Baustein Settings von eduksx/core
         $this->app->afterResolving(Settings::class, fn (Settings $settings) => RegistrySettings::define($settings));
@@ -113,11 +121,17 @@ class AppServiceProvider extends ServiceProvider
         DataClasses::define(RegistryDataClasses::map());
 
         // Escola (#17): eigene Grenzen je Konto – Anmeldung und Code bzw. übrige Schritte (nicht mit anderen Routen geteilt)
-        // Demo-Einstieg (#162, Auflage 472): je IP 5 je Minute und 20 je Tag, für die ganze Instanz 60 je Stunde
+        // Demo-Einstieg (#162, #240, Auflage 827): je IP 5 je Minute und 20 je Tag, für die ganze Instanz 300 je Stunde
+        // (Obergrenze der Spielwiesen); nur im Cache, keine IP in der Datenbank
         RateLimiter::for('demo-enter', fn (Request $request): array => [
             Limit::perMinute(5)->by('demo-enter:'.$request->ip()),
             Limit::perDay(20)->by('demo-enter-day:'.$request->ip()),
-            Limit::perHour(60)->by('demo-enter-all'),
+            Limit::perHour(300)->by('demo-enter-all'),
+        ]);
+        // Formular «Ich habe Interesse» (#240, Auflage 834): je IP 3 je Stunde, für die ganze Instanz 30 je Tag
+        RateLimiter::for('demo-interest', fn (Request $request): array => [
+            Limit::perHour(3)->by('demo-interest:'.$request->ip()),
+            Limit::perDay(30)->by('demo-interest-all'),
         ]);
         RateLimiter::for('escola-login', fn (Request $request): Limit => Limit::perMinute(10)->by('escola-login:'.self::limiterKey($request)));
         RateLimiter::for('escola', fn (Request $request): Limit => Limit::perMinute(60)->by('escola:'.self::limiterKey($request)));
@@ -194,8 +208,8 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
-        // Demo-Modus (#162, AD25): keine Mail verlässt den Server, jede landet im Demo-Postfach (Entscheid 5); einzig die
-        // Meldung eines neuen Besuchs an REGISTRY_DEMO_NOTIFY_TO geht wirklich hinaus (DemoMode::sendNotice). false
+        // Demo-Modus (#162, AD25, #240): keine Mail verlässt den Server, jede landet im Demo-Postfach der Spielwiese; einzig
+        // das Formular «Ich habe Interesse» an REGISTRY_DEMO_NOTIFY_TO geht wirklich hinaus (DemoMode::sendInterest). false
         // bricht den Versand ab (Mailer::shouldSendMessage).
         Event::listen(function (MessageSending $event): ?bool {
             return DemoMode::enabled() ? (DemoMode::intercept($event->message) ? null : false) : null;

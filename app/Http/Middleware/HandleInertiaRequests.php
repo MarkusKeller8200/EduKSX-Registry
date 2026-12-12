@@ -125,10 +125,10 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * Demo-Modus (#162): Banner auf jeder Seite, Zahl der Mails im Demo-Postfach und – nach dem Einstieg – der aktuelle
-     * Bestätigungscode des Demo-Zugangskontos (statt Authenticator-App).
+     * Demo-Modus (#162, #240): Banner auf jeder Seite, Zahl der Mails im Postfach der Spielwiese, der aktuelle
+     * Bestätigungscode von «Test Alle Rollen» (statt Authenticator-App) und ob das Formular «Ich habe Interesse» offen ist.
      *
-     * @return array{entered: bool, mails: int, code: string|null}|null
+     * @return array{entered: bool, mails: int, code: string|null, interest: bool}|null
      */
     private function demo(Request $request): ?array
     {
@@ -142,6 +142,7 @@ class HandleInertiaRequests extends Middleware
             'entered' => $entered,
             'mails' => $entered ? DemoMailbox::count() : 0,
             'code' => $tester !== null ? DemoMode::confirmationCode($tester) : null,
+            'interest' => DemoMode::interestRecipient() !== null,
         ];
     }
 

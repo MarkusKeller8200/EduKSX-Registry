@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Alert,
     AppHeader,
+    Badge,
     BrandWordmark,
     Button,
     Card,
@@ -15,6 +16,7 @@ import {
     cn,
     useViewWidth,
 } from '@eduksx/ui';
+import { useState } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
@@ -26,8 +28,15 @@ import type { SharedProps } from '@/types/shared';
 type Props = {
     /** Anmeldung der Verwaltung; null, wenn das lokale Login ausgeschaltet ist */
     loginUrl: string | null;
-    /** Demo-Modus (#162): Einstieg in die Demo; sonst null */
+    /**
+     * Demo: auf der Demo-Instanz der Einstieg `/demo` (#162), sonst die Adresse der getrennten Demo-Instanz aus
+     * `REGISTRY_DEMO_LINK` (Auflage 822, statischer Link); null = kein Knopf
+     */
     demoUrl?: string | null;
+    /** true nur auf der Demo-Instanz selbst (dort keine Anmeldung, Auflage 479) */
+    demoInstance?: boolean;
+    /** Demo-Instanz mit gesetztem Demo-Code (#240): Knopf führt zur Seite mit dem Code-Feld statt direkt in die Demo */
+    demoCodeRequired?: boolean;
 };
 
 /**
@@ -68,9 +77,19 @@ const FEATURES: { title: string; text: string }[] = [
  * der Verwaltung und Hinweis für Klassenlehrpersonen (Zugang nur über den persönlichen Link). Angemeldet: Kacheln
  * «Verwaltung» und – nur mit Recht – «Administration»; keine automatische Weiterleitung.
  */
-export default function Start({ loginUrl, demoUrl = null }: Props) {
+export default function Start({
+    loginUrl,
+    demoUrl = null,
+    demoInstance = false,
+    demoCodeRequired = false,
+}: Props) {
     const page = usePage<SharedProps>();
-    const { auth } = page.props;
+    const { auth, demo } = page.props;
+    const [starting, setStarting] = useState(false);
+    // Einstieg nicht möglich (Demo ausgelastet bzw. in Vorbereitung, #240)
+    const demoError = (
+        page.props.errors as Record<string, string | undefined> | undefined
+    )?.demo;
     const [view, setView] = useViewWidth();
     const canWork = auth?.can['transition_rounds.read'] === true;
     const canAdmin = auth?.can['administration.access'] === true;
@@ -107,61 +126,208 @@ export default function Start({ loginUrl, demoUrl = null }: Props) {
             >
                 <section
                     aria-labelledby="registry-titel"
-                    className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6"
+                    className="-mx-6 -mt-6 border-b border-border bg-muted/50 px-6 py-8 sm:py-10"
                 >
-                    <EduksxIcon
-                        name="registry"
-                        variant="tile"
-                        size={72}
-                        className="shrink-0"
-                    />
-                    <div className="flex max-w-prose flex-col gap-2">
-                        <h1
-                            id="registry-titel"
-                            className="text-3xl font-semibold tracking-tight"
-                        >
-                            <BrandWordmark
-                                brand="education"
-                                suffix="Registry"
+                    <div
+                        className={cn(
+                            'grid gap-8',
+                            auth ? '' : 'lg:grid-cols-[minmax(0,1fr)_24rem]',
+                        )}
+                    >
+                        <div className="flex flex-col gap-4">
+                            <EduksxIcon
+                                name="registry"
+                                variant="tile"
+                                size={72}
+                                className="shrink-0"
                             />
-                        </h1>
-                        <Lead>
-                            Registry begleitet Lernende beim Übertritt von der
-                            Primarschule in die Sekundarschule und führt danach
-                            ihre Schullaufbahn weiter: digital, nachvollziehbar
-                            und nach den Vorgaben des Volksschulamts (VSA) des
-                            Kantons Zürich.
-                        </Lead>
-                        <p className="flex flex-wrap gap-3 pt-2">
-                            {!auth && demoUrl !== null ? (
-                                <Link
-                                    href={demoUrl}
-                                    className={buttonClasses({
-                                        variant: 'default',
-                                    })}
-                                >
-                                    Demo starten
-                                </Link>
-                            ) : null}
-                            {!auth && loginUrl !== null && demoUrl === null ? (
-                                <Link
-                                    href={loginUrl}
-                                    className={buttonClasses({
-                                        variant: 'default',
-                                    })}
-                                >
-                                    Anmelden
-                                </Link>
-                            ) : null}
-                            <Link
-                                href="/info"
-                                className={buttonClasses({
-                                    variant: 'outline',
-                                })}
+                            <h1
+                                id="registry-titel"
+                                className="text-3xl font-semibold tracking-tight sm:text-4xl"
                             >
-                                Informationen zum Übertritt
-                            </Link>
-                        </p>
+                                <BrandWordmark
+                                    brand="education"
+                                    suffix="Registry"
+                                />
+                            </h1>
+                            <Lead className="max-w-prose">
+                                Registry begleitet Lernende beim Übertritt von
+                                der Primarschule in die Sekundarschule und führt
+                                danach ihre Schullaufbahn weiter: digital,
+                                nachvollziehbar und nach den Vorgaben des
+                                Volksschulamts (VSA) des Kantons Zürich.
+                            </Lead>
+                            <ul className="flex max-w-prose flex-col gap-1 text-sm text-muted-foreground">
+                                <li>
+                                    Formulare vorausgefüllt, online geprüft und
+                                    digital unterschrieben
+                                </li>
+                                <li>
+                                    Primarschulen, Klassenlehrpersonen und
+                                    Eltern im selben Ablauf
+                                </li>
+                                <li>Für mehrere Sekundarschulen einrichtbar</li>
+                            </ul>
+                            <p className="flex flex-wrap gap-3 pt-1">
+                                <Link
+                                    href="/info"
+                                    className={buttonClasses({
+                                        variant: 'outline',
+                                    })}
+                                >
+                                    Informationen zum Übertritt
+                                </Link>
+                            </p>
+                        </div>
+
+                        {auth ? null : (
+                            <div className="flex flex-col gap-4">
+                                {loginUrl !== null && !demoInstance ? (
+                                    <Card>
+                                        <CardHeader
+                                            level={2}
+                                            title="Anmelden"
+                                            description="Für die Verwaltung der Sekundarschule und die Schulverwaltungen der Primarschulgemeinden."
+                                        />
+                                        <CardContent className="flex flex-col gap-3">
+                                            <p className="text-sm text-muted-foreground">
+                                                Mit Ihrem persönlichen Konto und
+                                                dem zweiten Faktor.
+                                                Klassenlehrpersonen brauchen
+                                                kein Konto: Sie öffnen den Link
+                                                aus der E-Mail der
+                                                Sekundarschule.
+                                            </p>
+                                            <Link
+                                                href={loginUrl}
+                                                className={cn(
+                                                    buttonClasses({
+                                                        variant: 'default',
+                                                    }),
+                                                    'self-start',
+                                                )}
+                                            >
+                                                Anmelden
+                                            </Link>
+                                        </CardContent>
+                                    </Card>
+                                ) : null}
+                                {demoUrl !== null ? (
+                                    <Card className="border-primary/40">
+                                        <CardHeader
+                                            level={2}
+                                            title="Demo ansehen"
+                                            description="Alle Seiten und Abläufe ausprobieren, ohne Konto."
+                                            action={<Badge>Demo</Badge>}
+                                        />
+                                        <CardContent className="flex flex-col gap-3">
+                                            <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
+                                                <li>
+                                                    Nur erfundene Daten, jede
+                                                    Rolle wählbar
+                                                </li>
+                                                <li>
+                                                    E-Mails erscheinen nur in
+                                                    einer Vorschau, nichts wird
+                                                    versendet
+                                                </li>
+                                                <li>
+                                                    Ihre Eingaben sieht niemand
+                                                    sonst; sie werden spätestens
+                                                    um Mitternacht gelöscht
+                                                </li>
+                                            </ul>
+                                            <p className="text-sm">
+                                                Bitte keine echten Namen oder
+                                                Angaben über Kinder eingeben.
+                                            </p>
+                                            {demoError ? (
+                                                <Alert
+                                                    variant="warning"
+                                                    announce
+                                                >
+                                                    {demoError}
+                                                </Alert>
+                                            ) : null}
+                                            {demoInstance &&
+                                            !demoCodeRequired ? (
+                                                <Button
+                                                    className="self-start"
+                                                    loading={starting}
+                                                    onClick={() =>
+                                                        router.post(
+                                                            '/demo',
+                                                            {},
+                                                            {
+                                                                onStart: () =>
+                                                                    setStarting(
+                                                                        true,
+                                                                    ),
+                                                                onFinish: () =>
+                                                                    setStarting(
+                                                                        false,
+                                                                    ),
+                                                            },
+                                                        )
+                                                    }
+                                                >
+                                                    Demo starten
+                                                </Button>
+                                            ) : demoInstance ? (
+                                                <Link
+                                                    href={demoUrl}
+                                                    className={cn(
+                                                        buttonClasses({
+                                                            variant: 'default',
+                                                        }),
+                                                        'self-start',
+                                                    )}
+                                                >
+                                                    Demo starten
+                                                </Link>
+                                            ) : (
+                                                <a
+                                                    href={demoUrl}
+                                                    rel="noopener noreferrer"
+                                                    className={cn(
+                                                        buttonClasses({
+                                                            variant: loginUrl
+                                                                ? 'outline'
+                                                                : 'default',
+                                                        }),
+                                                        'self-start',
+                                                    )}
+                                                >
+                                                    Demo starten
+                                                </a>
+                                            )}
+                                        </CardContent>
+                                    </Card>
+                                ) : null}
+                                {demoInstance && demo?.interest ? (
+                                    <Card>
+                                        <CardHeader
+                                            level={2}
+                                            title="Registry an Ihrer Schule?"
+                                            description="Mehr erfahren oder eine Vorstellung vereinbaren."
+                                        />
+                                        <CardContent>
+                                            <Link
+                                                href="/demo/interesse"
+                                                className={cn(
+                                                    buttonClasses({
+                                                        variant: 'outline',
+                                                    }),
+                                                    'self-start',
+                                                )}
+                                            >
+                                                Ich habe Interesse
+                                            </Link>
+                                        </CardContent>
+                                    </Card>
+                                ) : null}
+                            </div>
+                        )}
                     </div>
                 </section>
 
@@ -259,50 +425,6 @@ export default function Start({ loginUrl, demoUrl = null }: Props) {
                     </p>
                     <TransitionTimeline />
                 </section>
-
-                {auth ? null : (
-                    <section
-                        aria-labelledby="zugang"
-                        className="flex flex-col gap-3"
-                    >
-                        <h2 id="zugang" className="text-lg font-semibold">
-                            So kommen Sie hinein
-                        </h2>
-                        <dl className="flex max-w-prose flex-col gap-4">
-                            <div className="flex flex-col gap-1">
-                                <dt className="font-semibold">
-                                    Verwaltung der Sekundarschule
-                                </dt>
-                                <dd>
-                                    {loginUrl !== null
-                                        ? 'Melden Sie sich mit Ihrem persönlichen Konto und dem zweiten Faktor an.'
-                                        : 'Die Anmeldung der Verwaltung ist zurzeit nicht eingeschaltet.'}
-                                </dd>
-                            </div>
-                            <div className="flex flex-col gap-1">
-                                <dt className="font-semibold">
-                                    Klassenlehrpersonen der Primarschule
-                                </dt>
-                                <dd>
-                                    Sie brauchen kein Konto. Öffnen Sie den
-                                    persönlichen Link aus der E-Mail der
-                                    Sekundarschule; danach erhalten Sie einen
-                                    Code per E-Mail.
-                                </dd>
-                            </div>
-                            <div className="flex flex-col gap-1">
-                                <dt className="font-semibold">
-                                    Schulverwaltungen der Primarschulgemeinden
-                                </dt>
-                                <dd>
-                                    Sie erhalten eine Einladung der
-                                    Sekundarschule und melden sich danach wie
-                                    die Verwaltung an.
-                                </dd>
-                            </div>
-                        </dl>
-                    </section>
-                )}
 
                 <p className="max-w-prose text-muted-foreground">
                     Fragen zur Bedienung und Kontakt:{' '}

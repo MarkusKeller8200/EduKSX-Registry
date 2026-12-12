@@ -34,6 +34,8 @@ export type SharedProps = {
         mails: number;
         /** aktueller Bestätigungscode (statt Authenticator-App) */
         code: string | null;
+        /** Formular «Ich habe Interesse» offen (#240, nur mit Empfänger in der Server-Umgebung) */
+        interest: boolean;
     } | null;
 };
 

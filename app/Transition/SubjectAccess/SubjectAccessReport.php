@@ -871,6 +871,7 @@ final class SubjectAccessReport
 
     /**
      * Meldungen der Eltern (Auflagen 738, 950): Werte nur zum Kind und zur eigenen Person; Angaben zur zweiten Person
+     * («Zugeordnete erziehungsberechtigte Person» = transition_guardian_id, die betroffene Person, nicht die meldende)
      * nur Feld, Stand und Datum.
      *
      * @param  list<ParentReportItem>  $items
@@ -882,14 +883,14 @@ final class SubjectAccessReport
         foreach ($items as $item) {
             $position = $item->guardian?->position;
             if ($self === null && $this->isOtherGuardian($position)) {
-                $entries[] = $this->fields(['Gemeldet von' => $this->guardianLabel($position), 'Meldung' => self::RECORDED]);
+                $entries[] = $this->fields(['Zugeordnete erziehungsberechtigte Person' => $this->guardianLabel($position), 'Meldung' => self::RECORDED]);
 
                 continue;
             }
             // Gesuch des Kindes (Auflage 956): Meldungen zu einem Elternteil nur «erfasst», zum Kind mit Wert
             if ($self === null && $this->isStudentRequest() && $item->target !== ParentReports::STUDENT) {
                 $entries[] = $this->fields([
-                    'Gemeldet von' => $this->guardianLabel($position),
+                    'Zugeordnete erziehungsberechtigte Person' => $this->guardianLabel($position),
                     'Betrifft' => ParentReports::TARGET_LABELS[$item->target] ?? $item->target,
                     'Meldung' => self::RECORDED,
                 ]);
@@ -901,7 +902,7 @@ final class SubjectAccessReport
                 ? $item->target === ParentReports::STUDENT || $item->target === ParentReports::GUARDIAN
                 : $item->target === ParentReports::GUARDIAN;
             $entries[] = $this->fields([
-                'Gemeldet von' => $self === null ? $this->guardianLabel($position) : null,
+                'Zugeordnete erziehungsberechtigte Person' => $self === null ? $this->guardianLabel($position) : null,
                 'Betrifft' => ParentReports::TARGET_LABELS[$item->target] ?? $item->target,
                 'Feld' => ParentReports::fields($item->target)[$item->field] ?? $item->field,
                 'Gemeldeter Wert' => $withValue ? $item->new_value : null,

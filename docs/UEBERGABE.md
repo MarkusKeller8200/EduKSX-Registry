@@ -9,6 +9,16 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-12: Export für CMI und Escola (#142 Teil 2)
+
+- Entscheide Markus 12.12.2026: Export für CMI und Escola, nur Administration oder IT (= `admin`, keine neue Rolle,
+  Bestätigung Auflage 854 ZU PRÜFEN), Plattform-ID zur Information, eindeutige Kennung je Kind, Dokumente zuordenbar.
+- Umgesetzt: «Für CMI» (`…/export/cmi-import.csv`, 104 Spalten) und «Für Escola» (`…/export/escola-import.csv`, 66),
+  am Ende Registry-ID (`transition_students.id`) und Plattform-ID; neutraler Export mit Registry-ID; PDF-Downloads der
+  Verwaltung Sek mit Registry-ID im Dateinamen (`FormPdf::fileName`), KLP und Eltern ohne. Auflagen 850–859.
+- Offen: Zweck der Plattform-ID festhalten (852), Admin-Liste (855), CMI in 786/787/789 (856); Beta-Test klärt, ob CMI
+  bzw. Escola die Dateien einlesen.
+
 ## Nachtrag 2026-12-12: Demo für Interessierte (#240)
 
 Freigabe Markus 12.12.2026 11:34, Plan `plan/demo-prod-plan.md` (Claude-Projekt), Entscheid AD26 (KONZEPT-ADMIN),

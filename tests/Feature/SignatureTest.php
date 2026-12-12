@@ -449,7 +449,7 @@ final class SignatureTest extends TestCase
         $this->signIn('admin');
         $response = $this->get($base.'/signiert-formular.pdf')->assertOk();
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
-        $this->assertStringContainsString('uebertritt-formular-signiert.pdf', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('uebertritt-formular-signiert-'.$this->student->id.'.pdf', (string) $response->headers->get('Content-Disposition'));
         $this->assertStringNotContainsString('rtschi', (string) $response->headers->get('Content-Disposition'));
         $this->assertTrue($this->pdfReadLogged('placement_decisions.read'));
         $this->get($base.'/signiert-rueckseite.pdf')->assertForbidden();
@@ -465,7 +465,8 @@ final class SignatureTest extends TestCase
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->whereNot('student.special_needs', null)
             ->where('paper_confirmed', false));
-        $this->get('/verwaltung/kinder/'.$this->student->id.'/rueckseite.pdf')->assertOk();
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/rueckseite.pdf')->assertOk()
+            ->assertHeader('Content-Disposition', 'inline; filename="uebertritt-rueckseite-'.$this->student->id.'.pdf"');
 
         $this->signIn('reader');
         $this->get($base.'/signiert-formular.pdf')->assertForbidden();

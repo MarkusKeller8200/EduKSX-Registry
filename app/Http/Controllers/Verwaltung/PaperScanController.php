@@ -242,7 +242,7 @@ class PaperScanController extends Controller
             : ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
         SecurityLog::record('paper_scans.read', Organization::id(), ['student_id' => $student->id, 'round_id' => $student->transition_round_id, 'document' => $document]);
 
-        return FormPdf::download($scan->pdf(), 'scan-'.$document.'.pdf');
+        return FormPdf::download($scan->pdf(), FormPdf::fileName('scan-'.$document, $student));
     }
 
     /** Stand eines Codes für den Stapel. */

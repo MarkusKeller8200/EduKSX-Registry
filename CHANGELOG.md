@@ -8,6 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Export für CMI und Escola (#142 Teil 2, Entscheide Markus 12.12.2026): Die Importdateien heissen «Für CMI» (Vorlage
+  Sek «SUS Eintritt (CMI Import)», Adresse `…/export/cmi-import.csv`) und «Für Escola» (`…/export/escola-import.csv`),
+  weiterhin nur für `admin`. Am Ende beider Dateien stehen die **Registry-ID** (eindeutige, unveränderliche Kennung des
+  Kindes) und die Plattform-ID (connect, zur Information). Der neutrale Export der Einteilung hat die Registry-ID als
+  erste Spalte. PDFs eines Kindes, welche die Verwaltung Sek herunterlädt (Formular, Rückseite, ZE1/ZE2, signierte
+  Dokumente, Scans), tragen dieselbe Registry-ID im Dateinamen; Klassenlehrperson Primar und Eltern bekommen weiterhin
+  Dateinamen ohne Kennung. Auflagen 850–859.
 - Demo für Interessierte (#240, KONZEPT-ADMIN AD26): Die Startseite hat die Karten «Anmelden» und «Demo ansehen»;
   Produktion verlinkt nur auf die getrennte Demo-Instanz (`REGISTRY_DEMO_LINK`, nur https, eigene Nachbar-Subdomain).
   Auf der Demo-Instanz startet ein Knopf ohne Code und ohne Angaben (Demo-Code optional über `REGISTRY_DEMO_CODE`) eine

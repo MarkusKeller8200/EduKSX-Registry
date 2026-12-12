@@ -205,7 +205,8 @@ final class FormPdfTest extends TestCase
         $this->get($url.'1.pdf')->assertNotFound();   // Entwurf (Auflage 26)
         $student->form?->forceFill(['submitted_at' => now()])->save();
         $response = $this->get($url.'1.pdf')->assertOk();
-        $this->assertSame('inline; filename="uebertritt-zuteilungsentscheid-1.pdf"', $response->headers->get('Content-Disposition'));
+        // Verwaltung: Registry-ID im Dateinamen (#142, Auflage 850)
+        $this->assertSame('inline; filename="uebertritt-zuteilungsentscheid-1-'.$student->id.'.pdf"', $response->headers->get('Content-Disposition'));
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->get($url.'2.pdf')->assertOk();
         $this->get($url.'3.pdf')->assertNotFound();
@@ -213,6 +214,10 @@ final class FormPdfTest extends TestCase
         $this->get($url.'2.pdf')->assertNotFound();
 
         $this->assertSame(2, $this->pdfReads());   // Leseprotokoll je Ausgabe (Auflage 212)
+
+        // Formular der Verwaltung ebenfalls mit Registry-ID (#142, Auflage 850)
+        $this->get('/verwaltung/kinder/'.$student->id.'/formular.pdf')->assertOk()
+            ->assertHeader('Content-Disposition', 'inline; filename="uebertritt-formular-'.$student->id.'.pdf"');
 
         $this->signIn('reader');
         $this->get($url.'1.pdf')->assertForbidden();
@@ -241,7 +246,9 @@ final class FormPdfTest extends TestCase
     public function test_ze_formulare_klassenlehrperson_nur_eigene_klasse(): void
     {
         $this->signInTeacher();
-        $this->get('/uebertritt/kinder/'.$this->student->id.'/zuteilungsentscheid-1.pdf')->assertOk();
+        // Klassenlehrperson: Dateiname ohne Registry-ID (#142, Auflage 850)
+        $this->get('/uebertritt/kinder/'.$this->student->id.'/zuteilungsentscheid-1.pdf')->assertOk()
+            ->assertHeader('Content-Disposition', 'inline; filename="uebertritt-zuteilungsentscheid-1.pdf"');
         // ZE2 erst mit erfasstem Entscheid (Auflage 212)
         $this->get('/uebertritt/kinder/'.$this->student->id.'/zuteilungsentscheid-2.pdf')->assertNotFound();
         $this->studentWithDecisions(submitted: false);
@@ -287,5 +294,17 @@ final class FormPdfTest extends TestCase
         TransitionGuardian::factory()->create(['transition_student_id' => $student->id, 'position' => 2, 'relationship_type' => 'guardian', 'first_name' => 'Gerda', 'last_name' => 'Vormund']);
 
         return $student->refresh();
+    }
+
+    public function test_dateiname_nur_mit_gepruefter_uuid(): void
+    {
+        // Auflage 851: nur feste Teile und die UUID des Kindes
+        $this->assertSame('scan-ze1.pdf', FormPdf::fileName('scan-ze1'));
+        $student = new TransitionStudent;
+        $student->id = '01234567-89ab-7def-8123-456789abcdef';
+        $this->assertSame('scan-ze1-01234567-89ab-7def-8123-456789abcdef.pdf', FormPdf::fileName('scan-ze1', $student));
+        $student->id = '../Bärtschi';
+        $this->expectException(\InvalidArgumentException::class);
+        FormPdf::fileName('scan-ze1', $student);
     }
 }

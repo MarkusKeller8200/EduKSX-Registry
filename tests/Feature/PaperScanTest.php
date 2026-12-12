@@ -280,7 +280,8 @@ final class PaperScanTest extends TestCase
         $this->assertSame(2, PaperScan::query()->count());
 
         // admin: Formular ja, Rückseite (K4) nein (U15)
-        $this->get('/verwaltung/kinder/'.$student->id.'/scan/formular.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertHeader('Cache-Control', 'no-store, private');
+        $this->get('/verwaltung/kinder/'.$student->id.'/scan/formular.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Content-Disposition', 'inline; filename="scan-formular-'.$student->id.'.pdf"');
         $this->get('/verwaltung/kinder/'.$student->id.'/scan/rueckseite.pdf')->assertNotFound();
         $this->get('/verwaltung/kinder/'.$student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->has('scans', 1)->where('scans.0.document', 'formular')->where('scans.0.pages', 1));

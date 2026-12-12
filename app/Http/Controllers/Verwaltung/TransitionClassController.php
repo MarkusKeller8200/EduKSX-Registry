@@ -499,7 +499,7 @@ class TransitionClassController extends Controller
         }
 
         // Unterschriften vor Ort (#201, Auflage 607) nur mit denselben Rechten wie die Personalien im PDF
-        return $pdf->form($student, $withSsn, $withPersonal, $withPersonal);
+        return $pdf->form($student, $withSsn, $withPersonal, $withPersonal, true);
     }
 
     /**
@@ -545,7 +545,7 @@ class TransitionClassController extends Controller
         // Unterschriften vor Ort (#201, Auflage 607) nur mit read_personal wie die Personalien im Formular-PDF
         $withOnsite = Gate::forUser($this->user($request))->allows('transition_students.read_personal');
 
-        return $pdf->placementDecision($student, (int) $stage, $withOnsite);
+        return $pdf->placementDecision($student, (int) $stage, $withOnsite, true);
     }
 
     private function user(Request $request): User
@@ -579,6 +579,6 @@ class TransitionClassController extends Controller
         }
         ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);
 
-        return $pdf->specialNeeds($student);
+        return $pdf->specialNeeds($student, true);
     }
 }

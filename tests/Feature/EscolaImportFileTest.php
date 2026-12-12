@@ -20,7 +20,7 @@ use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
 /**
- * Escola-Importdatei (#142, Auflagen 780–785): erst nach Abschluss der Klasseneinteilung, nur admin mit frischem zweitem
+ * Importdateien für CMI und Escola (#142, Auflagen 780–785): erst nach Abschluss der Klasseneinteilung, nur admin mit frischem zweitem
  * Faktor, zwei feste Spaltenfolgen (Escola-Export 64, Vorlage Sek 102), alle Angaben inkl. AHV und K5 (Entscheid
  * Markus 11.12.2026), nie K4, Bemerkungen oder nicht eintretende Kinder; protokolliert. Nur erfundene Daten.
  */
@@ -41,7 +41,7 @@ final class EscolaImportFileTest extends TestCase
 
         // Bärtschi: Abteilung B, bestätigte Escola-Zuordnung, AHV, alle Zusatzangaben, zwei Erziehungsberechtigte
         $this->placed($this->student, 'B');
-        $this->student->forceFill(['escola_student_id' => 650, 'escola_link_confirmed_at' => now(), 'nationality_code' => 'CH',
+        $this->student->forceFill(['platform_id' => '00000000-0000-4000-8000-000000000142', 'escola_student_id' => 650, 'escola_link_confirmed_at' => now(), 'nationality_code' => 'CH',
             'first_language_code' => 'de', 'street_address' => 'Erfundenweg 1', 'postal_code' => '9999', 'locality' => 'Erfundenstadt'])->save();
         TransitionStudentDetail::query()->create([
             'transition_student_id' => $this->student->id,
@@ -90,7 +90,7 @@ final class EscolaImportFileTest extends TestCase
 
     private function url(string $format): string
     {
-        return '/verwaltung/einschulungen/'.$this->round->id.'/export/escola-'.$format.'.csv';
+        return '/verwaltung/einschulungen/'.$this->round->id.'/export/'.$format.'-import.csv';
     }
 
     /**
@@ -125,7 +125,14 @@ final class EscolaImportFileTest extends TestCase
     public function test_spaltenzahl_der_beiden_formate(): void
     {
         $this->assertCount(64, EscolaImportFile::ESCOLA_COLUMNS);
-        $this->assertCount(102, EscolaImportFile::VORLAGE_COLUMNS);
+        $this->assertCount(102, EscolaImportFile::CMI_COLUMNS);
+        // am Ende je Registry-ID und Plattform-ID (#142, Auflage 853)
+        $this->assertCount(66, EscolaImportFile::columns('escola'));
+        $this->assertCount(104, EscolaImportFile::columns('cmi'));
+        $this->assertSame(['Registry-ID', 'Plattform-ID'], array_slice(EscolaImportFile::columns('escola'), -2));
+        $this->assertSame(['Registry-ID', 'Plattform-ID'], array_slice(EscolaImportFile::columns('cmi'), -2));
+        $this->assertSame(EscolaImportFile::ESCOLA_COLUMNS, array_slice(EscolaImportFile::columns('escola'), 0, 64));
+        $this->assertSame(EscolaImportFile::CMI_COLUMNS, array_slice(EscolaImportFile::columns('cmi'), 0, 102));
         // Format B hat keine Abteilung (Auflage 783)
         $this->assertNotContains('Abteilung', EscolaImportFile::ESCOLA_COLUMNS);
     }
@@ -135,13 +142,16 @@ final class EscolaImportFileTest extends TestCase
         foreach (['reader', 'editor', 'school_head', 'special_needs', 'secretariat'] as $role) {
             $this->signIn($role);
             $this->get($this->url('escola'))->assertForbidden();
+            $this->get($this->url('cmi'))->assertForbidden();
             $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', null));
         }
         $this->signIn('admin');
         $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', ['available' => true]));
-        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/export/escola-anders.csv')->assertNotFound();
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/export/anders-import.csv')->assertNotFound();
+        // alter Schlüssel der CMI-Vorlage gibt es nicht mehr
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/export/vorlage-import.csv')->assertNotFound();
         $this->travel(11)->minutes();
-        $this->get($this->url('vorlage'))->assertRedirect('/admin/bestaetigen');
+        $this->get($this->url('cmi'))->assertRedirect('/admin/bestaetigen');
         $this->assertSame(0, DB::table('security_events')->where('action', 'transition_students.escola_file_exported')->count());
     }
 
@@ -191,6 +201,11 @@ final class EscolaImportFileTest extends TestCase
         $this->assertSame(now()->format('d.m.Y'), $z['Erstelldatum']);
         $this->assertSame('', $z['Benutzername']);
         $this->assertSame('', $rows[0]['ID']);
+        // eindeutige Kennung und Plattform-ID (#142)
+        $this->assertSame($this->student->id, $z['Registry-ID']);
+        $this->assertSame('00000000-0000-4000-8000-000000000142', $z['Plattform-ID']);
+        $this->assertSame('', $rows[0]['Plattform-ID']);
+        $this->assertNotSame($z['Registry-ID'], $rows[0]['Registry-ID']);
 
         // nie: Bemerkung der Zuteilung, unbekannte Felder der Details, Abteilung der Primar, nicht eintretend
         foreach ([self::REMARK, 'GEHEIM-NICHT-EXPORTIEREN', 'PRIMAR-ABTEILUNG', 'Weggezogen', 'Fremdklasse'] as $marker) {
@@ -198,10 +213,10 @@ final class EscolaImportFileTest extends TestCase
         }
     }
 
-    public function test_format_vorlage_inhalt(): void
+    public function test_format_cmi_inhalt(): void
     {
         $this->signIn('admin');
-        $response = $this->get($this->url('vorlage'))->assertOk()->assertDownload('vorlage-sek-sj-27-28.csv');
+        $response = $this->get($this->url('cmi'))->assertOk()->assertDownload('cmi-import-sj-27-28.csv');
         $rows = $this->parse($response);
         $this->assertSame(['Testerin', 'Bärtschi'], array_column($rows, 'S_Name'));
         $z = $rows[1];
@@ -225,6 +240,7 @@ final class EscolaImportFileTest extends TestCase
         $this->assertSame('Erfundene K5-Bemerkung', $z['Bemerkungen']);
         $this->assertSame('', $z['A_Parentkey']);
         $this->assertSame('', $z['LP']);
+        $this->assertSame($this->student->id, $z['Registry-ID']);
         // Schutz vor Formeln auch in den Zusatzangaben
         $this->assertSame("'=SUMME(A1)", $z['Beschwerden']);
     }
@@ -242,5 +258,14 @@ final class EscolaImportFileTest extends TestCase
         $exported = DB::table('security_events')->where('action', 'transition_students.escola_file_exported')->get();
         $this->assertCount(1, $exported);
         $this->assertSame(['round_id' => $this->round->id, 'format' => 'escola', 'count' => 2], json_decode((string) $exported[0]->details, true));
+    }
+
+    public function test_download_cmi_wird_mit_format_cmi_protokolliert(): void
+    {
+        $this->signIn('admin');
+        $this->get($this->url('cmi'))->assertOk();
+        $exported = DB::table('security_events')->where('action', 'transition_students.escola_file_exported')->get();
+        $this->assertCount(1, $exported);
+        $this->assertSame(['round_id' => $this->round->id, 'format' => 'cmi', 'count' => 2], json_decode((string) $exported[0]->details, true));
     }
 }

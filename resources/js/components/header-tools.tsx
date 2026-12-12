@@ -1,7 +1,9 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 // EDX-UI:suche EDX-UI:erscheinungsbild
 import {
     APPEARANCE_COMMAND,
+    APPEARANCE_DEFAULTS,
+    APPEARANCE_THEMES,
     AppearanceButton,
     ColorSchemeToggle,
     CommandPaletteButton,
@@ -9,9 +11,17 @@ import {
     useColorScheme,
     useContrast,
 } from '@eduksx/ui';
-import type { CommandItem, NavGroup, NavLink, ViewWidth } from '@eduksx/ui';
+import type {
+    Appearance,
+    CommandItem,
+    NavGroup,
+    NavLink,
+    ThemeOption,
+    ViewWidth,
+} from '@eduksx/ui';
 import { useMemo } from 'react';
 import ViewWidthTabs from '@/components/view-width-tabs';
+import type { SharedProps } from '@/types/shared';
 
 /** Eine Seite für die Suche: Titel, Adresse und optional der Bereich als Zusatz rechts. */
 export type SearchPage = { label: string; href: string; hint?: string };
@@ -40,6 +50,7 @@ export default function HeaderTools({
 }) {
     const [scheme, setScheme] = useColorScheme();
     const [kontrast, setKontrast] = useContrast();
+    const { defaults, themes } = useSchoolAppearance();
 
     const items = useMemo<CommandItem[]>(
         () => [
@@ -98,9 +109,39 @@ export default function HeaderTools({
             ) : null}
             <ColorSchemeToggle value={scheme} onChange={setScheme} />
             <ContrastToggle value={kontrast} onChange={setKontrast} />
-            <AppearanceButton />
+            <AppearanceButton
+                defaults={defaults}
+                themes={themes}
+                defaultsLabel={`Vorgabe der Schule: ${themes.find((t) => t.key === defaults.theme)?.name ?? 'EduKSX - Orange'}, Normal.`}
+            />
         </>
     );
+}
+
+/**
+ * Vorgabe und wählbare Themes der Schule (#251, Administration › Einstellungen › Erscheinungsbild). Ohne Angabe gilt der
+ * Standard von `@eduksx/ui` (Orange, alle Themes). Unbekannte Schlüssel fallen weg.
+ */
+function useSchoolAppearance(): {
+    defaults: Appearance;
+    themes: ThemeOption[];
+} {
+    const appearance = usePage<SharedProps>().props.appearance;
+
+    return useMemo(() => {
+        const allowed = appearance?.themes ?? [];
+        const themes = APPEARANCE_THEMES.filter(
+            (theme) => allowed.length === 0 || allowed.includes(theme.key),
+        );
+        const theme = themes.some((t) => t.key === appearance?.theme)
+            ? (appearance?.theme as string)
+            : APPEARANCE_DEFAULTS.theme;
+
+        return {
+            defaults: { ...APPEARANCE_DEFAULTS, theme },
+            themes: themes.length > 0 ? themes : APPEARANCE_THEMES,
+        };
+    }, [appearance]);
 }
 
 /** Seiten aus den Menüs der Seitenleiste (bis zur dritten Ebene), ohne geplante und externe Einträge. */

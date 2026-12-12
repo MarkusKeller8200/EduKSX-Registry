@@ -129,6 +129,10 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
   KLP und Elternzugang; die Anmeldeseiten folgen dem Baustein `AuthLayout` (ohne Kopfzeile). Die Suche findet nur
   Seiten aus dem Menü, das die Person sieht, und die gemeinsamen Befehle, **keine Datensätze** (Kinder, Personen:
   später mit eigener Datenschutzprüfung). Farben nur über die Tokens von `@eduksx/ui` (Klasse `dark`, `data-theme`).
+- Themes der Schule (#251, DS11): Einstellungen › «Erscheinungsbild» mit Vorgabe-Theme (`appearance.theme`) und je
+  Theme «zur Wahl» (`appearance.theme_<schlüssel>`), `App\Support\Appearance`; gemeinsame Angabe `appearance` und
+  `data-theme` am `<html>`. Orange und die Vorgabe sind immer wählbar; eigene Farben der Schule gibt es noch nicht.
+- Barrierefreiheit (#252, DS7): CI-Job «barrierefreiheit» mit `scripts/barrierefreiheit.mjs` (axe-core, Demo-Modus).
 - Hinweis «Neue Version verfügbar» (DS30, `NewVersionNotice`): `public/version.json` aus `docker/entrypoint.sh`, Meta-Element `registry-version` aus `App\Support\AppVersion` (#250, Auflagen 861/862).
 - Inline-Skript in `resources/views/app.blade.php` vor `@vite` setzt die Klasse `dark` vor dem ersten Zeichnen; mit
   CSP-Nonce (`Vite::cspNonce()`), sobald eine Script-CSP gilt.

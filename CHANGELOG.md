@@ -19,6 +19,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Administration › Einstellungen › **Erscheinungsbild** (#251, DS11): Vorgabe-Theme der Schule (Orange, Blau, Violett,
+  Neutral) und welche Themes im Fenster «Erscheinungsbild» zur Wahl stehen; Orange und die Vorgabe sind immer wählbar.
+  Die Vorgabe steht schon im HTML (`data-theme`), damit nichts aufblitzt.
+- CI-Job **«barrierefreiheit»** (#252, DS7): axe-core prüft die öffentlichen Seiten und alle Seiten aus dem Menü einer
+  Demo mit Zufallsdaten, hell und dunkel (`scripts/barrierefreiheit.mjs`); «serious» und «critical» lassen den Job
+  scheitern, «moderate» und «minor» sind Warnungen.
 - Hinweis **«Neue Version verfügbar»** (#250, DS30): Wird eine neue Version ausgerollt, zeigt ein offener Tab oben
   «Neu laden» und «Später»; nie automatisch neu laden. Der Container schreibt beim Start `public/version.json`
   (Version, Stufe, kurzer Commit), die Seite trägt dieselben Werte im Meta-Element `registry-version`.

@@ -6,6 +6,7 @@ use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Models\TransitionClass;
 use App\Models\User;
+use App\Support\Appearance;
 use App\Support\AppVersion;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
@@ -48,6 +49,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // Fusszeile auf allen Seiten (#93): nur Version und feste Adressen, keine Personendaten
             'footer' => fn (): array => $this->footer(),
+            // Erscheinungsbild (#251, DS11): Vorgabe-Theme und wählbare Themes der Schule, keine Personendaten
+            'appearance' => fn (): array => Appearance::current(),
             // Seitenleiste (#165, EDX-UI:menue): nur angemeldet; öffentliche Seiten nennen die Schule nicht
             'shell' => fn (): ?array => $user instanceof User ? $this->shell($user) : null,
             // Menüpunkt «Eltern» der Klassenlehrperson (#224): nur mit eingeschaltetem Elternzugang, sonst fehlt die

@@ -171,6 +171,73 @@ jobs:
           APP_ENV: testing
         run: vendor/bin/phpunit
 
+  # Barrierefreiheit (#252, KONZEPT-DESIGN §7, DS7): axe-core prüft die Hauptseiten einer laufenden Registry im
+  # Demo-Modus (erfundene Zufallsdaten), hell und dunkel. «serious»/«critical» lassen den Job scheitern, «moderate»/
+  # «minor» sind Warnungen. playwright und @axe-core/playwright nur hier (npm install --no-save), keine Abhängigkeit.
+  barrierefreiheit:
+    needs: aenderungen
+    if: ${{ !cancelled() && needs.aenderungen.outputs.nur_doku != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      APP_ENV: local
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8000
+      REGISTRY_DEMO: 'true'
+      GLOSSARY_EMBED_ENABLED: 'false'
+      PHP_CLI_SERVER_WORKERS: '4'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
+      - name: Node 26
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Zwischenspeicher Composer und npm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/composer
+            ~/.npm
+          key: deps-${{ runner.os }}-${{ hashFiles('composer.lock', 'package-lock.json') }}
+          restore-keys: |
+            deps-${{ runner.os }}-
+
+      - name: Anwendung einrichten
+        run: composer setup
+
+      - name: Demo mit Zufallsdaten
+        run: php artisan registry:demo-zuruecksetzen --force --seed=252
+
+      - name: Server starten
+        run: |
+          nohup php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:8000/ && exit 0; sleep 1; done
+          cat storage/logs/serve.log; exit 1
+
+      - name: Playwright und axe-core
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.66.0 @axe-core/playwright@4.14.1
+          npx playwright install --with-deps chromium
+
+      - name: Hauptseiten prüfen
+        run: node scripts/barrierefreiheit.mjs http://127.0.0.1:8000
+
+      - name: Serverprotokoll bei Fehler
+        if: ${{ failure() }}
+        run: tail -n 200 storage/logs/serve.log storage/logs/*.log || true
+
   core-version:
     # Hinweis, keine Sperre (#173): gesperrte Version von eduksx/core mit dem neuesten Core-Tag vergleichen. Das Update
     # kommt als Renovate-Pull-Request (.github/renovate.json) und wird mit dessen Merge übernommen.

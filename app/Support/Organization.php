@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Artisan;
 use RuntimeException;
 
 /**
@@ -68,6 +69,24 @@ final class Organization
         $ids = self::multiTenant() ? array_values(array_unique(self::tenants())) : [self::instanceId()];
         foreach ($ids as $id) {
             self::run($id, $callback);
+        }
+    }
+
+    /**
+     * Artisan-Befehl für jede Schule ausführen (Zeitplan, #123); alle Schulen laufen, auch wenn eine mit Fehlercode endet.
+     * Mit $reportFailures am Schluss eine Ausnahme nur mit Befehl und Anzahl der Schulen mit Fehlercode, ohne Daten
+     * und ohne Mandanten (#22); sonst gehen die Fehlercodes wie bisher verloren.
+     */
+    public static function callForEachTenant(string $command, bool $reportFailures = false): void
+    {
+        $failed = 0;
+        $total = 0;
+        self::eachTenant(static function () use ($command, &$failed, &$total): void {
+            $total++;
+            $failed += Artisan::call($command) === 0 ? 0 : 1;
+        });
+        if ($reportFailures && $failed > 0) {
+            throw new RuntimeException("{$command}: {$failed} von {$total} Schulen mit Fehlercode.");
         }
     }
 

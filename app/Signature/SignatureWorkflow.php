@@ -15,6 +15,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
+use App\Retention\RetentionDates;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Form\FormPdf;
@@ -708,7 +709,8 @@ final class SignatureWorkflow
     {
         $student = $request->student;
         $round = TransitionRound::query()->withTrashed()->findOrFail($student->transition_round_id);
-        $end = Carbon::parse(sprintf('%04d-08-01', $round->school_year_start))->startOfDay();
+        // Stichtag wie der Lösch-Job (#22, Auflage 914): eingestellter Schuljahresbeginn statt fest 1. August
+        $end = Carbon::instance(RetentionDates::cutoff($round));
         $candidates = [$end->copy()->addMonths((int) config('registry.signature.retention.months_after_round', 6))];
         if ($request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS) {
             $candidates[] = Carbon::parse(sprintf('%04d-10-31', $round->school_year_start))->endOfDay();

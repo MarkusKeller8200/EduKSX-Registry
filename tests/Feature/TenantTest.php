@@ -13,6 +13,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia;
 use RuntimeException;
@@ -129,6 +130,32 @@ final class TenantTest extends TestCase
         });
 
         $this->assertSame([self::A, self::B], $seen);
+    }
+
+    public function test_zeitplan_meldet_fehlercodes_der_schulen_am_schluss(): void
+    {
+        $seen = [];
+        $failing = self::A;
+        Artisan::command('test:mandant-fehler', function () use (&$seen, $failing): int {
+            $seen[] = Organization::id();
+
+            return Organization::id() === $failing ? 1 : 0;
+        });
+
+        // ohne Meldung wie bisher (andere Befehle)
+        Organization::callForEachTenant('test:mandant-fehler');
+        $this->assertSame([self::A, self::B], $seen);
+
+        $seen = [];
+        try {
+            Organization::callForEachTenant('test:mandant-fehler', true);
+            $this->fail('Ausnahme erwartet');
+        } catch (RuntimeException $e) {
+            $this->assertSame('test:mandant-fehler: 1 von 2 Schulen mit Fehlercode.', $e->getMessage());
+        }
+        // alle Schulen gelaufen, Meldung ohne Mandanten
+        $this->assertSame([self::A, self::B], $seen);
+        $this->assertNull(Organization::current());
     }
 
     public function test_ohne_mandant_kein_stiller_rueckfall_auf_fremde_instanz(): void

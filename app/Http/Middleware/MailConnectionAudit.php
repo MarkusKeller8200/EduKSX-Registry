@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Access\AccountAdministration;
+use App\Support\MailFailureReason;
 use App\Support\MailHostGuard;
 use App\Support\MailRoutes;
 use App\Support\MailRouting;
@@ -78,7 +79,7 @@ final class MailConnectionAudit
         // Core übernimmt die Verbindungen nach jeder Änderung neu: ungeprüfte Standard-Verbindung nicht verwenden
         MailRouting::refresh();
         if (! $response->isSuccessful()) {
-            return $response;
+            return $action === 'tested' && $existing !== null ? $this->explainTestFailure($response, $existing) : $response;
         }
 
         // Gelöschte Verbindung aus dem Versand nach Mailart nehmen (#131, Auflage 553)
@@ -153,6 +154,40 @@ final class MailConnectionAudit
     private static function domainMessage(string $label): string
     {
         return '«'.$label.'»: nur Adressen der Domains '.implode(', ', AccountAdministration::allowedDomains()).'.';
+    }
+
+    /**
+     * Testmail fehlgeschlagen (#143): statt nur des Klassennamens aus Core einen klaren Grund nennen
+     * (`MailFailureReason`), im Problem-Body zusätzlich `reason`; im Sicherheitsprotokoll nur Grund und SMTP-Code
+     * (`mail.connection_test_reason`, Auflage 346).
+     */
+    private function explainTestFailure(Response $response, MailConnection $connection): Response
+    {
+        if ($response->getStatusCode() !== 422 || ! $response instanceof JsonResponse) {
+            return $response;
+        }
+        $data = $response->getData(true);
+        if (! is_array($data) || ($data['code'] ?? null) !== 'mail_test_failed') {
+            return $response;
+        }
+        try {
+            $diagnosis = MailFailureReason::diagnose($connection, (string) ($data['detail'] ?? ''));
+        } catch (Throwable $e) {
+            report($e);
+
+            return $response;
+        }
+        $message = MailFailureReason::message($diagnosis['reason'], $diagnosis['code']);
+        $data['detail'] = $message;
+        $data['reason'] = $diagnosis['reason'];
+        $data['errors'] = ['to' => [$message]];
+        SecurityLog::record('mail.connection_test_reason', Organization::id(), [
+            'connection_id' => $connection->id,
+            'reason' => $diagnosis['reason'],
+            'smtp_code' => $diagnosis['code'],
+        ]);
+
+        return $response->setData($data);
     }
 
     /** Worker beenden sich nach dem laufenden Auftrag und starten mit den neuen Verbindungen. */

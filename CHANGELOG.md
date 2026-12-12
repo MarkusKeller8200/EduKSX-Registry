@@ -288,6 +288,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Testmail nennt einen klaren Grund (#143): Statt nur des Klassennamens zeigt die Testmail «Benutzername oder Passwort
+  falsch …», «Server oder Port nicht erreichbar», «Verschlüsselung passt nicht zum Port», «Absender oder Empfänger
+  abgelehnt» bzw. den Grund des Dienstes (Microsoft, Google), mit SMTP-Code. Bei SMTP ordnet registry den Fehler mit
+  einem Verbindungsaufbau ohne Versand ein; vorläufig in registry, bis EduKSX-Core einen Baustein hat. Auflage 346.
 - Demo-Modus (#240, ersetzt Teile von #162): kein Demo-Zugangskonto und keine Meldung «neuer Besuch» mit Schule, Name
   und E-Mail mehr; keine gemeinsame Demo, Rücksetzen um 00:00 statt 02:30. Sitzungen und Cache der Demo liegen in
   Dateien, die Warteschlange läuft sofort (`sync`). Banner: «Keine echten Namen eingeben; Eingaben werden spätestens um

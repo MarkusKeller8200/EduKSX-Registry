@@ -40,16 +40,19 @@ FROM php:8.5-apache AS app
 # Apache-Konfiguration «zz-registry.conf»: nach security.conf von Debian laden, sonst gilt dort «ServerTokens OS»
 #. Kopfzeilen, die auch eduksx/core setzt, genau einmal: die Kopie aus PHP entfernen und für alle Antworten
 # (auch statische Dateien und Fehler) setzen. HSTS nur über HTTPS (hinter dem Proxy: X-Forwarded-Proto).
+# Abfragen von /version.json (Hinweis «Neue Version», alle 5 Minuten) nicht ins Zugriffsprotokoll (Auflage 862).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libzip-dev libpq-dev sqlite3 \
     && rm -rf /var/lib/apt/lists/* \
     && docker-php-ext-install zip pdo_pgsql \
     && a2enmod rewrite headers \
     && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/000-default.conf \
+    && sed -ri 's#^(\s*CustomLog .* combined)$#\1 env=!dontlog#' /etc/apache2/sites-available/000-default.conf \
     && printf '%s\n' \
         'ServerName localhost' \
         'ServerTokens Prod' \
         'ServerSignature Off' \
+        'SetEnvIf Request_URI "^/version\.json$" dontlog' \
         '<Directory /var/www/html/public>' \
         '    AllowOverride All' \
         '</Directory>' \

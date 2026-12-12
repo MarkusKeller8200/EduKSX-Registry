@@ -6,13 +6,13 @@ use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Models\TransitionClass;
 use App\Models\User;
+use App\Support\AppVersion;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Access\Abilities;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
 
@@ -64,7 +64,7 @@ class HandleInertiaRequests extends Middleware
      */
     public function footer(): array
     {
-        $version = trim((string) File::get(base_path('VERSION')));
+        $version = AppVersion::current()['version'];
         $repository = rtrim((string) config('registry.footer.repository'), '/');
         $build = strtolower(trim((string) config('registry.footer.build')));
         $ref = preg_match('/^[0-9a-f]{7,40}$/', $build) === 1 ? $build : 'v'.$version;

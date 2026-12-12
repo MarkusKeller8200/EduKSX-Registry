@@ -7,6 +7,7 @@ use App\Support\Organization;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -91,7 +92,9 @@ final class RetentionRunner
     private static function guarded(callable $process): RetentionCount
     {
         try {
-            return $process();
+            // In einer äusseren Transaktion (z. B. Tests, Aufruf aus einer Transaktion) per Sicherungspunkt, sonst bricht
+            // PostgreSQL nach einer fehlerhaften Abfrage die ganze Transaktion ab (SQLSTATE 25P02).
+            return DB::transactionLevel() > 0 ? DB::transaction($process) : $process();
         } catch (Throwable $e) {
             $count = new RetentionCount;
             $count->failed = 1;

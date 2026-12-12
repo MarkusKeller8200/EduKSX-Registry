@@ -5,6 +5,7 @@ namespace App\Retention;
 use App\Models\TransitionRound;
 use App\Support\Organization;
 use Carbon\CarbonImmutable;
+use Closure;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
@@ -87,14 +88,14 @@ final class RetentionRunner
      * Kategorie je Einschulung ausführen; ein Fehler ausserhalb der Kinder-Transaktionen (z. B. in der Abfrage der
      * Kandidaten) zählt als ein Fehler nur mit Klassennamen (Auflage 916), der Lauf geht mit der nächsten Kategorie weiter.
      *
-     * @param  callable(): RetentionCount  $process
+     * @param  Closure(): RetentionCount  $process
      */
-    private static function guarded(callable $process): RetentionCount
+    private static function guarded(Closure $process): RetentionCount
     {
         try {
             // In einer äusseren Transaktion (z. B. Tests, Aufruf aus einer Transaktion) per Sicherungspunkt, sonst bricht
             // PostgreSQL nach einer fehlerhaften Abfrage die ganze Transaktion ab (SQLSTATE 25P02).
-            return DB::transactionLevel() > 0 ? DB::transaction($process) : $process();
+            return DB::transactionLevel() > 0 ? DB::transaction(fn (): RetentionCount => $process()) : $process();
         } catch (Throwable $e) {
             $count = new RetentionCount;
             $count->failed = 1;

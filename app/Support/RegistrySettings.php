@@ -41,6 +41,11 @@ final class RegistrySettings
     /** Einladung der Schulverwaltung einer Primarschulgemeinde (#157): Vorlage für Betreff und Text. */
     public const GROUP_INVITATION = 'Einladung Schulverwaltung Primar';
 
+    /** Suchmaschinen (#238): öffentliche Seiten in Produktion indexierbar (App\Support\SearchIndex). */
+    public const GROUP_SEARCH = 'Suchmaschinen';
+
+    public const SEARCH_INDEX = 'search_index.enabled';
+
     public const INVITATION_SUBJECT = 'invitation.primary_subject';
 
     public const INVITATION_TEXT = 'invitation.primary_text';
@@ -181,6 +186,12 @@ final class RegistrySettings
             'pattern' => '#^https://[^\s<>"]+$#', 'pattern_hint' => 'Nur Adressen mit https://.',
             'group' => self::GROUP_SCHOOL,
             'hint' => 'Vereinbarung mit den Primarschulen zu Gesprächen ohne Einigung (z. B. PDF auf der Website der Schule); erscheint im Leitfaden für Lehrpersonen. Leer = ohne. Keine Dokumente mit Personendaten verlinken.',
+        ]);
+        // Suchmaschinen (#238, Wunsch Markus 12.12.2026: abschaltbar in der Oberfläche); Vorgabe aus REGISTRY_SUCHMASCHINEN
+        $settings->define(self::SEARCH_INDEX, [
+            'type' => 'bool', 'label' => 'Öffentliche Seiten in Suchmaschinen', 'group' => self::GROUP_SEARCH,
+            'default' => fn (): bool => (bool) config('registry.search_index', true),
+            'hint' => 'An: Startseite, Info-Seiten, Hilfe und Rechtliches dürfen in Suchmaschinen erscheinen (mit sitemap.xml); Name und Kontakt der Schule werden damit auffindbar. Aus: robots.txt sperrt alles, alle Seiten «noindex». Wirkt nur in der Produktion, nie auf dev, test oder in der Demo. Seiten mit Anmeldung oder Zugang erscheinen nie. Vorgabe aus REGISTRY_SUCHMASCHINEN.',
         ]);
         $settings->define('school.requests_address', [
             'type' => 'text', 'label' => 'Adresse für Einteilungsgesuche', 'max' => 150, 'default' => '',

@@ -14,8 +14,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   verlangt, dass jede neue Seite dort steht. Wechsel auf den Baustein `EDX-UI:sitemap` (EduKSX-UI#206), sobald er
   erscheint.
 - Suchmaschinen (#238): In Produktion sind Startseite, Info-Seiten, Hilfe und Rechtliches indexierbar, mit
-  `/sitemap.xml` und `/robots.txt`; alles andere und dev/test/Demo bleiben `noindex` (abschaltbar mit
-  `REGISTRY_SUCHMASCHINEN=false`, Auflagen 800–803). Die statische `public/robots.txt` entfällt.
+  `/sitemap.xml` und `/robots.txt`; alles andere und dev/test/Demo bleiben `noindex` (abschaltbar in
+  Administration › Einstellungen › «Suchmaschinen», Vorgabe `REGISTRY_SUCHMASCHINEN`, Auflagen 800–803). Die statische `public/robots.txt` entfällt.
 
 - Schulleitung je Schulhaus der Sekundarschule (#221, Kontrollpunkt 1.3): Unter «Klassen der Sekundarschule» wählt
   die Verwaltung je Schulhaus die zuständige Schulleitung (nur aktive Konten mit der Rolle Schulleitung; Konten ohne

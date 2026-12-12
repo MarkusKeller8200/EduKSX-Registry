@@ -116,7 +116,7 @@ return [
     */
     /*
     | Suchmaschinen (#238, Entscheid Markus 12.12.2026): öffentliche Seiten nur in Produktion indexierbar
-    | (App\Support\SearchIndex). false = die ganze Instanz bleibt noindex, z. B. wenn die Schule das nicht will.
+    | (App\Support\SearchIndex). Vorgabe für Administration › Einstellungen › Suchmaschinen; false = alles noindex.
     */
     'search_index' => (bool) env('REGISTRY_SUCHMASCHINEN', true),
 

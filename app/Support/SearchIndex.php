@@ -3,7 +3,9 @@
 namespace App\Support;
 
 use App\Demo\DemoMode;
+use EduKSX\Core\Settings\Settings;
 use Illuminate\Http\Request;
+use Throwable;
 
 /**
  * Suchmaschinen (#238, EduKSX-Architektur#177 S5/S6, Entscheid Markus 12.12.2026): Nur in Produktion und nur die
@@ -24,12 +26,20 @@ final class SearchIndex
         '/rechtliches',
     ];
 
-    /** Indexieren erlaubt: Produktion, keine Demo, nicht abgeschaltet (REGISTRY_SUCHMASCHINEN=false). */
+    /**
+     * Indexieren erlaubt: Produktion, keine Demo, nicht abgeschaltet (Administration › Einstellungen › Suchmaschinen,
+     * Vorgabe REGISTRY_SUCHMASCHINEN). Unlesbare Einstellung: aus (sicherer Zustand).
+     */
     public static function enabled(): bool
     {
-        return app()->isProduction()
-            && config('registry.search_index') === true
-            && ! DemoMode::enabled();
+        if (! app()->isProduction() || DemoMode::enabled()) {
+            return false;
+        }
+        try {
+            return app(Settings::class)->bool(RegistrySettings::SEARCH_INDEX);
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /** Darf diese Seite in den Suchindex? */

@@ -106,10 +106,15 @@ final class SitemapTest extends TestCase
         $this->get('/anmelden')->assertSee('<meta name="robots" content="noindex, nofollow">', false);
     }
 
-    public function test_in_produktion_abschaltbar(): void
+    public function test_in_produktion_abschaltbar_ueber_die_einstellungen(): void
     {
+        $this->signIn('admin');
+        $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('groups', fn ($groups): bool => collect($groups)->contains(fn ($group): bool => $group['label'] === 'Suchmaschinen'
+                && collect($group['settings'])->contains('key', 'search_index.enabled'))));
+        $this->put('/admin/einstellungen', ['values' => ['search_index.enabled' => 'false']])->assertSessionHasNoErrors();
+        auth()->logout();
         $this->app->detectEnvironment(fn (): string => 'production');
-        config(['registry.search_index' => false]);
 
         $this->get('/robots.txt')->assertSee("Disallow: /\n", false);
         $this->get('/sitemap.xml')->assertNotFound();

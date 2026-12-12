@@ -95,8 +95,6 @@ export default function SettingsIndex({
     return (
         <AdministrationLayout>
             <Head title="Administration – Einstellungen" />
-            <PageBand title="Einstellungen" />
-            <SettingsTabs />
             <SettingsForm key={formKey} groups={groups} />
             <PageSection
                 id="e-mail-versand"
@@ -187,10 +185,26 @@ function SettingsForm({ groups }: { groups: Group[] }) {
 
     return (
         <>
+            <PageBand
+                title="Einstellungen"
+                actions={
+                    groups.length > 0 ? (
+                        <Button
+                            type="submit"
+                            form="einstellungen"
+                            loading={form.processing}
+                        >
+                            Einstellungen speichern
+                        </Button>
+                    ) : null
+                }
+            />
+            <SettingsTabs />
             {errors.values ? (
                 <Alert variant="destructive">{errors.values}</Alert>
             ) : null}
             <form
+                id="einstellungen"
                 className="flex flex-col gap-6"
                 onSubmit={(e) => {
                     e.preventDefault();
@@ -330,11 +344,6 @@ function SettingsForm({ groups }: { groups: Group[] }) {
                         })}
                     </PageSection>
                 ))}
-                <div className="flex justify-end">
-                    <Button type="submit" loading={form.processing}>
-                        Speichern
-                    </Button>
-                </div>
             </form>
         </>
     );

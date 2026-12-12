@@ -1,5 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Alert, Badge, Button, Field, NativeSelect } from '@eduksx/ui';
+import {
+    Alert,
+    Badge,
+    Button,
+    Field,
+    NativeSelect,
+    buttonClasses,
+} from '@eduksx/ui';
 import { useState } from 'react';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
@@ -84,7 +91,7 @@ export default function AllocationOverview({
                 actions={
                     <Link
                         href={`/verwaltung/einschulungen/${round.id}/ablauf`}
-                        className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                        className={buttonClasses({ variant: 'outline' })}
                     >
                         Ganzer Ablauf der Einschulung
                     </Link>

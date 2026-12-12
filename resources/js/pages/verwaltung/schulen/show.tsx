@@ -7,6 +7,7 @@ import {
     Checkbox,
     Field,
     Input,
+    buttonClasses,
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { PageBand, PageSection } from '@/components/page-layout';
@@ -75,9 +76,9 @@ export default function SchoolShow({
                 actions={
                     <Link
                         href={`${base}/importprofil`}
-                        className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                        className={buttonClasses({ variant: 'outline' })}
                     >
-                        Importprofil (Spaltennamen der Liste)
+                        Importprofil
                     </Link>
                 }
             />

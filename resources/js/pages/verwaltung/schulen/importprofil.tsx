@@ -36,11 +36,21 @@ export default function SchoolImportProfile({
             <PageBand
                 title={`Importprofil ${municipality.name}`}
                 back={{ href: base, label: `Zurück zu ${municipality.name}` }}
+                actions={
+                    <Button
+                        type="submit"
+                        form="import-profil"
+                        loading={columns.processing}
+                    >
+                        Import-Profil speichern
+                    </Button>
+                }
             >
                 Spaltennamen der Liste dieser Gemeinde je Feld; der Import
                 schlägt die Zuordnung damit vor. Keine Werte.
             </PageBand>
             <form
+                id="import-profil"
                 className="flex flex-col gap-6"
                 onSubmit={(e) => {
                     e.preventDefault();
@@ -88,11 +98,6 @@ export default function SchoolImportProfile({
                             ))}
                     </PageSection>
                 ))}
-                <div className="flex justify-end">
-                    <Button type="submit" loading={columns.processing}>
-                        Import-Profil speichern
-                    </Button>
-                </div>
             </form>
         </AdminLayout>
     );

@@ -288,6 +288,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Seitenstil D auf allen Eingabeseiten nachgezogen (#245, Prüfung aller 83 Seiten, 12.12.2026): Hauptknöpfe stehen im
+  Kopfband rechts, auch nach einem Umbruch (Einstellungen, Importprofil, Import-Schritte 1–3, Schulhäuser und
+  Sek-Klassen); Schulhäuser und Sek-Klassen sowie Schullaufbahn › Sonderpädagogische Massnahmen als nummerierte
+  Abschnitte; durchgehende Nummern auf der Seite des Kindes; Sammellauf ohne Nummern, Warnungen im Abschnitt «Stand»;
+  Hinweise der Benutzerverwaltung in der linken Spalte; Links im Kopfband als Knöpfe; Kopfband auf dem Einstieg der
+  Klassenlehrperson. Entscheid Markus: Grosse Arbeitstabellen (Klasseneinteilung, ZE2, Rekurse und Wünsche) dürfen als
+  «Tabellenseite» die volle Breite nutzen.
 - Testmail nennt einen klaren Grund (#143): Statt nur des Klassennamens zeigt die Testmail «Benutzername oder Passwort
   falsch …», «Server oder Port nicht erreichbar», «Verschlüsselung passt nicht zum Port», «Absender oder Empfänger
   abgelehnt» bzw. den Grund des Dienstes (Microsoft, Google), mit SMTP-Code. Bei SMTP ordnet registry den Fehler mit

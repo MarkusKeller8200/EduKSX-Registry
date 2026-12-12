@@ -128,6 +128,23 @@ export default function ImportMapping({
                         <Badge variant="outline">{run.row_count} Zeilen</Badge>
                     </>
                 }
+                actions={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => router.post(urls.discard)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            type="submit"
+                            form="spalten-zuordnen"
+                            loading={form.processing}
+                        >
+                            Weiter: Vorschau
+                        </Button>
+                    </>
+                }
             />
             {openCount > 0 ? (
                 <Alert variant="warning">
@@ -139,6 +156,7 @@ export default function ImportMapping({
                 </Alert>
             ) : null}
             <form
+                id="spalten-zuordnen"
                 onSubmit={submit}
                 className="flex max-w-5xl flex-col gap-6"
                 noValidate
@@ -294,17 +312,6 @@ export default function ImportMapping({
                         );
                     })}
                 </PageSection>
-                <div className="flex flex-wrap justify-end gap-2">
-                    <Button type="submit" loading={form.processing}>
-                        Weiter: Vorschau
-                    </Button>
-                    <Button
-                        variant="outline"
-                        onClick={() => router.post(urls.discard)}
-                    >
-                        Abbrechen
-                    </Button>
-                </div>
             </form>
         </ImportFrame>
     );

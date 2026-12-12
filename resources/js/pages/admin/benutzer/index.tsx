@@ -19,7 +19,12 @@ import {
 import { useState } from 'react';
 import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
-import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import {
+    PageBand,
+    PageSection,
+    TablePanel,
+    SectionNote,
+} from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import type { Account, Option, RoleRequestRow } from '@/types/accounts';
 import { formatDate, type SharedProps } from '@/types/shared';
@@ -74,25 +79,20 @@ export default function UsersIndex({
             {errors.request ? (
                 <Alert variant="destructive">{errors.request}</Alert>
             ) : null}
-            {schoolHeadAddressMissing ? (
-                <Alert variant="warning">
-                    Die Funktionsadresse der Schulleitung ist nicht
-                    eingerichtet. Mitteilungen zu sensiblen Rollen gehen nur an
-                    die betroffene Person.
-                </Alert>
-            ) : null}
-            {allowedDomainsMissing ? (
-                <Alert variant="warning">
-                    Es sind keine erlaubten E-Mail-Domains eingerichtet
-                    (REGISTRY_ALLOWED_EMAIL_DOMAINS). Konten lassen sich mit
-                    jeder Adresse anlegen.
-                </Alert>
-            ) : null}
 
             <PageSection
                 id="antraege"
                 number={1}
                 title="Offene Anträge auf Administration und sensible Rollen"
+                description={
+                    schoolHeadAddressMissing ? (
+                        <SectionNote>
+                            Die Funktionsadresse der Schulleitung ist nicht
+                            eingerichtet. Mitteilungen zu sensiblen Rollen gehen
+                            nur an die betroffene Person.
+                        </SectionNote>
+                    ) : undefined
+                }
                 panel={false}
             >
                 <TablePanel>
@@ -103,7 +103,21 @@ export default function UsersIndex({
                 </TablePanel>
             </PageSection>
 
-            <PageSection id="konten" number={2} title="Konten" panel={false}>
+            <PageSection
+                id="konten"
+                number={2}
+                title="Konten"
+                description={
+                    allowedDomainsMissing ? (
+                        <SectionNote>
+                            Es sind keine erlaubten E-Mail-Domains eingerichtet
+                            (REGISTRY_ALLOWED_EMAIL_DOMAINS). Konten lassen sich
+                            mit jeder Adresse anlegen.
+                        </SectionNote>
+                    ) : undefined
+                }
+                panel={false}
+            >
                 <TablePanel>
                     <Table scrollLabel="Konten">
                         <TableCaption>Konten der Verwaltung</TableCaption>

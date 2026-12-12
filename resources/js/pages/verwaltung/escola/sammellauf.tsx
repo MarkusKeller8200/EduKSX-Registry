@@ -591,67 +591,67 @@ export default function EscolaBatch(props: Props) {
                     <dt className="font-medium">Nicht eintretend</dt>
                     <dd>{props.not_entering_count}</dd>
                 </dl>
-            </PageSection>
-
-            {props.batch !== null && phase === 'idle' ? (
-                <Alert
-                    variant="warning"
-                    action={
-                        <Button
-                            variant="outline"
-                            onClick={() =>
-                                props.batch !== null &&
-                                endOpenBatch(props.batch.id)
-                            }
-                        >
-                            Offenen Sammellauf beenden
-                        </Button>
-                    }
-                >
-                    Ein Sammellauf dieser Einschulung ist noch offen (
-                    {props.batch.done} von {kindern(props.batch.total)}). Bitte
-                    beenden und neu starten.
-                </Alert>
-            ) : null}
-
-            {props.other_batch !== null &&
-            phase !== 'dry_run' &&
-            phase !== 'transfer' ? (
-                <Alert
-                    variant="warning"
-                    action={
-                        <Button
-                            variant="outline"
-                            onClick={() =>
-                                props.other_batch !== null &&
-                                endOpenBatch(props.other_batch.id)
-                            }
-                        >
-                            Offenen Sammellauf beenden
-                        </Button>
-                    }
-                >
-                    In einer anderen Einschulung ist noch ein Sammellauf offen:{' '}
-                    <Link
-                        href={`${base}/einschulungen/${props.other_batch.round_id}/sammellauf`}
-                        className="underline underline-offset-4"
+                {props.batch !== null && phase === 'idle' ? (
+                    <Alert
+                        variant="warning"
+                        action={
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    props.batch !== null &&
+                                    endOpenBatch(props.batch.id)
+                                }
+                            >
+                                Offenen Sammellauf beenden
+                            </Button>
+                        }
                     >
-                        {props.other_batch.round_name ?? 'andere Einschulung'}
-                    </Link>
-                    . Bitte zuerst beenden, dann hier neu starten.
-                </Alert>
-            ) : null}
+                        Ein Sammellauf dieser Einschulung ist noch offen (
+                        {props.batch.done} von {kindern(props.batch.total)}).
+                        Bitte beenden und neu starten.
+                    </Alert>
+                ) : null}
 
-            {!setup.folders ? (
-                <Alert variant="warning">
-                    Die Zielordner in Escola sind nicht eingerichtet. Es ist
-                    keine Übertragung möglich.
-                </Alert>
-            ) : null}
+                {props.other_batch !== null &&
+                phase !== 'dry_run' &&
+                phase !== 'transfer' ? (
+                    <Alert
+                        variant="warning"
+                        action={
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    props.other_batch !== null &&
+                                    endOpenBatch(props.other_batch.id)
+                                }
+                            >
+                                Offenen Sammellauf beenden
+                            </Button>
+                        }
+                    >
+                        In einer anderen Einschulung ist noch ein Sammellauf
+                        offen:{' '}
+                        <Link
+                            href={`${base}/einschulungen/${props.other_batch.round_id}/sammellauf`}
+                            className="underline underline-offset-4"
+                        >
+                            {props.other_batch.round_name ??
+                                'andere Einschulung'}
+                        </Link>
+                        . Bitte zuerst beenden, dann hier neu starten.
+                    </Alert>
+                ) : null}
+
+                {!setup.folders ? (
+                    <Alert variant="warning">
+                        Die Zielordner in Escola sind nicht eingerichtet. Es ist
+                        keine Übertragung möglich.
+                    </Alert>
+                ) : null}
+            </PageSection>
 
             {phase === 'idle' || phase === 'done' ? (
                 <PageSection
-                    number={1}
                     title="Anmeldung bei Escola"
                     description="Die Anmeldung endet nach dem Lauf."
                     panel={false}
@@ -662,7 +662,6 @@ export default function EscolaBatch(props: Props) {
 
             {phase === 'idle' || phase === 'done' ? (
                 <PageSection
-                    number={2}
                     id="start-heading"
                     title="Probelauf"
                     description="Der Probelauf schreibt nichts in Escola."

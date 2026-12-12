@@ -11,6 +11,7 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    buttonClasses,
 } from '@eduksx/ui';
 import {
     PageBand,
@@ -111,7 +112,7 @@ export default function SecondTalkRequests({
                 actions={
                     <Link
                         href={`/verwaltung/einschulungen/${round.id}/ze2`}
-                        className="text-sm font-medium underline underline-offset-4"
+                        className={buttonClasses({ variant: 'outline' })}
                     >
                         Zweitgespräche planen
                     </Link>

@@ -356,6 +356,20 @@ export default function AdminStudentShow(props: Props) {
     const boardForm = useForm(boardValues());
     const appealForm = useForm(appealValues());
 
+    // Laufende Nummern der Abschnitte (Stil D): nur sichtbare Abschnitte zählen
+    const sections = [
+        true,
+        board !== null,
+        props.class_assignment !== null,
+        student.special_needs !== undefined,
+        props.submitted && !notEntering,
+        true,
+        props.review.state !== 'none',
+        props.not_entering.can_mark,
+    ];
+    const sectionNumber = (index: number): number =>
+        sections.slice(0, index + 1).filter(Boolean).length;
+
     return (
         <AdminLayout>
             <Head title="Kind – Übertritt" />
@@ -383,7 +397,7 @@ export default function AdminStudentShow(props: Props) {
                 }
             />
             <PageSection
-                number={1}
+                number={sectionNumber(0)}
                 title="Angaben"
                 description="Personalien, Stand, Zuteilungsentscheide und Unterschriften auf Papier."
                 columns={1}
@@ -594,6 +608,7 @@ export default function AdminStudentShow(props: Props) {
             {board !== null ? (
                 <PageSection
                     id="board-heading"
+                    number={sectionNumber(1)}
                     title="Schulpflege der Sekundarstufe"
                     description="Die Eltern haben dem Zuteilungsentscheid 2 nicht zugestimmt. Begründung, Akten und Anhörung werden hier nicht erfasst; sie bleiben bei der Schulpflege."
                     columns={1}
@@ -682,6 +697,7 @@ export default function AdminStudentShow(props: Props) {
             {props.class_assignment !== null ? (
                 <PageSection
                     id="class-assignment-heading"
+                    number={sectionNumber(2)}
                     title="Klasseneinteilung Sek"
                     description="Schulhaus und Klasse der Sekundarschule."
                     columns={1}
@@ -729,6 +745,7 @@ export default function AdminStudentShow(props: Props) {
 
             {student.special_needs !== undefined ? (
                 <PageSection
+                    number={sectionNumber(3)}
                     title="Sonderpädagogische Massnahmen"
                     description="Rückseite des Formulars."
                     columns={1}
@@ -783,6 +800,7 @@ export default function AdminStudentShow(props: Props) {
             {props.submitted && !notEntering ? (
                 <PageSection
                     id="signature-heading"
+                    number={sectionNumber(4)}
                     title="Unterschrift"
                     description="Stand der Unterschriften je Dokument."
                     columns={1}
@@ -887,6 +905,7 @@ export default function AdminStudentShow(props: Props) {
             ) : null}
 
             <PageSection
+                number={sectionNumber(5)}
                 title="Dokumente"
                 description={`PDF ansehen oder das Formular wieder öffnen. Gespeicherte PDFs tragen die Registry-ID ${student.id} im Dateinamen (wie in den Dateien für CMI und Escola). Nur in der schuleigenen Ablage speichern und nach der Ablage im Dossier löschen.`}
                 panel={false}
@@ -927,6 +946,7 @@ export default function AdminStudentShow(props: Props) {
             {props.review.state !== 'none' ? (
                 <PageSection
                     id="review-heading"
+                    number={sectionNumber(6)}
                     title="Prüfstand"
                     description="Prüfung des Formulars durch die Verwaltung."
                     columns={1}
@@ -979,6 +999,7 @@ export default function AdminStudentShow(props: Props) {
             {props.not_entering.can_mark ? (
                 <PageSection
                     id="not-entering-heading"
+                    number={sectionNumber(7)}
                     title="Kind tritt nicht in die Sekundarschule ein"
                     description="Zum Beispiel bei Wegzug. Die erweiterten Personalien, die Angaben der Eltern, die AHV-Nummer und die Rückseite werden sofort und endgültig gelöscht. Ein Grund wird nicht erfasst."
                     columns={1}

@@ -18,6 +18,7 @@ import {
     Textarea,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { PageSection, TablePanel } from '@/components/page-layout';
 import { formatDate } from '@/types/shared';
 
 export type CareerMeasure = {
@@ -52,11 +53,14 @@ export function CareerMeasures({
     measures,
     canWrite,
     today,
+    number,
 }: {
     base: string;
     measures: CareerMeasuresProps;
     canWrite: boolean;
     today: string;
+    /** Nummer des Abschnitts auf der Seite (Stil D) */
+    number: number;
 }) {
     // null = geschlossen, '' = neue Massnahme, sonst ID
     const [editing, setEditing] = useState<string | null>(null);
@@ -105,85 +109,93 @@ export function CareerMeasures({
     };
 
     return (
-        <section
-            aria-labelledby="massnahmen-titel"
-            className="flex flex-col gap-4"
+        <PageSection
+            number={number}
+            id="massnahmen"
+            title="Sonderpädagogische Massnahmen"
+            description={
+                <>
+                    <p>
+                        Nur für Schulleitung und Schulische Heilpädagogik
+                        sichtbar. Jede Ansicht wird protokolliert.
+                    </p>
+                    {canWrite ? (
+                        <Button
+                            variant="outline"
+                            onClick={openNew}
+                            className="self-start"
+                        >
+                            Massnahme erfassen
+                        </Button>
+                    ) : null}
+                </>
+            }
+            panel={false}
         >
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <h2
-                    id="massnahmen-titel"
-                    className="text-xl font-semibold tracking-tight"
-                >
-                    Sonderpädagogische Massnahmen
-                </h2>
-                {canWrite ? (
-                    <Button variant="outline" onClick={openNew}>
-                        Massnahme erfassen
-                    </Button>
-                ) : null}
-            </div>
-            <p className="text-sm text-muted-foreground">
-                Nur für Schulleitung und Schulische Heilpädagogik sichtbar. Jede
-                Ansicht wird protokolliert.
-            </p>
-            <Table scrollLabel="Sonderpädagogische Massnahmen">
-                <TableCaption>Massnahmen mit Zeitraum</TableCaption>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Massnahme</TableHead>
-                        <TableHead>Beschreibung</TableHead>
-                        <TableHead>Beginn</TableHead>
-                        <TableHead>Ende</TableHead>
-                        {canWrite ? (
-                            <TableHead>
-                                <span className="sr-only">Aktionen</span>
-                            </TableHead>
-                        ) : null}
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {measures.items.length === 0 ? (
-                        <TableEmpty colSpan={5}>
-                            Keine Massnahmen erfasst.
-                        </TableEmpty>
-                    ) : (
-                        measures.items.map((m) => (
-                            <TableRow key={m.id}>
-                                <TableCell>{m.type_label}</TableCell>
-                                <TableCell className="whitespace-pre-line">
-                                    {m.detail ?? '–'}
-                                </TableCell>
-                                <TableCell>{formatDate(m.starts_on)}</TableCell>
-                                <TableCell>
-                                    {m.ends_on
-                                        ? formatDate(m.ends_on)
-                                        : 'laufend'}
-                                </TableCell>
-                                {canWrite ? (
-                                    <TableCell>
-                                        <div className="flex flex-wrap gap-2">
-                                            <Button
-                                                variant="outline"
-                                                onClick={() => openEdit(m)}
-                                                aria-label={`${m.type_label} ab ${formatDate(m.starts_on)} bearbeiten`}
-                                            >
-                                                Bearbeiten
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                onClick={() => setDeleting(m)}
-                                                aria-label={`${m.type_label} ab ${formatDate(m.starts_on)} löschen`}
-                                            >
-                                                Löschen
-                                            </Button>
-                                        </div>
+            <TablePanel>
+                <Table scrollLabel="Sonderpädagogische Massnahmen">
+                    <TableCaption>Massnahmen mit Zeitraum</TableCaption>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Massnahme</TableHead>
+                            <TableHead>Beschreibung</TableHead>
+                            <TableHead>Beginn</TableHead>
+                            <TableHead>Ende</TableHead>
+                            {canWrite ? (
+                                <TableHead>
+                                    <span className="sr-only">Aktionen</span>
+                                </TableHead>
+                            ) : null}
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {measures.items.length === 0 ? (
+                            <TableEmpty colSpan={5}>
+                                Keine Massnahmen erfasst.
+                            </TableEmpty>
+                        ) : (
+                            measures.items.map((m) => (
+                                <TableRow key={m.id}>
+                                    <TableCell>{m.type_label}</TableCell>
+                                    <TableCell className="whitespace-pre-line">
+                                        {m.detail ?? '–'}
                                     </TableCell>
-                                ) : null}
-                            </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                                    <TableCell>
+                                        {formatDate(m.starts_on)}
+                                    </TableCell>
+                                    <TableCell>
+                                        {m.ends_on
+                                            ? formatDate(m.ends_on)
+                                            : 'laufend'}
+                                    </TableCell>
+                                    {canWrite ? (
+                                        <TableCell>
+                                            <div className="flex flex-wrap gap-2">
+                                                <Button
+                                                    variant="outline"
+                                                    onClick={() => openEdit(m)}
+                                                    aria-label={`${m.type_label} ab ${formatDate(m.starts_on)} bearbeiten`}
+                                                >
+                                                    Bearbeiten
+                                                </Button>
+                                                <Button
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        setDeleting(m)
+                                                    }
+                                                    aria-label={`${m.type_label} ab ${formatDate(m.starts_on)} löschen`}
+                                                >
+                                                    Löschen
+                                                </Button>
+                                            </div>
+                                        </TableCell>
+                                    ) : null}
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </TablePanel>
             <Dialog
                 open={editing !== null}
                 onOpenChange={(value) => (value ? null : setEditing(null))}
@@ -289,6 +301,6 @@ export function CareerMeasures({
                     }
                 }}
             />
-        </section>
+        </PageSection>
     );
 }

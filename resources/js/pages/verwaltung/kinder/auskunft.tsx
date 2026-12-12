@@ -78,8 +78,13 @@ export default function SubjectAccess({
                 title="Auskunft nach § 20 IDG"
                 back={{
                     href: `/verwaltung/kinder/${student.id}`,
-                    label: student.name,
+                    label: `Zurück zu ${student.name}`,
                 }}
+                actions={
+                    <Button type="submit" form="auskunft-datei">
+                        Datei herunterladen
+                    </Button>
+                }
                 badges={
                     <>
                         <Badge variant="outline">Klasse {student.class}</Badge>
@@ -107,6 +112,7 @@ export default function SubjectAccess({
                 </Alert>
             ) : null}
             <form
+                id="auskunft-datei"
                 method="post"
                 action={`/verwaltung/kinder/${student.id}/auskunft`}
                 className="flex flex-col gap-6"
@@ -161,13 +167,13 @@ export default function SubjectAccess({
                     number={2}
                     title="Gesuch und Prüfung"
                     columns={1}
-                    description="Geschäftsnummer des schriftlichen Gesuchs mit mindestens einer Ziffer, ohne Namen. Sie steht in der Datei, im Dateinamen und im Protokoll."
+                    description="Die Geschäftsnummer des schriftlichen Gesuchs steht in der Datei, im Dateinamen und im Protokoll."
                 >
                     <Field
                         label="Geschäftsnummer"
                         required
                         error={errors.reference}
-                        hint="Buchstaben, Ziffern, Leerzeichen, Punkt, Schrägstrich und Bindestrich; höchstens 50 Zeichen."
+                        hint="Mindestens eine Ziffer, keine Namen. Erlaubt sind Buchstaben, Ziffern, Leerzeichen, Punkt, Schrägstrich und Bindestrich; höchstens 50 Zeichen."
                     >
                         <Input
                             name="reference"
@@ -214,10 +220,11 @@ export default function SubjectAccess({
                         />
                     ) : null}
                     {omitted.length > 0 ? (
-                        <Alert variant="info" title="Nicht in Ihrer Datei">
+                        <Alert variant="info" title="Nicht in dieser Datei">
                             <p>
-                                Ohne Ihr Leserecht fehlen diese Angaben. Sie
-                                stellt separat eine berechtigte Person zusammen:
+                                Für diese Angaben fehlt Ihnen das Leserecht.
+                                Eine berechtigte Person stellt sie separat
+                                zusammen:
                             </p>
                             <ul className="list-disc pl-5">
                                 {omitted.map((title) => (

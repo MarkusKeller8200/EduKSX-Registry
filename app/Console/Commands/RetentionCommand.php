@@ -14,7 +14,8 @@ use Illuminate\Contracts\Console\Isolatable;
  * Einschulung und Kategorie fällig jetzt, fällig in den nächsten --tage Tagen und zurückgestellt (Rekurs,
  * Signaturdienst, Archivpflicht) – nur Zahlen, keine Namen; schreibt und protokolliert nichts. Ohne --vorschau
  * löschen und den Nachweis ins Sicherheitsprotokoll schreiben (App\Retention\RetentionRunner). Fehler je Kind werden
- * gezählt, der Lauf geht weiter und endet mit Fehlercode.
+ * gezählt (auch Fehler einer ganzen Kategorie), der Lauf geht weiter und endet mit Fehlercode; die Vorschau
+ * endet bei Fehlern ebenfalls mit Fehlercode.
  */
 class RetentionCommand extends Command implements Isolatable
 {
@@ -31,7 +32,9 @@ class RetentionCommand extends Command implements Isolatable
             $current = $runner->run($now, false);
             $later = $runner->run($now->addDays($days), false);
             $table = [];
+            $failed = 0;
             foreach ($current as $i => $row) {
+                $failed += $row['count']->failed + $later[$i]['count']->failed;
                 $soon = max(0, $later[$i]['count']->deleted - $row['count']->deleted);
                 if ($row['count']->deleted + $soon + $row['count']->deferred() === 0) {
                     continue;
@@ -43,6 +46,11 @@ class RetentionCommand extends Command implements Isolatable
             }
             $this->info("Vorschau (nichts gelöscht), fällig in den nächsten {$days} Tagen:");
             $this->table(['Einschulung', 'Kategorie', 'Lauf', 'fällig jetzt', "in {$days} Tagen", 'zurückgestellt Rekurs', 'zurückgestellt Signaturdienst', 'zurückgestellt Archivpflicht'], $table);
+            if ($failed > 0) {
+                $this->error("Fehler in der Vorschau: {$failed} (nur gezählt, nicht protokolliert).");
+
+                return self::FAILURE;
+            }
 
             return self::SUCCESS;
         }

@@ -7,6 +7,7 @@ use App\Support\Organization;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Security\SecurityLog;
+use Throwable;
 
 /**
  * Lösch-Job der Übertrittsdaten (#22, Befehl registry:loeschfristen): alle Einschulungen der Organisation inkl.
@@ -14,7 +15,8 @@ use EduKSX\Core\Security\SecurityLog;
  * «job». Nachweis im Sicherheitsprotokoll nur mit Einschulung, Kategorie und Zahlen, nie Namen oder Kinder-IDs
  * (Auflage 900): retention.deleted je Einschulung und Kategorie (nur mit Zahlen > 0), retention.failed mit
  * Klassennamen der Fehler (nie Meldungen, Auflage 916), retention.run je Lauf mit Summen. Die Vorschau schreibt und
- * protokolliert nichts.
+ * protokolliert nichts. Fehler einer ganzen Kategorie (z. B. in der Abfrage der Kandidaten) werden je Einschulung und
+ * Kategorie abgefangen und gezählt; der Lauf geht weiter und endet mit Fehlercode.
  */
 final class RetentionRunner
 {
@@ -64,7 +66,7 @@ final class RetentionRunner
                     'round' => $round->name,
                     'category' => $category->key(),
                     'active' => $active,
-                    'count' => $category->process($round, $asOf, $apply && $active),
+                    'count' => self::guarded(fn (): RetentionCount => $category->process($round, $asOf, $apply && $active)),
                 ];
             }
         }
@@ -74,9 +76,28 @@ final class RetentionRunner
             'round' => '–',
             'category' => 'history',
             'active' => $active,
-            'count' => (new HistoryRetention)->process($asOf, $apply && $active),
+            'count' => self::guarded(fn (): RetentionCount => (new HistoryRetention)->process($asOf, $apply && $active)),
         ];
 
         return $rows;
+    }
+
+    /**
+     * Kategorie je Einschulung ausführen; ein Fehler ausserhalb der Kinder-Transaktionen (z. B. in der Abfrage der
+     * Kandidaten) zählt als ein Fehler nur mit Klassennamen (Auflage 916), der Lauf geht mit der nächsten Kategorie weiter.
+     *
+     * @param  callable(): RetentionCount  $process
+     */
+    private static function guarded(callable $process): RetentionCount
+    {
+        try {
+            return $process();
+        } catch (Throwable $e) {
+            $count = new RetentionCount;
+            $count->failed = 1;
+            $count->errors[class_basename($e)] = true;
+
+            return $count;
+        }
     }
 }

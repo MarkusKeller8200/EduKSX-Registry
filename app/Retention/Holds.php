@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Builder;
  * - Rekurs (Auflagen 91, 915): Stufe 3 hängig (an die Schulpflege überwiesen, noch kein Entscheid), Rekurs eingereicht
  *   und nicht entschieden, oder Rekursfrist läuft noch (Eröffnung bzw. Entscheid der Stufe 3 + Frist; Rekursentscheid
  *   + Frist für den Weiterzug). Frist registry.retention.appeal_period_days (Vorschlag 30 Tage). Gilt nicht für K4 (U14).
+ *   Stufe 3 entschieden, aber noch nicht eröffnet (`notified_on` leer): gesperrt, weil die Rekursfrist erst mit der
+ *   Eröffnung läuft (Auflage 957).
  * - Signaturdienst (wie Auflage 222): Dokument beim Dienst noch nicht gelöscht.
  */
 final class Holds
@@ -79,7 +81,7 @@ final class Holds
                 ->orWhere(fn (Builder $w) => $w->whereNotNull('referred_on')->whereNull('decided_on'))
                 ->orWhere(fn (Builder $w) => $w->whereNotNull('appeal_decided_on')->whereDate('appeal_decided_on', '>=', $since))
                 ->orWhere(fn (Builder $w) => $w->where('stage', 3)->whereNull('appeal_filed_on')->whereNotNull('decided_on')
-                    ->where(fn (Builder $d) => $d->whereDate('decided_on', '>=', $since)->orWhereDate('notified_on', '>=', $since)));
+                    ->where(fn (Builder $d) => $d->whereNull('notified_on')->orWhereDate('decided_on', '>=', $since)->orWhereDate('notified_on', '>=', $since)));
         });
     }
 }

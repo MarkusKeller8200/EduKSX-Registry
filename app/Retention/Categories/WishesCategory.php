@@ -10,14 +10,14 @@ use App\Retention\RetentionCategory;
 use App\Retention\RetentionCount;
 use App\Retention\RetentionDates;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
  * Zuteilungswünsche, C + 30 Tage (Story 22-6, Auflagen 268, 644, 909): nach der Klasseneinteilung und der Rekursfrist.
  * Zurückgestellt, solange beim Kind oder beim genannten Kind ein Rekurs hängig ist bzw. die Rekursfrist läuft (915).
- * Gezählt: Wünsche.
+ * Erfasst werden nur Wünsche der Kinder dieser Einschulung (`transition_student_id`); ein genanntes Kind sperrt nur
+ * über seinen Rekurs. Gezählt: Wünsche.
  */
 final class WishesCategory implements RetentionCategory
 {
@@ -35,7 +35,7 @@ final class WishesCategory implements RetentionCategory
         $held = Holds::appealHeld($round, $asOf);
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)->select('id');
         $wishes = PlacementWish::query()
-            ->where(fn (Builder $q) => $q->whereIn('transition_student_id', $students)->orWhereIn('target_student_id', (clone $students)))
+            ->whereIn('transition_student_id', $students)
             ->orderBy('id')->get(['id', 'transition_student_id', 'target_student_id']);
         foreach ($wishes as $wish) {
             if (isset($held[$wish->transition_student_id]) || ($wish->target_student_id !== null && isset($held[$wish->target_student_id]))) {

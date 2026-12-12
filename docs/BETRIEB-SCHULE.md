@@ -161,7 +161,8 @@ je Kategorie: `docs/DATENSCHUTZ.md` § 2.
 - **Von Hand anwenden**, z. B. nach einer Wiederherstellung (Auflage 920):
   `docker compose exec app php artisan registry:loeschfristen`. Der Befehl ist wiederholbar; ein zweiter Lauf löscht
   nichts doppelt. Endet er mit Fehlercode, stehen Anzahl und Fehlerart (ohne Inhalte) im Sicherheitsprotokoll unter
-  `retention.failed`; nach Behebung erneut laufen lassen.
+  `retention.failed`; nach Behebung erneut laufen lassen. Mit mehreren Schulen laufen alle Schulen weiter; der
+  Scheduler meldet am Schluss nur, wie viele Schulen mit Fehlercode geendet haben (ohne Daten).
 - Nachweis je Lauf im Sicherheitsprotokoll: `retention.run` (Summen), `retention.deleted` (je Einschulung und
   Kategorie).
 

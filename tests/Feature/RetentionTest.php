@@ -29,6 +29,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -196,6 +197,27 @@ final class RetentionTest extends TestCase
         $this->run_();
         $this->assertSame(0, TransitionGuardian::query()->where('transition_student_id', $pending->id)->count());
         $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $referred->id)->count());
+    }
+
+    public function test_entscheid_stufe_drei_ohne_eroeffnung_sperrt_bis_zur_eroeffnung(): void
+    {
+        $student = $this->kid('Uneroeffnet', decision: true);
+        $this->boardDecision($student, ['referred_on' => '2027-06-01', 'decided_on' => '2027-06-20']);
+
+        // entschieden, aber nicht eröffnet: Rekursfrist läuft noch nicht (Auflage 957)
+        $this->at('2028-02-01 00:00:00');
+        $this->run_();
+        $this->assertSame(1, $this->event('personal')['deferred_appeal']);
+        $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
+
+        PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 3)->firstOrFail()
+            ->forceFill(['notified_on' => '2028-02-05'])->save();
+        $this->at('2028-03-06 12:00:00');
+        $this->run_();
+        $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
+        $this->at('2028-03-07 00:00:00');
+        $this->run_();
+        $this->assertSame(0, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
     }
 
     public function test_rueckseite_am_31_oktober_auch_bei_rekurs_und_wiedereroeffnung(): void
@@ -370,6 +392,27 @@ final class RetentionTest extends TestCase
         }
         // Transaktion zurückgerollt: Angaben noch da
         $this->assertNotNull($student->fresh()?->social_security_number);
+    }
+
+    public function test_fehler_in_der_abfrage_der_kandidaten_wird_gezaehlt_und_der_lauf_geht_weiter(): void
+    {
+        $student = $this->kid(decision: true);
+        // Abfrage der Wünsche schlägt fehl (Tabelle fehlt); Rückbau durch RefreshDatabase
+        Schema::rename('placement_wishes', 'placement_wishes_weg');
+        $this->at('2028-02-01 00:00:00');
+        $code = Artisan::call('registry:loeschfristen');
+        $this->assertSame(1, $code);
+        $failed = DB::table('security_events')->where('action', 'retention.failed')->get()
+            ->map(fn ($r): array => (array) json_decode((string) $r->details, true))
+            ->first(fn (array $d): bool => ($d['category'] ?? null) === 'wishes');
+        $this->assertNotNull($failed);
+        $this->assertSame(1, $failed['failed']);
+        $this->assertSame(['QueryException'], $failed['errors']);
+        $this->assertSame($this->round->id, $failed['round_id']);
+        // die übrigen Kategorien laufen weiter
+        $this->assertSame(0, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
+        $this->assertSame(1, DB::table('security_events')->where('action', 'retention.run')->count());
+        $this->assertSame(1, Artisan::call('registry:loeschfristen', ['--vorschau' => true]));
     }
 
     public function test_mandanten_getrennt_und_soft_geloeschte_einschulung_erfasst(): void

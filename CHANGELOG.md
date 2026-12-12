@@ -17,8 +17,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   bei hängigem Rekurs oder laufender Rekursfrist (nicht für die Rückseite), bei Dokumenten beim Signaturdienst und bei
   Kindern mit Zuteilungsentscheid (Archivpflicht offen). `--vorschau` zeigt nur Zahlen je Einschulung und Kategorie;
   der Nachweis steht ohne Namen im Sicherheitsprotokoll. Fehlgeschlagene Aufträge der Warteschlange werden nach 30
-  Tagen bereinigt. Fristen sind «Vorschlag – Bestätigung Markus vor Echtbetrieb» (DATENSCHUTZ § 2, Auflagen
-  900–920, KONZEPT-UEBERTRITT U56–U59).
+  Tagen bereinigt. Ein Entscheid der Schulpflege, der noch nicht eröffnet ist, stellt ebenfalls zurück. Fehler einer
+  ganzen Kategorie werden gezählt, der Lauf geht weiter und endet mit Fehlercode; mit mehreren Schulen meldet der
+  Zeitplan am Schluss die Anzahl Schulen mit Fehlercode. Fristen sind «Vorschlag – Bestätigung Markus vor
+  Echtbetrieb» (DATENSCHUTZ § 2, Auflagen 900–920 und 957, KONZEPT-UEBERTRITT U56–U59).
 
 ### Geändert
 

@@ -202,7 +202,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859 und 900–920
+## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–920 und 957
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -784,11 +784,12 @@ vom 2026-12-12; 900–914 aus dem Plan, 915–920 Planprüfung privacy-reviewer 
 | 913 | Gelöschte Einschulungen (Papierkorb) werden vom Lösch-Job erfasst | `RetentionRunner` (`withTrashed`); Test `test_mandanten_getrennt_und_soft_geloeschte_einschulung_erfasst` | umgesetzt (#22) |
 | 914 | Stichtag der signierten PDF und Scans aus `SchoolYear::cutoff` statt fest 1. August | `SignatureWorkflow::deleteAfter`, `PaperScans::deleteAfter`; Test `test_stichtag_aus_der_einstellung_auch_fuer_scans` | umgesetzt (#22) |
 | 915 | Rekurs-Sperre erweitert: Stufe 3 hängig (`referred_on` gesetzt, `decided_on` leer), Rekurs hängig, laufende Rekursfrist (Entscheid bzw. `notified_on` + 30 Tage; Rekursentscheid + 30 Tage für den Weiterzug; `appeal_period_days`) | `Holds::appealPending`; Test `test_rekurs_sperre_stufe_drei_rekurs_und_rekursfrist` | umgesetzt (#22); Dauer der Rekursfrist Vorschlag – Bestätigung Markus vor Echtbetrieb |
-| 916 | Fehlerprotokoll nur mit Klassenname der Exception, nie Meldung; Fehler ins Sicherheitsprotokoll (`retention.failed`); Lauf geht weiter und endet mit Fehlercode | `StudentCategory::process`, `RetentionRunner`; Test `test_fehler_nur_mit_klassennamen_und_ohne_kinder_ids_im_nachweis` (Merkwerte in der Meldung) | umgesetzt (#22) |
+| 916 | Fehlerprotokoll nur mit Klassenname der Exception, nie Meldung; Fehler ins Sicherheitsprotokoll (`retention.failed`); Lauf geht weiter und endet mit Fehlercode | `StudentCategory::process`, `RetentionRunner` (auch Fehler einer ganzen Kategorie, z. B. in der Abfrage der Kandidaten, je Einschulung und Kategorie abgefangen); mehrere Schulen: Fehlercodes gesammelt und am Schluss nur als Anzahl gemeldet (`Organization::callForEachTenant`); Tests `test_fehler_nur_mit_klassennamen_und_ohne_kinder_ids_im_nachweis` (Merkwerte in der Meldung), `test_fehler_in_der_abfrage_der_kandidaten_wird_gezaehlt_und_der_lauf_geht_weiter`, `TenantTest::test_zeitplan_meldet_fehlercodes_der_schulen_am_schluss` | umgesetzt (#22) |
 | 917 | Historie: Kandidaten sind Zeilen, deren Datensatz nicht mehr existiert (Waisen-Abgleich je Übertrittstabelle, auch nach CASCADE), letzte Änderung älter als 30 Tage | `HistoryRetention::TABLES`; Test `test_historie_geloeschter_datensaetze_nach_dreissig_tagen_auch_bei_kaskade` | umgesetzt (#22) |
 | 918 | Nachweis zählt «K4 gelöscht trotz hängigem Rekurs» getrennt (nur Zahl) | `special_needs_despite_appeal` in `retention.deleted` | umgesetzt (#22) |
 | 919 | Kinder mit Entscheid (Archivpflicht) in der Vorschau zählen; A4 vor Echtbetrieb entscheiden; Widerspruch 228/131 in U57 auflösen | `PlacementCategory`, `UnplacedK1Category`; KONZEPT-UEBERTRITT U57 | Zählung umgesetzt (#22); A4 und U57 OFFEN – Markus vor Echtbetrieb |
 | 920 | Betrieb: nach jeder Wiederherstellung einer Sicherung sofort `registry:loeschfristen` laufen lassen | `docs/BETRIEB-SCHULE.md` | umgesetzt (Doku, #22) |
+| 957 | Rekurs-Sperre: Stufe 3 entschieden (`decided_on` gesetzt), aber noch nicht eröffnet (`notified_on` leer) bleibt gesperrt, bis `notified_on` gesetzt ist; die Rekursfrist läuft erst ab Eröffnung (ergänzt 915) | `Holds::appealQuery`; Test `test_entscheid_stufe_drei_ohne_eroeffnung_sperrt_bis_zur_eroeffnung` | umgesetzt (#22) |
 
 ## Entscheide
 

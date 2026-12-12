@@ -77,6 +77,7 @@ use App\Http\Middleware\EnsureTransitionAccess;
 use App\Http\Middleware\MailConnectionAudit;
 use App\Http\Middleware\TransitionHeaders;
 use App\Support\RegistrySettings;
+use App\Support\SearchIndex;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
@@ -116,6 +117,15 @@ Route::get('/info/primarschulverwaltung', fn () => Inertia::render('info/primars
     'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
 ]))->name('info.primarschulverwaltung');
+
+// Suchmaschinen (#238, EduKSX-Architektur#177 S5/S6): robots.txt immer; sitemap.xml nur in Produktion, nur öffentliche
+// Seiten (App\Support\SearchIndex). Sonst sperrt robots.txt alles und sitemap.xml antwortet 404.
+Route::get('/robots.txt', fn () => response(SearchIndex::robots(), 200, ['Content-Type' => 'text/plain; charset=UTF-8']))->name('robots');
+Route::get('/sitemap.xml', function () {
+    abort_unless(SearchIndex::enabled(), 404);
+
+    return response(SearchIndex::sitemapXml(), 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+})->name('sitemap.xml');
 
 // API-Beschreibung für den Steckbrief (manifest.urls.openapi); öffentlich, ohne Personendaten
 Route::get('/openapi/registry-v1.json', fn () => response(File::get(base_path('openapi/registry-v1.json')), 200, [
@@ -173,6 +183,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
     Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+    // Sitemap (#238, EduKSX-Architektur#177 S1–S4): für alle Angemeldeten; Inhalt nach Recht im Browser aus den Menüdaten
+    Route::get('/sitemap', fn () => Inertia::render('sitemap'))->name('sitemap');
     Route::get('/info/verwaltung', fn () => Inertia::render('info/verwaltung'))->middleware('can:transition_rounds.read')->name('info.verwaltung');
     Route::get('/info/lehrpersonen/details', fn () => Inertia::render('info/lehrpersonen-details', [
         'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),

@@ -8,6 +8,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Sitemap (#238, Regel EduKSX-Architektur#177): Seite «Sitemap» im Personenmenü mit allen Seiten, die die Person
+  mit ihren Rechten öffnen darf, als Baum nach dem Menü; Seiten ohne eigenen Menüpunkt sind markiert, mit dem Weg
+  dorthin; Suche und Filter «Nur ohne Menüpunkt». Gebaut aus den Menüdaten (`resources/js/lib/sitemap.ts`); ein Test
+  verlangt, dass jede neue Seite dort steht. Wechsel auf den Baustein `EDX-UI:sitemap` (EduKSX-UI#206), sobald er
+  erscheint.
+- Suchmaschinen (#238): In Produktion sind Startseite, Info-Seiten, Hilfe und Rechtliches indexierbar, mit
+  `/sitemap.xml` und `/robots.txt`; alles andere und dev/test/Demo bleiben `noindex` (abschaltbar mit
+  `REGISTRY_SUCHMASCHINEN=false`, Auflagen 800–803). Die statische `public/robots.txt` entfällt.
+
 - Schulleitung je Schulhaus der Sekundarschule (#221, Kontrollpunkt 1.3): Unter «Klassen der Sekundarschule» wählt
   die Verwaltung je Schulhaus die zuständige Schulleitung (nur aktive Konten mit der Rolle Schulleitung; Konten ohne
   Rolle werden markiert und zählen nicht). Grundlage für die Weiterleitung von Anfragen zu Zweitgesprächen

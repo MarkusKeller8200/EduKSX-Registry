@@ -76,6 +76,7 @@ return [
     | Administration › Einstellungen › «Name der Schule» (RegistrySettings::school(), #126), nicht aus der Konfiguration.
     */
     'contact' => [
+        // Funktionsadresse ohne Personennamen: /hilfe zeigt sie und wird in Produktion indexiert (#238, Auflage 801)
         'office' => (string) env('REGISTRY_CONTACT', 'Schulverwaltung Sekundarschule Bülach, Trafostrasse 1, 8180 Bülach'),
     ],
 
@@ -113,6 +114,12 @@ return [
     | REGISTRY_BUILD setzt das Container-Image (Commit, .github/workflows/image.yml); ohne Commit zeigt der Quellcode-Link
     | auf den Tag der Version. Hilfe und Rechtliches sind eigene Seiten (/hilfe, /rechtliches, #97, #98).
     */
+    /*
+    | Suchmaschinen (#238, Entscheid Markus 12.12.2026): öffentliche Seiten nur in Produktion indexierbar
+    | (App\Support\SearchIndex). false = die ganze Instanz bleibt noindex, z. B. wenn die Schule das nicht will.
+    */
+    'search_index' => (bool) env('REGISTRY_SUCHMASCHINEN', true),
+
     'footer' => [
         'repository' => 'https://github.com/MarkusKeller8200/EduKSX-Registry',
         'build' => (string) env('REGISTRY_BUILD', ''),

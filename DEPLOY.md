@@ -97,6 +97,13 @@ nichts; die Ereignisse bleiben in der Outbox und werden nach 90 Tagen gelöscht.
 `/docker/registry/.env` setzen (nur https, Schlüssel ≥ 32 Zeichen, trägt Projektverantwortliche:r ein). Der `scheduler`
 stellt jede Minute zu (`registry:ereignisse-zustellen`) und räumt täglich auf (`registry:ereignisse-aufraeumen`).
 
+## Suchmaschinen (#238)
+
+Nur mit `APP_ENV=production` (und ohne Demo) sind Startseite, Info-Seiten, Hilfe und Rechtliches für Suchmaschinen
+freigegeben; `/robots.txt` erlaubt nur diese und verweist auf `/sitemap.xml` (Adressen aus `APP_URL`). Auf dev, test
+und in der Demo sperrt `/robots.txt` alles, `/sitemap.xml` antwortet 404. Abschalten pro Instanz:
+`REGISTRY_SUCHMASCHINEN=false`. `REGISTRY_CONTACT` muss eine Funktionsadresse ohne Personennamen sein (Auflage 801).
+
 ## Testen auf dev (nur erfundene Daten)
 
 - Mails gehen auf dev **nicht** hinaus (`MAIL_MAILER=log`). Einladungslink und Einmalcode der Lehrperson stehen im

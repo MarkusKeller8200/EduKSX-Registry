@@ -48,7 +48,7 @@ abstract class StudentCategory implements RetentionCategory
         $query = $this->candidates(TransitionStudent::query()->where('transition_round_id', $round->id));
         foreach ($query->orderBy('id')->pluck('id') as $id) {
             if (! $apply) {
-                $student = TransitionStudent::query()->find($id);
+                $student = TransitionStudent::query()->whereKey($id)->first();
                 if ($student !== null) {
                     $reason = $this->hold($student, $asOf);
                     if ($reason === null) {

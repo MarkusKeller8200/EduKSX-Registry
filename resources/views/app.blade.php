@@ -27,6 +27,9 @@
         {{-- Abkürzungen aus dem EduKSX-Glossary (U37, Auflagen 99–106): eine Zeile, feste Version mit SRI, ohne Cookies;
              sucht nur im Browser und markiert ohne Umbau des Texts (Einbindung 1.2.0). «async»: hängt das Glossary,
              startet die Registry trotzdem (Auflage 99). Das Melden an das Glossary bleibt aus (Auflage 101). --}}
+        {{-- Laufende Version für den Hinweis «Neue Version verfügbar» (DS30); Vergleich mit /version.json (docker/entrypoint.sh) --}}
+        @php($appVersion = \App\Support\AppVersion::current())
+        <meta name="registry-version" content="{{ $appVersion['version'] }}" data-stage="{{ $appVersion['stage'] }}" data-build="{{ $appVersion['build'] ?? '' }}">
         @if (\App\Testing\TestMode::enabled())
             <meta name="registry-test-mode" content="1">
         @endif
@@ -43,6 +46,8 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
+        {{-- Banner «Neue Version verfügbar» ganz oben, eigener React-Baum (resources/js/new-version.tsx) --}}
+        <div id="neue-version"></div>
         <x-inertia::app />
     </body>
 </html>

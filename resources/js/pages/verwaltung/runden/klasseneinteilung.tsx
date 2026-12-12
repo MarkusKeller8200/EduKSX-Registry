@@ -563,7 +563,7 @@ export default function ClassAssignment({
             {selectedRows.length > 0 ? (
                 <section
                     aria-label="Sammelauswahl"
-                    className="z-10 flex flex-wrap items-end gap-3 rounded-md border bg-background p-3 shadow-sm sm:sticky sm:top-[3.25rem]"
+                    className="z-(--layer-raised) flex flex-wrap items-end gap-3 rounded-md border bg-background p-3 shadow-sm sm:sticky sm:top-[3.25rem]"
                 >
                     <p className="font-semibold">{`${kinder(selectedRows.length)} ausgewählt`}</p>
                     <Field label="Zuteilen zu …" error={bulkError ?? undefined}>

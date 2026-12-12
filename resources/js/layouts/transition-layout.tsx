@@ -1,10 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Alert, AppHeader, Button, cn, useViewWidth } from '@eduksx/ui';
 import type { ReactNode } from 'react';
-import AppearanceTabs from '@/components/appearance-tabs';
+import HeaderTools, { type SearchPage } from '@/components/header-tools';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
-import ViewWidthTabs from '@/components/view-width-tabs';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
@@ -29,12 +28,14 @@ export default function TransitionLayout({
     return (
         <div className="flex min-h-screen flex-col">
             <AppHeader product="Übertritt" homeUrl="/uebertritt">
-                <ViewWidthTabs
-                    value={view}
-                    onChange={setView}
-                    className="hidden sm:inline-flex"
+                <HeaderTools
+                    pages={transitionPages(
+                        signedIn,
+                        page.props.parentAccess === true,
+                    )}
+                    view={view}
+                    onViewChange={setView}
                 />
-                <AppearanceTabs />
                 {signedIn ? (
                     <Button
                         variant="outline"
@@ -83,6 +84,18 @@ const TRANSITION_NAV = [
     { href: '/uebertritt/eltern', label: 'Eltern', also: null, parents: true },
     { href: '/uebertritt/leitfaden', label: 'Leitfaden', also: null },
 ];
+
+/** Seiten für die Suche: Menü des Zugangs (nur nach der Anmeldung) und die Hilfe. */
+function transitionPages(signedIn: boolean, parents: boolean): SearchPage[] {
+    return [
+        ...(signedIn
+            ? TRANSITION_NAV.filter(
+                  (item) => parents || !('parents' in item),
+              ).map(({ href, label }) => ({ href, label }))
+            : []),
+        { label: 'Hilfe', href: '/hilfe' },
+    ];
+}
 
 function TransitionNav({ path, parents }: { path: string; parents: boolean }) {
     return (

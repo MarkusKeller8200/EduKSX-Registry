@@ -6,6 +6,23 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- UI- und Theme-Konzepte aus EduKSX-UI übernommen (#250, KONZEPT-DESIGN, KONZEPT-OBERFLAECHE): `@eduksx/ui` 0.12.0,
+  Symbole über `@eduksx/ui/lucide` (`lucide-react` entfernt, DS35). Jede Kopfzeile (Verwaltung, Administration, Primar,
+  Info-Seiten, Zugang der Klassenlehrperson, Elternzugang) hat jetzt dieselben Werkzeuge: **Suche und Befehle** (Lupe,
+  `Ctrl/⌘ K`, `/`; findet die Seiten aus dem eigenen Menü und schaltet Farbschema, Kontrast und Erscheinungsbild;
+  keine Suche in Datensätzen, DS23), Ansicht, Farbschema, Kontrast und das Fenster **«Erscheinungsbild»** mit Theme
+  (Orange, Blau, Violett, Neutral), Dichte, «Animationen reduzieren» und «Transparenz deaktivieren» (DS11, DS20–DS22).
+  Der Elternzugang hat neu auch den Umschalter Ansicht (DS15). Wahl nur im Browser (`localStorage`), kein Cookie.
+  Ebenen-Token statt festem `z-index` (DS27).
+
+### Hinzugefügt
+
+- Hinweis **«Neue Version verfügbar»** (#250, DS30): Wird eine neue Version ausgerollt, zeigt ein offener Tab oben
+  «Neu laden» und «Später»; nie automatisch neu laden. Der Container schreibt beim Start `public/version.json`
+  (Version, Stufe, kurzer Commit), die Seite trägt dieselben Werte im Meta-Element `registry-version`.
+
 ## [0.4.0] – 2026-12-12
 
 ### Hinzugefügt

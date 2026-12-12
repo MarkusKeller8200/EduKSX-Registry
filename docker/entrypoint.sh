@@ -20,6 +20,14 @@ done
 
 ROLE="${REGISTRY_ROLE:-web}"
 
+# Ausgerollte Version für den Hinweis «Neue Version verfügbar» (EduKSX-UI DS30): public/version.json mit denselben
+# Werten wie App\Support\AppVersion (VERSION, kurzer Commit aus REGISTRY_BUILD). Die App fragt sie regelmässig ab.
+if [ "$ROLE" = "web" ]; then
+    app_version="$(tr -d ' \r\n' < VERSION)"
+    app_build="$(printf '%s' "${REGISTRY_BUILD:-}" | tr 'A-F' 'a-f' | grep -E '^[0-9a-f]{7,40}$' | cut -c1-7 || true)"
+    printf '{"version":"%s","stage":"beta","build":"%s"}\n' "$app_version" "$app_build" > public/version.json
+fi
+
 # Schlüssel aus der Umgebung oder aus dem Volume. Nur der Web-Container erzeugt fehlende Schlüssel;
 # worker/scheduler warten darauf (höchstens 2 Minuten), damit alle Container denselben Schlüssel nutzen.
 #   schluessel NAME DATEI ERZEUGEN(ja|nein)

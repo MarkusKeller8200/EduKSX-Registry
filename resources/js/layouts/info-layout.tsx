@@ -1,10 +1,9 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { AppHeader, Button, cn, useViewWidth } from '@eduksx/ui';
 import type { ReactNode } from 'react';
-import AppearanceTabs from '@/components/appearance-tabs';
+import HeaderTools, { PUBLIC_PAGES } from '@/components/header-tools';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
-import ViewWidthTabs from '@/components/view-width-tabs';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import type { SharedProps } from '@/types/shared';
 
@@ -30,12 +29,11 @@ export default function InfoLayout({
         <div className="flex min-h-screen flex-col">
             <Head title={title} />
             <AppHeader product="Registry" homeUrl="/">
-                <ViewWidthTabs
-                    value={view}
-                    onChange={setView}
-                    className="hidden sm:inline-flex"
+                <HeaderTools
+                    pages={PUBLIC_PAGES}
+                    view={view}
+                    onViewChange={setView}
                 />
-                <AppearanceTabs />
                 {auth ? (
                     <Button
                         variant="outline"

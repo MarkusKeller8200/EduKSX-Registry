@@ -31,8 +31,8 @@ import {
     UserCheck,
     Users,
     Workflow,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+} from '@eduksx/ui/lucide';
+import type { LucideIcon } from '@eduksx/ui/lucide';
 import { createElement } from 'react';
 import { visibleAdminNav } from '@/lib/admin-nav';
 

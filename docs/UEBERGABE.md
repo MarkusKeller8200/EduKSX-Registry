@@ -127,7 +127,13 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
   0.5.0 (neuer Meilenstein); Arbeit am Meilenstein «Echtbetrieb» (Nr. 5) läuft: #8 Vorabkontrolle, #22 Löschjob,
   #23 Auskunft, #28 Entra ID, #29 Voraussetzungen, #45 Schlussprüfung, #242 Demo-Instanz, #247 Rückfragen CMI/Escola.
 - #171 als Duplikat von #8 geschlossen.
-- Belegte Nummern: Auflagen bis **859**, Entscheide bis **U55**, Migrationen bis `2026_12_16_04`.
+- Echtbetrieb umgesetzt (12.12.2026): Lösch-Job #22 Runde 1 (PR #254, `registry:loeschfristen`, Fristen nur als
+  Vorschlag, #22 bleibt offen bis Markus bestätigt; Folge #255–#258), Auskunft #23 (PR #263, Zusatzrolle «Auskunft»;
+  Folge #259–#262), Abklärung Vorabkontrolle #8 (DATENSCHUTZ, oben). #247: 852/854 erledigt, 855–857 offen.
+- **Nur Markus:** Fristen A1–A10, U56–U63 bestätigen; Archivpflicht A4 (#255); Vorabkontrolle/DSFA einreichen (#8);
+  #28 Entra (braucht Core #86); #29 Hosting, Verträge, SPF/DKIM, Pentest; #45 Schlussprüfung; #242 Demo-Instanz;
+  #247 Probelauf CMI/Escola; Sicherungsrotation (912); zuständige Stelle für Auskunft (940).
+- Belegte Nummern: Auflagen bis **957** (frei 921–929), Entscheide bis **U63**, Migrationen bis `2026_12_17_02`.
 
 ## Start nächster Chat (Übergabe 2026-12-11, Zuteilung und Leitfaden 0.4.0)
 

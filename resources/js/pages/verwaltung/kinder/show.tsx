@@ -150,6 +150,8 @@ type Props = {
         division_changed: boolean;
         changed_after_completion: boolean;
     } | null;
+    /** Auskunft nach § 20 IDG (#23): nur mit der Zusatzrolle «Auskunft» */
+    subject_access: boolean;
 };
 
 /** «Kind tritt nicht in die Sekundarschule ein» (#67, U31); Zahlen vom Server, ohne Inhalte */
@@ -366,6 +368,7 @@ export default function AdminStudentShow(props: Props) {
         true,
         props.review.state !== 'none',
         props.not_entering.can_mark,
+        props.subject_access,
     ];
     const sectionNumber = (index: number): number =>
         sections.slice(0, index + 1).filter(Boolean).length;
@@ -1020,6 +1023,24 @@ export default function AdminStudentShow(props: Props) {
                         >
                             Als nicht eintretend markieren …
                         </Button>
+                    </div>
+                </PageSection>
+            ) : null}
+            {props.subject_access ? (
+                <PageSection
+                    id="subject-access-heading"
+                    number={sectionNumber(8)}
+                    title="Auskunft nach § 20 IDG"
+                    description="Auf schriftliches Gesuch: alle Daten über das Kind oder eine erziehungsberechtigte Person als Datei (PDF oder JSON). Verlangt die Bestätigung des zweiten Faktors."
+                    columns={1}
+                >
+                    <div>
+                        <Link
+                            href={`/verwaltung/kinder/${student.id}/auskunft`}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Auskunft erstellen …
+                        </Link>
                     </div>
                 </PageSection>
             ) : null}

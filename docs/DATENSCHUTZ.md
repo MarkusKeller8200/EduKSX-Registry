@@ -14,6 +14,22 @@ Quelle bzw. Entscheid).
 Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 
 > **DSFA bzw. Vorabkontrolle:** Wegen besonders schützenswerter Daten ist zu klären, ob eine Datenschutz-Folgenabschätzung bzw. Vorabkontrolle nötig ist – dazu gibt es das Issue «Datenschutz: DSFA bzw. Vorabkontrolle klären».
+>
+> **Abklärung #8 (2026-12-12, Vorschlag – Bestätigung Markus):** Eine Vorabkontrolle nach § 10 IDG in Verbindung mit
+> § 24 IDV ist voraussichtlich **nötig**. Laut Merkblatt der Datenschutzbeauftragten des Kantons Zürich lösen besondere
+> Risiken sie aus; hier treffen mehrere zu:
+> - Sammlung einer Vielzahl besonderer Personendaten (Rückseite K4 mit sonderpädagogischen Massnahmen, Zuteilungs- und
+>   Rekursentscheide);
+> - gemeinsame Bearbeitung durch mindestens drei öffentliche Organe (Sekundarschule und die Primarschulgemeinden, mit
+>   eigenen Konten der Primar-Verwaltungen);
+> - Abrufverfahren (Primar-Verwaltung, Klassenlehrpersonen und Eltern greifen online zu);
+> - grosse Zahl betroffener Personen (jeder Jahrgang samt Erziehungsberechtigten).
+>
+> Einreichen muss das verantwortliche Organ (Schulpflege) in der Konzeptphase, vor dem Echtbetrieb, bei der
+> Datenschutzbeauftragten des Kantons Zürich (ob eine kommunale Datenschutzstelle zuständig ist: ZU PRÜFEN). Unterlagen:
+> ISDS-Konzept (nach Hermes), DSFA auf dem Formular der Datenschutzbeauftragten, Rechtsgrundlagenanalyse (§§ 8, 16, 17
+> IDG). In die DSFA gehören auch Lösch-Job (#22), Auskunft (#23), CMI/Escola-Export (786–789, 856), Elternzugang und
+> Demo-Instanz (830). Quelle: [Merkblatt Vorabkontrolle](https://docs.datenschutz.ch/u/d/publikationen/formulare-merkblaetter/merkblatt_vorabkontrolle.pdf).
 
 ## 1. Datenfluss
 
@@ -105,6 +121,22 @@ Fristen nach der Bestätigung durch Markus.
 
 - Auskunft, Berichtigung, Löschung: Ablauf und zuständige Stelle.
 - Information der betroffenen Personen (Datenschutzerklärung bzw. Hinweis in der Anwendung).
+
+**Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–955) – Vorschlag, Bestätigung Markus vor Echtbetrieb:**
+
+1. Eingang: Das Gesuch kommt schriftlich bei der zuständigen Stelle an (Stelle **OFFEN**, Auflage 940); sie vergibt
+   eine Geschäftsnummer.
+2. Prüfung: Identität der gesuchstellenden Person; beim Gesuch über ein Kind die Vertretungsbefugnis (Sorgerecht)
+   bzw. die Urteilsfähigkeit des Kindes. Eltern erhalten mit der Auskunft über sich keine Daten des Kindes (eigenes
+   Gesuch, U63).
+3. Erstellen: Eine Person mit der Zusatzrolle «Auskunft» erstellt auf der Seite des Kindes die Datei (PDF zum
+   Ausdrucken, JSON auf Wunsch). Fehlen ihr Leserechte (K3, K4, K5, Massnahmen), stellt eine berechtigte Person
+   diese Teile separat zusammen. Freitexte vor einer Ausgabe im Klartext auf Angaben Dritter prüfen.
+4. Übergabe: nur an die gesuchstellende Person, persönlich oder eingeschrieben, nicht per E-Mail; danach die Datei
+   löschen. Frist: 30 Tage ab Eingang (**ZU PRÜFEN**, Auflage 940).
+5. Nicht enthalten: Lese- und Sicherheitsprotokolle (nur auf besonderes Gesuch, Auflage 941), Inhalt signierter
+   Dokumente und Scans (Kopien separat, Auflage 942), Notiz der Klassenlehrperson Primar (Auskunft an die Lehrperson
+   selbst, Auflage 944).
 
 ## 7. Textvorschläge (Administration, Signatur, Schulpflege)
 
@@ -202,7 +234,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–920 und 957
+## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–920, 930–956 und 957
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -234,6 +266,10 @@ Entscheide Markus 12.12.2026) vom 2026-12-12, Urteil «unbedenklich mit Auflagen
 vorgeschlagen, wegen des Demo-Blocks nach 850 ff. verschoben). Auflagen 900–920: Plan «Löschfristen und Lösch-Job» (#22, Runde 1)
 vom 2026-12-12; 900–914 aus dem Plan, 915–920 Planprüfung privacy-reviewer vom 2026-12-12, Urteil «mit Auflagen»
 (zwingend umgesetzt). Block 900–929.
+vorgeschlagen, wegen des Demo-Blocks nach 850 ff. verschoben). Auflagen 930–955: Plan «Auskunft» (#23) vom
+2026-12-12 (930–948 Vorschläge der Entwicklung) und Planprüfung privacy-reviewer vom 2026-12-12, Urteil «mit
+Auflagen» (949–955 zwingend, umgesetzt); Freigabe Meilenstein «Echtbetrieb» durch Markus. Auflage 956: Prüfung der
+Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 
 | Nr. | Kurztext | Fundstelle / Umsetzung | Status |
 |---|---|---|---|
@@ -762,7 +798,7 @@ vom 2026-12-12; 900–914 aus dem Plan, 915–920 Planprüfung privacy-reviewer 
 | 851 | Dateinamen nur aus festen Teilen und der geprüften UUID (sonst Ausnahme), ohne Namen und Freitext; Rückseite und Scans behalten Leseprotokoll und `no-store`; die Registry-ID kommt als `student_id` ohnehin schon in Protokollen vor, kein neuer Wert | `FormPdf::fileName` | umgesetzt (#142) |
 | 852 | Plattform-ID (connect) nicht in den Dateien für CMI und Escola: möglicher Zweck wäre die Herkunft (EduKSX, CMI oder Escola) festzuhalten, ist aber aktuell ohne Nutzen (Entscheid Markus 12.12.2026). Wieder aufnehmen nur mit festgehaltenem Zweck und neuer Prüfung | `EscolaImportFile::ID_COLUMNS`; `test_format_escola_inhalt` | umgesetzt (#142) |
 | 853 | Dateien für CMI und Escola ändern sich nur um die Spalte Registry-ID am Ende; Allowlist 782, 783 und 784 unverändert; neutraler Export #116 mit Registry-ID als erster Spalte bleibt bei beiden Rechten und frischem zweitem Faktor (275) | `EscolaImportFile::columns`, `PlacementExport::COLUMNS`; Tests `test_spaltenzahl_der_beiden_formate`, `test_registry_id_als_erste_spalte` | umgesetzt (#142) |
-| 854 | Bestätigen, dass «Administration oder IT» die Rolle `admin` meint (nicht `secretariat`); Kommentar in `config/eduksx.php` und `docs/ROLLEN-RECHTE.md` angleichen. U15 nennt «Fachstelle ICT, technische Admins» nur als ausgeschlossen von der Rückseite | – | erledigt: Markus bestätigt 12.12.2026, «Administration» = `admin` |
+| 854 | Bestätigen, dass «Administration oder IT» die Rolle `admin` meint (nicht `secretariat`); Kommentar in `config/eduksx.php` und `docs/ROLLEN-RECHTE.md` angleichen. U15 nennt «Fachstelle ICT, technische Admins» nur als ausgeschlossen von der Rückseite | `config/eduksx.php` (Kommentar Rolle `admin`, Bezeichnung `transition_students.export`), `docs/ROLLEN-RECHTE.md` (Generator) | erledigt – bestätigt Markus 12.12.2026 («Administration» = Rolle `admin`; #23) |
 | 855 | Liste der Personen mit `admin` vor dem Echtbetrieb; haben technische oder externe Betreiber ein Admin-Konto, dürfen sie `transition_students.export` nicht haben (dann Recht von `admin` trennen), mit 790 | – | OFFEN – vor Echtbetrieb (#45) |
 | 856 | 786 (Rechtsgrundlage), 787 (DSFA/Vorabkontrolle) und 789 (Vertrag § 25 IDV, Datenstandort, Unterauftragnehmer) gelten ausdrücklich auch für **CMI** als eigenes Zielsystem | – | ZU PRÜFEN – #45 |
 | 857 | Hinweis 785 gilt auch für heruntergeladene PDFs: nur schuleigene Ablage, nach der Ablage im Dossier löschen; Frist mit 276 und 788 | `verwaltung/runden/show.tsx` und `verwaltung/kinder/show.tsx` (Abschnitt «Dokumente») | Hinweis umgesetzt (#142); Frist OFFEN – #45 |
@@ -790,9 +826,37 @@ vom 2026-12-12; 900–914 aus dem Plan, 915–920 Planprüfung privacy-reviewer 
 | 919 | Kinder mit Entscheid (Archivpflicht) in der Vorschau zählen; A4 vor Echtbetrieb entscheiden; Widerspruch 228/131 in U57 auflösen | `PlacementCategory`, `UnplacedK1Category`; KONZEPT-UEBERTRITT U57 | Zählung umgesetzt (#22); A4 und U57 OFFEN – Markus vor Echtbetrieb |
 | 920 | Betrieb: nach jeder Wiederherstellung einer Sicherung sofort `registry:loeschfristen` laufen lassen | `docs/BETRIEB-SCHULE.md` | umgesetzt (Doku, #22) |
 | 957 | Rekurs-Sperre: Stufe 3 entschieden (`decided_on` gesetzt), aber noch nicht eröffnet (`notified_on` leer) bleibt gesperrt, bis `notified_on` gesetzt ist; die Rekursfrist läuft erst ab Eröffnung (ergänzt 915) | `Holds::appealQuery`; Test `test_entscheid_stufe_drei_ohne_eroeffnung_sperrt_bis_zur_eroeffnung` | umgesetzt (#22) |
+| 930 | Auskunft nur mit Recht `subject_access.export`, frischem zweitem Faktor und throttle (10/min) | Routen `kinder.auskunft`, `kinder.auskunft.export`; `SubjectAccessTest` | umgesetzt (#23) |
+| 931 | K3, K4, K5 und Massnahmen der Schullaufbahn nur mit dem jeweiligen Leserecht; sonst «nicht enthalten – separat durch berechtigte Person» | `SubjectAccessReport::category`; `test_auskunft_kind_als_json_fuer_admin` | umgesetzt (#23) |
+| 932 | Feste Feldliste je Kategorie, nie `toArray()`; nie Hashes, Tokens, Codes, Links, Deepsign-/Escola-/connect-Kennungen, Bild oder Name der Unterschrift vor Ort, Inhalt signierter Dokumente und Scans | `SubjectAccessReport`; Test «verbotene Werte» | umgesetzt (#23) |
+| 933 | Datei direkt in der Antwort, keine Ablage auf dem Server; `no-store, private`, `nosniff`, `X-Robots-Tag`, `attachment` | `SubjectAccessController::export`; Test Kopfzeilen | umgesetzt (#23) |
+| 934 | Sicherheitsprotokoll `subject_access.exported` (Kind-ID, Position, gesuchstellende Person, Format, Kategorien, fehlende Kategorien, Geschäftsnummer) und Leseprotokolle mit Zusammenhang `subject_access`, ohne Namen und Inhalte | `SubjectAccessController`, `SubjectAccessReport::logReads`, `ReadLog::CONTEXTS`, `CareerReadLog`, `MeasureReadLog`; `test_protokoll_ohne_namen_mit_kategorien_und_geschaeftsnummer` | umgesetzt (#23) |
+| 935 | Pflicht: Geschäftsnummer (Muster wie Rollenanträge, keine Namen) und Bestätigung «Gesuch schriftlich, Identität geprüft» | `SubjectAccessController::export`; `test_pflichtangaben_und_geschaeftsnummer_werden_geprueft` | umgesetzt (#23) |
+| 936 | Hinweis zum Umgang (besonders schützenswert, nur an die gesuchstellende Person, nicht per E-Mail, danach löschen) auf der Seite und in der Datei | `SubjectAccessReport::HANDLING`, `auskunft.tsx` | umgesetzt (#23) |
+| 937 | Freitexte (Bemerkungen, Wünsche, Anfrage, Gesprächsbemerkung, Begründungen) vor der Übergabe auf Angaben Dritter prüfen | siehe 951 | umgesetzt (#23, mit 951) |
+| 938 | Andere Kinder in Wünschen als «ein anderes Kind»; Nennungen in Wünschen anderer Eltern nur als Anzahl. Schwärzen nach Frage B3 **ZU PRÜFEN (DSB)** | `SubjectAccessReport::wishes`; Test | umgesetzt als Vorschlag (#23); B3 ZU PRÜFEN – #45 |
+| 939 | Vier-Augen-Bestätigung (Schulleitung) vor dem Download | – | Folge-Issue; Bedingung vor Echtbetrieb, falls 949 nicht vollständig erfüllt (Liste der Personen mit Zusatzrolle) |
+| 940 | Ablauf, zuständige Stelle und Frist (30 Tage) festlegen; Elterntext § 7 «[Stelle, Adresse]» ersetzen | § 6 (Vorschlag) | OFFEN – Stelle und Frist Markus/Schule vor Echtbetrieb (#45) |
+| 941 | Lese- und Sicherheitsprotokolle nicht in der Auskunft, nur auf besonderes Gesuch (Frage B7) | `SubjectAccessReport::NOT_INCLUDED` | umgesetzt als Vorschlag (#23); B7 ZU PRÜFEN (DSB) – #45 |
+| 942 | Signierte Dokumente und Scans nur als Liste mit Datum; Kopien als Anhang (Frage B6) | `SubjectAccessReport` (Kategorien `signed_documents`, `scans`) | Liste umgesetzt (#23); Anhang Folge-Issue |
+| 943 | Empfängerliste ohne interne Kennungen (Deepsign, Escola, connect, Dateien CMI/Escola, Eltern per E-Mail, Sek-LP/Schulleitung) | `SubjectAccessReport::recipients` | umgesetzt (#23) |
+| 944 | Notiz der Klassenlehrperson Primar gehört nicht in die Auskunft über das Kind (betrifft die Lehrperson, 507); Auskunft an die Lehrperson organisatorisch | `NOT_INCLUDED`, § 6 | umgesetzt als Hinweis (#23); Ablauf OFFEN – #45 |
+| 945 | Löschfristen in der Auskunft sind Vorschläge aus `Purposes` («Vorschlag»), bis #22 sie festlegt | `SubjectAccessReport::category` | umgesetzt (#23); Fristen ZU PRÜFEN – #22 |
+| 946 | Mehrere Kinder: je Kind eine Auskunft; Hinweis in der Datei der Eltern-Auskunft | `SubjectAccessReport::wrap` | umgesetzt (#23) |
+| 947 | Versandprotokoll (gekürzte Adressen) nicht einer Person zuordenbar: nur Hinweis | `NOT_INCLUDED` | umgesetzt (#23) |
+| 948 | Teilauskunft für Personen ohne alle Leserechte | siehe 952 (ersetzt das geplante Recht `subject_access.export_special`) | umgesetzt (#23, mit 952) |
+| 949 | `subject_access.export` vom Rollenpaket `admin` getrennt: eigene Rolle `subject_access` («Auskunft»), je Person zugewiesen (`users.subject_access_at`, Befehl `registry:auskunft-rolle` mit Auftragsreferenz, Sicherheitsprotokoll), nur zusammen mit einer Rolle der Verwaltung Sek, nie für Testpersonen und «Alle Rollen»; Rollenwechsel und Deaktivieren des Kontos entziehen sie (Protokoll nach dem Speichern). Technische oder externe Admins erhalten sie nicht. **Vorschlag – Bestätigung Markus vor Echtbetrieb** | `config/eduksx.php`, `User::roleNames`, `SubjectAccessRoleCommand`, Migration `2026_12_17_020100`; `SubjectAccessTest`, `AccessTest::test_auskunft_nur_in_der_zusatzrolle` | umgesetzt (#23); Bestätigung Markus OFFEN |
+| 950 | Gesuchstellende Person wählen (Kind, EB 1, EB 2); Angaben der anderen EB (auch Elternzugang, «kein Elternzugang», Unterschriften, Meldungen) nur «erfasst»; beim Gesuch des Kindes Kontaktangaben der Eltern nur «erfasst» (Vorschlag); Bestätigung «Vertretungsbefugnis bzw. Urteilsfähigkeit geprüft» | `SubjectAccessReport::isOtherGuardian`, `guardianEntry`; `SubjectAccessController`; Tests | umgesetzt (#23) |
+| 951 | Freitexte standardmässig nur «Freitext vorhanden – vor Übergabe prüfen»; Klartext nur mit eigener Bestätigung «Freitexte geprüft, keine Angaben Dritter» | `SubjectAccessReport::free`; `test_freitexte_nur_mit_bestaetigung_im_klartext` | umgesetzt (#23) |
+| 952 | Inhalt nur nach den Rechten der erstellenden Person, je Benutzer berechnet (Teilauskunft) | `SubjectAccessReport::category`, `omittedFor`; `test_sekretariat_erhaelt_ahv_und_teilauskunft_nach_eigenen_rechten` | umgesetzt (#23) |
+| 953 | PDF ohne temporäre Datei (wie 213), mit Test | `SubjectAccessPdf` (nur Text, `Output('', 'S')`); `test_pdf_ohne_temporaere_datei` | umgesetzt (#23) |
+| 954 | Dateiname mit bereinigter Geschäftsnummer und Datum statt UUID | `SubjectAccessController::fileName`; Test | umgesetzt (#23) |
+| 955 | «Gelöscht am» aus dem Löschnachweis (RetentionDates, #22), bis dahin `not_entering_at` | `SubjectAccessReport::category` | umgesetzt mit `not_entering_at`; Umstellung auf #22 OFFEN |
+| 956 | Gesuch des Kindes: Elternzugang der Eltern (auch «kein Elternzugang», gesperrt, widerrufen), Vorinformation je Elternteil und Meldungen zu einem Elternteil (Ziel `guardian`, `second_guardian`) nur «erfasst»; Meldungen zum Kind mit Wert | `SubjectAccessReport::isStudentRequest`, `reports`; `test_gesuch_des_kindes_ohne_werte_der_eltern` | umgesetzt (#23) |
 
 ## Entscheide
 
 | Datum | Punkt | Entscheid | Quelle |
 |---|---|---|---|
 | 2026-12-06 | AHV-Nummer (K3), Datensparsamkeit (U17) | Alle Formularfelder bleiben, auch AHV-Nummer und Nationalität (Empfehlung Datensparsamkeit nicht übernommen). Die AHV-Nummer liest vorerst nur die neue Rolle `secretariat` (Sekretariat / Fachabteilung Lernende); die Schulleitung Sek nicht mehr. Die Rolle ist sensibel: nur auf schriftlichen Auftrag, Vier-Augen-Antrag, ohne Rückseite (U15). Bleibt Thema der abschliessenden Datenschutz-Prüfung vor dem Echtbetrieb (Beta-Regel) | Projektverantwortlicher, #27 |
+| 2026-12-12 | «Administration» bei den Importdateien CMI/Escola (Auflage 854) | Gemeint ist die Rolle `admin`, nicht `secretariat`; Kommentar in `config/eduksx.php` und Bezeichnung in `docs/ROLLEN-RECHTE.md` angeglichen | Markus, 12.12.2026 (Auftrag #23) |

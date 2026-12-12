@@ -174,6 +174,12 @@ final class AdminStatisticsTest extends TestCase
         // Auflagen 120, 121, 183: Live-Werte sind nur begründet, solange jede Rolle mit statistics.read die Einzeldaten sieht
         $roles = (array) config('eduksx.access.roles');
         foreach (array_keys($roles) as $role) {
+            // Zusatzrolle «Auskunft» (#23) ist keine Hauptrolle und hat statistics.read nicht
+            if ($role === User::SUBJECT_ACCESS) {
+                $this->assertNotContains('statistics.read', $roles[$role]);
+
+                continue;
+            }
             // Rollen der Primar-Verwaltung nur mit Gemeinde (#111, #159)
             $user = User::factory()->role((string) $role)->make();
             if (in_array($role, User::PRIMARY_OFFICE_ROLES, true)) {

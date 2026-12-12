@@ -11,10 +11,11 @@ use EduKSX\Core\Security\SecurityLog;
  */
 final class MeasureReadLog
 {
-    public static function read(string $learnerId, int $count): string
+    /** @param  'detail'|'subject_access'  $context  subject_access: Auskunft nach § 20 IDG (#23) */
+    public static function read(string $learnerId, int $count, string $context = 'detail'): string
     {
         return SecurityLog::record('career_measures.read', Organization::id(), [
-            'context' => 'detail', 'learner_id' => $learnerId, 'count' => $count,
+            'context' => $context, 'learner_id' => $learnerId, 'count' => $count,
         ]);
     }
 

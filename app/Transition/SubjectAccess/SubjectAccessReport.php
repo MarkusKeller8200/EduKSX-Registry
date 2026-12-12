@@ -1,0 +1,1099 @@
+<?php
+
+namespace App\Transition\SubjectAccess;
+
+use App\Career\CareerReadLog;
+use App\Career\MeasureReadLog;
+use App\Career\SchoolLevel;
+use App\Data\Purposes;
+use App\Models\BoardHearing;
+use App\Models\CareerClassAssignment;
+use App\Models\CareerEvent;
+use App\Models\CareerMeasure;
+use App\Models\ConversationAppointment;
+use App\Models\EscolaTransfer;
+use App\Models\Learner;
+use App\Models\OnsiteSignature;
+use App\Models\PaperScan;
+use App\Models\ParentAccess;
+use App\Models\ParentMailRequest;
+use App\Models\ParentPreliminaryResponse;
+use App\Models\ParentReportItem;
+use App\Models\PlacementDecision;
+use App\Models\PlacementWish;
+use App\Models\SecondaryClassAssignment;
+use App\Models\SecondTalkPlan;
+use App\Models\SecondTalkRequest;
+use App\Models\SignatureRequest;
+use App\Models\SignatureSignee;
+use App\Models\SignedDocument;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionMeasure;
+use App\Models\TransitionStudent;
+use App\Models\User;
+use App\Signature\SignatureWorkflow;
+use App\Transition\Form\DocumentCodes;
+use App\Transition\Import\ImportFields;
+use App\Transition\MeasureType;
+use App\Transition\ParentConsent;
+use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Process\AppealOutcome;
+use App\Transition\Process\ConversationMode;
+use App\Transition\Process\EffectivePlacement;
+use App\Transition\Process\StudentStage;
+use App\Transition\Process\WishKind;
+use App\Transition\Process\WishOutcome;
+use App\Transition\ReadLog;
+use App\Transition\Recommendation;
+use App\Transition\RecordsAccessStatus;
+use App\Transition\ReopenReason;
+use App\Transition\SchoolModel;
+use DateTimeInterface;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Auskunft nach § 20 IDG über ein Kind bzw. eine erziehungsberechtigte Person (#23, Entscheide U60–U63, Auflagen
+ * 930–955). Baut eine feste Struktur (Schema `registry.subject_access.v1`) aus einer festen Feldliste je Kategorie –
+ * nie `toArray()` –, ohne Hashes, Tokens, Codes, interne Kennungen (Deepsign, Escola, connect), Bild oder Name der
+ * Unterschrift vor Ort und ohne Inhalt signierter Dokumente und Scans (Auflage 932).
+ *
+ * - Jede Kategorie nennt Zweck, Rechtsgrundlage und Löschfrist aus App\Data\Purposes («Vorschlag», wo nicht beschlossen).
+ * - Inhalt nur nach den Leserechten der erstellenden Person (Auflagen 931, 952): fehlt ein Recht, steht die Kategorie
+ *   mit «nicht enthalten – separat durch eine berechtigte Person» in der Datei.
+ * - Gesuchstellende Person (Kind, Erziehungsberechtigte 1 oder 2, Auflage 950): Angaben der anderen
+ *   erziehungsberechtigten Person nur «erfasst ja/nein»; stellt das Kind das Gesuch, von beiden Personen Beziehung und
+ *   Name, Kontaktangaben nur «erfasst ja/nein» (Vorschlag); Elternzugang, Vorinformation und Meldungen zu einem
+ *   Elternteil ebenfalls nur «erfasst», Meldungen zum Kind mit Wert (Auflage 956).
+ * - Freitexte nur «Freitext vorhanden – vor Übergabe prüfen», im Klartext nur mit eigener Bestätigung (Auflage 951).
+ * - Andere Kinder in Wünschen «ein anderes Kind», Nennungen in Wünschen anderer Eltern nur als Anzahl (Auflage 938).
+ * - Kinder «nicht eintretend»: gelöschte Kategorien mit «gelöscht am» aus not_entering_at (Auflage 955, bis #22).
+ *
+ * Die Leseprotokolle schreibt `logReads()` (Zusammenhang subject_access, nur IDs, Auflage 934).
+ */
+final class SubjectAccessReport
+{
+    public const SCHEMA = 'registry.subject_access.v1';
+
+    public const REQUESTER_STUDENT = 'student';
+
+    /** @var array<string, string> gesuchstellende Person */
+    public const REQUESTERS = [
+        'student' => 'Das Kind selbst',
+        'guardian_1' => 'Erziehungsberechtigte Person 1',
+        'guardian_2' => 'Erziehungsberechtigte Person 2',
+    ];
+
+    public const FREE_TEXT_HIDDEN = 'Freitext vorhanden – vor Übergabe prüfen (nicht ausgegeben)';
+
+    public const RECORDED = 'erfasst';
+
+    public const NOT_RECORDED = 'nicht erfasst';
+
+    public const OMITTED_NOTE = 'Nicht enthalten: Diese Angaben stellt separat eine Person mit dem Recht dafür zusammen.';
+
+    /** Hinweis zum Umgang mit der Datei (Auflage 936) */
+    public const HANDLING = 'Diese Datei enthält besonders schützenswerte Personendaten. Nur der gesuchstellenden Person übergeben (persönlich oder eingeschrieben), nicht per E-Mail senden und nach der Übergabe löschen.';
+
+    /** @var list<string> Nie in der Auskunft (Auflagen 941, 942, 944, 947) */
+    public const NOT_INCLUDED = [
+        'Lese- und Sicherheitsprotokolle (wer wann gelesen hat): nur auf besonderes Gesuch (Auflage 941).',
+        'Versandprotokoll der E-Mails: nur gekürzte Adressen ohne Bezug zu einer Person, nicht zuordenbar (Auflage 947).',
+        'Historie der Änderungen (nur interne Angaben, ohne Werte).',
+        'Notiz der Klassenlehrperson Primar: betrifft die Lehrperson (Auflage 944).',
+        'Interne Kennungen, Prüfsummen, Codes und Links (Deepsign, Escola, connect, Elternzugang).',
+        'Inhalt der signierten Dokumente und Scans: nur als Liste mit Datum; Kopien auf Gesuch separat (Auflage 942).',
+        'Bild bzw. eingetippter Name der Unterschrift vor Ort: nur ob und wann unterschrieben wurde.',
+    ];
+
+    /** @var list<string> Kategorien, die bei «nicht eintretend» sofort gelöscht werden (U31) */
+    private const DELETED_ON_NOT_ENTERING = ['personal', 'details', 'ahv', 'special_details', 'guardians', 'special_needs',
+        'appointment', 'second_talk', 'second_talk_request', 'hearing', 'parent_mail', 'signatures', 'onsite_signatures',
+        'signed_documents', 'scans', 'wishes', 'class_assignment', 'parent_access', 'parent_reports', 'preliminary'];
+
+    private const SIGNEE_ROLES = [
+        'teacher' => 'Klassenlehrperson',
+        'guardian' => 'Erziehungsberechtigte Person',
+        'secondary_teacher' => 'Lehrperson der Sekundarschule',
+        'school_head' => 'Schulleitung',
+    ];
+
+    private const KIND_LABELS = [
+        SignatureRequest::KIND_FORM => 'Übertrittsformular',
+        SignatureRequest::KIND_SECOND_DECISION => 'Zuteilungsentscheid 2',
+        SignatureRequest::KIND_SPECIAL_NEEDS => 'Rückseite (Sonderpädagogische Massnahmen)',
+    ];
+
+    /** @var array<string, true> Leseprotokolle nach dem Erstellen */
+    private array $reads = [];
+
+    private ?string $learnerId = null;
+
+    private int $measureCount = 0;
+
+    /**
+     * @param  string  $requester  student, guardian_1 oder guardian_2
+     */
+    private function __construct(
+        private readonly User $user,
+        private readonly TransitionStudent $student,
+        private readonly string $requester,
+        private readonly bool $freeText,
+    ) {}
+
+    /**
+     * Auskunft über das Kind.
+     *
+     * @return array<string, mixed>
+     */
+    public static function forStudent(User $user, TransitionStudent $student, string $requester, string $reference, bool $freeText): array
+    {
+        $report = new self($user, $student, $requester, $freeText);
+
+        return $report->wrap(['type' => 'student'], $reference, $report->studentCategories());
+    }
+
+    /**
+     * Auskunft über eine erziehungsberechtigte Person (U63): nur ihre eigenen Angaben, ohne Daten des Kindes (nur
+     * Beziehung und Schuljahr) und ohne die zweite Person (Auflage 738).
+     *
+     * @return array<string, mixed>
+     */
+    public static function forGuardian(User $user, TransitionStudent $student, TransitionGuardian $guardian, string $reference): array
+    {
+        $report = new self($user, $student, 'guardian_'.$guardian->position, false);
+
+        return $report->wrap(['type' => 'guardian', 'guardian_position' => $guardian->position], $reference, $report->guardianCategories($guardian));
+    }
+
+    /**
+     * Kategorien, die für diese Person fehlen würden (Vorschau auf der Seite, ohne Daten und ohne Protokoll).
+     *
+     * @return list<string> Titel
+     */
+    public static function omittedFor(User $user): array
+    {
+        $gate = Gate::forUser($user);
+        $titles = [];
+        foreach (self::RIGHTS as $title => $ability) {
+            if (! $gate->allows($ability)) {
+                $titles[] = $title;
+            }
+        }
+
+        return $titles;
+    }
+
+    /** @var array<string, string> Recht je Gruppe von Kategorien (Vorschau) */
+    private const RIGHTS = [
+        'Erweiterte Personalien, Erziehungsberechtigte und Elternzugang (K2)' => 'transition_students.read_personal',
+        'AHV-Nummer (K3)' => 'transition_students.read_ahv',
+        'Rückseite «Sonderpädagogische Massnahmen» (K4)' => 'transition_students.read_special_needs',
+        'Besondere Angaben der Gemeindeliste (K5)' => 'transition_students.read_special_details',
+        'Formular, Zuteilung, Stufe 3, Gespräche, Wünsche und Klasseneinteilung' => 'placement_decisions.read_sensitive',
+        'Schullaufbahn' => 'career_events.read',
+        'Abteilung und Bemerkungen der Schullaufbahn' => 'career_events.read_sensitive',
+        'Sonderpädagogische Massnahmen der Schullaufbahn' => 'career_measures.read',
+    ];
+
+    /**
+     * Leseprotokolle schreiben (Zusammenhang subject_access, nur IDs; Auflage 934).
+     *
+     * @param  array<string, mixed>  $report
+     */
+    public static function logReads(array $report, TransitionStudent $student): void
+    {
+        $reads = $report['_reads'] ?? [];
+        $round = $student->transition_round_id;
+        foreach (is_array($reads) ? $reads : [] as $read) {
+            match ($read) {
+                'placement' => ReadLog::placementDecisions('subject_access', [$student->id], $round),
+                'ahv' => ReadLog::socialSecurityNumbers('subject_access', [$student->id], $round),
+                'special_needs' => ReadLog::specialNeeds('subject_access', [$student->id], $round),
+                'special_details' => ReadLog::specialDetails('subject_access', [$student->id], $round),
+                'class_assignment' => ReadLog::classAssignments('subject_access', [$student->id], $round),
+                default => null,
+            };
+            if (is_string($read) && str_starts_with($read, 'career:')) {
+                CareerReadLog::sensitive('subject_access', [substr($read, 7)]);
+            }
+            if (is_string($read) && str_starts_with($read, 'measures:')) {
+                [, $learner, $count] = explode(':', $read);
+                MeasureReadLog::read($learner, (int) $count, 'subject_access');
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $subject
+     * @param  list<array<string, mixed>>  $categories
+     * @return array<string, mixed>
+     */
+    private function wrap(array $subject, string $reference, array $categories): array
+    {
+        $reads = array_keys($this->reads);
+        if ($this->learnerId !== null && isset($this->reads['career_sensitive'])) {
+            $reads[] = 'career:'.$this->learnerId;
+        }
+        if ($this->learnerId !== null && isset($this->reads['career_measures'])) {
+            $reads[] = 'measures:'.$this->learnerId.':'.$this->measureCount;
+        }
+
+        return [
+            'schema' => self::SCHEMA,
+            'created_at' => now()->setTimezone('Europe/Zurich')->format('d.m.Y H:i'),
+            'reference' => $reference,
+            'subject' => $subject,
+            'requester' => ['key' => $this->requester, 'label' => self::REQUESTERS[$this->requester] ?? $this->requester],
+            'free_text' => $this->freeText,
+            'school_year' => self::schoolYear($this->student),
+            'notices' => array_values(array_filter([
+                self::HANDLING,
+                $this->freeText ? 'Freitexte sind im Klartext enthalten (bestätigt: geprüft, keine Angaben Dritter).' : 'Freitexte sind nicht im Klartext enthalten. Vor einer Übergabe im Klartext auf Angaben Dritter prüfen (Auflage 951).',
+                $subject['type'] === 'guardian' ? 'Die Auskunft betrifft nur das Übertrittsverfahren dieses Kindes. Für weitere Kinder gibt es je eine eigene Auskunft (Auflage 946). Daten des Kindes sind ein eigenes Gesuch.' : null,
+                'Zweck, Rechtsgrundlage und Löschfrist je Kategorie sind teilweise noch Vorschläge («Vorschlag»).',
+            ])),
+            'categories' => $categories,
+            'recipients' => $subject['type'] === 'student' ? $this->recipients() : [],
+            'not_included' => self::NOT_INCLUDED,
+            '_reads' => $reads,
+        ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function studentCategories(): array
+    {
+        $s = $this->student;
+        $s->loadMissing(['round', 'transitionClass.school', 'municipality', 'form', 'details', 'guardians', 'measures', 'placementDecisions']);
+        $sensitive = $this->can('placement_decisions.read_sensitive');
+        $personal = $this->can('transition_students.read_personal');
+        $k4 = $this->can('transition_students.read_special_needs');
+
+        $categories = [];
+        $categories[] = $this->category('master', 'Stammdaten (K1)', 'transition_students', null, fn (): array => [[
+            ...$this->fields([
+                'Name' => $s->family_name,
+                'Vorname' => $s->given_name,
+                'Geburtsdatum' => self::date($s->born_on),
+                'Einschulung' => $s->round->name,
+                'Klasse (6. Klasse)' => $s->transitionClass?->name,
+                'Schule' => $s->transitionClass?->school?->name,
+                'Gemeinde' => $s->municipality->name,
+                'Stand' => StudentStage::of($s, $sensitive)->label(),
+                'Personalien geprüft am' => self::date($s->personal_data_reviewed_at),
+                'Nicht eintretend seit' => self::date($s->not_entering_at),
+                'In die Schullaufbahn übernommen am' => self::date($s->career_transferred_at),
+            ]),
+        ]]);
+
+        $categories[] = $this->category('personal', 'Erweiterte Personalien (K2)', 'transition_students', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
+            $this->fields([
+                'Nationalität' => $s->nationality_code,
+                'Erstsprache' => $s->first_language_code,
+                'Strasse' => $s->street_address,
+                'PLZ' => $s->postal_code,
+                'Ort' => $s->locality,
+                'Telefon' => $s->phone,
+                'Geschlecht' => match ($s->details?->gender) {
+                    'female' => 'weiblich', 'male' => 'männlich', null => null, default => $s->details->gender,
+                },
+            ]),
+        ]));
+
+        $categories[] = $this->category('details', 'Weitere Angaben der Gemeindeliste', 'transition_student_details', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
+            $this->detailFields(array_merge($s->details->personal ?? [], $s->details->schooling ?? [])),
+        ]));
+
+        $categories[] = $this->category('ahv', 'AHV-Nummer (K3)', 'transition_students', 'transition_students.read_ahv', function () use ($s): array {
+            if ($s->social_security_number === null) {
+                return [];
+            }
+            $this->reads['ahv'] = true;
+
+            return [$this->fields(['AHV-Nummer' => $s->social_security_number])];
+        });
+
+        $categories[] = $this->category('special_details', 'Besondere Angaben der Gemeindeliste (K5)', 'transition_student_details', 'transition_students.read_special_details', function () use ($s): array {
+            $special = $s->details->special ?? [];
+            $isr = $s->details?->isr;
+            if ($special === [] && $isr === null) {
+                return [];
+            }
+            $this->reads['special_details'] = true;
+
+            return [[...$this->fields(['Integrierte Sonderschulung (ISR)' => match ($isr) {
+                'yes' => 'ja', 'no' => 'nein', default => $isr,
+            }]), ...$this->detailFields($special, true)]];
+        });
+
+        $categories[] = $this->category('guardians', 'Erziehungsberechtigte', 'transition_guardians', 'transition_students.read_personal', fn (): array => $s->guardians->sortBy('position')
+            ->map(fn (TransitionGuardian $g): array => $this->guardianEntry($g))->values()->all());
+
+        $categories[] = $this->category('form', 'Übertrittsformular (ohne Rückseite)', 'transition_forms', 'placement_decisions.read_sensitive', function () use ($s): array {
+            $f = $s->form;
+            if ($f === null) {
+                return [];
+            }
+
+            // Altdaten auch ohne Formular der Sekundarschule (Auflage 330): ausgeben, was gespeichert ist
+            return $this->nonEmpty([$this->fields([
+                'Angemeldet für das Gymnasium' => $f->is_registered_gymnasium ? 'ja' : null,
+                'Angemeldet für eine Privatschule' => $f->is_registered_private_school ? 'ja' : null,
+                'Bemerkungen' => $this->free($f->remarks),
+                'Bemerkungen unterschrieben in' => $f->remarks_signed_place,
+                'Bemerkungen unterschrieben am' => self::date($f->remarks_signed_on),
+                'Gespräch voraussichtliche Zuteilung' => self::date($f->preliminary_talk_on),
+                'Mit den Eltern geprüft am' => self::date($f->data_checked_at),
+                'Abgeschlossen am' => self::date($f->submitted_at),
+                'Wieder geöffnet am' => self::date($f->reopened_at),
+                'Grund des Wiederöffnens' => $f->reopen_reason_category !== null ? ReopenReason::tryFrom($f->reopen_reason_category)?->label() : null,
+                'Begründung des Wiederöffnens' => $this->free($f->reopen_reason),
+                'Geprüft durch die Verwaltung am' => self::date($f->reviewed_at),
+                'Formular auf Papier unterschrieben (bestätigt am)' => self::date($f->form_paper_confirmed_at),
+            ])]);
+        });
+
+        $categories[] = $this->category('special_needs', 'Rückseite «Sonderpädagogische Massnahmen» (K4)', 'transition_measures', 'transition_students.read_special_needs', function () use ($s): array {
+            $f = $s->form;
+            if ($f === null || ! ($f->special_needs_required || $f->special_needs_completed_at !== null || $s->measures->isNotEmpty() || $f->disadvantage_compensation !== null)) {
+                return [];
+            }
+            $this->reads['special_needs'] = true;
+            $entries = [$this->fields([
+                'Rückseite erforderlich' => $f->special_needs_required ? 'ja' : 'nein',
+                'Abgeschlossen am' => self::date($f->special_needs_completed_at),
+                'Unterschrift Lehrperson am' => self::date($f->special_needs_teacher_signed_on),
+                'Nachteilsausgleich' => $f->disadvantage_compensation === null ? null : ($f->disadvantage_compensation ? 'ja' : 'nein'),
+                'Nachteilsausgleich, Bemerkung' => $this->free($f->disadvantage_compensation_note),
+                'Besondere Aufmerksamkeit' => $f->special_attention === null ? null : ($f->special_attention ? 'ja' : 'nein'),
+                'Besondere Aufmerksamkeit, Bemerkung' => $this->free($f->special_attention_note),
+                'Akteneinsicht' => $f->records_access_status !== null ? RecordsAccessStatus::tryFrom($f->records_access_status)?->label() : null,
+                'Akteneinsicht zur Kenntnis genommen am' => $f->records_access_acknowledged_on,
+                'Eltern bestätigen Vollständigkeit am' => self::date($f->parents_confirmed_completeness_on),
+                'Unterschrift der Eltern auf Papier (bestätigt am)' => self::date($f->paper_signature_confirmed_at),
+            ])];
+            foreach ($s->measures as $m) {
+                /** @var TransitionMeasure $m */
+                $entries[] = $this->fields([
+                    'Massnahme' => MeasureType::tryFrom($m->measure_type)?->label() ?? $m->measure_type,
+                    'Beschreibung' => $this->free($m->detail),
+                    'Seit' => $m->started_in,
+                    'Durchgeführt von' => $m->provider_name,
+                    'Empfehlung' => $m->recommendation !== null ? Recommendation::tryFrom($m->recommendation)?->label() : null,
+                ]);
+            }
+
+            return $entries;
+        });
+
+        $categories[] = $this->category('placement', 'Zuteilungsentscheide 1 und 2', 'placement_decisions', 'placement_decisions.read_sensitive', function () use ($s): array {
+            $entries = [];
+            foreach ($s->placementDecisions->whereIn('stage', [1, 2])->sortBy('stage') as $d) {
+                /** @var PlacementDecision $d */
+                $entries[] = $this->fields([
+                    'Stufe' => 'Zuteilungsentscheid '.$d->stage,
+                    'Abteilung' => $d->division,
+                    'Anforderungsstufen' => SchoolModel::describe($d->levels),
+                    'Abteilungswunsch der Eltern' => $d->parent_division,
+                    'Gespräch am' => self::date($d->conversation_held_on),
+                    'Gespräch in' => $d->conversation_place,
+                    'Korrespondenzweg' => $d->conversation_mode !== null ? ConversationMode::tryFrom($d->conversation_mode)?->label() : null,
+                    'Bemerkung zum Gespräch' => $this->free($d->conversation_remark),
+                    'Erklärung der Eltern' => match ($d->parent_consent) {
+                        ParentConsent::Agreed->value => 'einverstanden', ParentConsent::Disagreed->value => 'nicht einverstanden', default => null,
+                    },
+                    'Erklärung der Eltern am' => self::date($d->parents_declared_on),
+                    'Erklärung der Eltern in' => $d->parents_declared_place,
+                    'Entscheid am' => self::date($d->decided_on),
+                    'Entscheid in' => $d->decided_place,
+                    'Schulleitung' => $d->school_head_name,
+                    'Lehrperson der Sekundarschule' => $d->secondary_teacher_name,
+                    'Erfasst am' => self::date($d->submitted_at),
+                    'Unterschriebenes Blatt erhalten am' => self::date($d->signed_form_received_on),
+                ]);
+            }
+            $effective = EffectivePlacement::of($s);
+            if ($effective !== null) {
+                $entries[] = $this->fields(['Massgebende Zuteilung' => $effective->label()]);
+            }
+            if ($entries !== []) {
+                $this->reads['placement'] = true;
+            }
+
+            return $entries;
+        });
+
+        $categories[] = $this->category('board', 'Stufe 3 (Schulpflege) und Rekurs', 'placement_decisions', 'placement_decisions.read_sensitive', function () use ($s): array {
+            $d = $s->placementDecisions->firstWhere('stage', 3);
+            if (! $d instanceof PlacementDecision) {
+                return [];
+            }
+            $this->reads['placement'] = true;
+
+            return [$this->fields([
+                'Überwiesen an die Schulpflege am' => self::date($d->referred_on),
+                'Entscheid der Schulpflege am' => self::date($d->decided_on),
+                'Abteilung' => $d->division,
+                'Anforderungsstufen' => SchoolModel::describe($d->levels),
+                'Eröffnet am' => self::date($d->notified_on),
+                'Geschäftsnummer des Entscheids' => $d->decision_reference,
+                'Rekurs eingereicht am' => self::date($d->appeal_filed_on),
+                'Rekurs entschieden am' => self::date($d->appeal_decided_on),
+                'Ergebnis des Rekurses' => $d->appeal_outcome !== null ? AppealOutcome::tryFrom($d->appeal_outcome)?->label() : null,
+                'Abteilung nach Rekurs' => $d->appeal_division,
+                'Anforderungsstufen nach Rekurs' => SchoolModel::describe($d->appeal_levels),
+                'Geschäftsnummer des Rekurses' => $d->appeal_reference,
+            ])];
+        });
+
+        $categories[] = $this->category('hearing', 'Anhörung vor der Schulpflege', 'board_hearings', 'placement_decisions.read_sensitive', function () use ($s): array {
+            $h = BoardHearing::query()->where('transition_student_id', $s->id)->first();
+
+            return $h === null ? [] : [$this->fields([
+                'Termin' => self::dateTime($h->scheduled_at),
+                'Ort' => $h->place,
+                'Schulleitung' => $h->school_head_name,
+                'Lehrperson der Sekundarschule' => $h->secondary_teacher_name,
+                'Einladung versendet am' => self::date($h->notified_at),
+            ])];
+        });
+
+        $categories[] = $this->category('appointment', 'Zuteilungsgespräch (Termin)', 'conversation_appointments', 'placement_decisions.read_sensitive', function () use ($s): array {
+            $a = ConversationAppointment::query()->where('transition_student_id', $s->id)->first();
+
+            return $a === null ? [] : [$this->fields(['Termin' => self::dateTime($a->scheduled_at), 'Ort' => $a->place])];
+        });
+
+        $categories[] = $this->category('second_talk', 'Zweites Übertrittsgespräch', 'second_talk_plans', 'placement_decisions.read_sensitive', function () use ($s): array {
+            $p = SecondTalkPlan::query()->where('transition_student_id', $s->id)->first();
+
+            return $p === null ? [] : [$this->fields([
+                'Lehrperson der Sekundarschule' => $p->secondary_teacher_name,
+                'Termin' => self::dateTime($p->scheduled_at),
+                'Ort' => $p->place,
+                'Termin eingetragen durch die Klassenlehrperson' => $p->scheduled_by_teacher ? 'ja' : null,
+                'Lehrperson benachrichtigt am' => self::date($p->notified_at),
+            ])];
+        });
+
+        $categories[] = $this->category('second_talk_request', 'Anfrage für ein Zweitgespräch', 'second_talk_requests', 'placement_decisions.read_sensitive', function () use ($s): array {
+            $r = SecondTalkRequest::query()->where('transition_student_id', $s->id)->first();
+
+            return $r === null ? [] : [$this->fields([
+                'Angefragt am' => self::date($r->requested_at),
+                'Nachricht' => $this->free($r->message),
+                'Weitergeleitet am' => self::date($r->notified_at),
+                'Erledigt am' => self::date($r->done_at),
+            ])];
+        });
+
+        $categories[] = $this->category('parent_mail', 'Vermerk «Eltern wünschen Mail»', 'parent_mail_requests', 'placement_decisions.read_sensitive', fn (): array => $this->parentMail());
+
+        $categories[] = $this->category('signatures', 'Digitale Unterschrift (Stand)', 'signature_requests', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
+            $entries = [];
+            $requests = SignatureRequest::query()->with('signees')->where('transition_student_id', $s->id)->orderBy('created_at')->get();
+            foreach ($requests as $r) {
+                if ($r->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! $k4) {
+                    continue;
+                }
+                $fields = $this->fields([
+                    'Dokument' => self::KIND_LABELS[$r->document_kind] ?? $r->document_kind,
+                    'Stand' => SignatureWorkflow::STATUS_LABELS[$r->status] ?? $r->status,
+                    'Versendet am' => self::date($r->sent_at),
+                    'Unterschrieben am' => self::date($r->completed_at),
+                    'Zurückgezogen am' => self::date($r->withdrawn_at),
+                ]);
+                foreach ($r->signees->sortBy('signing_order') as $signee) {
+                    $fields = [...$fields, ...$this->signeeFields($signee)];
+                }
+                $entries[] = $fields;
+            }
+
+            return $entries;
+        });
+
+        $categories[] = $this->category('onsite_signatures', 'Unterschrift vor Ort', 'onsite_signatures', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
+            $entries = [];
+            $rows = OnsiteSignature::query()->where('transition_student_id', $s->id)->select(['id', 'document', 'signer_role', 'signed_at'])->orderBy('document')->get();
+            foreach ($rows as $o) {
+                if ($o->document === OnsiteSignature::SPECIAL_NEEDS_DOCUMENT && ! $k4) {
+                    continue;
+                }
+                $other = $this->isOtherGuardianRole($o->signer_role);
+                $entries[] = $this->fields([
+                    'Dokument' => DocumentCodes::LABELS[$o->document] ?? $o->document,
+                    'Person' => $this->signerLabel($o->signer_role),
+                    'Unterschrieben am' => $other ? self::RECORDED : self::dateTime($o->signed_at),
+                ]);
+            }
+
+            return $entries;
+        });
+
+        $categories[] = $this->category('signed_documents', 'Signierte Dokumente (Liste)', 'signed_documents', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
+            $entries = [];
+            $docs = SignedDocument::query()->whereIn('signature_request_id', SignatureRequest::query()->where('transition_student_id', $s->id)
+                ->when(! $k4, fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS))->select('id'))
+                ->with('request:id,document_kind')->select(['id', 'signature_request_id', 'signed_at', 'delete_after', 'transferred_at'])->get();
+            foreach ($docs as $d) {
+                $entries[] = $this->fields([
+                    'Dokument' => self::KIND_LABELS[$d->request->document_kind] ?? $d->request->document_kind,
+                    'Unterschrieben am' => self::date($d->signed_at),
+                    'Ins Escola-Dossier übertragen am' => self::date($d->transferred_at),
+                    'Wird gelöscht am' => self::date($d->delete_after),
+                ]);
+            }
+
+            return $entries;
+        });
+
+        $categories[] = $this->category('scans', 'Scans unterschriebener Blätter (Liste)', 'paper_scans', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
+            return PaperScan::query()->where('transition_student_id', $s->id)
+                ->when(! $k4, fn ($q) => $q->where('document', '!=', DocumentCodes::SPECIAL_NEEDS))
+                ->select(['id', 'document', 'pages', 'created_at', 'delete_after'])->orderBy('document')->get()
+                ->map(fn (PaperScan $p): array => $this->fields([
+                    'Dokument' => DocumentCodes::LABELS[$p->document] ?? $p->document,
+                    'Seiten' => (string) $p->pages,
+                    'Abgelegt am' => self::date($p->created_at),
+                    'Wird gelöscht am' => self::date($p->delete_after),
+                ]))->values()->all();
+        });
+
+        $categories[] = $this->category('escola', 'Übertragungen ins Escola-Dossier', 'escola_transfers', 'placement_decisions.read_sensitive', fn (): array => EscolaTransfer::query()
+            ->where('transition_student_id', $s->id)->where('dry_run', false)
+            ->when(! $k4, fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS))
+            ->orderBy('performed_at')->get(['id', 'document_kind', 'status', 'performed_at', 'undone_at'])
+            ->map(fn (EscolaTransfer $t): array => $this->fields([
+                'Dokument' => self::KIND_LABELS[$t->document_kind] ?? $t->document_kind,
+                'Stand' => EscolaTransfer::STATUS_LABELS[$t->status] ?? $t->status,
+                'Übertragen am' => self::date($t->performed_at),
+                'Rückgängig gemacht am' => self::date($t->undone_at),
+            ]))->values()->all());
+
+        $categories[] = $this->category('wishes', 'Zuteilungswünsche der Eltern', 'placement_wishes', 'placement_decisions.read_sensitive', fn (): array => $this->wishes());
+
+        $categories[] = $this->category('class_assignment', 'Klasseneinteilung Sek', 'secondary_class_assignments', 'placement_decisions.read_sensitive', function () use ($s): array {
+            $a = SecondaryClassAssignment::query()->with(['house', 'secondaryClass'])->where('transition_student_id', $s->id)->first();
+            if ($a === null) {
+                return [];
+            }
+            $this->reads['class_assignment'] = true;
+
+            return [$this->fields([
+                'Sek-Schulhaus' => $a->house->name,
+                'Sek-Klasse' => $a->secondaryClass?->name,
+                'Abteilung beim Einteilen' => $a->division_at_assignment,
+                'Eingeteilt am' => self::date($a->assigned_at),
+                'Nach dem Abschluss geändert am' => self::date($a->changed_after_completion_at),
+            ])];
+        });
+
+        $categories[] = $this->category('parent_access', 'Elternzugang', 'parent_accesses', 'transition_students.read_personal', function () use ($s): array {
+            $entries = [];
+            foreach (ParentAccess::query()->with('guardian:id,position')->where('transition_student_id', $s->id)->get() as $access) {
+                $position = $access->guardian->position;
+                // Gesuch des Kindes (Auflage 956): Elternzugang der Eltern nur «erfasst», auch kein Vermerk oder Stand
+                $entries[] = $this->isOtherGuardian($position) || $this->isStudentRequest()
+                    ? $this->fields(['Person' => $this->guardianLabel($position), 'Elternzugang' => self::RECORDED])
+                    : [...$this->fields(['Person' => $this->guardianLabel($position)]), ...$this->accessFields($access)];
+            }
+
+            return $entries;
+        });
+
+        $categories[] = $this->category('parent_reports', 'Meldungen der Eltern zu den Personalien', 'parent_report_items', 'transition_students.read_personal', fn (): array => $this->reports(
+            ParentReportItem::query()->with('guardian:id,position')->where('transition_student_id', $s->id)->orderBy('created_at')->get()->all(),
+            null,
+        ));
+
+        $categories[] = $this->category('preliminary', 'Vorinformation der Eltern vor dem Gespräch', 'parent_preliminary_responses', 'placement_decisions.read_sensitive', function () use ($s): array {
+            $entries = [];
+            foreach (ParentPreliminaryResponse::query()->with('access.guardian:id,position')->where('transition_student_id', $s->id)->get() as $r) {
+                $position = $r->access->guardian->position;
+                $entries[] = $this->isOtherGuardian($position) || $this->isStudentRequest()
+                    ? $this->fields(['Person' => $this->guardianLabel($position), 'Vorinformation' => self::RECORDED])
+                    : $this->fields(['Person' => $this->guardianLabel($position), 'Vorinformation' => self::preliminaryLabel($r->response), 'Erfasst am' => self::date($r->created_at)]);
+            }
+
+            return $entries;
+        });
+
+        $learner = $s->learner_id !== null ? Learner::query()->find($s->learner_id) : null;
+        $this->learnerId = $learner?->id;
+        $categories[] = $this->category('career', 'Schullaufbahn', 'career_events', 'career_events.read', function () use ($learner): array {
+            if ($learner === null) {
+                return [];
+            }
+            $withSensitive = $this->can('career_events.read_sensitive');
+            $entries = [];
+            foreach (CareerEvent::query()->where('learner_id', $learner->id)->orderBy('occurred_on')->get() as $e) {
+                $entries[] = $this->fields([
+                    'Ereignis' => $e->event_type->label(),
+                    'Datum' => self::date($e->occurred_on),
+                    'Schuljahr' => $e->school_year_start.'/'.($e->school_year_start + 1),
+                    'Stufe' => $e->school_level instanceof SchoolLevel ? $e->school_level->label() : null,
+                    'Klasse' => $e->grade !== null ? (string) $e->grade : null,
+                    'Von Schule' => $e->origin_school,
+                    'Zu Schule' => $e->destination_school,
+                    'Abteilung' => $withSensitive ? $e->division : null,
+                    'Anforderungsstufen' => $withSensitive ? SchoolModel::describe($e->levels) : null,
+                    'Bemerkung' => $withSensitive ? $this->free($e->note) : null,
+                ]);
+            }
+            foreach (CareerClassAssignment::query()->where('learner_id', $learner->id)->orderBy('starts_on')->get() as $c) {
+                $entries[] = $this->fields([
+                    'Klassenzuteilung' => trim(($c->school_house_name ?? '').' '.($c->class_name ?? '')),
+                    'Schuljahr' => $c->school_year_start.'/'.($c->school_year_start + 1),
+                    'Von' => self::date($c->starts_on),
+                    'Bis' => self::date($c->ends_on),
+                ]);
+            }
+            if ($withSensitive && $entries !== []) {
+                $this->reads['career_sensitive'] = true;
+            }
+
+            return $entries;
+        });
+
+        $categories[] = $this->category('career_measures', 'Sonderpädagogische Massnahmen der Schullaufbahn', 'career_measures', 'career_measures.read', function () use ($learner): array {
+            if ($learner === null) {
+                return [];
+            }
+            $measures = CareerMeasure::query()->where('learner_id', $learner->id)->get();
+            $this->reads['career_measures'] = true;
+            $this->measureCount = $measures->count();
+
+            return $measures->map(fn (CareerMeasure $m): array => $this->fields([
+                'Massnahme' => MeasureType::tryFrom($m->measure_type)?->label() ?? $m->measure_type,
+                'Beschreibung' => $this->free($m->detail),
+                'Von' => $m->starts_on,
+                'Bis' => $m->ends_on,
+            ]))->values()->all();
+        });
+
+        return $categories;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function guardianCategories(TransitionGuardian $guardian): array
+    {
+        $s = $this->student;
+        $s->loadMissing('round');
+        $k4 = $this->can('transition_students.read_special_needs');
+
+        $categories = [];
+        $categories[] = $this->category('guardian', 'Personalien und Beziehung zum Kind', 'transition_guardians', 'transition_students.read_personal', fn (): array => [[
+            ...$this->fields([
+                'Beziehung zum Kind' => $guardian->relationship_type->label(),
+                'Schuljahr des Übertritts' => self::schoolYear($s),
+                'Name' => $guardian->last_name,
+                'Vorname' => $guardian->first_name,
+                'E-Mail' => $guardian->email,
+                'Telefon mobil' => $guardian->mobile_phone,
+            ]),
+            ...$this->detailFields($guardian->details ?? [], false, 'guardian'.$guardian->position.'_'),
+        ]]);
+
+        $categories[] = $this->category('parent_access', 'Elternzugang', 'parent_accesses', 'transition_students.read_personal', function () use ($s, $guardian): array {
+            $access = ParentAccess::query()->where('transition_student_id', $s->id)->where('transition_guardian_id', $guardian->id)->first();
+
+            return $access === null ? [] : [$this->accessFields($access)];
+        });
+
+        $categories[] = $this->category('parent_reports', 'Eigene Meldungen zu den Personalien', 'parent_report_items', 'transition_students.read_personal', fn (): array => $this->reports(
+            ParentReportItem::query()->with('guardian:id,position')->where('transition_student_id', $s->id)
+                ->where('transition_guardian_id', $guardian->id)->orderBy('created_at')->get()->all(),
+            $guardian,
+        ));
+
+        $categories[] = $this->category('preliminary', 'Eigene Vorinformation vor dem Gespräch', 'parent_preliminary_responses', 'placement_decisions.read_sensitive', function () use ($s, $guardian): array {
+            $accessId = ParentAccess::query()->where('transition_student_id', $s->id)->where('transition_guardian_id', $guardian->id)->value('id');
+
+            return $accessId === null ? [] : ParentPreliminaryResponse::query()->where('parent_access_id', $accessId)->get()
+                ->map(fn (ParentPreliminaryResponse $r): array => $this->fields(['Vorinformation' => self::preliminaryLabel($r->response), 'Erfasst am' => self::date($r->created_at)]))
+                ->values()->all();
+        });
+
+        $categories[] = $this->category('parent_mail', 'Vermerk «Eltern wünschen Mail»', 'parent_mail_requests', 'placement_decisions.read_sensitive', fn (): array => $this->parentMail());
+
+        $categories[] = $this->category('signatures', 'Eigene Unterschriften (Deepsign)', 'signature_signees', 'placement_decisions.read_sensitive', function () use ($guardian, $k4): array {
+            return SignatureSignee::query()->with('request:id,document_kind,status,sent_at')->where('transition_guardian_id', $guardian->id)->get()
+                ->filter(fn (SignatureSignee $signee): bool => $k4 || $signee->request->document_kind !== SignatureRequest::KIND_SPECIAL_NEEDS)
+                ->map(fn (SignatureSignee $signee): array => $this->fields([
+                    'Dokument' => self::KIND_LABELS[$signee->request->document_kind] ?? $signee->request->document_kind,
+                    'Versendet am' => self::date($signee->request->sent_at),
+                    'Unterschrieben am' => self::dateTime($signee->signed_at),
+                    'Abgelehnt am' => self::dateTime($signee->declined_at),
+                ]))->values()->all();
+        });
+
+        $categories[] = $this->category('onsite_signatures', 'Eigene Unterschriften vor Ort', 'onsite_signatures', 'placement_decisions.read_sensitive', fn (): array => OnsiteSignature::query()
+            ->where('transition_student_id', $s->id)->where('signer_role', 'guardian_'.$guardian->position)
+            ->when(! $k4, fn ($q) => $q->where('document', '!=', OnsiteSignature::SPECIAL_NEEDS_DOCUMENT))
+            ->select(['id', 'document', 'signed_at'])->get()
+            ->map(fn (OnsiteSignature $o): array => $this->fields([
+                'Dokument' => DocumentCodes::LABELS[$o->document] ?? $o->document,
+                'Unterschrieben am' => self::dateTime($o->signed_at),
+            ]))->values()->all());
+
+        return $categories;
+    }
+
+    /**
+     * Eine Kategorie mit Zweck, Rechtsgrundlage und Löschfrist; ohne Recht «nicht enthalten» (Auflagen 931, 952).
+     *
+     * @param  callable(): array<int, list<array{label: string, value: string}>>  $entries
+     * @return array<string, mixed>
+     */
+    private function category(string $key, string $title, string $table, ?string $ability, callable $entries): array
+    {
+        $purpose = Purposes::all()[$table];
+        $category = [
+            'key' => $key,
+            'title' => $title,
+            'purpose' => $purpose['purpose'],
+            'legal_basis' => $purpose['legal_basis'],
+            'retention' => $purpose['retention'].($purpose['proposal'] ? ' (Vorschlag)' : ''),
+        ];
+        if ($ability !== null && ! $this->can($ability)) {
+            return $category + ['status' => 'omitted', 'status_label' => self::OMITTED_NOTE, 'entries' => []];
+        }
+        $data = array_values(array_filter($entries(), fn (array $entry): bool => $entry !== []));
+        if ($data === [] && $this->student->not_entering_at !== null && in_array($key, self::DELETED_ON_NOT_ENTERING, true)) {
+            // Nachweis bis #22 (RetentionDates): Zeitpunkt «nicht eintretend» (Auflage 955)
+            return $category + ['status' => 'deleted', 'status_label' => 'Gelöscht am '.self::date($this->student->not_entering_at).' (Kind tritt nicht in die Sekundarschule ein).', 'entries' => []];
+        }
+
+        return $category + ($data === []
+            ? ['status' => 'empty', 'status_label' => 'Keine Angaben.', 'entries' => []]
+            : ['status' => 'data', 'status_label' => 'Angaben vorhanden.', 'entries' => $data]);
+    }
+
+    /**
+     * Felder ohne leere Werte.
+     *
+     * @param  array<string, string|null>  $values
+     * @return list<array{label: string, value: string}>
+     */
+    private function fields(array $values): array
+    {
+        $fields = [];
+        foreach ($values as $label => $value) {
+            if ($value !== null && $value !== '') {
+                $fields[] = ['label' => (string) $label, 'value' => $value];
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * @param  list<list<array{label: string, value: string}>>  $entries
+     * @return list<list<array{label: string, value: string}>>
+     */
+    private function nonEmpty(array $entries): array
+    {
+        return array_values(array_filter($entries, fn (array $entry): bool => $entry !== []));
+    }
+
+    /**
+     * Zusatzangaben mit Beschriftung aus ImportFields; Notfallkontakte sind Angaben Dritter: nur «erfasst».
+     *
+     * @param  array<array-key, mixed>  $values
+     * @return list<array{label: string, value: string}>
+     */
+    private function detailFields(array $values, bool $special = false, string $prefix = ''): array
+    {
+        $fields = [];
+        $known = ImportFields::all();
+        foreach ($values as $key => $value) {
+            if (! is_string($value) || $value === '') {
+                continue;
+            }
+            $name = $prefix.$key;
+            $label = isset($known[$name]) ? $known[$name]['label'] : match ((string) $key) {
+                'nationality_text' => 'Nationalität (Text)',
+                'first_language_text' => 'Erstsprache (Text)',
+                'isr_text' => 'ISR (Text)',
+                default => (string) $key,
+            };
+            $third = str_starts_with((string) $key, 'emergency');
+            $isFree = in_array((string) $key, ['remarks', 'complaints', 'note'], true);
+            $fields[] = ['label' => $label, 'value' => $third ? self::RECORDED.' (Angaben Dritter, vor Übergabe prüfen)' : ($isFree || $special && $this->isFreeTextKey((string) $key) ? ($this->free($value) ?? '') : $value)];
+        }
+
+        return array_values(array_filter($fields, fn (array $f): bool => $f['value'] !== ''));
+    }
+
+    private function isFreeTextKey(string $key): bool
+    {
+        return str_contains($key, 'remark') || str_contains($key, 'note');
+    }
+
+    /**
+     * Erziehungsberechtigte aus Sicht der gesuchstellenden Person (Auflage 950).
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    private function guardianEntry(TransitionGuardian $g): array
+    {
+        $label = $this->guardianLabel($g->position);
+        if ($this->isOtherGuardian($g->position)) {
+            return $this->fields(['Person' => $label, 'Angaben' => self::RECORDED]);
+        }
+        $contacts = $this->requester === self::REQUESTER_STUDENT;
+
+        return [
+            ...$this->fields([
+                'Person' => $label,
+                'Beziehung zum Kind' => $g->relationship_type->label(),
+                'Name' => $g->last_name,
+                'Vorname' => $g->first_name,
+                'E-Mail' => $contacts ? ($g->email !== null ? self::RECORDED : null) : $g->email,
+                'Telefon mobil' => $contacts ? ($g->mobile_phone !== null ? self::RECORDED : null) : $g->mobile_phone,
+            ]),
+            ...($contacts ? ($g->details !== null && $g->details !== [] ? $this->fields(['Weitere Angaben' => self::RECORDED]) : []) : $this->detailFields($g->details ?? [], false, 'guardian'.$g->position.'_')),
+        ];
+    }
+
+    /** @return list<array{label: string, value: string}> */
+    private function accessFields(ParentAccess $a): array
+    {
+        return $this->fields([
+            'Vermerk «kein Elternzugang» seit' => self::date($a->no_access_at),
+            'E-Mail-Adresse bestätigt am' => self::date($a->email_confirmed_at),
+            'Eingeladen am' => self::date($a->invited_at),
+            'Link versendet am' => self::date($a->link_sent_at),
+            'Code ausgestellt am' => self::date($a->code_issued_at),
+            'Zuletzt benutzt am' => self::dateTime($a->last_used_at),
+            'Gesperrt am' => self::date($a->locked_at),
+            'Widerrufen am' => self::date($a->revoked_at),
+            'Personalien bestätigt am' => self::date($a->personal_data_confirmed_at),
+        ]);
+    }
+
+    /**
+     * Meldungen der Eltern (Auflagen 738, 950): Werte nur zum Kind und zur eigenen Person; Angaben zur zweiten Person
+     * («Zugeordnete erziehungsberechtigte Person» = transition_guardian_id, die betroffene Person, nicht die meldende)
+     * nur Feld, Stand und Datum.
+     *
+     * @param  array<int, ParentReportItem>  $items
+     * @return list<list<array{label: string, value: string}>>
+     */
+    private function reports(array $items, ?TransitionGuardian $self): array
+    {
+        $entries = [];
+        foreach ($items as $item) {
+            $position = $item->guardian?->position;
+            if ($self === null && $this->isOtherGuardian($position)) {
+                $entries[] = $this->fields(['Zugeordnete erziehungsberechtigte Person' => $this->guardianLabel($position), 'Meldung' => self::RECORDED]);
+
+                continue;
+            }
+            // Gesuch des Kindes (Auflage 956): Meldungen zu einem Elternteil nur «erfasst», zum Kind mit Wert
+            if ($self === null && $this->isStudentRequest() && $item->target !== ParentReports::STUDENT) {
+                $entries[] = $this->fields([
+                    'Zugeordnete erziehungsberechtigte Person' => $this->guardianLabel($position),
+                    'Betrifft' => ParentReports::TARGET_LABELS[$item->target] ?? $item->target,
+                    'Meldung' => self::RECORDED,
+                ]);
+
+                continue;
+            }
+            // Auskunft über die Person: Meldungen zum Kind bzw. zu einer zweiten Person ohne Wert (U63)
+            $withValue = $self === null
+                ? $item->target === ParentReports::STUDENT || $item->target === ParentReports::GUARDIAN
+                : $item->target === ParentReports::GUARDIAN;
+            $entries[] = $this->fields([
+                'Zugeordnete erziehungsberechtigte Person' => $self === null ? $this->guardianLabel($position) : null,
+                'Betrifft' => ParentReports::TARGET_LABELS[$item->target] ?? $item->target,
+                'Feld' => ParentReports::fields($item->target)[$item->field] ?? $item->field,
+                'Gemeldeter Wert' => $withValue ? $item->new_value : null,
+                'Stand' => match ($item->status) {
+                    ParentReportItem::OPEN => 'offen', ParentReportItem::ACCEPTED => 'übernommen', ParentReportItem::REJECTED => 'verworfen', default => $item->status,
+                },
+                'Gemeldet am' => self::date($item->created_at),
+                'Entschieden am' => self::date($item->decided_at),
+            ]);
+        }
+
+        return $entries;
+    }
+
+    /** @return list<list<array{label: string, value: string}>> */
+    private function parentMail(): array
+    {
+        return array_values(ParentMailRequest::query()->where('transition_student_id', $this->student->id)->get()
+            ->map(fn (ParentMailRequest $r): array => $this->fields([
+                'Dokument' => match ($r->document) {
+                    'ze1' => 'Zuteilungsentscheid 1', 'ze2' => 'Zuteilungsentscheid 2', default => $r->document,
+                },
+                'Gewünscht am' => self::date($r->requested_at),
+                'Zuletzt gesendet am' => self::date($r->last_sent_at),
+            ]))->all());
+    }
+
+    /**
+     * Wünsche (Auflage 938): andere Kinder «ein anderes Kind», Nennungen in Wünschen anderer Eltern nur als Anzahl.
+     *
+     * @return list<list<array{label: string, value: string}>>
+     */
+    private function wishes(): array
+    {
+        $entries = array_values(PlacementWish::query()->with('house:id,name')->where('transition_student_id', $this->student->id)->orderBy('created_at')->get()
+            ->map(fn (PlacementWish $w): array => $this->fields([
+                'Art' => WishKind::tryFrom($w->kind)?->label() ?? $w->kind,
+                'Sek-Schulhaus' => $w->house?->name,
+                'Kind' => $w->target_student_id !== null ? 'ein anderes Kind' : null,
+                'Lehrperson' => $w->teacher_name,
+                'Wunsch (Text)' => $this->free($w->content),
+                'Erhalten am' => self::date($w->received_on),
+                'Erfasst durch' => $w->source === PlacementWish::SOURCE_CLASS_TEACHER ? 'Klassenlehrperson' : 'Verwaltung Sek',
+                'Ergebnis' => WishOutcome::tryFrom((string) $w->outcome)?->label(),
+                'Grund' => $this->free($w->outcome_reason),
+            ]))->all());
+        $mentions = PlacementWish::query()->where('target_student_id', $this->student->id)->count();
+        if ($mentions > 0) {
+            $entries[] = $this->fields(['In Wünschen anderer Eltern genannt' => $mentions === 1 ? '1 Mal (ohne Angaben zu den anderen Kindern)' : $mentions.' Mal (ohne Angaben zu den anderen Kindern)']);
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Empfänger ausserhalb der Registry (Auflage 943), ohne interne Kennungen.
+     *
+     * @return list<string>
+     */
+    private function recipients(): array
+    {
+        $s = $this->student;
+        $k4 = $this->can('transition_students.read_special_needs');
+        $list = [];
+        $deepsign = SignatureRequest::query()->where('transition_student_id', $s->id)->whereNotNull('sent_at')
+            ->when(! $k4, fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS))->exists();
+        if ($deepsign) {
+            $list[] = 'Deepsign (digitale Unterschrift): Dokumente zur Unterschrift; nach dem Abholen dort gelöscht.';
+        }
+        if (EscolaTransfer::query()->where('transition_student_id', $s->id)->where('dry_run', false)->where('status', 'succeeded')->exists()) {
+            $list[] = 'Escola (Dossier der Sekundarschule): signierte Dokumente.';
+        }
+        if ($s->learner_id !== null) {
+            $list[] = 'connect (Plattform der Schule): Meldungen zur Schullaufbahn, nur Kennungen ohne Namen.';
+        }
+        if ($s->not_entering_at === null && SecondaryClassAssignment::query()->where('transition_student_id', $s->id)->exists()) {
+            $list[] = 'CMI bzw. Escola (Importdateien der Administration): Personalien mit Einteilung, sobald die Klasseneinteilung abgeschlossen und die Datei heruntergeladen ist.';
+        }
+        if (ParentMailRequest::query()->where('transition_student_id', $s->id)->whereNotNull('last_sent_at')->exists()) {
+            $list[] = 'Erziehungsberechtigte: PDF des Zuteilungsentscheids per E-Mail (mit Passwort).';
+        }
+        if (SecondTalkPlan::query()->where('transition_student_id', $s->id)->whereNotNull('notified_at')->exists()
+            || BoardHearing::query()->where('transition_student_id', $s->id)->whereNotNull('notified_at')->exists()) {
+            $list[] = 'Lehrperson der Sekundarschule bzw. Schulleitung: Mitteilung zu Zweitgespräch bzw. Anhörung (ohne Link).';
+        }
+
+        return $list === [] ? ['Keine Stellen ausserhalb der Registry.'] : $list;
+    }
+
+    /** @return list<array{label: string, value: string}> */
+    private function signeeFields(SignatureSignee $signee): array
+    {
+        $role = self::SIGNEE_ROLES[$signee->role] ?? $signee->role;
+        if ($signee->role === 'guardian' && $signee->transition_guardian_id !== null) {
+            $position = TransitionGuardian::query()->whereKey($signee->transition_guardian_id)->value('position');
+            if ($this->isOtherGuardian(is_numeric($position) ? (int) $position : null)) {
+                return $this->fields(['Andere erziehungsberechtigte Person' => self::RECORDED]);
+            }
+            $role = $this->guardianLabel(is_numeric($position) ? (int) $position : null);
+        }
+
+        return $this->fields([
+            $role.': unterschrieben am' => self::dateTime($signee->signed_at),
+            $role.': abgelehnt am' => self::dateTime($signee->declined_at),
+        ]);
+    }
+
+    private function signerLabel(string $role): string
+    {
+        return match ($role) {
+            'guardian_1' => $this->guardianLabel(1),
+            'guardian_2' => $this->guardianLabel(2),
+            'teacher' => 'Klassenlehrperson',
+            'secondary_teacher' => 'Lehrperson der Sekundarschule',
+            'school_head' => 'Schulleitung',
+            default => $role,
+        };
+    }
+
+    private function isOtherGuardianRole(string $role): bool
+    {
+        return in_array($role, ['guardian_1', 'guardian_2'], true) && $this->isOtherGuardian((int) substr($role, -1));
+    }
+
+    /** Andere erziehungsberechtigte Person als die gesuchstellende (Auflage 950); beim Gesuch des Kindes keine. */
+    private function isOtherGuardian(?int $position): bool
+    {
+        return $position !== null && $this->requester !== self::REQUESTER_STUDENT && $this->requester !== 'guardian_'.$position;
+    }
+
+    /** Das Kind stellt das Gesuch (Auflage 956): Angaben der Eltern nur «erfasst». */
+    private function isStudentRequest(): bool
+    {
+        return $this->requester === self::REQUESTER_STUDENT;
+    }
+
+    private function guardianLabel(?int $position): string
+    {
+        if ($position === null) {
+            return 'Erziehungsberechtigte Person';
+        }
+        $label = 'Erziehungsberechtigte Person '.$position;
+
+        return $this->requester === 'guardian_'.$position ? $label.' (gesuchstellende Person)' : $label;
+    }
+
+    private function can(string $ability): bool
+    {
+        return Gate::forUser($this->user)->allows($ability);
+    }
+
+    /** Freitext (Auflage 951): ohne Bestätigung nur der Hinweis, dass einer vorhanden ist. */
+    private function free(?string $text): ?string
+    {
+        if ($text === null || trim($text) === '') {
+            return null;
+        }
+
+        return $this->freeText ? $text : self::FREE_TEXT_HIDDEN;
+    }
+
+    private static function preliminaryLabel(?string $response): ?string
+    {
+        return match ($response) {
+            ParentPreliminaryResponse::AGREED => 'einverstanden',
+            ParentPreliminaryResponse::DISCUSS => 'im Gespräch besprechen',
+            default => $response,
+        };
+    }
+
+    private static function schoolYear(TransitionStudent $student): ?string
+    {
+        $start = $student->round->school_year_start ?? null;
+
+        return is_int($start) ? $start.'/'.($start + 1) : null;
+    }
+
+    private static function date(mixed $value): ?string
+    {
+        if ($value instanceof DateTimeInterface) {
+            return Carbon::instance($value)->setTimezone('Europe/Zurich')->format('d.m.Y');
+        }
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private static function dateTime(mixed $value): ?string
+    {
+        return $value instanceof DateTimeInterface ? Carbon::instance($value)->setTimezone('Europe/Zurich')->format('d.m.Y H:i') : null;
+    }
+}

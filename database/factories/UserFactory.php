@@ -31,6 +31,12 @@ class UserFactory extends Factory
         return $this->state(['role' => $role]);
     }
 
+    /** Zusatzrolle «Auskunft» (#23, Auflage 949) zugewiesen. */
+    public function subjectAccess(): static
+    {
+        return $this->state(fn (): array => ['subject_access_at' => now()]);
+    }
+
     /** Zweiter Faktor eingerichtet und bestätigt. */
     public function withTwoFactor(): static
     {

@@ -408,6 +408,8 @@ class TransitionClassController extends Controller
             'wish_hint' => PlacementWishController::CONTENT_HINT,
             // Klasseneinteilung (#31): nur mit class_assignments.write und read_sensitive (Auflagen 522, 525)
             'class_assignment' => $this->classAssignmentProps($user, $student),
+            // Auskunft nach § 20 IDG (#23): Abschnitt nur mit der Zusatzrolle «Auskunft» (Auflage 949)
+            'subject_access' => Gate::forUser($user)->allows('subject_access.export'),
         ]);
     }
 

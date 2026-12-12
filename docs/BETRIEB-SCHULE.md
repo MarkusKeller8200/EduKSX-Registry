@@ -176,6 +176,9 @@ docker compose exec app php artisan registry:konto-anlegen verwaltung@<domain-de
 Dienstliche Funktionsadresse, einmaliges Passwort, TOTP beim ersten Anmelden. Weitere Konten legt die Administration
 unter `/admin/benutzer` an (Vier-Augen-Prinzip für sensible Rollen, README).
 
+Auskunftsgesuche nach § 20 IDG erstellt nur, wer die Zusatzrolle «Auskunft» hat (README, DATENSCHUTZ § 6):
+`docker compose exec app php artisan registry:auskunft-rolle <dienstliche-adresse> --auftrag=<Geschäftsnummer>`.
+
 ## 8. Einstellungen nach dem ersten Anmelden (vor der ersten Einschulung)
 
 Unter Administration › Einstellungen:

@@ -104,6 +104,9 @@ class User extends Authenticatable
     /** Ergebnis der Prüfung «Testmodus an» für die Rolle test_all, je Objekt (roleNames). */
     private ?bool $testAllAllowed = null;
 
+    /** Merker: Zusatzrolle «Auskunft» beim Speichern entzogen (role_changed, deactivated), protokolliert nach saved */
+    private ?string $subjectAccessRevokedVia = null;
+
     /** @var list<string> */
     protected $fillable = ['name', 'email', 'password', 'role'];
 
@@ -179,11 +182,26 @@ class User extends Authenticatable
 
     protected static function booted(): void
     {
-        // Wechsel der Hauptrolle entzieht die Zusatzrolle «Auskunft» (Auflage 949): sie gilt für eine Funktion
+        // Wechsel der Hauptrolle oder Deaktivieren entzieht die Zusatzrolle «Auskunft» (Auflage 949): sie gilt für eine
+        // Funktion. Protokolliert erst nach erfolgreichem Speichern.
         static::saving(function (User $user): void {
-            if ($user->exists && $user->isDirty('role') && $user->subject_access_at !== null) {
+            if (! $user->exists || $user->subject_access_at === null) {
+                return;
+            }
+            $via = match (true) {
+                $user->isDirty('role') => 'role_changed',
+                $user->isDirty('disabled_at') && $user->disabled_at !== null => 'deactivated',
+                default => null,
+            };
+            if ($via !== null) {
                 $user->subject_access_at = null;
-                SecurityLog::record('subject_access.role_revoked', $user->organization_id, ['user_id' => $user->id, 'via' => 'role_changed']);
+                $user->subjectAccessRevokedVia = $via;
+            }
+        });
+        static::saved(function (User $user): void {
+            if ($user->subjectAccessRevokedVia !== null) {
+                SecurityLog::record('subject_access.role_revoked', $user->organization_id, ['user_id' => $user->id, 'via' => $user->subjectAccessRevokedVia]);
+                $user->subjectAccessRevokedVia = null;
             }
         });
     }

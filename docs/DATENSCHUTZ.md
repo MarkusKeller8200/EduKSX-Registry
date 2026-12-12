@@ -218,7 +218,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–920, 900–920, 930–955 und 957
+## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–920, 900–920, 930–956 und 957
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -252,7 +252,8 @@ vom 2026-12-12; 900–914 aus dem Plan, 915–920 Planprüfung privacy-reviewer 
 (zwingend umgesetzt). Block 900–929.
 vorgeschlagen, wegen des Demo-Blocks nach 850 ff. verschoben). Auflagen 930–955: Plan «Auskunft» (#23) vom
 2026-12-12 (930–948 Vorschläge der Entwicklung) und Planprüfung privacy-reviewer vom 2026-12-12, Urteil «mit
-Auflagen» (949–955 zwingend, umgesetzt); Freigabe Meilenstein «Echtbetrieb» durch Markus.
+Auflagen» (949–955 zwingend, umgesetzt); Freigabe Meilenstein «Echtbetrieb» durch Markus. Auflage 956: Prüfung der
+Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 
 | Nr. | Kurztext | Fundstelle / Umsetzung | Status |
 |---|---|---|---|
@@ -828,13 +829,14 @@ Auflagen» (949–955 zwingend, umgesetzt); Freigabe Meilenstein «Echtbetrieb»
 | 946 | Mehrere Kinder: je Kind eine Auskunft; Hinweis in der Datei der Eltern-Auskunft | `SubjectAccessReport::wrap` | umgesetzt (#23) |
 | 947 | Versandprotokoll (gekürzte Adressen) nicht einer Person zuordenbar: nur Hinweis | `NOT_INCLUDED` | umgesetzt (#23) |
 | 948 | Teilauskunft für Personen ohne alle Leserechte | siehe 952 (ersetzt das geplante Recht `subject_access.export_special`) | umgesetzt (#23, mit 952) |
-| 949 | `subject_access.export` vom Rollenpaket `admin` getrennt: eigene Rolle `subject_access` («Auskunft»), je Person zugewiesen (`users.subject_access_at`, Befehl `registry:auskunft-rolle` mit Auftragsreferenz, Sicherheitsprotokoll), nur zusammen mit einer Rolle der Verwaltung Sek, nie für Testpersonen und «Alle Rollen»; Rollenwechsel entzieht sie. Technische oder externe Admins erhalten sie nicht. **Vorschlag – Bestätigung Markus vor Echtbetrieb** | `config/eduksx.php`, `User::roleNames`, `SubjectAccessRoleCommand`, Migration `2026_12_17_020100`; `SubjectAccessTest`, `AccessTest::test_auskunft_nur_in_der_zusatzrolle` | umgesetzt (#23); Bestätigung Markus OFFEN |
+| 949 | `subject_access.export` vom Rollenpaket `admin` getrennt: eigene Rolle `subject_access` («Auskunft»), je Person zugewiesen (`users.subject_access_at`, Befehl `registry:auskunft-rolle` mit Auftragsreferenz, Sicherheitsprotokoll), nur zusammen mit einer Rolle der Verwaltung Sek, nie für Testpersonen und «Alle Rollen»; Rollenwechsel und Deaktivieren des Kontos entziehen sie (Protokoll nach dem Speichern). Technische oder externe Admins erhalten sie nicht. **Vorschlag – Bestätigung Markus vor Echtbetrieb** | `config/eduksx.php`, `User::roleNames`, `SubjectAccessRoleCommand`, Migration `2026_12_17_020100`; `SubjectAccessTest`, `AccessTest::test_auskunft_nur_in_der_zusatzrolle` | umgesetzt (#23); Bestätigung Markus OFFEN |
 | 950 | Gesuchstellende Person wählen (Kind, EB 1, EB 2); Angaben der anderen EB (auch Elternzugang, «kein Elternzugang», Unterschriften, Meldungen) nur «erfasst»; beim Gesuch des Kindes Kontaktangaben der Eltern nur «erfasst» (Vorschlag); Bestätigung «Vertretungsbefugnis bzw. Urteilsfähigkeit geprüft» | `SubjectAccessReport::isOtherGuardian`, `guardianEntry`; `SubjectAccessController`; Tests | umgesetzt (#23) |
 | 951 | Freitexte standardmässig nur «Freitext vorhanden – vor Übergabe prüfen»; Klartext nur mit eigener Bestätigung «Freitexte geprüft, keine Angaben Dritter» | `SubjectAccessReport::free`; `test_freitexte_nur_mit_bestaetigung_im_klartext` | umgesetzt (#23) |
 | 952 | Inhalt nur nach den Rechten der erstellenden Person, je Benutzer berechnet (Teilauskunft) | `SubjectAccessReport::category`, `omittedFor`; `test_sekretariat_erhaelt_ahv_und_teilauskunft_nach_eigenen_rechten` | umgesetzt (#23) |
 | 953 | PDF ohne temporäre Datei (wie 213), mit Test | `SubjectAccessPdf` (nur Text, `Output('', 'S')`); `test_pdf_ohne_temporaere_datei` | umgesetzt (#23) |
 | 954 | Dateiname mit bereinigter Geschäftsnummer und Datum statt UUID | `SubjectAccessController::fileName`; Test | umgesetzt (#23) |
 | 955 | «Gelöscht am» aus dem Löschnachweis (RetentionDates, #22), bis dahin `not_entering_at` | `SubjectAccessReport::category` | umgesetzt mit `not_entering_at`; Umstellung auf #22 OFFEN |
+| 956 | Gesuch des Kindes: Elternzugang der Eltern (auch «kein Elternzugang», gesperrt, widerrufen), Vorinformation je Elternteil und Meldungen zu einem Elternteil (Ziel `guardian`, `second_guardian`) nur «erfasst»; Meldungen zum Kind mit Wert | `SubjectAccessReport::isStudentRequest`, `reports`; `test_gesuch_des_kindes_ohne_werte_der_eltern` | umgesetzt (#23) |
 
 ## Entscheide
 

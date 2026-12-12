@@ -161,7 +161,7 @@ export default function SubjectAccess({
                     number={2}
                     title="Gesuch und Prüfung"
                     columns={1}
-                    description="Geschäftsnummer des schriftlichen Gesuchs, ohne Namen. Sie steht in der Datei, im Dateinamen und im Protokoll."
+                    description="Geschäftsnummer des schriftlichen Gesuchs mit mindestens einer Ziffer, ohne Namen. Sie steht in der Datei, im Dateinamen und im Protokoll."
                 >
                     <Field
                         label="Geschäftsnummer"

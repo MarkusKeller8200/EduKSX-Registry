@@ -22,7 +22,7 @@ use Inertia\Response;
 /**
  * Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–955): Seite mit Auswahl und Download als JSON oder PDF.
  * Recht subject_access.export (Zusatzrolle «Auskunft», Auflage 949), frischer zweiter Faktor und throttle an der Route.
- * Pflicht: Geschäftsnummer (Muster wie Rollenanträge, keine Namen), Bestätigung «Gesuch schriftlich, Identität geprüft»
+ * Pflicht: Geschäftsnummer (Muster wie Rollenanträge und mindestens eine Ziffer, keine Namen), Bestätigung «Gesuch schriftlich, Identität geprüft»
  * und beim Kind «Vertretungsbefugnis bzw. Urteilsfähigkeit geprüft» (Auflagen 935, 950). Freitexte im Klartext nur mit
  * eigener Bestätigung (Auflage 951). Datei direkt in der Antwort, nie auf dem Server (Auflagen 933, 953), Dateiname mit
  * bereinigter Geschäftsnummer und Datum, ohne Namen und UUID (Auflage 954). Protokoll nur mit IDs (Auflage 934).
@@ -30,6 +30,9 @@ use Inertia\Response;
 class SubjectAccessController extends Controller
 {
     public const FORMATS = ['json', 'pdf'];
+
+    /** Geschäftsnummer der Auskunft enthält mindestens eine Ziffer (kein Name als Nummer); Rollenanträge unverändert. */
+    public const REFERENCE_DIGIT = '/[0-9]/';
 
     public function show(Request $request, TransitionStudent $student): Response
     {
@@ -66,7 +69,7 @@ class SubjectAccessController extends Controller
             'subject' => ['required', Rule::in(['student', ...$positions])],
             'requester' => ['required_if:subject,student', 'nullable', Rule::in(['student', ...$positions])],
             'format' => ['required', Rule::in(self::FORMATS)],
-            'reference' => ['required', 'string', 'min:3', 'max:50', 'regex:'.RoleRequest::REFERENCE_PATTERN],
+            'reference' => ['required', 'string', 'min:3', 'max:50', 'regex:'.RoleRequest::REFERENCE_PATTERN, 'regex:'.self::REFERENCE_DIGIT],
             'confirmed' => ['accepted'],
             'authority_confirmed' => ['exclude_unless:subject,student', 'accepted'],
             'free_text' => ['nullable', 'boolean'],
@@ -76,7 +79,7 @@ class SubjectAccessController extends Controller
             'requester.in' => 'Bitte die gesuchstellende Person wählen.',
             'reference.required' => 'Bitte die Geschäftsnummer des Gesuchs angeben.',
             'reference.min' => 'Bitte die Geschäftsnummer des Gesuchs angeben.',
-            'reference.regex' => 'Nur Geschäftsnummer: Buchstaben, Ziffern, Leerzeichen, Punkt, Schrägstrich und Bindestrich, keine Namen.',
+            'reference.regex' => 'Nur Geschäftsnummer mit mindestens einer Ziffer: Buchstaben, Ziffern, Leerzeichen, Punkt, Schrägstrich und Bindestrich, keine Namen.',
             'confirmed.accepted' => 'Bitte bestätigen, dass das Gesuch schriftlich vorliegt und die Identität geprüft ist.',
             'authority_confirmed.accepted' => 'Bitte bestätigen, dass die Vertretungsbefugnis bzw. die Urteilsfähigkeit geprüft ist.',
         ]);
@@ -98,8 +101,15 @@ class SubjectAccessController extends Controller
             $report = SubjectAccessReport::forGuardian($user, $student, $guardian, $reference);
         }
 
-        SubjectAccessReport::logReads($report, $student);
+        // Zuerst die Datei bauen, erst danach Lese- und Sicherheitsprotokoll (kein Protokoll ohne Datei)
+        $reads = $report;
         unset($report['_reads']);
+        $name = self::fileName($position, $reference, $format);
+        $body = $format === 'pdf'
+            ? $pdf->bytes($report)
+            : (string) json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+
+        SubjectAccessReport::logReads($reads, $student);
         $categories = is_array($report['categories']) ? $report['categories'] : [];
         SecurityLog::record('subject_access.exported', Organization::id(), [
             'subject' => $position === null ? 'student' : 'guardian',
@@ -112,11 +122,6 @@ class SubjectAccessController extends Controller
             'omitted' => array_values(array_map(fn (array $c): string => (string) $c['key'], array_filter($categories, fn (array $c): bool => $c['status'] === 'omitted'))),
             'reference' => $reference,
         ]);
-
-        $name = self::fileName($position, $reference, $format);
-        $body = $format === 'pdf'
-            ? $pdf->bytes($report)
-            : (string) json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
         return response($body, 200, [
             'Content-Type' => $format === 'pdf' ? 'application/pdf' : 'application/json; charset=UTF-8',

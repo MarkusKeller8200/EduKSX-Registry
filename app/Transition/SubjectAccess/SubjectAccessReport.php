@@ -64,7 +64,8 @@ use Illuminate\Support\Facades\Gate;
  *   mit «nicht enthalten – separat durch eine berechtigte Person» in der Datei.
  * - Gesuchstellende Person (Kind, Erziehungsberechtigte 1 oder 2, Auflage 950): Angaben der anderen
  *   erziehungsberechtigten Person nur «erfasst ja/nein»; stellt das Kind das Gesuch, von beiden Personen Beziehung und
- *   Name, Kontaktangaben nur «erfasst ja/nein» (Vorschlag).
+ *   Name, Kontaktangaben nur «erfasst ja/nein» (Vorschlag); Elternzugang, Vorinformation und Meldungen zu einem
+ *   Elternteil ebenfalls nur «erfasst», Meldungen zum Kind mit Wert (Auflage 956).
  * - Freitexte nur «Freitext vorhanden – vor Übergabe prüfen», im Klartext nur mit eigener Bestätigung (Auflage 951).
  * - Andere Kinder in Wünschen «ein anderes Kind», Nennungen in Wünschen anderer Eltern nur als Anzahl (Auflage 938).
  * - Kinder «nicht eintretend»: gelöschte Kategorien mit «gelöscht am» aus not_entering_at (Auflage 955, bis #22).
@@ -588,7 +589,8 @@ final class SubjectAccessReport
             $entries = [];
             foreach (ParentAccess::query()->with('guardian:id,position')->where('transition_student_id', $s->id)->get() as $access) {
                 $position = $access->guardian?->position;
-                $entries[] = $this->isOtherGuardian($position)
+                // Gesuch des Kindes (Auflage 956): Elternzugang der Eltern nur «erfasst», auch kein Vermerk oder Stand
+                $entries[] = $this->isOtherGuardian($position) || $this->isStudentRequest()
                     ? $this->fields(['Person' => $this->guardianLabel($position), 'Elternzugang' => self::RECORDED])
                     : [...$this->fields(['Person' => $this->guardianLabel($position)]), ...$this->accessFields($access)];
             }
@@ -605,7 +607,7 @@ final class SubjectAccessReport
             $entries = [];
             foreach (ParentPreliminaryResponse::query()->with('access.guardian:id,position')->where('transition_student_id', $s->id)->get() as $r) {
                 $position = $r->access?->guardian?->position;
-                $entries[] = $this->isOtherGuardian($position)
+                $entries[] = $this->isOtherGuardian($position) || $this->isStudentRequest()
                     ? $this->fields(['Person' => $this->guardianLabel($position), 'Vorinformation' => self::RECORDED])
                     : $this->fields(['Person' => $this->guardianLabel($position), 'Vorinformation' => self::preliminaryLabel($r->response), 'Erfasst am' => self::date($r->created_at)]);
             }
@@ -884,6 +886,16 @@ final class SubjectAccessReport
 
                 continue;
             }
+            // Gesuch des Kindes (Auflage 956): Meldungen zu einem Elternteil nur «erfasst», zum Kind mit Wert
+            if ($self === null && $this->isStudentRequest() && $item->target !== ParentReports::STUDENT) {
+                $entries[] = $this->fields([
+                    'Gemeldet von' => $this->guardianLabel($position),
+                    'Betrifft' => ParentReports::TARGET_LABELS[$item->target] ?? $item->target,
+                    'Meldung' => self::RECORDED,
+                ]);
+
+                continue;
+            }
             // Auskunft über die Person: Meldungen zum Kind bzw. zu einer zweiten Person ohne Wert (U63)
             $withValue = $self === null
                 ? $item->target === ParentReports::STUDENT || $item->target === ParentReports::GUARDIAN
@@ -1018,6 +1030,12 @@ final class SubjectAccessReport
     private function isOtherGuardian(?int $position): bool
     {
         return $position !== null && $this->requester !== self::REQUESTER_STUDENT && $this->requester !== 'guardian_'.$position;
+    }
+
+    /** Das Kind stellt das Gesuch (Auflage 956): Angaben der Eltern nur «erfasst». */
+    private function isStudentRequest(): bool
+    {
+        return $this->requester === self::REQUESTER_STUDENT;
     }
 
     private function guardianLabel(?int $position): string

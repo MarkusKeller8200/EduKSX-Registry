@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
+use App\Models\ParentAccess;
+use App\Models\ParentPreliminaryResponse;
+use App\Models\ParentReportItem;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
 use App\Models\TransitionForm;
@@ -24,7 +27,7 @@ use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
 /**
- * Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–955). Nur erfundene Daten.
+ * Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–956). Nur erfundene Daten.
  */
 final class SubjectAccessTest extends TestCase
 {
@@ -99,6 +102,16 @@ final class SubjectAccessTest extends TestCase
         $this->assertNull($user->fresh()?->subject_access_at);
         $this->assertTrue(DB::table('security_events')->where('action', 'subject_access.role_revoked')->exists());
 
+        // Deaktivieren entzieht die Zusatzrolle ebenfalls, Protokoll nach dem Speichern
+        $other = User::factory()->role('secretariat')->subjectAccess()->create();
+        $other->forceFill(['disabled_at' => now()])->save();
+        $this->assertNull($other->fresh()?->subject_access_at);
+        $this->assertSame(2, DB::table('security_events')->where('action', 'subject_access.role_revoked')->count());
+        // ohne Zusatzrolle kein weiterer Eintrag
+        $other->forceFill(['disabled_at' => null])->save();
+        $other->forceFill(['role' => 'admin'])->save();
+        $this->assertSame(2, DB::table('security_events')->where('action', 'subject_access.role_revoked')->count());
+
         $persona = User::factory()->role('admin')->subjectAccess()->create(['is_test_persona' => true, 'email' => 'auskunft@testpersonen.registry.example']);
         $this->assertSame(['admin'], $persona->roleNames());
     }
@@ -134,6 +147,9 @@ final class SubjectAccessTest extends TestCase
         $this->post($this->url(), ['subject' => 'student', 'format' => 'json'])
             ->assertSessionHasErrors(['requester', 'reference', 'confirmed', 'authority_confirmed']);
         $this->post($this->url(), $this->valid(['reference' => 'Müller; Anna']))->assertSessionHasErrors('reference');
+        // mindestens eine Ziffer: ein Name ist keine Geschäftsnummer
+        $this->post($this->url(), $this->valid(['reference' => 'Anna Muster']))->assertSessionHasErrors('reference');
+        $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.exported')->exists());
         $this->post($this->url(), $this->valid(['subject' => 'guardian_3']))->assertSessionHasErrors('subject');
         $this->post($this->url(), $this->valid(['format' => 'xml']))->assertSessionHasErrors('format');
         // Auskunft über eine erziehungsberechtigte Person: ohne gesuchstellende Person und ohne Vertretungsbefugnis
@@ -214,6 +230,52 @@ final class SubjectAccessTest extends TestCase
         $this->assertStringNotContainsString('zeno@schule.example', $text);
         $this->assertStringNotContainsString('Zweitperson', $text);
         $this->assertStringContainsString(SubjectAccessReport::RECORDED, $text);
+    }
+
+    public function test_gesuch_des_kindes_ohne_werte_der_eltern(): void
+    {
+        [$mother, $father] = [$this->guardian(1), $this->guardian(2)];
+        $motherAccess = $this->parentAccess($mother, ['no_access_at' => now()->subDays(3), 'locked_at' => now()->subDay()]);
+        $fatherAccess = $this->parentAccess($father, ['revoked_at' => now()->subDays(2)]);
+        $this->reportItem($mother, $motherAccess, 'guardian', 'email', 'merk-mutter@eltern.example');
+        $this->reportItem($father, $fatherAccess, 'second_guardian', 'last_name', 'MERKZWEITNAME');
+        $this->reportItem($mother, $motherAccess, 'student', 'given_name', 'MERKKINDNAME');
+        $preliminary = new ParentPreliminaryResponse;
+        $preliminary->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => $motherAccess->id, 'response' => 'discuss'])->save();
+
+        $this->signInWithSubjectAccess('admin');
+        $text = (string) $this->post($this->url(), $this->valid())->assertOk()->getContent();
+        // keine E-Mail, kein gemeldeter Wert eines Elternteils, kein Vermerk und kein Stand des Elternzugangs (Auflage 956)
+        $this->assertStringNotContainsString('@', $text);
+        $this->assertStringNotContainsString('MERKZWEITNAME', $text);
+        $this->assertStringNotContainsString('kein Elternzugang» seit', $text);
+        $this->assertStringNotContainsString('Gesperrt am', $text);
+        $this->assertStringNotContainsString('Widerrufen am', $text);
+        // Meldung zum Kind mit Wert
+        $this->assertStringContainsString('MERKKINDNAME', $text);
+        $categories = collect($this->decode($this->post($this->url(), $this->valid())))->get('categories');
+        $byKey = collect($categories)->keyBy('key');
+        $this->assertSame('data', $byKey['parent_access']['status']);
+        $this->assertSame('data', $byKey['parent_reports']['status']);
+        $this->assertSame('data', $byKey['preliminary']['status']);
+        $this->assertSame([[['label' => 'Person', 'value' => 'Erziehungsberechtigte Person 1'], ['label' => 'Vorinformation', 'value' => SubjectAccessReport::RECORDED]]], $byKey['preliminary']['entries']);
+        $this->assertSame(SubjectAccessReport::RECORDED, collect($byKey['parent_access']['entries'][0])->firstWhere('label', 'Elternzugang')['value'] ?? null);
+
+        // Gegenprobe: Gesuch der Mutter zeigt ihre eigenen Werte
+        $own = (string) $this->post($this->url(), $this->valid(['requester' => 'guardian_1']))->assertOk()->getContent();
+        $this->assertStringContainsString('merk-mutter@eltern.example', $own);
+        $this->assertStringContainsString('kein Elternzugang» seit', $own);
+        $this->assertStringNotContainsString('MERKZWEITNAME', $own);
+    }
+
+    public function test_throttle_nach_zehn_anfragen(): void
+    {
+        $this->signInWithSubjectAccess('admin');
+        for ($i = 0; $i < 10; $i++) {
+            $this->post($this->url(), ['subject' => 'student'])->assertSessionHasErrors('reference');
+        }
+        $this->post($this->url(), $this->valid())->assertStatus(429);
+        $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.exported')->exists());
     }
 
     public function test_auskunft_ueber_erziehungsberechtigte_ohne_kind_und_ohne_zweite_person(): void
@@ -327,6 +389,27 @@ final class SubjectAccessTest extends TestCase
         foreach ((array) $reflection->getValue() as $ability) {
             $this->assertArrayHasKey($ability, $abilities);
         }
+    }
+
+    private function guardian(int $position): TransitionGuardian
+    {
+        return TransitionGuardian::query()->where('transition_student_id', $this->student->id)->where('position', $position)->firstOrFail();
+    }
+
+    /** @param  array<string, mixed>  $values */
+    private function parentAccess(TransitionGuardian $guardian, array $values): ParentAccess
+    {
+        $access = new ParentAccess;
+        $access->forceFill(['transition_student_id' => $this->student->id, 'transition_guardian_id' => $guardian->id, ...$values])->save();
+
+        return $access;
+    }
+
+    private function reportItem(TransitionGuardian $guardian, ParentAccess $access, string $target, string $field, string $value): void
+    {
+        $item = new ParentReportItem;
+        $item->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'transition_guardian_id' => $target === 'guardian' ? $guardian->id : null,
+            'parent_access_id' => $access->id, 'target' => $target, 'field' => $field, 'new_value' => $value, 'status' => 'open'])->save();
     }
 
     private function signInWithSubjectAccess(string $role): User

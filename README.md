@@ -45,7 +45,7 @@ php artisan registry:auskunft-rolle sekretariat@schule.example --auftrag=DS-2026
 ```
 
 Die Zusatzrolle «Auskunft» (Recht `subject_access.export`) gehört zu keiner Rolle, auch nicht zu `admin`: Sie wird je
-Person zusätzlich vergeben (mit Auftragsreferenz), mit `--entziehen` entzogen und bei einem Rollenwechsel automatisch
+Person zusätzlich vergeben (mit Auftragsreferenz), mit `--entziehen` entzogen und bei einem Rollenwechsel oder beim Deaktivieren des Kontos automatisch
 entfernt. Ablauf der Auskunft: [docs/DATENSCHUTZ.md](docs/DATENSCHUTZ.md) § 6.
 
 Weitere Konten legt die Administration unter `/admin/benutzer` an (Einladung mit Link zum Setzen des Passworts). Die

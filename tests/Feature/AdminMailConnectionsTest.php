@@ -5,12 +5,14 @@ namespace Tests\Feature;
 use App\Jobs\SendTransitionMail;
 use App\Models\EmailDispatch;
 use App\Models\TransitionRound;
+use App\Support\MailFailureReason;
 use App\Support\MailHostGuard;
 use App\Support\MailRouting;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use EduKSX\Core\Mail\MailConnection;
 use EduKSX\Core\Mail\MailConnections;
+use EduKSX\Core\Mail\Transport\SmtpHost;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -56,6 +58,7 @@ final class AdminMailConnectionsTest extends TestCase
     protected function tearDown(): void
     {
         MailHostGuard::resolveUsing(null);
+        SmtpHost::resolveUsing(null);
         parent::tearDown();
     }
 
@@ -112,6 +115,28 @@ final class AdminMailConnectionsTest extends TestCase
 
         $this->signIn('admin');
         $this->getJson(self::BASE)->assertOk()->assertJsonPath('locked', false)->assertJsonCount(1, 'connections');
+    }
+
+    public function test_testmail_nennt_einen_klaren_grund_ohne_serverangaben(): void
+    {
+        $this->signIn('admin');
+        // smtp.schule.example lässt sich im Transport nicht auflösen (ohne echte DNS-Abfrage): Core scheitert, registry
+        // nennt den Grund (#143)
+        SmtpHost::resolveUsing(fn (string $host): array => []);
+        $id = $this->create($this->smtp());
+        $response = $this->postJson(self::BASE.'/'.$id.'/test', ['to' => 'empfang@schule.example'])
+            ->assertStatus(422)
+            ->assertJsonPath('reason', 'connect')
+            ->assertJsonPath('errors.to.0', MailFailureReason::message('connect', null));
+        $body = (string) $response->getContent();
+        foreach (['smtp.schule.example', 'versand@schule.example', self::PASSWORD, 'TransportException'] as $secret) {
+            $this->assertStringNotContainsString($secret, $body);
+        }
+        $event = DB::table('security_events')->where('action', 'mail.connection_test_reason')->first();
+        $this->assertNotNull($event);
+        foreach (['smtp.schule.example', 'versand@schule.example', 'empfang@schule.example', self::PASSWORD] as $secret) {
+            $this->assertStringNotContainsString($secret, json_encode($event) ?: '');
+        }
     }
 
     /**

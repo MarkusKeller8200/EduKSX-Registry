@@ -121,6 +121,14 @@ Markus im Issue. Code: `app/Demo/`, `DemoController`, `EnsureDemoMode`/`EnsureNo
 Seiten `resources/js/pages/demo/`. Offen vor Inbetriebnahme: Einrichtung bei Infomaniak nach DEPLOY.md «Demo-Instanz»,
 Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12 Monate für die Meldungen bestätigen.
 
+## Start nächster Chat (Übergabe 2026-12-12, Release 0.4.0)
+
+- 0.4.0 ist veröffentlicht, alle Issues des Meilensteins sind geschlossen (Auftrag Markus 12.12.2026). Nächste Version
+  0.5.0 (neuer Meilenstein); Arbeit am Meilenstein «Echtbetrieb» (Nr. 5) läuft: #8 Vorabkontrolle, #22 Löschjob,
+  #23 Auskunft, #28 Entra ID, #29 Voraussetzungen, #45 Schlussprüfung, #242 Demo-Instanz, #247 Rückfragen CMI/Escola.
+- #171 als Duplikat von #8 geschlossen.
+- Belegte Nummern: Auflagen bis **859**, Entscheide bis **U55**, Migrationen bis `2026_12_16_04`.
+
 ## Start nächster Chat (Übergabe 2026-12-11, Zuteilung und Leitfaden 0.4.0)
 
 - 0.3.0 ist veröffentlicht, alle Issues des Meilensteins von Markus getestet und geschlossen.

@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.4.0] – 2026-12-12
+
 ### Hinzugefügt
 
 - Export für CMI und Escola (#142 Teil 2, Entscheide Markus 12.12.2026): Die Importdateien heissen «Für CMI» (Vorlage

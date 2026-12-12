@@ -354,5 +354,8 @@ return [
         'notify_to' => (string) env('REGISTRY_DEMO_NOTIFY_TO', ''),
         // Host der Demo-Instanz (Entscheid 4)
         'host' => (string) env('REGISTRY_DEMO_HOST', 'registry.demo.eduksx.ch'),
+        // Adresse der getrennten Demo-Instanz für den Knopf «Demo starten» auf der Startseite (auch PROD, Auflage 802);
+        // leer = kein Knopf. Nur https, ohne Parameter.
+        'link' => (string) env('REGISTRY_DEMO_LINK', ''),
     ],
 ];

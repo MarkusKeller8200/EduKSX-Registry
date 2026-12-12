@@ -51,6 +51,26 @@ final class DemoMode
         return is_string($host) && in_array($host, $hosts, true);
     }
 
+    /**
+     * Statischer Link auf die getrennte Demo-Instanz (Startseite, auch in Produktion; Auflage 802): nur https, ohne
+     * Parameter, Benutzerangaben oder Fragment, nicht der eigene Host. Sonst null (kein Knopf).
+     */
+    public static function externalLink(): ?string
+    {
+        $link = trim((string) config('registry.demo.link'));
+        if ($link === '' || filter_var($link, FILTER_VALIDATE_URL) === false) {
+            return null;
+        }
+        $parts = parse_url($link);
+        $own = parse_url((string) config('app.url'), PHP_URL_HOST);
+        if (($parts['scheme'] ?? '') !== 'https' || ! isset($parts['host']) || $parts['host'] === $own
+            || isset($parts['query']) || isset($parts['fragment']) || isset($parts['user']) || isset($parts['pass'])) {
+            return null;
+        }
+
+        return $link;
+    }
+
     /** Beim Start: gesetzter Schalter ausserhalb der Demo-Umgebungen ist ein Konfigurationsfehler. */
     public static function assertNotInProduction(): void
     {

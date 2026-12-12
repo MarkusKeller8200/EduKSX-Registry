@@ -90,8 +90,10 @@ use Inertia\Inertia;
 // Eröffnungsbildschirm (#148): ohne Orts- und Schulnamen, deshalb ohne Kontaktadresse (die steht auf /hilfe).
 Route::get('/', fn () => Inertia::render('start', [
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
-    // Demo-Modus (#162): Einstieg in die Demo statt Anmeldung
-    'demoUrl' => DemoMode::enabled() ? '/demo' : null,
+    // Demo-Modus (#162): auf der Demo-Instanz Einstieg in die Demo statt Anmeldung; sonst statischer Link auf die
+    // getrennte Demo-Instanz (REGISTRY_DEMO_LINK, Auflage 802), ohne Adresse kein Knopf
+    'demoUrl' => DemoMode::enabled() ? '/demo' : DemoMode::externalLink(),
+    'demoInstance' => DemoMode::enabled(),
 ]))->name('start');
 
 // Hilfe und Rechtliches (#97, #98): Pflichtlinks der Fusszeile (GUIDELINE §4.1); öffentlich, ohne Personendaten

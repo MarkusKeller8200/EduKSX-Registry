@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\SendTransitionMail;
 use App\Models\EmailDispatch;
 use App\Models\TransitionRound;
+use App\Support\MailFailureReason;
 use App\Support\MailHostGuard;
 use App\Support\MailRouting;
 use App\Support\RegistrySettings;
@@ -119,6 +120,26 @@ final class AdminMailConnectionsTest extends TestCase
      * (public/.htaccess) leitet `…/` mit 301 um, und aus POST würde GET. Übersicht und Anlegen über den Pfad ohne
      * Schrägstrich.
      */
+    public function test_testmail_nennt_einen_klaren_grund_ohne_serverangaben(): void
+    {
+        $this->signIn('admin');
+        // smtp.schule.example lässt sich nicht auflösen (.example): Core scheitert, registry nennt den Grund (#143)
+        $id = $this->create($this->smtp());
+        $response = $this->postJson(self::BASE.'/'.$id.'/test', ['to' => 'empfang@schule.example'])
+            ->assertStatus(422)
+            ->assertJsonPath('reason', 'connect')
+            ->assertJsonPath('errors.to.0', MailFailureReason::message('connect', null));
+        $body = (string) $response->getContent();
+        foreach (['smtp.schule.example', 'versand@schule.example', self::PASSWORD, 'TransportException'] as $secret) {
+            $this->assertStringNotContainsString($secret, $body);
+        }
+        $event = DB::table('security_events')->where('action', 'mail.connection_test_reason')->first();
+        $this->assertNotNull($event);
+        foreach (['smtp.schule.example', 'versand@schule.example', 'empfang@schule.example', self::PASSWORD] as $secret) {
+            $this->assertStringNotContainsString($secret, json_encode($event) ?: '');
+        }
+    }
+
     public function test_anlegen_ueber_pfad_ohne_schraegstrich(): void
     {
         $this->assertFalse(str_ends_with(self::BASE, '/'));

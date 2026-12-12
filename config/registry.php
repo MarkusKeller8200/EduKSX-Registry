@@ -303,6 +303,46 @@ return [
     ],
 
     /*
+    | Löschfristen der Übertrittsdaten (#22, Befehl registry:loeschfristen, täglich je Schule). Stichtag aller Fristen ist
+    | der Beginn des Sek-Schuljahrs der Einschulung (school_year_start und Stichtag aus App\Support\SchoolYear::cutoff,
+    | Vorgabe 1. August), nie closed_at: Wiederöffnen verschiebt keine Frist (Auflagen 144, 901, 914). Die Dauern sind
+    | «Vorschlag – Bestätigung Markus vor Echtbetrieb» (A1–A10, KONZEPT-UEBERTRITT U56–U59) und bewusst ohne env: ändern
+    | nur per PR mit Nachführung von DATENSCHUTZ § 2 (Auflage 906).
+    |
+    | categories.<key>.active: false = nur zählen (Vorschau, Nachweis), nichts löschen. «placement» bleibt aus, bis die
+    | Archivpflicht für Zuteilung, Stufe 3 und Rekurs entschieden ist (A4, ZU PRÜFEN; Folge 22-5).
+    */
+    'retention' => [
+        'personal_months_after_cutoff' => 6,
+        'special_needs_on' => '10-31',
+        'round_days_after_cutoff' => 30,
+        'second_talk_request_days_after_done' => 30,
+        'email_days_after_cutoff' => 30,
+        'email_days_after_sending' => [
+            'decision_pdf_parents' => 30,
+            'hearing_invitation' => 30,
+        ],
+        'signature_proof_months_after_document' => 12,
+        'history_days_after_delete' => 30,
+        // Rekursfrist nach Eröffnung der Stufe 3 bzw. nach dem Rekursentscheid (Weiterzug), Auflage 915
+        'appeal_period_days' => 30,
+        'failed_jobs_days' => 30,
+        'preview_days' => 30,
+        'categories' => [
+            'personal' => ['active' => true],
+            'unplaced_k1' => ['active' => true],
+            'special_needs' => ['active' => true],
+            'round_work' => ['active' => true],
+            'wishes' => ['active' => true],
+            'second_talk_requests' => ['active' => true],
+            'email' => ['active' => true],
+            'signature_proof' => ['active' => true],
+            'history' => ['active' => true],
+            'placement' => ['active' => false],
+        ],
+    ],
+
+    /*
     | Übertragung ins Escola-Dossier (#17, U20/U24, Datenschutz-Auflagen 150, 156–161). registry spricht über die
     | Schnittstelle App\Escola\EscolaClient mit der Escola-API in EduKSX-Connectors (`apis/escola`, dort
     | ESCOLA_DOKUMENTE=1 und ESCOLA_SCHREIBEN=1 nötig).

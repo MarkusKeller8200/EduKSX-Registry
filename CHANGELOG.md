@@ -6,6 +6,25 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Löschfristen und Lösch-Job (#22, Runde 1): Der neue Befehl `registry:loeschfristen` läuft täglich je Schule und
+  löscht Übertrittsdaten nach Fristen ab dem Beginn des Sek-Schuljahrs (nie ab dem Abschluss der Einschulung):
+  Personalien, AHV-Nummer, Eltern und besondere Angaben 6 Monate danach, nicht übernommene Kinder ohne
+  Zuteilungsentscheid ebenso, die Rückseite samt Massnahmen, Codes, Unterschriften vor Ort, Scans und PDF am 31.
+  Oktober, Planung, Termine, Prüfstand, Quittungen, Wünsche, Anfragen und Versandprotokoll nach 30 Tagen, Nachweise
+  der Unterschrift nach weiteren 12 Monaten und die Historie gelöschter Datensätze nach 30 Tagen. Rückgestellt wird
+  bei hängigem Rekurs oder laufender Rekursfrist (nicht für die Rückseite), bei Dokumenten beim Signaturdienst und bei
+  Kindern mit Zuteilungsentscheid (Archivpflicht offen). `--vorschau` zeigt nur Zahlen je Einschulung und Kategorie;
+  der Nachweis steht ohne Namen im Sicherheitsprotokoll. Fehlgeschlagene Aufträge der Warteschlange werden nach 30
+  Tagen bereinigt. Fristen sind «Vorschlag – Bestätigung Markus vor Echtbetrieb» (DATENSCHUTZ § 2, Auflagen
+  900–920, KONZEPT-UEBERTRITT U56–U59).
+
+### Geändert
+
+- Signierte PDF und Scans rechnen ihre Löschfrist mit dem eingestellten Stichtag des Schuljahrs statt fest mit dem
+  1. August (#22, Auflage 914).
+
 ## [0.4.0] – 2026-12-12
 
 ### Hinzugefügt

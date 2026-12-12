@@ -123,8 +123,10 @@ das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **für sich**:
 - **verschlüsselt**, mit einem Schlüssel, der nicht auf dem Server liegt (z. B. öffentlicher Schlüssel von `age`);
   unverschlüsselt entsteht nur die kurzlebige Kopie im Volume, die das Skript in jedem Fall wieder löscht (Auflage 343);
 - **Rotationsfrist** festlegen und dokumentieren (Auflagen 90, 188, 200; gelöschte Daten verschwinden erst mit der
-  Rotation);
-- **Wiederherstellung testen** (auf einer getrennten, leeren Instanz, nie auf dev) und das Datum festhalten.
+  Rotation). Vorschlag – Bestätigung Markus vor Echtbetrieb: höchstens 30 Tage (A10, Auflage 912);
+- **Wiederherstellung testen** (auf einer getrennten, leeren Instanz, nie auf dev) und das Datum festhalten;
+- **nach jeder Wiederherstellung sofort die Löschfristen anwenden** (Auflage 920), bevor jemand mit der Instanz
+  arbeitet, damit Daten mit abgelaufener Frist nicht zurückkommen (siehe § 6a).
 
 Beispiel (täglich per cron als root; Pfade anpassen):
 
@@ -145,6 +147,23 @@ docker compose exec -T app cat storage/app/backups/taeglich.sqlite \
 
 Anzeige unter Administration › System (nur Datum, Grösse, Status): `REGISTRY_BACKUP_PATH` auf den Sicherungsordner
 **dieser** Instanz setzen, nur wenn er im Container nur lesbar eingebunden ist; sonst leer lassen.
+
+## 6a. Löschfristen (#22)
+
+Der Scheduler führt `registry:loeschfristen` täglich um 03:35 aus (je Schule, nur auf einem Server) und bereinigt um
+04:13 fehlgeschlagene Aufträge der Warteschlange nach 30 Tagen (`queue:prune-failed --hours=720`). Fristen und Status
+je Kategorie: `docs/DATENSCHUTZ.md` § 2.
+
+- **Vorschau** (löscht und protokolliert nichts, nur Zahlen ohne Namen):
+  `docker compose exec app php artisan registry:loeschfristen --vorschau` – je Einschulung und Kategorie «fällig
+  jetzt», «in 30 Tagen» (anderer Zeitraum mit `--tage=60`) und «zurückgestellt» (Rekurs, Signaturdienst,
+  Archivpflicht).
+- **Von Hand anwenden**, z. B. nach einer Wiederherstellung (Auflage 920):
+  `docker compose exec app php artisan registry:loeschfristen`. Der Befehl ist wiederholbar; ein zweiter Lauf löscht
+  nichts doppelt. Endet er mit Fehlercode, stehen Anzahl und Fehlerart (ohne Inhalte) im Sicherheitsprotokoll unter
+  `retention.failed`; nach Behebung erneut laufen lassen.
+- Nachweis je Lauf im Sicherheitsprotokoll: `retention.run` (Summen), `retention.deleted` (je Einschulung und
+  Kategorie).
 
 ## 7. Erstes Konto
 

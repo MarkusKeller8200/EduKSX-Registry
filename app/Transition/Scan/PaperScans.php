@@ -7,6 +7,7 @@ use App\Models\PaperScan;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Retention\RetentionDates;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\SchoolModel;
@@ -66,7 +67,8 @@ final class PaperScans
     public static function deleteAfter(TransitionStudent $student, string $document): Carbon
     {
         $round = TransitionRound::query()->withTrashed()->findOrFail($student->transition_round_id);
-        $end = Carbon::parse(sprintf('%04d-08-01', $round->school_year_start))->startOfDay()
+        // Stichtag wie der Lösch-Job (#22, Auflage 914): eingestellter Schuljahresbeginn statt fest 1. August
+        $end = Carbon::instance(RetentionDates::cutoff($round))
             ->addMonths((int) config('registry.scans.retention.months_after_round', 6));
         if ($document === DocumentCodes::SPECIAL_NEEDS) {
             $october = Carbon::parse(sprintf('%04d-10-31', $round->school_year_start))->endOfDay();

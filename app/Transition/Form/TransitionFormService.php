@@ -15,6 +15,7 @@ use App\Support\Organization;
 use App\Transition\ClassStatus;
 use App\Transition\ParentConsent;
 use App\Transition\Process\BoardDecisionService;
+use App\Transition\Process\TransitionDataEraser;
 use App\Transition\ReopenReason;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
@@ -396,15 +397,9 @@ final class TransitionFormService
      */
     private static function forgetSpecialNeeds(TransitionStudent $student, TransitionForm $form): void
     {
-        $measures = 0;
-        foreach (TransitionMeasure::query()->where('transition_student_id', $student->id)->get() as $measure) {
-            $measure->delete();
-            $measures++;
-        }
-        $codes = DocumentCodes::forget($student, DocumentCodes::SPECIAL_NEEDS);
-        $onsite = OnsiteSignatures::forget($student, DocumentCodes::SPECIAL_NEEDS);
-        $scans = PaperScans::forget($student, DocumentCodes::SPECIAL_NEEDS, log: false);
-        $form->forceFill(array_fill_keys([...TransitionForm::SPECIAL_NEEDS_COLUMNS, 'paper_signature_confirmed_at'], null));
+        // gemeinsamer Baustein mit dem Lösch-Job (#22), Verhalten gleich
+        ['measures' => $measures, 'document_codes' => $codes, 'onsite_signatures' => $onsite, 'paper_scans' => $scans]
+            = TransitionDataEraser::forgetSpecialNeeds($student, $form);
         SecurityLog::record('special_needs.discarded', Organization::id(), [
             'student_id' => $student->id,
             'round_id' => $student->transition_round_id,

@@ -459,11 +459,11 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/einschulungen/{round}/export/einteilung.csv', PlacementExportController::class)
             ->middleware(['can:transition_students.export', 'can:placement_decisions.read_sensitive', 'two-factor.fresh', 'throttle:10,1'])
             ->whereUuid('round')->name('runden.export');
-        // Escola-Importdatei nach Abschluss der Klasseneinteilung (#142, Auflagen 780–785): wie oben, dazu Lesen von K2;
-        // AHV (K3) und K5 sind enthalten (Entscheid Markus 11.12.2026, Auflage 780)
-        Route::get('/einschulungen/{round}/export/escola-{format}.csv', EscolaImportFileController::class)
+        // Importdateien für CMI und Escola nach Abschluss der Klasseneinteilung (#142, Auflagen 780–785, 850–853): wie
+        // oben, dazu Lesen von K2; AHV (K3) und K5 sind enthalten (Entscheid Markus 11.12.2026, Auflage 780)
+        Route::get('/einschulungen/{round}/export/{format}-import.csv', EscolaImportFileController::class)
             ->middleware(['can:transition_students.export', 'can:placement_decisions.read_sensitive', 'can:transition_students.read_personal', 'two-factor.fresh', 'throttle:10,1'])
-            ->whereUuid('round')->whereIn('format', ['escola', 'vorlage'])->name('runden.escola-datei');
+            ->whereUuid('round')->whereIn('format', ['escola', 'cmi'])->name('runden.escola-datei');
         /*
         | Assistent Übertritt (#110, #112, #113, Plan P1): Ablauf je Einschulung (nur Zahlen), Prüfliste Klassen und
         | Lehrpersonen mit Quittung je Gemeinde und Sammelversand, Prüfstand der Formulare («geprüft» / «Rückfrage»).

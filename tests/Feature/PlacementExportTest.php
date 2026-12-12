@@ -87,10 +87,31 @@ final class PlacementExportTest extends TestCase
         return '/verwaltung/einschulungen/'.$this->round->id.'/export/einteilung.csv';
     }
 
-    /** @param  TestResponse<Response>  $response */
+    /**
+     * Inhalt ohne die erste Spalte Registry-ID (#142); prüft, dass jede Zeile mit einer UUID beginnt.
+     *
+     * @param  TestResponse<Response>  $response
+     */
     private function content(TestResponse $response): string
     {
-        return (string) $response->streamedContent();
+        $content = (string) $response->streamedContent();
+        $lines = explode("\n", rtrim(substr($content, 3), "\n"));
+        $this->assertStringStartsWith('Registry-ID;', $lines[0]);
+        $lines[0] = substr($lines[0], strlen('Registry-ID;'));
+        foreach (array_slice($lines, 1, null, true) as $i => $line) {
+            $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12};/', $line);
+            $lines[$i] = substr($line, 37);
+        }
+
+        return substr($content, 0, 3).implode("\n", $lines)."\n";
+    }
+
+    public function test_registry_id_als_erste_spalte(): void
+    {
+        $this->signIn('admin');
+        $content = (string) $this->get($this->url())->assertOk()->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBFRegistry-ID;Escola-ID;", $content);
+        $this->assertStringContainsString("\n".$this->student->id.';650;Bärtschi;', $content);
     }
 
     public function test_nur_mit_beiden_rechten_und_frischem_zweitem_faktor(): void

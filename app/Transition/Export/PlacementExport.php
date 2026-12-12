@@ -12,8 +12,8 @@ use Illuminate\Support\Str;
 /**
  * Export der eingeteilten Lernenden einer Einschulung (#116, Plan P4, Entscheid 08.12.2026: neutrales CSV, Escola-Vorlage
  * später, kein CMI). Nur Kinder, die eintreten und eine massgebende Abteilung haben (EffectivePlacement). Spalten fest:
- * Escola-ID (nur mit bestätigter Zuordnung), Name, Vorname, Geburtsdatum, Abteilung, Primarschule und Klasse der
- * Primar; Schulhaus und Klasse der Sek aus der Klasseneinteilung (#31, K6), leer für nicht eingeteilte Kinder bzw. bei
+ * Registry-ID (eindeutige Kennung des Kindes, #142), Escola-ID (nur mit bestätigter Zuordnung), Name, Vorname,
+ * Geburtsdatum, Abteilung, Primarschule und Klasse der Primar; Schulhaus und Klasse der Sek aus der Klasseneinteilung (#31, K6), leer für nicht eingeteilte Kinder bzw. bei
  * offener Klasse. Keine AHV-Nummer, keine Rückseite, keine Quelle der Zuteilung, keine Abteilung der Klasse, kein
  * Geschlecht und keine Wünsche (Auflage 533). Liest verschlüsselte Zuteilungen: nur mit
  * placement_decisions.read_sensitive und mit Leseprotokoll (Controller).
@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
 final class PlacementExport
 {
     public const COLUMNS = [
-        'Escola-ID', 'Nachname', 'Vorname', 'Geburtsdatum', 'Abteilung', 'Primarschule', 'Klasse Primar',
+        'Registry-ID', 'Escola-ID', 'Nachname', 'Vorname', 'Geburtsdatum', 'Abteilung', 'Primarschule', 'Klasse Primar',
         'Schulhaus Sek', 'Klasse Sek',
     ];
 
@@ -43,6 +43,7 @@ final class PlacementExport
                 'student' => $student,
                 'sort' => [$placement->division->value, self::sortKey($student->family_name), self::sortKey($student->given_name), $student->id],
                 'row' => [
+                    $student->id,
                     $student->escola_link_confirmed_at !== null && $student->escola_student_id !== null ? (string) $student->escola_student_id : '',
                     $student->family_name,
                     $student->given_name,

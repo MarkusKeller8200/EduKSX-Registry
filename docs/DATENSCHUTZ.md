@@ -160,7 +160,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803 und 820–836
+## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836 und 850–859
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -187,7 +187,9 @@ Startseite» (#240) vom 2026-12-12, Variante A «Spielwiese je Besuch», Urteil 
 Inbetriebnahme der Demo. Auflagen 832–835: Formular «Ich habe Interesse» (Ergänzung Markus 12.12.2026 11:34), von der
 Entwicklung vorgeschlagen; Prüfung durch den privacy-reviewer am 2026-12-12 «mit Auflagen» (832 verschärft: Empfänger
 direkt nennen; neu 836: kein Formular mit Mailer «log»/«array»; Warnhinweis in der Mail). Auflagen 470–472 sind durch
-820 ff. abgelöst.
+820 ff. abgelöst. Der Block der Demo endet bei 839. Auflagen 850–859: Planprüfung «Export für CMI und Escola» (#142 Teil 2,
+Entscheide Markus 12.12.2026) vom 2026-12-12, Urteil «unbedenklich mit Auflagen» (vom privacy-reviewer als 840–849
+vorgeschlagen, wegen des Demo-Blocks nach 850 ff. verschoben).
 
 | Nr. | Kurztext | Fundstelle / Umsetzung | Status |
 |---|---|---|---|
@@ -712,6 +714,16 @@ direkt nennen; neu 836: kein Formular mit Mailer «log»/«array»; Warnhinweis 
 | 834 | Interesse-Formular: Missbrauch begrenzen – Lockfeld, Drossel 3/Stunde je IP und 30/Tag je Instanz (nur Cache), Längen begrenzt, Kennzeichnung «Angaben ungeprüft», ohne Antwortadresse | `demo-interest`, `DemoMode::sendInterest`; Tests `test_lockfeld_sendet_nichts`, `test_drossel_drei_je_stunde` | umgesetzt (#240) |
 | 835 | Interesse-Formular: Empfänger nur aus der Server-Umgebung (`REGISTRY_DEMO_NOTIFY_TO`), Versand nur über den Mailer der Server-Einstellung, nie über Verbindungen aus der Oberfläche; ohne Adresse kein Knopf und kein Formular (404) | `DemoMode::interestRecipient`, `sendInterest`; Tests `test_immer_ueber_die_server_einstellung`, `test_ohne_adresse_gibt_es_kein_formular` | umgesetzt (#240) |
 | 836 | Interesse-Formular: kein Formular, wenn der Mailer der Server-Einstellung nicht wirklich versendet (`log` oder `array`, auch innerhalb von `failover`/`roundrobin`), damit die Angaben nicht im Server-Log landen | `DemoMode::interestRecipient` (`serverMailerDelivers`); Test `test_server_mailer_log_oder_array_schaltet_das_formular_aus` | umgesetzt (#240, privacy-reviewer 2026-12-12) |
+| 850 | Registry-ID (UUID des Kindes) nur in den Dateinamen der PDF-Downloads auf Routen der Verwaltung Sek (Formular, Rückseite, ZE1/ZE2, signierte Dokumente, Scans), als ausdrücklicher Parameter, nicht als Vorgabe in `FormPdf`. Unverändert ohne ID: Einladung zum Zweitgespräch (Brief an die Eltern, kein Dokument für das Dossier), Klassenlehrperson Primar, Elternbrief und Sammelbrief, PDF-Anhang an Eltern (627), Deepsign (148), Escola-Übertragung (160) | `FormPdf::fileName`, `form`/`specialNeeds`/`placementDecision` (`$withId`), `TransitionClassController`, `SignatureController`, `PaperScanController`; Tests `FormPdfTest`, `SignatureTest`, `PaperScanTest`, `TransitionFormTest::test_pdf_ohne_kindernamen_im_dateinamen` (KLP ohne ID) | umgesetzt (#142) |
+| 851 | Dateinamen nur aus festen Teilen und der geprüften UUID (sonst Ausnahme), ohne Namen und Freitext; Rückseite und Scans behalten Leseprotokoll und `no-store`; die Registry-ID kommt als `student_id` ohnehin schon in Protokollen vor, kein neuer Wert | `FormPdf::fileName` | umgesetzt (#142) |
+| 852 | Plattform-ID (connect) in den Dateien für CMI und Escola: Entscheid Markus «zur Information»; konkreten Zweck festhalten (z. B. Abgleich mit connect), sonst Spalte weglassen; klären, ob CMI und Escola angehängte Spalten speichern (dann Daten auf Dauer, zu 788) | `EscolaImportFile::ID_COLUMNS` | Spalte umgesetzt (#142); Zweck OFFEN – vor Echtbetrieb festhalten, sonst Spalte entfernen (Markus); Speicherung in CMI/Escola mit 788 klären |
+| 853 | Dateien für CMI und Escola ändern sich nur um die zwei Spalten am Ende (Registry-ID, Plattform-ID); Allowlist 782, 783 und 784 unverändert; neutraler Export #116 mit Registry-ID als erster Spalte bleibt bei beiden Rechten und frischem zweitem Faktor (275) | `EscolaImportFile::columns`, `PlacementExport::COLUMNS`; Tests `test_spaltenzahl_der_beiden_formate`, `test_registry_id_als_erste_spalte` | umgesetzt (#142) |
+| 854 | Bestätigen, dass «Administration oder IT» die Rolle `admin` meint (nicht `secretariat`); Kommentar in `config/eduksx.php` und `docs/ROLLEN-RECHTE.md` angleichen. U15 nennt «Fachstelle ICT, technische Admins» nur als ausgeschlossen von der Rückseite | – | ZU PRÜFEN – Markus |
+| 855 | Liste der Personen mit `admin` vor dem Echtbetrieb; haben technische oder externe Betreiber ein Admin-Konto, dürfen sie `transition_students.export` nicht haben (dann Recht von `admin` trennen), mit 790 | – | OFFEN – vor Echtbetrieb (#45) |
+| 856 | 786 (Rechtsgrundlage), 787 (DSFA/Vorabkontrolle) und 789 (Vertrag § 25 IDV, Datenstandort, Unterauftragnehmer) gelten ausdrücklich auch für **CMI** als eigenes Zielsystem | – | ZU PRÜFEN – #45 |
+| 857 | Hinweis 785 gilt auch für heruntergeladene PDFs: nur schuleigene Ablage, nach der Ablage im Dossier löschen; Frist mit 276 und 788 | `verwaltung/runden/show.tsx` und `verwaltung/kinder/show.tsx` (Abschnitt «Dokumente») | Hinweis umgesetzt (#142); Frist OFFEN – #45 |
+| 858 | Ältere Protokolleinträge `transition_students.escola_file_exported` mit `format` = `vorlage` nicht umschreiben; die Auswertung kennt `vorlage` (alt) und `cmi` (neu) | – | Hinweis (#142) |
+| 859 | Die Registry-ID ist zeitlich geordnet (UUID v7 aus `HasUuids`) und verrät ungefähr den Importzeitpunkt; nie als Zufallsgeheimnis oder Referenz gegenüber Dritten verwenden (148) | – | Hinweis (#142) |
 
 ## Entscheide
 

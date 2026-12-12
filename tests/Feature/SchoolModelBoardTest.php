@@ -251,7 +251,7 @@ final class SchoolModelBoardTest extends TestCase
         $this->agreed($other, 'B', null);
 
         // CSV-Export der Einteilung ohne Stufen (Auflage 323)
-        $this->assertSame(['Escola-ID', 'Nachname', 'Vorname', 'Geburtsdatum', 'Abteilung', 'Primarschule', 'Klasse Primar', 'Schulhaus Sek', 'Klasse Sek'], PlacementExport::COLUMNS);
+        $this->assertSame(['Registry-ID', 'Escola-ID', 'Nachname', 'Vorname', 'Geburtsdatum', 'Abteilung', 'Primarschule', 'Klasse Primar', 'Schulhaus Sek', 'Klasse Sek'], PlacementExport::COLUMNS);
         $rows = PlacementExport::rows($this->round->refresh());
         $this->assertCount(2, $rows);
         foreach ($rows as $row) {

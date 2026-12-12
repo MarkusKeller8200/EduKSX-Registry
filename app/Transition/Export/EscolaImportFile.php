@@ -12,20 +12,26 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Escola-Importdatei nach Abschluss der Klasseneinteilung (#142, Paket X, Plan p142). Zwei feste Spaltenfolgen, weil
- * das Importformat von Escola nicht bekannt ist: «escola» wie der Escola-Export der Primar (Format B, 64 Spalten wie
- * die Kopfzeile in ImportVorlagenTest, ohne Abteilung, Auflage 783) und «vorlage» wie die Vorlage der Sek «SUS Eintritt (CMI Import)» (Format A, 102 Spalten mit
- * leeren Trennspalten). Kopfzeilen exakt wie die Originale (auch deren Schreibfehler).
+ * Importdateien für CMI und Escola nach Abschluss der Klasseneinteilung (#142, Paket X, Plan p142 und p142-teil2).
+ * Zwei feste Spaltenfolgen (Entscheid Markus 12.12.2026: für CMI und Escola): «escola» wie der Escola-Export der
+ * Primar (Format B, 64 Spalten wie die Kopfzeile in ImportVorlagenTest, ohne Abteilung, Auflage 783) und «cmi» wie die
+ * Vorlage der Sek «SUS Eintritt (CMI Import)» (Format A, 102 Spalten mit leeren Trennspalten). Kopfzeilen exakt wie
+ * die Originale (auch deren Schreibfehler); am Ende beider Formate je die Registry-ID (eindeutige, unveränderliche
+ * Kennung des Kindes, dieselbe wie in den Dateinamen der PDFs der Verwaltung) und die Plattform-ID (connect, zur
+ * Information, Entscheid Markus 12.12.2026; Zweck ZU PRÜFEN, Auflage 852).
  *
  * Zeilen wie #116: nur eintretende Kinder mit massgebender Abteilung, sortiert nach Sek-Schulhaus, Sek-Klasse, Name,
  * Vorname. Werte nur über die feste Zuordnung je Spalte (Allowlist, Auflage 782), nie aus allen Feldern der Details.
  * AHV (K3) und besondere Angaben (K5) gehören dazu (Entscheid Markus 11.12.2026: für admin immer vollständig,
  * Abweichung zu U15/K3, Auflage 780). Nie: Rückseite K4, Bemerkungen der Zuteilung, Elternerklärung, Wünsche, Quelle
- * der Zuteilung, platform_id.
+ * der Zuteilung.
  */
 final class EscolaImportFile
 {
-    public const FORMATS = ['escola', 'vorlage'];
+    public const FORMATS = ['escola', 'cmi'];
+
+    /** Kennungen am Ende beider Formate (#142, Entscheide Markus 12.12.2026) */
+    public const ID_COLUMNS = ['Registry-ID', 'Plattform-ID'];
 
     /** Escola-Export der Primar (Format B), Reihenfolge wie im Original. */
     public const ESCOLA_COLUMNS = [
@@ -45,7 +51,7 @@ final class EscolaImportFile
     ];
 
     /** Vorlage der Sek «SUS Eintritt (CMI Import)» (Format A), leere Trennspalten als ''. */
-    public const VORLAGE_COLUMNS = [
+    public const CMI_COLUMNS = [
         'Schulgemeinde', 'Gemeinde', '', 'aktuelles Schulhaus', 'Klassenlehrplan', 'Abteilung', 'Klasse', '',
         'S_Anrede', 'S_Titel', 'S_Briefanrede', 'S_Name', 'S_Vorname', 'S_Rufname', 'S_Vornamen', 'S_Geschlecht',
         'S_Konfession', 'S_Geb-Datum', '', 'S_Sozialversicherungsnummer', 'S_EMail', 'S_Telefon_Mobil', 'S_Telefon_Privat',
@@ -89,7 +95,7 @@ final class EscolaImportFile
         'Bista-Code SA/Schulart' => 'bista_school_type', 'Bildverwendung' => 'image_use',
     ];
 
-    private const VORLAGE_MAP = [
+    private const CMI_MAP = [
         'Schulgemeinde' => 'municipality', 'aktuelles Schulhaus' => 'secondary_house', 'Klassenlehrplan' => 'curriculum',
         'Abteilung' => 'division', 'Klasse' => 'secondary_class',
         'S_Anrede' => 'salutation', 'S_Titel' => 'title', 'S_Briefanrede' => 'letter_salutation', 'S_Name' => 'family_name',
@@ -107,7 +113,7 @@ final class EscolaImportFile
     ];
 
     /** Felder je erziehungsberechtigter Person in der Vorlage (Präfix A_ = Person 1, B_ = Person 2). */
-    private const VORLAGE_GUARDIAN = [
+    private const CMI_GUARDIAN = [
         'Anrede' => 'salutation', 'Titel' => 'title', 'Briefanrede' => 'letter_salutation', 'Name' => 'last_name',
         'Vorname' => 'first_name', 'Rufname' => 'call_name', 'Vornamen' => 'all_given_names', 'Geschlecht' => 'gender',
         'Geb.datum' => 'born_on', 'Telefon_Privat' => 'phone', 'Telefon_Geschäft' => 'work_phone', 'Mobil' => 'mobile_phone',
@@ -119,7 +125,7 @@ final class EscolaImportFile
     /** @return list<string> */
     public static function columns(string $format): array
     {
-        return $format === 'vorlage' ? self::VORLAGE_COLUMNS : self::ESCOLA_COLUMNS;
+        return [...($format === 'cmi' ? self::CMI_COLUMNS : self::ESCOLA_COLUMNS), ...self::ID_COLUMNS];
     }
 
     /** Export nur nach Abschluss der Klasseneinteilung (#31, F8). */
@@ -158,12 +164,12 @@ final class EscolaImportFile
         return array_map(fn (array $e): array => ['student' => $e['student'], 'row' => $e['row']], $entries);
     }
 
-    /** Dateiname ohne Namen, z. B. «escola-import-sj-27-28.csv» bzw. «vorlage-sek-sj-27-28.csv» (Auflage 784). */
+    /** Dateiname ohne Namen, z. B. «escola-import-sj-27-28.csv» bzw. «cmi-import-sj-27-28.csv» (Auflage 784). */
     public static function fileName(TransitionRound $round, string $format): string
     {
         $year = Str::slug(str_replace(['/', "\u{00A0}"], ['-', ' '], SchoolYear::format($round->school_year_start)));
 
-        return ($format === 'vorlage' ? 'vorlage-sek-' : 'escola-import-').$year.'.csv';
+        return ($format === 'cmi' ? 'cmi-import-' : 'escola-import-').$year.'.csv';
     }
 
     /**
@@ -175,17 +181,22 @@ final class EscolaImportFile
     {
         $map = [];
         foreach (self::columns($format) as $column) {
+            if (in_array($column, self::ID_COLUMNS, true)) {
+                $map[] = $column === 'Registry-ID' ? 'registry_id' : 'platform_id';
+
+                continue;
+            }
             if ($format === 'escola') {
                 $map[] = self::ESCOLA_MAP[$column] ?? null;
 
                 continue;
             }
-            if (preg_match('/^([AB])_(.+)$/', $column, $m) === 1 && isset(self::VORLAGE_GUARDIAN[$m[2]])) {
-                $map[] = ($m[1] === 'A' ? 'g1_' : 'g2_').self::VORLAGE_GUARDIAN[$m[2]];
+            if (preg_match('/^([AB])_(.+)$/', $column, $m) === 1 && isset(self::CMI_GUARDIAN[$m[2]])) {
+                $map[] = ($m[1] === 'A' ? 'g1_' : 'g2_').self::CMI_GUARDIAN[$m[2]];
 
                 continue;
             }
-            $map[] = self::VORLAGE_MAP[$column] ?? null;
+            $map[] = self::CMI_MAP[$column] ?? null;
         }
 
         return $map;
@@ -209,6 +220,8 @@ final class EscolaImportFile
         $escolaId = $student->escola_link_confirmed_at !== null && $student->escola_student_id !== null ? (string) $student->escola_student_id : '';
 
         $values = [
+            'registry_id' => $student->id,
+            'platform_id' => (string) $student->platform_id,
             'escola_id' => $escolaId,
             'family_name' => $student->family_name,
             'given_name' => $student->given_name,

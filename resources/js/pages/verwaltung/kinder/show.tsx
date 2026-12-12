@@ -888,7 +888,7 @@ export default function AdminStudentShow(props: Props) {
 
             <PageSection
                 title="Dokumente"
-                description="PDF ansehen oder das Formular wieder öffnen."
+                description={`PDF ansehen oder das Formular wieder öffnen. Gespeicherte PDFs tragen die Registry-ID ${student.id} im Dateinamen (wie in den Dateien für CMI und Escola). Nur in der schuleigenen Ablage speichern und nach der Ablage im Dossier löschen.`}
                 panel={false}
             >
                 <div className="flex flex-wrap gap-2">

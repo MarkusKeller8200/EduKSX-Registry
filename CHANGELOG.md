@@ -12,8 +12,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - Export für CMI und Escola (#142 Teil 2, Entscheide Markus 12.12.2026): Die Importdateien heissen «Für CMI» (Vorlage
   Sek «SUS Eintritt (CMI Import)», Adresse `…/export/cmi-import.csv`) und «Für Escola» (`…/export/escola-import.csv`),
-  weiterhin nur für `admin`. Am Ende beider Dateien stehen die **Registry-ID** (eindeutige, unveränderliche Kennung des
-  Kindes) und die Plattform-ID (connect, zur Information). Der neutrale Export der Einteilung hat die Registry-ID als
+  weiterhin nur für `admin`. Am Ende beider Dateien steht die **Registry-ID** (eindeutige, unveränderliche Kennung des
+  Kindes); die Plattform-ID ist nicht enthalten (Entscheid Markus 12.12.2026: aktuell ohne Nutzen). Der neutrale Export der Einteilung hat die Registry-ID als
   erste Spalte. PDFs eines Kindes, welche die Verwaltung Sek herunterlädt (Formular, Rückseite, ZE1/ZE2, signierte
   Dokumente, Scans), tragen dieselbe Registry-ID im Dateinamen; Klassenlehrperson Primar und Eltern bekommen weiterhin
   Dateinamen ohne Kennung. Auflagen 850–859.

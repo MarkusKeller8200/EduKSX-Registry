@@ -113,6 +113,13 @@ export default function SidebarShell({
                                         label: 'Hilfe',
                                         onSelect: () => router.visit('/hilfe'),
                                     },
+                                    // Sitemap (#238, EduKSX-Architektur#177): zwischen Hilfe und Abmelden
+                                    {
+                                        id: 'sitemap',
+                                        label: 'Sitemap',
+                                        onSelect: () =>
+                                            router.visit('/sitemap'),
+                                    },
                                     {
                                         id: 'abmelden',
                                         label: 'Abmelden',

@@ -8,7 +8,7 @@ use App\Demo\DemoSandbox;
 use Illuminate\Console\Command;
 
 /**
- * Spielwiesen ohne Nutzung löschen (#240, Auflage 806): Spielwiese und Postfach eines Besuchs, der seit
+ * Spielwiesen ohne Nutzung löschen (#240, Auflage 826): Spielwiese und Postfach eines Besuchs, der seit
  * `registry.demo.idle_hours` Stunden (Vorgabe 4) nichts mehr geöffnet hat. Stündlich über den Zeitplan, nur auf der
  * Demo-Instanz.
  */

@@ -16,7 +16,7 @@ type Props = {
 /**
  * Einstieg in die Demo (#162, #240): ein Knopf, ohne Angaben; nur wenn auf dem Server ein Demo-Code gesetzt ist, ein
  * Feld dafür. Jeder Besuch erhält eine eigene Spielwiese mit erfundenen Daten, die spätestens um Mitternacht gelöscht
- * wird (Auflage 805).
+ * wird (Auflage 825).
  */
 export default function DemoStart({
     entered,

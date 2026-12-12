@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\File;
  * Kopie der nächtlich erzeugten Vorlage (`storage/demo/vorlage.sqlite`, Zufallsdaten aus DemoData). Nur dieser Besuch
  * sieht seine Eingaben und sein Demo-Postfach.
  *
- * Auflage 800: Die Kennung (128 Bit, zufällig) steht nur in der Sitzung, nie in einer Adresse, einem Protokoll oder einer
+ * Auflage 820: Die Kennung (128 Bit, zufällig) steht nur in der Sitzung, nie in einer Adresse, einem Protokoll oder einer
  * Mail. Datei und Postfach heissen nach dem SHA-256 der Kennung, damit auch ein Pfad in einer Fehlermeldung die
  * Kennung nicht verrät. Kennung und Schlüssel werden vor jedem Dateizugriff streng geprüft.
  *
@@ -67,7 +67,7 @@ final class DemoSandbox
 
     private static int $lockMode = LOCK_UN;
 
-    /** Ablage der Demo: Vorlage und Spielwiesen (nie in Sicherungen, Auflage 806). */
+    /** Ablage der Demo: Vorlage und Spielwiesen (nie in Sicherungen, Auflage 826). */
     public static function root(): string
     {
         $root = trim((string) config('registry.demo.storage', ''));
@@ -195,7 +195,7 @@ final class DemoSandbox
         self::$lockMode = LOCK_SH;
     }
 
-    /** Höchstzahl gleichzeitiger Spielwiesen (Auflage 807). */
+    /** Höchstzahl gleichzeitiger Spielwiesen (Auflage 827). */
     public static function limit(): int
     {
         return max(1, (int) config('registry.demo.max_sandboxes', 300));
@@ -247,7 +247,7 @@ final class DemoSandbox
         self::deleteKey(self::key($id));
     }
 
-    /** Spielwiesen ohne Nutzung seit $hours Stunden löschen (Auflage 806). Gibt die Zahl zurück. */
+    /** Spielwiesen ohne Nutzung seit $hours Stunden löschen (Auflage 826). Gibt die Zahl zurück. */
     public static function pruneInactive(int $hours): int
     {
         $limit = time() - max(1, $hours) * 3600;
@@ -278,7 +278,7 @@ final class DemoSandbox
     /**
      * Zurücksetzen (Mitternacht): neue Vorlage zuerst unter einem Zwischennamen bauen (die Demo läuft solange weiter),
      * dann unter der exklusiven Sperre alle Spielwiesen löschen, $cleanup ausführen (Sitzungen, Cache) und die neue
-     * Vorlage atomar umbenennen. Schlägt der Bau fehl, werden die Spielwiesen trotzdem gelöscht (Auflage 806) und die
+     * Vorlage atomar umbenennen. Schlägt der Bau fehl, werden die Spielwiesen trotzdem gelöscht (Auflage 826) und die
      * bisherige Vorlage bleibt; der Fehler wird danach weitergegeben.
      *
      * @param  Closure(): void  $cleanup

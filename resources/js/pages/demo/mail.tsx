@@ -19,13 +19,13 @@ type Props = {
             available: boolean;
         }[];
     };
-    /** Adresse der Demo selbst; nur Links darauf sind anklickbar (Auflage 803) */
+    /** Adresse der Demo selbst; nur Links darauf sind anklickbar (Auflage 823) */
     origin: string;
 };
 
 /**
  * Text der Mail mit anklickbaren Links (Einladungen sind reine Textmails). Anklickbar sind nur Links auf die Demo
- * selbst (#240, Auflage 803), alle anderen bleiben Text.
+ * selbst (#240, Auflage 823), alle anderen bleiben Text.
  */
 function Linkified({ text, origin }: { text: string; origin: string }) {
     const parts = text.split(/(https?:\/\/[^\s<>"]+)/g);

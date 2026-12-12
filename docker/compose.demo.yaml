@@ -1,7 +1,7 @@
 # Demo-Instanz für Interessierte (#240, KONZEPT-ADMIN AD26, DEPLOY.md «Demo-Instanz»): gleiches Image wie Produktion,
 # derselbe Server, aber eigenes Compose-Projekt, eigene .env (APP_ENV=demo, eigener APP_KEY), eigenes Volume und eigenes
-# Docker-Netz ohne Zugriff auf Produktion (Auflage 808). Keine Warteschlange (QUEUE_CONNECTION=sync, kein Worker); der
-# Scheduler löscht um 00:00 alle Spielwiesen und stündlich inaktive (Auflage 806).
+# Docker-Netz ohne Zugriff auf Produktion (Auflage 828). Keine Warteschlange (QUEUE_CONNECTION=sync, kein Worker); der
+# Scheduler löscht um 00:00 alle Spielwiesen und stündlich inaktive (Auflage 826).
 #   cd /docker/registry-demo && docker compose -f compose.demo.yaml up -d
 # Hinter Traefik: das Netz des Traefik als externes Netz «traefik» eintragen (REGISTRY_DEMO_TRAEFIK_NETWORK).
 name: registry-demo
@@ -28,7 +28,7 @@ x-demo: &demo
         SESSION_DRIVER: file
         CACHE_STORE: file
         DB_CONNECTION: sqlite
-        # nie auf der Demo: Testmodus, Ereignisse an connect, Connectors von Deepsign/Escola (Auflage 803)
+        # nie auf der Demo: Testmodus, Ereignisse an connect, Connectors von Deepsign/Escola (Auflage 823)
         REGISTRY_TEST_MODE: 'false'
         REGISTRY_EVENTS_TARGET_URL: ''
         REGISTRY_SIGNATURE_DRIVER: fake

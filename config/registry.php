@@ -76,6 +76,7 @@ return [
     | Administration › Einstellungen › «Name der Schule» (RegistrySettings::school(), #126), nicht aus der Konfiguration.
     */
     'contact' => [
+        // Funktionsadresse ohne Personennamen: /hilfe zeigt sie und wird in Produktion indexiert (#238, Auflage 801)
         'office' => (string) env('REGISTRY_CONTACT', 'Schulverwaltung Sekundarschule Bülach, Trafostrasse 1, 8180 Bülach'),
     ],
 
@@ -113,6 +114,12 @@ return [
     | REGISTRY_BUILD setzt das Container-Image (Commit, .github/workflows/image.yml); ohne Commit zeigt der Quellcode-Link
     | auf den Tag der Version. Hilfe und Rechtliches sind eigene Seiten (/hilfe, /rechtliches, #97, #98).
     */
+    /*
+    | Suchmaschinen (#238, Entscheid Markus 12.12.2026): öffentliche Seiten nur in Produktion indexierbar
+    | (App\Support\SearchIndex). Vorgabe für Administration › Einstellungen › Suchmaschinen; false = alles noindex.
+    */
+    'search_index' => (bool) env('REGISTRY_SUCHMASCHINEN', true),
+
     'footer' => [
         'repository' => 'https://github.com/MarkusKeller8200/EduKSX-Registry',
         'build' => (string) env('REGISTRY_BUILD', ''),
@@ -353,16 +360,16 @@ return [
         // Empfänger des Formulars «Ich habe Interesse» (#240); einzige Mail, die die Demo wirklich versendet. Nur in der
         // Server-Umgebung, nie in der Oberfläche; leer = kein Formular
         'notify_to' => (string) env('REGISTRY_DEMO_NOTIFY_TO', ''),
-        // Verantwortliche:r Empfänger:in der Interesse-Mails (#240, Auflage 812), freier Text (z. B. Name, Adresse,
+        // Verantwortliche:r Empfänger:in der Interesse-Mails (#240, Auflage 832), freier Text (z. B. Name, Adresse,
         // E-Mail); steht im Formular und auf der Hilfe der Demo. Leer = kein Formular
         'contact' => (string) env('REGISTRY_DEMO_CONTACT', ''),
-        // Spielwiesen je Besuch (#240): Ablage, Obergrenze und Löschung nach Inaktivität (Auflagen 806, 807)
+        // Spielwiesen je Besuch (#240): Ablage, Obergrenze und Löschung nach Inaktivität (Auflagen 826, 827)
         'storage' => (string) env('REGISTRY_DEMO_STORAGE', ''),
         'max_sandboxes' => (int) env('REGISTRY_DEMO_MAX_SANDBOXES', 300),
         'idle_hours' => (int) env('REGISTRY_DEMO_IDLE_HOURS', 4),
         // Host der Demo-Instanz (Entscheid 4)
         'host' => (string) env('REGISTRY_DEMO_HOST', 'registry.demo.eduksx.ch'),
-        // Adresse der getrennten Demo-Instanz für den Knopf «Demo starten» auf der Startseite (auch PROD, Auflage 802);
+        // Adresse der getrennten Demo-Instanz für den Knopf «Demo starten» auf der Startseite (auch PROD, Auflage 822);
         // leer = kein Knopf. Nur https, ohne Parameter.
         'link' => (string) env('REGISTRY_DEMO_LINK', ''),
     ],

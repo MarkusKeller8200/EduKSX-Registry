@@ -18,11 +18,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   `registry:demo-zuruecksetzen` löscht um 00:00 alle Spielwiesen und erzeugt die Vorlage neu,
   `registry:demo-spielwiesen-aufraeumen` stündlich Spielwiesen nach 4 Stunden ohne Nutzung. Obergrenze 300
   Spielwiesen («Demo ausgelastet»), Drossel je IP. Compose-Datei `docker/compose.demo.yaml` (Dienst `registry-demo`).
-  Auflagen 800–811.
+  Auflagen 820–831.
 - Formular «Ich habe Interesse» in der Demo (#240, `/demo/interesse`): Schule, Name, Funktion, E-Mail, Telefon und
   Nachricht gehen genau einmal per Mail an `REGISTRY_DEMO_NOTIFY_TO` (Server-Einstellung, ohne Antwortadresse,
   «Angaben ungeprüft»); nichts davon in Datenbank, Protokoll, Sitzung oder Demo-Postfach. Lockfeld, Drossel 3 je
-  Stunde und IP bzw. 30 je Tag. Ohne Adresse kein Knopf. Auflagen 812–816: Das Formular und die Hilfe der Demo nennen
+  Stunde und IP bzw. 30 je Tag. Ohne Adresse kein Knopf. Auflagen 832–836: Das Formular und die Hilfe der Demo nennen
   die verantwortliche Stelle aus `REGISTRY_DEMO_CONTACT` (ohne sie kein Formular); mit Server-Mailer `log` oder
   `array` bleibt das Formular aus; die Mail warnt den Empfänger «Angaben und Links ungeprüft, Links nicht anklicken».
 - Demo, Prüfungsfunde (#240): Jede Spielwiese hat einen eigenen Datei-Cache in ihrem Ordner (Escola- und
@@ -31,6 +31,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   solange «Die Demo wird gerade vorbereitet», Obergrenze unter der Sperre geprüft. Abgelaufene Spielwiese meldet nur
   ab und behält das CSRF-Token (kein 419 beim Neustart). Startskript prüft die Vorlage in `REGISTRY_DEMO_STORAGE`
   (`registry:demo-zuruecksetzen --nur-wenn-fehlt`).
+- Sitemap (#238, Regel EduKSX-Architektur#177): Seite «Sitemap» im Personenmenü mit allen Seiten, die die Person
+  mit ihren Rechten öffnen darf, als Baum nach dem Menü; Seiten ohne eigenen Menüpunkt sind markiert, mit dem Weg
+  dorthin; Suche und Filter «Nur ohne Menüpunkt». Gebaut aus den Menüdaten (`resources/js/lib/sitemap.ts`); ein Test
+  verlangt, dass jede neue Seite dort steht. Wechsel auf den Baustein `EDX-UI:sitemap` (EduKSX-UI#206), sobald er
+  erscheint.
+- Suchmaschinen (#238): In Produktion sind Startseite, Info-Seiten, Hilfe und Rechtliches indexierbar, mit
+  `/sitemap.xml` und `/robots.txt`; alles andere und dev/test/Demo bleiben `noindex` (abschaltbar in
+  Administration › Einstellungen › «Suchmaschinen», Vorgabe `REGISTRY_SUCHMASCHINEN`, Auflagen 800–803). Die statische `public/robots.txt` entfällt.
+
 - Schulleitung je Schulhaus der Sekundarschule (#221, Kontrollpunkt 1.3): Unter «Klassen der Sekundarschule» wählt
   die Verwaltung je Schulhaus die zuständige Schulleitung (nur aktive Konten mit der Rolle Schulleitung; Konten ohne
   Rolle werden markiert und zählen nicht). Grundlage für die Weiterleitung von Anfragen zu Zweitgesprächen
@@ -275,7 +284,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Demo-Modus (#240, ersetzt Teile von #162): kein Demo-Zugangskonto und keine Meldung «neuer Besuch» mit Schule, Name
   und E-Mail mehr; keine gemeinsame Demo, Rücksetzen um 00:00 statt 02:30. Sitzungen und Cache der Demo liegen in
   Dateien, die Warteschlange läuft sofort (`sync`). Banner: «Keine echten Namen eingeben; Eingaben werden spätestens um
-  Mitternacht gelöscht». Auflagen 470–472 abgelöst durch 800 ff.
+  Mitternacht gelöscht». Auflagen 470–472 abgelöst durch 820 ff.
 - eduksx/core **0.8.0** (#168, Brüche aus Core #117, #124–#126): `ProblemException` neu aus `EduKSX\Core\Problem`,
   Maskierung im Test über `EduKSX\Core\Data\Masking`. E-Mail-Versand: Core protokolliert Änderungen und Testmails
   selbst (`mail.connection_created`, `_updated`, `_default_set`, `_activated`, `_deactivated`, `_deleted`, `_tested`,

@@ -24,7 +24,7 @@ use Tests\Concerns\DemoFixtures;
 use Tests\TestCase;
 
 /**
- * Demo zurücksetzen und Zufallsdaten (#162, #240, Auflagen 804, 806): Vorlage mit Kindern in allen Ständen, nur
+ * Demo zurücksetzen und Zufallsdaten (#162, #240, Auflagen 824, 826): Vorlage mit Kindern in allen Ständen, nur
  * erfundene Adressen, keine AHV-Nummer; Löschen aller Spielwiesen um Mitternacht und einzelner nach Inaktivität.
  */
 final class DemoResetTest extends TestCase
@@ -133,7 +133,7 @@ final class DemoResetTest extends TestCase
                 $this->assertContains($stage->value, $stages, 'Stand '.$stage->value);
             }
 
-            // Auflage 804: keine AHV-Nummer, Adressen nur .example, keine gültige Telefonnummer
+            // Auflage 824: keine AHV-Nummer, Adressen nur .example, keine gültige Telefonnummer
             $this->assertSame(0, DB::table('transition_students')->whereNotNull('social_security_number')->count());
             foreach ([...TransitionGuardian::query()->pluck('email')->all(), ...TransitionTeacher::query()->pluck('email')->all(), ...User::query()->pluck('email')->all()] as $email) {
                 $this->assertMatchesRegularExpression('/@[a-z0-9.-]+\.example$/', (string) $email);

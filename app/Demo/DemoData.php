@@ -29,7 +29,7 @@ use Random\Engine\Secure;
 use Random\Randomizer;
 
 /**
- * Zufallsdaten der Demo (#240, `registry:demo-daten`, Auflage 804): erfundene Primarschulgemeinden, Schulhäuser,
+ * Zufallsdaten der Demo (#240, `registry:demo-daten`, Auflage 824): erfundene Primarschulgemeinden, Schulhäuser,
  * Klassenlehrpersonen und eine laufende Einschulung mit Kindern in allen Ständen (Liste offen, Formular in Arbeit bzw.
  * abgeschlossen, ZE1, Zweitgespräch geplant, ZE2, Entscheid der Schulpflege, nicht eintretend, Klasseneinteilung),
  * dazu die Testpersonen. Damit zeigt jede Seite der Demo Inhalt.
@@ -252,7 +252,7 @@ final class DemoData
             'family_name' => $family,
             'given_name' => $given,
             'born_on' => sprintf('%04d-%02d-%02d', $year, $this->random->getInt(1, 12), $this->random->getInt(1, 28)),
-            // keine AHV-Nummer in der Demo (Auflage 804)
+            // keine AHV-Nummer in der Demo (Auflage 824)
             'social_security_number' => null,
             'nationality_code' => $nationality,
             'first_language_code' => $language,

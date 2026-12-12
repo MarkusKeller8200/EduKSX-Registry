@@ -121,14 +121,14 @@ class AppServiceProvider extends ServiceProvider
         DataClasses::define(RegistryDataClasses::map());
 
         // Escola (#17): eigene Grenzen je Konto – Anmeldung und Code bzw. übrige Schritte (nicht mit anderen Routen geteilt)
-        // Demo-Einstieg (#162, #240, Auflage 807): je IP 5 je Minute und 20 je Tag, für die ganze Instanz 300 je Stunde
+        // Demo-Einstieg (#162, #240, Auflage 827): je IP 5 je Minute und 20 je Tag, für die ganze Instanz 300 je Stunde
         // (Obergrenze der Spielwiesen); nur im Cache, keine IP in der Datenbank
         RateLimiter::for('demo-enter', fn (Request $request): array => [
             Limit::perMinute(5)->by('demo-enter:'.$request->ip()),
             Limit::perDay(20)->by('demo-enter-day:'.$request->ip()),
             Limit::perHour(300)->by('demo-enter-all'),
         ]);
-        // Formular «Ich habe Interesse» (#240, Auflage 814): je IP 3 je Stunde, für die ganze Instanz 30 je Tag
+        // Formular «Ich habe Interesse» (#240, Auflage 834): je IP 3 je Stunde, für die ganze Instanz 30 je Tag
         RateLimiter::for('demo-interest', fn (Request $request): array => [
             Limit::perHour(3)->by('demo-interest:'.$request->ip()),
             Limit::perDay(30)->by('demo-interest-all'),

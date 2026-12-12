@@ -51,8 +51,8 @@ final class DemoMode
     }
 
     /**
-     * Statischer Link auf die getrennte Demo-Instanz (Startseite, auch in Produktion; Auflage 802): nur https, ohne
-     * Parameter, Benutzerangaben oder Fragment, nicht der eigene Host und kein Host darunter (Auflage 801). Sonst null
+     * Statischer Link auf die getrennte Demo-Instanz (Startseite, auch in Produktion; Auflage 822): nur https, ohne
+     * Parameter, Benutzerangaben oder Fragment, nicht der eigene Host und kein Host darunter (Auflage 821). Sonst null
      * (kein Knopf).
      */
     public static function externalLink(): ?string
@@ -122,11 +122,11 @@ final class DemoMode
             config(['cache.default' => 'file']);
         }
         // Drosseln bleiben auf dem Cache der Instanz, auch wenn eine Spielwiese den Standard-Cache auf ihren eigenen
-        // umstellt (DemoSandbox::activate): Einstieg und Interesse-Formular gelten über alle Spielwiesen (807, 814)
+        // umstellt (DemoSandbox::activate): Einstieg und Interesse-Formular gelten über alle Spielwiesen (827, 834)
         if (! is_string(config('cache.limiter')) || config('cache.limiter') === '') {
             config(['cache.limiter' => (string) config('cache.default')]);
         }
-        // Auflage 801: Sitzungscookie nur für den eigenen Host (Präfix «__Host-»: nur https, ohne Domain, Pfad /)
+        // Auflage 821: Sitzungscookie nur für den eigenen Host (Präfix «__Host-»: nur https, ohne Domain, Pfad /)
         if (parse_url((string) config('app.url'), PHP_URL_SCHEME) === 'https') {
             $cookie = (string) config('session.cookie');
             config([
@@ -203,7 +203,7 @@ final class DemoMode
 
     /**
      * Empfänger des Formulars «Ich habe Interesse» (nur aus der Server-Umgebung); null = Formular aus. Verlangt auch den
-     * genannten Kontakt (Auflage 812) und einen Server-Mailer, der wirklich versendet (Auflage 816: nicht «log» oder
+     * genannten Kontakt (Auflage 832) und einen Server-Mailer, der wirklich versendet (Auflage 836: nicht «log» oder
      * «array», sonst lägen die Angaben im Log).
      */
     public static function interestRecipient(): ?string
@@ -247,7 +247,7 @@ final class DemoMode
     }
 
     /**
-     * Formular «Ich habe Interesse» (#240, Auflagen 812–815): genau eine Mail an REGISTRY_DEMO_NOTIFY_TO, immer über
+     * Formular «Ich habe Interesse» (#240, Auflagen 832–835): genau eine Mail an REGISTRY_DEMO_NOTIFY_TO, immer über
      * den Mailer der Server-Einstellung (MAIL_*), nie über eine Verbindung aus der Oberfläche; ohne Antwortadresse, weil
      * die Angaben ungeprüft sind. Die Angaben werden sonst nirgends gespeichert (nicht in Datenbank, Protokoll, Sitzung
      * oder Demo-Postfach).

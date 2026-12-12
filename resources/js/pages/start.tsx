@@ -30,7 +30,7 @@ type Props = {
     loginUrl: string | null;
     /**
      * Demo: auf der Demo-Instanz der Einstieg `/demo` (#162), sonst die Adresse der getrennten Demo-Instanz aus
-     * `REGISTRY_DEMO_LINK` (Auflage 802, statischer Link); null = kein Knopf
+     * `REGISTRY_DEMO_LINK` (Auflage 822, statischer Link); null = kein Knopf
      */
     demoUrl?: string | null;
     /** true nur auf der Demo-Instanz selbst (dort keine Anmeldung, Auflage 479) */

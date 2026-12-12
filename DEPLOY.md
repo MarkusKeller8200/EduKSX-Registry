@@ -97,6 +97,13 @@ nichts; die Ereignisse bleiben in der Outbox und werden nach 90 Tagen gelöscht.
 `/docker/registry/.env` setzen (nur https, Schlüssel ≥ 32 Zeichen, trägt Projektverantwortliche:r ein). Der `scheduler`
 stellt jede Minute zu (`registry:ereignisse-zustellen`) und räumt täglich auf (`registry:ereignisse-aufraeumen`).
 
+## Suchmaschinen (#238)
+
+Nur mit `APP_ENV=production` (und ohne Demo) sind Startseite, Info-Seiten, Hilfe und Rechtliches für Suchmaschinen
+freigegeben; `/robots.txt` erlaubt nur diese und verweist auf `/sitemap.xml` (Adressen aus `APP_URL`). Auf dev, test
+und in der Demo sperrt `/robots.txt` alles, `/sitemap.xml` antwortet 404. Abschalten pro Instanz in Administration ›
+Einstellungen › «Suchmaschinen» (Vorgabe aus `REGISTRY_SUCHMASCHINEN`). `REGISTRY_CONTACT` muss eine Funktionsadresse ohne Personennamen sein (Auflage 821).
+
 ## Testen auf dev (nur erfundene Daten)
 
 - Mails gehen auf dev **nicht** hinaus (`MAIL_MAILER=log`). Einladungslink und Einmalcode der Lehrperson stehen im
@@ -146,14 +153,14 @@ Zustand und Protokoll ohne Shell: `ssh deploy@76.13.156.138 status` bzw. `logs` 
 
 Eigene Instanz für Interessierte: **gleiches Image** wie Produktion, auf **demselben Server**, aber eigenes
 Compose-Projekt, eigene Datenbank, eigener `APP_KEY`, eigenes Volume, eigenes Docker-Netz und eigene Adresse – eine
-**Nachbar-Subdomain** (z. B. `demo-registry.<domain>`), nie unterhalb des Hosts von Produktion (Auflagen 801, 808).
+**Nachbar-Subdomain** (z. B. `demo-registry.<domain>`), nie unterhalb des Hosts von Produktion (Auflagen 821, 828).
 Nie Daten oder Sicherungen aus dev bzw. Produktion. Jeder Besuch arbeitet in einer eigenen Spielwiese (Kopie der
 Vorlage `storage/demo/vorlage.sqlite` mit Zufallsdaten), ohne Konto und ohne Angaben.
 
 ### Produktion: nur ein Link
 
 In der `.env` von Produktion (bzw. dev) genügt `REGISTRY_DEMO_LINK=https://demo-registry.<domain>` – die Startseite
-zeigt dann die Karte «Demo ansehen» mit statischem Link (`rel="noopener noreferrer"`, Auflage 802). Nur https, ohne
+zeigt dann die Karte «Demo ansehen» mit statischem Link (`rel="noopener noreferrer"`, Auflage 822). Nur https, ohne
 Parameter, nicht der eigene Host und kein Host darunter; sonst erscheint kein Knopf. `REGISTRY_DEMO` bleibt in
 Produktion **ungesetzt** (die Anwendung startet sonst nicht).
 
@@ -173,7 +180,7 @@ REGISTRY_DEMO_CODE=
 # Empfänger des Formulars «Ich habe Interesse»; leer = kein Formular
 REGISTRY_DEMO_NOTIFY_TO=
 # verantwortliche:r Empfänger:in, freier Text (z. B. «Vorname Name, Adresse, E-Mail»); steht im Formular und auf der
-# Hilfe der Demo; leer = kein Formular (Auflage 812)
+# Hilfe der Demo; leer = kein Formular (Auflage 832)
 REGISTRY_DEMO_CONTACT=
 # einzige echte Mailverbindung (nur für «Ich habe Interesse»)
 MAIL_MAILER=smtp
@@ -182,7 +189,7 @@ MAIL_PORT=587
 MAIL_USERNAME=
 MAIL_PASSWORD=
 MAIL_FROM_ADDRESS=
-# Grenzen der Spielwiesen und des Containers (Auflage 807)
+# Grenzen der Spielwiesen und des Containers (Auflage 827)
 REGISTRY_DEMO_MAX_SANDBOXES=300
 REGISTRY_DEMO_IDLE_HOURS=4
 REGISTRY_DEMO_CPUS=1.0
@@ -214,10 +221,10 @@ docker compose -f compose.demo.yaml up -d
   ist in der Demo gesperrt; die Adresse lässt sich nur hier ändern. Das Formular erscheint nur mit
   `REGISTRY_DEMO_NOTIFY_TO`, `REGISTRY_DEMO_CONTACT` und einem Mailer, der wirklich versendet: Mit `MAIL_MAILER=log`
   oder `array` (auch innerhalb von `failover`/`roundrobin`) bleibt es aus, damit keine Angaben im Log landen
-  (Auflage 816).
+  (Auflage 836).
 - Nur HTTPS mit HSTS, Suchmaschinen aussperren (`X-Robots-Tag: noindex`, Labels in `compose.demo.yaml`),
-  `storage/logs` höchstens 7 Tage, **keine Sicherungen** von `storage/demo` (Spielwiesen und Vorlage; Auflage 806).
-- Vor der Inbetriebnahme klären (Auflagen 809, 810): verantwortliche Stelle der Demo, Vertrag mit dem Hoster
+  `storage/logs` höchstens 7 Tage, **keine Sicherungen** von `storage/demo` (Spielwiesen und Vorlage; Auflage 826).
+- Vor der Inbetriebnahme klären (Auflagen 829, 830): verantwortliche Stelle der Demo, Vertrag mit dem Hoster
   (inkl. IP-Logs), Aufbewahrung der Interesse-Mails beim Empfänger, ob Vorabkontrolle bzw. DSFA von Produktion wegen
   des Demo-Containers nachzuführen ist.
 - Lokal: `REGISTRY_DEMO=true` mit `APP_ENV=local`, `APP_URL=http://localhost` und `php artisan

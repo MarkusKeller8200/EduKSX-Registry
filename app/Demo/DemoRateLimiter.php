@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
  * Kopie der Vorlage). Damit sich Besuche nicht gegenseitig sperren (z. B. Bestätigungscode, Drossel je Konto), erhält
  * jeder Schlüssel während einer aktiven Spielwiese deren Dateischlüssel als Präfix. Ohne Spielwiese (immer ausserhalb
  * der Demo) bleibt jeder Schlüssel unverändert, ebenso beim Einstieg und beim Senden des Interesse-Formulars: Deren
- * Drosseln je IP und je Instanz (Auflagen 807, 814) gelten über alle Spielwiesen.
+ * Drosseln je IP und je Instanz (Auflagen 827, 834) gelten über alle Spielwiesen.
  */
 final class DemoRateLimiter extends RateLimiter
 {

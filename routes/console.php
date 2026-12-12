@@ -42,7 +42,7 @@ $perSchool('registry:erinnerungen')->dailyAt('07:10')->name('registry-reminders'
 $perSchool('registry:ereignisse-zustellen')->everyMinute()->name('registry-outbox-deliver')->withoutOverlapping()->onOneServer();
 $perSchool('registry:ereignisse-aufraeumen')->dailyAt('04:07')->name('registry-outbox-prune')->withoutOverlapping();
 
-// Demo-Modus (#162, #240, Auflage 806): um Mitternacht alle Spielwiesen löschen und die Vorlage mit neuen Zufallsdaten
+// Demo-Modus (#162, #240, Auflage 826): um Mitternacht alle Spielwiesen löschen und die Vorlage mit neuen Zufallsdaten
 // erzeugen; stündlich Spielwiesen nach 4 Stunden ohne Nutzung löschen. Nur auf der Demo-Instanz
 if (DemoMode::enabled()) {
     Schedule::command('registry:demo-zuruecksetzen --force')->dailyAt('00:00')->timezone('Europe/Zurich')->name('registry-demo-reset')->withoutOverlapping();

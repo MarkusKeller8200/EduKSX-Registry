@@ -1,0 +1,648 @@
+import type { NavGroup, NavLink } from '@eduksx/ui';
+
+/**
+ * Sitemap (#238, Regel EduKSX-Architektur#177 S1–S7). Gebaut aus denselben Menüdaten wie die Seitenleiste
+ * (`sekNav`, `primaryNav`); von Hand gepflegt wird nur die Liste der Seiten ohne eigenen Menüpunkt (SITEMAP_PAGES).
+ * Schnittstelle wie der geplante Baustein `EDX-UI:sitemap` (EduKSX-UI#206): sobald er veröffentlicht ist, kommen Typen
+ * und `buildSitemap` von dort.
+ *
+ * Rechte (S3): Die Menüdaten sind schon nach Recht gefiltert; Seiten unter einem nicht sichtbaren Menüpunkt fallen weg.
+ * Neue Seite? Hier eintragen, sonst scheitert tests/Feature/SitemapTest.php.
+ */
+
+/** 'menu' = echte Adresse eines Menüpunkts; sonst, wie man hinkommt */
+export type SitemapReach = 'menu' | 'link' | 'flow' | 'mail';
+
+export type SitemapPage = {
+    /** Adresse mit Platzhaltern wie in routes/web.php, z. B. '/verwaltung/kinder/{student}' */
+    path: string;
+    label: string;
+    reach: SitemapReach;
+    /** Weg dorthin, z. B. «Klassen und Kinder › Klasse» */
+    via?: string;
+};
+
+export type SitemapNode = {
+    id: string;
+    label: string;
+    /** nur bei Adressen ohne Platzhalter */
+    href?: string;
+    /** echte Adresse (hinter einer festen Menüadresse bzw. mit Platzhaltern) */
+    path?: string;
+    reach: SitemapReach;
+    via?: string;
+    planned?: boolean;
+    children: SitemapNode[];
+};
+
+export type SitemapSection = {
+    id: string;
+    label: string;
+    description?: string;
+    /** Farbe der Menügruppe (Token) */
+    color?: string;
+    nodes: SitemapNode[];
+};
+
+export const SITEMAP_REACH_LABELS: Record<SitemapReach, string> = {
+    menu: 'Menü',
+    link: 'über Seite',
+    flow: 'Ablauf',
+    mail: 'Mail/Brief',
+};
+
+const ROUND = '/verwaltung/einschulungen/{round}';
+
+/**
+ * Seiten ohne eigenen Menüpunkt je Menü-ID (bzw. Menüadresse in der Administration). Einträge mit `reach: 'menu'`
+ * nennen nur die echte Adresse hinter einer festen Menüadresse (Weiterleitung auf die laufende Einschulung).
+ */
+export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
+    // Übertritt
+    vorbereitung: [
+        {
+            path: ROUND,
+            label: 'Einschulung (Lieferungen, Terminplan, Abschluss)',
+            reach: 'link',
+            via: 'Vorbereitung und Planung › Einschulung',
+        },
+    ],
+    schulen: [
+        {
+            path: '/verwaltung/schulen/{municipality}',
+            label: 'Primarschulgemeinde (Konten, Lieferungen)',
+            reach: 'link',
+            via: 'Schulen erfassen › Gemeinde',
+        },
+        {
+            path: '/verwaltung/schulen/{municipality}/importprofil',
+            label: 'Importprofil der Gemeinde',
+            reach: 'link',
+            via: 'Primarschulgemeinde › Importprofil',
+        },
+    ],
+    ablauf: [{ path: `${ROUND}/ablauf`, label: 'Ablauf', reach: 'menu' }],
+    import: [
+        { path: `${ROUND}/import`, label: 'Kinder importieren', reach: 'menu' },
+        {
+            path: '/verwaltung/importe/{run}/zuordnung',
+            label: 'Import: Spalten zuordnen',
+            reach: 'flow',
+            via: 'nach dem Hochladen der Liste',
+        },
+        {
+            path: '/verwaltung/importe/{run}/vorschau',
+            label: 'Import: Vorschau',
+            reach: 'flow',
+            via: 'nach der Zuordnung der Spalten',
+        },
+    ],
+    elternzugaenge: [
+        {
+            path: `${ROUND}/elternzugaenge`,
+            label: 'Elternzugänge',
+            reach: 'menu',
+        },
+    ],
+    elternmeldungen: [
+        {
+            path: `${ROUND}/elternmeldungen`,
+            label: 'Meldungen der Eltern',
+            reach: 'menu',
+        },
+    ],
+    // Zuteilung
+    'zuteilung-klassen': [
+        {
+            path: `${ROUND}/klassen`,
+            label: 'Klassen und Kinder',
+            reach: 'menu',
+        },
+        {
+            path: '/verwaltung/klassen/{class}',
+            label: 'Klasse (Einladungen, Zugänge)',
+            reach: 'link',
+            via: 'Klassen und Kinder › Klasse',
+        },
+        {
+            path: '/verwaltung/kinder/{student}',
+            label: 'Kind (Unterschriften, PDFs, Scans)',
+            reach: 'link',
+            via: 'Klasse, Zuteilungsentscheide, Wünsche, Papier, Scan oder Kinder einteilen › Kind',
+        },
+    ],
+    'zuteilung-pruefliste': [
+        {
+            path: `${ROUND}/pruefliste`,
+            label: 'Klassenlisten prüfen',
+            reach: 'menu',
+        },
+    ],
+    'zuteilung-ze1': [
+        {
+            path: `${ROUND}/pruefstand`,
+            label: 'Zuteilungsentscheid 1',
+            reach: 'menu',
+        },
+    ],
+    'zuteilung-ze2': [
+        { path: `${ROUND}/ze2`, label: 'Zuteilungsentscheid 2', reach: 'menu' },
+    ],
+    'zuteilung-ze2-anfragen': [
+        {
+            path: `${ROUND}/ze2-anfragen`,
+            label: 'Anfragen Zweitgespräch',
+            reach: 'menu',
+        },
+    ],
+    'zuteilung-ze2-lehrpersonen': [
+        {
+            path: `${ROUND}/ze2-lehrpersonen`,
+            label: 'Lehrpersonen für Zweitgespräche',
+            reach: 'menu',
+        },
+    ],
+    // «Schulpflege und Rekurs» und «Zuteilungswünsche» zeigen dieselbe Seite, je mit Sprungmarke
+    'zuteilung-schulpflege': [
+        {
+            path: `${ROUND}/rekurse-wuensche`,
+            label: 'Schulpflege und Rekurs',
+            reach: 'menu',
+        },
+    ],
+    'zuteilung-wuensche': [
+        {
+            path: `${ROUND}/rekurse-wuensche`,
+            label: 'Zuteilungswünsche',
+            reach: 'menu',
+        },
+    ],
+    // Klasseneinteilung
+    'sek-klassen': [
+        {
+            path: `${ROUND}/sek-klassen`,
+            label: 'Klassen der Sekundarschule',
+            reach: 'menu',
+        },
+    ],
+    'schulhaus-regeln': [
+        {
+            path: `${ROUND}/schulhaus-regeln`,
+            label: 'Regel Schulhäuser',
+            reach: 'menu',
+        },
+    ],
+    klasseneinteilung: [
+        {
+            path: `${ROUND}/klasseneinteilung`,
+            label: 'Kinder einteilen',
+            reach: 'menu',
+        },
+        {
+            path: '/verwaltung/sek-klassen/{class}/liste',
+            label: 'Klassenliste einer Klasse der Sekundarschule',
+            reach: 'link',
+            via: 'Stand der Einteilung › Klasse',
+        },
+    ],
+    'einteilung-stand': [
+        {
+            path: `${ROUND}/klasseneinteilung/uebersicht`,
+            label: 'Stand der Einteilung',
+            reach: 'menu',
+        },
+    ],
+    // Schullaufbahn und Escola
+    schullaufbahn: [
+        {
+            path: '/verwaltung/schullaufbahn/{learner}',
+            label: 'Schullaufbahn einer Person',
+            reach: 'link',
+            via: 'Schullaufbahn › Übersicht › Person',
+        },
+    ],
+    'escola-uebersicht': [
+        {
+            path: '/verwaltung/escola/kinder/{student}',
+            label: 'Kind an Escola übertragen',
+            reach: 'link',
+            via: 'Escola › Übersicht › Kind',
+        },
+    ],
+    'escola-sammellauf': [
+        {
+            path: '/verwaltung/escola/einschulungen/{round}/sammellauf',
+            label: 'Sammellauf',
+            reach: 'menu',
+        },
+    ],
+    // Administration (Schlüssel = Menüadresse, weil die ID von den erlaubten Unterseiten abhängt)
+    '/admin': [
+        {
+            path: '/admin/bestaetigen',
+            label: 'Bestätigen mit zweitem Faktor (Administration)',
+            reach: 'flow',
+            via: 'vor heiklen Aktionen in der Administration',
+        },
+    ],
+    '/admin/benutzer': [
+        {
+            path: '/admin/benutzer/{user}',
+            label: 'Benutzer (Detail)',
+            reach: 'link',
+            via: 'Benutzer › Person',
+        },
+    ],
+    // Schulverwaltung Primar: feste Menüadressen /primar/aktuell/… leiten auf den Lieferauftrag mit der nächsten Frist
+    'primar-kinder': [
+        {
+            path: '/primar/einschulungen/{round}/kinder',
+            label: 'Kinder',
+            reach: 'menu',
+        },
+        {
+            path: '/primar/einschulungen/{round}/kinder/neu',
+            label: 'Kind erfassen',
+            reach: 'link',
+            via: 'Kinder › Kind erfassen',
+        },
+        {
+            path: '/primar/einschulungen/{round}/kinder/{student}',
+            label: 'Kind bearbeiten',
+            reach: 'link',
+            via: 'Kinder › Kind',
+        },
+    ],
+    'primar-klassen': [
+        {
+            path: '/primar/einschulungen/{round}/klassen',
+            label: 'Schulhäuser und Klassen',
+            reach: 'menu',
+        },
+    ],
+    'primar-liste': [
+        {
+            path: '/primar/einschulungen/{round}/liste',
+            label: 'Liste hochladen',
+            reach: 'menu',
+        },
+        {
+            path: '/primar/importe/{run}/zuordnung',
+            label: 'Liste: Spalten zuordnen',
+            reach: 'flow',
+            via: 'nach dem Hochladen',
+        },
+        {
+            path: '/primar/importe/{run}/vorschau',
+            label: 'Liste: Vorschau',
+            reach: 'flow',
+            via: 'nach der Zuordnung der Spalten',
+        },
+    ],
+};
+
+const hasPlaceholder = (path: string): boolean => path.includes('{');
+
+/** Unterseiten zu einem Menüeintrag: nach ID, sonst nach Menüadresse */
+function pagesFor(
+    link: NavLink,
+    pages: Record<string, SitemapPage[]>,
+): SitemapPage[] {
+    return pages[link.id] ?? (link.href ? pages[link.href] : undefined) ?? [];
+}
+
+function toNode(
+    link: NavLink,
+    pages: Record<string, SitemapPage[]>,
+): SitemapNode {
+    const own = pagesFor(link, pages);
+    const real = own.find((page) => page.reach === 'menu');
+
+    return {
+        id: link.id,
+        label: link.label,
+        href: link.planned ? undefined : link.href,
+        path: real?.path ?? link.href,
+        reach: 'menu',
+        planned: link.planned,
+        children: [
+            ...(link.items ?? []).map((item) => toNode(item, pages)),
+            ...own
+                .filter((page) => page.reach !== 'menu')
+                .map((page) => pageNode(page)),
+        ],
+    };
+}
+
+/** Seite ohne Menüpunkt (bzw. aus einem eigenen Abschnitt): Link nur ohne Platzhalter */
+export function pageNode(page: SitemapPage, linkable = true): SitemapNode {
+    return {
+        id: page.path,
+        label: page.label,
+        href: linkable && !hasPlaceholder(page.path) ? page.path : undefined,
+        path: page.path,
+        reach: page.reach,
+        via: page.via,
+        children: [],
+    };
+}
+
+/**
+ * Baum aus den Menüdaten (schon nach Rechten gefiltert) und den Seiten ohne Menüpunkt. Reihenfolge = Menü; ein
+ * Untermenü mit nur sich selbst als Untereintrag (z. B. «Einstellungen › Einstellungen») wird nicht doppelt gezeigt.
+ */
+export function buildSitemap(
+    groups: NavGroup[],
+    pages: Record<string, SitemapPage[]> = SITEMAP_PAGES,
+): SitemapSection[] {
+    return groups
+        .map((group) => ({
+            id: group.id,
+            label: group.label,
+            color: group.color,
+            nodes: (group.items ?? []).map((item) => {
+                const node = toNode(item, pages);
+                const [first, ...rest] = node.children;
+                if (
+                    first &&
+                    first.href === node.href &&
+                    first.reach === 'menu'
+                ) {
+                    // erster Untereintrag = Eintrag selbst: dessen Unterseiten hochziehen
+                    return { ...node, children: [...first.children, ...rest] };
+                }
+
+                return node;
+            }),
+        }))
+        .filter((section) => section.nodes.length > 0);
+}
+
+/** Seiten gesamt und ohne eigenen Menüpunkt */
+export function countSitemap(sections: SitemapSection[]): {
+    total: number;
+    withoutMenu: number;
+} {
+    let total = 0;
+    let withoutMenu = 0;
+    const walk = (nodes: SitemapNode[]): void => {
+        for (const node of nodes) {
+            total += 1;
+            if (node.reach !== 'menu') {
+                withoutMenu += 1;
+            }
+            walk(node.children);
+        }
+    };
+    sections.forEach((section) => walk(section.nodes));
+
+    return { total, withoutMenu };
+}
+
+/** Eigene Abschnitte ausserhalb der Seitenleiste, je nach Recht (S3) */
+type Can = Record<string, boolean> | undefined;
+
+export function extraSections(can: Can): SitemapSection[] {
+    const sections: SitemapSection[] = [];
+    const info: SitemapPage[] = [
+        { path: '/', label: 'Startseite', reach: 'menu' },
+        { path: '/info', label: 'Info-Übersicht', reach: 'menu' },
+        {
+            path: '/info/eltern',
+            label: 'Info für Eltern',
+            reach: 'link',
+            via: 'Info-Übersicht',
+        },
+        {
+            path: '/info/lehrpersonen',
+            label: 'Info für Lehrpersonen',
+            reach: 'link',
+            via: 'Info-Übersicht',
+        },
+        {
+            path: '/info/schritte',
+            label: 'Ablauf in Schritten',
+            reach: 'link',
+            via: 'Info-Übersicht',
+        },
+        {
+            path: '/info/primarschulverwaltung',
+            label: 'Info für die Schulverwaltung Primar',
+            reach: 'link',
+            via: 'Info-Übersicht',
+        },
+    ];
+    if (can?.['transition_rounds.read'] === true) {
+        info.push(
+            {
+                path: '/info/verwaltung',
+                label: 'Info für die Verwaltung Sek',
+                reach: 'link',
+                via: 'Info-Übersicht',
+            },
+            {
+                path: '/info/lehrpersonen/details',
+                label: 'Info für Lehrpersonen, Details mit Leitfaden',
+                reach: 'link',
+                via: 'Info für Lehrpersonen',
+            },
+        );
+    }
+    info.push(
+        { path: '/hilfe', label: 'Hilfe', reach: 'menu' },
+        { path: '/rechtliches', label: 'Rechtliches', reach: 'menu' },
+        { path: '/sitemap', label: 'Sitemap', reach: 'menu' },
+    );
+    sections.push({
+        id: 'info',
+        label: 'Info, Hilfe und Rechtliches',
+        description:
+            'Öffentlich bis auf die Seiten für die Verwaltung. Erreichbar über die Startseite, die Fusszeile und das Personenmenü.',
+        nodes: info.map((page) => pageNode(page)),
+    });
+
+    sections.push({
+        id: 'anmeldung',
+        label: 'Anmeldung und Bestätigung',
+        description: 'Seiten in Abläufen, ohne eigenen Menüpunkt.',
+        nodes: [
+            {
+                path: '/anmelden',
+                label: 'Anmelden',
+                reach: 'link',
+                via: 'Startseite › Anmelden',
+            },
+            {
+                path: '/anmelden/code',
+                label: 'Code des zweiten Faktors',
+                reach: 'flow',
+                via: 'nach Benutzername und Passwort',
+            },
+            {
+                path: '/anmelden/zwei-faktor',
+                label: 'Zweiten Faktor einrichten',
+                reach: 'flow',
+                via: 'erste Anmeldung ohne eingerichteten Faktor',
+            },
+            {
+                path: '/anmelden/zwei-faktor/codes',
+                label: 'Wiederherstellungscodes',
+                reach: 'flow',
+                via: 'direkt nach dem Einrichten des zweiten Faktors',
+            },
+            {
+                path: '/anmelden/passwort/{user}',
+                label: 'Passwort setzen',
+                reach: 'mail',
+                via: 'Link aus der Einladung zum Konto',
+            },
+            {
+                path: '/bestaetigen',
+                label: 'Bestätigen mit zweitem Faktor',
+                reach: 'flow',
+                via: 'vor heiklen Aktionen',
+            },
+        ].map((page) => pageNode(page as SitemapPage, false)),
+    });
+
+    // Zugänge ohne Konto: nur für die Verwaltung Sek, die diese Personen betreut. Kein Link: die Seiten brauchen den
+    // Zugang aus der Mail bzw. dem Brief.
+    if (can?.['transition_rounds.read'] === true) {
+        const klp: SitemapPage[] = [
+            {
+                path: '/uebertritt',
+                label: 'Einstieg',
+                reach: 'mail',
+                via: 'Link aus der Einladungsmail',
+            },
+            {
+                path: '/uebertritt/code',
+                label: 'Code eingeben',
+                reach: 'flow',
+                via: 'nach dem Link aus der Mail; erneut vor der Unterschrift der Rückseite',
+            },
+            {
+                path: '/uebertritt/klasse',
+                label: 'Meine Klasse',
+                reach: 'menu',
+            },
+            {
+                path: '/uebertritt/kinder/{student}',
+                label: 'Kind (Formular, Zuteilungsentscheid 1, Unterschrift vor Ort)',
+                reach: 'link',
+                via: 'Meine Klasse › Kind',
+            },
+            {
+                path: '/uebertritt/kinder/{student}/rueckseite',
+                label: 'Rückseite (besondere Bedürfnisse)',
+                reach: 'link',
+                via: 'Kind › Rückseite',
+            },
+            {
+                path: '/uebertritt/gespraeche',
+                label: 'Gespräche',
+                reach: 'menu',
+            },
+            {
+                path: '/uebertritt/leitfaden',
+                label: 'Leitfaden',
+                reach: 'menu',
+            },
+            {
+                path: '/uebertritt/eltern',
+                label: 'Eltern (nur mit Elternzugang)',
+                reach: 'menu',
+            },
+        ];
+        sections.push({
+            id: 'klassenlehrperson',
+            label: 'Klassenlehrperson (Zugang ohne Konto)',
+            description:
+                'Menüleiste oben. Zugang über den Link aus der Einladungsmail und einen Code; hier nur zur Orientierung, ohne Links.',
+            nodes: klp.map((page) => pageNode(page, false)),
+        });
+    }
+    if (can?.['parent_access.write'] === true) {
+        const parents: SitemapPage[] = [
+            {
+                path: '/eltern',
+                label: 'Einstieg',
+                reach: 'mail',
+                via: 'Adresse und QR-Code im Elternbrief',
+            },
+            {
+                path: '/eltern/adresse',
+                label: 'E-Mail-Adresse bestätigen',
+                reach: 'mail',
+                via: 'Link aus der E-Mail an die Eltern',
+            },
+            {
+                path: '/eltern/code',
+                label: 'Code eingeben',
+                reach: 'flow',
+                via: 'nach dem Einstieg',
+            },
+            { path: '/eltern/uebersicht', label: 'Übersicht', reach: 'menu' },
+            { path: '/eltern/angaben', label: 'Angaben', reach: 'menu' },
+            { path: '/eltern/termin', label: 'Gesprächstermin', reach: 'menu' },
+            {
+                path: '/eltern/rueckmeldung',
+                label: 'Rückmeldung',
+                reach: 'menu',
+            },
+            {
+                path: '/eltern/abgemeldet',
+                label: 'Abgemeldet',
+                reach: 'flow',
+                via: 'nach «Abmelden»',
+            },
+        ];
+        sections.push({
+            id: 'eltern',
+            label: 'Eltern (Zugang ohne Konto)',
+            description:
+                'Menüleiste oben. Zugang über Brief bzw. E-Mail und Code; hier nur zur Orientierung, ohne Links.',
+            nodes: parents.map((page) => pageNode(page, false)),
+        });
+    }
+    if (can?.['administration.access'] === true) {
+        sections.push({
+            id: 'demo',
+            label: 'Demo (nur Demo-Instanz)',
+            nodes: [
+                {
+                    path: '/demo',
+                    label: 'Demo-Einstieg',
+                    reach: 'link',
+                    via: 'Startseite › Demo',
+                },
+                {
+                    path: '/demo/postfach',
+                    label: 'Demo-Postfach',
+                    reach: 'link',
+                    via: 'Leiste des Demomodus › Postfach',
+                },
+                {
+                    path: '/demo/postfach/{mail}',
+                    label: 'Demo-Mail',
+                    reach: 'link',
+                    via: 'Demo-Postfach',
+                },
+                {
+                    path: '/demo/interesse',
+                    label: 'Ich habe Interesse',
+                    reach: 'link',
+                    via: 'Leiste des Demomodus › Ich habe Interesse',
+                },
+                {
+                    path: '/demo/interesse/gesendet',
+                    label: 'Interesse gesendet',
+                    reach: 'link',
+                    via: 'Ich habe Interesse › Senden',
+                },
+            ].map((page) => pageNode(page as SitemapPage, false)),
+        });
+    }
+
+    return sections;
+}

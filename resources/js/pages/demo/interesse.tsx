@@ -15,12 +15,12 @@ type Props = {
     sent: boolean;
     /** Höchstlänge der Nachricht */
     messageMax: number;
-    /** Verantwortliche:r Empfänger:in (REGISTRY_DEMO_CONTACT, Auflage 812) */
+    /** Verantwortliche:r Empfänger:in (REGISTRY_DEMO_CONTACT, Auflage 832) */
     contact: string | null;
 };
 
 /**
- * Formular «Ich habe Interesse» der Demo (#240, Auflagen 812–815): Angaben gehen genau einmal per Mail an die
+ * Formular «Ich habe Interesse» der Demo (#240, Auflagen 832–835): Angaben gehen genau einmal per Mail an die
  * Entwicklung von EduKSX-Registry; die Demo speichert davon nichts. Hinweis zu Empfänger, Zweck und Aufbewahrung vor
  * dem Absenden. Das Feld «homepage» ist ein Lockfeld gegen automatische Einträge (für Menschen unsichtbar).
  */

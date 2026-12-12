@@ -9,7 +9,7 @@ use App\Testing\TestMode;
 use Illuminate\Console\Command;
 
 /**
- * Zufallsdaten für Demo und Testinstanz (#240, Auflage 804): erfundene Primarschulgemeinden, Schulhäuser und eine
+ * Zufallsdaten für Demo und Testinstanz (#240, Auflage 824): erfundene Primarschulgemeinden, Schulhäuser und eine
  * laufende Einschulung mit Kindern in allen Ständen (DemoData) in der aktuellen Datenbank. Nur im Demo-Modus oder auf
  * einer als Testinstanz markierten dev-Datenbank (Testmodus), nie in Produktion; nur in eine Datenbank ohne
  * Einschulung desselben Schuljahrs. Die Demo erzeugt ihre Vorlage selbst (`registry:demo-zuruecksetzen`).

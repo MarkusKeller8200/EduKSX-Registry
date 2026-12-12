@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 
 /**
- * Demo zurücksetzen (#162, #240, Auflage 806): alle Spielwiesen und ihre Postfächer löschen, Datei-Sitzungen und Cache
+ * Demo zurücksetzen (#162, #240, Auflage 826): alle Spielwiesen und ihre Postfächer löschen, Datei-Sitzungen und Cache
  * leeren und die Vorlage mit neuen Zufallsdaten (DemoData) aufbauen. Nur auf der Demo-Instanz (DemoMode::enabled);
  * läuft jede Nacht um 00:00 Europe/Zurich über den Zeitplan, beim ersten Start über das Startskript
  * (`--nur-wenn-fehlt`, prüft die konfigurierte Ablage REGISTRY_DEMO_STORAGE). Danach sind alle Besuche beendet.

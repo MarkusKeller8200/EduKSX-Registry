@@ -7,7 +7,7 @@ type Demo = NonNullable<SharedProps['demo']>;
 
 /**
  * Banner «Demo» (#162, #240, KONZEPT-ADMIN AD25, AD26): auf jeder Seite der Demo-Instanz, auch ohne Einstieg und in der
- * Sicht der Klassenlehrperson. Hinweis nach Auflage 805 (keine echten Namen, Löschung spätestens um Mitternacht), Link
+ * Sicht der Klassenlehrperson. Hinweis nach Auflage 825 (keine echten Namen, Löschung spätestens um Mitternacht), Link
  * zum Demo-Postfach der eigenen Spielwiese, der Bestätigungscode statt Authenticator-App und – wenn eingerichtet – der
  * Knopf «Ich habe Interesse».
  */

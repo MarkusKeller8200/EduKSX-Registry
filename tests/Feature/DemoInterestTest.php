@@ -15,7 +15,7 @@ use Tests\Concerns\DemoFixtures;
 use Tests\TestCase;
 
 /**
- * Formular «Ich habe Interesse» der Demo (#240, Auflagen 812–815): genau eine Mail an REGISTRY_DEMO_NOTIFY_TO über die
+ * Formular «Ich habe Interesse» der Demo (#240, Auflagen 832–835): genau eine Mail an REGISTRY_DEMO_NOTIFY_TO über die
  * Server-Einstellung, ohne Antwortadresse; Angaben weder in Datenbank, Sicherheitsprotokoll, Sitzung noch Demo-Postfach;
  * Lockfeld und Drossel. Erfundene Angaben.
  */

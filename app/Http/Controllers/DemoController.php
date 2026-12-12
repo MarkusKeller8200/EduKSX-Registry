@@ -55,7 +55,7 @@ final class DemoController extends Controller
     public const BUSY_MESSAGE = 'Die Demo wird gerade vorbereitet. Bitte versuchen Sie es in einer Minute nochmals.';
 
     /**
-     * Demo starten (#240): Kopie der Vorlage als eigene Spielwiese, Kennung nur in der Sitzung (Auflage 800), Anmeldung
+     * Demo starten (#240): Kopie der Vorlage als eigene Spielwiese, Kennung nur in der Sitzung (Auflage 820), Anmeldung
      * direkt als «Test Alle Rollen» dieser Spielwiese. Keine Angaben, keine Meldung, kein Konto.
      */
     public function enter(Request $request): RedirectResponse
@@ -115,7 +115,7 @@ final class DemoController extends Controller
     }
 
     /**
-     * Interesse senden: genau eine Mail an REGISTRY_DEMO_NOTIFY_TO, sonst nichts gespeichert (Auflagen 812–815). Fehler
+     * Interesse senden: genau eine Mail an REGISTRY_DEMO_NOTIFY_TO, sonst nichts gespeichert (Auflagen 832–835). Fehler
      * ohne die Eingaben in die Sitzung (kein «old input»); das Formular behält die Werte im Browser. Ausgefülltes
      * Lockfeld «homepage»: wie gesendet, aber ohne Mail.
      */
@@ -188,7 +188,7 @@ final class DemoController extends Controller
 
         return Inertia::render('demo/mail', [
             'mail' => [...$found, 'attachments' => $attachments],
-            // Links der Vorschau nur auf die Demo selbst klickbar (Auflage 803)
+            // Links der Vorschau nur auf die Demo selbst klickbar (Auflage 823)
             'origin' => rtrim(url('/'), '/'),
         ]);
     }

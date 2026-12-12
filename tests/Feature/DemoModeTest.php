@@ -28,7 +28,7 @@ use Tests\TestCase;
 /**
  * Demo-Modus (#162, #240, KONZEPT-ADMIN AD25, AD26): Einstieg ohne Angaben in eine eigene Spielwiese, Arbeit als
  * «Test Alle Rollen», Rollenwechsel wie im Testmodus, Mails nur im Postfach der Spielwiese, Trennung der Besuche
- * (Auflage 800) und statischer Link von Produktion (Auflage 802). Erfundene Daten.
+ * (Auflage 820) und statischer Link von Produktion (Auflage 822). Erfundene Daten.
  */
 final class DemoModeTest extends TestCase
 {
@@ -73,7 +73,7 @@ final class DemoModeTest extends TestCase
 
     public function test_link_auf_die_demo_instanz_nur_https_ohne_parameter_und_nicht_der_eigene_host(): void
     {
-        // Produktion ohne REGISTRY_DEMO: nur der statische Link (Auflage 802)
+        // Produktion ohne REGISTRY_DEMO: nur der statische Link (Auflage 822)
         $this->app['env'] = 'production';
         config(['registry.demo.enabled' => false, 'app.url' => 'https://registry.schule.example']);
         $cases = [
@@ -113,7 +113,7 @@ final class DemoModeTest extends TestCase
         $id = $this->startDemo();
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $id, '128 Bit, nur in der Sitzung');
         $this->assertFileExists(DemoSandbox::databasePath($id));
-        $this->assertStringNotContainsString($id, DemoSandbox::databasePath($id), 'Kennung nicht im Pfad (Auflage 800)');
+        $this->assertStringNotContainsString($id, DemoSandbox::databasePath($id), 'Kennung nicht im Pfad (Auflage 820)');
         $this->assertSame(0, $this->sentMessages(), 'keine Meldung beim Einstieg');
 
         $user = auth()->user();
@@ -460,7 +460,7 @@ final class DemoModeTest extends TestCase
         $this->assertSame('fake', config('registry.escola.driver'));
         $this->assertStringStartsNotWith('__Host-', (string) config('session.cookie'), 'lokal ohne https');
 
-        // Auflage 801: auf der Demo-Instanz (https) Sitzungscookie nur für den eigenen Host
+        // Auflage 821: auf der Demo-Instanz (https) Sitzungscookie nur für den eigenen Host
         config(['app.url' => 'https://registry.demo.eduksx.ch', 'session.domain' => '.eduksx.ch']);
         DemoMode::applyConfig();
         DemoMode::applyConfig();

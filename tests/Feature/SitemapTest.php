@@ -1,0 +1,164 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Auth\TwoFactor;
+use App\Models\SendingMunicipality;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Route as RouteFacade;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+/**
+ * Sitemap (#238, Regel EduKSX-Architektur#177 S1–S7): Seite für alle Angemeldeten; der Inhalt entsteht im Browser aus
+ * den Menüdaten (Rechte wie Menü und Route). Vollständigkeit (S7): jede GET-Route mit Seite steht in der Sitemap oder in
+ * der Ausnahmeliste unten.
+ */
+final class SitemapTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** Quellen der Sitemap: Menüdaten und Liste der Seiten ohne Menüpunkt */
+    private const SOURCES = [
+        'resources/js/lib/sitemap.ts',
+        'resources/js/lib/registry-nav.ts',
+        'resources/js/lib/admin-nav.ts',
+    ];
+
+    /**
+     * GET-Routen ohne eigene Seite: Weiterleitungen, Downloads, JSON und Technik. Neue Einträge nur mit Grund.
+     */
+    private const NOT_PAGES = [
+        // Technik und Steckbrief; Suchmaschinen (S5/S6)
+        '/robots.txt', '/sitemap.xml', '/.well-known/eduksx-module.json', '/up', '/health', '/openapi/registry-v1.json', '/storage/{path}',
+        '/_inertia/devtools/entries', '/_inertia/devtools/entries/{id}',
+        // feste Menüadressen und alte Adressen: Weiterleitung
+        '/verwaltung', '/verwaltung/runden/{pfad?}', '/verwaltung/einschulung/{part}', '/verwaltung/zuteilung/{part}',
+        '/primar/aktuell/{part}', '/admin/organisationen/{path?}', '/admin/primarschulgemeinden/{path?}',
+        '/admin/einstellungen/zweiter-faktor', '/verwaltung/escola/kinder/{student}/suche',
+        '/verwaltung/escola/kinder/{student}/probelauf', '/uebertritt/kinder/{student}/unterschrift-vor-ort/code',
+        // JSON für eine Seite (E-Mail-Verbindungen in den Einstellungen)
+        '/admin/einstellungen/e-mail-verbindungen',
+        // Downloads
+        '/verwaltung/vorlagen/{template}', '/uebertritt/vorlagen/{template}', '/demo/beispieldateien/{file}',
+        '/demo/postfach/{mail}/anhang/{index}',
+    ];
+
+    public function test_gast_wird_zur_anmeldung_geleitet(): void
+    {
+        $this->get('/sitemap')->assertRedirect('/anmelden');
+    }
+
+    public function test_angemeldete_sehen_die_seite(): void
+    {
+        foreach (['admin', 'reader', 'secretariat'] as $role) {
+            $this->signIn($role);
+            $this->get('/sitemap')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('sitemap')
+                ->has('auth.can'));
+        }
+    }
+
+    public function test_schulverwaltung_primar_sieht_die_seite(): void
+    {
+        $municipality = SendingMunicipality::factory()->create(['name' => 'Primarschule Beispielhausen']);
+        $office = User::factory()->withTwoFactor()->make(['email' => 'p.meier@beispielhausen.example', 'role' => 'primary_office']);
+        $office->forceFill(['sending_municipality_id' => $municipality->id])->save();
+        $this->actingAs($office)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+
+        $this->get('/sitemap')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('sitemap')
+            ->where('auth.can', fn ($can): bool => ($can['transition_rounds.read'] ?? null) === false));
+    }
+
+    public function test_ausserhalb_der_produktion_sperrt_robots_alles(): void
+    {
+        $this->get('/robots.txt')->assertOk()
+            ->assertHeader('Content-Type', 'text/plain; charset=UTF-8')
+            ->assertSee("Disallow: /\n", false)
+            ->assertDontSee('Sitemap:', false);
+        $this->get('/sitemap.xml')->assertNotFound();
+        $this->get('/info')->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+    }
+
+    public function test_in_produktion_nur_oeffentliche_seiten(): void
+    {
+        $this->app->detectEnvironment(fn (): string => 'production');
+        config(['app.url' => 'https://registry.schule.example']);
+
+        $this->get('/robots.txt')->assertOk()
+            ->assertSee('Allow: /info/eltern$', false)
+            ->assertSee('Sitemap: https://registry.schule.example/sitemap.xml', false);
+
+        $xml = $this->get('/sitemap.xml')->assertOk()
+            ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
+            ->getContent();
+        $this->assertSame(1, preg_match_all('#<loc>https://registry\.schule\.example/</loc>#', (string) $xml));
+        $this->assertStringContainsString('<loc>https://registry.schule.example/info/schritte</loc>', (string) $xml);
+        // nie: angemeldete Seiten, Zugänge mit Link oder Code, Anmeldung, Sitemap für Angemeldete
+        foreach (['/verwaltung', '/admin', '/primar', '/uebertritt', '/eltern', '/anmelden', '/demo', '/sitemap<', '/info/verwaltung', '/info/lehrpersonen/details'] as $path) {
+            $this->assertStringNotContainsString('registry.schule.example'.$path, (string) $xml);
+        }
+
+        $this->get('/info/eltern')->assertSee('<meta name="robots" content="index, follow">', false);
+        $this->get('/anmelden')->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+    }
+
+    public function test_in_produktion_abschaltbar_ueber_die_einstellungen(): void
+    {
+        $this->signIn('admin');
+        $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('groups', fn ($groups): bool => collect($groups)->contains(fn ($group): bool => $group['label'] === 'Suchmaschinen'
+                && collect($group['settings'])->contains('key', 'search_index.enabled'))));
+        $this->put('/admin/einstellungen', ['values' => ['search_index.enabled' => 'false']])->assertSessionHasNoErrors();
+        auth()->logout();
+        $this->app->detectEnvironment(fn (): string => 'production');
+
+        $this->get('/robots.txt')->assertSee("Disallow: /\n", false);
+        $this->get('/sitemap.xml')->assertNotFound();
+    }
+
+    public function test_jede_seite_steht_in_der_sitemap(): void
+    {
+        $source = implode("\n", array_map(
+            fn (string $file): string => (string) file_get_contents(base_path($file)),
+            self::SOURCES,
+        ));
+        // `${ROUND}` in sitemap.ts steht für die Einschulung
+        $source = str_replace('${ROUND}', '/verwaltung/einschulungen/{round}', $source);
+
+        $missing = [];
+        /** @var Route $route */
+        foreach (RouteFacade::getRoutes()->getRoutes() as $route) {
+            if (! in_array('GET', $route->methods(), true)) {
+                continue;
+            }
+            $uri = $route->uri() === '/' ? '/' : '/'.$route->uri();
+            if (in_array($uri, self::NOT_PAGES, true) || preg_match('/\.(pdf|csv)$/', $uri) === 1) {
+                continue;
+            }
+            if (! str_contains($source, "'".$uri."'") && ! str_contains($source, '`'.$uri.'`')) {
+                $missing[] = $uri;
+            }
+        }
+
+        $this->assertSame([], $missing, 'Seiten fehlen in resources/js/lib/sitemap.ts (oder als Ausnahme in diesem Test)');
+    }
+
+    public function test_ausnahmen_gibt_es_noch(): void
+    {
+        $uris = array_map(
+            fn (Route $route): string => '/'.ltrim($route->uri(), '/'),
+            RouteFacade::getRoutes()->getRoutes(),
+        );
+        // Ausnahmen, die es nicht mehr gibt, aus der Liste entfernen (Demo-Routen fehlen ohne Demo-Modus)
+        $stale = array_values(array_filter(
+            self::NOT_PAGES,
+            fn (string $uri): bool => ! in_array($uri, $uris, true) && ! str_starts_with($uri, '/demo/') && ! str_starts_with($uri, '/_inertia/'),
+        ));
+
+        $this->assertSame([], $stale);
+    }
+}

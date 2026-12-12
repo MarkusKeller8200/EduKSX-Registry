@@ -20,7 +20,7 @@ final class DemoMailbox
     /** Höchstens so viele Mails je Spielwiese; ältere fallen weg (Schutz vor Missbrauch). */
     public const LIMIT = 200;
 
-    /** Höchstens so viel Platz für alle Mails einer Spielwiese (Auflage 807); ältere fallen weg. */
+    /** Höchstens so viel Platz für alle Mails einer Spielwiese (Auflage 827); ältere fallen weg. */
     public const TOTAL_MAX_BYTES = 20 * 1024 * 1024;
 
     /** Anhänge über dieser Grösse werden nur mit Namen gezeigt. */

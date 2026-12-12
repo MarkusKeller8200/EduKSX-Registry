@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToOrganization;
 use App\Testing\TestMode;
 use Database\Factories\UserFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $created_by_id
  * @property string|null $sending_municipality_id
  * @property Carbon|null $role_changed_at
+ * @property Carbon|null $subject_access_at Zusatzrolle «Auskunft» seit (#23, Auflage 949)
  * @property Carbon|null $protected_until
  * @property bool $is_test_persona
  * @property Carbon|null $created_at
@@ -78,6 +80,13 @@ class User extends Authenticatable
      */
     public const ESCALATING_ROLES = ['admin', 'school_head', 'special_needs', 'secretariat'];
 
+    /**
+     * Zusatzrolle «Auskunft» (#23, Entscheid U60, Auflage 949): Recht subject_access.export, nicht Teil von admin. Je
+     * Person zugewiesen (users.subject_access_at, Befehl registry:auskunft-rolle), nur zusammen mit einer Rolle der
+     * Verwaltung Sek (STAFF_ROLES); nie für Testpersonen und nie für «Alle Rollen». Nicht in ROLES: keine Hauptrolle.
+     */
+    public const SUBJECT_ACCESS = 'subject_access';
+
     /** Bezeichnungen für die Oberfläche. */
     public const ROLE_LABELS = [
         'reader' => 'Lesen',
@@ -89,10 +98,14 @@ class User extends Authenticatable
         'primary_office' => 'Schulverwaltung Primarschule',
         'primary_office_admin' => 'Schulverwaltung Primarschule – Admin',
         'test_all' => 'Alle Rollen Sek (nur Test)',
+        'subject_access' => 'Auskunft',
     ];
 
     /** Ergebnis der Prüfung «Testmodus an» für die Rolle test_all, je Objekt (roleNames). */
     private ?bool $testAllAllowed = null;
+
+    /** Merker: Zusatzrolle «Auskunft» beim Speichern entzogen (role_changed, deactivated), protokolliert nach saved */
+    private ?string $subjectAccessRevokedVia = null;
 
     /** @var list<string> */
     protected $fillable = ['name', 'email', 'password', 'role'];
@@ -112,6 +125,7 @@ class User extends Authenticatable
             'last_login_on' => 'date',
             'disabled_at' => 'datetime',
             'role_changed_at' => 'datetime',
+            'subject_access_at' => 'datetime',
             'protected_until' => 'datetime',
             'is_test_persona' => 'boolean',
         ];
@@ -166,6 +180,38 @@ class User extends Authenticatable
             || ($this->protected_until !== null && $this->protected_until->isFuture());
     }
 
+    protected static function booted(): void
+    {
+        // Wechsel der Hauptrolle oder Deaktivieren entzieht die Zusatzrolle «Auskunft» (Auflage 949): sie gilt für eine
+        // Funktion. Protokolliert erst nach erfolgreichem Speichern.
+        static::saving(function (User $user): void {
+            if (! $user->exists || $user->subject_access_at === null) {
+                return;
+            }
+            $via = match (true) {
+                $user->isDirty('role') => 'role_changed',
+                $user->isDirty('disabled_at') && $user->disabled_at !== null => 'deactivated',
+                default => null,
+            };
+            if ($via !== null) {
+                $user->subject_access_at = null;
+                $user->subjectAccessRevokedVia = $via;
+            }
+        });
+        static::saved(function (User $user): void {
+            if ($user->subjectAccessRevokedVia !== null) {
+                SecurityLog::record('subject_access.role_revoked', $user->organization_id, ['user_id' => $user->id, 'via' => $user->subjectAccessRevokedVia]);
+                $user->subjectAccessRevokedVia = null;
+            }
+        });
+    }
+
+    /** Zusatzrolle «Auskunft» wirksam: zugewiesen, aktive Rolle der Verwaltung Sek, keine Testperson. */
+    public function hasSubjectAccess(): bool
+    {
+        return $this->subject_access_at !== null && ! $this->is_test_persona && in_array($this->role, self::STAFF_ROLES, true);
+    }
+
     /** @return list<string> Rollen für Abilities::registerGates */
     public function roleNames(): array
     {
@@ -177,6 +223,10 @@ class User extends Authenticatable
             return $this->testAllAllowed ? self::STAFF_ROLES : [];
         }
 
-        return in_array($this->role, self::ROLES, true) ? [$this->role] : [];
+        if (! in_array($this->role, self::ROLES, true)) {
+            return [];
+        }
+
+        return $this->hasSubjectAccess() ? [$this->role, self::SUBJECT_ACCESS] : [$this->role];
     }
 }

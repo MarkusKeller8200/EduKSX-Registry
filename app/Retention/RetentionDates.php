@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Retention;
+
+use App\Career\TransitionTakeover;
+use App\Models\TransitionRound;
+use Carbon\CarbonImmutable;
+
+/**
+ * Fälligkeiten der Löschfristen (#22). Stichtag C ist für alle Kategorien der Beginn des Sek-Schuljahrs der
+ * Einschulung (school_year_start und Stichtag aus SchoolYear::cutoff, Vorgabe 1. August, 00:00 Europe/Zurich), nie
+ * closed_at: Wiederöffnen und erneuter Abschluss verschieben keine Frist (Auflagen 144, 901, 914). Dauern aus
+ * config/registry.php › retention («Vorschlag – Bestätigung Markus vor Echtbetrieb», A1–A8).
+ */
+final class RetentionDates
+{
+    public const TIMEZONE = 'Europe/Zurich';
+
+    /** Stichtag C: Beginn des Sek-Schuljahrs der Einschulung (A1). */
+    public static function cutoff(TransitionRound $round): CarbonImmutable
+    {
+        return CarbonImmutable::instance(TransitionTakeover::schoolYearBegin($round))->setTimezone(self::TIMEZONE)->startOfDay();
+    }
+
+    /** K2/K3/K5, K1 nicht übernommener Kinder: C + 6 Monate (A3). */
+    public static function personalDue(TransitionRound $round): CarbonImmutable
+    {
+        return self::cutoff($round)->addMonths(self::int('personal_months_after_cutoff', 6));
+    }
+
+    /** K4 (Rückseite): 31.10. 00:00 im Jahr des Sek-Beginns (U14, A2). */
+    public static function specialNeedsDue(TransitionRound $round): CarbonImmutable
+    {
+        $value = (string) config('registry.retention.special_needs_on', '10-31');
+        [$month, $day] = preg_match('/^(\d{1,2})-(\d{1,2})$/', $value, $m) === 1 && checkdate((int) $m[1], (int) $m[2], 2001)
+            ? [(int) $m[1], (int) $m[2]] : [10, 31];
+
+        return CarbonImmutable::create($round->school_year_start, $month, $day, 0, 0, 0, self::TIMEZONE)
+            ?? throw new \LogicException('Frist der Rückseite ungültig.');
+    }
+
+    /** Arbeitsstände der Einschulung (Wünsche, Planung, Termine, Prüfstand, Versandprotokoll): C + 30 Tage. */
+    public static function roundDue(TransitionRound $round): CarbonImmutable
+    {
+        return self::cutoff($round)->addDays(self::int('round_days_after_cutoff', 30));
+    }
+
+    /** Versandprotokoll allgemein: C + 30 Tage (Auflagen 89, 187). */
+    public static function emailDue(TransitionRound $round): CarbonImmutable
+    {
+        return self::cutoff($round)->addDays(self::int('email_days_after_cutoff', 30));
+    }
+
+    /** Nachweis der digitalen Unterschrift: Frist des signierten PDF (C + 6 Monate) + 12 Monate (A8). */
+    public static function signatureProofDue(TransitionRound $round): CarbonImmutable
+    {
+        return self::personalDue($round)->addMonths(self::int('signature_proof_months_after_document', 12));
+    }
+
+    public static function int(string $key, int $default): int
+    {
+        $value = config('registry.retention.'.$key, $default);
+
+        return is_numeric($value) ? max(0, (int) $value) : $default;
+    }
+}

@@ -38,6 +38,8 @@ final class RegistryDataClasses
                 'disabled_at' => self::I,
                 'created_by_id' => self::I,
                 'role_changed_at' => self::I,
+                // Zusatzrolle «Auskunft» (#23, Auflage 949): nur Zeitpunkt der Zuweisung
+                'subject_access_at' => self::I,
                 'protected_until' => self::I,
                 'is_test_persona' => self::I,
                 'sending_municipality_id' => self::I,

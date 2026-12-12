@@ -195,7 +195,9 @@ class UserController extends Controller
             'email' => $user->email,
             'role' => $user->role,
             // Primar-Verwaltung mit ihrer Gemeinde (#111); die Rolle ändert sich nur über die Einladung (Auflage 253)
-            'role_label' => (User::ROLE_LABELS[$user->role] ?? $user->role).($user->isPrimaryOffice() && $user->municipality !== null ? ' – '.$user->municipality->name : ''),
+            // Zusatzrolle «Auskunft» (#23, Auflage 949) sichtbar; vergeben nur per Befehl registry:auskunft-rolle
+            'role_label' => (User::ROLE_LABELS[$user->role] ?? $user->role).($user->isPrimaryOffice() && $user->municipality !== null ? ' – '.$user->municipality->name : '')
+                .($user->hasSubjectAccess() ? ' + '.User::ROLE_LABELS[User::SUBJECT_ACCESS] : ''),
             // Super-Testperson (Auflage 412): Rolle ebenfalls fest
             'role_fixed' => $user->isPrimaryOffice() || $user->role === User::TEST_ALL,
             'two_factor' => $user->hasTwoFactor(),

@@ -85,12 +85,12 @@ type EscolaFile = { available: boolean };
 const ESCOLA_FILE_FORMATS = [
     {
         format: 'cmi',
-        label: 'Für CMI (104 Spalten)',
+        label: 'Für CMI (103 Spalten)',
         hint: 'Spalten wie die Vorlage der Sek «SUS Eintritt (CMI Import)»; mit Sek-Schulhaus, Sek-Klasse und Abteilung.',
     },
     {
         format: 'escola',
-        label: 'Für Escola (66 Spalten)',
+        label: 'Für Escola (65 Spalten)',
         hint: 'Spalten wie der Escola-Export der Primar; Klasse = Sek-Klasse, ohne Abteilung.',
     },
 ] as const;
@@ -546,10 +546,9 @@ export default function RoundShow({
                             Kinder mit massgebender Abteilung, mit Sek-Schulhaus
                             und Sek-Klasse, zum Einlesen in CMI oder Escola.
                             Enthält auch AHV-Nummer und besondere Angaben
-                            (Konfession, ISR, Gesundheit, Ernährung). Die
-                            letzten zwei Spalten sind die Registry-ID
-                            (eindeutige Kennung des Kindes) und die
-                            Plattform-ID.
+                            (Konfession, ISR, Gesundheit, Ernährung). Die letzte
+                            Spalte ist die Registry-ID (eindeutige Kennung des
+                            Kindes).
                         </SectionNote>
                     }
                 >

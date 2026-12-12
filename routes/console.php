@@ -3,12 +3,13 @@
 use App\Demo\DemoMode;
 use App\Support\Organization;
 use Illuminate\Console\Scheduling\Event;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 // Mehrere Schulen (KONZEPT-MANDANTEN, #123): jeder Befehl läuft für jede zugeordnete Schule, sonst wie bisher einmal
-$perSchool = static fn (string $command): Event => Organization::multiTenant()
-    ? Schedule::call(static fn () => Organization::eachTenant(static fn (): int => Artisan::call($command)))
+// $reportFailures: Fehlercodes der Schulen sammeln und am Schluss als Ausnahme (nur Anzahl) melden, bisher nur für
+// registry:loeschfristen (#22); mit einer Schule meldet Schedule::command den Fehlercode selbst
+$perSchool = static fn (string $command, bool $reportFailures = false): Event => Organization::multiTenant()
+    ? Schedule::call(static fn () => Organization::callForEachTenant($command, $reportFailures))
     : Schedule::command($command);
 
 // Zwischenstand der Importe höchstens 24 Stunden (Datenschutz-Auflage 22); Zeitplan von eduksx/core siehe Core
@@ -25,6 +26,13 @@ $perSchool('registry:elternmeldungen-aufraeumen')->dailyAt('03:29')->name('regis
 
 // Abgelaufene Links des Elternzugangs leeren (#224, Abschlussprüfung R3, Auflage 744)
 $perSchool('registry:elternzugaenge-aufraeumen')->dailyAt('03:31')->name('registry-parent-access-tokens-prune')->withoutOverlapping();
+
+// Löschfristen der Übertrittsdaten (#22, Auflagen 900–920): täglich je Schule, Vorschau mit --vorschau
+$perSchool('registry:loeschfristen', true)->dailyAt('03:35')->name('registry-retention')->withoutOverlapping()->onOneServer();
+
+// Fehlgeschlagene Aufträge der Warteschlange nach 30 Tagen bereinigen (#22, Auflagen 172, 263, 907); einmal je Instanz
+Schedule::command('queue:prune-failed --hours='.(24 * max(1, (int) config('registry.retention.failed_jobs_days', 30))))
+    ->dailyAt('04:13')->name('registry-failed-jobs-prune')->withoutOverlapping()->onOneServer();
 
 // Digitale Unterschrift (#16, U23): Abgleich als Absicherung zum Webhook; signierte PDFs nach Frist löschen (Auflage 154)
 $perSchool('registry:signaturen-abgleichen')->everyFifteenMinutes()->name('registry-signatures-sync')->withoutOverlapping();

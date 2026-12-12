@@ -24,8 +24,8 @@ final class ReadLog
     /** Namenslisten der Klasseneinteilung (#31, Auflage 529): wer welche Kinder mit Schulhaus und Klasse gesehen hat */
     public const ACTION_CLASS_ASSIGNMENTS = 'class_assignments.read';
 
-    /** class_list: Klassenliste einer Sek-Klasse bzw. ihre Druckansicht (#31) */
-    public const CONTEXTS = ['detail', 'list', 'pdf', 'export', 'class_list'];
+    /** class_list: Klassenliste einer Sek-Klasse bzw. ihre Druckansicht (#31); subject_access: Auskunft nach § 20 IDG (#23, Auflage 934) */
+    public const CONTEXTS = ['detail', 'list', 'pdf', 'export', 'class_list', 'subject_access'];
 
     /**
      * @param  array<int, mixed>  $studentIds

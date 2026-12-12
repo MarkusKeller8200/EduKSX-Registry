@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Retention\Categories;
+
+use App\Models\ConversationAppointment;
+use App\Models\SecondTalkPlan;
+use App\Models\TransitionForm;
+use App\Models\TransitionMunicipalityReview;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Retention\Holds;
+use App\Retention\RetentionCount;
+use App\Retention\RetentionDates;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+/**
+ * Arbeitsstände der Einschulung, C + 30 Tage (Story 22-6, Auflagen 247, 268): Planung des zweiten Gesprächs, Termine
+ * des Zuteilungsgesprächs, Prüfstand am Formular (reviewed_at/by) je Kind mit Rekurs-Sperre; Quittungen der Gemeinden
+ * (transition_municipality_reviews) je Einschulung, ohne Bezug zu einem Kind. Gezählt: Kinder bzw. Quittungen.
+ */
+final class RoundWorkCategory extends StudentCategory
+{
+    public function key(): string
+    {
+        return 'round_work';
+    }
+
+    protected function due(TransitionRound $round): CarbonImmutable
+    {
+        return RetentionDates::roundDue($round);
+    }
+
+    public function process(TransitionRound $round, CarbonImmutable $asOf, bool $apply): RetentionCount
+    {
+        $count = parent::process($round, $asOf, $apply);
+        if ($asOf->lt($this->due($round))) {
+            return $count;
+        }
+        $reviews = TransitionMunicipalityReview::query()->where('transition_round_id', $round->id);
+        if (! $apply) {
+            $count->deleted += $reviews->count();
+
+            return $count;
+        }
+        try {
+            DB::transaction(function () use ($reviews, $count): void {
+                foreach ($reviews->get() as $review) {
+                    $review->delete();
+                    $count->deleted++;
+                }
+            });
+        } catch (Throwable $e) {
+            $count->failed++;
+            $count->errors[class_basename($e)] = true;
+        }
+
+        return $count;
+    }
+
+    protected function candidates(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->orWhereIn('id', DB::table('second_talk_plans')->select('transition_student_id'))
+            ->orWhereIn('id', DB::table('conversation_appointments')->select('transition_student_id'))
+            ->orWhereIn('id', DB::table('transition_forms')->select('transition_student_id')
+                ->where(fn ($f) => $f->whereNotNull('reviewed_at')->orWhereNotNull('reviewed_by_id'))));
+    }
+
+    protected function hold(TransitionStudent $student, CarbonImmutable $asOf): ?string
+    {
+        return Holds::appealPending($student->id, $asOf) ? 'appeal' : null;
+    }
+
+    protected function erase(TransitionStudent $student, CarbonImmutable $asOf): void
+    {
+        SecondTalkPlan::query()->where('transition_student_id', $student->id)->get()->each->delete();
+        ConversationAppointment::query()->where('transition_student_id', $student->id)->get()->each->delete();
+        TransitionForm::query()->where('transition_student_id', $student->id)->get()
+            ->each(fn (TransitionForm $form) => $form->forceFill(['reviewed_at' => null, 'reviewed_by_id' => null])->save());
+    }
+}

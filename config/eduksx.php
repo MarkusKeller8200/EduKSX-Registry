@@ -108,7 +108,7 @@ return [
             // Export für Escola (#116, Plan P4): Personalien K1 mit massgebender Abteilung, nur admin; zusätzlich
             // placement_decisions.read_sensitive und frischer zweiter Faktor (Route). Abteilung im Export: Auflage 274 ZU PRÜFEN.
             // Importdateien für CMI und Escola (#142): alle Angaben inkl. AHV und K5 (Entscheid Markus 11.12.2026, Abweichung U15, Auflage 780)
-            'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola herunterladen (mit AHV und besonderen Angaben)', 'sensitive' => true],
+            'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola herunterladen (mit AHV und besonderen Angaben); nur Administration (Rolle admin, Auflage 854)', 'sensitive' => true],
             // Lieferung der Listen durch die Primarschulgemeinden (#111, Entscheid Markus 2026-12-08): Einladen ist eine
             // Kontoänderung und verlangt einen frischen zweiten Faktor (Route, Auflage 252)
             'primary_offices.invite' => ['scope_action' => 'write', 'label' => 'Schulverwaltung einer Primarschulgemeinde einladen und erinnern'],
@@ -131,13 +131,19 @@ return [
             // Meldungen der Eltern (#225 E2, Entscheid F3, Auflage 742): Korrekturen der Personalien übernehmen oder
             // verwerfen; nur Sekretariat und Administration (nicht editor)
             'parent_reports.write' => ['scope_action' => 'write', 'label' => 'Meldungen der Eltern zu den Personalien übernehmen oder verwerfen'],
+            // Auskunft nach § 20 IDG (#23, Entscheid U60, Auflagen 930, 949): nur in der Zusatzrolle subject_access, die je
+            // Person zugewiesen wird (nicht Teil von admin). Inhalt nur nach den eigenen Leserechten (Auflage 952);
+            // frischer zweiter Faktor und throttle an der Route. «sensitive»: nicht für Super-Admin
+            'subject_access.export' => ['scope_action' => 'admin', 'label' => 'Auskunft nach § 20 IDG über ein Kind oder eine erziehungsberechtigte Person erstellen (Inhalt nach den eigenen Leserechten)', 'sensitive' => true],
         ],
         'roles' => [
             'reader' => ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'],
             'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'signature_requests.write', 'career_events.write', 'primary_offices.invite',
                 // Schulen erfassen (#158, Entscheid Markus 2026-12-09): Primarschulgemeinden pflegt auch die Schulverwaltung Sek
                 'organizations.write'],
-            // U15: admin (Verwaltung, Fachstelle ICT) ohne K3 und K4; «Administration oder IT» für die Importdateien CMI/Escola (#142, Auflage 854 ZU PRÜFEN)
+            // U15: admin (Verwaltung, Fachstelle ICT) ohne K3 und K4; «Administration» für die Importdateien CMI/Escola ist
+            // die Rolle admin, nicht secretariat (#142, Auflage 854, bestätigt Markus 12.12.2026). Ohne subject_access.export
+            // (eigene Rolle subject_access, Auflage 949)
             'admin' => [
                 'editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
                 'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
@@ -169,6 +175,10 @@ return [
             'primary_office' => ['primary_deliveries.write'],
             // Schulverwaltung Primarschule – Admin (#159 Teil A): vergibt und entzieht nur die Schulverwaltung Sek
             'primary_office_admin' => ['primary_office', 'primary_staff.manage'],
+            // Zusatzrolle «Auskunft» (#23, U60, Auflage 949): keine Hauptrolle, je Person zusätzlich zu einer Rolle der
+            // Verwaltung Sek (users.subject_access_at, Befehl registry:auskunft-rolle); technische oder externe Admins
+            // erhalten sie nicht
+            'subject_access' => ['subject_access.export'],
         ],
     ],
 

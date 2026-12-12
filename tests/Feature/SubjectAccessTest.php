@@ -1,0 +1,469 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Auth\TwoFactor;
+use App\Http\Controllers\Verwaltung\SubjectAccessController;
+use App\Models\ParentAccess;
+use App\Models\ParentPreliminaryResponse;
+use App\Models\ParentReportItem;
+use App\Models\PlacementDecision;
+use App\Models\PlacementWish;
+use App\Models\TransitionForm;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionMeasure;
+use App\Models\TransitionStudent;
+use App\Models\User;
+use App\Transition\SubjectAccess\SubjectAccessPdf;
+use App\Transition\SubjectAccess\SubjectAccessReport;
+use EduKSX\Core\Access\Abilities;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Concerns\TransitionFixtures;
+use Tests\TestCase;
+
+/**
+ * Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–956). Nur erfundene Daten.
+ */
+final class SubjectAccessTest extends TestCase
+{
+    use RefreshDatabase, TransitionFixtures;
+
+    private const REMARK = 'ERFUNDENE-GESPRAECHSBEMERKUNG';
+
+    private const WISH_TEXT = 'ERFUNDENER-WUNSCHTEXT';
+
+    private TransitionStudent $other;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        $this->createClassWithStudents();
+        $this->other = TransitionStudent::query()->where('family_name', 'Testerin')->firstOrFail();
+        $this->student->forceFill(['escola_student_id' => 987654, 'escola_link_confirmed_at' => now(), 'street_address' => 'Erfundenweg 7', 'locality' => 'Erfundenstadt'])->save();
+        TransitionForm::factory()->create(['transition_student_id' => $this->student->id])
+            ->forceFill(['submitted_at' => now()->subDays(10), 'remarks' => 'ERFUNDENE-FORMULARBEMERKUNG'])->save();
+        PlacementDecision::factory()->create([
+            'transition_student_id' => $this->student->id, 'stage' => 1, 'status' => 'submitted', 'division' => 'B',
+            'parent_consent' => 'disagreed', 'conversation_remark' => self::REMARK,
+        ]);
+        PlacementDecision::factory()->create([
+            'transition_student_id' => $this->student->id, 'stage' => 3, 'status' => 'submitted', 'division' => 'A',
+            'referred_on' => '2027-03-20', 'decided_on' => '2027-04-01', 'decision_reference' => 'SP-2027-11', 'appeal_filed_on' => '2027-05-02', 'appeal_outcome' => 'confirmed',
+        ]);
+        TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 1, 'relationship_type' => 'mother',
+            'last_name' => 'Elternteil', 'first_name' => 'Erika', 'email' => 'erika@schule.example', 'mobile_phone' => '000 000 00 01']);
+        TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 2, 'relationship_type' => 'father',
+            'last_name' => 'Zweitperson', 'first_name' => 'Zeno', 'email' => 'zeno@schule.example', 'mobile_phone' => '000 000 00 02']);
+        PlacementWish::factory()->create(['transition_student_id' => $this->student->id, 'transition_round_id' => $this->round->id,
+            'kind' => 'not_with_student', 'target_student_id' => $this->other->id, 'content' => null]);
+        // bisheriger Freitext «Mit wem» (kann Namen Dritter enthalten)
+        PlacementWish::factory()->create(['transition_student_id' => $this->student->id, 'transition_round_id' => $this->round->id,
+            'kind' => 'companion', 'content' => self::WISH_TEXT]);
+        // Testerin nennt Bärtschi in einem eigenen Wunsch
+        PlacementWish::factory()->create(['transition_student_id' => $this->other->id, 'transition_round_id' => $this->round->id,
+            'kind' => 'with_student', 'target_student_id' => $this->student->id, 'content' => null]);
+        PlacementWish::factory()->create(['transition_student_id' => $this->other->id, 'transition_round_id' => $this->round->id,
+            'kind' => 'companion', 'content' => 'FREMDER-WUNSCH']);
+    }
+
+    public function test_ohne_zusatzrolle_kein_zugang_auch_nicht_fuer_admin(): void
+    {
+        $this->signIn('admin');
+        $this->get($this->url())->assertForbidden();
+        $this->post($this->url(), $this->valid())->assertForbidden();
+        $this->get('/verwaltung/kinder/'.$this->student->id)
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('subject_access', false));
+        $this->assertNotContains('subject_access.export', Abilities::roles()['admin']);
+    }
+
+    public function test_zusatzrolle_gibt_das_recht_und_zeigt_den_abschnitt(): void
+    {
+        $user = $this->signInWithSubjectAccess('admin');
+        $this->assertSame(['admin', 'subject_access'], $user->roleNames());
+        $this->get('/verwaltung/kinder/'.$this->student->id)
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('subject_access', true));
+        $this->get($this->url())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('verwaltung/kinder/auskunft')
+            ->has('guardians', 2)
+            ->where('omitted', fn ($titles): bool => collect($titles)->contains('AHV-Nummer (K3)')));
+    }
+
+    public function test_rollenwechsel_entzieht_die_zusatzrolle_und_testpersonen_erhalten_sie_nie(): void
+    {
+        $user = User::factory()->role('admin')->subjectAccess()->create();
+        $this->assertTrue($user->hasSubjectAccess());
+        $user->forceFill(['role' => 'editor'])->save();
+        $this->assertNull($user->fresh()?->subject_access_at);
+        $this->assertTrue(DB::table('security_events')->where('action', 'subject_access.role_revoked')->exists());
+
+        // Deaktivieren entzieht die Zusatzrolle ebenfalls, Protokoll nach dem Speichern
+        $other = User::factory()->role('secretariat')->subjectAccess()->create();
+        $other->forceFill(['disabled_at' => now()])->save();
+        $this->assertNull($other->fresh()?->subject_access_at);
+        $this->assertSame(2, DB::table('security_events')->where('action', 'subject_access.role_revoked')->count());
+        // ohne Zusatzrolle kein weiterer Eintrag
+        $other->forceFill(['disabled_at' => null])->save();
+        $other->forceFill(['role' => 'admin'])->save();
+        $this->assertSame(2, DB::table('security_events')->where('action', 'subject_access.role_revoked')->count());
+
+        $persona = User::factory()->role('admin')->subjectAccess()->create(['is_test_persona' => true, 'email' => 'auskunft@testpersonen.registry.example']);
+        $this->assertSame(['admin'], $persona->roleNames());
+    }
+
+    public function test_befehl_weist_nur_mit_auftrag_zu_und_entzieht(): void
+    {
+        $user = User::factory()->role('secretariat')->create(['email' => 'sekretariat@schule.example']);
+        $this->artisan('registry:auskunft-rolle', ['email' => 'sekretariat@schule.example'])->assertFailed();
+        $this->artisan('registry:auskunft-rolle', ['email' => 'sekretariat@schule.example', '--auftrag' => 'Erika Müller'])->assertFailed();
+        $this->artisan('registry:auskunft-rolle', ['email' => 'sekretariat@schule.example', '--auftrag' => 'DS-2027/4'])->assertSuccessful();
+        $this->assertNotNull($user->fresh()?->subject_access_at);
+        $event = DB::table('security_events')->where('action', 'subject_access.role_granted')->first();
+        $this->assertNotNull($event);
+        $this->assertStringContainsString('DS-2027/4', (string) $event->reason);
+
+        $this->artisan('registry:auskunft-rolle', ['email' => 'sekretariat@schule.example', '--entziehen' => true])->assertSuccessful();
+        $this->assertNull($user->fresh()?->subject_access_at);
+    }
+
+    public function test_ohne_frischen_zweiten_faktor_zur_bestaetigung(): void
+    {
+        $user = User::factory()->role('admin')->subjectAccess()->withTwoFactor()->create();
+        $this->actingAs($user);
+        $this->get($this->url())->assertRedirect();
+        $response = $this->post($this->url(), $this->valid());
+        $this->assertTrue($response->isRedirect());
+        $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.exported')->exists());
+    }
+
+    public function test_pflichtangaben_und_geschaeftsnummer_werden_geprueft(): void
+    {
+        $this->signInWithSubjectAccess('admin');
+        $this->post($this->url(), ['subject' => 'student', 'format' => 'json'])
+            ->assertSessionHasErrors(['requester', 'reference', 'confirmed', 'authority_confirmed']);
+        $this->post($this->url(), $this->valid(['reference' => 'Müller; Anna']))->assertSessionHasErrors('reference');
+        // mindestens eine Ziffer: ein Name ist keine Geschäftsnummer
+        $this->post($this->url(), $this->valid(['reference' => 'Anna Muster']))->assertSessionHasErrors('reference');
+        $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.exported')->exists());
+        $this->post($this->url(), $this->valid(['subject' => 'guardian_3']))->assertSessionHasErrors('subject');
+        $this->post($this->url(), $this->valid(['format' => 'xml']))->assertSessionHasErrors('format');
+        // Auskunft über eine erziehungsberechtigte Person: ohne gesuchstellende Person und ohne Vertretungsbefugnis
+        $this->post($this->url(), ['subject' => 'guardian_1', 'format' => 'json', 'reference' => 'DS-1', 'confirmed' => '1'])
+            ->assertOk();
+    }
+
+    public function test_auskunft_kind_als_json_fuer_admin(): void
+    {
+        $this->signInWithSubjectAccess('admin');
+        $response = $this->post($this->url(), $this->valid());
+        $response->assertOk()
+            ->assertHeader('Content-Type', 'application/json; charset=UTF-8')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $disposition = (string) $response->headers->get('Content-Disposition');
+        $this->assertStringContainsString('attachment; filename="auskunft-kind-DS-2027-17-'.now()->format('Y-m-d').'.json"', $disposition);
+        $this->assertStringNotContainsString($this->student->id, $disposition);
+
+        $json = $this->decode($response);
+        $this->assertSame(SubjectAccessReport::SCHEMA, $json['schema']);
+        $categories = collect($json['categories'])->keyBy('key');
+        // Zweck, Rechtsgrundlage und Löschfrist je Kategorie
+        foreach ($categories as $category) {
+            $this->assertNotSame('', $category['purpose']);
+            $this->assertNotSame('', $category['legal_basis']);
+            $this->assertNotSame('', $category['retention']);
+        }
+        // admin: ohne K3, K4, K5 und Massnahmen der Schullaufbahn (Auflage 931)
+        foreach (['ahv', 'special_needs', 'special_details', 'career_measures'] as $key) {
+            $this->assertSame('omitted', $categories[$key]['status'], $key);
+        }
+        foreach (['master', 'personal', 'guardians', 'form', 'placement', 'board', 'wishes'] as $key) {
+            $this->assertSame('data', $categories[$key]['status'], $key);
+        }
+        $this->assertSame('empty', $categories['hearing']['status']);
+        $this->assertSame('Keine Angaben.', $categories['hearing']['status_label']);
+
+        $text = (string) $response->getContent();
+        $this->assertStringContainsString('SP-2027-11', $text);
+        $this->assertStringContainsString('Entscheid der Schulpflege bestätigt', $text);
+        $this->assertStringContainsString('Erfundenweg 7', $text);
+        // Freitexte ohne Bestätigung nicht im Klartext (Auflage 951)
+        $this->assertStringNotContainsString(self::REMARK, $text);
+        $this->assertStringNotContainsString(self::WISH_TEXT, $text);
+        $this->assertStringNotContainsString('ERFUNDENE-FORMULARBEMERKUNG', $text);
+        $this->assertStringContainsString(SubjectAccessReport::FREE_TEXT_HIDDEN, $text);
+        // andere Kinder geschwärzt, Nennungen nur als Anzahl (Auflage 938)
+        $this->assertStringContainsString('ein anderes Kind', $text);
+        $this->assertStringContainsString('In Wünschen anderer Eltern genannt', $text);
+        $this->assertStringNotContainsString('Testerin', $text);
+        $this->assertStringNotContainsString('FREMDER-WUNSCH', $text);
+        // verbotene Werte (Auflage 932)
+        $this->assertStringNotContainsString('987654', $text);
+        $this->assertStringNotContainsString($this->other->id, $text);
+        $this->assertStringNotContainsString('_reads', $text);
+        // Kind als gesuchstellende Person: Kontaktangaben der Eltern nur «erfasst»
+        $this->assertStringNotContainsString('erika@schule.example', $text);
+        $this->assertNotEmpty($json['recipients']);
+        $this->assertNotEmpty($json['not_included']);
+    }
+
+    public function test_freitexte_nur_mit_bestaetigung_im_klartext(): void
+    {
+        $this->signInWithSubjectAccess('admin');
+        $text = (string) $this->post($this->url(), $this->valid(['free_text' => '1']))->assertOk()->getContent();
+        $this->assertStringContainsString(self::REMARK, $text);
+        $this->assertStringContainsString(self::WISH_TEXT, $text);
+        $this->assertStringNotContainsString('FREMDER-WUNSCH', $text);
+    }
+
+    public function test_gesuch_einer_erziehungsberechtigten_person_zeigt_die_andere_nur_als_erfasst(): void
+    {
+        $this->signInWithSubjectAccess('admin');
+        $text = (string) $this->post($this->url(), $this->valid(['requester' => 'guardian_1']))->assertOk()->getContent();
+        $this->assertStringContainsString('erika@schule.example', $text);
+        $this->assertStringNotContainsString('zeno@schule.example', $text);
+        $this->assertStringNotContainsString('Zweitperson', $text);
+        $this->assertStringContainsString(SubjectAccessReport::RECORDED, $text);
+    }
+
+    public function test_gesuch_des_kindes_ohne_werte_der_eltern(): void
+    {
+        [$mother, $father] = [$this->guardian(1), $this->guardian(2)];
+        $motherAccess = $this->parentAccess($mother, ['no_access_at' => now()->subDays(3), 'locked_at' => now()->subDay()]);
+        $fatherAccess = $this->parentAccess($father, ['revoked_at' => now()->subDays(2)]);
+        $this->reportItem($mother, $motherAccess, 'guardian', 'email', 'merk-mutter@eltern.example');
+        $this->reportItem($father, $fatherAccess, 'second_guardian', 'last_name', 'MERKZWEITNAME');
+        $this->reportItem($mother, $motherAccess, 'student', 'given_name', 'MERKKINDNAME');
+        $preliminary = new ParentPreliminaryResponse;
+        $preliminary->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => $motherAccess->id, 'response' => 'discuss'])->save();
+
+        $this->signInWithSubjectAccess('admin');
+        $text = (string) $this->post($this->url(), $this->valid())->assertOk()->getContent();
+        // keine E-Mail, kein gemeldeter Wert eines Elternteils, kein Vermerk und kein Stand des Elternzugangs (Auflage 956)
+        $this->assertStringNotContainsString('@', $text);
+        $this->assertStringNotContainsString('MERKZWEITNAME', $text);
+        $this->assertStringNotContainsString('kein Elternzugang» seit', $text);
+        $this->assertStringNotContainsString('Gesperrt am', $text);
+        $this->assertStringNotContainsString('Widerrufen am', $text);
+        // Meldung zum Kind mit Wert
+        $this->assertStringContainsString('MERKKINDNAME', $text);
+        $categories = collect($this->decode($this->post($this->url(), $this->valid())))->get('categories');
+        $byKey = collect($categories)->keyBy('key');
+        $this->assertSame('data', $byKey['parent_access']['status']);
+        $this->assertSame('data', $byKey['parent_reports']['status']);
+        $this->assertSame('data', $byKey['preliminary']['status']);
+        $this->assertSame([[['label' => 'Person', 'value' => 'Erziehungsberechtigte Person 1'], ['label' => 'Vorinformation', 'value' => SubjectAccessReport::RECORDED]]], $byKey['preliminary']['entries']);
+        $this->assertSame(SubjectAccessReport::RECORDED, collect($byKey['parent_access']['entries'][0])->firstWhere('label', 'Elternzugang')['value'] ?? null);
+
+        // Gegenprobe: Gesuch der Mutter zeigt ihre eigenen Werte
+        $own = (string) $this->post($this->url(), $this->valid(['requester' => 'guardian_1']))->assertOk()->getContent();
+        $this->assertStringContainsString('merk-mutter@eltern.example', $own);
+        $this->assertStringContainsString('kein Elternzugang» seit', $own);
+        $this->assertStringNotContainsString('MERKZWEITNAME', $own);
+    }
+
+    public function test_throttle_nach_zehn_anfragen(): void
+    {
+        $this->signInWithSubjectAccess('admin');
+        for ($i = 0; $i < 10; $i++) {
+            $this->post($this->url(), ['subject' => 'student'])->assertSessionHasErrors('reference');
+        }
+        $this->post($this->url(), $this->valid())->assertStatus(429);
+        $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.exported')->exists());
+    }
+
+    public function test_auskunft_ueber_erziehungsberechtigte_ohne_kind_und_ohne_zweite_person(): void
+    {
+        $this->signInWithSubjectAccess('admin');
+        $response = $this->post($this->url(), ['subject' => 'guardian_2', 'format' => 'json', 'reference' => 'DS 2027.5', 'confirmed' => '1'])->assertOk();
+        $this->assertStringContainsString('auskunft-erziehungsberechtigte-2-DS-2027-5-', (string) $response->headers->get('Content-Disposition'));
+        $text = (string) $response->getContent();
+        $json = $this->decode($response);
+        $this->assertSame(['type' => 'guardian', 'guardian_position' => 2], $json['subject']);
+        $this->assertStringContainsString('zeno@schule.example', $text);
+        $this->assertStringNotContainsString('erika@schule.example', $text);
+        $this->assertStringNotContainsString('Zoë', $text);
+        $this->assertStringNotContainsString('Bärtschi', $text);
+        $this->assertStringNotContainsString('Abteilung', $text);
+        $this->assertSame([], $json['recipients']);
+    }
+
+    public function test_sekretariat_erhaelt_ahv_und_teilauskunft_nach_eigenen_rechten(): void
+    {
+        $this->signInWithSubjectAccess('secretariat');
+        $json = $this->decode($this->post($this->url(), $this->valid())->assertOk());
+        $categories = collect($json['categories'])->keyBy('key');
+        $this->assertSame('data', $categories['ahv']['status']);
+        // Sekretariat ohne Zuteilung (read_sensitive) und ohne K4 (Auflage 952)
+        $this->assertSame('omitted', $categories['placement']['status']);
+        $this->assertSame('omitted', $categories['special_needs']['status']);
+        $this->assertTrue(DB::table('security_events')->where('action', 'social_security_numbers.read')
+            ->where('details', 'like', '%subject_access%')->exists());
+    }
+
+    public function test_schulleitung_erhaelt_rueckseite_mit_leseprotokoll(): void
+    {
+        $this->requireSpecialNeeds($this->student);
+        TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()
+            ->forceFill(['special_needs_completed_at' => now()->subDays(11), 'disadvantage_compensation' => true, 'disadvantage_compensation_note' => 'ERFUNDENE-K4-NOTIZ'])->save();
+        TransitionMeasure::factory()->create(['transition_student_id' => $this->student->id]);
+        $this->signInWithSubjectAccess('school_head');
+        $response = $this->post($this->url(), $this->valid())->assertOk();
+        $categories = collect($this->decode($response)['categories'])->keyBy('key');
+        $this->assertSame('data', $categories['special_needs']['status']);
+        $text = (string) $response->getContent();
+        $this->assertStringContainsString('Erfundene Fachperson', $text);
+        $this->assertStringNotContainsString('ERFUNDENE-K4-NOTIZ', $text);
+        // Schulleitung ohne AHV (K3) und ohne K5
+        $this->assertSame('omitted', $categories['ahv']['status']);
+        $this->assertTrue(DB::table('security_events')->where('action', 'special_needs.read')->where('details', 'like', '%subject_access%')->exists());
+    }
+
+    public function test_protokoll_ohne_namen_mit_kategorien_und_geschaeftsnummer(): void
+    {
+        $this->signInWithSubjectAccess('admin');
+        $this->post($this->url(), $this->valid())->assertOk();
+        $event = DB::table('security_events')->where('action', 'subject_access.exported')->first();
+        $this->assertNotNull($event);
+        $details = (string) $event->details;
+        $this->assertStringContainsString($this->student->id, $details);
+        $this->assertStringContainsString('DS-2027/17', str_replace('\/', '/', $details));
+        $this->assertStringContainsString('"omitted"', $details);
+        foreach (['Bärtschi', 'Zoë', 'Elternteil', 'erika@schule.example'] as $name) {
+            $this->assertStringNotContainsString($name, $details);
+        }
+        $this->assertTrue(DB::table('security_events')->where('action', 'placement_decisions.read')->where('details', 'like', '%subject_access%')->exists());
+    }
+
+    public function test_pdf_ohne_temporaere_datei(): void
+    {
+        $this->signInWithSubjectAccess('admin');
+        $before = $this->tempFiles();
+        $response = $this->post($this->url(), $this->valid(['format' => 'pdf']))->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', (string) $response->getContent());
+        $this->assertStringEndsWith('.pdf"', (string) $response->headers->get('Content-Disposition'));
+        $this->assertSame($before, $this->tempFiles(), 'PDF darf keine temporären Dateien anlegen (Auflage 953)');
+    }
+
+    public function test_pdf_baut_auch_eine_leere_struktur(): void
+    {
+        $bytes = (new SubjectAccessPdf)->bytes(['subject' => ['type' => 'student'], 'categories' => [], 'recipients' => [], 'not_included' => []]);
+        $this->assertStringStartsWith('%PDF', $bytes);
+    }
+
+    public function test_nicht_eintretend_zeigt_geloescht_am(): void
+    {
+        $this->student->guardians()->delete();
+        PlacementWish::query()->where('transition_student_id', $this->student->id)->delete();
+        $this->student->forceFill(['not_entering_at' => now()->subDay(), 'street_address' => null, 'locality' => null, 'nationality_code' => null,
+            'first_language_code' => null, 'postal_code' => null, 'phone' => null, 'social_security_number' => null])->save();
+        $this->signInWithSubjectAccess('admin');
+        $json = $this->decode($this->post($this->url(), $this->valid(['requester' => 'student']))->assertOk());
+        $categories = collect($json['categories'])->keyBy('key');
+        $this->assertSame('deleted', $categories['guardians']['status']);
+        $this->assertStringContainsString('Gelöscht am '.now()->subDay()->format('d.m.Y'), $categories['guardians']['status_label']);
+        $this->assertSame('data', $categories['master']['status']);
+    }
+
+    public function test_dateiname_bereinigt_die_geschaeftsnummer(): void
+    {
+        $this->assertSame('auskunft-kind-DS-2027-17-'.now()->format('Y-m-d').'.json', SubjectAccessController::fileName(null, ' DS 2027/17 ', 'json'));
+        $this->assertSame('auskunft-erziehungsberechtigte-1-A-B-'.now()->format('Y-m-d').'.pdf', SubjectAccessController::fileName(1, 'A..//B', 'pdf'));
+    }
+
+    public function test_vorschau_nennt_nur_bestehende_rechte(): void
+    {
+        $abilities = Abilities::all();
+        $user = User::factory()->role('reader')->create();
+        foreach (SubjectAccessReport::omittedFor($user) as $title) {
+            $this->assertNotSame('', $title);
+        }
+        $reflection = new \ReflectionClassConstant(SubjectAccessReport::class, 'RIGHTS');
+        foreach ((array) $reflection->getValue() as $ability) {
+            $this->assertArrayHasKey($ability, $abilities);
+        }
+    }
+
+    private function guardian(int $position): TransitionGuardian
+    {
+        return TransitionGuardian::query()->where('transition_student_id', $this->student->id)->where('position', $position)->firstOrFail();
+    }
+
+    /** @param  array<string, mixed>  $values */
+    private function parentAccess(TransitionGuardian $guardian, array $values): ParentAccess
+    {
+        $access = new ParentAccess;
+        $access->forceFill(['transition_student_id' => $this->student->id, 'transition_guardian_id' => $guardian->id, ...$values])->save();
+
+        return $access;
+    }
+
+    private function reportItem(TransitionGuardian $guardian, ParentAccess $access, string $target, string $field, string $value): void
+    {
+        $item = new ParentReportItem;
+        $item->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'transition_guardian_id' => $target === 'guardian' ? $guardian->id : null,
+            'parent_access_id' => $access->id, 'target' => $target, 'field' => $field, 'new_value' => $value, 'status' => 'open'])->save();
+    }
+
+    private function signInWithSubjectAccess(string $role): User
+    {
+        $user = User::factory()->role($role)->subjectAccess()->withTwoFactor()->create();
+        $this->actingAs($user)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+
+        return $user;
+    }
+
+    private function url(): string
+    {
+        return '/verwaltung/kinder/'.$this->student->id.'/auskunft';
+    }
+
+    /**
+     * @param  array<string, string>  $overrides
+     * @return array<string, string>
+     */
+    private function valid(array $overrides = []): array
+    {
+        return $overrides + [
+            'subject' => 'student',
+            'requester' => 'student',
+            'format' => 'json',
+            'reference' => 'DS-2027/17',
+            'confirmed' => '1',
+            'authority_confirmed' => '1',
+        ];
+    }
+
+    /**
+     * @param  TestResponse<Response>  $response
+     * @return array<string, mixed>
+     */
+    private function decode(TestResponse $response): array
+    {
+        $json = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($json);
+
+        return $json;
+    }
+
+    /** @return list<string> */
+    private function tempFiles(): array
+    {
+        $files = [];
+        foreach (array_unique([sys_get_temp_dir(), defined('K_PATH_CACHE') ? (string) constant('K_PATH_CACHE') : sys_get_temp_dir()]) as $dir) {
+            foreach (glob(rtrim($dir, '/').'/*') ?: [] as $file) {
+                $files[] = $file;
+            }
+        }
+        sort($files);
+
+        return $files;
+    }
+}

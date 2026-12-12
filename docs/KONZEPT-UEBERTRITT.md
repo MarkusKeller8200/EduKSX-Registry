@@ -78,6 +78,14 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U53 | Unterschrift vor Ort auch Schulleitung und Sek-LP (L5, #217) | Beim ZE2 bzw. beim Formular mit ZE2 unterschreiben vor Ort zusätzlich die Lehrperson der Sekundarschule und die Schulleitung (Namen aus dem ZE2, Felder wie bei Deepsign); übrige Regeln von U44 (Auflagen 606–613) unverändert. Ergänzt U44. Auflagen 685–688 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29); umgesetzt #217 |
 | U54 | Hilfetexte und Link «Leitfaden der Schule» (L6, #218) | Leitfaden für Lehrpersonen um das Gespräch ohne Einigung ergänzt (Rollen, Ablauf, Checkliste; keine Schnitte nennen, Zeugnisnoten ja; Unterlagen direkt an die Sek-LP, nicht über die Registry), Info für Eltern (wer teilnimmt, Unterschrift auch später). Einstellung «Leitfaden der Schule (Link)» (`school.guide_url`, nur https) in der Gruppe der Schulangaben, verlinkt im Leitfaden für Lehrpersonen. Ohne Ortsnamen. Auflagen 689, 690 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 17:29); umgesetzt #218 |
 | U55 | Elternzugang ohne Konto (#224, Paket E) | Ausnahme zum Nichtziel «keine Anmeldung und Konten» (analog U2 für die KLP): Erziehungsberechtigte erhalten je Kind **und** je Person einen Zugang ohne Benutzername und Passwort, nur mit dem Link aus der Mail (an eine per Double-Opt-in bestätigte Adresse) **und** dem Papiercode vom Brief. Ohne bestätigte Mail kein Online-Zugang (F2). Je Person eigener Zugang, die andere Person nur «erfasst ja/nein» (F4). Code nur als Hash, Nachdruck = neuer Code (F5). Vermerk «kein Elternzugang» je Person ohne Grund. Gültigkeit und Sperre nach F1 (Link bis Termin + 7 Tage, höchstens 30 Tage; Sitzung 15 Min./1 h; Sperre nach 10 Fehlversuchen). Schalter `REGISTRY_PARENT_ACCESS`, Vorgabe aus. Auflagen 730–750 | BESCHLOSSEN 2026-12-11 (Freigabe Markus 21:37, Karte «Freigeben wie empfohlen»); E1–E5 umgesetzt #224–#228 (PR #237), Einschalten erst nach 731–734, 739, 745, 746, 750, 751, 755, 286–288, 558, 654 |
+| U56 | Stichtag der Löschfristen (#22, A1, Widerspruch 1) | Alle Fristen der Übertrittsdaten rechnen ab dem Beginn des Sek-Schuljahrs der Einschulung (Stichtag-Einstellung, Vorgabe 1. August, im Jahr `school_year_start`), nie ab `closed_at`; Wiederöffnen verschiebt nichts (Auflage 144). K2/K3/K5 Stichtag + 6 Monate (A3), K4 am 31.10. 00:00 (U14, A2), Arbeitsstände, Wünsche und Versandprotokoll Stichtag + 30 Tage, Anfragen 30 Tage nach «erledigt» (A6), PDF an die Eltern und Anhörung 30 Tage nach Versand (A5), Signaturnachweis PDF-Frist + 12 Monate (A8), Lösch-Job automatisch (A9), Sicherungen Rotation 30 Tage (A10). Täglicher Befehl `registry:loeschfristen` mit Vorschau. Auflagen 900–914 | OFFEN – Vorschlag – Bestätigung Markus vor Echtbetrieb; vorläufig umgesetzt #22 |
+| U57 | Nicht übernommene Kinder und Auflage 228/131 (#22) | Auflage 131 (K1-Löschung darf K2/K3 nicht verlieren, solange connect sie nicht übernommen hat) betrifft die Übernahme nach connect; connect ist nicht produktiv, darum gilt für K2/K3 nur «Stichtag + 6 Monate». K1 nicht übernommener Kinder (ohne Abteilung, Gymnasium, offen, «nicht eintretend») wird ebenfalls Stichtag + 6 Monate gelöscht, aber nur ohne Zuteilungsentscheid (U59). Löschung in Sicherungen über die Rotation (Auflage 912). Auflagen 228, 919 | OFFEN – Vorschlag – Bestätigung Markus vor Echtbetrieb |
+| U58 | Historie gelöschter Datensätze (#22, Widerspruch 191 ↔ 128/146) | Verlaufszeilen (`data_changes`) eines nicht mehr bestehenden Übertrittsdatensatzes werden entfernt, sobald dessen letzter Verlaufseintrag älter als 30 Tage ist (Abgleich mit der Tabelle, «Waisen»). Bei Löschung über den Fremdschlüssel (CASCADE) entsteht kein Eintrag «deleted»; ist die letzte Änderung schon älter als 30 Tage, wird die Historie daher ggf. bereits in der nächsten Nacht entfernt; der Nachweis bleibt als Zählung im Sicherheitsprotokoll. Historie bestehender Datensätze bleibt; Auflage 191 bleibt für «nicht eintretend» erfüllt; 146 (KLP-Adressen) bleibt offen bis 22-9. Auflagen 905, 917 | OFFEN – Vorschlag – Bestätigung Markus vor Echtbetrieb; vorläufig umgesetzt #22 |
+| U59 | Archivpflicht Zuteilung, Stufe 3 und Rekurs (#22, A4, Variante A) | Bis die Archivpflicht geklärt ist, löscht der Job keine Zuteilungsentscheide (ZE1/ZE2, Stufe 3, Rekurs, Stufen) und kein Kind mit Entscheid; die Vorschau zählt sie als «zurückgestellt (Archivpflicht)». Der Knopf «Übertrittsdaten löschen» der Schullaufbahn (R9) löscht übernommene Kinder samt Entscheiden weiterhin (Widerspruch 2 des Plans, Bestätigung Markus). Rekurs-Sperre gilt nicht für K4 (U14). Auflagen 904, 915, 919; Folge 22-5 | ZU PRÜFEN (A4) – Vorschlag – Bestätigung Markus vor Echtbetrieb vor Echtbetrieb |
+| U60 | Wer erstellt die Auskunft (#23, Frage B1) | Recht `subject_access.export` «Auskunft erstellen» in der **eigenen Zusatzrolle `subject_access` («Auskunft»)**, je Person zugewiesen (nicht Teil von `admin`, Auflage 949), nicht für Super-Admin und Testpersonen. Frischer zweiter Faktor, Geschäftsnummer, Bestätigung «Gesuch schriftlich, Identität geprüft» und beim Kind «Vertretungsbefugnis bzw. Urteilsfähigkeit geprüft», Sicherheits- und Leseprotokoll. Keine Mitteilung an die Schulleitung (B5). Vier-Augen als Folge-Issue (939). Auflagen 930, 934–936, 949, 950 | Vorschlag – Bestätigung Markus vor Echtbetrieb; umgesetzt #23 |
+| U61 | Inhalt nach Leserechten (#23) | K3 nur mit `read_ahv`, K4 nur mit `read_special_needs`, K5 nur mit `read_special_details`, Massnahmen der Schullaufbahn nur mit `career_measures.read`, Zuteilung und Verfahren nur mit `placement_decisions.read_sensitive`; fehlt das Recht: «nicht enthalten – separat durch eine berechtigte Person». Je Benutzer berechnet (Teilauskunft, Auflage 952) statt eines eigenen Rechts `subject_access.export_special`. Auflagen 931, 948, 952 | Vorschlag – Bestätigung Markus vor Echtbetrieb; umgesetzt #23 |
+| U62 | Format und Umfang (#23, Fragen B2, B6, B7) | PDF zum Ausdrucken und JSON (Schema `registry.subject_access.v1`), gleiche Struktur; je Kategorie Zweck, Rechtsgrundlage, Löschfrist (`Purposes`). Signierte Dokumente und Scans nur als Liste mit Datum (Anhang Folge-Issue). Keine Lese- und Sicherheitsprotokolle (nur auf besonderes Gesuch). Freitexte im Klartext nur mit eigener Bestätigung. Auflagen 932, 933, 941–943, 951, 953, 954 | Vorschlag – Bestätigung Markus vor Echtbetrieb; umgesetzt #23 |
+| U63 | Dritte und Eltern-Auskunft (#23, Fragen B3, B4) | Andere Kinder in Wünschen «ein anderes Kind», Nennungen in fremden Wünschen nur als Anzahl (B3 ZU PRÜFEN DSB). Die Auskunft über eine erziehungsberechtigte Person enthält keine Daten des Kindes (nur Beziehung und Schuljahr) und keine Daten der zweiten Person (738); je Kind eine Auskunft. Bei der Auskunft über das Kind erscheinen Angaben der nicht gesuchstellenden Eltern nur als «erfasst». Auflagen 938, 946, 950 | Vorschlag – Bestätigung Markus vor Echtbetrieb; umgesetzt #23 |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -245,8 +253,8 @@ anders vermerkt):
 - **H2 Abschluss (#21):** eigene Aktion mit Bestätigung (Anzahl Kinder ohne abgeschlossenes Formular), Recht
   `transition_rounds.admin`; alle Links werden widerrufen (Codes damit wertlos). Danach lehnt die Verwaltung jede
   Änderung ab (Bearbeiten, Import, Adresse, Frist, Wiederöffnen, Unterschrift bestätigen, Erinnerung). Wiederöffnen nur
-  mit `transition_rounds.admin` (F11 vorläufig) und protokolliert; Links bleiben ungültig. `closed_at` ist der Beginn
-  der Löschfristen (#22).
+  mit `transition_rounds.admin` (F11 vorläufig) und protokolliert; Links bleiben ungültig. Beginn der Löschfristen
+  ist nicht `closed_at`, sondern der Beginn des Sek-Schuljahrs (U56, #22, Auflage 144).
 - **Verzahnung mit der digitalen Unterschrift (#16, beim Zusammenführen 2026-12-06):** Wiederöffnen (D4) zieht
   laufende Aufträge des Kindes bei Deepsign zurück und setzt unterschriebene bzw. abgelegte auf «ersetzt»
   (`superseded`, Protokoll `signatures.superseded`, Dokument bei Deepsign gelöscht); scheitert der Rückzug, bleibt das
@@ -488,6 +496,9 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-11: U49–U54 Leitfaden Zweitgespräche (L1–L6), umgesetzt mit #213–#218 (Umsetzungsnotizen unten); U51
   ergänzt U40, U53 ergänzt U44.
 - 2026-12-11: U55 Elternzugang ohne Konto (Paket E), E1 umgesetzt mit #224 (Umsetzungsnotizen unten), Schalter aus.
+- 2026-12-12: U56–U59 Löschfristen und Lösch-Job (#22), vorläufig umgesetzt; Status OFFEN bzw. ZU PRÜFEN bis zur
+  Bestätigung durch Markus vor dem Echtbetrieb.
+- 2026-12-12: U60–U63 Auskunft nach § 20 IDG (Vorschläge), umgesetzt mit #23 (Umsetzungsnotizen unten).
 
 ## Datenschutz-Erweiterung
 
@@ -1089,3 +1100,27 @@ Die Elternseiten lesen Kind und Zugang nur aus der Sitzung (`ParentSession`), je
     der Verwaltung mit Rückfrage. N+1 auf «Eltern» und im Sammelbrief beseitigt (Stand je Klasse vorab geladen).
   - **Protokoll:** Verwaltung (Entsperren, Widerrufen) mit der angemeldeten Person als Handelnde; «Alle übernehmen»
     protokolliert erst nach dem Commit.
+
+## Umsetzungsnotizen Auskunft nach § 20 IDG (#23)
+
+Entscheide U60–U63 (Vorschläge, Freigabe Meilenstein «Echtbetrieb» durch Markus; Plan `p23-auskunft-plan.md` im
+Claude-Projekt, Datenschutz-Auflagen 949–955 zwingend). Auflagen 930–955 in DATENSCHUTZ.md § 8, Ablauf in § 6.
+
+- **Rolle:** Zusatzrolle `subject_access` (Recht `subject_access.export`) über `users.subject_access_at` (Migration
+  `2026_12_17_020100`); `User::roleNames` liefert sie nur zusammen mit einer Rolle aus `STAFF_ROLES`, nie für
+  Testpersonen. Vergabe nur per `php artisan registry:auskunft-rolle <email> --auftrag=<Nummer>` (Sicherheitsprotokoll
+  `subject_access.role_granted` bzw. `role_revoked`); jeder Wechsel der Hauptrolle entzieht sie. Keine Vergabe in der
+  Oberfläche (Folge-Issue, falls gewünscht).
+- **Abweichungen zum Plan:** eine POST-Route für Kind und Eltern (`subject` = `student`, `guardian_1`, `guardian_2`)
+  statt einer eigenen Route je Person; Prüfung im Controller statt FormRequest; kein Recht
+  `subject_access.export_special`, die Teilauskunft ergibt sich aus den eigenen Leserechten (Auflage 952).
+- **Bausteine:** `App\Transition\SubjectAccess\SubjectAccessReport` (Kategorien, feste Feldliste, Freitexte,
+  Dritte, Empfänger, «nicht enthalten», Leseprotokolle), `SubjectAccessPdf` (TCPDF, nur Text, ohne Datei),
+  `Verwaltung\SubjectAccessController` (Seite, Download, Dateiname), Seite `verwaltung/kinder/auskunft.tsx`
+  (Stil D) und Abschnitt «Auskunft nach § 20 IDG» auf der Seite des Kindes.
+- **Gesuchstellende Person (950):** Bei der Auskunft über das Kind erscheinen die Angaben der nicht gesuchstellenden
+  erziehungsberechtigten Person nur als «erfasst»; stellt das Kind das Gesuch, erscheinen von beiden Personen
+  Beziehung und Name, Kontaktangaben nur als «erfasst» (Vorschlag). Notfallkontakte der Gemeindeliste sind Angaben
+  Dritter und erscheinen nur als «erfasst».
+- **Löschnachweis (955):** «Gelöscht am» kommt bis #22 aus `not_entering_at`.
+

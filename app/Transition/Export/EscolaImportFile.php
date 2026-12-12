@@ -16,22 +16,22 @@ use Illuminate\Support\Str;
  * Zwei feste Spaltenfolgen (Entscheid Markus 12.12.2026: für CMI und Escola): «escola» wie der Escola-Export der
  * Primar (Format B, 64 Spalten wie die Kopfzeile in ImportVorlagenTest, ohne Abteilung, Auflage 783) und «cmi» wie die
  * Vorlage der Sek «SUS Eintritt (CMI Import)» (Format A, 102 Spalten mit leeren Trennspalten). Kopfzeilen exakt wie
- * die Originale (auch deren Schreibfehler); am Ende beider Formate je die Registry-ID (eindeutige, unveränderliche
- * Kennung des Kindes, dieselbe wie in den Dateinamen der PDFs der Verwaltung) und die Plattform-ID (connect, zur
- * Information, Entscheid Markus 12.12.2026; Zweck ZU PRÜFEN, Auflage 852).
+ * die Originale (auch deren Schreibfehler); am Ende beider Formate die Registry-ID (eindeutige, unveränderliche
+ * Kennung des Kindes, dieselbe wie in den Dateinamen der PDFs der Verwaltung). Keine Plattform-ID (Entscheid Markus
+ * 12.12.2026: aktuell ohne Nutzen, Auflage 852).
  *
  * Zeilen wie #116: nur eintretende Kinder mit massgebender Abteilung, sortiert nach Sek-Schulhaus, Sek-Klasse, Name,
  * Vorname. Werte nur über die feste Zuordnung je Spalte (Allowlist, Auflage 782), nie aus allen Feldern der Details.
  * AHV (K3) und besondere Angaben (K5) gehören dazu (Entscheid Markus 11.12.2026: für admin immer vollständig,
  * Abweichung zu U15/K3, Auflage 780). Nie: Rückseite K4, Bemerkungen der Zuteilung, Elternerklärung, Wünsche, Quelle
- * der Zuteilung.
+ * der Zuteilung, platform_id.
  */
 final class EscolaImportFile
 {
     public const FORMATS = ['escola', 'cmi'];
 
-    /** Kennungen am Ende beider Formate (#142, Entscheide Markus 12.12.2026) */
-    public const ID_COLUMNS = ['Registry-ID', 'Plattform-ID'];
+    /** Kennung am Ende beider Formate (#142, Entscheide Markus 12.12.2026) */
+    public const ID_COLUMNS = ['Registry-ID'];
 
     /** Escola-Export der Primar (Format B), Reihenfolge wie im Original. */
     public const ESCOLA_COLUMNS = [
@@ -182,7 +182,7 @@ final class EscolaImportFile
         $map = [];
         foreach (self::columns($format) as $column) {
             if (in_array($column, self::ID_COLUMNS, true)) {
-                $map[] = $column === 'Registry-ID' ? 'registry_id' : 'platform_id';
+                $map[] = 'registry_id';
 
                 continue;
             }
@@ -221,7 +221,6 @@ final class EscolaImportFile
 
         $values = [
             'registry_id' => $student->id,
-            'platform_id' => (string) $student->platform_id,
             'escola_id' => $escolaId,
             'family_name' => $student->family_name,
             'given_name' => $student->given_name,

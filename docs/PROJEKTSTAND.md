@@ -4,7 +4,9 @@
 > Meilenstein «Echtbetrieb» Nr. 5). Neu in 0.4.0: Bereich «Zuteilung» (#189, Z0–Z9), Leitfaden Zweitgespräche
 > (#213–#218), Elternzugang (#224–#228, Schalter aus), Scan einlesen (#231), Export für CMI und Escola (#142),
 > Demo für Interessierte (#240), Sitemap (#238), Testmail mit Fehlergrund (#143), AHV-Prüfung aus Core (#161),
-> Seitenstil D überall (#245). Rückfragen zum CMI/Escola-Export (852, 854) in #247. Älteres: PROJEKTSTAND-ARCHIV.md.
+> Seitenstil D überall (#245). Rückfragen zum CMI/Escola-Export in #247. Seit 0.4.0 (Echtbetrieb): Lösch-Job
+> `registry:loeschfristen` (#22, PR #254, Fristen als Vorschlag), Auskunft nach § 20 IDG (#23, PR #263), Abklärung
+> Vorabkontrolle (#8). Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 
@@ -71,7 +73,7 @@
 | Zusatzformular (Rückseite) nur wenn erforderlich, Schalter je Kind (K4); Recht `signature_requests.write_special_needs` | PR #209 (Beta) | – | U47 (Bestätigung offen); Auflagen 631–636, 650–653; #202 |
 | PDF ZE1/ZE2 auf Wunsch der Eltern per Mail (AES-256-Passwort-PDF, Mailart `decision_pdf_parents`), Einstellung `REGISTRY_PARENT_DECISION_MAIL` standardmässig aus | PR folgt | – | U48; Auflagen 623–630, 654, 655; #205 |
 | Leitfaden Zweitgespräche: Zeitplan ohne Einigung, Abteilungswunsch der Eltern (`parent_division`), Termin durch die KLP (`scheduled_by_teacher`, `secondary_notified_at`), Liste der Sek-LP (`second_talk_teachers`, Recht `second_talk_teachers.write`), Unterschrift vor Ort SL und Sek-LP, Link `school.guide_url` | uncommittet (PR folgt) | – | U49–U54; Auflagen 670–691; #213–#218 |
-| Importdateien für CMI und Escola nach Abschluss der Klasseneinteilung: CSV «Für CMI» (Vorlage Sek «SUS Eintritt (CMI Import)», 104 Spalten) oder «Für Escola» (Spalten des Escola-Exports, 66), alle Angaben inkl. AHV und K5 nur für admin, am Ende Registry-ID und Plattform-ID; Registry-ID auch im neutralen Export und in den Dateinamen der PDFs der Verwaltung (`EscolaImportFile`, `FormPdf::fileName`, Route `runden.escola-datei`) | Beta (PR #233, #142 Teil 2) | – | Entscheide Markus 11./12.12.2026 (Abweichung U15); Auflagen 780–790, 850–859; #142 |
+| Importdateien für CMI und Escola nach Abschluss der Klasseneinteilung: CSV «Für CMI» (Vorlage Sek «SUS Eintritt (CMI Import)», 103 Spalten) oder «Für Escola» (Spalten des Escola-Exports, 65), alle Angaben inkl. AHV und K5 nur für admin, am Ende Registry-ID (keine Plattform-ID); Registry-ID auch im neutralen Export und in den Dateinamen der PDFs der Verwaltung (`EscolaImportFile`, `FormPdf::fileName`, Route `runden.escola-datei`) | Beta (PR #233, #142 Teil 2) | – | Entscheide Markus 11./12.12.2026 (Abweichung U15); Auflagen 780–790, 850–859; #142 |
 | Konzept Administration; Übertritt U18–U35, Prozess VSA, W6 | main (#40) | – | `docs/KONZEPT-ADMIN.md`, #37 |
 | Konzept registry | Entwurf | – | `docs/KONZEPT-REGISTRY.md` |
 

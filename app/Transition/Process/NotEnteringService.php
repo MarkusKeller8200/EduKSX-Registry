@@ -15,17 +15,12 @@ use App\Models\SecondTalkRequest;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Models\TransitionForm;
-use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
-use App\Models\TransitionStudentDetail;
 use App\Signature\OnsiteSignatures;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
-use App\Transition\Parents\Access\ParentAccessService;
-use App\Transition\Parents\Preinfo\ParentPreinformation;
-use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Scan\PaperScans;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
@@ -127,24 +122,11 @@ final class NotEnteringService
             $escolaFiles = EscolaTransfer::query()->where('transition_student_id', $fresh->id)->removable()->count();
             $recall = $this->signatures->recall($fresh);
 
-            // Elternzugänge (#224, Auflage 744): ausdrücklich vor den Personen (sonst nur über den Fremdschlüssel)
-            // Meldungen der Eltern (#225, Auflage 741): vor den Zugängen, sonst bliebe die Meldung ohne Zugang stehen
-            $parentReports = ParentReports::forgetStudent($fresh);
-            // Vorinformation der Eltern (#228, Auflage 743)
-            $parentPreinfo = ParentPreinformation::forgetStudent($fresh);
-            $parentAccesses = ParentAccessService::forgetStudent($fresh);
-            $guardians = 0;
-            foreach (TransitionGuardian::query()->where('transition_student_id', $fresh->id)->get() as $guardian) {
-                // FK signature_signees.transition_guardian_id: nullOnDelete
-                $guardian->delete();
-                $guardians++;
-            }
-            // weitere Angaben der Gemeindeliste inkl. K5 (#159 Teil B): Zweck entfallen
-            $details = 0;
-            foreach (TransitionStudentDetail::query()->where('transition_student_id', $fresh->id)->get() as $detail) {
-                $detail->delete();
-                $details++;
-            }
+            // K2/K3/K5 mit Elternzugängen, Meldungen und Vorinformation (#22: gemeinsamer Baustein, Verhalten gleich);
+            // Spalten des Kindes speichert der Schluss unten mit not_entering_at
+            $personal = TransitionDataEraser::forgetPersonal($fresh, save: false);
+            ['guardians' => $guardians, 'details' => $details, 'parent_accesses' => $parentAccesses,
+                'parent_reports' => $parentReports, 'parent_preinfo' => $parentPreinfo] = $personal;
             $measures = 0;
             foreach (TransitionMeasure::query()->where('transition_student_id', $fresh->id)->get() as $measure) {
                 $measure->delete();

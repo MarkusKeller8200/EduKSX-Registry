@@ -4,8 +4,11 @@ namespace App\Data;
 
 /**
  * Zweck, Rechtsgrundlage und Löschfrist je Tabelle (DB-Standard B2/B9, IDG Kanton Zürich). Die Fristen sind ein
- * VORSCHLAG aus dem Datenmodell- und Architekturplan vom 2026-12-04 (ZU PRÜFEN, Konzept registry R9) – ein Lösch-Job
- * folgt in Etappe 2; heute löscht nur registry:import-aufraeumen den Zwischenstand.
+ * VORSCHLAG aus dem Datenmodell- und Architekturplan vom 2026-12-04 (ZU PRÜFEN, Konzept registry R9). Der Lösch-Job
+ * registry:loeschfristen (#22, App\Retention) setzt die Fristen der Übertrittsdaten um; Kategorien und Status in
+ * App\Retention\RetentionCatalog und DATENSCHUTZ § 2 «Frist je Datenkategorie». Stichtag ist der Beginn des
+ * Sek-Schuljahrs (nie closed_at, Auflage 144). Mit «Vorschlag – Bestätigung Markus vor Echtbetrieb» bezeichnete
+ * Fristen sind vorläufig angewendet (proposal: true).
  */
 final class Purposes
 {
@@ -75,31 +78,31 @@ final class Purposes
             'transition_students' => [
                 'purpose' => self::TRANSITION.'; Personalien nach Formular Sek Bülach (U12, U13); Gemeinde und BISTA-Ampel auch ohne Klasse (#159 Teil B)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'K1: Übernahme in die Schullaufbahn, danach löschen; K2/K3 nach Übernahme in Connect bzw. 6 Monate nach Ende der Einschulung; K2–K4 sofort bei Nicht-Eintritt',
+                'retention' => 'K1 übernommener Kinder: Löschvorschlag nach der Übernahme in die Schullaufbahn (R9, Knopf); K1 nicht übernommener Kinder (auch «nicht eintretend») Stichtag + 6 Monate, nur ohne Zuteilungsentscheid (sonst zurückgestellt bis Archivpflicht entschieden, U59); K2/K3 Stichtag + 6 Monate; Rekurs-Sperre; Löschjob registry:loeschfristen (#22, täglich); K2–K4 sofort bei Nicht-Eintritt; Stichtag = Beginn des Sek-Schuljahrs (Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
             ],
             'transition_student_details' => [
                 'purpose' => 'Weitere Angaben der Gemeindeliste für die Übernahme in Escola und die BISTA (#159 Teil B, Entscheid 09.12.2026); K5 besondere Angaben nur Sekretariat',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 450–457)',
-                'retention' => 'nach dem Escola-Export bzw. Übernahme, spätestens wie K2; sofort bei Nicht-Eintritt (ZU PRÜFEN, Auflage 456)',
+                'retention' => 'Stichtag + 6 Monate wie K2, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); früher nach dem Escola-Export ZU PRÜFEN (Auflage 456); sofort bei Nicht-Eintritt',
                 'proposal' => true,
             ],
             'transition_guardians' => [
                 'purpose' => 'Erziehungsberechtigte und Kontakte (Formular Sek Bülach)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'nach Übernahme in Connect bzw. 6 Monate nach Ende der Einschulung; sofort bei Nicht-Eintritt',
+                'retention' => 'Stichtag + 6 Monate (Beginn des Sek-Schuljahrs), Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); sofort bei Nicht-Eintritt',
                 'proposal' => true,
             ],
             'transition_forms' => [
                 'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602)',
                 'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
-                'retention' => 'Rückseite (K4) nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; übrige Angaben mit der Einschulung; Grund des Wiederöffnens (reopen_reason_category, #86) spätestens mit K4; Rückseite, Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung sofort bei «nicht eintretend» (#67, U31)',
+                'retention' => 'Rückseite (K4), «erforderlich», Papierbestätigung und Grund des Wiederöffnens (reopen_reason_category, #86) am 31.10. des ersten Sek-Jahres (U14; Löschjob registry:loeschfristen (#22, täglich)); Prüfstand (reviewed_at/by) Stichtag + 30 Tage (Vorschlag – Bestätigung Markus vor Echtbetrieb); übrige Angaben mit dem Kind; Rückseite, Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
             ],
             'transition_measures' => [
                 'purpose' => 'Sonderpädagogische Massnahmen der 6. Klasse (Rückseite, befristete Ausnahme U14)',
                 'legal_basis' => 'VSG §§ 33 ff., VSM (ZU PRÜFEN)',
-                'retention' => 'nach der Klasseneinteilung, spätestens 31.10. des ersten Sek-Jahres; keine Übernahme in die Schullaufbahn; sofort bei «nicht eintretend» (#67, U31)',
+                'retention' => 'spätestens 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich), U14); keine Übernahme in die Schullaufbahn; sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
             ],
             'import_runs' => [
@@ -129,7 +132,7 @@ final class Purposes
             'placement_decisions' => [
                 'purpose' => 'Zuteilungsentscheid 1 und 2 nach VSA-Vorlage; Stufe 3: Überweisung, Entscheid und Eröffnung der Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38), ohne Anhörung, Begründung und Akten; Abteilungswunsch der Eltern beim ZE1 «nicht einverstanden» nur zur Vorbereitung des zweiten Gesprächs (#214, U50, Auflage 675)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'nach Archivpflicht (ZU PRÜFEN, R9); Löschfristen (#22) schliessen Stufe 3 und Rekurs ein; Gesprächsbemerkung, Adressen ZE2 und Abteilungswunsch der Eltern sofort bei «nicht eintretend» (#67, U31, Auflage 673); Abteilungswunsch geleert, sobald die Eltern einverstanden sind',
+                'retention' => 'nach Archivpflicht (ZU PRÜFEN, R9); Löschfristen (#22) schliessen Stufe 3 und Rekurs ein; Gesprächsbemerkung, Adressen ZE2 und Abteilungswunsch der Eltern sofort bei «nicht eintretend» (#67, U31, Auflage 673); Abteilungswunsch geleert, sobald die Eltern einverstanden sind; Löschjob registry:loeschfristen (#22, täglich) zählt Kinder mit Entscheid nur (zurückgestellt, Archivpflicht A4 ZU PRÜFEN)',
                 'proposal' => true,
             ],
             'learners' => [
@@ -172,26 +175,26 @@ final class Purposes
             'email_dispatches' => [
                 'purpose' => 'Nachweis des Versands von Zugang, Code, Erinnerung und Lieferaufträgen an die Primarschulgemeinden sowie des PDF an die Eltern (#205: nur gekürzte Adresse; ohne Inhalt, ohne Passwort)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => 'mit der Einschulung plus 30 Tage',
+                'retention' => 'Stichtag + 30 Tage, inkl. Erinnerungen; PDF an die Eltern und Einladung zur Anhörung 30 Tage nach Versand (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
             ],
             // Digitale Unterschrift über Deepsign (#16, U18–U23, Auflagen 147–166)
             'signature_requests' => [
                 'purpose' => 'Auftrag und Nachweis der digitalen Unterschrift (Prüfsummen, Zeitpunkte, ohne Personendaten)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'retention' => 'Rückseite am 31.10. des ersten Sek-Jahres (wenn beim Dienst gelöscht); Nachweis der übrigen Aufträge Stichtag + 6 Monate + 12 Monate (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); mit dem Kind; sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             'signature_signees' => [
                 'purpose' => 'Unterzeichnende Personen je Auftrag (Rolle, Stand, ohne Adressen)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit dem Auftrag',
+                'retention' => 'mit dem Auftrag (Löschjob registry:loeschfristen (#22, täglich))',
                 'proposal' => true,
             ],
             'signed_documents' => [
                 'purpose' => 'Signiertes Formular und signierte Rückseite bis zur Ablage im Escola-Dossier (verschlüsselt)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => '30 Tage nach Übertragung nach Escola, spätestens 6 Monate nach Ende der Einschulung; Rückseite spätestens 31. Oktober des ersten Sek-Jahres (vorläufig, Auflage 154); sofort bei «nicht eintretend» (#67, U31)',
+                'retention' => '30 Tage nach Übertragung nach Escola, spätestens 6 Monate nach dem Stichtag (Beginn des Sek-Schuljahrs); Rückseite spätestens 31. Oktober des ersten Sek-Jahres (vorläufig, Auflage 154; Rückseite zusätzlich Löschjob registry:loeschfristen (#22, täglich)); sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
             ],
             'escola_transfers' => [
@@ -204,14 +207,14 @@ final class Purposes
             'transition_municipality_reviews' => [
                 'purpose' => 'Bestätigung der Sek-Verwaltung, dass Klassen und Klassenlehrpersonen einer Gemeinde geprüft sind (Voraussetzung Sammelversand), nur IDs, Zeitpunkt und Prüfsumme des Klassenbestands',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit der Einschulung (#22)',
+                'retention' => 'Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
             ],
             // Paket P3 (#114, #115, Datenschutz-Auflagen 260–269); Rechtsgrundlage ZU PRÜFEN (Auflage 260, #45)
             'second_talk_plans' => [
                 'purpose' => 'Planung des zweiten Übertrittsgesprächs mit einer Lehrperson der Sekundarschule (Termin, Ort; Termin auch durch die Klassenlehrperson, #215) und Mitteilung ohne Link an die Lehrpersonen (#114)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
-                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'retention' => 'Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             // Lehrpersonen für Zweitgespräche (#216, U52, Auflagen 682–684, 691); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
@@ -225,14 +228,14 @@ final class Purposes
             'second_talk_requests' => [
                 'purpose' => 'Anfrage der Klassenlehrperson für ein Zweitgespräch mit kurzer Nachricht und Weiterleitung an die zuständige Schulleitung bzw. die Verwaltung Sek (#229); Stand offen, geplant, erledigt',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
-                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'retention' => '30 Tage nach «erledigt», spätestens Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             // Gespräche planen (#198, Paket Z3, Auflage 603); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
             'conversation_appointments' => [
                 'purpose' => 'Planung des Zuteilungsgesprächs (ZE1) mit Eltern und Kind durch die Klassenlehrperson der eigenen Klasse (Datum, Zeit, Ort); die Verwaltung Sek sieht nur die Anzahl (#198)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
-                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'retention' => 'Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             // Anhörung vor der Schulpflege (#203, Paket Z8, Entscheid U45, Auflage 637); Rechtsgrundlage wie die Stufe 3 (U29)
@@ -253,7 +256,7 @@ final class Purposes
             'parent_accesses' => [
                 'purpose' => 'Zugang der Erziehungsberechtigten ohne Konto je Kind und Person mit Link aus der Mail (bestätigte Adresse) und Papiercode; nur Hashes und Zeitpunkte, Vermerk «kein Elternzugang» ohne Grund (#224)',
                 'legal_basis' => self::LEGAL_BASIS.' (Elternzugang und elektronische Kommunikation ZU PRÜFEN, Auflagen 732, 733)',
-                'retention' => 'mit der Person bzw. dem Kind (Einschulung); sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung (Auflage 744)',
+                'retention' => 'mit der Person bzw. dem Kind (Einschulung); sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung (Auflage 744); spätestens Stichtag + 6 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
                 'proposal' => true,
             ],
             // Gesprächsfenster für Eltern (#227, Paket E4, Auflage 748)
@@ -273,20 +276,20 @@ final class Purposes
             'parent_preliminary_responses' => [
                 'purpose' => 'Vorinformation einer erziehungsberechtigten Person vor dem Zuteilungsgespräch («einverstanden» bzw. «im Gespräch besprechen»), damit sich die Klassenlehrperson vorbereiten kann (#228); ohne Rechtswirkung, nie in Druck, Export, PDF oder Escola',
                 'legal_basis' => self::LEGAL_BASIS.' (Elternzugang ZU PRÜFEN, Auflagen 732, 733)',
-                'retention' => 'bis der ZE1 mit der Erklärung der Eltern erfasst ist; mit Zugang und Kind (Einschulung), sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung',
+                'retention' => 'bis der ZE1 mit der Erklärung der Eltern erfasst ist; mit Zugang und Kind (Einschulung), sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung; spätestens Stichtag + 6 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
                 'proposal' => true,
             ],
             // Meldungen der Eltern zu den Personalien (#225, Paket E2, Auflage 741)
             'parent_report_items' => [
                 'purpose' => 'Korrekturen der Personalien und Angaben zu einer zweiten erziehungsberechtigten Person, gemeldet von den Eltern im Elternzugang, bis das Sekretariat sie übernimmt oder verwirft (#225); Wert verschlüsselt und beim Entscheid geleert',
                 'legal_basis' => self::LEGAL_BASIS.' (Elternzugang ZU PRÜFEN, Auflagen 732, 733)',
-                'retention' => '30 Tage nach dem Entscheid; mit dem Kind (Einschulung), sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung',
+                'retention' => '30 Tage nach dem Entscheid; mit dem Kind (Einschulung), sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung; spätestens Stichtag + 6 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
                 'proposal' => true,
             ],
             'placement_wishes' => [
                 'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31); erfasst durch die Verwaltung Sek und die Klassenlehrperson im Gespräch (U46)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260; «nicht mit Kind» Erforderlichkeit ZU PRÜFEN, Auflage 640)',
-                'retention' => 'mit dem Kind (Einschulung) und mit dem genannten Kind; sofort bei «nicht eintretend» des Kindes oder des genannten Kindes (U31, Auflage 644); Vorschlag: nach der Klasseneinteilung (#31) und Ablauf der Rekursfrist (offen, Auflagen 268, 644, #22)',
+                'retention' => 'Stichtag + 30 Tage (nach der Klasseneinteilung), zurückgestellt bei Rekurs-Sperre des Kindes oder des genannten Kindes (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); mit dem Kind und mit dem genannten Kind; sofort bei «nicht eintretend» des Kindes oder des genannten Kindes (U31, Auflage 644)',
                 'proposal' => true,
             ],
             // Klasseneinteilung (#31, F13, Auflage 536): Fristen mit den Übertrittsdaten bzw. mit der Person
@@ -326,21 +329,21 @@ final class Purposes
             'document_codes' => [
                 'purpose' => 'Zuordnung von Hand unterschriebener Blätter (Formular, Rückseite, ZE1, ZE2) zu Kind und Stand über einen zufälligen Code auf dem Blatt (Papier-Rückfall der Unterschrift)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'retention' => 'Rückseite am 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich)); übrige mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             // Scans unterschriebener Blätter (#231, Paket P, Entscheid Markus 11.12.2026, Auflagen 770–779)
             'paper_scans' => [
                 'purpose' => 'Scan des von Hand unterschriebenen Blatts (Formular, Rückseite, ZE1, ZE2) als Beleg zu «Papier liegt vor», je Kind und Dokument der letzte Scan (verschlüsselt)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 779)',
-                'retention' => '6 Monate nach Ende der Einschulung, Rückseite spätestens 31. Oktober des ersten Sek-Jahres (vorläufig wie Auflage 154, Löschjob registry:scans-aufraeumen); sofort beim Wiederöffnen und bei «nicht eintretend» (U31)',
+                'retention' => '6 Monate nach Ende der Einschulung, Rückseite spätestens 31. Oktober des ersten Sek-Jahres (vorläufig wie Auflage 154, Löschjob registry:scans-aufraeumen); sofort beim Wiederöffnen und bei «nicht eintretend» (U31); Rückseite zusätzlich Löschjob registry:loeschfristen (#22, täglich)',
                 'proposal' => true,
             ],
             // Unterschrift vor Ort (#201, Z4 aus #189, Entscheid U44, Auflagen 606–613)
             'onsite_signatures' => [
                 'purpose' => 'Einfache elektronische Unterschrift der Erziehungsberechtigten und der Klassenlehrperson im Gespräch, beim ZE2 auch der Schulleitung und der Lehrperson der Sekundarschule (#217) (Bild oder eingetippter Name), nur um sie in das PDF des Dokuments zu setzen; Rechtswirkung ZU PRÜFEN (Auflage 610)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 260, 610)',
-                'retention' => 'mit dem Kind (Einschulung); sofort beim Wiederöffnen des Formulars und bei «nicht eintretend» (U31, Auflage 608)',
+                'retention' => 'Rückseite am 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich)); übrige mit dem Kind (Einschulung); sofort beim Wiederöffnen und bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             'career_class_assignments' => [

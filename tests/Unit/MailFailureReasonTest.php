@@ -22,6 +22,8 @@ final class MailFailureReasonTest extends TestCase
             'aufloesen' => ['Der Name des SMTP-Servers lässt sich nicht auflösen.', 0, 'connect'],
             'verschluesselung' => ['Unable to connect with STARTTLS: stream_socket_enable_crypto(): SSL operation failed', 0, 'tls'],
             'abgelehnt' => ['Expected response code "250" but got code "550", with message "550 5.7.60 SMTP; Client does not have permissions to send as this sender".', 550, 'rejected'],
+            'ssl_abgewiesen' => ['Connection could not be established with host "ssl://smtp.schule.example:465": stream_socket_client(): Unable to connect to ssl://smtp.schule.example:465 (Connection refused)', 0, 'connect'],
+            'starttls_pflicht' => ['Expected response code "250" but got code "530", with message "530 5.7.0 Must issue a STARTTLS command first".', 530, 'tls'],
             'unbekannt' => ['Etwas anderes', 0, 'unknown'],
         ];
     }

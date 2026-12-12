@@ -6,6 +6,7 @@ use EduKSX\Core\Mail\MailConnection;
 use EduKSX\Core\Mail\Transport\ConnectionTransport;
 use Psr\Log\NullLogger;
 use Symfony\Component\Mailer\Transport\Smtp\SmtpTransport;
+use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 use Throwable;
 
 /**
@@ -20,6 +21,9 @@ use Throwable;
  */
 final class MailFailureReason
 {
+    /** Sekunden für den Verbindungsaufbau zur Einordnung. */
+    public const PROBE_TIMEOUT = 10.0;
+
     /** Grund → Text für die Meldung. */
     public const LABELS = [
         'auth' => 'Benutzername oder Passwort falsch bzw. Anmeldung nicht erlaubt (z. B. App-Passwort oder SMTP-Anmeldung beim Anbieter ausgeschaltet).',
@@ -63,6 +67,11 @@ final class MailFailureReason
             if (! $transport instanceof SmtpTransport) {
                 return ['reason' => 'unknown', 'code' => null];
             }
+            // eigener kurzer Timeout, damit die Einordnung die Wartezeit nicht verdoppelt
+            $stream = $transport->getStream();
+            if ($stream instanceof SocketStream) {
+                $stream->setTimeout(self::PROBE_TIMEOUT);
+            }
             $transport->start();
             $transport->stop();
         } catch (Throwable $e) {
@@ -82,20 +91,25 @@ final class MailFailureReason
     {
         $code = $e->getCode();
         $smtp = is_int($code) && $code >= 200 && $code <= 599 ? $code : null;
-        $text = strtolower($e->getMessage());
+        // «ssl://host» steht bei SSL/TLS ab Verbindungsaufbau in jeder Meldung, auch bei «Connection refused»
+        $text = str_replace(['ssl://', 'tls://'], '', strtolower($e->getMessage()));
 
-        if (in_array($smtp, [530, 534, 535, 538], true) || str_contains($text, 'authenticat') || str_contains($text, 'username')) {
+        if (in_array($smtp, [534, 535, 538], true) || str_contains($text, 'authenticat') || str_contains($text, 'username')) {
             return ['reason' => 'auth', 'code' => $smtp];
         }
+        // 530 «Must issue STARTTLS» gehört zur Verschlüsselung
         foreach (['ssl', 'tls', 'certificate', 'crypto', 'handshake'] as $needle) {
             if (str_contains($text, $needle)) {
                 return ['reason' => 'tls', 'code' => $smtp];
             }
         }
-        foreach (['could not be established', 'timed out', 'timeout', 'getaddrinfo', 'name or service', 'connection refused', 'unable to connect', 'nicht erlaubt', 'interne adresse', 'nicht aufl'] as $needle) {
+        foreach (['could not be established', 'timed out', 'timeout', 'getaddrinfo', 'name or service', 'connection refused', 'unable to connect', 'network is unreachable', 'nicht erlaubt', 'interne adresse', 'nicht aufl'] as $needle) {
             if (str_contains($text, $needle)) {
                 return ['reason' => 'connect', 'code' => $smtp];
             }
+        }
+        if ($smtp === 530) {
+            return ['reason' => 'auth', 'code' => $smtp];
         }
         if ($smtp !== null && $smtp >= 550) {
             return ['reason' => 'rejected', 'code' => $smtp];

@@ -12,6 +12,7 @@ use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use EduKSX\Core\Mail\MailConnection;
 use EduKSX\Core\Mail\MailConnections;
+use EduKSX\Core\Mail\Transport\SmtpHost;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,6 +58,7 @@ final class AdminMailConnectionsTest extends TestCase
     protected function tearDown(): void
     {
         MailHostGuard::resolveUsing(null);
+        SmtpHost::resolveUsing(null);
         parent::tearDown();
     }
 
@@ -115,15 +117,12 @@ final class AdminMailConnectionsTest extends TestCase
         $this->getJson(self::BASE)->assertOk()->assertJsonPath('locked', false)->assertJsonCount(1, 'connections');
     }
 
-    /**
-     * Die Oberfläche ruft die Endpunkte ohne Schrägstrich am Pfadende auf (resources/js/lib/mail-client.ts): Apache
-     * (public/.htaccess) leitet `…/` mit 301 um, und aus POST würde GET. Übersicht und Anlegen über den Pfad ohne
-     * Schrägstrich.
-     */
     public function test_testmail_nennt_einen_klaren_grund_ohne_serverangaben(): void
     {
         $this->signIn('admin');
-        // smtp.schule.example lässt sich nicht auflösen (.example): Core scheitert, registry nennt den Grund (#143)
+        // smtp.schule.example lässt sich im Transport nicht auflösen (ohne echte DNS-Abfrage): Core scheitert, registry
+        // nennt den Grund (#143)
+        SmtpHost::resolveUsing(fn (string $host): array => []);
         $id = $this->create($this->smtp());
         $response = $this->postJson(self::BASE.'/'.$id.'/test', ['to' => 'empfang@schule.example'])
             ->assertStatus(422)
@@ -140,6 +139,11 @@ final class AdminMailConnectionsTest extends TestCase
         }
     }
 
+    /**
+     * Die Oberfläche ruft die Endpunkte ohne Schrägstrich am Pfadende auf (resources/js/lib/mail-client.ts): Apache
+     * (public/.htaccess) leitet `…/` mit 301 um, und aus POST würde GET. Übersicht und Anlegen über den Pfad ohne
+     * Schrägstrich.
+     */
     public function test_anlegen_ueber_pfad_ohne_schraegstrich(): void
     {
         $this->assertFalse(str_ends_with(self::BASE, '/'));

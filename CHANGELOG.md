@@ -22,10 +22,27 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Zeitplan am Schluss die Anzahl Schulen mit Fehlercode. Fristen sind «Vorschlag – Bestätigung Markus vor
   Echtbetrieb» (DATENSCHUTZ § 2, Auflagen 900–920 und 957, KONZEPT-UEBERTRITT U56–U59).
 
+- Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–955): Auf der Seite des Kindes führt der Abschnitt
+  «Auskunft nach § 20 IDG» zur neuen Seite `/verwaltung/kinder/{id}/auskunft`. Dort wählt die berechtigte Person, über
+  wen (Kind, erziehungsberechtigte Person 1 oder 2) und für wen (gesuchstellende Person) die Auskunft erstellt wird,
+  gibt die Geschäftsnummer an, bestätigt Gesuch, Identität und beim Kind die Vertretungsbefugnis bzw.
+  Urteilsfähigkeit und lädt die Datei als **PDF** oder **JSON** (Schema `registry.subject_access.v1`) herunter. Je
+  Kategorie stehen Zweck, Rechtsgrundlage und Löschfrist; leere Kategorien mit «Keine Angaben», gelöschte («nicht
+  eintretend») mit «Gelöscht am». Inhalt nur nach den eigenen Leserechten; Angaben der anderen erziehungsberechtigten
+  Person nur «erfasst»; andere Kinder in Wünschen «ein anderes Kind»; Freitexte im Klartext nur mit eigener
+  Bestätigung. Datei ohne Ablage auf dem Server, Dateiname mit Geschäftsnummer und Datum, Sicherheits- und
+  Leseprotokoll nur mit IDs; frischer zweiter Faktor.
+- Zusatzrolle «Auskunft» (`subject_access`, Recht `subject_access.export`, Auflage 949): nicht Teil von `admin`, je
+  Person zusätzlich zur Rolle zugewiesen mit `php artisan registry:auskunft-rolle <email> --auftrag=<Geschäftsnummer>`
+  (entziehen mit `--entziehen`); ein Rollenwechsel entzieht sie. Migration `2026_12_17_020100`
+  (`users.subject_access_at`). Die Benutzerliste zeigt «+ Auskunft».
+
 ### Geändert
 
 - Signierte PDF und Scans rechnen ihre Löschfrist mit dem eingestellten Stichtag des Schuljahrs statt fest mit dem
   1. August (#22, Auflage 914).
+- Rechte-Matrix und `config/eduksx.php`: «Administration» für die Importdateien CMI/Escola ist die Rolle `admin`
+  (Auflage 854, bestätigt Markus 12.12.2026).
 
 ## [0.4.0] – 2026-12-12
 

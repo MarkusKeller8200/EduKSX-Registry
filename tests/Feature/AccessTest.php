@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\TransitionRound;
+use App\Models\User;
 use EduKSX\Core\Access\Abilities;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -120,11 +121,21 @@ final class AccessTest extends TestCase
         $this->assertNotContains('class_assignments.write', $roles['secretariat']);
     }
 
+    public function test_auskunft_nur_in_der_zusatzrolle(): void
+    {
+        // #23, Auflage 949: subject_access.export ist nicht Teil von admin, sondern eine eigene Rolle je Person
+        $roles = Abilities::roles();
+        $with = array_keys(array_filter($roles, fn (array $abilities): bool => in_array('subject_access.export', $abilities, true)));
+        $this->assertSame(['subject_access'], $with);
+        $this->assertSame(['subject_access.export'], $roles['subject_access']);
+        $this->assertNotContains('subject_access', User::STAFF_ROLES);
+    }
+
     public function test_steckbrief_nennt_rollen_und_rechte(): void
     {
         $this->get('/.well-known/eduksx-module.json')
             ->assertOk()
-            ->assertJsonPath('roles', ['reader', 'editor', 'admin', 'school_head', 'special_needs', 'secretariat', 'primary_office', 'primary_office_admin'])
+            ->assertJsonPath('roles', ['reader', 'editor', 'admin', 'school_head', 'special_needs', 'secretariat', 'primary_office', 'primary_office_admin', 'subject_access'])
             ->assertJsonFragment(['name' => 'placement_decisions.read_sensitive', 'scope_action' => 'read', 'sensitive' => true]);
     }
 }

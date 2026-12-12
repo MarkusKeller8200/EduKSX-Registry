@@ -69,6 +69,7 @@ use App\Http\Controllers\Verwaltung\SecondTalkInvitationController;
 use App\Http\Controllers\Verwaltung\SecondTalkRequestController;
 use App\Http\Controllers\Verwaltung\SecondTalkTeacherController;
 use App\Http\Controllers\Verwaltung\SignatureController;
+use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
 use App\Http\Middleware\EnsureParentAccessEnabled;
@@ -351,6 +352,11 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::post('/klassen/{class}/frist', [TransitionClassController::class, 'extendDeadline'])->middleware('can:transition_rounds.write')->name('klassen.deadline');
         Route::post('/kinder/{student}/wieder-oeffnen', [TransitionClassController::class, 'reopen'])->middleware('can:transition_rounds.write')->name('kinder.reopen');
         Route::get('/kinder/{student}', [TransitionClassController::class, 'student'])->middleware('can:placement_decisions.read')->name('kinder.show');
+        // Auskunft nach § 20 IDG (#23, U60, Auflagen 930, 949): Zusatzrolle «Auskunft», frischer zweiter Faktor, throttle
+        Route::middleware(['can:subject_access.export', 'two-factor.fresh'])->group(function (): void {
+            Route::get('/kinder/{student}/auskunft', [SubjectAccessController::class, 'show'])->whereUuid('student')->name('kinder.auskunft');
+            Route::post('/kinder/{student}/auskunft', [SubjectAccessController::class, 'export'])->whereUuid('student')->middleware('throttle:10,1')->name('kinder.auskunft.export');
+        });
         // Papier-Rückfall für die Rückseite mit Bestätigung und Sicherheitsprotokoll (#16, Auflage 153)
         // Recht im Controller (SignatureController::mayControl): Rückseite auch mit signature_requests.write_special_needs
         // und dem Recht für die Rückseite (Z7, #202, Auflage 650)

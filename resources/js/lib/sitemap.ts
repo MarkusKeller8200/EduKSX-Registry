@@ -130,6 +130,12 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             reach: 'link',
             via: 'Klasse, Zuteilungsentscheide, Wünsche, Papier, Scan oder Kinder einteilen › Kind',
         },
+        {
+            path: '/verwaltung/kinder/{student}/auskunft',
+            label: 'Auskunft nach § 20 IDG (nur Zusatzrolle «Auskunft»)',
+            reach: 'link',
+            via: 'Kind › Auskunft erstellen',
+        },
     ],
     'zuteilung-pruefliste': [
         {

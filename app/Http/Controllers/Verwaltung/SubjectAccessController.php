@@ -1,0 +1,152 @@
+<?php
+
+namespace App\Http\Controllers\Verwaltung;
+
+use App\Http\Controllers\Controller;
+use App\Models\RoleRequest;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionStudent;
+use App\Models\User;
+use App\Support\Organization;
+use App\Transition\SubjectAccess\SubjectAccessPdf;
+use App\Transition\SubjectAccess\SubjectAccessReport;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–955): Seite mit Auswahl und Download als JSON oder PDF.
+ * Recht subject_access.export (Zusatzrolle «Auskunft», Auflage 949), frischer zweiter Faktor und throttle an der Route.
+ * Pflicht: Geschäftsnummer (Muster wie Rollenanträge, keine Namen), Bestätigung «Gesuch schriftlich, Identität geprüft»
+ * und beim Kind «Vertretungsbefugnis bzw. Urteilsfähigkeit geprüft» (Auflagen 935, 950). Freitexte im Klartext nur mit
+ * eigener Bestätigung (Auflage 951). Datei direkt in der Antwort, nie auf dem Server (Auflagen 933, 953), Dateiname mit
+ * bereinigter Geschäftsnummer und Datum, ohne Namen und UUID (Auflage 954). Protokoll nur mit IDs (Auflage 934).
+ */
+class SubjectAccessController extends Controller
+{
+    public const FORMATS = ['json', 'pdf'];
+
+    public function show(Request $request, TransitionStudent $student): Response
+    {
+        $user = $this->user($request);
+        $personal = Gate::forUser($user)->allows('transition_students.read_personal');
+        $guardians = $student->guardians()->orderBy('position')->get(['id', 'position', 'relationship_type'])
+            ->map(fn (TransitionGuardian $g): array => [
+                'position' => $g->position,
+                // Beziehung ist K2: ohne Recht nur die Position
+                'label' => 'Erziehungsberechtigte Person '.$g->position.($personal ? ' ('.$g->relationship_type->label().')' : ''),
+            ])->values()->all();
+
+        return Inertia::render('verwaltung/kinder/auskunft', [
+            'student' => [
+                'id' => $student->id,
+                'name' => $student->family_name.', '.$student->given_name,
+                'class' => $student->className(),
+                'class_id' => $student->transition_class_id,
+                'not_entering' => $student->not_entering_at !== null,
+            ],
+            'guardians' => $guardians,
+            'omitted' => SubjectAccessReport::omittedFor($user),
+            'not_included' => SubjectAccessReport::NOT_INCLUDED,
+            'handling' => SubjectAccessReport::HANDLING,
+            'csrf_token' => csrf_token(),
+        ]);
+    }
+
+    public function export(Request $request, TransitionStudent $student, SubjectAccessPdf $pdf): HttpResponse
+    {
+        $user = $this->user($request);
+        $positions = $student->guardians()->pluck('position')->map(fn (mixed $p): string => 'guardian_'.$p)->all();
+        $data = $request->validate([
+            'subject' => ['required', Rule::in(['student', ...$positions])],
+            'requester' => ['required_if:subject,student', 'nullable', Rule::in(['student', ...$positions])],
+            'format' => ['required', Rule::in(self::FORMATS)],
+            'reference' => ['required', 'string', 'min:3', 'max:50', 'regex:'.RoleRequest::REFERENCE_PATTERN],
+            'confirmed' => ['accepted'],
+            'authority_confirmed' => ['exclude_unless:subject,student', 'accepted'],
+            'free_text' => ['nullable', 'boolean'],
+        ], [
+            'subject.in' => 'Bitte wählen, über wen die Auskunft erteilt wird.',
+            'requester.required_if' => 'Bitte die gesuchstellende Person wählen.',
+            'requester.in' => 'Bitte die gesuchstellende Person wählen.',
+            'reference.required' => 'Bitte die Geschäftsnummer des Gesuchs angeben.',
+            'reference.min' => 'Bitte die Geschäftsnummer des Gesuchs angeben.',
+            'reference.regex' => 'Nur Geschäftsnummer: Buchstaben, Ziffern, Leerzeichen, Punkt, Schrägstrich und Bindestrich, keine Namen.',
+            'confirmed.accepted' => 'Bitte bestätigen, dass das Gesuch schriftlich vorliegt und die Identität geprüft ist.',
+            'authority_confirmed.accepted' => 'Bitte bestätigen, dass die Vertretungsbefugnis bzw. die Urteilsfähigkeit geprüft ist.',
+        ]);
+        $reference = trim((string) $data['reference']);
+        $format = (string) $data['format'];
+        $freeText = (bool) ($data['free_text'] ?? false);
+
+        if ($data['subject'] === 'student') {
+            $requester = (string) $data['requester'];
+            $report = SubjectAccessReport::forStudent($user, $student, $requester, $reference, $freeText);
+            $position = null;
+        } else {
+            $position = (int) substr((string) $data['subject'], -1);
+            $guardian = $student->guardians()->where('position', $position)->first();
+            if ($guardian === null) {
+                throw ValidationException::withMessages(['subject' => 'Diese erziehungsberechtigte Person ist nicht erfasst.']);
+            }
+            $requester = 'guardian_'.$position;
+            $report = SubjectAccessReport::forGuardian($user, $student, $guardian, $reference);
+        }
+
+        SubjectAccessReport::logReads($report, $student);
+        unset($report['_reads']);
+        $categories = is_array($report['categories']) ? $report['categories'] : [];
+        SecurityLog::record('subject_access.exported', Organization::id(), [
+            'subject' => $position === null ? 'student' : 'guardian',
+            'student_id' => $student->id,
+            'guardian_position' => $position,
+            'requester' => $requester,
+            'format' => $format,
+            'free_text' => $data['subject'] === 'student' ? $freeText : false,
+            'categories' => array_values(array_map(fn (array $c): string => (string) $c['key'], array_filter($categories, fn (array $c): bool => $c['status'] !== 'omitted'))),
+            'omitted' => array_values(array_map(fn (array $c): string => (string) $c['key'], array_filter($categories, fn (array $c): bool => $c['status'] === 'omitted'))),
+            'reference' => $reference,
+        ]);
+
+        $name = self::fileName($position, $reference, $format);
+        $body = $format === 'pdf'
+            ? $pdf->bytes($report)
+            : (string) json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+
+        return response($body, 200, [
+            'Content-Type' => $format === 'pdf' ? 'application/pdf' : 'application/json; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$name.'"',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Robots-Tag' => 'noindex, nofollow',
+        ]);
+    }
+
+    /**
+     * Dateiname mit bereinigter Geschäftsnummer und Datum, ohne Namen und UUID (Auflage 954), z. B.
+     * «auskunft-kind-DS-2026-17-2026-12-12.json».
+     */
+    public static function fileName(?int $guardianPosition, string $reference, string $format): string
+    {
+        $clean = trim((string) preg_replace('/-+/', '-', (string) preg_replace('/[^A-Za-z0-9]+/', '-', $reference)), '-');
+        $clean = substr($clean !== '' ? $clean : 'ohne-nummer', 0, 50);
+        $subject = $guardianPosition === null ? 'kind' : 'erziehungsberechtigte-'.$guardianPosition;
+
+        return 'auskunft-'.$subject.'-'.$clean.'-'.now()->format('Y-m-d').'.'.$format;
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        return $user;
+    }
+}

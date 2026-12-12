@@ -16,8 +16,9 @@ final class CareerReadLog
     /** @param  array<int, mixed>  $learnerIds */
     public static function sensitive(string $context, array $learnerIds): string
     {
-        if (! in_array($context, ['detail', 'list', 'pdf', 'export'], true)) {
-            throw new \InvalidArgumentException("Unbekannter Zusammenhang «{$context}» (detail, list, pdf, export).");
+        // subject_access: Auskunft nach § 20 IDG (#23)
+        if (! in_array($context, ['detail', 'list', 'pdf', 'export', 'subject_access'], true)) {
+            throw new \InvalidArgumentException("Unbekannter Zusammenhang «{$context}» (detail, list, pdf, export, subject_access).");
         }
 
         return SecurityLog::record(self::ACTION, Organization::id(), array_filter([

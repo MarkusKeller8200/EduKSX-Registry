@@ -41,7 +41,12 @@ Konzept: [docs/KONZEPT-UEBERTRITT.md](docs/KONZEPT-UEBERTRITT.md). Konto der Ver
 ```bash
 php artisan registry:konto-anlegen verwaltung@schule.example --rolle=admin   # gibt ein einmaliges Passwort aus
 php artisan registry:konto-anlegen sl@schule.example --rolle=school_head --auftrag=SB-2026-17   # sensible Rolle nur mit Auftrag
+php artisan registry:auskunft-rolle sekretariat@schule.example --auftrag=DS-2026-3   # Zusatzrolle «Auskunft» (§ 20 IDG, #23)
 ```
+
+Die Zusatzrolle «Auskunft» (Recht `subject_access.export`) gehört zu keiner Rolle, auch nicht zu `admin`: Sie wird je
+Person zusätzlich vergeben (mit Auftragsreferenz), mit `--entziehen` entzogen und bei einem Rollenwechsel automatisch
+entfernt. Ablauf der Auskunft: [docs/DATENSCHUTZ.md](docs/DATENSCHUTZ.md) § 6.
 
 Weitere Konten legt die Administration unter `/admin/benutzer` an (Einladung mit Link zum Setzen des Passworts). Die
 Rollen `admin`, `school_head`, `special_needs` und `secretariat` vergibt sie nur nach dem Vier-Augen-Prinzip; die Funktionsadresse der

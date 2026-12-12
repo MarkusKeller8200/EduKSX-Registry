@@ -18,7 +18,7 @@ final class ReadLog
 
     public const ACTION_SPECIAL_NEEDS = 'special_needs.read';
 
-    /** Besondere Angaben der Gemeindeliste (K5, #159 Teil B) ausgegeben, z. B. in der Escola-Importdatei (#142, Auflage 781) */
+    /** Besondere Angaben der Gemeindeliste (K5, #159 Teil B) ausgegeben, z. B. in den Importdateien für CMI und Escola (#142, Auflage 781) */
     public const ACTION_SPECIAL_DETAILS = 'special_details.read';
 
     /** Namenslisten der Klasseneinteilung (#31, Auflage 529): wer welche Kinder mit Schulhaus und Klasse gesehen hat */

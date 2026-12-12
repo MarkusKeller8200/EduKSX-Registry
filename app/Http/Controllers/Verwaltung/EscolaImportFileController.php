@@ -12,7 +12,7 @@ use EduKSX\Core\Security\SecurityLog;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Escola-Importdatei als CSV (#142, Auflagen 780–785): nur mit transition_students.export,
+ * Importdateien für CMI und Escola als CSV (#142, Auflagen 780–785): nur mit transition_students.export,
  * placement_decisions.read_sensitive und transition_students.read_personal sowie frischem zweitem Faktor (Route), erst
  * nach Abschluss der Klasseneinteilung. Enthält AHV (K3) und K5 (Entscheid Markus 11.12.2026, Auflage 780). Jeder
  * Download steht im Leseprotokoll (Zuteilung, AHV, K5, Klasseneinteilung; Zusammenhang «export») und als eigenes

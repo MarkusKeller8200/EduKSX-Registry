@@ -148,7 +148,7 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
   (`App\Support\MailHostGuard`, beim Speichern und vor der Testmail; seit eduksx/core 0.8 prüft Core zusätzlich im
   Transport); `security_events` `mail.connection_rejected` nur mit Aktion, ID und Feldnamen. Die übrigen Einträge
   (`mail.connection_created`, `_updated`, `_default_set`, `_activated`, `_deactivated`, `_deleted`, `_tested`,
-  `_test_failed`) schreibt seit 0.8 Core selbst, ebenso die Sperre der Testmail (409) und den Absender je Verbindung
+  `_test_failed`) schreibt seit 0.8 Core selbst; registry ergänzt bei fehlgeschlagener Testmail den klaren Grund (#143, `App\Support\MailFailureReason`, Meldung mit festem Text und SMTP-Code, `mail.connection_test_reason` nur mit ID, Grund und Code, Auflage 346), ebenso die Sperre der Testmail (409) und den Absender je Verbindung
   (#168); nach jeder erfolgreichen Änderung und Testmail `queue:restart` (Core übernimmt Verbindungen einmal je
   Prozess; die Testmail schaltet die Standard-Verbindung frei).
   Anbieter «log» (ganze Mail ins Server-Log) nur in local und testing (wie eduksx/core 0.8, `MailConnections::logProviderAllowed`; dev = staging nicht mehr) (422, Auflage 290); Testmail (Core) bei

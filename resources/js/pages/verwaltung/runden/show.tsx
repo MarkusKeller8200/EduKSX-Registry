@@ -78,24 +78,25 @@ type ExportCounts = {
     without_placement: number;
 };
 
-/** Escola-Importdatei (#142): nur ob verfügbar, nur mit Recht */
+/** Importdateien für CMI und Escola (#142): nur ob verfügbar, nur mit Recht */
 type EscolaFile = { available: boolean };
 
-/** Spaltenfolgen der Escola-Importdatei (#142) */
+/** Zielsysteme der Importdateien (#142) */
 const ESCOLA_FILE_FORMATS = [
     {
-        format: 'escola',
-        label: 'Spalten wie Escola-Export (64 Spalten)',
-        hint: 'Gleiche Spalten wie die Escola-Liste der Primar; Klasse = Sek-Klasse, ohne Abteilung.',
+        format: 'cmi',
+        label: 'Für CMI (104 Spalten)',
+        hint: 'Spalten wie die Vorlage der Sek «SUS Eintritt (CMI Import)»; mit Sek-Schulhaus, Sek-Klasse und Abteilung.',
     },
     {
-        format: 'vorlage',
-        label: 'Vorlage Sek «SUS Eintritt» (102 Spalten)',
-        hint: 'Gleiche Spalten wie die Vorlage der Sek für die Gemeinden; mit Sek-Schulhaus, Sek-Klasse und Abteilung.',
+        format: 'escola',
+        label: 'Für Escola (66 Spalten)',
+        hint: 'Spalten wie der Escola-Export der Primar; Klasse = Sek-Klasse, ohne Abteilung.',
     },
 ] as const;
 
 const EXPORT_COLUMNS = [
+    'Registry-ID',
     'Escola-ID',
     'Nachname',
     'Vorname',
@@ -537,15 +538,18 @@ export default function RoundShow({
 
             {escolaFile !== null ? (
                 <PageSection
-                    title="Escola-Importdatei (CSV)"
+                    title="Importdateien für CMI und Escola (CSV)"
                     columns={1}
                     description={
                         <SectionNote>
                             Alle Angaben der Gemeindelisten der eintretenden
                             Kinder mit massgebender Abteilung, mit Sek-Schulhaus
-                            und Sek-Klasse, zum Einlesen in Escola. Enthält auch
-                            AHV-Nummer und besondere Angaben (Konfession, ISR,
-                            Gesundheit, Ernährung).
+                            und Sek-Klasse, zum Einlesen in CMI oder Escola.
+                            Enthält auch AHV-Nummer und besondere Angaben
+                            (Konfession, ISR, Gesundheit, Ernährung). Die
+                            letzten zwei Spalten sind die Registry-ID
+                            (eindeutige Kennung des Kindes) und die
+                            Plattform-ID.
                         </SectionNote>
                     }
                 >
@@ -558,8 +562,10 @@ export default function RoundShow({
                                 Die Datei enthält besonders schützenswerte
                                 Personendaten. Nur auf schuleigenen Geräten bzw.
                                 Ablagen speichern, nicht per E-Mail versenden
-                                und nach dem Einlesen in Escola löschen. Der
-                                Download wird protokolliert.
+                                und nach dem Einlesen in CMI bzw. Escola
+                                löschen. Der Download wird protokolliert. Die
+                                PDFs eines Kindes tragen dieselbe Registry-ID im
+                                Dateinamen.
                             </p>
                             <ul className="flex flex-col gap-3">
                                 {ESCOLA_FILE_FORMATS.map((item) => (
@@ -569,7 +575,7 @@ export default function RoundShow({
                                     >
                                         <div>
                                             <a
-                                                href={`/verwaltung/einschulungen/${round.id}/export/escola-${item.format}.csv`}
+                                                href={`/verwaltung/einschulungen/${round.id}/export/${item.format}-import.csv`}
                                                 download
                                                 aria-describedby={`escola-file-${item.format} escola-file-privacy`}
                                                 className={buttonClasses({
@@ -591,7 +597,7 @@ export default function RoundShow({
                         </>
                     ) : (
                         <p>
-                            Die Escola-Importdatei steht bereit, sobald die
+                            Die Importdateien stehen bereit, sobald die
                             Klasseneinteilung abgeschlossen ist.
                         </p>
                     )}

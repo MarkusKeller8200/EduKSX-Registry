@@ -8,6 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Export für CMI und Escola (#142 Teil 2, Entscheide Markus 12.12.2026): Die Importdateien heissen «Für CMI» (Vorlage
+  Sek «SUS Eintritt (CMI Import)», Adresse `…/export/cmi-import.csv`) und «Für Escola» (`…/export/escola-import.csv`),
+  weiterhin nur für `admin`. Am Ende beider Dateien stehen die **Registry-ID** (eindeutige, unveränderliche Kennung des
+  Kindes) und die Plattform-ID (connect, zur Information). Der neutrale Export der Einteilung hat die Registry-ID als
+  erste Spalte. PDFs eines Kindes, welche die Verwaltung Sek herunterlädt (Formular, Rückseite, ZE1/ZE2, signierte
+  Dokumente, Scans), tragen dieselbe Registry-ID im Dateinamen; Klassenlehrperson Primar und Eltern bekommen weiterhin
+  Dateinamen ohne Kennung. Auflagen 850–859.
 - Demo für Interessierte (#240, KONZEPT-ADMIN AD26): Die Startseite hat die Karten «Anmelden» und «Demo ansehen»;
   Produktion verlinkt nur auf die getrennte Demo-Instanz (`REGISTRY_DEMO_LINK`, nur https, eigene Nachbar-Subdomain).
   Auf der Demo-Instanz startet ein Knopf ohne Code und ohne Angaben (Demo-Code optional über `REGISTRY_DEMO_CODE`) eine
@@ -288,6 +295,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Hinweise der Benutzerverwaltung in der linken Spalte; Links im Kopfband als Knöpfe; Kopfband auf dem Einstieg der
   Klassenlehrperson. Entscheid Markus: Grosse Arbeitstabellen (Klasseneinteilung, ZE2, Rekurse und Wünsche) dürfen als
   «Tabellenseite» die volle Breite nutzen.
+- Testmail nennt einen klaren Grund (#143): Statt nur des Klassennamens zeigt die Testmail «Benutzername oder Passwort
+  falsch …», «Server oder Port nicht erreichbar», «Verschlüsselung passt nicht zum Port», «Absender oder Empfänger
+  abgelehnt» bzw. den Grund des Dienstes (Microsoft, Google), mit SMTP-Code. Bei SMTP ordnet registry den Fehler mit
+  einem Verbindungsaufbau ohne Versand ein; vorläufig in registry, bis EduKSX-Core einen Baustein hat. Auflage 346.
 - Demo-Modus (#240, ersetzt Teile von #162): kein Demo-Zugangskonto und keine Meldung «neuer Besuch» mit Schule, Name
   und E-Mail mehr; keine gemeinsame Demo, Rücksetzen um 00:00 statt 02:30. Sitzungen und Cache der Demo liegen in
   Dateien, die Warteschlange läuft sofort (`sync`). Banner: «Keine echten Namen eingeben; Eingaben werden spätestens um

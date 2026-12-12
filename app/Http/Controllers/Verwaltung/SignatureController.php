@@ -85,7 +85,7 @@ class SignatureController extends Controller
         $document = $this->storedDocument($student, SignatureRequest::KIND_FORM);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
-        return FormPdf::download($document->pdf(), 'uebertritt-formular-signiert.pdf');
+        return FormPdf::download($document->pdf(), FormPdf::fileName('uebertritt-formular-signiert', $student));
     }
 
     /** Zuteilungsentscheid 2 als eigenes Dokument (ohne Formular der Sekundarschule, bei Nichteinigung, #124). */
@@ -94,7 +94,7 @@ class SignatureController extends Controller
         $document = $this->storedDocument($student, SignatureRequest::KIND_SECOND_DECISION);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
-        return FormPdf::download($document->pdf(), 'uebertritt-zuteilungsentscheid-2-signiert.pdf');
+        return FormPdf::download($document->pdf(), FormPdf::fileName('uebertritt-zuteilungsentscheid-2-signiert', $student));
     }
 
     public function specialNeeds(TransitionStudent $student): Response
@@ -102,7 +102,7 @@ class SignatureController extends Controller
         $document = $this->storedDocument($student, SignatureRequest::KIND_SPECIAL_NEEDS);
         ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);
 
-        return FormPdf::download($document->pdf(), 'uebertritt-rueckseite-signiert.pdf');
+        return FormPdf::download($document->pdf(), FormPdf::fileName('uebertritt-rueckseite-signiert', $student));
     }
 
     private function storedDocument(TransitionStudent $student, string $kind): SignedDocument

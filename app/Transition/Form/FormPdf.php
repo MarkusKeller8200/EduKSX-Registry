@@ -417,20 +417,40 @@ class FormPdf
         return array_filter(self::FORM_SIGNATURES, fn (array $field): bool => $withSecondStage || $field['stage'] === 1);
     }
 
-    /** $withOnsite: Unterschriften vor Ort (#201) einsetzen (Verwaltung nur mit read_personal, KLP nur vor der Frist). */
-    public function form(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true): Response
+    /**
+     * $withOnsite: Unterschriften vor Ort (#201) einsetzen (Verwaltung nur mit read_personal, KLP nur vor der Frist).
+     * $withId: Registry-ID im Dateinamen (#142, Auflagen 850/851) – nur auf Routen der Verwaltung Sek, nie für
+     * Klassenlehrperson Primar oder Eltern.
+     */
+    public function form(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true, bool $withId = false): Response
     {
-        return self::download($this->formBytes($student, $withSocialSecurityNumber, $withPersonal, $withOnsite), 'uebertritt-formular.pdf');
+        return self::download($this->formBytes($student, $withSocialSecurityNumber, $withPersonal, $withOnsite), self::fileName('uebertritt-formular', $withId ? $student : null));
     }
 
-    public function specialNeeds(TransitionStudent $student): Response
+    public function specialNeeds(TransitionStudent $student, bool $withId = false): Response
     {
-        return self::download($this->specialNeedsBytes($student), 'uebertritt-rueckseite.pdf');
+        return self::download($this->specialNeedsBytes($student), self::fileName('uebertritt-rueckseite', $withId ? $student : null));
     }
 
-    public function placementDecision(TransitionStudent $student, int $stage, bool $withOnsite = true): Response
+    public function placementDecision(TransitionStudent $student, int $stage, bool $withOnsite = true, bool $withId = false): Response
     {
-        return self::download($this->placementDecisionBytes($student, $stage, $withOnsite), 'uebertritt-zuteilungsentscheid-'.$stage.'.pdf');
+        return self::download($this->placementDecisionBytes($student, $stage, $withOnsite), self::fileName('uebertritt-zuteilungsentscheid-'.$stage, $withId ? $student : null));
+    }
+
+    /**
+     * Dateiname aus festem Teil und, wenn ein Kind übergeben wird, dessen Registry-ID (UUID, gleiche Kennung wie in den
+     * Dateien für CMI und Escola, #142). Nie Namen oder Freitext (Auflage 851).
+     */
+    public static function fileName(string $base, ?TransitionStudent $student = null): string
+    {
+        if ($student === null) {
+            return $base.'.pdf';
+        }
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $student->id) !== 1) {
+            throw new InvalidArgumentException('Registry-ID ist keine UUID.');
+        }
+
+        return $base.'-'.$student->id.'.pdf';
     }
 
     /** Antwort ohne Zwischenspeicher, Dateiname ohne Kindernamen. */

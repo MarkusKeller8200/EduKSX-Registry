@@ -698,7 +698,7 @@ final class SchoolFormSettingTest extends TestCase
         $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertSame(FakeSignatureService::signedPdf((string) $second->provider_document_id), $response->getContent());
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
-        $this->assertStringContainsString('uebertritt-zuteilungsentscheid-2-signiert.pdf', (string) $response->headers->get('Content-Disposition'));
+        $this->assertMatchesRegularExpression('/uebertritt-zuteilungsentscheid-2-signiert-[0-9a-f-]{36}\.pdf/', (string) $response->headers->get('Content-Disposition'));
         $this->assertStringNotContainsString('rtschi', (string) $response->headers->get('Content-Disposition'));
         $this->assertTrue($this->pdfReadLogged());
 

@@ -339,8 +339,9 @@ final class TransitionAssistantTest extends TestCase
             ->where('municipalities.0.duplicates', fn ($list) => collect($list)->firstWhere('subject', 'Klara Lehrperson (klp.6a@schule.example)')['hint'] === 'Gleiche Adresse auch in: Primarschule Birkental')
             ->where('municipalities.0.review.valid', false));
 
-        // ohne invitations.write (reader): keine Namen, keine Adressen, nur Klassen und Anzahl (Datenschutzprüfung P1)
-        $this->signIn('reader');
+        // ohne invitations.write (reader): keine Namen, keine Adressen, nur Klassen und Anzahl (Datenschutzprüfung P1).
+        // Fester Name der angemeldeten Person: ein Zufallsname wie «Klara …» stünde sonst selbst in der Seite.
+        $this->signIn('reader')->forceFill(['name' => 'Lea Leserin'])->save();
         $response = $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk();
         $response->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/runden/pruefliste')
             ->where('with_addresses', false)

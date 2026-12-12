@@ -2,7 +2,6 @@
 
 namespace App\Transition\SubjectAccess;
 
-use App\Career\CareerEventType;
 use App\Career\CareerReadLog;
 use App\Career\MeasureReadLog;
 use App\Career\SchoolLevel;
@@ -197,7 +196,11 @@ final class SubjectAccessReport
         'Sonderpädagogische Massnahmen der Schullaufbahn' => 'career_measures.read',
     ];
 
-    /** Leseprotokolle schreiben (Zusammenhang subject_access, nur IDs; Auflage 934). */
+    /**
+     * Leseprotokolle schreiben (Zusammenhang subject_access, nur IDs; Auflage 934).
+     *
+     * @param  array<string, mixed>  $report
+     */
     public static function logReads(array $report, TransitionStudent $student): void
     {
         $reads = $report['_reads'] ?? [];
@@ -275,7 +278,7 @@ final class SubjectAccessReport
                 'Einschulung' => $s->round->name,
                 'Klasse (6. Klasse)' => $s->transitionClass?->name,
                 'Schule' => $s->transitionClass?->school?->name,
-                'Gemeinde' => $s->municipality?->name,
+                'Gemeinde' => $s->municipality->name,
                 'Stand' => StudentStage::of($s, $sensitive)->label(),
                 'Personalien geprüft am' => self::date($s->personal_data_reviewed_at),
                 'Nicht eintretend seit' => self::date($s->not_entering_at),
@@ -372,7 +375,7 @@ final class SubjectAccessReport
             foreach ($s->measures as $m) {
                 /** @var TransitionMeasure $m */
                 $entries[] = $this->fields([
-                    'Massnahme' => $m->measure_type !== null ? (MeasureType::tryFrom($m->measure_type)?->label() ?? $m->measure_type) : null,
+                    'Massnahme' => MeasureType::tryFrom($m->measure_type)?->label() ?? $m->measure_type,
                     'Beschreibung' => $this->free($m->detail),
                     'Seit' => $m->started_in,
                     'Durchgeführt von' => $m->provider_name,
@@ -577,7 +580,7 @@ final class SubjectAccessReport
             $this->reads['class_assignment'] = true;
 
             return [$this->fields([
-                'Sek-Schulhaus' => $a->house?->name,
+                'Sek-Schulhaus' => $a->house->name,
                 'Sek-Klasse' => $a->secondaryClass?->name,
                 'Abteilung beim Einteilen' => $a->division_at_assignment,
                 'Eingeteilt am' => self::date($a->assigned_at),
@@ -588,7 +591,7 @@ final class SubjectAccessReport
         $categories[] = $this->category('parent_access', 'Elternzugang', 'parent_accesses', 'transition_students.read_personal', function () use ($s): array {
             $entries = [];
             foreach (ParentAccess::query()->with('guardian:id,position')->where('transition_student_id', $s->id)->get() as $access) {
-                $position = $access->guardian?->position;
+                $position = $access->guardian->position;
                 // Gesuch des Kindes (Auflage 956): Elternzugang der Eltern nur «erfasst», auch kein Vermerk oder Stand
                 $entries[] = $this->isOtherGuardian($position) || $this->isStudentRequest()
                     ? $this->fields(['Person' => $this->guardianLabel($position), 'Elternzugang' => self::RECORDED])
@@ -606,7 +609,7 @@ final class SubjectAccessReport
         $categories[] = $this->category('preliminary', 'Vorinformation der Eltern vor dem Gespräch', 'parent_preliminary_responses', 'placement_decisions.read_sensitive', function () use ($s): array {
             $entries = [];
             foreach (ParentPreliminaryResponse::query()->with('access.guardian:id,position')->where('transition_student_id', $s->id)->get() as $r) {
-                $position = $r->access?->guardian?->position;
+                $position = $r->access->guardian->position;
                 $entries[] = $this->isOtherGuardian($position) || $this->isStudentRequest()
                     ? $this->fields(['Person' => $this->guardianLabel($position), 'Vorinformation' => self::RECORDED])
                     : $this->fields(['Person' => $this->guardianLabel($position), 'Vorinformation' => self::preliminaryLabel($r->response), 'Erfasst am' => self::date($r->created_at)]);
@@ -625,9 +628,9 @@ final class SubjectAccessReport
             $entries = [];
             foreach (CareerEvent::query()->where('learner_id', $learner->id)->orderBy('occurred_on')->get() as $e) {
                 $entries[] = $this->fields([
-                    'Ereignis' => $e->event_type instanceof CareerEventType ? $e->event_type->label() : null,
+                    'Ereignis' => $e->event_type->label(),
                     'Datum' => self::date($e->occurred_on),
-                    'Schuljahr' => $e->school_year_start !== null ? $e->school_year_start.'/'.($e->school_year_start + 1) : null,
+                    'Schuljahr' => $e->school_year_start.'/'.($e->school_year_start + 1),
                     'Stufe' => $e->school_level instanceof SchoolLevel ? $e->school_level->label() : null,
                     'Klasse' => $e->grade !== null ? (string) $e->grade : null,
                     'Von Schule' => $e->origin_school,
@@ -640,7 +643,7 @@ final class SubjectAccessReport
             foreach (CareerClassAssignment::query()->where('learner_id', $learner->id)->orderBy('starts_on')->get() as $c) {
                 $entries[] = $this->fields([
                     'Klassenzuteilung' => trim(($c->school_house_name ?? '').' '.($c->class_name ?? '')),
-                    'Schuljahr' => $c->school_year_start !== null ? $c->school_year_start.'/'.($c->school_year_start + 1) : null,
+                    'Schuljahr' => $c->school_year_start.'/'.($c->school_year_start + 1),
                     'Von' => self::date($c->starts_on),
                     'Bis' => self::date($c->ends_on),
                 ]);
@@ -661,7 +664,7 @@ final class SubjectAccessReport
             $this->measureCount = $measures->count();
 
             return $measures->map(fn (CareerMeasure $m): array => $this->fields([
-                'Massnahme' => $m->measure_type !== null ? (MeasureType::tryFrom($m->measure_type)?->label() ?? $m->measure_type) : null,
+                'Massnahme' => MeasureType::tryFrom($m->measure_type)?->label() ?? $m->measure_type,
                 'Beschreibung' => $this->free($m->detail),
                 'Von' => $m->starts_on,
                 'Bis' => $m->ends_on,
@@ -739,7 +742,7 @@ final class SubjectAccessReport
     /**
      * Eine Kategorie mit Zweck, Rechtsgrundlage und Löschfrist; ohne Recht «nicht enthalten» (Auflagen 931, 952).
      *
-     * @param  callable(): list<list<array{label: string, value: string}>>  $entries
+     * @param  callable(): array<int, list<array{label: string, value: string}>>  $entries
      * @return array<string, mixed>
      */
     private function category(string $key, string $title, string $table, ?string $ability, callable $entries): array
@@ -874,7 +877,7 @@ final class SubjectAccessReport
      * («Zugeordnete erziehungsberechtigte Person» = transition_guardian_id, die betroffene Person, nicht die meldende)
      * nur Feld, Stand und Datum.
      *
-     * @param  list<ParentReportItem>  $items
+     * @param  array<int, ParentReportItem>  $items
      * @return list<list<array{label: string, value: string}>>
      */
     private function reports(array $items, ?TransitionGuardian $self): array
@@ -920,14 +923,14 @@ final class SubjectAccessReport
     /** @return list<list<array{label: string, value: string}>> */
     private function parentMail(): array
     {
-        return ParentMailRequest::query()->where('transition_student_id', $this->student->id)->get()
+        return array_values(ParentMailRequest::query()->where('transition_student_id', $this->student->id)->get()
             ->map(fn (ParentMailRequest $r): array => $this->fields([
                 'Dokument' => match ($r->document) {
                     'ze1' => 'Zuteilungsentscheid 1', 'ze2' => 'Zuteilungsentscheid 2', default => $r->document,
                 },
                 'Gewünscht am' => self::date($r->requested_at),
                 'Zuletzt gesendet am' => self::date($r->last_sent_at),
-            ]))->values()->all();
+            ]))->all());
     }
 
     /**
@@ -937,7 +940,7 @@ final class SubjectAccessReport
      */
     private function wishes(): array
     {
-        $entries = PlacementWish::query()->with('house:id,name')->where('transition_student_id', $this->student->id)->orderBy('created_at')->get()
+        $entries = array_values(PlacementWish::query()->with('house:id,name')->where('transition_student_id', $this->student->id)->orderBy('created_at')->get()
             ->map(fn (PlacementWish $w): array => $this->fields([
                 'Art' => WishKind::tryFrom($w->kind)?->label() ?? $w->kind,
                 'Sek-Schulhaus' => $w->house?->name,
@@ -948,7 +951,7 @@ final class SubjectAccessReport
                 'Erfasst durch' => $w->source === PlacementWish::SOURCE_CLASS_TEACHER ? 'Klassenlehrperson' : 'Verwaltung Sek',
                 'Ergebnis' => WishOutcome::tryFrom((string) $w->outcome)?->label(),
                 'Grund' => $this->free($w->outcome_reason),
-            ]))->values()->all();
+            ]))->all());
         $mentions = PlacementWish::query()->where('target_student_id', $this->student->id)->count();
         if ($mentions > 0) {
             $entries[] = $this->fields(['In Wünschen anderer Eltern genannt' => $mentions === 1 ? '1 Mal (ohne Angaben zu den anderen Kindern)' : $mentions.' Mal (ohne Angaben zu den anderen Kindern)']);
@@ -1077,7 +1080,7 @@ final class SubjectAccessReport
     {
         $start = $student->round->school_year_start ?? null;
 
-        return is_int($start) || is_numeric($start) ? $start.'/'.((int) $start + 1) : null;
+        return is_int($start) ? $start.'/'.($start + 1) : null;
     }
 
     private static function date(mixed $value): ?string

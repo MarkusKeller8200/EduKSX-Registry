@@ -88,6 +88,11 @@ return [
             'career_events.read_sensitive' => ['scope_action' => 'read', 'label' => 'Abteilung und Bemerkungen der Schullaufbahn lesen', 'sensitive' => true],
             'career_events.write' => ['scope_action' => 'write', 'label' => 'Schullaufbahn erfassen und korrigieren'],
             'career_events.admin' => ['scope_action' => 'admin', 'label' => 'Ereignisse der Schullaufbahn löschen'],
+            // Löschvorschlag der Schullaufbahn (#256, Story 22-8, R9): Person mit Ereignissen, Klassenzuteilungen und
+            // Massnahmen endgültig löschen, nur nach Fristablauf, mit Bestätigung und frischem zweitem Faktor (Route); nur
+            // admin wie career_events.admin und «Übertrittsdaten löschen» (Auflage 970). Nicht «sensitive»: löscht die
+            // Massnahmen, ohne sie zu zeigen (wie transition_students.mark_not_entering)
+            'learners.delete' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Ausgetretene Personen der Schullaufbahn nach Ablauf der Frist löschen (mit Ereignissen, Klassen und Massnahmen)'],
             // Sonderpädagogische Massnahmen in der Schullaufbahn (#83): nur Schulleitung und SHP, nie admin (U15)
             'career_measures.read' => ['scope_action' => 'read', 'label' => 'Sonderpädagogische Massnahmen der Schullaufbahn lesen', 'sensitive' => true],
             'career_measures.write' => ['scope_action' => 'write', 'label' => 'Sonderpädagogische Massnahmen der Schullaufbahn erfassen', 'sensitive' => true],
@@ -148,7 +153,7 @@ return [
                 'editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
                 'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
                 'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
-                'career_events.read_sensitive', 'career_events.admin', 'developer.read',
+                'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'developer.read',
                 'transition_students.mark_not_entering',
                 'transition_students.export',
                 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',

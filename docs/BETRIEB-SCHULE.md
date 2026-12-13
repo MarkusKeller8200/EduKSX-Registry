@@ -126,7 +126,9 @@ das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **für sich**:
   Rotation). Vorschlag – Bestätigung Markus vor Echtbetrieb: höchstens 30 Tage (A10, Auflage 912);
 - **Wiederherstellung testen** (auf einer getrennten, leeren Instanz, nie auf dev) und das Datum festhalten;
 - **nach jeder Wiederherstellung sofort die Löschfristen anwenden** (Auflage 920), bevor jemand mit der Instanz
-  arbeitet, damit Daten mit abgelaufener Frist nicht zurückkommen (siehe § 6a).
+  arbeitet, damit Daten mit abgelaufener Frist nicht zurückkommen (siehe § 6a). Personen der Schullaufbahn löscht der
+  Lösch-Job nicht (R9: Knopf); nach einer Wiederherstellung deshalb Schullaufbahn › Löschvorschlag erneut abarbeiten
+  (gelöschte IDs: Sicherheitsprotokoll `career.learner_deleted`, Auflage 979).
 
 Beispiel (täglich per cron als root; Pfade anpassen):
 

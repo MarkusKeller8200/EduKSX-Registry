@@ -345,6 +345,9 @@ return [
         'primary_lock_months_after_cutoff' => 3,
         'primary_delete_months_after_login' => 12,
         'queue_days' => 30,
+        // #256 (Story 22-8, R9): Löschvorschlag der Schullaufbahn ab Beginn des Schuljahrs nach dem Austritt + 30 Tage;
+        // gelöscht wird nur auf Knopfdruck (Recht learners.delete), der Lösch-Job zählt nur (Kategorie «career»)
+        'career_days_after_school_year' => 30,
         'preview_days' => 30,
         'categories' => [
             'personal' => ['active' => true],
@@ -363,6 +366,7 @@ return [
             'queue' => ['active' => true],
             'history' => ['active' => true],
             'placement' => ['active' => false],
+            'career' => ['active' => false],
         ],
     ],
 

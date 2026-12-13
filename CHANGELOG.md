@@ -15,6 +15,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   zu ihrer eigenen Frist. Nur mit dem neuen Recht `learners.delete` (Rolle `admin`), Bestätigung und frischem zweitem
   Faktor; Nachweis im Sicherheitsprotokoll nur mit ID und Anzahlen. Der Lösch-Job zählt die Vorschläge nur (gelöscht
   wird auf Knopfdruck) und entfernt die Historie gelöschter Datensätze der Schullaufbahn nach 30 Tagen. Auflagen 970–979.
+- Auskunft nach § 20 IDG: «Gelöscht am» aus den Löschfristen (#260, Auflagen 955, 1000–1004). Kategorien, die der
+  Lösch-Job nach Ablauf der Frist entfernt hat (Personalien, AHV-Nummer, besondere Angaben, Eltern, Elternzugang,
+  Rückseite, Termine, Zweitgespräch, Anfrage, Wünsche, Nachweis der Unterschrift), zeigen in PDF und JSON «Keine
+  Angaben. Allfällige Angaben wurden am <Datum> nach Ablauf der Löschfrist gelöscht.» statt nur «Keine Angaben». Das
+  Datum ist die Fälligkeit (ab Beginn des Sek-Schuljahrs der Einschulung). Als gelöscht gilt eine Kategorie nur, wenn
+  der Lösch-Job seit der Fälligkeit gelaufen ist (Sicherheitsprotokoll `retention.run`) und die Quelltabelle keine
+  Zeilen mehr hat; nach Rechten ausgeblendete Einträge (z. B. Rückseite in einer Teilauskunft) zählen als vorhanden.
+  Bei hängigem Rekurs oder laufender Rekursfrist und bei Angaben, die noch gespeichert sind, erscheint nichts als
+  gelöscht; vorhandene Angaben stehen in der Datei. JSON neu mit den optionalen
+  Feldern `deleted_on` und `deleted_reason` (Schema `registry.subject_access.v1` bleibt).
+
 - Geführter Rundgang in der Demo (#271, KONZEPT-ADMIN AD27): Auf dem Demo-Start wählt man «Geführter Rundgang» oder
   «Frei ausprobieren». Der Rundgang führt in 12 bzw. 13 Schritten (mit Elternzugang) durch den ganzen Übertritt;
   jeder Schritt nennt Rolle, Zweck und «Probieren Sie», zeigt vorbereitete Beispiele aus der eigenen Spielwiese und

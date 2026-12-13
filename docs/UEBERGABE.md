@@ -20,6 +20,20 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 - Offen: Rolle (Story nennt Sekretariat, 970), Archivpflicht (977), Löschen vor Fristablauf und Ereignis an connect
   (978), Sicherungen nach Wiederherstellung (979), Massnahmen aktiver Personen (225).
 
+## Nachtrag 2026-12-13: Auskunft «Gelöscht am» aus den Löschfristen (#260)
+
+- Freigabe Markus 13.12.2026; Branch `claude/folge-260-1797176413`, PR folgt. Auflage 955 umgesetzt, neu 1000–1004
+  (belegt), keine Migration.
+- `SubjectAccessReport::RETENTION_OF` ordnet Kategorien der Auskunft den Kategorien des Lösch-Jobs zu; «gelöscht am»
+  nur bei abgelaufener Frist, aktiver Kategorie, ohne Rekurs-Sperre, mit protokolliertem Lauf des Lösch-Jobs seit der
+  Fälligkeit (`retention.run`) und leerer Quelltabelle (nicht nur gefilterte Einträge: Teilauskunft ohne K4 meldet
+  ausgeblendete Rückseiten-Aufträge nicht als gelöscht); Datum = Fälligkeit (`RetentionDates`). Text «Keine Angaben.
+  Allfällige Angaben wurden am … nach Ablauf der Löschfrist gelöscht.» JSON optional `deleted_on`, `deleted_reason`.
+- Anfrage Zweitgespräch: Der Job löscht erledigte Anfragen schon 30 Tage nach «erledigt»; `done_at` ist danach weg,
+  das Datum bleibt die späteste Frist (Stichtag + 30 Tage).
+- Offen (1003): Hinweis «Frist abgelaufen, zurückgestellt» bei noch vorhandenen Angaben, Teillöschungen
+  (Rückseiten-Anteile) – Folge-Issue #272 «Auskunft: zurückgestellte und teilweise gelöschte Kategorien kennzeichnen».
+
 ## Nachtrag 2026-12-13: Löschfristen Runde 2 (#257)
 
 - Freigabe Markus 13.12.2026; Branch `claude/folge-257-1797176413`. Neue Kategorien in `app/Retention`:
@@ -155,7 +169,7 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
 - **Nur Markus:** Fristen A1–A10, U56–U63 bestätigen; Archivpflicht A4 (#255); Vorabkontrolle/DSFA einreichen (#8);
   #28 Entra (braucht Core #86); #29 Hosting, Verträge, SPF/DKIM, Pentest; #45 Schlussprüfung; #242 Demo-Instanz;
   #247 Probelauf CMI/Escola; Sicherungsrotation (912); zuständige Stelle für Auskunft (940).
-- Belegte Nummern: Auflagen bis **989** (921–929 vergeben: #258, #262, #261; 960–966 #257; 970–979 #256; 980–989 #271; 1000–1004 #260; reserviert 1005–1011 #259, 1012–1019 #267), Migrationen bis `2026_12_17_03`, Entscheide bis **U63**.
+- Belegte Nummern: Auflagen bis **1004** (921–929 vergeben: #258, #262, #261; 960–966 #257; 970–979 #256; 980–989 #271; 1000–1004 #260; reserviert 1005–1011 #259, 1012–1019 #267), Migrationen bis `2026_12_17_03`, Entscheide bis **U63**.
 
 ## Start nächster Chat (Übergabe 2026-12-11, Zuteilung und Leitfaden 0.4.0)
 

@@ -159,8 +159,8 @@ final class LearnerSubjectAccessTest extends TestCase
         $this->assertStringNotContainsString(self::NOTE, $text);
         $this->assertStringNotContainsString(self::MEASURE_TEXT, $text);
         $this->assertStringContainsString(SubjectAccessReport::FREE_TEXT_HIDDEN, $text);
-        // ohne Meldungen an connect keine Empfänger
-        $this->assertSame(['Keine Stellen ausserhalb der Registry.'], $json['recipients']);
+        // ohne gespeicherte Meldung an connect: Hinweis auf die Löschfrist, nicht «keine Stellen» (Auflage 1019)
+        $this->assertSame([SubjectAccessReport::learnerNoMessagesNotice()], $json['recipients']);
 
         // Freitexte im Klartext nur mit Bestätigung
         $plain = (string) $this->post($this->url(), $this->valid(['free_text' => '1']))->assertOk()->getContent();
@@ -224,7 +224,10 @@ final class LearnerSubjectAccessTest extends TestCase
         $this->createClassWithStudents();
         $this->student->forceFill(['learner_id' => $this->learner->id, 'street_address' => 'Erfundenweg 7'])->save();
         $this->signInWithSubjectAccess('school_head');
-        $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('transition_student_id', $this->student->id));
+        $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('transition_student_id', $this->student->id)
+            ->where('transition_notice.title', SubjectAccessReport::LEARNER_TRANSITION_TITLE)
+            ->where('transition_notice.text', SubjectAccessReport::LEARNER_TRANSITION_TEXT));
         $response = $this->post($this->url(), $this->valid())->assertOk();
         $json = $this->decode($response);
         $this->assertContains(SubjectAccessReport::LEARNER_TRANSITION_NOTICE, $json['notices']);
@@ -244,6 +247,24 @@ final class LearnerSubjectAccessTest extends TestCase
         $this->signInWithSubjectAccess('school_head');
         $json = $this->decode($this->post($this->url(), $this->valid())->assertOk());
         $this->assertSame(['connect (Plattform der Schule): Meldungen zur Schullaufbahn, nur Kennungen ohne Namen.'], $json['recipients']);
+    }
+
+    public function test_ohne_gespeicherte_meldung_hinweis_auf_loeschfrist(): void
+    {
+        // zugestellte Meldung, nach Ablauf der Frist gelöscht
+        DB::transaction(fn () => Outbox::learner('registry.learner.updated', $this->learner));
+        DB::table('outbox_events')->update(['delivered_at' => now()->subDays(31)]);
+        $this->artisan('registry:ereignisse-aufraeumen')->assertSuccessful();
+        $this->assertSame(0, DB::table('outbox_events')->count());
+
+        $this->signInWithSubjectAccess('school_head');
+        $json = $this->decode($this->post($this->url(), $this->valid())->assertOk());
+        $this->assertSame(['Keine Meldungen an connect gespeichert. Frühere Meldungen werden nach 30 Tagen gelöscht und sind hier nicht mehr ersichtlich.'], $json['recipients']);
+        $this->assertStringNotContainsString('Keine Stellen ausserhalb der Registry', json_encode($json, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+
+        // Frist aus der Konfiguration
+        config(['outbox.retention_delivered_days' => 45]);
+        $this->assertStringContainsString('nach 45 Tagen gelöscht', SubjectAccessReport::learnerNoMessagesNotice());
     }
 
     public function test_pdf_ohne_temporaere_datei(): void

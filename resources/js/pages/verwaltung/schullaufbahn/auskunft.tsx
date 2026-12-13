@@ -8,6 +8,8 @@ type Props = {
     learner: { id: string; name: string };
     /** Verknüpftes Kind im Übertritt: nur Hinweis mit Link, keine Daten (Auflage 1018) */
     transition_student_id: string | null;
+    /** Text des Hinweises aus SubjectAccessReport (gleich wie in der Datei) */
+    transition_notice: { title: string; text: string };
     requesters: { value: string; label: string }[];
     /** Kategorien, die ohne eigenes Leserecht nicht in die Datei kommen */
     omitted: string[];
@@ -49,6 +51,7 @@ type Errors = Partial<
 export default function LearnerSubjectAccess({
     learner,
     transition_student_id,
+    transition_notice,
     requesters,
     omitted,
     not_included,
@@ -118,15 +121,8 @@ export default function LearnerSubjectAccess({
                 {part_notice}
             </Alert>
             {transition_student_id !== null ? (
-                <Alert
-                    variant="info"
-                    title="Übertrittsdaten vorhanden – separate Auskunft"
-                >
-                    <p>
-                        Zu dieser Person sind auch Daten aus dem
-                        Übertrittsverfahren gespeichert. Sie stehen nicht in
-                        dieser Datei.
-                    </p>
+                <Alert variant="info" title={transition_notice.title}>
+                    <p>{transition_notice.text}</p>
                     <p>
                         <Link
                             href={`/verwaltung/kinder/${transition_student_id}/auskunft`}

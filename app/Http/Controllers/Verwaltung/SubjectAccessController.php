@@ -178,7 +178,9 @@ class SubjectAccessController extends Controller
     {
         $user = $this->user($request);
         // Übertrittsdaten nur als Hinweis mit Link, ohne Daten (Auflage 1018)
-        $studentId = TransitionStudent::query()->where('learner_id', $learner->id)->value('id');
+        // Bei mehreren verknüpften Kindern das zuletzt erfasste, deterministisch
+        $studentId = TransitionStudent::query()->where('learner_id', $learner->id)
+            ->orderByDesc('created_at')->orderByDesc('id')->value('id');
 
         return Inertia::render('verwaltung/schullaufbahn/auskunft', [
             'learner' => [
@@ -186,6 +188,7 @@ class SubjectAccessController extends Controller
                 'name' => $learner->family_name.', '.$learner->given_name,
             ],
             'transition_student_id' => is_string($studentId) ? $studentId : null,
+            'transition_notice' => ['title' => SubjectAccessReport::LEARNER_TRANSITION_TITLE, 'text' => SubjectAccessReport::LEARNER_TRANSITION_TEXT],
             'requesters' => array_map(fn (string $key): array => ['value' => $key, 'label' => SubjectAccessReport::REQUESTERS[$key]], SubjectAccessReport::LEARNER_REQUESTERS),
             'omitted' => SubjectAccessReport::omittedForLearner($user),
             'not_included' => SubjectAccessReport::LEARNER_NOT_INCLUDED,

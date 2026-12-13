@@ -118,6 +118,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Auskunft nach § 20 IDG über das Kind (#267): In den Kategorien «Schullaufbahn» und «Sonderpädagogische Massnahmen
+  der Schullaufbahn» (verknüpfte lernende Person) stehen Von/Bis der Massnahmen neu als Datum TT.MM.JJJJ statt
+  JJJJ-MM-TT, auch im JSON (Schema v1); die Ereignisse sind nach Datum sortiert.
 - Auskunft nach § 20 IDG (#262): Nach einem Prüffehler bleiben Gegenstand, gesuchstellende Person, Format,
   Geschäftsnummer und Häkchen erhalten, und der Fokus springt auf die Fehlerliste (WCAG 3.3.1).
 - Signierte PDF und Scans rechnen ihre Löschfrist mit dem eingestellten Stichtag des Schuljahrs statt fest mit dem

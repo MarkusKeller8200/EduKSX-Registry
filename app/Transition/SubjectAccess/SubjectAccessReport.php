@@ -110,8 +110,12 @@ final class SubjectAccessReport
     /** Teil der Auskunft der Schule (#267, U64, Auflage 1014) */
     public const LEARNER_PART_NOTICE = 'Teil der Auskunft der Schule: Diese Datei enthält nur die Angaben, die die Registry zur Schullaufbahn führt. Zuständig für die Auskunft ist die Schule; Stammdaten und weitere Daten (z. B. connect, Schulverwaltung) gibt die zuständige Stelle separat bekannt.';
 
-    /** Verknüpfte Übertrittsdaten: nur Hinweis, keine Daten (#267, Auflage 1018) */
-    public const LEARNER_TRANSITION_NOTICE = 'Übertrittsdaten vorhanden – separate Auskunft: Zu dieser Person sind auch Daten aus dem Übertrittsverfahren gespeichert. Diese stehen nicht in dieser Datei, sondern in einer separaten Auskunft über das Kind.';
+    /** Verknüpfte Übertrittsdaten: nur Hinweis, keine Daten (#267, Auflage 1018); Titel und Text auch für die Seite */
+    public const LEARNER_TRANSITION_TITLE = 'Übertrittsdaten vorhanden – separate Auskunft';
+
+    public const LEARNER_TRANSITION_TEXT = 'Zu dieser Person sind auch Daten aus dem Übertrittsverfahren gespeichert. Diese stehen nicht in dieser Datei, sondern in einer separaten Auskunft über das Kind.';
+
+    public const LEARNER_TRANSITION_NOTICE = self::LEARNER_TRANSITION_TITLE.': '.self::LEARNER_TRANSITION_TEXT;
 
     /** @var list<string> Nie in der Auskunft aus der Schullaufbahn (#267, Auflagen 941, 1015) */
     public const LEARNER_NOT_INCLUDED = [
@@ -879,7 +883,9 @@ final class SubjectAccessReport
 
     /**
      * Empfänger der Auskunft aus der Schullaufbahn (#267, Auflage 1019): connect nur, wenn Meldungen (Outbox) zur
-     * Person bestehen; ohne Kennungen.
+     * Person bestehen; ohne Kennungen. Ohne gespeicherte Meldung nicht «keine Stellen»: zugestellte Meldungen werden
+     * nach `outbox.retention_delivered_days` gelöscht (`registry:ereignisse-aufraeumen`), frühere Meldungen sind dann
+     * nicht mehr ersichtlich.
      *
      * @return list<string>
      */
@@ -890,7 +896,15 @@ final class SubjectAccessReport
 
         return $sent
             ? ['connect (Plattform der Schule): Meldungen zur Schullaufbahn, nur Kennungen ohne Namen.']
-            : ['Keine Stellen ausserhalb der Registry.'];
+            : [self::learnerNoMessagesNotice()];
+    }
+
+    /** Hinweis ohne gespeicherte Meldung an connect, mit der Löschfrist aus der Konfiguration (Auflage 1019). */
+    public static function learnerNoMessagesNotice(): string
+    {
+        $days = (int) config('outbox.retention_delivered_days', 30);
+
+        return 'Keine Meldungen an connect gespeichert. Frühere Meldungen werden nach '.$days.' Tagen gelöscht und sind hier nicht mehr ersichtlich.';
     }
 
     /** @return list<array<string, mixed>> */

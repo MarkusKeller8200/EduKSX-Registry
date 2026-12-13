@@ -1,32 +1,21 @@
 name: deploy
 
-# Ausrollen auf dev bzw. test (Hostinger-VPS, Traefik) – Muster wie EduKSX-Glossary, Anleitung DEPLOY.md.
-# dev: «image» ruft den Workflow nach jedem Image von main auf. test: von Hand (Run workflow, Umgebung «test») mit
-# einem vorhandenen Image-Tag, z. B. main-<commit> des letzten Releases. Jede Umgebung hat in GitHub ihr eigenes
-# Environment (eigener Schlüssel, eigene Adresse); auf dem Server führt der Schlüssel nur /usr/local/bin/registry-deploy
-# aus (docker/server/registry-deploy.sh), der Schlüssel von test nur im Ordner /docker/registry-test.
-# Läuft erst, wenn die Repository-Variable DEPLOY_ENABLED=true gesetzt ist. Auf dev und test nur erfundene Testdaten.
+# Ausrollen auf den Entwicklungsserver dev (Hostinger, Traefik) – Muster wie EduKSX-Glossary, Anleitung DEPLOY.md.
+# Wird von «image» nach jedem Image aufgerufen; von Hand mit Run workflow und einem vorhandenen Image-Tag.
+# Auf dem Server führt der Schlüssel nur /usr/local/bin/registry-deploy aus (docker/server/registry-deploy.sh).
+# Läuft erst, wenn die Repository-Variable DEPLOY_ENABLED=true gesetzt ist. Auf dev nur erfundene Testdaten.
 on:
   workflow_call:
     inputs:
       tag:
         type: string
         required: true
-      umgebung:
-        type: string
-        required: false
-        default: dev
   workflow_dispatch:
     inputs:
       tag:
         description: 'Image-Tag, z. B. main oder main-<commit>'
         required: true
         default: main
-      umgebung:
-        description: 'Umgebung'
-        type: choice
-        options: [dev, test]
-        default: dev
 
 permissions:
   contents: read
@@ -37,29 +26,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
-      group: deploy-registry-${{ inputs.umgebung || 'dev' }}
+      group: deploy-registry
       cancel-in-progress: false
     environment:
-      name: ${{ inputs.umgebung || 'dev' }}
-      url: https://${{ vars.REGISTRY_HOST || format('registry-{0}.markussx.ch', inputs.umgebung || 'dev') }}
+      name: dev
+      url: https://${{ vars.REGISTRY_HOST || 'registry-dev.markussx.ch' }}
     env:
-      UMGEBUNG: ${{ inputs.umgebung || 'dev' }}
       HOST: ${{ vars.VPS_HOST }}
       VPS_USER: ${{ vars.VPS_USER || 'deploy' }}
-      REGISTRY_HOST: ${{ vars.REGISTRY_HOST || format('registry-{0}.markussx.ch', inputs.umgebung || 'dev') }}
+      REGISTRY_HOST: ${{ vars.REGISTRY_HOST || 'registry-dev.markussx.ch' }}
       IMAGE: ghcr.io/markuskeller8200/eduksx-registry:${{ inputs.tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Umgebung prüfen
-        run: |
-          case "$UMGEBUNG" in
-            dev | test) ;;
-            *) echo "::error::Umgebung nicht erlaubt: $UMGEBUNG (nur dev oder test)"; exit 1 ;;
-          esac
 
       - name: SSH vorbereiten
         env:
@@ -81,4 +62,4 @@ jobs:
       - name: Ausrollen
         run: |
           ssh vps "registry-deploy ausrollen $IMAGE $REGISTRY_HOST"
-          echo "### $UMGEBUNG: \`$IMAGE\` → https://$REGISTRY_HOST" >> "$GITHUB_STEP_SUMMARY"
+          echo "### dev: \`$IMAGE\` → https://$REGISTRY_HOST" >> "$GITHUB_STEP_SUMMARY"

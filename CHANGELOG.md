@@ -8,9 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
-- Umgebung test (`registry-test.markussx.ch`): zweite Instanz auf dem dev-Server mit eigenem Ordner, Schlüssel und
-  eigener Datenbank, nur erfundene Testdaten. Der Workflow **deploy** hat die Auswahl «Umgebung» (dev oder test); test
-  wird von Hand mit einem Image-Tag ausgerollt und bleibt für den Beta-Test auf diesem Stand (DEPLOY.md).
+- Umgebung test (`registry-test.eduksx.ch`) auf eduksx-test-01: Der Workflow **test-freigeben** setzt das Image-Tag
+  `:test` auf ein bestehendes Image (Standard `main`); den Stack `eduksx-test/registry` verwaltet das Repo
+  MarKusSX-Operation, Komodo holt das Tag selbst. Nur erfundene Testdaten.
 - Löschfristen – Vorschau in Administration › System (#258): je Einschulung und Kategorie, was jetzt und in den
   nächsten 30 Tagen fällig ist und was zurückgestellt bleibt (Rekurs, Signaturdienst, Archivpflicht). Nur Zahlen, keine
   Namen; die Vorschau lädt nach der Seite und löscht oder protokolliert nichts (gleiche Quelle wie

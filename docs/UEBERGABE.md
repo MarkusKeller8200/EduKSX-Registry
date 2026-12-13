@@ -23,6 +23,17 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 - Offen (983): Hinweis «Frist abgelaufen, zurückgestellt» bei noch vorhandenen Angaben, Teillöschungen
   (Rückseiten-Anteile) – Folge-Issue #272 «Auskunft: zurückgestellte und teilweise gelöschte Kategorien kennzeichnen».
 
+## Nachtrag 2026-12-13: Löschfristen Runde 2 (#257)
+
+- Freigabe Markus 13.12.2026; Branch `claude/folge-257-1797176413`. Neue Kategorien in `app/Retention`:
+  `AccessLinkCategory`, `TeacherCategory`, `ImportRunCategory` (je Einschulung, Basis `RecordCategory`),
+  `PrimaryAccountCategory` (`primary_accounts` löschen, `primary_lock` sperren) und `QueueCategory` (ohne Einschulung,
+  `OrganizationRetentionCategory`). Neuer Zähler «zurückgestellt: andere Frist» (`deferred_dependency`).
+- Fristen in `config/registry.php` › `retention` (Vorschlag A7 – Bestätigung Markus vor Echtbetrieb), Auflagen 960–966,
+  DATENSCHUTZ § 2 Tabelle nachgeführt; 146 umgesetzt, 136/172/258 teilweise.
+- Offen: Bestätigung der Fristen (#45), Rezertifizierung der Primar-Konten (258), Einmalcodes gültiger Links (963),
+  Mitteilung an die Person beim automatischen Sperren (bewusst keine Mail).
+
 ## Nachtrag 2026-12-12: Export für CMI und Escola (#142 Teil 2)
 
 - Entscheide Markus 12.12.2026: Export für CMI und Escola, nur Administration oder IT (= `admin`, keine neue Rolle,
@@ -147,7 +158,7 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
 - **Nur Markus:** Fristen A1–A10, U56–U63 bestätigen; Archivpflicht A4 (#255); Vorabkontrolle/DSFA einreichen (#8);
   #28 Entra (braucht Core #86); #29 Hosting, Verträge, SPF/DKIM, Pentest; #45 Schlussprüfung; #242 Demo-Instanz;
   #247 Probelauf CMI/Escola; Sicherungsrotation (912); zuständige Stelle für Auskunft (940).
-- Belegte Nummern: Auflagen bis **957** (921–929 vergeben: #258, #262, #261), Migrationen bis `2026_12_17_03`, Entscheide bis **U63**.
+- Belegte Nummern: Auflagen bis **984** (921–929: #258, #262, #261; 960–966: #257; 980–984: #260; reserviert 970–979 #256, 985–991 #259, 992–999 #267), Migrationen bis `2026_12_17_03`, Entscheide bis **U63**.
 
 ## Start nächster Chat (Übergabe 2026-12-11, Zuteilung und Leitfaden 0.4.0)
 

@@ -45,6 +45,7 @@ type RetentionRow = {
     deferred_appeal: number | null;
     deferred_remote: number;
     deferred_archive: number;
+    deferred_dependency: number;
 };
 
 type Retention = {
@@ -353,11 +354,14 @@ function RetentionTable({ retention }: { retention: Retention }) {
                             <TableHead numeric>
                                 Zurückgestellt: Archivpflicht
                             </TableHead>
+                            <TableHead numeric>
+                                Zurückgestellt: andere Frist
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {retention.rows.length === 0 ? (
-                            <TableEmpty colSpan={7}>
+                            <TableEmpty colSpan={8}>
                                 Nichts fällig und nichts zurückgestellt.
                             </TableEmpty>
                         ) : (
@@ -374,6 +378,12 @@ function RetentionTable({ retention }: { retention: Retention }) {
                                                 </Badge>
                                             </>
                                         )}
+                                        {row.category === 'primary_lock' ? (
+                                            <span className="block text-sm text-muted-foreground">
+                                                «Fällig jetzt» heisst: wird
+                                                gesperrt, nicht gelöscht.
+                                            </span>
+                                        ) : null}
                                     </TableCell>
                                     <TableCell numeric>{row.due_now}</TableCell>
                                     <TableCell numeric>
@@ -388,12 +398,21 @@ function RetentionTable({ retention }: { retention: Retention }) {
                                     <TableCell numeric>
                                         {row.deferred_archive}
                                     </TableCell>
+                                    <TableCell numeric>
+                                        {row.deferred_dependency}
+                                    </TableCell>
                                 </TableRow>
                             ))
                         )}
                     </TableBody>
                 </Table>
             </TablePanel>
+            <p className="mt-2 text-sm text-muted-foreground">
+                «Zurückgestellt: andere Frist» heisst: Der Datensatz wird noch
+                gebraucht, weil eine Kategorie mit längerer Frist auf ihn
+                verweist, ein Zugang noch gültig ist oder ein Lieferauftrag
+                offen ist. Er wird gelöscht, sobald diese Frist abgelaufen ist.
+            </p>
         </>
     );
 }

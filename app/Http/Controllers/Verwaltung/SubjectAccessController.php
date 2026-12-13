@@ -58,6 +58,7 @@ class SubjectAccessController extends Controller
             'not_included' => SubjectAccessReport::NOT_INCLUDED,
             'handling' => SubjectAccessReport::HANDLING,
             'csrf_token' => csrf_token(),
+            'old' => self::oldInput($request),
         ]);
     }
 
@@ -143,6 +144,24 @@ class SubjectAccessController extends Controller
         $subject = $guardianPosition === null ? 'kind' : 'erziehungsberechtigte-'.$guardianPosition;
 
         return 'auskunft-'.$subject.'-'.$clean.'-'.now()->format('Y-m-d').'.'.$format;
+    }
+
+    /**
+     * Eingaben nach einem Prüffehler zurückgeben (#262, WCAG 3.3.1): nur die Felder dieses Formulars, als Text.
+     *
+     * @return array<string, string>
+     */
+    public static function oldInput(Request $request): array
+    {
+        $old = [];
+        foreach (['subject', 'requester', 'format', 'reference', 'confirmed', 'authority_confirmed', 'free_text'] as $key) {
+            $value = $request->old($key);
+            if (is_string($value) && $value !== '') {
+                $old[$key] = mb_substr($value, 0, 50);
+            }
+        }
+
+        return $old;
     }
 
     private function user(Request $request): User

@@ -11,6 +11,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Umgebung test (`registry-test.markussx.ch`): zweite Instanz auf dem dev-Server mit eigenem Ordner, Schlüssel und
   eigener Datenbank, nur erfundene Testdaten. Der Workflow **deploy** hat die Auswahl «Umgebung» (dev oder test); test
   wird von Hand mit einem Image-Tag ausgerollt und bleibt für den Beta-Test auf diesem Stand (DEPLOY.md).
+- Löschfristen – Vorschau in Administration › System (#258): je Einschulung und Kategorie, was jetzt und in den
+  nächsten 30 Tagen fällig ist und was zurückgestellt bleibt (Rekurs, Signaturdienst, Archivpflicht). Nur Zahlen, keine
+  Namen; die Vorschau lädt nach der Seite und löscht oder protokolliert nichts (gleiche Quelle wie
+  `registry:loeschfristen --vorschau`).
 - Löschfristen und Lösch-Job (#22, Runde 1): Der neue Befehl `registry:loeschfristen` läuft täglich je Schule und
   löscht Übertrittsdaten nach Fristen ab dem Beginn des Sek-Schuljahrs (nie ab dem Abschluss der Einschulung):
   Personalien, AHV-Nummer, Eltern und besondere Angaben 6 Monate danach, nicht übernommene Kinder ohne
@@ -54,6 +58,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Auskunft nach § 20 IDG (#262): Nach einem Prüffehler bleiben Gegenstand, gesuchstellende Person, Format,
+  Geschäftsnummer und Häkchen erhalten, und der Fokus springt auf die Fehlerliste (WCAG 3.3.1).
 - Signierte PDF und Scans rechnen ihre Löschfrist mit dem eingestellten Stichtag des Schuljahrs statt fest mit dem
   1. August (#22, Auflage 914).
 - Rechte-Matrix und `config/eduksx.php`: «Administration» für die Importdateien CMI/Escola ist die Rolle `admin`

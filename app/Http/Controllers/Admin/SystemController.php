@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\EmailDispatch;
+use App\Retention\RetentionDates;
+use App\Retention\RetentionPreview;
+use App\Retention\RetentionRunner;
 use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Transition\CurrentRound;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Module;
 use EduKSX\Core\Platform\Health;
 use EduKSX\Core\Security\SecurityLog;
@@ -30,6 +34,9 @@ use Throwable;
  *   dazu der Versandweg (#107): «Server-Einstellung» (MAIL_*), Bezeichnung der Verbindung bzw. «gelöschte
  *   Verbindung» – nie Mailer-Namen, Host oder Zugangsdaten.
  * - Fehlgeschlagene Aufträge nur als Anzahl, nie Payload oder Fehlermeldung (können IDs und Stacktraces enthalten).
+ * - Löschfristen – Vorschau (#258): je Einschulung und Kategorie nur Zahlen (fällig, bald fällig, zurückgestellt), wie
+ *   `registry:loeschfristen --vorschau`; nie Namen oder Kinder-IDs (Auflage 900), nichts wird gelöscht oder protokolliert; Rekurszahlen nur mit
+ *   placement_decisions.read_sensitive (Auflage 921).
  */
 class SystemController extends Controller
 {
@@ -51,7 +58,7 @@ class SystemController extends Controller
         'failed' => 'fehlgeschlagen',
     ];
 
-    public function show(): Response
+    public function show(RetentionRunner $runner): Response
     {
         $report = Health::report();
         $checks = [];
@@ -68,6 +75,8 @@ class SystemController extends Controller
             ],
             'backups' => $this->backups(),
             'mails' => $this->mails(),
+            // erst nach dem Laden der Seite berechnet (zählt alle Einschulungen zweimal)
+            'retention' => Inertia::defer(fn (): array => RetentionPreview::build($runner, CarbonImmutable::now(RetentionDates::TIMEZONE), withAppeal: Gate::allows('placement_decisions.read_sensitive')), 'retention', rescue: true),
             'canWrite' => Gate::allows('system.write'),
         ]);
     }

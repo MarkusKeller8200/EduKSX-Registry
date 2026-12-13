@@ -3,6 +3,7 @@
 namespace App\Retention;
 
 use App\Retention\Categories\AccessLinkCategory;
+use App\Retention\Categories\CareerCategory;
 use App\Retention\Categories\EmailCategory;
 use App\Retention\Categories\ImportRunCategory;
 use App\Retention\Categories\PersonalCategory;
@@ -127,6 +128,13 @@ final class RetentionCatalog
                 'status' => 'vorschlag',
                 'source' => 'Auflagen 172, 966',
             ],
+            'career' => [
+                'label' => 'Schullaufbahn ausgetretener Personen (Löschvorschlag, nur zählen)',
+                'tables' => ['learners', 'career_events', 'career_class_assignments', 'career_measures'],
+                'retention' => 'Beginn des Schuljahrs nach dem Austritt + 30 Tage, Löschen auf Knopfdruck',
+                'status' => 'beschlossen',
+                'source' => 'R9, Story 22-8, Auflagen 128, 970',
+            ],
             'history' => [
                 'label' => 'Historie gelöschter Datensätze',
                 'tables' => [],
@@ -178,12 +186,13 @@ final class RetentionCatalog
             new PrimaryAccountCategory(lock: false),
             new PrimaryAccountCategory(lock: true),
             new QueueCategory,
+            new CareerCategory,
         ];
     }
 
-    /** Kategorie löscht (true) oder zählt nur (false); «placement» zählt immer nur. */
+    /** Kategorie löscht (true) oder zählt nur (false); «placement» und «career» (Knopf, R9) zählen immer nur. */
     public static function active(string $key): bool
     {
-        return $key !== 'placement' && (bool) config("registry.retention.categories.{$key}.active", false);
+        return ! in_array($key, ['placement', 'career'], true) && (bool) config("registry.retention.categories.{$key}.active", false);
     }
 }

@@ -157,6 +157,22 @@ final class SubjectAccessTest extends TestCase
             ->assertOk();
     }
 
+    public function test_eingaben_bleiben_nach_einem_fehler_erhalten(): void
+    {
+        $this->signInWithSubjectAccess('admin');
+        $this->from($this->url())->post($this->url(), [
+            'subject' => 'student', 'requester' => 'guardian_1', 'format' => 'json', 'reference' => 'Anna Muster',
+            'confirmed' => '1', 'free_text' => '1', 'unbekannt' => 'x',
+        ])->assertRedirect($this->url())->assertSessionHasErrors(['reference', 'authority_confirmed']);
+        $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('old', [
+                'subject' => 'student', 'requester' => 'guardian_1', 'format' => 'json', 'reference' => 'Anna Muster',
+                'confirmed' => '1', 'free_text' => '1',
+            ]));
+        // ohne vorherigen Fehler keine Eingaben
+        $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('old', []));
+    }
+
     public function test_auskunft_kind_als_json_fuer_admin(): void
     {
         $this->signInWithSubjectAccess('admin');

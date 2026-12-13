@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Mail\RoleRequestMail;
+use App\Models\CareerEvent;
+use App\Models\CareerMeasure;
 use App\Models\PaperScan;
 use App\Models\ParentAccess;
 use App\Models\ParentPreliminaryResponse;
@@ -436,6 +438,54 @@ final class SubjectAccessTest extends TestCase
         // Schulleitung ohne AHV (K3) und ohne K5
         $this->assertSame('omitted', $categories['ahv']['status']);
         $this->assertTrue(DB::table('security_events')->where('action', 'special_needs.read')->where('details', 'like', '%subject_access%')->exists());
+    }
+
+    /**
+     * Regression #267: Schullaufbahn und Massnahmen des verknüpften Learners in der Auskunft über das Kind – Ereignisse
+     * nach Datum sortiert, Von/Bis der Massnahme als TT.MM.JJJJ (auch im JSON Schema v1), Leseprotokolle wie bisher.
+     */
+    public function test_auskunft_kind_mit_verknuepfter_schullaufbahn(): void
+    {
+        $later = CareerEvent::factory()->create(['event_type' => 'promotion', 'occurred_on' => '2028-08-14', 'school_year_start' => 2028, 'grade' => 2, 'division' => 'A']);
+        $learner = $later->learner;
+        CareerEvent::factory()->create(['learner_id' => $learner->id, 'event_type' => 'entry', 'occurred_on' => '2027-08-16', 'division' => 'B']);
+        CareerMeasure::query()->forceCreate([
+            'organization_id' => $learner->organization_id, 'learner_id' => $learner->id,
+            'measure_type' => 'daz', 'detail' => 'ERFUNDENE-MASSNAHME', 'starts_on' => '2027-08-16', 'ends_on' => '2028-07-14',
+        ]);
+        $this->student->forceFill(['learner_id' => $learner->id])->save();
+
+        $this->signInWithSubjectAccess('school_head');
+        $response = $this->post($this->url(), $this->valid())->assertOk();
+        $json = $this->decode($response);
+        $this->assertSame(SubjectAccessReport::SCHEMA, $json['schema']);
+        $categories = collect($json['categories'])->keyBy('key');
+        $this->assertSame('data', $categories['career']['status']);
+        $this->assertSame('data', $categories['career_measures']['status']);
+
+        // Ereignisse chronologisch, Datum als TT.MM.JJJJ
+        $events = collect($categories['career']['entries'])->map(fn (array $entry): array => collect($entry)->pluck('value', 'label')->all())
+            ->filter(fn (array $e): bool => isset($e['Ereignis']))->values();
+        $this->assertSame(['16.08.2027', '14.08.2028'], $events->pluck('Datum')->all());
+        $this->assertSame('2027/2028', $events[0]['Schuljahr']);
+
+        // Massnahme: Von/Bis als TT.MM.JJJJ statt ISO
+        $measure = collect($categories['career_measures']['entries'][0])->pluck('value', 'label')->all();
+        $this->assertSame('16.08.2027', $measure['Von']);
+        $this->assertSame('14.07.2028', $measure['Bis']);
+        $this->assertSame(SubjectAccessReport::FREE_TEXT_HIDDEN, $measure['Beschreibung']);
+        $text = (string) $response->getContent();
+        $this->assertStringNotContainsString('2027-08-16', $text);
+        $this->assertStringNotContainsString('2028-07-14', $text);
+        $this->assertStringNotContainsString($learner->id, $text);
+
+        // Leseprotokolle der Schullaufbahn mit learner_id
+        $career = DB::table('security_events')->where('action', 'career_events.read')->sole();
+        $this->assertStringContainsString('subject_access', (string) $career->details);
+        $this->assertStringContainsString($learner->id, (string) $career->details);
+        $measures = DB::table('security_events')->where('action', 'career_measures.read')->sole();
+        $this->assertStringContainsString('subject_access', (string) $measures->details);
+        $this->assertStringContainsString('"count":1', str_replace(' ', '', (string) $measures->details));
     }
 
     public function test_protokoll_ohne_namen_mit_kategorien_und_geschaeftsnummer(): void

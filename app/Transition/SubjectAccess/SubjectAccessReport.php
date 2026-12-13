@@ -14,6 +14,7 @@ use App\Models\ConversationAppointment;
 use App\Models\EscolaTransfer;
 use App\Models\Learner;
 use App\Models\OnsiteSignature;
+use App\Models\OutboxEvent;
 use App\Models\PaperScan;
 use App\Models\ParentAccess;
 use App\Models\ParentMailRequest;
@@ -84,6 +85,9 @@ use Illuminate\Support\Facades\Gate;
  *   `deleted_reason` (not_entering bzw. retention), nur bei Stand «deleted» (abwärtskompatibel im Schema v1).
  *
  * Die Leseprotokolle schreibt `logReads()` (Zusammenhang subject_access, nur IDs, Auflage 934).
+ *
+ * Personen nur aus der Schullaufbahn (#267, Entscheid U64, Auflagen 1012–1019): `forLearner()` mit Angaben zur Person,
+ * Schullaufbahn und Massnahmen; Hinweis «Teil der Auskunft der Schule», verknüpfte Übertrittsdaten nur als Hinweis.
  */
 final class SubjectAccessReport
 {
@@ -96,6 +100,30 @@ final class SubjectAccessReport
         'student' => 'Das Kind selbst',
         'guardian_1' => 'Erziehungsberechtigte Person 1',
         'guardian_2' => 'Erziehungsberechtigte Person 2',
+        'learner' => 'Die lernende Person selbst',
+        'representative' => 'Gesetzliche Vertretung (in der Registry nicht erfasst)',
+    ];
+
+    /** @var list<string> gesuchstellende Person bei der Auskunft aus der Schullaufbahn (#267, U64, Auflage 1013) */
+    public const LEARNER_REQUESTERS = ['learner', 'representative'];
+
+    /** Teil der Auskunft der Schule (#267, U64, Auflage 1014) */
+    public const LEARNER_PART_NOTICE = 'Teil der Auskunft der Schule: Diese Datei enthält nur die Angaben, die die Registry zur Schullaufbahn führt. Zuständig für die Auskunft ist die Schule; Stammdaten und weitere Daten (z. B. connect, Schulverwaltung) gibt die zuständige Stelle separat bekannt.';
+
+    /** Verknüpfte Übertrittsdaten: nur Hinweis, keine Daten (#267, Auflage 1018); Titel und Text auch für die Seite */
+    public const LEARNER_TRANSITION_TITLE = 'Übertrittsdaten vorhanden – separate Auskunft';
+
+    public const LEARNER_TRANSITION_TEXT = 'Zu dieser Person sind auch Daten aus dem Übertrittsverfahren gespeichert. Diese stehen nicht in dieser Datei, sondern in einer separaten Auskunft über das Kind.';
+
+    public const LEARNER_TRANSITION_NOTICE = self::LEARNER_TRANSITION_TITLE.': '.self::LEARNER_TRANSITION_TEXT;
+
+    /** @var list<string> Nie in der Auskunft aus der Schullaufbahn (#267, Auflagen 941, 1015) */
+    public const LEARNER_NOT_INCLUDED = [
+        'Lese- und Sicherheitsprotokolle (wer wann gelesen hat): nur auf besonderes Gesuch (Auflage 941).',
+        'Historie der Änderungen (nur interne Angaben, ohne Werte).',
+        'Interne Kennungen und Verweise (Referenz auf connect, IDs, erfassende Person).',
+        'Inhalt der Meldungen an connect: nur Kennungen ohne Namen (siehe Empfänger).',
+        'Stammdaten und weitere Daten der Schule (connect, Schulverwaltung): bei der zuständigen Stelle.',
     ];
 
     public const FREE_TEXT_HIDDEN = 'Freitext vorhanden – vor Übergabe prüfen (nicht ausgegeben)';
@@ -221,7 +249,7 @@ final class SubjectAccessReport
      */
     private function __construct(
         private readonly User $user,
-        private readonly TransitionStudent $student,
+        private readonly ?TransitionStudent $student,
         private readonly string $requester,
         private readonly bool $freeText,
         private readonly bool $copies = false,
@@ -255,6 +283,34 @@ final class SubjectAccessReport
     }
 
     /**
+     * Auskunft über eine Person nur aus der Schullaufbahn (#267, Entscheid U64, Auflagen 1012–1019): Angaben zur
+     * Person (Name, Vorname, Geburtsdatum – nie platform_id, IDs oder erfassende Person), Schullaufbahn und
+     * sonderpädagogische Massnahmen nach den Leserechten. Die Datei ist ein Teil der Auskunft der Schule (Auflage 1014);
+     * verknüpfte Übertrittsdaten erscheinen nur als Hinweis (Auflage 1018). Ohne Kopien.
+     *
+     * @param  string  $requester  learner oder representative
+     * @return array<string, mixed>
+     */
+    public static function forLearner(User $user, Learner $learner, string $requester, string $reference, bool $freeText): array
+    {
+        $report = new self($user, null, $requester, $freeText);
+        $report->learnerId = $learner->id;
+        $s = $learner;
+        $categories = [];
+        $categories[] = $report->category('person', 'Angaben zur Person', 'learners', 'career_events.read', fn (): array => [
+            $report->fields([
+                'Name' => $s->family_name,
+                'Vorname' => $s->given_name,
+                'Geburtsdatum' => self::date($s->born_on),
+            ]),
+        ]);
+        $categories[] = $report->careerCategory($learner);
+        $categories[] = $report->careerMeasuresCategory($learner);
+
+        return $report->wrap(['type' => 'learner'], $reference, $categories);
+    }
+
+    /**
      * Kategorien, die für diese Person fehlen würden (Vorschau auf der Seite, ohne Daten und ohne Protokoll).
      *
      * @return list<string> Titel
@@ -271,6 +327,25 @@ final class SubjectAccessReport
 
         return $titles;
     }
+
+    /**
+     * Vorschau für die Auskunft aus der Schullaufbahn (#267): Kategorien ohne eigenes Leserecht.
+     *
+     * @return list<string> Titel
+     */
+    public static function omittedForLearner(User $user): array
+    {
+        $gate = Gate::forUser($user);
+
+        return array_keys(array_filter(self::LEARNER_RIGHTS, fn (string $ability): bool => ! $gate->allows($ability)));
+    }
+
+    /** @var array<string, string> Recht je Kategorie der Auskunft aus der Schullaufbahn (Vorschau, #267) */
+    private const LEARNER_RIGHTS = [
+        'Angaben zur Person und Schullaufbahn' => 'career_events.read',
+        'Abteilung, Anforderungsstufen und Bemerkungen der Schullaufbahn' => 'career_events.read_sensitive',
+        'Sonderpädagogische Massnahmen der Schullaufbahn' => 'career_measures.read',
+    ];
 
     /** @var array<string, string> Recht je Gruppe von Kategorien (Vorschau) */
     private const RIGHTS = [
@@ -289,19 +364,22 @@ final class SubjectAccessReport
      *
      * @param  array<string, mixed>  $report
      */
-    public static function logReads(array $report, TransitionStudent $student): void
+    public static function logReads(array $report, ?TransitionStudent $student): void
     {
         $reads = $report['_reads'] ?? [];
-        $round = $student->transition_round_id;
+        $round = $student?->transition_round_id;
         foreach (is_array($reads) ? $reads : [] as $read) {
-            match ($read) {
-                'placement' => ReadLog::placementDecisions('subject_access', [$student->id], $round),
-                'ahv' => ReadLog::socialSecurityNumbers('subject_access', [$student->id], $round),
-                'special_needs' => ReadLog::specialNeeds('subject_access', [$student->id], $round),
-                'special_details' => ReadLog::specialDetails('subject_access', [$student->id], $round),
-                'class_assignment' => ReadLog::classAssignments('subject_access', [$student->id], $round),
-                default => null,
-            };
+            // Auskunft aus der Schullaufbahn (#267): ohne Kind nur die Protokolle der Schullaufbahn
+            if ($student !== null) {
+                match ($read) {
+                    'placement' => ReadLog::placementDecisions('subject_access', [$student->id], $round),
+                    'ahv' => ReadLog::socialSecurityNumbers('subject_access', [$student->id], $round),
+                    'special_needs' => ReadLog::specialNeeds('subject_access', [$student->id], $round),
+                    'special_details' => ReadLog::specialDetails('subject_access', [$student->id], $round),
+                    'class_assignment' => ReadLog::classAssignments('subject_access', [$student->id], $round),
+                    default => null,
+                };
+            }
             if (is_string($read) && str_starts_with($read, 'career:')) {
                 CareerReadLog::sensitive('subject_access', [substr($read, 7)]);
             }
@@ -334,7 +412,7 @@ final class SubjectAccessReport
             'subject' => $subject,
             'requester' => ['key' => $this->requester, 'label' => self::REQUESTERS[$this->requester] ?? $this->requester],
             'free_text' => $this->freeText,
-            'school_year' => self::schoolYear($this->student),
+            'school_year' => $this->student !== null ? self::schoolYear($this->student) : null,
             'notices' => array_values(array_filter([
                 self::HANDLING,
                 $this->freeText ? 'Freitexte sind im Klartext enthalten (bestätigt: geprüft, keine Angaben Dritter).' : 'Freitexte sind nicht im Klartext enthalten. Vor einer Übergabe im Klartext auf Angaben Dritter prüfen (Auflage 951).',
@@ -342,12 +420,18 @@ final class SubjectAccessReport
                 $this->copies ? 'Kopien beigelegt: '.count($this->copyList).' Datei'.(count($this->copyList) === 1 ? '' : 'en').' im Ordner «'.self::COPIES_FOLDER.'» (Verweis «Kopie» bei den Scans und signierten Dokumenten).' : null,
                 $this->copies ? self::COPIES_NOTICE : null,
                 $this->copies && ! $this->can('transition_students.read_special_needs') ? self::COPIES_SPECIAL_OMITTED : null,
+                $subject['type'] === 'learner' ? self::LEARNER_PART_NOTICE : null,
+                $subject['type'] === 'learner' && $this->linkedStudent() ? self::LEARNER_TRANSITION_NOTICE : null,
                 $subject['type'] === 'guardian' ? 'Die Auskunft betrifft nur das Übertrittsverfahren dieses Kindes. Für weitere Kinder gibt es je eine eigene Auskunft (Auflage 946). Daten des Kindes sind ein eigenes Gesuch.' : null,
                 'Zweck, Rechtsgrundlage und Löschfrist je Kategorie sind teilweise noch Vorschläge («Vorschlag»).',
             ])),
             'categories' => $categories,
-            'recipients' => $subject['type'] === 'student' ? $this->recipients() : [],
-            'not_included' => $this->copies ? array_values(array_diff(self::NOT_INCLUDED, [self::COPIES_NOT_INCLUDED])) : self::NOT_INCLUDED,
+            'recipients' => match ($subject['type']) {
+                'student' => $this->recipients(),
+                'learner' => $this->learnerRecipients(),
+                default => [],
+            },
+            'not_included' => $subject['type'] === 'learner' ? self::LEARNER_NOT_INCLUDED : ($this->copies ? array_values(array_diff(self::NOT_INCLUDED, [self::COPIES_NOT_INCLUDED])) : self::NOT_INCLUDED),
             '_reads' => $reads,
             '_copies' => $this->copyList,
         ];
@@ -356,7 +440,7 @@ final class SubjectAccessReport
     /** @return list<array<string, mixed>> */
     private function studentCategories(): array
     {
-        $s = $this->student;
+        $s = $this->student();
         $s->loadMissing(['round', 'transitionClass.school', 'municipality', 'form', 'details', 'guardians', 'measures', 'placementDecisions']);
         $sensitive = $this->can('placement_decisions.read_sensitive');
         $personal = $this->can('transition_students.read_personal');
@@ -716,13 +800,27 @@ final class SubjectAccessReport
 
         $learner = $s->learner_id !== null ? Learner::query()->find($s->learner_id) : null;
         $this->learnerId = $learner?->id;
-        $categories[] = $this->category('career', 'Schullaufbahn', 'career_events', 'career_events.read', function () use ($learner): array {
+        $categories[] = $this->careerCategory($learner);
+        $categories[] = $this->careerMeasuresCategory($learner);
+
+        return $categories;
+    }
+
+    /**
+     * Schullaufbahn (Ereignisse und Klassenzuteilungen) einer lernenden Person; Abteilung, Anforderungsstufen und
+     * Bemerkung nur mit career_events.read_sensitive, dann Leseprotokoll (Auflagen 934, 1017). Auch für #267.
+     *
+     * @return array<string, mixed>
+     */
+    private function careerCategory(?Learner $learner): array
+    {
+        return $this->category('career', 'Schullaufbahn', 'career_events', 'career_events.read', function () use ($learner): array {
             if ($learner === null) {
                 return [];
             }
             $withSensitive = $this->can('career_events.read_sensitive');
             $entries = [];
-            foreach (CareerEvent::query()->where('learner_id', $learner->id)->orderBy('occurred_on')->get() as $e) {
+            foreach (CareerEvent::query()->where('learner_id', $learner->id)->orderBy('occurred_on')->orderBy('created_at')->orderBy('id')->get() as $e) {
                 $entries[] = $this->fields([
                     'Ereignis' => $e->event_type->label(),
                     'Datum' => self::date($e->occurred_on),
@@ -750,8 +848,17 @@ final class SubjectAccessReport
 
             return $entries;
         });
+    }
 
-        $categories[] = $this->category('career_measures', 'Sonderpädagogische Massnahmen der Schullaufbahn', 'career_measures', 'career_measures.read', function () use ($learner): array {
+    /**
+     * Sonderpädagogische Massnahmen der Schullaufbahn; mit Recht immer Leseprotokoll, auch ohne Einträge
+     * (Auflagen 221, 1017). Von/Bis als Datum (TT.MM.JJJJ). Auch für #267.
+     *
+     * @return array<string, mixed>
+     */
+    private function careerMeasuresCategory(?Learner $learner): array
+    {
+        return $this->category('career_measures', 'Sonderpädagogische Massnahmen der Schullaufbahn', 'career_measures', 'career_measures.read', function () use ($learner): array {
             if ($learner === null) {
                 return [];
             }
@@ -762,18 +869,48 @@ final class SubjectAccessReport
             return $measures->map(fn (CareerMeasure $m): array => $this->fields([
                 'Massnahme' => MeasureType::tryFrom($m->measure_type)?->label() ?? $m->measure_type,
                 'Beschreibung' => $this->free($m->detail),
-                'Von' => $m->starts_on,
-                'Bis' => $m->ends_on,
+                'Von' => self::isoDate($m->starts_on),
+                'Bis' => self::isoDate($m->ends_on),
             ]))->values()->all();
         });
+    }
 
-        return $categories;
+    /** Verknüpftes Kind im Übertritt (learner_id) vorhanden: nur Hinweis, keine Daten (Auflage 1018). */
+    private function linkedStudent(): bool
+    {
+        return $this->learnerId !== null && TransitionStudent::query()->where('learner_id', $this->learnerId)->exists();
+    }
+
+    /**
+     * Empfänger der Auskunft aus der Schullaufbahn (#267, Auflage 1019): connect nur, wenn Meldungen (Outbox) zur
+     * Person bestehen; ohne Kennungen. Ohne gespeicherte Meldung nicht «keine Stellen»: zugestellte Meldungen werden
+     * nach `outbox.retention_delivered_days` gelöscht (`registry:ereignisse-aufraeumen`), frühere Meldungen sind dann
+     * nicht mehr ersichtlich.
+     *
+     * @return list<string>
+     */
+    private function learnerRecipients(): array
+    {
+        $sent = $this->learnerId !== null && OutboxEvent::query()->where('organization_id', strtolower(Organization::id()))
+            ->where('subject_id', $this->learnerId)->exists();
+
+        return $sent
+            ? ['connect (Plattform der Schule): Meldungen zur Schullaufbahn, nur Kennungen ohne Namen.']
+            : [self::learnerNoMessagesNotice()];
+    }
+
+    /** Hinweis ohne gespeicherte Meldung an connect, mit der Löschfrist aus der Konfiguration (Auflage 1019). */
+    public static function learnerNoMessagesNotice(): string
+    {
+        $days = (int) config('outbox.retention_delivered_days', 30);
+
+        return 'Keine Meldungen an connect gespeichert. Frühere Meldungen werden nach '.$days.' Tagen gelöscht und sind hier nicht mehr ersichtlich.';
     }
 
     /** @return list<array<string, mixed>> */
     private function guardianCategories(TransitionGuardian $guardian): array
     {
-        $s = $this->student;
+        $s = $this->student();
         $s->loadMissing('round');
         $k4 = $this->can('transition_students.read_special_needs');
 
@@ -863,7 +1000,7 @@ final class SubjectAccessReport
         $data = array_values(array_filter($entries(), fn (array $entry): bool => $entry !== []));
         // Angaben fehlen erst, wenn auch die Quelltabelle leer ist, nicht schon die gefilterten Einträge
         $missing = $data === [] && ($stored === null || ! $stored());
-        if ($missing && $this->student->not_entering_at !== null && in_array($key, self::DELETED_ON_NOT_ENTERING, true)) {
+        if ($missing && $this->student?->not_entering_at !== null && in_array($key, self::DELETED_ON_NOT_ENTERING, true)) {
             // «nicht eintretend» löscht sofort (U31): genauer als die Löschfrist (Auflage 955)
             $on = CarbonImmutable::instance($this->student->not_entering_at)->setTimezone(RetentionDates::TIMEZONE);
 
@@ -894,7 +1031,7 @@ final class SubjectAccessReport
      */
     private function retentionDeletedOn(string $key): ?CarbonImmutable
     {
-        if (! isset(self::RETENTION_OF[$key]) || ($this->guardianSubject && ! in_array($key, self::RETENTION_FOR_GUARDIAN, true))) {
+        if ($this->student === null || ! isset(self::RETENTION_OF[$key]) || ($this->guardianSubject && ! in_array($key, self::RETENTION_FOR_GUARDIAN, true))) {
             return null;
         }
         [$retention, $appealHold] = self::RETENTION_OF[$key];
@@ -906,7 +1043,7 @@ final class SubjectAccessReport
             return null;
         }
         if ($appealHold) {
-            $this->appealHeld ??= Holds::appealPending($this->student->id, CarbonImmutable::now());
+            $this->appealHeld ??= Holds::appealPending($this->student()->id, CarbonImmutable::now());
             if ($this->appealHeld) {
                 return null;
             }
@@ -934,7 +1071,7 @@ final class SubjectAccessReport
             return null;
         }
         // auch eine soft-gelöschte Einschulung (der Job erfasst sie, Auflage 913)
-        $round = TransitionRound::query()->withTrashed()->find($this->student->transition_round_id);
+        $round = TransitionRound::query()->withTrashed()->find($this->student()->transition_round_id);
         if (! $round instanceof TransitionRound) {
             return null;
         }
@@ -1128,7 +1265,7 @@ final class SubjectAccessReport
     /** @return list<list<array{label: string, value: string}>> */
     private function parentMail(): array
     {
-        return array_values(ParentMailRequest::query()->where('transition_student_id', $this->student->id)->get()
+        return array_values(ParentMailRequest::query()->where('transition_student_id', $this->student()->id)->get()
             ->map(fn (ParentMailRequest $r): array => $this->fields([
                 'Dokument' => match ($r->document) {
                     'ze1' => 'Zuteilungsentscheid 1', 'ze2' => 'Zuteilungsentscheid 2', default => $r->document,
@@ -1145,7 +1282,7 @@ final class SubjectAccessReport
      */
     private function wishes(): array
     {
-        $entries = array_values(PlacementWish::query()->with('house:id,name')->where('transition_student_id', $this->student->id)->orderBy('created_at')->get()
+        $entries = array_values(PlacementWish::query()->with('house:id,name')->where('transition_student_id', $this->student()->id)->orderBy('created_at')->get()
             ->map(fn (PlacementWish $w): array => $this->fields([
                 'Art' => WishKind::tryFrom($w->kind)?->label() ?? $w->kind,
                 'Sek-Schulhaus' => $w->house?->name,
@@ -1157,7 +1294,7 @@ final class SubjectAccessReport
                 'Ergebnis' => WishOutcome::tryFrom((string) $w->outcome)?->label(),
                 'Grund' => $this->free($w->outcome_reason),
             ]))->all());
-        $mentions = PlacementWish::query()->where('target_student_id', $this->student->id)->count();
+        $mentions = PlacementWish::query()->where('target_student_id', $this->student()->id)->count();
         if ($mentions > 0) {
             $entries[] = $this->fields(['In Wünschen anderer Eltern genannt' => $mentions === 1 ? '1 Mal (ohne Angaben zu den anderen Kindern)' : $mentions.' Mal (ohne Angaben zu den anderen Kindern)']);
         }
@@ -1172,7 +1309,7 @@ final class SubjectAccessReport
      */
     private function recipients(): array
     {
-        $s = $this->student;
+        $s = $this->student();
         $k4 = $this->can('transition_students.read_special_needs');
         $list = [];
         $deepsign = SignatureRequest::query()->where('transition_student_id', $s->id)->whereNotNull('sent_at')
@@ -1257,6 +1394,12 @@ final class SubjectAccessReport
         return $this->requester === 'guardian_'.$position ? $label.' (gesuchstellende Person)' : $label;
     }
 
+    /** Kind der Auskunft (nur bei Kind und erziehungsberechtigter Person, nicht bei #267). */
+    private function student(): TransitionStudent
+    {
+        return $this->student ?? throw new \LogicException('Auskunft ohne Kind.');
+    }
+
     private function can(string $ability): bool
     {
         return Gate::forUser($this->user)->allows($ability);
@@ -1295,6 +1438,16 @@ final class SubjectAccessReport
         }
 
         return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /** Datum JJJJ-MM-TT (z. B. verschlüsselt gespeichert) als TT.MM.JJJJ; Unbekanntes unverändert. */
+    private static function isoDate(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) === 1 ? $m[3].'.'.$m[2].'.'.$m[1] : $value;
     }
 
     private static function dateTime(mixed $value): ?string

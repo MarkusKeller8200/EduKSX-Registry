@@ -86,6 +86,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U61 | Inhalt nach Leserechten (#23) | K3 nur mit `read_ahv`, K4 nur mit `read_special_needs`, K5 nur mit `read_special_details`, Massnahmen der Schullaufbahn nur mit `career_measures.read`, Zuteilung und Verfahren nur mit `placement_decisions.read_sensitive`; fehlt das Recht: «nicht enthalten – separat durch eine berechtigte Person». Je Benutzer berechnet (Teilauskunft, Auflage 952) statt eines eigenen Rechts `subject_access.export_special`. Auflagen 931, 948, 952 | Vorschlag – Bestätigung Markus vor Echtbetrieb; umgesetzt #23 |
 | U62 | Format und Umfang (#23, Fragen B2, B6, B7) | PDF zum Ausdrucken und JSON (Schema `registry.subject_access.v1`), gleiche Struktur; je Kategorie Zweck, Rechtsgrundlage, Löschfrist (`Purposes`). Signierte Dokumente und Scans als Liste mit Datum; Kopien nur auf die Option «Kopien beilegen» als ZIP mit Ordner «Kopien», Rückseite nur mit K4, mit Bestätigung «auf Angaben Dritter prüfen» (#259, Auflagen 1005–1011). Keine Lese- und Sicherheitsprotokolle (nur auf besonderes Gesuch). Freitexte im Klartext nur mit eigener Bestätigung. Auflagen 932, 933, 941–943, 951, 953, 954 | Vorschlag – Bestätigung Markus vor Echtbetrieb; umgesetzt #23 |
 | U63 | Dritte und Eltern-Auskunft (#23, Fragen B3, B4) | Andere Kinder in Wünschen «ein anderes Kind», Nennungen in fremden Wünschen nur als Anzahl (B3 ZU PRÜFEN DSB). Die Auskunft über eine erziehungsberechtigte Person enthält keine Daten des Kindes (nur Beziehung und Schuljahr) und keine Daten der zweiten Person (738); je Kind eine Auskunft. Bei der Auskunft über das Kind erscheinen Angaben der nicht gesuchstellenden Eltern nur als «erfasst». Auflagen 938, 946, 950 | Vorschlag – Bestätigung Markus vor Echtbetrieb; umgesetzt #23 |
+| U64 | Auskunft für Personen nur aus der Schullaufbahn (#267, aus #261 Teil B) | (1) Gesuchstellende Person wählbar: «lernende Person selbst» oder «gesetzliche Vertretung (in der Registry nicht erfasst)»; Vertretungsbefugnis bzw. Urteilsfähigkeit ausserhalb der Registry geprüft (connect, Schulverwaltung, Nachweis), Pflicht-Bestätigung; keine Namen der Vertretung, nur die Geschäftsnummer. (2) Zuständig ist die Schule als Organ; die Registry liefert ihren Teil, Datei und Seite weisen darauf hin («Teil der Auskunft der Schule; Stammdaten und weitere Daten bei der zuständigen Stelle»). (3) Zweck, Rechtsgrundlage und Frist aus `Purposes` mit «Vorschlag». (4) Protokolle wie #23: `subject_access.exported` mit `subject: learner` und `learner_id`, Art der gesuchstellenden Person, Kategorien, Geschäftsnummer; `CareerReadLog::sensitive('subject_access')` bei Abteilung, Anforderungsstufen bzw. Bemerkung; `MeasureReadLog` immer mit Recht, auch bei 0 Einträgen. Auflagen 1012–1019 | BESCHLOSSEN 2026-12-13 (Karte «Ja, alle Empfehlungen», Markus); umgesetzt #267 |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -499,6 +500,8 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-12: U56–U59 Löschfristen und Lösch-Job (#22), vorläufig umgesetzt; Status OFFEN bzw. ZU PRÜFEN bis zur
   Bestätigung durch Markus vor dem Echtbetrieb.
 - 2026-12-12: U60–U63 Auskunft nach § 20 IDG (Vorschläge), umgesetzt mit #23 (Umsetzungsnotizen unten).
+- 2026-12-13: U64 Auskunft für Personen nur aus der Schullaufbahn, beschlossen (Karte), umgesetzt mit #267
+  (Umsetzungsnotiz unten).
 
 ## Datenschutz-Erweiterung
 
@@ -1135,4 +1138,15 @@ Claude-Projekt, Datenschutz-Auflagen 949–955 zwingend). Auflagen 930–955 in 
   Quelltabelle leer (nicht nur gefilterte Einträge); Datum = Fälligkeit (der Job hält kein Datum je Kind
   fest, Auflage 900). Noch gespeicherte Angaben erscheinen trotz abgelaufener Frist. JSON zusätzlich `deleted_on` und
   `deleted_reason` (optional, Schema v1 unverändert). Zuordnung in `SubjectAccessReport::RETENTION_OF`, Auflagen 1000–1004.
+- **Personen nur aus der Schullaufbahn (#267, U64, Auflagen 1012–1019):** Routen `GET/POST
+  /verwaltung/schullaufbahn/{learner}/auskunft` (gleiche Gruppe wie beim Kind: Zusatzrolle, frischer zweiter Faktor,
+  throttle 10/min), `SubjectAccessController::showLearner`/`exportLearner`, Seite `verwaltung/schullaufbahn/auskunft.tsx`
+  und Abschnitt «Auskunft nach § 20 IDG» auf der Seite der Person (nur mit `subject_access.export`).
+  `SubjectAccessReport::forLearner` mit den Kategorien `person` («Angaben zur Person»: Name, Vorname, Geburtsdatum),
+  `career` und `career_measures`; die beiden letzten liegen in `careerCategory`/`careerMeasuresCategory` und werden
+  auch von der Auskunft über das Kind genutzt (dort Ereignisse neu zusätzlich nach Erfassung sortiert, Massnahmen
+  Von/Bis als TT.MM.JJJJ). Gesuchstellende Person `learner` oder `representative`, Dateiname
+  `auskunft-schullaufbahn-<Geschäftsnummer>-<Datum>.<pdf|json>`, ohne Kopien. Verknüpftes Kind im Übertritt: Hinweis mit
+  Link auf der Seite, in der Datei nur der Hinweis. Empfänger connect nur mit Outbox-Ereignissen zur Person. Keine
+  Migration.
 

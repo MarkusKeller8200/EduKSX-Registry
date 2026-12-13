@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-13: Auskunft für Personen nur aus der Schullaufbahn (#267, U64 beschlossen per Karte; Branch auf dem Stand von #259, PR folgt): Route `/verwaltung/schullaufbahn/{learner}/auskunft` (Zusatzrolle, frischer zweiter Faktor, throttle), `SubjectAccessReport::forLearner` (Angaben zur Person, Schullaufbahn, Massnahmen; ohne platform_id/IDs), Gesuch durch die Person oder die gesetzliche Vertretung (nicht erfasst, Pflicht-Bestätigung), Hinweise «Teil der Auskunft der Schule» und «Übertrittsdaten vorhanden – separate Auskunft», Protokolle mit `learner_id`. Auflagen 1012–1019 (1014 zuständige Stelle mit 940, 1016 Inhalte mit 223/225/537 offen); keine Migration.
+
 > 2026-12-13: Auskunft mit Kopien (#259, Branch `claude/folge-259-1797179225`, PR folgt): Option «Kopien beilegen» (Vorgabe aus, nur Auskunft über das Kind, eigene Bestätigung) liefert ein ZIP mit der Auskunft (PDF oder JSON) und dem Ordner «Kopien» (Scans und signierte PDF entschlüsselt, Rückseite nur mit K4, Dateinamen ohne Namen); ZIP im Arbeitsspeicher (`App\Support\MemoryZip`, ohne ext-zip und ohne temporäre Datei), Grenze 50 MB; Protokoll mit Anzahl Dateien. Auflagen 942 (umgesetzt), 1005–1011; keine Migration.
 
 > 2026-12-13: Löschvorschlag der Schullaufbahn (#256, Story 22-8, R9; Branch `claude/folge-256-1797179225`): Seite Schullaufbahn › Löschvorschlag mit ausgetretenen Personen ab Beginn des folgenden Schuljahrs + 30 Tage (ohne Rekurs-Sperre), Löschen einer Person (auch auf der Detailseite) mit neuem Recht `learners.delete` (nur `admin`), Bestätigung und frischem zweitem Faktor; gelöscht werden Person, Ereignisse, Klassenzuteilungen, Massnahmen und ihre Historie, Übertrittsdaten bleiben. Lösch-Job zählt nur (Kategorie `career`). Keine Migration. Auflagen 970–979.

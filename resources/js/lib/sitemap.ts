@@ -226,6 +226,12 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             reach: 'link',
             via: 'Schullaufbahn › Übersicht › Person',
         },
+        {
+            path: '/verwaltung/schullaufbahn/{learner}/auskunft',
+            label: 'Auskunft nach § 20 IDG (nur Zusatzrolle «Auskunft»)',
+            reach: 'link',
+            via: 'Person › Auskunft erstellen',
+        },
     ],
     'escola-uebersicht': [
         {

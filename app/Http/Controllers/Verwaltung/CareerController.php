@@ -140,6 +140,8 @@ class CareerController extends Controller
             'deletion' => Gate::allows('learners.delete') ? $this->deletionState($learner) : null,
             // #83: nur mit career_measures.read, sonst gar nicht geliefert (auch nicht über Partial Reload)
             'measures' => Gate::allows('career_measures.read') ? Inertia::always(fn (): array => $this->measures($learner)) : null,
+            // Auskunft nach § 20 IDG (#267): nur mit der Zusatzrolle «Auskunft»
+            'subject_access' => Gate::allows('subject_access.export'),
         ]);
     }
 

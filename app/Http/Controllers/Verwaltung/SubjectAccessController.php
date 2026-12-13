@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
+use App\Models\Learner;
 use App\Models\PaperScan;
 use App\Models\RoleRequest;
 use App\Models\SignedDocument;
@@ -37,6 +38,11 @@ use InvalidArgumentException;
  * (Scans, signierte PDF; Rückseite nur mit K4). Das ZIP entsteht im Arbeitsspeicher (MemoryZip), die Kopien werden
  * einzeln entschlüsselt; Grenze `registry.subject_access.copies_max_mb` vor dem Entschlüsseln. Protokoll mit der
  * Anzahl Dateien, ohne Dateinamen.
+ *
+ * Personen nur aus der Schullaufbahn (#267, Entscheid U64, Auflagen 1012–1019): `showLearner`/`exportLearner` am
+ * Learner, gleiche Route-Gruppe (Recht, frischer zweiter Faktor, throttle). Gesuchstellende Person: die lernende Person
+ * selbst oder die gesetzliche Vertretung (in der Registry nicht erfasst, keine Namen); Vertretungsbefugnis bzw.
+ * Urteilsfähigkeit ausserhalb geprüft (Pflicht-Bestätigung). Ohne Kopien; verknüpfte Übertrittsdaten nur als Hinweis.
  */
 class SubjectAccessController extends Controller
 {
@@ -167,14 +173,109 @@ class SubjectAccessController extends Controller
         ]);
     }
 
+    /** Auskunft über eine Person nur aus der Schullaufbahn (#267): Seite mit Auswahl, ohne Daten und ohne Protokoll. */
+    public function showLearner(Request $request, Learner $learner): Response
+    {
+        $user = $this->user($request);
+        // Übertrittsdaten nur als Hinweis mit Link, ohne Daten (Auflage 1018)
+        // Bei mehreren verknüpften Kindern das zuletzt erfasste, deterministisch
+        $studentId = TransitionStudent::query()->where('learner_id', $learner->id)
+            ->orderByDesc('created_at')->orderByDesc('id')->value('id');
+
+        return Inertia::render('verwaltung/schullaufbahn/auskunft', [
+            'learner' => [
+                'id' => $learner->id,
+                'name' => $learner->family_name.', '.$learner->given_name,
+            ],
+            'transition_student_id' => is_string($studentId) ? $studentId : null,
+            'transition_notice' => ['title' => SubjectAccessReport::LEARNER_TRANSITION_TITLE, 'text' => SubjectAccessReport::LEARNER_TRANSITION_TEXT],
+            'requesters' => array_map(fn (string $key): array => ['value' => $key, 'label' => SubjectAccessReport::REQUESTERS[$key]], SubjectAccessReport::LEARNER_REQUESTERS),
+            'omitted' => SubjectAccessReport::omittedForLearner($user),
+            'not_included' => SubjectAccessReport::LEARNER_NOT_INCLUDED,
+            'part_notice' => SubjectAccessReport::LEARNER_PART_NOTICE,
+            'handling' => SubjectAccessReport::HANDLING,
+            'csrf_token' => csrf_token(),
+            'old' => self::oldInput($request),
+        ]);
+    }
+
+    /** Datei der Auskunft aus der Schullaufbahn (#267, Auflagen 1012–1019). */
+    public function exportLearner(Request $request, Learner $learner, SubjectAccessPdf $pdf): HttpResponse
+    {
+        $user = $this->user($request);
+        $data = $request->validate([
+            'requester' => ['required', Rule::in(SubjectAccessReport::LEARNER_REQUESTERS)],
+            'format' => ['required', Rule::in(self::FORMATS)],
+            'reference' => ['required', 'string', 'min:3', 'max:50', 'regex:'.RoleRequest::REFERENCE_PATTERN, 'regex:'.self::REFERENCE_DIGIT],
+            'confirmed' => ['accepted'],
+            'authority_confirmed' => ['accepted'],
+            'free_text' => ['nullable', 'boolean'],
+        ], [
+            'requester.required' => 'Bitte die gesuchstellende Person wählen.',
+            'requester.in' => 'Bitte die gesuchstellende Person wählen.',
+            'reference.required' => 'Bitte die Geschäftsnummer des Gesuchs angeben.',
+            'reference.min' => 'Bitte die Geschäftsnummer des Gesuchs angeben.',
+            'reference.regex' => 'Nur Geschäftsnummer mit mindestens einer Ziffer: Buchstaben, Ziffern, Leerzeichen, Punkt, Schrägstrich und Bindestrich, keine Namen.',
+            'confirmed.accepted' => 'Bitte bestätigen, dass das Gesuch schriftlich vorliegt und die Identität geprüft ist.',
+            'authority_confirmed.accepted' => 'Bitte bestätigen, dass die Vertretungsbefugnis bzw. die Urteilsfähigkeit ausserhalb der Registry geprüft ist.',
+        ]);
+        $reference = trim((string) $data['reference']);
+        $format = (string) $data['format'];
+        $freeText = (bool) ($data['free_text'] ?? false);
+        $requester = (string) $data['requester'];
+
+        $report = SubjectAccessReport::forLearner($user, $learner, $requester, $reference, $freeText);
+        // Zuerst die Datei bauen, erst danach Lese- und Sicherheitsprotokoll (kein Protokoll ohne Datei)
+        $reads = $report;
+        unset($report['_reads'], $report['_copies']);
+        $body = $format === 'pdf'
+            ? $pdf->bytes($report)
+            : (string) json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+
+        SubjectAccessReport::logReads($reads, null);
+        $categories = is_array($report['categories']) ? $report['categories'] : [];
+        // Nur IDs und Art der gesuchstellenden Person, keine Namen (Auflage 1017)
+        SecurityLog::record('subject_access.exported', Organization::id(), [
+            'subject' => 'learner',
+            'learner_id' => $learner->id,
+            'requester' => $requester,
+            'format' => $format,
+            'free_text' => $freeText,
+            'categories' => array_values(array_map(fn (array $c): string => (string) $c['key'], array_filter($categories, fn (array $c): bool => $c['status'] !== 'omitted'))),
+            'omitted' => array_values(array_map(fn (array $c): string => (string) $c['key'], array_filter($categories, fn (array $c): bool => $c['status'] === 'omitted'))),
+            'reference' => $reference,
+        ]);
+
+        return response($body, 200, [
+            'Content-Type' => $format === 'pdf' ? 'application/pdf' : 'application/json; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.self::learnerFileName($reference, $format).'"',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Robots-Tag' => 'noindex, nofollow',
+        ]);
+    }
+
+    /** Dateiname der Auskunft aus der Schullaufbahn (#267), z. B. «auskunft-schullaufbahn-DS-2027-4-2026-12-13.pdf». */
+    public static function learnerFileName(string $reference, string $format): string
+    {
+        return 'auskunft-schullaufbahn-'.self::cleanReference($reference).'-'.now()->format('Y-m-d').'.'.$format;
+    }
+
+    /** Geschäftsnummer für den Dateinamen: nur Buchstaben, Ziffern und Bindestriche, höchstens 50 Zeichen. */
+    private static function cleanReference(string $reference): string
+    {
+        $clean = trim((string) preg_replace('/-+/', '-', (string) preg_replace('/[^A-Za-z0-9]+/', '-', $reference)), '-');
+
+        return substr($clean !== '' ? $clean : 'ohne-nummer', 0, 50);
+    }
+
     /**
      * Dateiname mit bereinigter Geschäftsnummer und Datum, ohne Namen und UUID (Auflage 954), z. B.
      * «auskunft-kind-DS-2026-17-2026-12-12.json».
      */
     public static function fileName(?int $guardianPosition, string $reference, string $format): string
     {
-        $clean = trim((string) preg_replace('/-+/', '-', (string) preg_replace('/[^A-Za-z0-9]+/', '-', $reference)), '-');
-        $clean = substr($clean !== '' ? $clean : 'ohne-nummer', 0, 50);
+        $clean = self::cleanReference($reference);
         $subject = $guardianPosition === null ? 'kind' : 'erziehungsberechtigte-'.$guardianPosition;
 
         return 'auskunft-'.$subject.'-'.$clean.'-'.now()->format('Y-m-d').'.'.$format;

@@ -599,6 +599,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/{user}/sperren', [UserController::class, 'disable'])->name('disable');
                 Route::post('/{user}/entsperren', [UserController::class, 'enable'])->name('enable');
                 Route::post('/{user}/rollenantrag', [UserController::class, 'requestRole'])->name('role-request');
+                // Zusatzrolle «Auskunft» entziehen (#261): ohne zweite Person, mit Geschäftsnummer
+                Route::post('/{user}/auskunft-entziehen', [UserController::class, 'revokeSubjectAccess'])->name('subject-access.revoke');
                 Route::put('/{user}', [UserController::class, 'update'])->name('update');
                 Route::put('/{user}/rolle', [UserController::class, 'role'])->name('role');
                 Route::post('/{user}/zwei-faktor-zuruecksetzen', [UserController::class, 'resetTwoFactor'])->name('reset-two-factor');

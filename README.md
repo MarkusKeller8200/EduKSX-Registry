@@ -41,12 +41,16 @@ Konzept: [docs/KONZEPT-UEBERTRITT.md](docs/KONZEPT-UEBERTRITT.md). Konto der Ver
 ```bash
 php artisan registry:konto-anlegen verwaltung@schule.example --rolle=admin   # gibt ein einmaliges Passwort aus
 php artisan registry:konto-anlegen sl@schule.example --rolle=school_head --auftrag=SB-2026-17   # sensible Rolle nur mit Auftrag
-php artisan registry:auskunft-rolle sekretariat@schule.example --auftrag=DS-2026-3   # Zusatzrolle «Auskunft» (§ 20 IDG, #23)
+php artisan registry:auskunft-rolle sekretariat@schule.example --auftrag=DS-2026-3   # Notweg: Zusatzrolle «Auskunft» (§ 20 IDG, #23, #261)
 ```
 
 Die Zusatzrolle «Auskunft» (Recht `subject_access.export`) gehört zu keiner Rolle, auch nicht zu `admin`: Sie wird je
-Person zusätzlich vergeben (mit Auftragsreferenz), mit `--entziehen` entzogen und bei einem Rollenwechsel oder beim Deaktivieren des Kontos automatisch
-entfernt. Ablauf der Auskunft: [docs/DATENSCHUTZ.md](docs/DATENSCHUTZ.md) § 6.
+Person zusätzlich vergeben, nie zur Hauptrolle `admin` und nie an Testpersonen oder die Primar-Verwaltung. Regelweg ist
+der Antrag in der Benutzerverwaltung (Konto › «Zusatzrolle Auskunft», mit Geschäftsnummer), den nur die Schulleitung Sek
+bestätigt; entzogen wird sie dort ohne zweite Person (#261). Der Befehl oben (entziehen mit `--entziehen`, auch dann
+mit `--auftrag`) ist nur Notweg mit schriftlichem Auftrag der Schulleitung. Jede Vergabe und jeder Entzug geht als
+Mitteilung an die Person und an `REGISTRY_SCHOOL_HEAD_EMAIL`. Ein Rollenwechsel oder das Deaktivieren des Kontos
+entfernt sie automatisch. Ablauf der Auskunft: [docs/DATENSCHUTZ.md](docs/DATENSCHUTZ.md) § 6.
 
 Weitere Konten legt die Administration unter `/admin/benutzer` an (Einladung mit Link zum Setzen des Passworts). Die
 Rollen `admin`, `school_head`, `special_needs` und `secretariat` vergibt sie nur nach dem Vier-Augen-Prinzip; die Funktionsadresse der

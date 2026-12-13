@@ -8,7 +8,17 @@ export type Account = {
     role_fixed: boolean;
     two_factor: boolean;
     disabled: boolean;
+    /** Zusatzrolle «Auskunft» wirksam (#261) */
+    subject_access: boolean;
     last_login_on: string | null;
+};
+
+/** Zusatzrolle «Auskunft» auf der Kontoseite (#261). */
+export type SubjectAccessState = {
+    since: string | null;
+    effective: boolean;
+    denial: string | null;
+    pending_request: boolean;
 };
 
 export type RoleRequestRow = {

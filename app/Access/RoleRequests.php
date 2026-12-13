@@ -28,13 +28,18 @@ use Illuminate\Validation\ValidationException;
  * 4. Verfall nach 7 Tagen bzw. sobald die antragstellende Person gesperrt wird oder `users.manage` verliert.
  * Jeder Schritt ins Sicherheitsprotokoll (nur IDs, Rolle, Auftragsreferenz) und als Mail an die Zielperson und die
  * Funktionsadresse der Schulleitung (registry.accounts.school_head_email).
+ *
+ * Zusatzrolle «Auskunft» (#261, Auflagen 925–928) über dasselbe Verfahren: Hauptrolle bleibt (previous_role), beim
+ * Bestätigen wird nur users.subject_access_at gesetzt; nie für Administration, Testpersonen, «Alle Rollen» oder die
+ * Primar-Verwaltung (SubjectAccessRole::denialReason, beim Antrag und nochmals beim Bestätigen); bestätigen darf nur die
+ * Schulleitung Sek, ablehnen alle mit roles.confirm.
  */
 final class RoleRequests
 {
     public function request(User $actor, User $target, string $role, string $reference): RoleRequest
     {
-        if (! in_array($role, User::ESCALATING_ROLES, true)) {
-            $this->deny('role', 'Ein Antrag ist nur für die Rollen Administration, Schulleitung Sek, Sonderpädagogik und Sekretariat / Fachabteilung Lernende nötig.');
+        if (! in_array($role, User::REQUESTABLE_ROLES, true)) {
+            $this->deny('role', 'Ein Antrag ist nur für die Rollen Administration, Schulleitung Sek, Sonderpädagogik und Sekretariat / Fachabteilung Lernende sowie für die Zusatzrolle «Auskunft» nötig.');
         }
         if ($actor->is($target)) {
             $this->deny('role', 'Für das eigene Konto kann kein Antrag gestellt werden.');
@@ -48,7 +53,13 @@ final class RoleRequests
         if ($target->role === User::TEST_ALL) {
             $this->deny('role', 'Testmodus: Die Testperson «Alle Rollen» behält ihre Rolle.');
         }
-        if ($target->role === $role) {
+        if ($role === User::SUBJECT_ACCESS) {
+            // Zusatzrolle «Auskunft» (#261, Auflage 925): nie zu Administration, Testperson oder Primar-Verwaltung
+            $reason = SubjectAccessRole::denialReason($target);
+            if ($reason !== null) {
+                $this->deny('role', $reason);
+            }
+        } elseif ($target->role === $role) {
             $this->deny('role', 'Das Konto hat diese Rolle bereits.');
         }
         if (! $target->isActive()) {
@@ -91,10 +102,12 @@ final class RoleRequests
     {
         $this->denyTestMode($actor, User::query()->find($request->target_user_id));
         $this->assertDecider($actor, $request, allowRequester: false);
+        $this->assertSubjectAccessApprover($actor, $request);
         try {
             $request = DB::transaction(function () use ($actor, $request): RoleRequest {
                 $locked = $this->lockOpen($request);
                 $this->assertDecider($actor, $locked, allowRequester: false);
+                $this->assertSubjectAccessApprover($actor, $locked);
                 $this->assertApprover($actor, $locked);
 
                 $target = User::query()->lockForUpdate()->find($locked->target_user_id);
@@ -107,6 +120,21 @@ final class RoleRequests
                 $requester = $locked->requested_by_id !== null ? User::query()->find($locked->requested_by_id) : null;
                 if (! $requester instanceof User || ! $requester->isActive() || ! Gate::forUser($requester)->allows('users.manage')) {
                     $this->deny('request', 'Die antragstellende Person ist nicht mehr berechtigt; der Antrag lässt sich nicht bestätigen.');
+                }
+
+                if ($locked->requested_role === User::SUBJECT_ACCESS) {
+                    // Auflage 927: in der Transaktion nochmals prüfen; nur subject_access_at setzen, Hauptrolle bleibt
+                    $reason = SubjectAccessRole::denialReason($target);
+                    if ($reason !== null) {
+                        $this->deny('request', $reason.' Der Antrag lässt sich nicht bestätigen.');
+                    }
+                    $locked->forceFill(['status' => 'approved', 'decided_by_id' => $actor->id, 'decided_at' => now()])->save();
+                    LocalLogin::log('roles.approved', $locked->organization_id, AccountAdministration::actor($actor), [
+                        'user_id' => $target->id, 'role_request_id' => $locked->id, 'requested_by_id' => $locked->requested_by_id,
+                    ], $locked->mandate_reference);
+                    SubjectAccessRole::grant($target, 'role_request', $locked->mandate_reference, AccountAdministration::actor($actor), $locked->id);
+
+                    return $locked;
                 }
 
                 $previous = $target->role;
@@ -250,6 +278,23 @@ final class RoleRequests
         }
     }
 
+    /**
+     * Zusatzrolle «Auskunft» (#261, Auflage 926): bestätigen nur eine aktive Person mit der Rolle Schulleitung Sek;
+     * ablehnen weiterhin alle mit roles.confirm.
+     */
+    private function assertSubjectAccessApprover(User $actor, RoleRequest $request): void
+    {
+        if ($request->requested_role === User::SUBJECT_ACCESS && ! self::confirmsSubjectAccess($actor)) {
+            $this->deny('request', 'Die Zusatzrolle «Auskunft» bestätigt nur die Schulleitung Sek.');
+        }
+    }
+
+    /** Darf diese Person einen Antrag auf die Zusatzrolle «Auskunft» bestätigen (Auflage 926)? */
+    public static function confirmsSubjectAccess(User $actor): bool
+    {
+        return $actor->role === 'school_head' && $actor->isActive();
+    }
+
     private function assertApprover(User $actor, RoleRequest $request): void
     {
         $reason = self::approverBlockReason($actor, $request);
@@ -261,9 +306,14 @@ final class RoleRequests
     private function notify(string $kind, User $target, RoleRequest $request): void
     {
         $label = User::ROLE_LABELS[$request->requested_role] ?? $request->requested_role;
+        // Zusatzrolle «Auskunft» (#261): eigener Text; bestätigt heisst zugewiesen (die Hauptrolle bleibt)
+        $additional = $request->requested_role === User::SUBJECT_ACCESS;
+        if ($additional && $kind === 'approved') {
+            $kind = 'granted';
+        }
         $recipients = array_values(array_unique(array_filter([$target->email, self::schoolHeadAddress()])));
         foreach ($recipients as $address) {
-            Mail::to($address)->queue(new RoleRequestMail($kind, $target->name, $label, $request->mandate_reference));
+            Mail::to($address)->queue(new RoleRequestMail($kind, $target->name, $label, $request->mandate_reference, $additional));
         }
     }
 

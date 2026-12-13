@@ -3,6 +3,7 @@ import {
     Alert,
     Badge,
     Button,
+    Checkbox,
     Dialog,
     Field,
     Input,
@@ -52,6 +53,11 @@ export default function UsersIndex({
         SharedProps & { errors: Record<string, string> }
     >().props;
     const [open, setOpen] = useState(false);
+    // Filter «Auskunft» (#261, Nachweis 949): wer die Zusatzrolle hat
+    const [onlySubjectAccess, setOnlySubjectAccess] = useState(false);
+    const shown = onlySubjectAccess
+        ? users.filter((user) => user.subject_access)
+        : users;
     const form = useForm({ name: '', email: '', role: 'reader' });
 
     const submit = () => {
@@ -83,7 +89,7 @@ export default function UsersIndex({
             <PageSection
                 id="antraege"
                 number={1}
-                title="Offene Anträge auf Administration und sensible Rollen"
+                title="Offene Anträge auf Administration, sensible Rollen und die Zusatzrolle «Auskunft»"
                 description={
                     schoolHeadAddressMissing ? (
                         <SectionNote>
@@ -118,6 +124,11 @@ export default function UsersIndex({
                 }
                 panel={false}
             >
+                <Checkbox
+                    label={`Nur Konten mit der Zusatzrolle «Auskunft» (${users.filter((user) => user.subject_access).length})`}
+                    checked={onlySubjectAccess}
+                    onChange={(e) => setOnlySubjectAccess(e.target.checked)}
+                />
                 <TablePanel>
                     <Table scrollLabel="Konten">
                         <TableCaption>Konten der Verwaltung</TableCaption>
@@ -132,12 +143,12 @@ export default function UsersIndex({
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {users.length === 0 ? (
+                            {shown.length === 0 ? (
                                 <TableEmpty colSpan={6}>
                                     Keine Konten.
                                 </TableEmpty>
                             ) : (
-                                users.map((user) => (
+                                shown.map((user) => (
                                     <TableRow key={user.id}>
                                         <TableHead scope="row">
                                             <Link

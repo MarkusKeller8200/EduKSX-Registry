@@ -13,7 +13,12 @@ import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
-import type { Account, Option, RoleRequestRow } from '@/types/accounts';
+import type {
+    Account,
+    Option,
+    RoleRequestRow,
+    SubjectAccessState,
+} from '@/types/accounts';
 import { formatDate, type SharedProps } from '@/types/shared';
 
 type Detail = Account & {
@@ -23,7 +28,7 @@ type Detail = Account & {
     protected_until: string | null;
 };
 
-type Confirm = 'disable' | 'reset' | 'invitation' | null;
+type Confirm = 'disable' | 'reset' | 'invitation' | 'revoke' | null;
 
 /**
  * Administration › Benutzer › Konto (#43, Stories A10, A11). Die Oberfläche blendet nur aus, was nicht erlaubt ist;
@@ -32,6 +37,7 @@ type Confirm = 'disable' | 'reset' | 'invitation' | null;
 export default function UserShow({
     account,
     roleRequests,
+    subjectAccess,
     roles,
     escalatingRoles,
     schoolHeadAddressMissing,
@@ -40,6 +46,7 @@ export default function UserShow({
 }: {
     account: Detail;
     roleRequests: RoleRequestRow[];
+    subjectAccess: SubjectAccessState;
     roles: Option[];
     escalatingRoles: Option[];
     schoolHeadAddressMissing: boolean;
@@ -57,6 +64,11 @@ export default function UserShow({
             escalatingRoles.find((r) => r.value !== account.role)?.value ?? '',
         mandate_reference: '',
     });
+    const accessRequest = useForm({
+        role: 'subject_access',
+        mandate_reference: '',
+    });
+    const accessRevoke = useForm({ mandate_reference: '' });
     const base = `/admin/benutzer/${account.id}`;
     const emailLocked = account.is_self || account.is_protected;
     const escalating = escalatingRoles.some((r) => r.value === account.role);
@@ -285,6 +297,133 @@ export default function UserShow({
             ) : null}
 
             {!account.is_self ? (
+                <PageSection
+                    id="auskunft"
+                    title="Zusatzrolle «Auskunft»"
+                    description={
+                        <p>
+                            Erlaubt, eine Auskunft nach § 20 IDG als Datei
+                            herunterzuladen. Sie gilt zusammen mit der Rolle des
+                            Kontos und endet bei jedem Rollenwechsel. Vergabe
+                            über einen Antrag, den die Schulleitung Sek
+                            bestätigt; entziehen ohne zweite Person.
+                        </p>
+                    }
+                    columns={1}
+                >
+                    <div className="flex max-w-xl flex-col gap-4">
+                        {errors.subject_access ? (
+                            <Alert variant="destructive">
+                                {errors.subject_access}
+                            </Alert>
+                        ) : null}
+                        <p>
+                            {subjectAccess.since
+                                ? `Zugewiesen seit ${subjectAccess.since}${subjectAccess.effective ? '.' : ' (zurzeit nicht wirksam).'}`
+                                : 'Nicht zugewiesen.'}
+                        </p>
+                        {subjectAccess.since ? (
+                            <form
+                                className="flex flex-col gap-4"
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    setConfirm('revoke');
+                                }}
+                            >
+                                <Field
+                                    label="Geschäftsnummer zum Entzug"
+                                    error={
+                                        accessRevoke.errors.mandate_reference
+                                    }
+                                    hint="Geschäfts- oder Beschlussnummer, keine Namen."
+                                    required
+                                >
+                                    <Input
+                                        value={
+                                            accessRevoke.data.mandate_reference
+                                        }
+                                        maxLength={50}
+                                        onChange={(e) =>
+                                            accessRevoke.setData(
+                                                'mandate_reference',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </Field>
+                                <div>
+                                    <Button
+                                        type="submit"
+                                        variant="destructive"
+                                        loading={accessRevoke.processing}
+                                    >
+                                        Zusatzrolle entziehen
+                                    </Button>
+                                </div>
+                            </form>
+                        ) : subjectAccess.denial ? (
+                            <Alert variant="info">{subjectAccess.denial}</Alert>
+                        ) : subjectAccess.pending_request ? (
+                            <Alert variant="info">
+                                Für dieses Konto ist bereits ein Antrag offen.
+                                Ein weiterer Antrag ist erst möglich, wenn
+                                darüber entschieden ist.
+                            </Alert>
+                        ) : (
+                            <form
+                                className="flex flex-col gap-4"
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    accessRequest.post(`${base}/rollenantrag`, {
+                                        preserveScroll: true,
+                                        onSuccess: () =>
+                                            accessRequest.reset(
+                                                'mandate_reference',
+                                            ),
+                                    });
+                                }}
+                            >
+                                {accessRequest.errors.role ? (
+                                    <Alert variant="destructive">
+                                        {accessRequest.errors.role}
+                                    </Alert>
+                                ) : null}
+                                <Field
+                                    label="Referenz des schriftlichen Auftrags"
+                                    error={
+                                        accessRequest.errors.mandate_reference
+                                    }
+                                    hint={`Geschäfts- oder Beschlussnummer, keine Namen. Die Schulleitung Sek muss den Antrag innert ${requestDays} Tagen bestätigen. Solange er offen ist, ist für dieses Konto kein weiterer Rollenantrag möglich.`}
+                                    required
+                                >
+                                    <Input
+                                        value={
+                                            accessRequest.data.mandate_reference
+                                        }
+                                        maxLength={50}
+                                        onChange={(e) =>
+                                            accessRequest.setData(
+                                                'mandate_reference',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </Field>
+                                <div>
+                                    <Button
+                                        type="submit"
+                                        loading={accessRequest.processing}
+                                    >
+                                        Zusatzrolle beantragen
+                                    </Button>
+                                </div>
+                            </form>
+                        )}
+                    </div>
+                </PageSection>
+            ) : null}
+
+            {!account.is_self ? (
                 <PageSection id="zugang" title="Zugang" columns={1}>
                     <div className="flex flex-wrap gap-2">
                         {account.disabled ? (
@@ -326,28 +465,47 @@ export default function UserShow({
                 open={confirm !== null}
                 onOpenChange={(value) => (value ? null : setConfirm(null))}
                 title={
-                    confirm === 'disable'
-                        ? 'Konto sperren?'
-                        : confirm === 'reset'
-                          ? 'Zweiten Faktor zurücksetzen?'
-                          : 'Einladung erneut senden?'
+                    confirm === 'revoke'
+                        ? 'Zusatzrolle «Auskunft» entziehen?'
+                        : confirm === 'disable'
+                          ? 'Konto sperren?'
+                          : confirm === 'reset'
+                            ? 'Zweiten Faktor zurücksetzen?'
+                            : 'Einladung erneut senden?'
                 }
                 description={
-                    confirm === 'disable'
-                        ? 'Die Person kann sich nicht mehr anmelden; laufende Sitzungen enden.'
-                        : confirm === 'reset'
-                          ? 'Die Person richtet den zweiten Faktor beim nächsten Anmelden neu ein. Sie erhält eine Mitteilung; laufende Sitzungen enden.'
-                          : 'Der bisherige Link wird ungültig; die Person erhält einen neuen.'
+                    confirm === 'revoke'
+                        ? 'Die Person kann keine Auskunft mehr herunterladen. Sie und die Schulleitung erhalten eine Mitteilung.'
+                        : confirm === 'disable'
+                          ? 'Die Person kann sich nicht mehr anmelden; laufende Sitzungen enden.'
+                          : confirm === 'reset'
+                            ? 'Die Person richtet den zweiten Faktor beim nächsten Anmelden neu ein. Sie erhält eine Mitteilung; laufende Sitzungen enden.'
+                            : 'Der bisherige Link wird ungültig; die Person erhält einen neuen.'
                 }
                 confirmLabel={
-                    confirm === 'disable'
-                        ? 'Sperren'
-                        : confirm === 'reset'
-                          ? 'Zurücksetzen'
-                          : 'Senden'
+                    confirm === 'revoke'
+                        ? 'Entziehen'
+                        : confirm === 'disable'
+                          ? 'Sperren'
+                          : confirm === 'reset'
+                            ? 'Zurücksetzen'
+                            : 'Senden'
                 }
-                tone={confirm === 'disable' ? 'destructive' : 'default'}
+                tone={
+                    confirm === 'disable' || confirm === 'revoke'
+                        ? 'destructive'
+                        : 'default'
+                }
                 onConfirm={() => {
+                    if (confirm === 'revoke') {
+                        setConfirm(null);
+                        accessRevoke.post(`${base}/auskunft-entziehen`, {
+                            preserveScroll: true,
+                            onSuccess: () =>
+                                accessRevoke.reset('mandate_reference'),
+                        });
+                        return;
+                    }
                     const path =
                         confirm === 'disable'
                             ? 'sperren'

@@ -41,7 +41,8 @@ type RetentionRow = {
     active: boolean;
     due_now: number;
     due_soon: number;
-    deferred_appeal: number;
+    /** null ohne Leserecht für Rekurse (Auflage 921) */
+    deferred_appeal: number | null;
     deferred_remote: number;
     deferred_archive: number;
 };
@@ -379,7 +380,7 @@ function RetentionTable({ retention }: { retention: Retention }) {
                                         {row.due_soon}
                                     </TableCell>
                                     <TableCell numeric>
-                                        {row.deferred_appeal}
+                                        {row.deferred_appeal ?? '–'}
                                     </TableCell>
                                     <TableCell numeric>
                                         {row.deferred_remote}

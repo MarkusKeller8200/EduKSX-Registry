@@ -26,6 +26,7 @@ use Carbon\CarbonImmutable;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -403,6 +404,13 @@ final class RetentionTest extends TestCase
         $this->assertSame(2, TransitionGuardian::query()->count());
         $this->assertSame(0, DB::table('security_events')->where('action', 'like', 'retention.%')->count());
         $this->assertGreaterThanOrEqual($events, DB::table('security_events')->count());
+
+        // Rekurszahlen nur mit placement_decisions.read_sensitive (Auflage 921)
+        $this->signIn('admin');
+        $this->app->make(Gate::class)->before(fn ($u, string $ability): ?bool => $ability === 'placement_decisions.read_sensitive' ? false : null);
+        $this->get('/admin/system')->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps('retention', fn (AssertableInertia $reload) => $reload
+                ->where('retention.rows', fn ($rows): bool => collect($rows)->every(fn (array $r): bool => $r['deferred_appeal'] === null))));
 
         // nur mit system.read
         $this->signIn('editor');

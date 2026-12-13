@@ -35,7 +35,8 @@ use Throwable;
  *   Verbindung» – nie Mailer-Namen, Host oder Zugangsdaten.
  * - Fehlgeschlagene Aufträge nur als Anzahl, nie Payload oder Fehlermeldung (können IDs und Stacktraces enthalten).
  * - Löschfristen – Vorschau (#258): je Einschulung und Kategorie nur Zahlen (fällig, bald fällig, zurückgestellt), wie
- *   `registry:loeschfristen --vorschau`; nie Namen oder Kinder-IDs (Auflage 900), nichts wird gelöscht oder protokolliert.
+ *   `registry:loeschfristen --vorschau`; nie Namen oder Kinder-IDs (Auflage 900), nichts wird gelöscht oder protokolliert; Rekurszahlen nur mit
+ *   placement_decisions.read_sensitive (Auflage 921).
  */
 class SystemController extends Controller
 {
@@ -75,7 +76,7 @@ class SystemController extends Controller
             'backups' => $this->backups(),
             'mails' => $this->mails(),
             // erst nach dem Laden der Seite berechnet (zählt alle Einschulungen zweimal)
-            'retention' => Inertia::defer(fn (): array => RetentionPreview::build($runner, CarbonImmutable::now(RetentionDates::TIMEZONE)), 'retention', rescue: true),
+            'retention' => Inertia::defer(fn (): array => RetentionPreview::build($runner, CarbonImmutable::now(RetentionDates::TIMEZONE), withAppeal: Gate::allows('placement_decisions.read_sensitive')), 'retention', rescue: true),
             'canWrite' => Gate::allows('system.write'),
         ]);
     }

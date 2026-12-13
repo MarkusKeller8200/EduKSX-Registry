@@ -334,7 +334,7 @@ final class DemoTour
         if ($class === null) {
             return [];
         }
-        $examples = [['label' => 'Klasse '.$class->name.' – '.($class->school?->name ?? ''), 'href' => null]];
+        $examples = [['label' => 'Klasse '.$class->name.' – '.$class->school->name, 'href' => null]];
         $student = self::teacherStudent($class);
         if ($student !== null) {
             $examples[] = ['label' => $student->given_name.' '.$student->family_name.' (Entwurf)', 'href' => '/uebertritt/kinder/'.$student->id];

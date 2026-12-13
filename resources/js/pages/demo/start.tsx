@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Alert, Button, Field, Input, buttonClasses } from '@eduksx/ui';
 import type { FormEvent } from 'react';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
@@ -25,11 +25,15 @@ export default function DemoStart({
     samples,
 }: Props) {
     const { flash, demo } = usePage<SharedProps>().props;
-    const form = useForm({ code: '' });
+    const form = useForm({ code: '', rundgang: false });
     const errors = form.errors as Record<string, string | undefined>;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
+        // Knopf «Geführter Rundgang» oder «Frei ausprobieren» (#271)
+        const submitter = (event.nativeEvent as SubmitEvent).submitter;
+        const tour = submitter?.getAttribute('value') === 'rundgang';
+        form.transform((data) => ({ ...data, rundgang: tour }));
         form.post('/demo', { onFinish: () => form.reset('code') });
     };
 
@@ -51,6 +55,13 @@ export default function DemoStart({
                         Demo-Postfach.
                     </p>
                     <p className="flex flex-wrap gap-3">
+                        {demo?.tour ? null : (
+                            <Button
+                                onClick={() => router.post('/demo/rundgang')}
+                            >
+                                Geführter Rundgang
+                            </Button>
+                        )}
                         <Link
                             href="/verwaltung/einschulungen"
                             className={buttonClasses({ variant: 'default' })}
@@ -133,14 +144,29 @@ export default function DemoStart({
                                 />
                             </Field>
                         ) : null}
-                        <Button
-                            type="submit"
-                            loading={form.processing}
-                            disabled={!ready}
-                            className="self-start"
-                        >
-                            Demo starten
-                        </Button>
+                        <div className="flex flex-wrap gap-3">
+                            <Button
+                                type="submit"
+                                value="rundgang"
+                                loading={form.processing}
+                                disabled={!ready || form.processing}
+                            >
+                                Geführter Rundgang
+                            </Button>
+                            <Button
+                                type="submit"
+                                value="frei"
+                                variant="outline"
+                                disabled={!ready || form.processing}
+                            >
+                                Frei ausprobieren
+                            </Button>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                            Der Rundgang führt Sie Schritt für Schritt durch den
+                            ganzen Übertritt, mit vorbereiteten Beispielen; Sie
+                            müssen nichts selbst eingeben.
+                        </p>
                     </form>
                 </section>
             )}

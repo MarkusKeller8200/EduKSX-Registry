@@ -103,6 +103,11 @@ final class DemoController extends Controller
         $request->session()->put(TestMode::SESSION_TESTER, $visitor->id);
         SecurityLog::record('demo.entered', Organization::id(), [], null, new Actor('user', $visitor->id));
 
+        // Geführter Rundgang (#271): direkt mit Schritt 1 beginnen
+        if ($request->boolean('rundgang')) {
+            return app(DemoTourController::class)->go($request, 0);
+        }
+
         return redirect(HomeRoute::for($visitor))->with('status', 'Willkommen in der Demo. Sie arbeiten als «'.$visitor->name.'»; über das Banner wechseln Sie die Rolle.');
     }
 

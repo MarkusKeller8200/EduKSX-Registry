@@ -82,6 +82,10 @@ Aus dem GitHub-Blueprint, Details in `docs/GITHUB-ABLAUF.md`.
 
 ## Projektregeln (ausserhalb des Blueprints)
 
+- **Name «Registry» (#281):** EduKSX-Registry ist die Fachanwendung für Klasseneinteilung, Schullaufbahn und
+  Übertritte der Lernenden. Sie ist **nicht** das Modulregister der Plattform (`docs/REGISTER-MODULE.md` in
+  EduKSX-Architektur) und keine Paket- oder Container-Registry. «Register» meint in diesem Repository das Register der
+  Datenschutz-Auflagen (`docs/DATENSCHUTZ.md` § 8).
 - **Beta (Entscheid 2026-12-05):** Die Registry ist eine Beta. Freigegebene PRs werden nach grüner CI und Review
   gemergt, auch wenn Datenschutz-Auflagen offen sind. Alle Einwände – insbesondere des Datenschutzes – werden in einer
   abschliessenden Prüfung vor dem Echtbetrieb erneut aufgenommen (Issue #45). Offene Auflagen deshalb immer im Register

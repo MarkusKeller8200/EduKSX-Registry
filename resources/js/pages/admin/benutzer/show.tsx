@@ -305,8 +305,8 @@ export default function UserShow({
                             Erlaubt, eine Auskunft nach § 20 IDG als Datei
                             herunterzuladen. Sie gilt zusammen mit der Rolle des
                             Kontos und endet bei jedem Rollenwechsel. Vergabe
-                            über einen Antrag, den die Schulleitung Sek
-                            bestätigt; entziehen ohne zweite Person.
+                            über einen Antrag, den eine zweite berechtigte
+                            Person bestätigt; entziehen ohne zweite Person.
                         </p>
                     }
                     columns={1}
@@ -409,7 +409,7 @@ export default function UserShow({
                                     error={
                                         accessRequest.errors.mandate_reference
                                     }
-                                    hint={`Geschäfts- oder Beschlussnummer, keine Namen. Die Schulleitung Sek muss den Antrag innert ${requestDays} Tagen bestätigen. Solange er offen ist, ist für dieses Konto kein weiterer Rollenantrag möglich.`}
+                                    hint={`Geschäfts- oder Beschlussnummer, keine Namen. Eine zweite berechtigte Person muss den Antrag innert ${requestDays} Tagen bestätigen. Solange er offen ist, ist für dieses Konto kein weiterer Rollenantrag möglich.`}
                                     required
                                 >
                                     <Input

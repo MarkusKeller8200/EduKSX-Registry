@@ -164,9 +164,7 @@ class UserController extends Controller
         ]);
         $this->roleRequests->request($this->actor($request), $user, (string) $data['role'], (string) $data['mandate_reference']);
 
-        return back()->with('status', $data['role'] === User::SUBJECT_ACCESS
-            ? 'Antrag gestellt. Die Schulleitung muss ihn bestätigen.'
-            : 'Antrag gestellt. Eine zweite berechtigte Person muss ihn bestätigen.');
+        return back()->with('status', 'Antrag gestellt. Eine zweite berechtigte Person muss ihn bestätigen.');
     }
 
     public function approve(Request $request, RoleRequest $roleRequest): RedirectResponse
@@ -253,12 +251,9 @@ class UserController extends Controller
         $open = $roleRequest->isOpen();
         $blocked = $actor instanceof User && RoleRequests::approverBlockReason($actor, $roleRequest) !== null;
         $confirms = $actor instanceof User && Gate::forUser($actor)->allows('roles.confirm');
-        $headConfirms = $actor instanceof User && RoleRequests::confirmsSubjectAccess($actor);
         $isRequester = $actorId !== null && $actorId === $roleRequest->requested_by_id;
         $status = $roleRequest->status === 'pending' && ! $open ? 'expired' : $roleRequest->status;
         $subjectAccess = $roleRequest->requested_role === User::SUBJECT_ACCESS;
-        // Auflage 926: die Zusatzrolle «Auskunft» bestätigt nur die Schulleitung Sek
-        $confirmsThis = $confirms && (! $subjectAccess || $headConfirms);
 
         return [
             'id' => $roleRequest->id,
@@ -272,7 +267,7 @@ class UserController extends Controller
             'requester_name' => $roleRequest->requester !== null ? $roleRequest->requester->name : '–',
             'status' => $status,
             'expires_at' => $this->date($roleRequest->expires_at),
-            'can_approve' => $open && $confirmsThis && ! $blocked && ! $isRequester && $actorId !== $roleRequest->target_user_id,
+            'can_approve' => $open && $confirms && ! $blocked && ! $isRequester && $actorId !== $roleRequest->target_user_id,
             'can_reject' => $open && ($confirms || $isRequester) && $actorId !== $roleRequest->target_user_id,
         ];
     }

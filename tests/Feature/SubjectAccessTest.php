@@ -96,18 +96,38 @@ final class SubjectAccessTest extends TestCase
             ->where('omitted', fn ($titles): bool => collect($titles)->contains('AHV-Nummer (K3)')));
     }
 
-    public function test_administration_mit_gesetzter_zusatzrolle_hat_sie_nicht_und_exportiert_nicht(): void
+    public function test_administration_bekommt_die_zusatzrolle_per_antrag_und_exportiert(): void
     {
-        // Auflage 925: nie zur Hauptrolle Administration, auch wenn subject_access_at (z. B. aus Altbestand) gesetzt ist
-        $user = $this->signInWithSubjectAccess('admin');
-        $this->assertNotNull($user->subject_access_at);
-        $this->assertFalse($user->hasSubjectAccess());
-        $this->assertSame(['admin'], $user->roleNames());
-        $this->get($this->url())->assertForbidden();
-        $this->post($this->url(), $this->valid())->assertForbidden();
+        // Entscheid 13.12.2026 (Auflagen 925, 926 aufgehoben): Hauptrolle Administration erlaubt, Bestätigung durch eine
+        // andere Person der Administration
+        $this->signIn('admin');
+        $target = User::factory()->role('admin')->withTwoFactor()->create();
+        $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'subject_access', 'mandate_reference' => 'DS-2027/15'])->assertRedirect();
+        $request = RoleRequest::query()->firstOrFail();
+        $this->signIn('admin');
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertRedirect();
+        $this->assertSame('approved', $request->refresh()->status);
+
+        $target->refresh();
+        $this->assertSame('admin', $target->role);
+        $this->assertTrue($target->hasSubjectAccess());
+        $this->assertSame(['admin', 'subject_access'], $target->roleNames());
+        $this->actingAs($target)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
         $this->get('/verwaltung/kinder/'.$this->student->id)
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('subject_access', false));
-        $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.exported')->exists());
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('subject_access', true));
+        $this->get($this->url())->assertOk();
+        $this->post($this->url(), $this->valid())->assertOk();
+        $this->assertTrue(DB::table('security_events')->where('action', 'subject_access.exported')->exists());
+    }
+
+    public function test_alle_rollen_und_primar_verwaltung_haben_die_zusatzrolle_nie(): void
+    {
+        // auch wenn subject_access_at (z. B. aus Altbestand) gesetzt ist
+        foreach ([User::factory()->role('primary_office')->subjectAccess()->make(), User::factory()->role(User::TEST_ALL)->subjectAccess()->make()] as $user) {
+            $this->assertNotNull($user->subject_access_at);
+            $this->assertFalse($user->hasSubjectAccess());
+            $this->assertNotContains(User::SUBJECT_ACCESS, $user->roleNames());
+        }
     }
 
     public function test_rollenwechsel_entzieht_die_zusatzrolle_und_testpersonen_erhalten_sie_nie(): void
@@ -164,18 +184,22 @@ final class SubjectAccessTest extends TestCase
         $this->assertCount(1, Mail::queued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'withdrawn' && $mail->hasTo('sekretariat@schule.example')));
     }
 
-    public function test_befehl_weist_administration_nicht_zu(): void
+    public function test_befehl_weist_administration_zu_aber_keine_testperson(): void
     {
-        // Auflage 925 auch auf dem Notweg (#261): Hauptrolle Administration erhält die Zusatzrolle nie
+        // Entscheid 13.12.2026: auch auf dem Notweg ist die Hauptrolle Administration erlaubt
         $user = User::factory()->role('admin')->create(['email' => 'technik@schule.example']);
-        $this->artisan('registry:auskunft-rolle', ['email' => 'technik@schule.example', '--auftrag' => 'DS-2027/5'])->assertFailed();
-        $this->assertNull($user->fresh()?->subject_access_at);
-        Mail::assertNothingQueued();
+        $this->artisan('registry:auskunft-rolle', ['email' => 'technik@schule.example', '--auftrag' => 'DS-2027/5'])->assertSuccessful();
+        $this->assertNotNull($user->fresh()?->subject_access_at);
+
+        $persona = User::factory()->role('editor')->create(['is_test_persona' => true, 'email' => 'auskunft@testpersonen.registry.example']);
+        $this->artisan('registry:auskunft-rolle', ['email' => 'auskunft@testpersonen.registry.example', '--auftrag' => 'DS-2027/5'])->assertFailed();
+        $this->assertNull($persona->fresh()?->subject_access_at);
     }
 
     public function test_nach_bestaetigtem_antrag_auskunft_erlaubt_und_nach_entzug_verboten(): void
     {
-        // #261: Antrag durch die Administration, Bestätigung durch die Schulleitung Sek, Entzug in der Benutzerverwaltung
+        // #261: Antrag durch die Administration, Bestätigung durch eine zweite berechtigte Person (hier die Schulleitung
+        // Sek), Entzug in der Benutzerverwaltung
         $admin = $this->signIn('admin');
         $target = User::factory()->role('secretariat')->withTwoFactor()->create();
         $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'subject_access', 'mandate_reference' => 'DS-2027/6'])->assertRedirect();

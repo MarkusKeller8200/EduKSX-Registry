@@ -45,9 +45,10 @@ php artisan registry:auskunft-rolle sekretariat@schule.example --auftrag=DS-2026
 ```
 
 Die Zusatzrolle «Auskunft» (Recht `subject_access.export`) gehört zu keiner Rolle, auch nicht zu `admin`: Sie wird je
-Person zusätzlich vergeben, nie zur Hauptrolle `admin` und nie an Testpersonen oder die Primar-Verwaltung. Regelweg ist
-der Antrag in der Benutzerverwaltung (Konto › «Zusatzrolle Auskunft», mit Geschäftsnummer), den nur die Schulleitung Sek
-bestätigt; entzogen wird sie dort ohne zweite Person (#261). Der Befehl oben (entziehen mit `--entziehen`, auch dann
+Person zusätzlich vergeben, auch zur Hauptrolle `admin`, nie an Testpersonen, «Alle Rollen» oder die
+Primar-Verwaltung. Regelweg ist der Antrag in der Benutzerverwaltung (Konto › «Zusatzrolle Auskunft», mit
+Geschäftsnummer), den wie jeden Rollenantrag eine zweite berechtigte Person bestätigt (Schulleitung oder
+Administration); entzogen wird sie dort ohne zweite Person (#261). Der Befehl oben (entziehen mit `--entziehen`, auch dann
 mit `--auftrag`) ist nur Notweg mit schriftlichem Auftrag der Schulleitung. Jede Vergabe und jeder Entzug geht als
 Mitteilung an die Person und an `REGISTRY_SCHOOL_HEAD_EMAIL`. Ein Rollenwechsel oder das Deaktivieren des Kontos
 entfernt sie automatisch. Ablauf der Auskunft: [docs/DATENSCHUTZ.md](docs/DATENSCHUTZ.md) § 6.

@@ -1107,11 +1107,12 @@ Entscheide U60–U63 (Vorschläge, Freigabe Meilenstein «Echtbetrieb» durch Ma
 Claude-Projekt, Datenschutz-Auflagen 949–955 zwingend). Auflagen 930–955 in DATENSCHUTZ.md § 8, Ablauf in § 6.
 
 - **Rolle:** Zusatzrolle `subject_access` (Recht `subject_access.export`) über `users.subject_access_at` (Migration
-  `2026_12_17_020100`); `User::roleNames` liefert sie nur zusammen mit einer Rolle aus `SUBJECT_ACCESS_BASE_ROLES` (ohne `admin`), nie für
+  `2026_12_17_020100`); `User::roleNames` liefert sie nur zusammen mit einer Rolle aus `SUBJECT_ACCESS_BASE_ROLES` (= `STAFF_ROLES`, auch `admin`), nie für
   Testpersonen. Vergabe seit #261 (Teil A) über den Vier-Augen-Antrag der Benutzerverwaltung (`role_requests` mit
   `requested_role = subject_access`, Migration `2026_12_17_030100`; Hauptrolle bleibt, gesetzt wird nur
-  `subject_access_at`): Antrag durch die Administration mit Geschäftsnummer, Bestätigung nur durch die Schulleitung
-  Sek, nie zur Hauptrolle `admin` (Auflagen 925–927); Entzug in der Oberfläche ohne zweite Person. Der Befehl
+  `subject_access_at`): Antrag durch die Administration mit Geschäftsnummer, Bestätigung wie jeder Rollenantrag durch
+  eine zweite Person mit `roles.confirm` (auch Administration), Hauptrolle `admin` erlaubt (Auflage 927; 925 und 926
+  aufgehoben durch Entscheid Projektverantwortliche:r 13.12.2026); Entzug in der Oberfläche ohne zweite Person. Der Befehl
   `php artisan registry:auskunft-rolle <email> --auftrag=<Nummer>` (Entziehen mit `--entziehen`, ebenfalls mit
   Auftrag) bleibt Notweg mit schriftlichem Auftrag der
   Schulleitung (Auflage 929). Sicherheitsprotokoll `subject_access.role_granted` bzw. `role_revoked` mit `via`

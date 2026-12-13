@@ -10,8 +10,8 @@ import type { SharedProps } from '@/types/shared';
 /**
  * Administration › Rollenanträge (#43, Entscheid S4): offene Anträge auf Administration und sensible Rollen bestätigen
  * oder ablehnen – Schulleitung oder Administration mit Recht `roles.confirm`, nie die antragstellende Person und nie
- * die Zielperson. Anträge auf die Zusatzrolle «Auskunft» (#261, Auflage 926) bestätigt nur die Schulleitung Sek
- * (`can_approve`); ablehnen dürfen alle mit `roles.confirm`. Die Regeln prüft der Server.
+ * die Zielperson. Anträge auf die Zusatzrolle «Auskunft» (#261) gehen gleich (Entscheid 13.12.2026). Die Regeln prüft
+ * der Server (`can_approve`).
  */
 export default function RoleRequests({
     openRequests,
@@ -35,7 +35,7 @@ export default function RoleRequests({
             ) : null}
             <PageSection
                 title="Offene Anträge"
-                description={`Anträge auf Administration und sensible Rollen gelten erst, wenn eine zweite berechtigte Person sie innert ${requestDays} Tagen bestätigt. Die Zusatzrolle «Auskunft» bestätigt nur die Schulleitung Sek. Bestätigen und Ablehnen verlangen eine frische Bestätigung mit dem zweiten Faktor.`}
+                description={`Anträge auf Administration und sensible Rollen gelten erst, wenn eine zweite berechtigte Person sie innert ${requestDays} Tagen bestätigt. Bestätigen und Ablehnen verlangen eine frische Bestätigung mit dem zweiten Faktor.`}
                 panel={false}
             >
                 <TablePanel>

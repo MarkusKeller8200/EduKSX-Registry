@@ -11,8 +11,8 @@ use Illuminate\Support\Str;
 /**
  * Zusatzrolle «Auskunft» je Person zuweisen oder entziehen (#23, Entscheid U60, Datenschutz-Auflage 949). Seit #261
  * nur noch **Notweg** mit schriftlichem Auftrag der Schulleitung (Auflage 929); der Regelweg ist der Vier-Augen-Antrag
- * in der Benutzerverwaltung. Nur für aktive Konten der Verwaltung Sek ohne Administration (nicht Primar-Verwaltung,
- * keine Testpersonen; Auflage 925). Zuweisen und Entziehen nur mit --auftrag (Geschäfts- oder Beschlussnummer, keine
+ * in der Benutzerverwaltung. Nur für aktive Konten der Verwaltung Sek, auch Administration (nicht Primar-Verwaltung,
+ * keine Testpersonen, nicht «Alle Rollen»; Entscheid 13.12.2026). Zuweisen und Entziehen nur mit --auftrag (Geschäfts- oder Beschlussnummer, keine
  * Namen, wie Auflage 84); die Referenz steht im Sicherheitsprotokoll (via=command). Zuweisen und Entziehen gehen als
  * Mitteilung an die Person und die Funktionsadresse der Schulleitung (Auflage 928). Ein Wechsel der Hauptrolle entzieht
  * die Zusatzrolle automatisch (User::booted).
@@ -66,7 +66,7 @@ class SubjectAccessRoleCommand extends Command
         }
         $denial = SubjectAccessRole::denialReason($user);
         if ($denial !== null) {
-            $this->error($denial.' Die Zusatzrolle «Auskunft» gibt es nur für aktive Konten der Verwaltung Sek ohne Administration (keine Primar-Verwaltung, keine Testpersonen).');
+            $this->error($denial.' Die Zusatzrolle «Auskunft» gibt es nur für aktive Konten der Verwaltung Sek (keine Primar-Verwaltung, keine Testpersonen).');
 
             return self::FAILURE;
         }

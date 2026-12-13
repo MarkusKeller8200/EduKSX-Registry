@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Mail;
 /**
  * Zusatzrolle «Auskunft» (#23, #261; Entscheid U60, Auflagen 925–929, 949): gemeinsame Regeln für den Vier-Augen-Antrag
  * (RoleRequests), das Entziehen in der Benutzerverwaltung und den Befehl registry:auskunft-rolle (Notweg).
- * - Nur aktive Konten der Verwaltung Sek ohne Administration (SUBJECT_ACCESS_BASE_ROLES), keine Testpersonen, nicht
- *   «Alle Rollen», nicht die Primar-Verwaltung (925, 927).
+ * - Nur aktive Konten der Verwaltung Sek einschliesslich Administration (SUBJECT_ACCESS_BASE_ROLES; Auflage 925
+ *   aufgehoben durch Entscheid 13.12.2026), keine Testpersonen, nicht «Alle Rollen», nicht die Primar-Verwaltung (927).
  * - Vergabe und Entzug auf jedem Weg ins Sicherheitsprotokoll (nur IDs, Rolle, Weg; Grund = Geschäftsnummer) und als
  *   Mail an die Zielperson und die Funktionsadresse der Schulleitung (928).
  */
@@ -25,7 +25,6 @@ final class SubjectAccessRole
         return match (true) {
             $target->is_test_persona || $target->role === User::TEST_ALL => 'Testpersonen erhalten die Zusatzrolle «Auskunft» nicht.',
             $target->isPrimaryOffice() => 'Konten der Schulverwaltung einer Primarschulgemeinde erhalten die Zusatzrolle «Auskunft» nicht.',
-            $target->role === 'admin' => 'Konten mit der Rolle Administration erhalten die Zusatzrolle «Auskunft» nicht.',
             ! in_array($target->role, User::SUBJECT_ACCESS_BASE_ROLES, true) => 'Die Zusatzrolle «Auskunft» gibt es nur zusammen mit einer Rolle der Verwaltung Sek.',
             ! $target->isActive() => 'Das Konto ist gesperrt.',
             $target->subject_access_at !== null => 'Das Konto hat die Zusatzrolle «Auskunft» schon.',

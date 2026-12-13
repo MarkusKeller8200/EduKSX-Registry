@@ -30,9 +30,9 @@ use Illuminate\Validation\ValidationException;
  * Funktionsadresse der Schulleitung (registry.accounts.school_head_email).
  *
  * Zusatzrolle «Auskunft» (#261, Auflagen 925–928) über dasselbe Verfahren: Hauptrolle bleibt (previous_role), beim
- * Bestätigen wird nur users.subject_access_at gesetzt; nie für Administration, Testpersonen, «Alle Rollen» oder die
- * Primar-Verwaltung (SubjectAccessRole::denialReason, beim Antrag und nochmals beim Bestätigen); bestätigen darf nur die
- * Schulleitung Sek, ablehnen alle mit roles.confirm.
+ * Bestätigen wird nur users.subject_access_at gesetzt; nie für Testpersonen, «Alle Rollen» oder die Primar-Verwaltung
+ * (SubjectAccessRole::denialReason, beim Antrag und nochmals beim Bestätigen). Bestätigen und ablehnen wie jeden Antrag
+ * alle mit roles.confirm (Auflage 926 aufgehoben durch Entscheid 13.12.2026).
  */
 final class RoleRequests
 {
@@ -54,7 +54,7 @@ final class RoleRequests
             $this->deny('role', 'Testmodus: Die Testperson «Alle Rollen» behält ihre Rolle.');
         }
         if ($role === User::SUBJECT_ACCESS) {
-            // Zusatzrolle «Auskunft» (#261, Auflage 925): nie zu Administration, Testperson oder Primar-Verwaltung
+            // Zusatzrolle «Auskunft» (#261): nie zu Testperson, «Alle Rollen» oder Primar-Verwaltung
             $reason = SubjectAccessRole::denialReason($target);
             if ($reason !== null) {
                 $this->deny('role', $reason);
@@ -102,12 +102,10 @@ final class RoleRequests
     {
         $this->denyTestMode($actor, User::query()->find($request->target_user_id));
         $this->assertDecider($actor, $request, allowRequester: false);
-        $this->assertSubjectAccessApprover($actor, $request);
         try {
             $request = DB::transaction(function () use ($actor, $request): RoleRequest {
                 $locked = $this->lockOpen($request);
                 $this->assertDecider($actor, $locked, allowRequester: false);
-                $this->assertSubjectAccessApprover($actor, $locked);
                 $this->assertApprover($actor, $locked);
 
                 $target = User::query()->lockForUpdate()->find($locked->target_user_id);
@@ -276,23 +274,6 @@ final class RoleRequests
         if (! $actor->isActive() || ! $allowed) {
             $this->deny('request', 'Für diesen Schritt fehlt das Recht.');
         }
-    }
-
-    /**
-     * Zusatzrolle «Auskunft» (#261, Auflage 926): bestätigen nur eine aktive Person mit der Rolle Schulleitung Sek;
-     * ablehnen weiterhin alle mit roles.confirm.
-     */
-    private function assertSubjectAccessApprover(User $actor, RoleRequest $request): void
-    {
-        if ($request->requested_role === User::SUBJECT_ACCESS && ! self::confirmsSubjectAccess($actor)) {
-            $this->deny('request', 'Die Zusatzrolle «Auskunft» bestätigt nur die Schulleitung Sek.');
-        }
-    }
-
-    /** Darf diese Person einen Antrag auf die Zusatzrolle «Auskunft» bestätigen (Auflage 926)? */
-    public static function confirmsSubjectAccess(User $actor): bool
-    {
-        return $actor->role === 'school_head' && $actor->isActive();
     }
 
     private function assertApprover(User $actor, RoleRequest $request): void

@@ -83,16 +83,18 @@ class User extends Authenticatable
     /**
      * Zusatzrolle «Auskunft» (#23, Entscheid U60, Auflage 949): Recht subject_access.export, nicht Teil von admin. Je
      * Person zugewiesen (users.subject_access_at; Vier-Augen-Antrag in der Benutzerverwaltung, #261, Befehl
-     * registry:auskunft-rolle nur als Notweg), nur zusammen mit einer Rolle der Verwaltung Sek ohne Administration
-     * (SUBJECT_ACCESS_BASE_ROLES); nie für Testpersonen und nie für «Alle Rollen». Nicht in ROLES: keine Hauptrolle.
+     * registry:auskunft-rolle nur als Notweg), nur zusammen mit einer Rolle der Verwaltung Sek einschliesslich
+     * Administration (SUBJECT_ACCESS_BASE_ROLES, Entscheid 13.12.2026); nie für Testpersonen und nie für «Alle Rollen».
+     * Nicht in ROLES: keine Hauptrolle.
      */
     public const SUBJECT_ACCESS = 'subject_access';
 
     /**
-     * Hauptrollen, zu denen die Zusatzrolle «Auskunft» vergeben werden kann (#261, Auflagen 925, 949): Rollen der
-     * Verwaltung Sek ohne Administration (technische oder externe Admins erhalten sie nie).
+     * Hauptrollen, zu denen die Zusatzrolle «Auskunft» vergeben werden kann (#261, Auflage 949): alle Rollen der
+     * Verwaltung Sek einschliesslich Administration (Auflage 925 aufgehoben durch Entscheid Projektverantwortliche:r
+     * 13.12.2026); nicht die Primar-Verwaltung und nicht «Alle Rollen».
      */
-    public const SUBJECT_ACCESS_BASE_ROLES = ['reader', 'editor', 'school_head', 'special_needs', 'secretariat'];
+    public const SUBJECT_ACCESS_BASE_ROLES = self::STAFF_ROLES;
 
     /** Ziele eines Vier-Augen-Antrags (#261): Rollen mit erweiterten Rechten und die Zusatzrolle «Auskunft». */
     public const REQUESTABLE_ROLES = [...self::ESCALATING_ROLES, self::SUBJECT_ACCESS];
@@ -217,8 +219,8 @@ class User extends Authenticatable
     }
 
     /**
-     * Zusatzrolle «Auskunft» wirksam: zugewiesen, Hauptrolle aus SUBJECT_ACCESS_BASE_ROLES (nie Administration, Auflage
-     * 925, auch wenn subject_access_at gesetzt ist), keine Testperson.
+     * Zusatzrolle «Auskunft» wirksam: zugewiesen, Hauptrolle aus SUBJECT_ACCESS_BASE_ROLES (Verwaltung Sek, auch
+     * Administration; nie Primar-Verwaltung oder «Alle Rollen», auch wenn subject_access_at gesetzt ist), keine Testperson.
      */
     public function hasSubjectAccess(): bool
     {

@@ -1,7 +1,7 @@
 Guten Tag
 
 @if ($kind === 'requested' && ($additionalRole ?? false))
-Für das Konto {!! $accountName !!} wurde die Zusatzrolle «{!! $roleLabel !!}» beantragt (Auftrag {!! $mandateReference !!}). Die Hauptrolle bleibt. Die Schulleitung muss den Antrag innert {{ $days }} Tagen bestätigen.
+Für das Konto {!! $accountName !!} wurde die Zusatzrolle «{!! $roleLabel !!}» beantragt (Auftrag {!! $mandateReference !!}). Die Hauptrolle bleibt. Eine zweite berechtigte Person muss den Antrag innert {{ $days }} Tagen bestätigen.
 @elseif ($kind === 'requested')
 Für das Konto {!! $accountName !!} wurde die Rolle «{!! $roleLabel !!}» beantragt (Auftrag {!! $mandateReference !!}). Eine zweite berechtigte Person muss den Antrag innert {{ $days }} Tagen bestätigen.
 @elseif ($kind === 'approved')

@@ -8,7 +8,7 @@ import {
     Input,
     RadioGroup,
 } from '@eduksx/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 
@@ -26,6 +26,19 @@ type Props = {
     not_included: string[];
     handling: string;
     csrf_token: string;
+    /** Eingaben nach einem Prüffehler (#262) */
+    old?: Partial<
+        Record<
+            | 'subject'
+            | 'requester'
+            | 'format'
+            | 'reference'
+            | 'confirmed'
+            | 'authority_confirmed'
+            | 'free_text',
+            string
+        >
+    >;
 };
 
 type Errors = Partial<
@@ -52,15 +65,19 @@ export default function SubjectAccess({
     not_included,
     handling,
     csrf_token,
+    old = {},
 }: Props) {
     const errors = (usePage().props.errors ?? {}) as Errors;
-    const [subject, setSubject] = useState('student');
-    const [requester, setRequester] = useState<string | null>(null);
-    const [format, setFormat] = useState('pdf');
-    const [reference, setReference] = useState('');
-    const [confirmed, setConfirmed] = useState(false);
-    const [authority, setAuthority] = useState(false);
-    const [freeText, setFreeText] = useState(false);
+    const [subject, setSubject] = useState(old.subject ?? 'student');
+    const [requester, setRequester] = useState<string | null>(
+        old.requester ?? null,
+    );
+    const [format, setFormat] = useState(old.format ?? 'pdf');
+    const [reference, setReference] = useState(old.reference ?? '');
+    const [confirmed, setConfirmed] = useState(old.confirmed === '1');
+    const [authority, setAuthority] = useState(old.authority_confirmed === '1');
+    const [freeText, setFreeText] = useState(old.free_text === '1');
+    const errorSummary = useRef<HTMLDivElement>(null);
     const forStudent = subject === 'student';
     const people = [
         { value: 'student', label: 'Das Kind selbst' },
@@ -70,6 +87,14 @@ export default function SubjectAccess({
         })),
     ];
     const errorList = Object.values(errors).filter(Boolean);
+    const hasErrors = errorList.length > 0;
+
+    // Nach einem Prüffehler den Fokus auf die Fehlerliste setzen (#262, WCAG 3.3.1)
+    useEffect(() => {
+        if (hasErrors) {
+            errorSummary.current?.focus();
+        }
+    }, [hasErrors]);
 
     return (
         <AdminLayout>
@@ -98,18 +123,24 @@ export default function SubjectAccess({
                 erziehungsberechtigte Person führt, als Datei für ein
                 Auskunftsgesuch.
             </PageBand>
-            {errorList.length > 0 ? (
-                <Alert
-                    variant="destructive"
-                    title="Die Datei wurde nicht erstellt."
-                    announce
+            {hasErrors ? (
+                <div
+                    ref={errorSummary}
+                    tabIndex={-1}
+                    className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                    <ul className="list-disc pl-5">
-                        {errorList.map((message) => (
-                            <li key={message}>{message}</li>
-                        ))}
-                    </ul>
-                </Alert>
+                    <Alert
+                        variant="destructive"
+                        title="Die Datei wurde nicht erstellt."
+                        announce
+                    >
+                        <ul className="list-disc pl-5">
+                            {errorList.map((message) => (
+                                <li key={message}>{message}</li>
+                            ))}
+                        </ul>
+                    </Alert>
+                </div>
             ) : null}
             <form
                 id="auskunft-datei"

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Retention\RetentionCatalog;
 use App\Retention\RetentionDates;
+use App\Retention\RetentionPreview;
 use App\Retention\RetentionRunner;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -28,22 +29,14 @@ class RetentionCommand extends Command implements Isolatable
         $now = CarbonImmutable::now(RetentionDates::TIMEZONE);
         $labels = array_map(fn (array $c): string => $c['label'], RetentionCatalog::all());
         if ((bool) $this->option('vorschau')) {
-            $days = is_numeric($this->option('tage')) ? max(0, (int) $this->option('tage')) : RetentionDates::int('preview_days', 30);
-            $current = $runner->run($now, false);
-            $later = $runner->run($now->addDays($days), false);
-            $table = [];
-            $failed = 0;
-            foreach ($current as $i => $row) {
-                $failed += $row['count']->failed + $later[$i]['count']->failed;
-                $soon = max(0, $later[$i]['count']->deleted - $row['count']->deleted);
-                if ($row['count']->deleted + $soon + $row['count']->deferred() === 0) {
-                    continue;
-                }
-                $table[] = [
-                    $row['round'], $labels[$row['category']] ?? $row['category'], $row['active'] ? 'löschen' : 'nur zählen',
-                    $row['count']->deleted, $soon, $row['count']->deferredAppeal, $row['count']->deferredRemote, $row['count']->deferredArchive,
-                ];
-            }
+            $days = is_numeric($this->option('tage')) ? max(0, (int) $this->option('tage')) : null;
+            $preview = RetentionPreview::build($runner, $now, $days);
+            $days = $preview['days'];
+            $failed = $preview['failed'];
+            $table = array_map(fn (array $r): array => [
+                $r['round'], $r['label'], $r['active'] ? 'löschen' : 'nur zählen',
+                $r['due_now'], $r['due_soon'], $r['deferred_appeal'], $r['deferred_remote'], $r['deferred_archive'],
+            ], $preview['rows']);
             $this->info("Vorschau (nichts gelöscht), fällig in den nächsten {$days} Tagen:");
             $this->table(['Einschulung', 'Kategorie', 'Lauf', 'fällig jetzt', "in {$days} Tagen", 'zurückgestellt Rekurs', 'zurückgestellt Signaturdienst', 'zurückgestellt Archivpflicht'], $table);
             if ($failed > 0) {

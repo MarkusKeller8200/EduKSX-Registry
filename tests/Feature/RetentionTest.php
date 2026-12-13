@@ -26,10 +26,12 @@ use Carbon\CarbonImmutable;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Inertia\Testing\AssertableInertia;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -368,6 +370,51 @@ final class RetentionTest extends TestCase
         $this->assertSame($events, DB::table('security_events')->count());
         $this->assertSame($changes, DB::table('data_changes')->count());
         $this->assertSame(2, TransitionGuardian::query()->count());
+    }
+
+    public function test_vorschau_in_der_administration_nur_mit_zahlen(): void
+    {
+        $student = $this->kid(decision: true);
+        $this->boardDecision($student, ['referred_on' => '2027-06-01']);
+        $this->kid('Vorschaukind');
+        $this->at('2028-01-15 10:00:00');
+        $events = DB::table('security_events')->count();
+
+        $this->signIn('admin');
+        $this->get('/admin/system')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('admin/einstellungen/system')
+            ->missing('retention')
+            ->loadDeferredProps('retention', function (AssertableInertia $reload): void {
+                $reload->where('retention.days', 30)
+                    ->where('retention.failed', 0)
+                    ->where('retention.rows', function ($rows): bool {
+                        $rows = collect($rows);
+                        $personal = $rows->firstWhere('category', 'personal');
+                        $json = (string) json_encode($rows->all());
+                        foreach (['Bärtschi', 'Vorschaukind', 'Zoë', 'MERKWERT'] as $forbidden) {
+                            $this->assertStringNotContainsString($forbidden, $json);
+                        }
+
+                        // Stichtag 1. August 2027 + 6 Monate: Personalien in den nächsten 30 Tagen fällig
+                        return is_array($personal) && $personal['round'] === $this->round->name
+                            && $personal['due_now'] === 0 && $personal['due_soon'] === 1 && $personal['active'] === true;
+                    });
+            }));
+        // nichts gelöscht, nichts protokolliert ausser der Anmeldung
+        $this->assertSame(2, TransitionGuardian::query()->count());
+        $this->assertSame(0, DB::table('security_events')->where('action', 'like', 'retention.%')->count());
+        $this->assertGreaterThanOrEqual($events, DB::table('security_events')->count());
+
+        // Rekurszahlen nur mit placement_decisions.read_sensitive (Auflage 921)
+        $this->signIn('admin');
+        $this->app->make(Gate::class)->before(fn ($u, string $ability): ?bool => $ability === 'placement_decisions.read_sensitive' ? false : null);
+        $this->get('/admin/system')->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps('retention', fn (AssertableInertia $reload) => $reload
+                ->where('retention.rows', fn ($rows): bool => collect($rows)->every(fn (array $r): bool => $r['deferred_appeal'] === null))));
+
+        // nur mit system.read
+        $this->signIn('editor');
+        $this->get('/admin/system')->assertForbidden();
     }
 
     public function test_fehler_nur_mit_klassennamen_und_ohne_kinder_ids_im_nachweis(): void

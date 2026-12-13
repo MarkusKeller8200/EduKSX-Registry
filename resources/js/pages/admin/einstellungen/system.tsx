@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Deferred, Head, router } from '@inertiajs/react';
 import {
     Alert,
     Badge,
@@ -32,6 +32,25 @@ type Backups = {
     configured: boolean;
     readable: boolean;
     items: { date: string; size: number; status: string }[];
+};
+
+type RetentionRow = {
+    round: string;
+    category: string;
+    label: string;
+    active: boolean;
+    due_now: number;
+    due_soon: number;
+    /** null ohne Leserecht für Rekurse (Auflage 921) */
+    deferred_appeal: number | null;
+    deferred_remote: number;
+    deferred_archive: number;
+};
+
+type Retention = {
+    days: number;
+    failed: number;
+    rows: RetentionRow[];
 };
 
 type Mail = {
@@ -93,12 +112,15 @@ export default function SystemPage({
     queue,
     backups,
     mails,
+    retention,
     canWrite,
 }: {
     health: Health;
     queue: Queue;
     backups: Backups;
     mails: Mail[];
+    /** erst nach dem Laden der Seite (Inertia::defer) */
+    retention?: Retention;
     canWrite: boolean;
 }) {
     return (
@@ -266,6 +288,112 @@ export default function SystemPage({
                     </Table>
                 </TablePanel>
             </PageSection>
+            <PageSection
+                id="loeschfristen"
+                number={5}
+                title="Löschfristen – Vorschau"
+                description="Was der tägliche Lösch-Job jetzt bzw. in den nächsten Tagen löscht und was zurückgestellt bleibt. Nur Anzahlen, keine Namen; hier wird nichts gelöscht."
+                panel={false}
+            >
+                <Deferred
+                    data="retention"
+                    fallback={
+                        <p
+                            className="text-sm text-muted-foreground"
+                            role="status"
+                        >
+                            Vorschau wird berechnet …
+                        </p>
+                    }
+                    rescue={
+                        <Alert variant="warning">
+                            Die Vorschau konnte nicht berechnet werden.
+                        </Alert>
+                    }
+                >
+                    {retention ? (
+                        <RetentionTable retention={retention} />
+                    ) : null}
+                </Deferred>
+            </PageSection>
         </AdministrationLayout>
+    );
+}
+
+/** Löschfristen – Vorschau (#258): je Einschulung und Kategorie nur Zahlen (Auflage 900). */
+function RetentionTable({ retention }: { retention: Retention }) {
+    return (
+        <>
+            {retention.failed > 0 ? (
+                <Alert variant="warning">
+                    Fehler beim Zählen: {retention.failed}. Die Zahlen sind
+                    unvollständig.
+                </Alert>
+            ) : null}
+            <TablePanel>
+                <Table scrollLabel="Löschfristen – Vorschau">
+                    <TableCaption>
+                        Fällig jetzt und in den nächsten {retention.days} Tagen,
+                        je Einschulung und Kategorie
+                    </TableCaption>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Einschulung</TableHead>
+                            <TableHead>Kategorie</TableHead>
+                            <TableHead numeric>Fällig jetzt</TableHead>
+                            <TableHead numeric>
+                                In {retention.days} Tagen
+                            </TableHead>
+                            <TableHead numeric>
+                                Zurückgestellt: Rekurs
+                            </TableHead>
+                            <TableHead numeric>
+                                Zurückgestellt: Signaturdienst
+                            </TableHead>
+                            <TableHead numeric>
+                                Zurückgestellt: Archivpflicht
+                            </TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {retention.rows.length === 0 ? (
+                            <TableEmpty colSpan={7}>
+                                Nichts fällig und nichts zurückgestellt.
+                            </TableEmpty>
+                        ) : (
+                            retention.rows.map((row, index) => (
+                                <TableRow key={`${index}-${row.category}`}>
+                                    <TableCell>{row.round}</TableCell>
+                                    <TableCell>
+                                        {row.label}
+                                        {row.active ? null : (
+                                            <>
+                                                {' '}
+                                                <Badge variant="outline">
+                                                    nur gezählt
+                                                </Badge>
+                                            </>
+                                        )}
+                                    </TableCell>
+                                    <TableCell numeric>{row.due_now}</TableCell>
+                                    <TableCell numeric>
+                                        {row.due_soon}
+                                    </TableCell>
+                                    <TableCell numeric>
+                                        {row.deferred_appeal ?? '–'}
+                                    </TableCell>
+                                    <TableCell numeric>
+                                        {row.deferred_remote}
+                                    </TableCell>
+                                    <TableCell numeric>
+                                        {row.deferred_archive}
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </TablePanel>
+        </>
     );
 }

@@ -234,7 +234,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–920, 930–956 und 957
+## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–924, 930–956 und 957
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -263,7 +263,7 @@ Entwicklung vorgeschlagen; Prüfung durch den privacy-reviewer am 2026-12-12 «m
 direkt nennen; neu 836: kein Formular mit Mailer «log»/«array»; Warnhinweis in der Mail). Auflagen 470–472 sind durch
 820 ff. abgelöst. Der Block der Demo endet bei 839. Auflagen 850–859: Planprüfung «Export für CMI und Escola» (#142 Teil 2,
 Entscheide Markus 12.12.2026) vom 2026-12-12, Urteil «unbedenklich mit Auflagen» (vom privacy-reviewer als 840–849
-vorgeschlagen, wegen des Demo-Blocks nach 850 ff. verschoben). Auflagen 900–920: Plan «Löschfristen und Lösch-Job» (#22, Runde 1)
+vorgeschlagen, wegen des Demo-Blocks nach 850 ff. verschoben). Auflagen 900–920 (921–924 aus #258 und #262): Plan «Löschfristen und Lösch-Job» (#22, Runde 1)
 vom 2026-12-12; 900–914 aus dem Plan, 915–920 Planprüfung privacy-reviewer vom 2026-12-12, Urteil «mit Auflagen»
 (zwingend umgesetzt). Block 900–929.
 vorgeschlagen, wegen des Demo-Blocks nach 850 ff. verschoben). Auflagen 930–955: Plan «Auskunft» (#23) vom
@@ -829,6 +829,10 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 919 | Kinder mit Entscheid (Archivpflicht) in der Vorschau zählen; A4 vor Echtbetrieb entscheiden; Widerspruch 228/131 in U57 auflösen | `PlacementCategory`, `UnplacedK1Category`; KONZEPT-UEBERTRITT U57 | Zählung umgesetzt (#22); A4 und U57 OFFEN – Markus vor Echtbetrieb |
 | 920 | Betrieb: nach jeder Wiederherstellung einer Sicherung sofort `registry:loeschfristen` laufen lassen | `docs/BETRIEB-SCHULE.md` | umgesetzt (Doku, #22) |
 | 957 | Rekurs-Sperre: Stufe 3 entschieden (`decided_on` gesetzt), aber noch nicht eröffnet (`notified_on` leer) bleibt gesperrt, bis `notified_on` gesetzt ist; die Rekursfrist läuft erst ab Eröffnung (ergänzt 915) | `Holds::appealQuery`; Test `test_entscheid_stufe_drei_ohne_eroeffnung_sperrt_bis_zur_eroeffnung` | umgesetzt (#22) |
+| 921 | Löschfristen-Vorschau in Administration › System (#258): «zurückgestellt: Rekurs» nur mit `placement_decisions.read_sensitive`, sonst «–»; Zeilen, die nur daraus bestehen, fallen weg | `RetentionPreview::build`, `SystemController::show`; Test `test_vorschau_in_der_administration_nur_mit_zahlen` | umgesetzt (#258) |
+| 922 | Vorschau ohne Mindestzahl: `system.read` hat nur `admin`, gezählt wird je Einschulung (Jahrgang, nicht Klasse), Inhalt wie `registry:loeschfristen --vorschau` (900). ZU PRÜFEN: Einschulungen nie nach kleinen Gruppen benennen | Doku | umgesetzt (Doku, #258) |
+| 923 | Auskunft (#262): Eingaben nach einem Prüffehler nur aus fester Liste, gekürzt, einmalig aus dem Flash der Session, nie protokolliert | `SubjectAccessController::oldInput`; Test `test_eingaben_bleiben_nach_einem_fehler_erhalten` | umgesetzt (#262) |
+| 924 | Geschäftsnummer wirksamer gegen Namen absichern (festes Format), da sie im Dateinamen der Auskunft und im Nachweis steht | `RoleRequest::REFERENCE_PATTERN`, `SubjectAccessController::REFERENCE_DIGIT` | ZU PRÜFEN |
 | 930 | Auskunft nur mit Recht `subject_access.export`, frischem zweitem Faktor und throttle (10/min) | Routen `kinder.auskunft`, `kinder.auskunft.export`; `SubjectAccessTest` | umgesetzt (#23) |
 | 931 | K3, K4, K5 und Massnahmen der Schullaufbahn nur mit dem jeweiligen Leserecht; sonst «nicht enthalten – separat durch berechtigte Person» | `SubjectAccessReport::category`; `test_auskunft_kind_als_json_fuer_admin` | umgesetzt (#23) |
 | 932 | Feste Feldliste je Kategorie, nie `toArray()`; nie Hashes, Tokens, Codes, Links, Deepsign-/Escola-/connect-Kennungen, Bild oder Name der Unterschrift vor Ort, Inhalt signierter Dokumente und Scans | `SubjectAccessReport`; Test «verbotene Werte» | umgesetzt (#23) |

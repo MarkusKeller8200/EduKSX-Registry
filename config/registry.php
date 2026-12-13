@@ -304,7 +304,7 @@ return [
 
     /*
     | Auskunft nach § 20 IDG (#23, #259): Kopien der Scans und signierten PDF werden im Arbeitsspeicher zu einem ZIP
-    | gepackt (Auflagen 988, 989). Grösste Summe der Kopien in MB, geprüft vor dem Entschlüsseln; das Image hat
+    | gepackt (Auflagen 1008, 1009). Grösste Summe der Kopien in MB, geprüft vor dem Entschlüsseln; das Image hat
     | memory_limit 256M (verschlüsselter Inhalt, entschlüsselte Kopie und ZIP liegen zugleich im Speicher).
     */
     'subject_access' => [

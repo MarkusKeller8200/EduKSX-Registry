@@ -120,19 +120,19 @@ final class SubjectAccessReport
         'Bild bzw. eingetippter Name der Unterschrift vor Ort: nur ob und wann unterschrieben wurde.',
     ];
 
-    /** Ohne Option «Kopien beilegen» (Auflagen 942, 985) */
+    /** Ohne Option «Kopien beilegen» (Auflagen 942, 1005) */
     public const COPIES_NOT_INCLUDED = 'Inhalt der signierten Dokumente und Scans: nur als Liste mit Datum; Kopien nur mit der Option «Kopien beilegen» (Auflage 942).';
 
     /** Ordner der Kopien im ZIP (#259) */
     public const COPIES_FOLDER = 'Kopien';
 
-    /** Ohne Recht K4: keine Kopie der Rückseite, ohne Angabe, ob es eine gibt (Auflage 986, wie U61) */
+    /** Ohne Recht K4: keine Kopie der Rückseite, ohne Angabe, ob es eine gibt (Auflage 1006, wie U61) */
     public const COPIES_SPECIAL_OMITTED = 'Kopien der Rückseite «Sonderpädagogische Massnahmen» (K4): nicht enthalten – separat durch eine berechtigte Person.';
 
-    /** Kopien sind die Originale ohne Schwärzung (Auflage 987) */
+    /** Kopien sind die Originale ohne Schwärzung (Auflage 1007) */
     public const COPIES_NOTICE = 'Die Kopien im Ordner «Kopien» sind die gespeicherten Originale ohne Schwärzung. Sie können Angaben Dritter enthalten (z. B. die andere erziehungsberechtigte Person, Freitexte, Unterschriften): vor der Übergabe prüfen und nötigenfalls schwärzen.';
 
-    /** @var array<string, string> Dateiname der signierten Dokumente je Art (ohne Namen, Auflage 990) */
+    /** @var array<string, string> Dateiname der signierten Dokumente je Art (ohne Namen, Auflage 1010) */
     private const KIND_FILES = [
         SignatureRequest::KIND_FORM => 'formular',
         SignatureRequest::KIND_SECOND_DECISION => 'zuteilungsentscheid-2',
@@ -229,7 +229,7 @@ final class SubjectAccessReport
 
     /**
      * Auskunft über das Kind. Mit $copies stehen in `_copies` die beizulegenden Kopien (Scans, signierte PDF) nach den
-     * Leserechten – Rückseite nur mit K4 (#259, Auflagen 985, 986); der Aufrufer entfernt `_copies` vor der Ausgabe.
+     * Leserechten – Rückseite nur mit K4 (#259, Auflagen 1005, 1006); der Aufrufer entfernt `_copies` vor der Ausgabe.
      *
      * @return array<string, mixed>
      */
@@ -951,8 +951,8 @@ final class SubjectAccessReport
 
     /**
      * Kopie vormerken (nur mit Option «Kopien beilegen»): sprechender Dateiname ohne Namen, Geschäftsnummer und IDs
-     * (Auflage 990), z. B. «Kopien/scan-formular-2026-11-03.pdf»; gleiche Namen erhalten «-2», «-3». Leseprotokoll wie
-     * beim Ansehen (Rückseite K4, sonst Zuteilung). Rechte prüft die Kategorie bzw. der Filter der Abfrage (Auflage 986).
+     * (Auflage 1010), z. B. «Kopien/scan-formular-2026-11-03.pdf»; gleiche Namen erhalten «-2», «-3». Leseprotokoll wie
+     * beim Ansehen (Rückseite K4, sonst Zuteilung). Rechte prüft die Kategorie bzw. der Filter der Abfrage (Auflage 1006).
      *
      * @param  'scan'|'signed'  $type
      */

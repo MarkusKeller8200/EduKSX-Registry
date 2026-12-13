@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 
 /**
- * ZIP-Archiv nur im Arbeitsspeicher (#259, Auflage 988): Einträge ohne Kompression (Methode «stored»), kein ZIP64.
+ * ZIP-Archiv nur im Arbeitsspeicher (#259, Auflage 1008): Einträge ohne Kompression (Methode «stored»), kein ZIP64.
  * Braucht weder ext-zip noch eine temporäre Datei – ZipArchive schreibt nur in Dateien, entschlüsselte Kopien
  * lägen sonst kurz unverschlüsselt auf der Platte. PDF-Dateien sind ohnehin komprimiert; die Grösse begrenzt der
  * Aufrufer (unter 4 GB, höchstens 65 535 Einträge).

@@ -39,7 +39,7 @@ use Tests\Unit\MemoryZipTest;
 
 /**
  * Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–956; «gelöscht am» aus den Löschfristen #260; Kopien als ZIP
- * #259, Auflagen 985–991). Nur erfundene Daten.
+ * #259, Auflagen 1005–1011). Nur erfundene Daten.
  */
 final class SubjectAccessTest extends TestCase
 {
@@ -663,7 +663,7 @@ final class SubjectAccessTest extends TestCase
         $before = $this->tempFiles();
         $response = $this->post($this->url(), $this->valid(['copies' => '1', 'copies_confirmed' => '1']))->assertOk()
             ->assertHeader('Content-Type', 'application/zip')->assertHeader('Cache-Control', 'no-store, private');
-        $this->assertSame([], array_values(array_diff($this->tempFiles(), $before)), 'ZIP darf keine temporären Dateien anlegen (Auflage 988)');
+        $this->assertSame([], array_values(array_diff($this->tempFiles(), $before)), 'ZIP darf keine temporären Dateien anlegen (Auflage 1008)');
         $this->assertSame('attachment; filename="auskunft-kind-DS-2027-17-'.now()->format('Y-m-d').'.zip"', $response->headers->get('Content-Disposition'));
         $files = MemoryZipTest::unzip((string) $response->getContent());
         $this->assertSame([

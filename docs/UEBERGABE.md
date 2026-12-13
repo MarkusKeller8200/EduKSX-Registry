@@ -12,7 +12,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 ## Nachtrag 2026-12-13: Auskunft mit Kopien der Scans und signierten PDF (#259)
 
 - Freigabe Markus 13.12.2026; Branch `claude/folge-259-1797179225` (auf dem Stand von #260), PR folgt. Auflage 942
-  umgesetzt, neu 985–991 (belegt), keine Migration.
+  umgesetzt, neu 1005–1011 (belegt), keine Migration.
 - Option «Kopien beilegen» (Vorgabe aus, nur Auskunft über das Kind, eigene Bestätigung «Kopien auf Angaben Dritter
   prüfen»): Download als ZIP mit der Auskunft im gewählten Format und Ordner «Kopien»
   (`scan-formular-2026-11-03.pdf`, `signiert-formular-2026-11-05.pdf`, ohne Namen). Rückseite nur mit K4, sonst
@@ -21,12 +21,12 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 - ZIP im Arbeitsspeicher mit eigenem Schreiber `App\Support\MemoryZip` (Methode «stored», ohne ext-zip): ZipArchive
   schreibt nur in Dateien, die entschlüsselten Kopien lägen sonst kurz auf der Platte. Grenze
   `registry.subject_access.copies_max_mb` (50 MB) vor dem Entschlüsseln.
-- Offen: Schwärzung der Kopien ist organisatorisch (987, mit DSB prüfen, #45); Test `MemoryZipTest::test_zip_archive_liest_das_archiv`
+- Offen: Schwärzung der Kopien ist organisatorisch (1007, mit DSB prüfen, #45); Test `MemoryZipTest::test_zip_archive_liest_das_archiv`
   braucht ext-zip (lokal rot, CI grün).
 
 ## Nachtrag 2026-12-13: Auskunft «Gelöscht am» aus den Löschfristen (#260)
 
-- Freigabe Markus 13.12.2026; Branch `claude/folge-260-1797176413`, PR folgt. Auflage 955 umgesetzt, neu 980–984
+- Freigabe Markus 13.12.2026; Branch `claude/folge-260-1797176413`, PR folgt. Auflage 955 umgesetzt, neu 1000–1004
   (belegt), keine Migration.
 - `SubjectAccessReport::RETENTION_OF` ordnet Kategorien der Auskunft den Kategorien des Lösch-Jobs zu; «gelöscht am»
   nur bei abgelaufener Frist, aktiver Kategorie, ohne Rekurs-Sperre, mit protokolliertem Lauf des Lösch-Jobs seit der
@@ -35,7 +35,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
   Allfällige Angaben wurden am … nach Ablauf der Löschfrist gelöscht.» JSON optional `deleted_on`, `deleted_reason`.
 - Anfrage Zweitgespräch: Der Job löscht erledigte Anfragen schon 30 Tage nach «erledigt»; `done_at` ist danach weg,
   das Datum bleibt die späteste Frist (Stichtag + 30 Tage).
-- Offen (983): Hinweis «Frist abgelaufen, zurückgestellt» bei noch vorhandenen Angaben, Teillöschungen
+- Offen (1003): Hinweis «Frist abgelaufen, zurückgestellt» bei noch vorhandenen Angaben, Teillöschungen
   (Rückseiten-Anteile) – Folge-Issue #272 «Auskunft: zurückgestellte und teilweise gelöschte Kategorien kennzeichnen».
 
 ## Nachtrag 2026-12-13: Löschfristen Runde 2 (#257)
@@ -173,7 +173,7 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
 - **Nur Markus:** Fristen A1–A10, U56–U63 bestätigen; Archivpflicht A4 (#255); Vorabkontrolle/DSFA einreichen (#8);
   #28 Entra (braucht Core #86); #29 Hosting, Verträge, SPF/DKIM, Pentest; #45 Schlussprüfung; #242 Demo-Instanz;
   #247 Probelauf CMI/Escola; Sicherungsrotation (912); zuständige Stelle für Auskunft (940).
-- Belegte Nummern: Auflagen bis **991** (921–929: #258, #262, #261; 960–966: #257; 980–984: #260; 985–991: #259; reserviert 970–979 #256, 992–999 #267), Migrationen bis `2026_12_17_03`, Entscheide bis **U63**.
+- Belegte Nummern: Auflagen bis **1011** (921–929: #258, #262, #261; 960–966: #257; 1000–1004: #260; 1005–1011: #259; reserviert 970–979 #256, 992–999 #267), Migrationen bis `2026_12_17_03`, Entscheide bis **U63**.
 
 ## Start nächster Chat (Übergabe 2026-12-11, Zuteilung und Leitfaden 0.4.0)
 

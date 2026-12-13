@@ -30,7 +30,7 @@ use Inertia\Response;
  * eigener Bestätigung (Auflage 951). Datei direkt in der Antwort, nie auf dem Server (Auflagen 933, 953), Dateiname mit
  * bereinigter Geschäftsnummer und Datum, ohne Namen und UUID (Auflage 954). Protokoll nur mit IDs (Auflage 934).
  *
- * Kopien (#259, Auflagen 942, 985–991): nur bei der Auskunft über das Kind und nur mit der Option «Kopien beilegen»
+ * Kopien (#259, Auflagen 942, 1005–1011): nur bei der Auskunft über das Kind und nur mit der Option «Kopien beilegen»
  * (Vorgabe aus) und eigener Bestätigung; dann ZIP mit der Auskunft im gewählten Format und dem Ordner «Kopien»
  * (Scans, signierte PDF; Rückseite nur mit K4). Das ZIP entsteht im Arbeitsspeicher (MemoryZip), die Kopien werden
  * einzeln entschlüsselt; Grenze `registry.subject_access.copies_max_mb` vor dem Entschlüsseln. Protokoll mit der
@@ -151,7 +151,7 @@ class SubjectAccessController extends Controller
             'categories' => array_values(array_map(fn (array $c): string => (string) $c['key'], array_filter($categories, fn (array $c): bool => $c['status'] !== 'omitted'))),
             'omitted' => array_values(array_map(fn (array $c): string => (string) $c['key'], array_filter($categories, fn (array $c): bool => $c['status'] === 'omitted'))),
             'reference' => $reference,
-            // Anzahl beigelegter Kopien, ohne Dateinamen und Inhalte (Auflage 991)
+            // Anzahl beigelegter Kopien, ohne Dateinamen und Inhalte (Auflage 1011)
             'copies_requested' => $withCopies,
             'copies' => count($copies),
         ]);
@@ -178,7 +178,7 @@ class SubjectAccessController extends Controller
         return 'auskunft-'.$subject.'-'.$clean.'-'.now()->format('Y-m-d').'.'.$format;
     }
 
-    /** Grösste Summe der Kopien in MB (Speicher: ZIP im Arbeitsspeicher, Auflage 989). */
+    /** Grösste Summe der Kopien in MB (Speicher: ZIP im Arbeitsspeicher, Auflage 1009). */
     public static function copiesMaxMb(): int
     {
         return max(1, (int) config('registry.subject_access.copies_max_mb', 50));
@@ -186,7 +186,7 @@ class SubjectAccessController extends Controller
 
     /**
      * Grösse der Kopien vor dem Entschlüsseln prüfen (aus size_bytes, ohne Inhalt zu laden); darüber kein Download und
-     * kein Protokoll (Auflage 989).
+     * kein Protokoll (Auflage 1009).
      *
      * @param  list<array{type: 'scan'|'signed', id: string, path: string}>  $copies
      */
@@ -205,7 +205,7 @@ class SubjectAccessController extends Controller
 
     /**
      * ZIP im Arbeitsspeicher: Auskunft und Ordner «Kopien»; jede Kopie einzeln geladen, entschlüsselt (mit Prüfsumme)
-     * und gleich wieder freigegeben, nie als Datei (Auflage 988).
+     * und gleich wieder freigegeben, nie als Datei (Auflage 1008).
      *
      * @param  list<array{type: 'scan'|'signed', id: string, path: string}>  $copies
      */

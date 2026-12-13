@@ -8,7 +8,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
-- Auskunft nach § 20 IDG: Kopien der Scans und signierten PDF beilegen (#259, Auflagen 942, 985–991). Mit der
+- Auskunft nach § 20 IDG: Kopien der Scans und signierten PDF beilegen (#259, Auflagen 942, 1005–1011). Mit der
   Option «Kopien beilegen» (Vorgabe aus, nur bei der Auskunft über das Kind, mit eigener Bestätigung «Kopien vor der
   Übergabe auf Angaben Dritter prüfen») ist der Download ein ZIP mit der Auskunft im gewählten Format und dem Ordner
   «Kopien» (z. B. `scan-formular-2026-11-03.pdf`, `signiert-formular-2026-11-05.pdf`, ohne Namen). Die Rückseite
@@ -17,7 +17,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   (`registry.subject_access.copies_max_mb`). Das Sicherheitsprotokoll `subject_access.exported` nennt die Anzahl
   Dateien (`copies`), keine Dateinamen.
 
-- Auskunft nach § 20 IDG: «Gelöscht am» aus den Löschfristen (#260, Auflagen 955, 980–984). Kategorien, die der
+- Auskunft nach § 20 IDG: «Gelöscht am» aus den Löschfristen (#260, Auflagen 955, 1000–1004). Kategorien, die der
   Lösch-Job nach Ablauf der Frist entfernt hat (Personalien, AHV-Nummer, besondere Angaben, Eltern, Elternzugang,
   Rückseite, Termine, Zweitgespräch, Anfrage, Wünsche, Nachweis der Unterschrift), zeigen in PDF und JSON «Keine
   Angaben. Allfällige Angaben wurden am <Datum> nach Ablauf der Löschfrist gelöscht.» statt nur «Keine Angaben». Das

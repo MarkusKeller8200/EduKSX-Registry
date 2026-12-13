@@ -25,7 +25,7 @@ type Props = {
     omitted: string[];
     not_included: string[];
     handling: string;
-    /** Kopien der Scans und signierten PDF (#259, Auflagen 985–991) */
+    /** Kopien der Scans und signierten PDF (#259, Auflagen 1005–1011) */
     copies: { special_omitted: boolean; max_mb: number; notice: string };
     csrf_token: string;
     /** Eingaben nach einem Prüffehler (#262) */

@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
 /**
- * ZIP im Arbeitsspeicher für die Auskunft mit Kopien (#259, Auflage 988). Nur erfundene Inhalte.
+ * ZIP im Arbeitsspeicher für die Auskunft mit Kopien (#259, Auflage 1008). Nur erfundene Inhalte.
  */
 final class MemoryZipTest extends TestCase
 {

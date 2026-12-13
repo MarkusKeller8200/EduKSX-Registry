@@ -32,7 +32,7 @@ final class LearnerSubjectAccessTest extends TestCase
 
     private const MEASURE_TEXT = 'ERFUNDENE-MASSNAHMENBESCHREIBUNG';
 
-    private const PLATFORM_ID = 'connect-erfunden-4711';
+    private const PLATFORM_ID = '4711e0de-0000-4000-8000-00000000e4d1';
 
     private Learner $learner;
 

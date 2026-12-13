@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 final class RetentionPreview
 {
     /**
-     * @return array{days: int, failed: int, rows: list<array{round: string, category: string, label: string, active: bool, due_now: int, due_soon: int, deferred_appeal: int|null, deferred_remote: int, deferred_archive: int}>}
+     * @return array{days: int, failed: int, rows: list<array{round: string, category: string, label: string, active: bool, due_now: int, due_soon: int, deferred_appeal: int|null, deferred_remote: int, deferred_archive: int, deferred_dependency: int}>}
      */
     public static function build(RetentionRunner $runner, CarbonImmutable $now, ?int $days = null, bool $withAppeal = true): array
     {
@@ -28,7 +28,7 @@ final class RetentionPreview
             $next = $later[$i]['count'] ?? new RetentionCount;
             $failed += $row['count']->failed + $next->failed;
             $soon = max(0, $next->deleted - $row['count']->deleted);
-            $deferred = $withAppeal ? $row['count']->deferred() : $row['count']->deferredRemote + $row['count']->deferredArchive;
+            $deferred = $withAppeal ? $row['count']->deferred() : $row['count']->deferredRemote + $row['count']->deferredArchive + $row['count']->deferredDependency;
             if ($row['count']->deleted + $soon + $deferred === 0) {
                 continue;
             }
@@ -42,6 +42,7 @@ final class RetentionPreview
                 'deferred_appeal' => $withAppeal ? $row['count']->deferredAppeal : null,
                 'deferred_remote' => $row['count']->deferredRemote,
                 'deferred_archive' => $row['count']->deferredArchive,
+                'deferred_dependency' => $row['count']->deferredDependency,
             ];
         }
 

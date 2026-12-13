@@ -45,6 +45,7 @@ type RetentionRow = {
     deferred_appeal: number | null;
     deferred_remote: number;
     deferred_archive: number;
+    deferred_dependency: number;
 };
 
 type Retention = {
@@ -353,11 +354,14 @@ function RetentionTable({ retention }: { retention: Retention }) {
                             <TableHead numeric>
                                 Zurückgestellt: Archivpflicht
                             </TableHead>
+                            <TableHead numeric>
+                                Zurückgestellt: andere Frist
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {retention.rows.length === 0 ? (
-                            <TableEmpty colSpan={7}>
+                            <TableEmpty colSpan={8}>
                                 Nichts fällig und nichts zurückgestellt.
                             </TableEmpty>
                         ) : (
@@ -387,6 +391,9 @@ function RetentionTable({ retention }: { retention: Retention }) {
                                     </TableCell>
                                     <TableCell numeric>
                                         {row.deferred_archive}
+                                    </TableCell>
+                                    <TableCell numeric>
+                                        {row.deferred_dependency}
                                     </TableCell>
                                 </TableRow>
                             ))

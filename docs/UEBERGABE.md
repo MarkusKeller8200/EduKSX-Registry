@@ -9,6 +9,17 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-13: Löschfristen Runde 2 (#257)
+
+- Freigabe Markus 13.12.2026; Branch `claude/folge-257-1797176413`. Neue Kategorien in `app/Retention`:
+  `AccessLinkCategory`, `TeacherCategory`, `ImportRunCategory` (je Einschulung, Basis `RecordCategory`),
+  `PrimaryAccountCategory` (`primary_accounts` löschen, `primary_lock` sperren) und `QueueCategory` (ohne Einschulung,
+  `OrganizationRetentionCategory`). Neuer Zähler «zurückgestellt: andere Frist» (`deferred_dependency`).
+- Fristen in `config/registry.php` › `retention` (Vorschlag A7 – Bestätigung Markus vor Echtbetrieb), Auflagen 960–966,
+  DATENSCHUTZ § 2 Tabelle nachgeführt; 146 umgesetzt, 136/172/258 teilweise.
+- Offen: Bestätigung der Fristen (#45), Rezertifizierung der Primar-Konten (258), Einmalcodes gültiger Links (963),
+  Mitteilung an die Person beim automatischen Sperren (bewusst keine Mail).
+
 ## Nachtrag 2026-12-12: Export für CMI und Escola (#142 Teil 2)
 
 - Entscheide Markus 12.12.2026: Export für CMI und Escola, nur Administration oder IT (= `admin`, keine neue Rolle,

@@ -3,21 +3,32 @@
 namespace Tests\Feature;
 
 use App\Data\Purposes;
+use App\Models\AccessLink;
 use App\Models\ConversationAppointment;
 use App\Models\EmailDispatch;
+use App\Models\ImportRun;
+use App\Models\MunicipalityDelivery;
+use App\Models\OneTimeCode;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
+use App\Models\PrimaryOfficeProfile;
 use App\Models\SecondTalkPlan;
 use App\Models\SecondTalkRequest;
+use App\Models\SendingMunicipality;
 use App\Models\SignatureRequest;
+use App\Models\SignatureSignee;
 use App\Models\SignedDocument;
 use App\Models\TransitionClass;
+use App\Models\TransitionClassTeacher;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
+use App\Models\TransitionTeacher;
+use App\Models\User;
+use App\Retention\Categories\QueueCategory;
 use App\Retention\RetentionCatalog;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
@@ -38,7 +49,8 @@ use Tests\TestCase;
 /**
  * Löschfristen und Lösch-Job (#22, Auflagen 900–920): Grenzen der Fristen, Rückstellungen (Rekurs, Signaturdienst,
  * Archivpflicht), Wiederholbarkeit, Vorschau ohne Wirkung und ohne Namen, Nachweis ohne Merkwerte und ohne Kinder-IDs,
- * Mandantentrennung, Katalog ↔ Purposes ↔ DATENSCHUTZ § 2, Zeitplan. Nur erfundene Daten, .example-Adressen.
+ * Mandantentrennung, Katalog ↔ Purposes ↔ DATENSCHUTZ § 2, Zeitplan; Zugangslinks, Klassenlehrpersonen, Import-Läufe,
+ * Primar-Konten und Warteschlange (#257, Auflagen 960–966). Nur erfundene Daten, .example-Adressen.
  * Einschulung SJ 27/28: Stichtag C = 1. August 2027, 00:00 Europe/Zurich.
  */
 final class RetentionTest extends TestCase
@@ -492,6 +504,216 @@ final class RetentionTest extends TestCase
         $this->at('2028-02-15 00:00:00');
         $this->run_();
         $this->assertNull($student->fresh()?->social_security_number);
+    }
+
+    private function teacher(string $email, ?TransitionClass $class = null): TransitionTeacher
+    {
+        $teacher = TransitionTeacher::factory()->create([
+            'transition_round_id' => $this->round->id, 'family_name' => 'Erfunden', 'given_name' => 'Lehrperson', 'email' => $email,
+        ]);
+        TransitionClassTeacher::factory()->create(['transition_class_id' => ($class ?? $this->class)->id, 'transition_teacher_id' => $teacher->id]);
+
+        return $teacher;
+    }
+
+    public function test_zugangslinks_und_klassenlehrpersonen_mit_kaskaden(): void
+    {
+        $plain = $this->teacher('klp.ohne@schule.example');
+        $signing = $this->teacher('klp.unterschrift@schule.example');
+        $appealClass = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'name' => '6b']);
+        $appeal = $this->teacher('klp.rekurs@schule.example', $appealClass);
+        $held = TransitionStudent::factory()->create(['transition_class_id' => $appealClass->id, 'family_name' => 'Rekurskind']);
+        $this->boardDecision($held, ['referred_on' => '2027-06-01']);
+
+        // Link abgelaufen am 30.6., Versandprotokoll und Einmalcode verweisen darauf
+        $link = AccessLink::factory()->create(['transition_class_id' => $this->class->id, 'transition_teacher_id' => $plain->id, 'expires_at' => '2027-06-30 12:00:00']);
+        $dispatch = EmailDispatch::factory()->create(['transition_round_id' => $this->round->id, 'access_link_id' => $link->id, 'message_type' => 'access_link', 'sent_at' => '2027-05-01 08:00:00']);
+        OneTimeCode::query()->create(['access_link_id' => $link->id, 'code_hash' => str_repeat('c', 64), 'expires_at' => '2027-05-02 08:00:00']);
+        // widerrufener Link ohne Verweise
+        $revoked = AccessLink::factory()->create(['transition_class_id' => $this->class->id, 'transition_teacher_id' => $signing->id, 'expires_at' => '2027-07-31 00:00:00']);
+        $revoked->forceFill(['revoked_at' => '2027-05-15 10:00:00'])->save();
+        // Unterzeichnende verweisen auf die Lehrperson (Nachweis der digitalen Unterschrift, Frist länger)
+        $student = $this->kid(decision: true);
+        $request = $this->signatureRequest($student, SignatureRequest::KIND_FORM);
+        $signee = new SignatureSignee;
+        $signee->forceFill(['signature_request_id' => $request->id, 'role' => 'teacher', 'transition_teacher_id' => $signing->id, 'signature_field' => 'teacher'])->save();
+
+        $this->at('2027-06-14 10:00:01');
+        $this->run_();
+        $this->assertNull(AccessLink::query()->find($revoked->id), '30 Tage nach Widerruf');
+
+        $this->at('2027-07-30 12:00:01');
+        $this->run_();
+        $this->assertNotNull(AccessLink::query()->find($link->id), 'Versandprotokoll verweist noch');
+        $this->assertSame(1, $this->event('access_links')['deferred_dependency']);
+
+        // Stichtag + 30 Tage: Versandprotokoll weg, danach der Link samt Einmalcode
+        $this->at('2027-08-31 00:00:00');
+        $this->run_();
+        $this->assertNull(EmailDispatch::query()->find($dispatch->id));
+        $this->assertNull(AccessLink::query()->find($link->id));
+        $this->assertSame(0, OneTimeCode::query()->count());
+
+        $this->at('2027-10-31 23:59:59');
+        $this->run_();
+        $this->assertSame(3, TransitionTeacher::query()->count());
+
+        $this->at('2027-11-01 00:00:00');
+        $this->run_();
+        $this->assertNull(TransitionTeacher::query()->find($plain->id));
+        $this->assertNotNull(TransitionTeacher::query()->find($signing->id), 'Unterzeichnende verweisen noch');
+        $this->assertNotNull(TransitionTeacher::query()->find($appeal->id), 'Rekurs-Sperre');
+        $this->assertSame($signing->id, SignatureSignee::query()->findOrFail($signee->id)->transition_teacher_id);
+        $event = $this->event('teachers');
+        $this->assertSame(1, $event['deleted']);
+        $this->assertSame(1, $event['deferred_dependency']);
+        $this->assertSame(1, $event['deferred_appeal']);
+        $this->assertSame(0, TransitionClassTeacher::query()->where('transition_teacher_id', $plain->id)->count());
+
+        // Historie mit alten Adressen 30 Tage nach der Löschung (Auflage 146)
+        $this->assertTrue(DB::table('data_changes')->where('subject_type', 'transition_teachers')->where('subject_id', $plain->id)->exists());
+        $this->at('2027-12-01 00:00:01');
+        $this->run_();
+        $this->assertFalse(DB::table('data_changes')->where('subject_type', 'transition_teachers')->where('subject_id', $plain->id)->exists());
+        $this->assertTrue(DB::table('data_changes')->where('subject_type', 'transition_teachers')->where('subject_id', $signing->id)->exists());
+
+        // Nachweis der Unterschrift fällig (Stichtag + 18 Monate): Auftrag samt Unterzeichnenden, danach die Lehrperson
+        $this->at('2029-02-01 00:00:00');
+        $this->run_();
+        $this->assertNull(SignatureRequest::query()->find($request->id));
+        $this->assertNull(TransitionTeacher::query()->find($signing->id));
+        foreach (DB::table('security_events')->where('action', 'like', 'retention.%')->get() as $row) {
+            $this->assertStringNotContainsString('schule.example', (string) $row->details);
+            $this->assertStringNotContainsString($plain->id, (string) $row->details);
+        }
+    }
+
+    public function test_import_laeufe_nach_dem_stichtag_offener_lieferauftrag_stellt_zurueck(): void
+    {
+        $done = SendingMunicipality::factory()->create();
+        $open = SendingMunicipality::factory()->create();
+        $doneRun = ImportRun::factory()->create(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $done->id,
+            'status' => 'applied', 'source_columns' => ['MERKWERT-SPALTE'], 'applied_at' => '2027-03-01 10:00:00']);
+        $openRun = ImportRun::factory()->create(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $open->id]);
+        foreach ([[$done, $doneRun, '2027-03-02 10:00:00'], [$open, $openRun, null]] as [$municipality, $run, $completed]) {
+            $delivery = new MunicipalityDelivery;
+            $delivery->forceFill(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $municipality->id,
+                'due_on' => '2027-03-31', 'invited_at' => '2027-02-01 10:00:00', 'delivered_at' => '2027-03-01 10:00:00',
+                'import_run_id' => $run->id, 'completed_at' => $completed])->save();
+        }
+        $student = $this->kid(decision: true);
+        $student->forceFill(['import_run_id' => $doneRun->id])->save();
+
+        $this->at('2027-08-30 23:59:59');
+        $this->run_();
+        $this->assertSame(2, ImportRun::query()->count());
+
+        $this->at('2027-08-31 00:00:00');
+        $this->run_();
+        $this->assertNull(ImportRun::query()->find($doneRun->id));
+        $this->assertNull($student->fresh()?->import_run_id);
+        $this->assertNotNull(ImportRun::query()->find($openRun->id), 'Lieferauftrag nicht abgeschlossen');
+        $event = $this->event('import_runs');
+        $this->assertSame(1, $event['deleted']);
+        $this->assertSame(1, $event['deferred_dependency']);
+    }
+
+    /** @param  array<string, mixed>  $extra */
+    private function primaryAccount(string $email, SendingMunicipality $municipality, ?string $lastLogin, array $extra = []): User
+    {
+        $user = User::factory()->create(['role' => User::PRIMARY_OFFICE, 'sending_municipality_id' => $municipality->id,
+            'name' => 'Erfundene Person', 'email' => $email] + $extra);
+        $profile = new PrimaryOfficeProfile;
+        $profile->forceFill(['user_id' => $user->id, 'confirmed_at' => '2027-01-01 10:00:00'])->save();
+        DB::table('users')->where('id', $user->id)->update(['created_at' => '2027-01-01 10:00:00', 'updated_at' => $lastLogin !== null ? $lastLogin.' 10:00:00' : '2027-01-01 10:00:00', 'last_login_on' => $lastLogin]);
+
+        return $user;
+    }
+
+    public function test_primar_konten_sperren_und_loeschen(): void
+    {
+        $municipality = SendingMunicipality::factory()->create();
+        $stale = $this->primaryAccount('primar.alt@gemeinde.example', $municipality, '2027-06-01');
+        $recent = $this->primaryAccount('primar.neu@gemeinde.example', $municipality, '2027-10-15');
+        $persona = $this->primaryAccount('primar@testpersonen.registry.example', $municipality, null, ['is_test_persona' => true]);
+        $protected = $this->primaryAccount('primar.geschuetzt@gemeinde.example', $municipality, null, ['protected_until' => '2030-01-01 00:00:00']);
+        $invited = $this->primaryAccount('primar.eingeladen@gemeinde.example', $municipality, '2027-02-01');
+        $staff = User::factory()->role('editor')->create(['email' => 'sek@schule.example']);
+        DB::table('users')->where('id', $staff->id)->update(['created_at' => '2026-01-01 10:00:00', 'updated_at' => '2026-01-01 10:00:00']);
+
+        // Stichtag der neuesten Einschulung (1.8.2027) + 3 Monate
+        $this->at('2027-10-31 23:59:59');
+        $this->run_();
+        $this->assertNull($stale->fresh()?->disabled_at);
+
+        $this->at('2027-11-01 00:00:00');
+        $this->run_();
+        $this->assertNotNull($stale->fresh()?->disabled_at);
+        $this->assertNotNull($invited->fresh()?->disabled_at);
+        $this->assertNull($recent->fresh()?->disabled_at, 'kürzlich angemeldet');
+        $this->assertNull($persona->fresh()?->disabled_at, 'Testperson');
+        $this->assertNull($protected->fresh()?->disabled_at, 'geschütztes Konto');
+        $this->assertNull($staff->fresh()?->disabled_at, 'Verwaltung Sek');
+        $this->assertSame(2, $this->event('primary_lock')['deleted']);
+        $disabled = DB::table('security_events')->where('action', 'account.disabled')->get();
+        $this->assertCount(2, $disabled);
+        foreach ($disabled as $row) {
+            $this->assertStringNotContainsString('gemeinde.example', (string) $row->details);
+            $this->assertStringNotContainsString('Erfundene', (string) $row->details);
+        }
+
+        // neue Einschulung mit offenem Lieferauftrag an das eingeladene Konto
+        $next = TransitionRound::factory()->create(['school_year_start' => 2028]);
+        $delivery = new MunicipalityDelivery;
+        $delivery->forceFill(['transition_round_id' => $next->id, 'sending_municipality_id' => $municipality->id,
+            'due_on' => '2028-03-31', 'invited_at' => '2028-01-10 10:00:00', 'invited_user_id' => $invited->id])->save();
+
+        // 12 Monate nach der letzten Anmeldung
+        $this->at('2028-05-31 23:59:59');
+        $this->run_();
+        $this->assertNotNull(User::query()->find($stale->id));
+        $this->at('2028-06-01 00:00:00');
+        $this->run_();
+        $this->assertNull(User::query()->find($stale->id));
+        $this->assertNull(PrimaryOfficeProfile::query()->find($stale->id));
+        $this->assertNotNull(User::query()->find($invited->id), 'offener Lieferauftrag');
+        $this->assertNotNull(User::query()->find($persona->id));
+        $this->assertNotNull(User::query()->find($protected->id));
+        $this->assertNotNull(User::query()->find($staff->id));
+        $event = $this->event('primary_accounts');
+        $this->assertSame(1, $event['deleted']);
+        $this->assertSame(1, $event['deferred_dependency']);
+        $expired = DB::table('security_events')->where('action', 'primary_staff.expired')->first();
+        $this->assertNotNull($expired);
+        $this->assertStringContainsString($stale->id, (string) $expired->details);
+        $this->assertStringNotContainsString('gemeinde.example', (string) $expired->details);
+    }
+
+    public function test_warteschlange_nur_alte_nicht_laufende_auftraege_der_eigenen_schule(): void
+    {
+        $this->at('2028-03-01 12:00:00');
+        $own = (string) json_encode(['organization_id' => Organization::id(), 'data' => 'MERKWERT-NUTZLAST']);
+        $foreign = (string) json_encode(['organization_id' => self::OTHER_ORGANIZATION]);
+        $old = now()->subDays(31)->getTimestamp();
+        $row = fn (string $payload, int $available, ?int $reserved = null): int => (int) DB::table('jobs')->insertGetId([
+            'queue' => 'default', 'payload' => $payload, 'attempts' => 0, 'reserved_at' => $reserved, 'available_at' => $available, 'created_at' => $available,
+        ]);
+        $stale = $row($own, $old);
+        $stuck = $row($own, $old, $old);
+        $running = $row($own, $old, now()->subSeconds(30)->getTimestamp());
+        $recent = $row($own, now()->subDays(29)->getTimestamp());
+        $delayed = $row($own, now()->addDays(3)->getTimestamp());
+        $other = $row($foreign, $old);
+
+        config(['registry.tenants' => ['a.example' => Organization::instanceId(), 'b.example' => self::OTHER_ORGANIZATION]]);
+        $preview = (new QueueCategory)->process(CarbonImmutable::now(), false);
+        $this->assertSame(2, $preview->deleted);
+        $this->assertSame(6, DB::table('jobs')->count());
+        $count = (new QueueCategory)->process(CarbonImmutable::now(), true);
+        $this->assertSame(2, $count->deleted);
+        $this->assertSame([$running, $recent, $delayed, $other], DB::table('jobs')->orderBy('id')->pluck('id')->map(fn ($id): int => (int) $id)->all());
+        $this->assertNotContains($stale, DB::table('jobs')->pluck('id')->all());
+        $this->assertNotContains($stuck, DB::table('jobs')->pluck('id')->all());
     }
 
     public function test_katalog_purposes_datenschutz_und_zeitplan(): void

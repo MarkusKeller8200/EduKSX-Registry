@@ -11,6 +11,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Umgebung test (`registry-test.eduksx.ch`) auf eduksx-test-01: Der Workflow **test-freigeben** setzt das Image-Tag
   `:test` auf ein bestehendes Image (Standard `main`); den Stack `eduksx-test/registry` verwaltet das Repo
   MarKusSX-Operation, Komodo holt das Tag selbst. Nur erfundene Testdaten.
+- Löschfristen Runde 2 (#257, Story 22-9, A7): Der Lösch-Job `registry:loeschfristen` löscht zusätzlich Zugangslinks
+  der Klassenlehrpersonen 30 Tage nach Ablauf bzw. Widerruf (mit Einmalcodes), Klassenlehrpersonen der Primarschule
+  Stichtag + 3 Monate (ihre Historie 30 Tage danach), Import-Läufe Stichtag + 30 Tage und die Nutzlast nicht
+  ausgeführter Aufträge der Warteschlange 30 Tage nach Fälligkeit (nie laufende). Konten der Primar-Verwaltung werden
+  3 Monate nach dem Stichtag der neuesten Einschulung gesperrt (wenn 3 Monate unverändert) und 12 Monate nach der
+  letzten Anmeldung gelöscht; Testpersonen und geschützte Konten nie. Was eine Kategorie mit längerer Frist noch
+  braucht (Versandprotokoll, Unterzeichnende der digitalen Unterschrift, offener Lieferauftrag), bleibt und erscheint
+  als «zurückgestellt: andere Frist» (neue Spalte in Vorschau und Administration › System). Alle Fristen «Vorschlag –
+  Bestätigung Markus vor Echtbetrieb», einstellbar in `config/registry.php` › `retention`; Auflagen 960–966.
 - Löschfristen – Vorschau in Administration › System (#258): je Einschulung und Kategorie, was jetzt und in den
   nächsten 30 Tagen fällig ist und was zurückgestellt bleibt (Rekurs, Signaturdienst, Archivpflicht). Nur Zahlen, keine
   Namen; die Vorschau lädt nach der Seite und löscht oder protokolliert nichts (gleiche Quelle wie

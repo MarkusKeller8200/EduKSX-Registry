@@ -57,6 +57,18 @@ final class RetentionDates
         return self::personalDue($round)->addMonths(self::int('signature_proof_months_after_document', 12));
     }
 
+    /** Klassenlehrpersonen Primar (transition_teachers): C + 3 Monate (A7, Auflage 146). */
+    public static function teachersDue(TransitionRound $round): CarbonImmutable
+    {
+        return self::cutoff($round)->addMonths(self::int('teachers_months_after_cutoff', 3));
+    }
+
+    /** Import-Läufe mit Spaltennamen der Datei (import_runs): C + 30 Tage (Auflage 136). */
+    public static function importRunsDue(TransitionRound $round): CarbonImmutable
+    {
+        return self::cutoff($round)->addDays(self::int('import_run_days_after_cutoff', 30));
+    }
+
     public static function int(string $key, int $default): int
     {
         $value = config('registry.retention.'.$key, $default);

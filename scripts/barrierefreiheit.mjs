@@ -1,7 +1,7 @@
 // Barrierefreiheit der Hauptseiten mit axe-core prüfen (#252, EduKSX-Architektur KONZEPT-DESIGN §7, DS7).
 //
 // Läuft in der CI (Job «barrierefreiheit» in .github/workflows/ci.yml) gegen eine laufende Registry im Demo-Modus mit
-// erfundenen Zufallsdaten: zuerst die öffentlichen Seiten, dann «Demo starten» und alle Seiten aus dem Menü der
+// erfundenen Zufallsdaten: zuerst die öffentlichen Seiten, dann «Geführter Rundgang» (Demo mit Karte des Rundgangs) und alle Seiten aus dem Menü der
 // Seitenleiste, jeweils hell und dunkel. Befunde «serious» und «critical» lassen den Lauf scheitern, «moderate» und
 // «minor» erscheinen als Warnung. Keine echten Daten, nichts verlässt den Runner.
 //
@@ -85,7 +85,8 @@ for (const path of PUBLIC) {
 // Demo starten: angemeldet als Besuch der Demo (Spielwiese mit Zufallsdaten)
 await page.emulateMedia({ colorScheme: 'light' });
 await page.goto(`${BASE}/demo`, { waitUntil: 'networkidle' });
-await page.getByRole('button', { name: 'Demo starten' }).click();
+// mit geführtem Rundgang (#271): die Karte des Rundgangs wird auf allen Seiten mitgeprüft
+await page.getByRole('button', { name: 'Geführter Rundgang' }).click();
 await page.waitForURL((url) => !url.pathname.startsWith('/demo'), {
     timeout: 30_000,
 });

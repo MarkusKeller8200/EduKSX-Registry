@@ -28,6 +28,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   gelöscht; vorhandene Angaben stehen in der Datei. JSON neu mit den optionalen
   Feldern `deleted_on` und `deleted_reason` (Schema `registry.subject_access.v1` bleibt).
 
+- Geführter Rundgang in der Demo (#271, KONZEPT-ADMIN AD27): Auf dem Demo-Start wählt man «Geführter Rundgang» oder
+  «Frei ausprobieren». Der Rundgang führt in 12 bzw. 13 Schritten (mit Elternzugang) durch den ganzen Übertritt;
+  jeder Schritt nennt Rolle, Zweck und «Probieren Sie», zeigt vorbereitete Beispiele aus der eigenen Spielwiese und
+  öffnet Rolle (auch Primar-Verwaltung und Sicht KLP) und Seite mit einem Klick. Karte unten rechts, einklappbar,
+  Fortschritt nur in der Sitzung. Für die Schulungs-Instanz auf TEST (eduksx-test-01, gleiches `:test`-Image im
+  Demo-Modus, nur Demo-Daten).
 - Umgebung test (`registry-test.eduksx.ch`) auf eduksx-test-01: Der Workflow **test-freigeben** setzt das Image-Tag
   `:test` auf ein bestehendes Image (Standard `main`); den Stack `eduksx-test/registry` verwaltet das Repo
   MarKusSX-Operation, Komodo holt das Tag selbst. Nur erfundene Testdaten.

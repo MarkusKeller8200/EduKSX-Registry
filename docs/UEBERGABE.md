@@ -173,7 +173,7 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
 - **Nur Markus:** Fristen A1–A10, U56–U63 bestätigen; Archivpflicht A4 (#255); Vorabkontrolle/DSFA einreichen (#8);
   #28 Entra (braucht Core #86); #29 Hosting, Verträge, SPF/DKIM, Pentest; #45 Schlussprüfung; #242 Demo-Instanz;
   #247 Probelauf CMI/Escola; Sicherungsrotation (912); zuständige Stelle für Auskunft (940).
-- Belegte Nummern: Auflagen bis **1011** (921–929: #258, #262, #261; 960–966: #257; 1000–1004: #260; 1005–1011: #259; reserviert 970–979 #256, 992–999 #267), Migrationen bis `2026_12_17_03`, Entscheide bis **U63**.
+- Belegte Nummern: Auflagen bis **1011** (921–929: #258, #262, #261; 960–966: #257; 980–989: #271 Demo-Rundgang; 1000–1004: #260; 1005–1011: #259; reserviert 970–979 #256, 1012–1019 #267), Migrationen bis `2026_12_17_03`, Entscheide bis **U63**.
 
 ## Start nächster Chat (Übergabe 2026-12-11, Zuteilung und Leitfaden 0.4.0)
 

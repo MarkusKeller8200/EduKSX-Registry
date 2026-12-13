@@ -5,6 +5,9 @@ namespace App\Retention;
 /**
  * Zählung einer Kategorie je Einschulung (#22): nur Zahlen, nie Namen oder Kinder-IDs (Auflage 900).
  * special_needs_despite_appeal: Rückseite gelöscht, obwohl ein Rekurs hängig ist (U14 geht vor, Auflage 918).
+ * deferred_dependency: zurückgestellt, weil eine Kategorie mit längerer Frist (Versandprotokoll, Nachweis der digitalen
+ * Unterschrift), ein laufender Zugang oder ein offener Lieferauftrag den Datensatz noch braucht (#257, Auflage 962).
+ * Bei «primary_lock» zählt deleted die gesperrten Konten.
  */
 final class RetentionCount
 {
@@ -16,6 +19,8 @@ final class RetentionCount
 
     public int $deferredArchive = 0;
 
+    public int $deferredDependency = 0;
+
     public int $specialNeedsDespiteAppeal = 0;
 
     public int $failed = 0;
@@ -25,7 +30,19 @@ final class RetentionCount
 
     public function deferred(): int
     {
-        return $this->deferredAppeal + $this->deferredRemote + $this->deferredArchive;
+        return $this->deferredAppeal + $this->deferredRemote + $this->deferredArchive + $this->deferredDependency;
+    }
+
+    /** Einen Datensatz zählen: gelöscht (null) bzw. zurückgestellt nach Grund ('appeal', 'remote', 'archive', 'dependency'). */
+    public function tally(?string $reason): void
+    {
+        match ($reason) {
+            'appeal' => $this->deferredAppeal++,
+            'remote' => $this->deferredRemote++,
+            'archive' => $this->deferredArchive++,
+            'dependency' => $this->deferredDependency++,
+            default => $this->deleted++,
+        };
     }
 
     public function any(): bool
@@ -39,12 +56,13 @@ final class RetentionCount
         $this->deferredAppeal += $other->deferredAppeal;
         $this->deferredRemote += $other->deferredRemote;
         $this->deferredArchive += $other->deferredArchive;
+        $this->deferredDependency += $other->deferredDependency;
         $this->specialNeedsDespiteAppeal += $other->specialNeedsDespiteAppeal;
         $this->failed += $other->failed;
         $this->errors += $other->errors;
     }
 
-    /** @return array{deleted: int, deferred_appeal: int, deferred_remote: int, deferred_archive: int, special_needs_despite_appeal: int, failed: int} */
+    /** @return array{deleted: int, deferred_appeal: int, deferred_remote: int, deferred_archive: int, deferred_dependency: int, special_needs_despite_appeal: int, failed: int} */
     public function toArray(): array
     {
         return [
@@ -52,6 +70,7 @@ final class RetentionCount
             'deferred_appeal' => $this->deferredAppeal,
             'deferred_remote' => $this->deferredRemote,
             'deferred_archive' => $this->deferredArchive,
+            'deferred_dependency' => $this->deferredDependency,
             'special_needs_despite_appeal' => $this->specialNeedsDespiteAppeal,
             'failed' => $this->failed,
         ];

@@ -327,6 +327,15 @@ return [
         // Rekursfrist nach Eröffnung der Stufe 3 bzw. nach dem Rekursentscheid (Weiterzug), Auflage 915
         'appeal_period_days' => 30,
         'failed_jobs_days' => 30,
+        // #257 (Story 22-9, A7): Zugangslinks nach Ablauf bzw. Widerruf, Klassenlehrpersonen und Import-Läufe nach dem
+        // Stichtag, Primar-Konten sperren nach dem Stichtag der neuesten Einschulung bzw. löschen nach der letzten
+        // Anmeldung, Nutzlast nicht ausgeführter Aufträge der Warteschlange nach Fälligkeit (Auflagen 960–966)
+        'access_link_days_after_end' => 30,
+        'teachers_months_after_cutoff' => 3,
+        'import_run_days_after_cutoff' => 30,
+        'primary_lock_months_after_cutoff' => 3,
+        'primary_delete_months_after_login' => 12,
+        'queue_days' => 30,
         'preview_days' => 30,
         'categories' => [
             'personal' => ['active' => true],
@@ -337,6 +346,12 @@ return [
             'second_talk_requests' => ['active' => true],
             'email' => ['active' => true],
             'signature_proof' => ['active' => true],
+            'access_links' => ['active' => true],
+            'teachers' => ['active' => true],
+            'import_runs' => ['active' => true],
+            'primary_accounts' => ['active' => true],
+            'primary_lock' => ['active' => true],
+            'queue' => ['active' => true],
             'history' => ['active' => true],
             'placement' => ['active' => false],
         ],

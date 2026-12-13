@@ -29,14 +29,14 @@ final class Purposes
             'users' => [
                 'purpose' => 'Anmeldung der Verwaltung Sek (Notfall- und Verwaltungskonten, Entscheid U6) und der Schulverwaltungen der Primarschulgemeinden für die Lieferung der Listen (#111, an eine Gemeinde gebunden)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person; Konten der Primar-Verwaltung gesperrt mit der Archivierung der Gemeinde, Löschfrist OFFEN (Auflage 258, #22)',
+                'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person; Konten der Primar-Verwaltung gesperrt mit der Archivierung der Gemeinde bzw. 3 Monate nach dem Stichtag der neuesten Einschulung (Konto 3 Monate unverändert), gelöscht 12 Monate nach der letzten Anmeldung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 258, 960, 961; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
             ],
             // Personen der Primar-Verwaltung (#159 Teil A, Auflagen 430–436)
             'primary_office_profiles' => [
                 'purpose' => 'Personen der Schulverwaltung einer Primarschulgemeinde: Name, Funktion, Ansprechperson und Telefon für die Zusammenarbeit mit der Sek; Bestätigung neuer Personen durch die Sek',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit); § 32 VSG, § 39 VSV (Übertritt)',
-                'retention' => 'mit dem Konto; unbestätigte Personen nach 30 Tagen (Löschjob registry:primar-personen-aufraeumen, täglich)',
+                'retention' => 'mit dem Konto (Löschjob registry:loeschfristen, #257: 12 Monate nach der letzten Anmeldung); unbestätigte Personen nach 30 Tagen (Löschjob registry:primar-personen-aufraeumen, täglich)',
                 'proposal' => true,
             ],
             'transition_rounds' => [
@@ -60,7 +60,7 @@ final class Purposes
             'transition_teachers' => [
                 'purpose' => 'Zugang und Kontakt der Primar-Klassenlehrpersonen; Gemeinde für den Abgleich beim Import (#159 Teil B)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => '3 Monate nach Abschluss der Einschulung',
+                'retention' => 'Stichtag + 3 Monate (Beginn des Sek-Schuljahrs); zurückgestellt bei Rekurs-Sperre, solange Unterzeichnende, ein gültiger Link oder Versandprotokoll bzw. Unterschriftsauftrag zu ihren Links darauf verweisen; Historie 30 Tage nach der Löschung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 146, 962, 964; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
             ],
             'transition_classes' => [
@@ -72,7 +72,7 @@ final class Purposes
             'transition_class_teachers' => [
                 'purpose' => 'Klassenlehrpersonen je Klasse (Formular, Zugang)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit der Einschulung',
+                'retention' => 'mit der Klassenlehrperson bzw. der Einschulung (Löschjob registry:loeschfristen (#257, täglich))',
                 'proposal' => true,
             ],
             'transition_students' => [
@@ -108,7 +108,7 @@ final class Purposes
             'import_runs' => [
                 'purpose' => 'Nachvollziehbarkeit der Importe (ohne Dateiinhalt)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit der Einschulung',
+                'retention' => 'Stichtag + 30 Tage, zurückgestellt bis der Lieferauftrag der Gemeinde abgeschlossen ist; spätestens mit der Einschulung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 136, 965; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
             ],
             'import_rows' => [
@@ -120,13 +120,13 @@ final class Purposes
             'access_links' => [
                 'purpose' => 'Zugang der Klassenlehrperson zu ihrer Klasse',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => '30 Tage nach Ablauf bzw. Widerruf',
+                'retention' => '30 Tage nach Ablauf bzw. Widerruf; zurückgestellt, solange Versandprotokoll oder Unterschriftsauftrag darauf verweisen (Löschjob registry:loeschfristen (#257, täglich), Auflagen 962, 963; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
             ],
             'one_time_codes' => [
                 'purpose' => 'Zweiter Schritt beim Zugang (Einmalcode)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => '24 Stunden',
+                'retention' => '24 Stunden gültig; gelöscht mit dem Zugangslink (Löschjob registry:loeschfristen (#257, täglich), Auflage 963)',
                 'proposal' => true,
             ],
             'placement_decisions' => [

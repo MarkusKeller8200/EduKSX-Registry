@@ -2,13 +2,18 @@
 
 namespace App\Retention;
 
+use App\Retention\Categories\AccessLinkCategory;
 use App\Retention\Categories\EmailCategory;
+use App\Retention\Categories\ImportRunCategory;
 use App\Retention\Categories\PersonalCategory;
 use App\Retention\Categories\PlacementCategory;
+use App\Retention\Categories\PrimaryAccountCategory;
+use App\Retention\Categories\QueueCategory;
 use App\Retention\Categories\RoundWorkCategory;
 use App\Retention\Categories\SecondTalkRequestsCategory;
 use App\Retention\Categories\SignatureProofCategory;
 use App\Retention\Categories\SpecialNeedsCategory;
+use App\Retention\Categories\TeacherCategory;
 use App\Retention\Categories\UnplacedK1Category;
 use App\Retention\Categories\WishesCategory;
 
@@ -80,6 +85,48 @@ final class RetentionCatalog
                 'status' => 'vorschlag',
                 'source' => 'A8, Auflagen 155, 198',
             ],
+            'access_links' => [
+                'label' => 'Zugangslinks der Klassenlehrpersonen mit Einmalcodes',
+                'tables' => ['access_links', 'one_time_codes'],
+                'retention' => '30 Tage nach Ablauf bzw. Widerruf',
+                'status' => 'vorschlag',
+                'source' => 'Story 22-9, Auflagen 962, 963',
+            ],
+            'teachers' => [
+                'label' => 'Klassenlehrpersonen der Primarschule',
+                'tables' => ['transition_teachers', 'transition_class_teachers'],
+                'retention' => 'Stichtag + 3 Monate',
+                'status' => 'vorschlag',
+                'source' => 'A7, Story 22-9, Auflagen 146, 962, 964',
+            ],
+            'import_runs' => [
+                'label' => 'Import-Läufe mit Spaltennamen der Datei',
+                'tables' => ['import_runs'],
+                'retention' => 'Stichtag + 30 Tage',
+                'status' => 'vorschlag',
+                'source' => 'Auflagen 136, 965',
+            ],
+            'primary_accounts' => [
+                'label' => 'Konten der Primar-Verwaltung löschen',
+                'tables' => ['users', 'primary_office_profiles'],
+                'retention' => '12 Monate nach der letzten Anmeldung',
+                'status' => 'vorschlag',
+                'source' => 'A7, Story 22-9, Auflagen 258, 961',
+            ],
+            'primary_lock' => [
+                'label' => 'Konten der Primar-Verwaltung sperren',
+                'tables' => ['users'],
+                'retention' => 'Stichtag der neuesten Einschulung + 3 Monate, Konto 3 Monate unverändert',
+                'status' => 'vorschlag',
+                'source' => 'A7, Story 22-9, Auflagen 258, 960',
+            ],
+            'queue' => [
+                'label' => 'Nutzlast nicht ausgeführter Aufträge der Warteschlange',
+                'tables' => [],
+                'retention' => '30 Tage nach Fälligkeit, nie laufende Aufträge',
+                'status' => 'vorschlag',
+                'source' => 'Auflagen 172, 966',
+            ],
             'history' => [
                 'label' => 'Historie gelöschter Datensätze',
                 'tables' => [],
@@ -112,8 +159,25 @@ final class RetentionCatalog
             new SecondTalkRequestsCategory,
             new EmailCategory,
             new SignatureProofCategory,
+            new AccessLinkCategory,
+            new TeacherCategory,
+            new ImportRunCategory,
             new UnplacedK1Category,
             new PlacementCategory,
+        ];
+    }
+
+    /**
+     * Kategorien ohne Einschulung (#257), nach den Einschulungen und vor der Historie: Löschen vor Sperren der Konten.
+     *
+     * @return list<OrganizationRetentionCategory>
+     */
+    public static function organizationCategories(): array
+    {
+        return [
+            new PrimaryAccountCategory(lock: false),
+            new PrimaryAccountCategory(lock: true),
+            new QueueCategory,
         ];
     }
 

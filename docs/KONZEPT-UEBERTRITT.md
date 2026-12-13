@@ -1108,9 +1108,14 @@ Claude-Projekt, Datenschutz-Auflagen 949–955 zwingend). Auflagen 930–955 in 
 
 - **Rolle:** Zusatzrolle `subject_access` (Recht `subject_access.export`) über `users.subject_access_at` (Migration
   `2026_12_17_020100`); `User::roleNames` liefert sie nur zusammen mit einer Rolle aus `STAFF_ROLES`, nie für
-  Testpersonen. Vergabe nur per `php artisan registry:auskunft-rolle <email> --auftrag=<Nummer>` (Sicherheitsprotokoll
-  `subject_access.role_granted` bzw. `role_revoked`); jeder Wechsel der Hauptrolle entzieht sie. Keine Vergabe in der
-  Oberfläche (Folge-Issue, falls gewünscht).
+  Testpersonen. Vergabe seit #261 (Teil A) über den Vier-Augen-Antrag der Benutzerverwaltung (`role_requests` mit
+  `requested_role = subject_access`, Migration `2026_12_17_030100`; Hauptrolle bleibt, gesetzt wird nur
+  `subject_access_at`): Antrag durch die Administration mit Geschäftsnummer, Bestätigung nur durch die Schulleitung
+  Sek, nie zur Hauptrolle `admin` (Auflagen 925–927); Entzug in der Oberfläche ohne zweite Person. Der Befehl
+  `php artisan registry:auskunft-rolle <email> --auftrag=<Nummer>` bleibt Notweg mit schriftlichem Auftrag der
+  Schulleitung (Auflage 929). Sicherheitsprotokoll `subject_access.role_granted` bzw. `role_revoked` mit `via`
+  (`role_request`, `ui`, `command`, `role_changed`, `deactivated`), Mitteilung an Person und Schulleitung auf jedem
+  Weg (Auflage 928); jeder Wechsel der Hauptrolle entzieht sie. Teil B (Personen nur aus der Schullaufbahn): #267.
 - **Abweichungen zum Plan:** eine POST-Route für Kind und Eltern (`subject` = `student`, `guardian_1`, `guardian_2`)
   statt einer eigenen Route je Person; Prüfung im Controller statt FormRequest; kein Recht
   `subject_access.export_special`, die Teilauskunft ergibt sich aus den eigenen Leserechten (Auflage 952).

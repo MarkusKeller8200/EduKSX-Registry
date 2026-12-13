@@ -41,6 +41,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Person zusätzlich zur Rolle zugewiesen mit `php artisan registry:auskunft-rolle <email> --auftrag=<Geschäftsnummer>`
   (entziehen mit `--entziehen`); ein Rollenwechsel oder das Deaktivieren des Kontos entzieht sie. Migration `2026_12_17_020100`
   (`users.subject_access_at`). Die Benutzerliste zeigt «+ Auskunft».
+- Zusatzrolle «Auskunft» in der Benutzerverwaltung (#261 Teil A, Auflagen 925–929): Die Administration beantragt sie
+  auf der Seite des Kontos mit der Geschäftsnummer (Vier-Augen-Antrag, Hauptrolle bleibt); bestätigen darf nur die
+  Schulleitung Sek, ablehnen alle mit dem Recht, Rollenanträge zu entscheiden. Nie für Konten mit der Rolle
+  Administration, Testpersonen, «Alle Rollen» oder die Primar-Verwaltung; beim Bestätigen erneut geprüft. Entziehen
+  auf der Seite des Kontos mit Geschäftsnummer, ohne zweite Person. Vergabe und Entzug gehen auf jedem Weg (auch per
+  Befehl) als Mitteilung an die Person und die Funktionsadresse der Schulleitung. Benutzerliste mit Filter «Nur Konten
+  mit der Zusatzrolle Auskunft». Der Befehl `registry:auskunft-rolle` ist nur noch Notweg und weist Konten mit der
+  Rolle Administration nicht mehr zu. Migration `2026_12_17_030100` (Rollenantrag `subject_access`).
 - Administration › Einstellungen › **Erscheinungsbild** (#251, DS11): Vorgabe-Theme der Schule (Orange, Blau, Violett,
   Neutral) und welche Themes im Fenster «Erscheinungsbild» zur Wahl stehen; Orange und die Vorgabe sind immer wählbar.
   Die Vorgabe steht schon im HTML (`data-theme`), damit nichts aufblitzt.

@@ -14,11 +14,14 @@ werden vor der Umsetzung geklärt. Antworten auf Deutsch.
 <!-- blueprint:team -->
 ## Entwicklungsteam
 
-Die Rollen liegen als Subagents in `.claude/agents/`: `product-owner`, `architect`, `database-designer`, `ui-designer`, `developer`, `tester`, `reviewer`, `privacy-reviewer` und `doc-writer`. Der Hauptchat ist die Teamleitung: Er verteilt die Arbeit, legt Issues an, holt pro Issue nur die nötigen Rollen dazu und fasst zusammen. Freigaben erteilt nur Projektverantwortliche:r.
+- **Subagents** in `.claude/agents/` (eigener Kontext, eingeschränkte Rechte, unabhängiger Blick): `architect`, `database-designer`, `tester`, `reviewer` und `privacy-reviewer`.
+- **Skills** in `.claude/skills/` (Wissen und Abläufe, nur bei Bedarf geladen): `user-story`, `idg-zh-datenschutz`, `db-standards`, `ui-richtlinien` und `doku-nachfuehren`.
 
-Ablauf je Issue: `product-owner` (Story, Akzeptanzkriterien) → `architect` + `database-designer` + `ui-designer` (Plan; Datenbank bzw. Oberfläche nur, wenn betroffen) → `privacy-reviewer` (prüft den Plan, wenn Personendaten betroffen sind) → Freigabe durch Projektverantwortliche:r → `developer` (Umsetzung) → `tester` (Tests, Akzeptanzkriterien) → `reviewer` + `privacy-reviewer` + `ui-designer` + `database-designer` (Prüfung vor jedem Abschluss) → `doc-writer` (Doku, Übergabe).
+Der Hauptchat ist Teamleitung und Umsetzung zugleich: Er legt Issues an, schreibt den Code, holt pro Issue nur die nötigen Subagents dazu und fasst zusammen. Subagents können einander nicht aufrufen; Rückfragen zwischen ihnen laufen über den Hauptchat. Kleine Issues brauchen keine Planungsrollen. Freigaben erteilt nur Projektverantwortliche:r.
+
+Ablauf je Issue: Story nach Skill `user-story` → bei grösseren Vorhaben `architect` + `database-designer` (Plan; Datenbank nur, wenn betroffen) → `privacy-reviewer` (prüft den Plan, wenn Personendaten betroffen sind) → Freigabe durch Projektverantwortliche:r → Umsetzung im Hauptchat → `tester` (Tests, Akzeptanzkriterien) → `reviewer` + `privacy-reviewer` (Prüfung vor jedem Abschluss) → Doku nach Skill `doku-nachfuehren`.
 
 Der `privacy-reviewer` (IDG Kanton Zürich) ist Pflicht, sobald ein Issue Personendaten, Anmeldung, Rechte, Protokolle, Exporte, Schnittstellen oder externe Dienste berührt. Ohne sein Urteil «unbedenklich» bzw. erfüllte Auflagen gilt eine solche Arbeit nicht als fertig.
 
-Fragen zu Tabellen, Feldern, Indizes und Migrationen gehen an den `database-designer`, Fragen zu Abläufen, Bildschirmen, Texten und Barrierefreiheit an den `ui-designer`.
+Tabellen, Felder und Migrationen folgen dem Skill `db-standards`, Oberflächen dem Skill `ui-richtlinien` und Personendaten schon beim Entwerfen dem Skill `idg-zh-datenschutz`.
 <!-- /blueprint:team -->

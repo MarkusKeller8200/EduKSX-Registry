@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
+use App\Demo\DemoTour;
 use App\Models\TransitionClass;
 use App\Models\User;
 use App\Support\Appearance;
@@ -131,7 +132,7 @@ class HandleInertiaRequests extends Middleware
      * Demo-Modus (#162, #240): Banner auf jeder Seite, Zahl der Mails im Postfach der Spielwiese, der aktuelle
      * Bestätigungscode von «Test Alle Rollen» (statt Authenticator-App) und ob das Formular «Ich habe Interesse» offen ist.
      *
-     * @return array{entered: bool, mails: int, code: string|null, interest: bool}|null
+     * @return array{entered: bool, mails: int, code: string|null, interest: bool, tour: array<string, mixed>|null}|null
      */
     private function demo(Request $request): ?array
     {
@@ -146,6 +147,8 @@ class HandleInertiaRequests extends Middleware
             'mails' => $entered ? DemoMailbox::count() : 0,
             'code' => $tester !== null ? DemoMode::confirmationCode($tester) : null,
             'interest' => DemoMode::interestRecipient() !== null,
+            // Geführter Rundgang (#271): Karte mit dem aktuellen Schritt, sonst null
+            'tour' => $entered ? DemoTour::props($request) : null,
         ];
     }
 

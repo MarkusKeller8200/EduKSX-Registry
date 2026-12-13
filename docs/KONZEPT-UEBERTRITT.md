@@ -1134,5 +1134,5 @@ Claude-Projekt, Datenschutz-Auflagen 949–955 zwingend). Auflagen 930–955 in 
   keine Rekurs-Sperre (`Holds`, nicht für K4), Lauf des Lösch-Jobs seit der Fälligkeit (`retention.run`) und
   Quelltabelle leer (nicht nur gefilterte Einträge); Datum = Fälligkeit (der Job hält kein Datum je Kind
   fest, Auflage 900). Noch gespeicherte Angaben erscheinen trotz abgelaufener Frist. JSON zusätzlich `deleted_on` und
-  `deleted_reason` (optional, Schema v1 unverändert). Zuordnung in `SubjectAccessReport::RETENTION_OF`, Auflagen 980–984.
+  `deleted_reason` (optional, Schema v1 unverändert). Zuordnung in `SubjectAccessReport::RETENTION_OF`, Auflagen 1000–1004.
 

@@ -13,6 +13,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\DemoController;
+use App\Http\Controllers\DemoTourController;
 use App\Http\Controllers\Eltern\AccessController as ParentLoginController;
 use App\Http\Controllers\Eltern\BookingController as ParentBookingController;
 use App\Http\Controllers\Eltern\DetailsController as ParentDetailsController;
@@ -186,6 +187,15 @@ Route::middleware(['test-mode', 'auth', 'two-factor', 'throttle:30,1'])->prefix(
     Route::post('/zurueck', [TestModeController::class, 'back'])->name('zurueck');
     Route::post('/klp/{class}', [TestModeController::class, 'transition'])->whereUuid('class')->name('klp');
     Route::post('/zuruecksetzen', [TestModeController::class, 'reset'])->name('zuruecksetzen');
+});
+
+// Geführter Rundgang in der Demo (#271, KONZEPT-ADMIN AD27): nur Demo-Instanz nach dem Einstieg; Rollenwechsel über den
+// Testmodus. Nur POST mit CSRF, begrenzt; Fortschritt nur in der Sitzung.
+Route::middleware(['demo', 'test-mode', 'auth', 'two-factor', 'throttle:60,1'])->prefix('demo/rundgang')->name('demo.tour.')->group(function (): void {
+    Route::post('/', [DemoTourController::class, 'start'])->name('start');
+    Route::post('/klappen', [DemoTourController::class, 'toggle'])->name('toggle');
+    Route::post('/beenden', [DemoTourController::class, 'end'])->name('end');
+    Route::post('/{step}', [DemoTourController::class, 'go'])->where('step', '[0-9]{1,3}')->name('go');
 });
 
 Route::middleware(['auth', 'two-factor'])->group(function (): void {

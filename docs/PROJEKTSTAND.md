@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-13: Geführter Rundgang in der Demo (#271, Branch `claude/project-thread-w0y0a8`, AD27): Demo-Start mit «Geführter Rundgang» / «Frei ausprobieren», Karte mit 12–13 Schritten entlang `/info/schritte`, Rolle und Seite per Klick (über den Testmodus), Beispiele aus der eigenen Spielwiese, Fortschritt nur in der Sitzung, keine Migration. Betrieb: Schulungs-Instanz auf eduksx-test-01 mit `:test` (DEPLOY.md, Einrichtung Markus). Auflagen 980–989 (984, 986–989 offen).
+
 > 2026-12-13: Löschfristen Runde 2 (#257, Story 22-9, A7; Branch `claude/folge-257-1797176413`, PR folgt): neue Kategorien des Lösch-Jobs für Zugangslinks (30 Tage nach Ablauf/Widerruf), Klassenlehrpersonen (Stichtag + 3 Monate), Import-Läufe (Stichtag + 30 Tage), Primar-Konten (sperren Stichtag der neuesten Einschulung + 3 Monate, löschen 12 Monate nach der letzten Anmeldung) und Warteschlange (`jobs` 30 Tage nach Fälligkeit); Kaskaden als «zurückgestellt: andere Frist» (neue Spalte der Vorschau). Keine Migration. Auflagen 960–966, alle Fristen Vorschlag – Bestätigung Markus vor Echtbetrieb.
 > 2026-12-13: Auskunft nach § 20 IDG – «Gelöscht am» aus den Löschfristen (#260, Branch `claude/folge-260-1797176413`, PR folgt): Kategorien, die der Lösch-Job nach Fristablauf entfernt hat, zeigen in PDF und JSON «Keine Angaben. Allfällige Angaben wurden am <Fälligkeit> nach Ablauf der Löschfrist gelöscht.» (nicht bei Rekurs-Sperre, inaktiver Kategorie, ohne Lauf des Lösch-Jobs seit der Fälligkeit oder bei noch gespeicherten, auch nur ausgeblendeten Angaben); JSON optional `deleted_on`/`deleted_reason` (Schema v1). Auflage 955 umgesetzt, 980–984.
 

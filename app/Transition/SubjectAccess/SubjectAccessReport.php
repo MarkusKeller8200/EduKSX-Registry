@@ -130,7 +130,7 @@ final class SubjectAccessReport
     public const COPIES_SPECIAL_OMITTED = 'Kopien der Rückseite «Sonderpädagogische Massnahmen» (K4): nicht enthalten – separat durch eine berechtigte Person.';
 
     /** Kopien sind die Originale ohne Schwärzung (Auflage 1007) */
-    public const COPIES_NOTICE = 'Die Kopien im Ordner «Kopien» sind die gespeicherten Originale ohne Schwärzung. Sie können Angaben Dritter enthalten (z. B. die andere erziehungsberechtigte Person, Freitexte, Unterschriften): vor der Übergabe prüfen und nötigenfalls schwärzen.';
+    public const COPIES_NOTICE = 'Die Kopien im Ordner «Kopien» sind die gespeicherten Originale ohne Schwärzung. Sie können Angaben Dritter enthalten (z. B. die andere erziehungsberechtigte Person, Freitexte, Unterschriften); signierte PDF können zudem ein Signaturprotokoll mit E-Mail- und IP-Adressen anderer Personen enthalten (weitere Unterzeichnende). Vor der Übergabe prüfen und nötigenfalls schwärzen.';
 
     /** @var array<string, string> Dateiname der signierten Dokumente je Art (ohne Namen, Auflage 1010) */
     private const KIND_FILES = [

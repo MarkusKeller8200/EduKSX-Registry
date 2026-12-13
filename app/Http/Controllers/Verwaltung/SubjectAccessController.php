@@ -14,6 +14,7 @@ use App\Support\Organization;
 use App\Transition\SubjectAccess\SubjectAccessPdf;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Gate;
@@ -21,6 +22,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 /**
  * Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–955): Seite mit Auswahl und Download als JSON oder PDF.
@@ -205,7 +207,11 @@ class SubjectAccessController extends Controller
 
     /**
      * ZIP im Arbeitsspeicher: Auskunft und Ordner «Kopien»; jede Kopie einzeln geladen, entschlüsselt (mit Prüfsumme)
-     * und gleich wieder freigegeben, nie als Datei (Auflage 1008).
+     * und gleich wieder freigegeben, nie als Datei (Auflage 1008). Das Archiv liegt nur einmal im Speicher
+     * (`MemoryZip::bytes` übergibt die Daten ohne zweite Vollkopie).
+     *
+     * Wurde eine Kopie zwischen Bericht und ZIP gelöscht oder stimmt ihre Prüfsumme nicht, gibt es eine Meldung statt
+     * eines Fehlers 404/500 – ohne Datei und ohne Protokoll, weil beides erst nach dem ZIP entsteht.
      *
      * @param  list<array{type: 'scan'|'signed', id: string, path: string}>  $copies
      */
@@ -215,9 +221,16 @@ class SubjectAccessController extends Controller
         $zip->add($reportName, $report);
         foreach ($copies as $copy) {
             $model = $copy['type'] === 'scan'
-                ? PaperScan::query()->whereKey($copy['id'])->firstOrFail()
-                : SignedDocument::query()->whereKey($copy['id'])->firstOrFail();
-            $bytes = $model->pdf();
+                ? PaperScan::query()->whereKey($copy['id'])->first()
+                : SignedDocument::query()->whereKey($copy['id'])->first();
+            if ($model === null) {
+                throw ValidationException::withMessages(['copies' => 'Eine Kopie wurde während der Erstellung gelöscht. Bitte die Auskunft neu erstellen.']);
+            }
+            try {
+                $bytes = $model->pdf();
+            } catch (InvalidArgumentException|DecryptException) {
+                throw ValidationException::withMessages(['copies' => 'Eine Kopie lässt sich nicht lesen (Prüfsumme oder Verschlüsselung stimmt nicht). Bitte die Auskunft ohne Kopien erstellen und die beschädigte Datei melden.']);
+            }
             unset($model);
             $zip->add($copy['path'], $bytes);
             unset($bytes);

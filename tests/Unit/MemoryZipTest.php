@@ -4,6 +4,8 @@ namespace Tests\Unit;
 
 use App\Support\MemoryZip;
 use InvalidArgumentException;
+use LogicException;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
@@ -43,7 +45,23 @@ final class MemoryZipTest extends TestCase
         $zip->add('a.pdf', 'y');
     }
 
-    /** Gegenprobe mit ZipArchive (ext-zip: im Image und in der CI vorhanden). */
+    public function test_archiv_ist_nur_einmal_abrufbar(): void
+    {
+        $zip = new MemoryZip;
+        $zip->add('a.pdf', 'ERFUNDEN');
+        $this->assertSame(['a.pdf' => 'ERFUNDEN'], self::unzip($zip->bytes()));
+        foreach ([fn () => $zip->bytes(), fn () => $zip->add('b.pdf', 'x')] as $call) {
+            try {
+                $call();
+                $this->fail('Abgeschlossenes ZIP nimmt noch etwas an.');
+            } catch (LogicException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    /** Gegenprobe mit ZipArchive (ext-zip: im Image und in der CI vorhanden, lokal ohne ext-zip übersprungen). */
+    #[RequiresPhpExtension('zip')]
     public function test_zip_archive_liest_das_archiv(): void
     {
         $zip = new MemoryZip;

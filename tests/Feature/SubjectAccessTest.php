@@ -462,6 +462,8 @@ final class SubjectAccessTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF', (string) $response->getContent());
         $this->assertStringEndsWith('.pdf"', (string) $response->headers->get('Content-Disposition'));
+        // Geprüft wird «keine neuen Dateien aus dieser Anfrage» statt «Verzeichnis unverändert» (früher assertSame($before, …)):
+        // andere Tests, z. B. DemoTour, legen parallel Dateien in /tmp an oder räumen sie weg (siehe tempFiles()).
         $this->assertSame([], array_values(array_diff($this->tempFiles(), $before)), 'PDF darf keine temporären Dateien anlegen (Auflage 953)');
     }
 
@@ -746,6 +748,33 @@ final class SubjectAccessTest extends TestCase
         $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.exported')->exists());
     }
 
+    public function test_geloeschte_oder_beschaedigte_kopie_ohne_datei_und_protokoll(): void
+    {
+        $this->storeCopies();
+        $this->signInWithSubjectAccess('school_head');
+        $events = DB::table('security_events')->count();
+
+        // Prüfsumme stimmt nicht: Meldung statt Fehler 500, keine Datei, kein Protokoll
+        DB::table('paper_scans')->where('document', 'formular')->update(['sha256' => str_repeat('f', 64)]);
+        $this->post($this->url(), $this->valid(['copies' => '1', 'copies_confirmed' => '1']))
+            ->assertRedirect()->assertSessionHasErrors(['copies' => 'Eine Kopie lässt sich nicht lesen (Prüfsumme oder Verschlüsselung stimmt nicht). Bitte die Auskunft ohne Kopien erstellen und die beschädigte Datei melden.']);
+        $this->assertSame($events, DB::table('security_events')->count());
+
+        // Kopie zwischen Bericht und ZIP gelöscht: Meldung statt Fehler 404 (gelöscht, sobald der Bericht sie gelesen hat)
+        DB::table('paper_scans')->where('document', 'formular')->delete();
+        $deleted = false;
+        PaperScan::retrieved(function (PaperScan $scan) use (&$deleted): void {
+            if (! $deleted) {
+                $deleted = true;
+                DB::table('paper_scans')->where('id', $scan->id)->delete();
+            }
+        });
+        $this->post($this->url(), $this->valid(['copies' => '1', 'copies_confirmed' => '1']))
+            ->assertRedirect()->assertSessionHasErrors(['copies' => 'Eine Kopie wurde während der Erstellung gelöscht. Bitte die Auskunft neu erstellen.']);
+        $this->assertTrue($deleted);
+        $this->assertSame($events, DB::table('security_events')->count());
+    }
+
     public function test_seite_zeigt_die_option_kopien(): void
     {
         $this->signInWithSubjectAccess('admin');
@@ -857,17 +886,28 @@ final class SubjectAccessTest extends TestCase
         return $json;
     }
 
-    /** @return list<string> */
+    /**
+     * Dateien im Temp-Verzeichnis (und im Cache von TCPDF) als Menge. Die Tests vergleichen nur «keine neuen Dateien aus
+     * dieser Anfrage» (vorher/nachher), nicht ein leeres Verzeichnis: andere Tests legen dort parallel Dateien an (z. B.
+     * DemoTour über DemoFixtures die Vorlage `registry-demo-vorlage-*.sqlite` und `registry-demo-test-*`). Diese Dateien
+     * sind ausgenommen; Verzeichnisse werden ohne Schrägstrich am Ende verglichen und jede Datei zählt einmal, auch wenn
+     * `K_PATH_CACHE` und `sys_get_temp_dir()` dasselbe Verzeichnis sind (sonst erschien die Vorlage doppelt).
+     *
+     * @return list<string>
+     */
     private function tempFiles(): array
     {
         $files = [];
-        foreach (array_unique([sys_get_temp_dir(), defined('K_PATH_CACHE') ? (string) constant('K_PATH_CACHE') : sys_get_temp_dir()]) as $dir) {
-            foreach (glob(rtrim($dir, '/').'/*') ?: [] as $file) {
-                $files[] = $file;
+        $dirs = array_unique(array_map(fn (string $dir): string => rtrim($dir, '/'), [sys_get_temp_dir(), defined('K_PATH_CACHE') ? (string) constant('K_PATH_CACHE') : sys_get_temp_dir()]));
+        foreach ($dirs as $dir) {
+            foreach (glob($dir.'/*') ?: [] as $file) {
+                if (! str_starts_with(basename($file), 'registry-demo-')) {
+                    $files[$file] = true;
+                }
             }
         }
-        sort($files);
+        ksort($files);
 
-        return $files;
+        return array_keys($files);
     }
 }

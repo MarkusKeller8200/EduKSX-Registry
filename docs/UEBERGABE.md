@@ -20,9 +20,14 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
   `copies` (Anzahl) und `copies_requested`.
 - ZIP im Arbeitsspeicher mit eigenem Schreiber `App\Support\MemoryZip` (Methode «stored», ohne ext-zip): ZipArchive
   schreibt nur in Dateien, die entschlüsselten Kopien lägen sonst kurz auf der Platte. Grenze
-  `registry.subject_access.copies_max_mb` (50 MB) vor dem Entschlüsseln.
+  `registry.subject_access.copies_max_mb` (50 MB) vor dem Entschlüsseln. `MemoryZip::bytes()` übergibt das Archiv
+  ohne zweite Vollkopie (danach ist das Objekt leer); lokal gemessen mit 45 MB erfundenen Kopien (15 × 3 MB,
+  verschlüsselt wie in der Datenbank) unter memory_limit 256M: Spitze 67 MB statt 104 MB, 0,5 s (keine CI-Messung).
+- Kopie zwischen Bericht und ZIP gelöscht oder Prüfsumme falsch: Meldung beim Feld «Kopien», keine Datei, kein
+  Protokoll (statt 404/500). Der Hinweis in der Datei nennt neu das Signaturprotokoll signierter PDF (E-Mail- und
+  IP-Adressen weiterer Unterzeichnender).
 - Offen: Schwärzung der Kopien ist organisatorisch (1007, mit DSB prüfen, #45); Test `MemoryZipTest::test_zip_archive_liest_das_archiv`
-  braucht ext-zip (lokal rot, CI grün).
+  braucht ext-zip (lokal übersprungen, in der CI ausgeführt).
 
 ## Nachtrag 2026-12-13: Auskunft «Gelöscht am» aus den Löschfristen (#260)
 

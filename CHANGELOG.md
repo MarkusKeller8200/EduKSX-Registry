@@ -15,7 +15,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   kommt nur mit dem Leserecht K4 dazu, sonst steht «nicht enthalten – separat durch eine berechtigte Person» in der
   Datei. Das ZIP entsteht nur im Arbeitsspeicher (ohne ext-zip und ohne temporäre Datei), höchstens 50 MB Kopien
   (`registry.subject_access.copies_max_mb`). Das Sicherheitsprotokoll `subject_access.exported` nennt die Anzahl
-  Dateien (`copies`), keine Dateinamen.
+  Dateien (`copies`), keine Dateinamen. Der Hinweis in der Datei nennt auch das Signaturprotokoll signierter PDF
+  (E-Mail- und IP-Adressen weiterer Unterzeichnender); eine inzwischen gelöschte oder beschädigte Kopie ergibt eine
+  Meldung ohne Datei und ohne Protokoll.
 
 - Auskunft nach § 20 IDG: «Gelöscht am» aus den Löschfristen (#260, Auflagen 955, 1000–1004). Kategorien, die der
   Lösch-Job nach Ablauf der Frist entfernt hat (Personalien, AHV-Nummer, besondere Angaben, Eltern, Elternzugang,

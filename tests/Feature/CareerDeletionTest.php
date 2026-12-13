@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -106,7 +107,7 @@ final class CareerDeletionTest extends TestCase
         $response = $this->get($this->url($exited));
         $response->assertOk();
         $response->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('deletion.due', true)->where('deletion.held', false));
+            ->where('deletion.due', true)->where('deletion.held', false)->where('deletion.deletable', true));
     }
 
     public function test_wiedereintritt_hebt_den_vorschlag_auf(): void
@@ -231,7 +232,7 @@ final class CareerDeletionTest extends TestCase
         $this->signIn('admin');
         $this->get(self::LIST)->assertInertia(fn (AssertableInertia $page) => $page->has('learners', 0)->where('held', 1));
         $this->get($this->url($learner))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('deletion.due', true)->where('deletion.held', true));
+            ->where('deletion.due', true)->where('deletion.held', true)->where('deletion.deletable', false));
         $this->delete($this->url($learner), ['confirm' => true])->assertSessionHasErrors('learner');
         $this->assertNotNull(Learner::query()->find($learner->id));
 
@@ -241,6 +242,26 @@ final class CareerDeletionTest extends TestCase
         $this->signIn('admin');
         $this->delete($this->url($learner), ['confirm' => true])->assertSessionHasNoErrors();
         $this->assertNull(Learner::query()->find($learner->id));
+    }
+
+    public function test_rekurs_sperre_ohne_einblick_in_die_zuteilung_nur_als_nicht_loeschbar(): void
+    {
+        $learner = $this->exited();
+        $student = TransitionStudent::factory()->create();
+        $student->forceFill(['learner_id' => $learner->id, 'career_transferred_at' => '2024-08-20 10:00:00'])->save();
+        $decision = PlacementDecision::factory()->create(['transition_student_id' => $student->id, 'stage' => 3, 'status' => 'submitted']);
+        $decision->forceFill(['referred_on' => '2024-06-01', 'decided_on' => '2024-06-20', 'notified_on' => '2024-06-25', 'appeal_filed_on' => '2024-07-10'])->save();
+        // erfundene Rollenzuteilung: admin ohne Einblick in die Zuteilung (Auflage 973)
+        Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'placement_decisions.read_sensitive' ? false : null);
+
+        $this->at('2027-09-01 08:00:00');
+        $this->signIn('admin');
+        $this->get(self::LIST)->assertInertia(fn (AssertableInertia $page) => $page->has('learners', 0)->where('held', null));
+        $this->get($this->url($learner))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('deletion.due', true)->where('deletion.held', null)->where('deletion.deletable', false));
+        $this->delete($this->url($learner), ['confirm' => true])
+            ->assertSessionHasErrors(['learner' => 'Die Person kann zurzeit nicht gelöscht werden.']);
+        $this->assertNotNull(Learner::query()->find($learner->id));
     }
 
     public function test_loesch_job_zaehlt_nur_und_entfernt_den_nachweis_nach_dreissig_tagen(): void

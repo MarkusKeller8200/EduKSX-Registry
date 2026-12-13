@@ -9,11 +9,18 @@ import { useState } from 'react';
 export function DeleteLearnerButton({
     learnerId,
     name,
+    onOpenChange,
 }: {
     learnerId: string;
     name: string;
+    /** Die Seite blendet den Fehler «learner» aus, solange der Dialog ihn selbst ansagt */
+    onOpenChange?: (open: boolean) => void;
 }) {
-    const [open, setOpen] = useState(false);
+    const [open, setOpenState] = useState(false);
+    const setOpen = (value: boolean) => {
+        setOpenState(value);
+        onOpenChange?.(value);
+    };
     const [confirmed, setConfirmed] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const checkboxId = `delete-learner-confirm-${learnerId}`;
@@ -35,16 +42,30 @@ export function DeleteLearnerButton({
 
                 return;
             }
+            // Das Versprechen endet in jedem Fall, auch bei 403, 419, 500 oder Abbruch (sonst bleibt der Dialog hängen)
+            let settled = false;
             router.delete(`/verwaltung/schullaufbahn/${learnerId}`, {
                 data: { confirm: true },
-                onSuccess: () => resolve(),
+                onSuccess: () => {
+                    settled = true;
+                    resolve();
+                },
                 onError: (e) => {
+                    settled = true;
                     showError(
                         e.learner ??
                             e.confirm ??
                             'Das hat nicht geklappt. Bitte erneut versuchen.',
                     );
                     reject(new Error('fehlgeschlagen'));
+                },
+                onFinish: () => {
+                    if (!settled) {
+                        showError(
+                            'Das hat nicht geklappt. Bitte erneut versuchen.',
+                        );
+                        reject(new Error('abgebrochen'));
+                    }
                 },
             });
         });
@@ -58,9 +79,9 @@ export function DeleteLearnerButton({
                     setError(null);
                     setOpen(true);
                 }}
-                aria-label={`${name} löschen`}
             >
                 Person löschen
+                <span className="sr-only">: {name}</span>
             </Button>
             <AlertDialog
                 open={open}

@@ -137,11 +137,30 @@ class CareerController extends Controller
                     'class_name' => $a->class_name,
                 ])->values()->all(),
             // Löschvorschlag (#256, R9): nur mit learners.delete; null, solange die Person nicht ausgetreten ist
-            'deletion' => Gate::allows('learners.delete')
-                ? LearnerDeletion::state($learner, CarbonImmutable::now(RetentionDates::TIMEZONE)) : null,
+            'deletion' => Gate::allows('learners.delete') ? $this->deletionState($learner) : null,
             // #83: nur mit career_measures.read, sonst gar nicht geliefert (auch nicht über Partial Reload)
             'measures' => Gate::allows('career_measures.read') ? Inertia::always(fn (): array => $this->measures($learner)) : null,
         ]);
+    }
+
+    /**
+     * Löschvorschlag der Person (#256): «Rekurs» nur mit Einblick in die Zuteilung (wie die Liste, Auflage 973); ohne
+     * dieses Recht nur «zurzeit nicht löschbar» (deletable false, held null).
+     *
+     * @return array{exit_on: string, due_on: string, due: bool, held: bool|null, deletable: bool}|null
+     */
+    private function deletionState(Learner $learner): ?array
+    {
+        $state = LearnerDeletion::state($learner, CarbonImmutable::now(RetentionDates::TIMEZONE));
+        if ($state === null) {
+            return null;
+        }
+
+        return [
+            ...$state,
+            'held' => Gate::allows('placement_decisions.read_sensitive') ? $state['held'] : null,
+            'deletable' => $state['due'] && ! $state['held'],
+        ];
     }
 
     /**

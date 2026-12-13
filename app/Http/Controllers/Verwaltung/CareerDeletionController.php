@@ -46,7 +46,10 @@ class CareerDeletionController extends Controller
         $result = $deletion->delete($learner, self::now());
         $message = match ($result['result']) {
             'not_due' => 'Die Person ist noch nicht zum Löschen vorgeschlagen.',
-            'held' => 'Löschen zurückgestellt: Zum Übertritt ist ein Rekurs hängig oder die Rekursfrist läuft noch.',
+            // Grund «Rekurs» nur mit Einblick in die Zuteilung (Auflage 973)
+            'held' => Gate::allows('placement_decisions.read_sensitive')
+                ? 'Löschen zurückgestellt: Zum Übertritt ist ein Rekurs hängig oder die Rekursfrist läuft noch.'
+                : 'Die Person kann zurzeit nicht gelöscht werden.',
             'gone' => 'Die Person ist bereits gelöscht.',
             default => null,
         };

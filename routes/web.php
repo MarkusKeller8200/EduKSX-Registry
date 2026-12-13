@@ -417,7 +417,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::middleware(['can:learners.delete', 'can:career_events.read'])->group(function (): void {
             Route::get('/schullaufbahn/loeschvorschlag', [CareerDeletionController::class, 'index'])->name('schullaufbahn.loeschvorschlag');
             Route::delete('/schullaufbahn/{learner}', [CareerDeletionController::class, 'destroy'])
-                ->middleware('two-factor.fresh')->whereUuid('learner')->name('schullaufbahn.destroy');
+                ->middleware(['two-factor.fresh', 'throttle:20,1'])->whereUuid('learner')->name('schullaufbahn.destroy');
         });
         // Schullaufbahn (#32): Lernende und Ereignisse; Abteilung und Bemerkung nur mit career_events.read_sensitive
         Route::get('/schullaufbahn', [CareerController::class, 'index'])->middleware('can:career_events.read')->name('schullaufbahn.index');

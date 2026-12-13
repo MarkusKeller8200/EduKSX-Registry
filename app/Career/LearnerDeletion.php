@@ -175,9 +175,14 @@ final class LearnerDeletion
                 }
             }
 
-            // Fremdschlüssel: Ereignisse, Klassenzuteilungen und Massnahmen CASCADE, Übertritt SET NULL
+            // Kinder ausdrücklich löschen (Anzahlen stimmen auch ohne aktive Fremdschlüssel, z. B. SQLite ohne PRAGMA);
+            // über den Query-Builder, damit keine neue Historie entsteht. Die Fremdschlüssel (CASCADE) bleiben als Netz.
+            foreach ([CareerEvent::class, CareerClassAssignment::class, CareerMeasure::class] as $model) {
+                $model::query()->where('learner_id', $locked->id)->toBase()->delete();
+            }
             $locked->delete();
-            // ohne Fremdschlüssel-Prüfung (z. B. SQLite ohne PRAGMA) den Verweis ausdrücklich lösen
+            // Verweis des Übertritts ausdrücklich lösen, gleichwertig zum Fremdschlüssel SET NULL: über den Query-Builder
+            // ohne Historie und ohne lock_version, weil nur ein Bezug ohne Inhalt geleert wird (Auflage 974)
             TransitionStudent::query()->where('learner_id', $locked->id)->toBase()->update(['learner_id' => null]);
 
             $counts = [

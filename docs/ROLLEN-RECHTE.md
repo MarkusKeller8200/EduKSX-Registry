@@ -36,7 +36,7 @@
 | `signature_requests.write_special_needs` | Unterschrift der Rückseite zurückziehen, erneut senden oder auf Papier bestätigen | `registry:signature_requests.write` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  |  |  |  | – |
 | `statistics.read` | Statistik lesen (Aggregate, Kleinzahlregel) | `registry:statistics.admin` | privileged |  |  | ✓ | ✓ |  |  |  |  |  | ✓ |
 | `statistics.read_sensitive` | Statistik mit Verteilung der Abteilungen lesen | `registry:statistics.admin` | privileged, besonders schützenswert |  |  | ✓ | ✓ |  |  |  |  |  | – |
-| `subject_access.export` | Auskunft nach § 20 IDG über ein Kind oder eine erziehungsberechtigte Person erstellen (Inhalt nach den eigenen Leserechten) | `registry:subject_access.admin` | privileged, besonders schützenswert |  |  |  |  |  |  |  |  | ✓ | – |
+| `subject_access.export` | Auskunft nach § 20 IDG über ein Kind, eine erziehungsberechtigte Person oder eine Person der Schullaufbahn erstellen (Inhalt nach den eigenen Leserechten) | `registry:subject_access.admin` | privileged, besonders schützenswert |  |  |  |  |  |  |  |  | ✓ | – |
 | `system.read` | Systemzustand und Sicherungen ansehen | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `system.write` | System bedienen (Warteschlange, Wartung) | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `transition_rounds.admin` | Einschulungen abschliessen, wieder öffnen und löschen, E-Mail-Adresse einer Klassenlehrperson ändern | `registry:transition_rounds.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |

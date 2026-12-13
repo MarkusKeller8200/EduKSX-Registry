@@ -140,7 +140,7 @@ Fristen nach der Bestätigung durch Markus.
 - Auskunft, Berichtigung, Löschung: Ablauf und zuständige Stelle.
 - Information der betroffenen Personen (Datenschutzerklärung bzw. Hinweis in der Anwendung).
 
-**Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–956, 1000–1011) – Vorschlag, Bestätigung Markus vor Echtbetrieb:**
+**Auskunft nach § 20 IDG (#23, #267, Entscheide U60–U64, Auflagen 930–956, 1000–1019) – Vorschlag, Bestätigung Markus vor Echtbetrieb:**
 
 1. Eingang: Das Gesuch kommt schriftlich bei der zuständigen Stelle an (Stelle **OFFEN**, Auflage 940); sie vergibt
    eine Geschäftsnummer.
@@ -159,6 +159,9 @@ Fristen nach der Bestätigung durch Markus.
 6. Gelöschte Angaben: Kategorien, die nach Ablauf der Löschfrist entfernt wurden, stehen mit «Keine Angaben.
    Allfällige Angaben wurden am <Datum> nach Ablauf der Löschfrist gelöscht.» (Fälligkeit der Frist) in der Datei, im JSON zusätzlich `deleted_on` und `deleted_reason`; noch gespeicherte
    Angaben (z. B. Rekurs hängig) erscheinen mit Inhalt (#260, Auflagen 955, 1000–1004).
+7. Auskunft über Personen nur aus der Schullaufbahn (#267, U64, Auflagen 1012–1019): Ablauf wie Ziff. 1–5. Die
+   Vertretungsbefugnis wird ausserhalb der Registry geprüft (connect/Nachweis). Die Datei ist ein Teil der
+   Gesamtauskunft der Schule.
 
 ## 7. Textvorschläge (Administration, Signatur, Schulpflege)
 
@@ -256,7 +259,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–929, 930–956, 957, 960–966, 980–989 und 1000–1011
+## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–929, 930–956, 957, 960–966, 980–989 und 1000–1019
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -921,6 +924,14 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1009 | Grössengrenze `registry.subject_access.copies_max_mb` (50 MB, memory_limit des Image 256 MB) aus `size_bytes` vor dem Entschlüsseln geprüft; darüber keine Datei und kein Protokoll, Meldung «ohne Kopien erstellen, Dateien einzeln über die Seite des Kindes» | `SubjectAccessController::checkCopiesSize`; Test `test_kopien_ueber_der_grenze_ohne_datei_und_protokoll` | umgesetzt (#259) |
 | 1010 | Sprechende Dateinamen ohne Namen, Geschäftsnummer und IDs: `Kopien/scan-<dokument>-<JJJJ-MM-TT>.pdf`, `Kopien/signiert-<formular\|zuteilungsentscheid-2\|rueckseite>-<JJJJ-MM-TT>.pdf` (gleiche Namen mit «-2»); Verweis «Kopie» bei den Einträgen der Listen; ZIP `auskunft-kind-<Geschäftsnummer>-<Datum>.zip` (Auflage 954) | `SubjectAccessReport::addCopy`, `SubjectAccessController::fileName` | umgesetzt (#259) |
 | 1011 | Sicherheitsprotokoll `subject_access.exported` neu mit `copies_requested` (ja/nein) und `copies` (Anzahl Dateien), ohne Dateinamen und Inhalte; Schema `registry.subject_access.v1` bleibt (Feld «Kopie» und Hinweise zusätzlich) | `SubjectAccessController::export`; Tests `test_kopien_als_zip_rueckseite_nur_mit_k4`, `test_kopien_nur_mit_option_und_bestaetigung` | umgesetzt (#259) |
+| 1012 | Auskunft über Personen nur aus der Schullaufbahn (#267, U64): Routen `GET/POST /verwaltung/schullaufbahn/{learner}/auskunft` in der Gruppe mit `can:subject_access.export` (Zusatzrolle «Auskunft») und `two-factor.fresh`, `throttle:10,1` am Download, `whereUuid`; Learner fremder Mandanten 404 (Organisations-Scope); ohne eigenes Leserecht stehen Kategorien mit «nicht enthalten – separat durch eine berechtigte Person» in der Datei | `routes/web.php` (`schullaufbahn.auskunft`, `.export`), `SubjectAccessController::showLearner`, `exportLearner`; Tests `LearnerSubjectAccessTest` (403, 2FA, throttle, fremder Mandant) | umgesetzt (#267) |
+| 1013 | Gesuchstellende Person wählbar: «lernende Person selbst» oder «gesetzliche Vertretung (in der Registry nicht erfasst)». Vertretungsbefugnis bzw. Urteilsfähigkeit wird ausserhalb der Registry geprüft (connect, Schulverwaltung, Nachweis), Pflicht-Bestätigung `authority_confirmed`; keine Namen der Vertretung, nur die Geschäftsnummer (mit Ziffer, Muster wie Auflage 935) | `SubjectAccessController::exportLearner`, `SubjectAccessReport::LEARNER_REQUESTERS`; Test `test_pflichtangaben_inklusive_vertretung` | umgesetzt (#267) |
+| 1014 | Zuständig für die Auskunft ist die Schule als Organ; die Registry liefert ihren Teil. Datei und Seite weisen ausdrücklich darauf hin («Teil der Auskunft der Schule; Stammdaten und weitere Daten bei der zuständigen Stelle»); die zuständige Stelle selbst ist mit Auflage 940 zu klären | `SubjectAccessReport::LEARNER_PART_NOTICE`, `schullaufbahn/auskunft.tsx`; Test `test_auskunft_fuer_schulleitung_als_json` | umgesetzt (#267); zuständige Stelle OFFEN (940) |
+| 1015 | Feste Feldliste: «Angaben zur Person» nur Name, Vorname, Geburtsdatum; Schullaufbahn (Ereignisse, Klassenzuteilungen) und Massnahmen wie bei der Auskunft über das Kind; nie `platform_id`, IDs oder erfassende Person (`recorded_by`); Freitexte (Bemerkung, Beschreibung der Massnahme) nach Auflage 951 nur mit eigener Bestätigung im Klartext | `SubjectAccessReport::forLearner`, `careerCategory`, `careerMeasuresCategory`, `LEARNER_NOT_INCLUDED`; Tests `test_auskunft_fuer_schulleitung_als_json`, `test_massnahmen_fehlen_ohne_recht_abteilung_und_bemerkung_ohne_read_sensitive` | umgesetzt (#267) |
+| 1016 | Zweck, Rechtsgrundlage und Löschfrist je Kategorie aus `App\Data\Purposes` (`learners`, `career_events`, `career_measures`) mit «(Vorschlag)»; hängt an den Auflagen 223, 225 und 537 (Rechtsgrundlage und Frist ZU PRÜFEN) und an der Löschung der Schullaufbahn auf Löschvorschlag (#256) | `SubjectAccessReport::category` | umgesetzt (Ausgabe); Inhalte OFFEN mit 223, 225, 537 |
+| 1017 | Protokolle wie #23: Sicherheitsprotokoll `subject_access.exported` mit `subject: learner`, `learner_id` (statt `student_id`), `requester` (learner bzw. representative), Kategorien, ausgelassenen Kategorien, Format, Freitext ja/nein und Geschäftsnummer, ohne Namen; `career_events.read` (Zusammenhang `subject_access`), wenn Abteilung, Anforderungsstufen bzw. Bemerkung ausgegeben werden; `career_measures.read` (`subject_access`) immer, wenn das Recht besteht, auch bei 0 Einträgen; Protokolle erst nach dem Erstellen der Datei | `SubjectAccessController::exportLearner`, `SubjectAccessReport::logReads`; Test `test_protokolle_mit_learner_id_ohne_namen` | umgesetzt (#267) |
+| 1018 | Ist ein Kind im Übertritt verknüpft (`transition_students.learner_id`): nur Hinweis «Übertrittsdaten vorhanden – separate Auskunft» (Seite mit Link auf die Auskunft über das Kind, in der Datei ohne Link und ohne IDs), keine Übertrittsdaten in dieser Datei; Kopien (#259) werden hier nicht angeboten | `SubjectAccessReport::LEARNER_TRANSITION_NOTICE`, `SubjectAccessController::showLearner`; Test `test_verknuepfte_uebertrittsdaten_nur_als_hinweis` | umgesetzt (#267) |
+| 1019 | Empfänger: connect nur, wenn Meldungen (Outbox-Ereignisse) zur Person bestehen, sonst «Keine Stellen ausserhalb der Registry»; Umgang mit der Datei nach Auflage 936 (Hinweis in Datei und Seite). Nach dem Löschen zugestellter Meldungen (30 Tage, `registry:ereignisse-aufraeumen`) erscheint connect nicht mehr | `SubjectAccessReport::learnerRecipients`, `HANDLING`; Test `test_connect_als_empfaenger_nur_mit_meldungen` | umgesetzt (#267); Hinweis «früher gemeldet» nach Löschung der Outbox OFFEN (Vorschlag: DSB fragen) |
 
 ## Entscheide
 

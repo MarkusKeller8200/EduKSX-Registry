@@ -9,6 +9,20 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-13: Auskunft für Personen nur aus der Schullaufbahn (#267)
+
+- Entscheid U64 (Markus 13.12.2026, Karte «Ja, alle Empfehlungen», KONZEPT-UEBERTRITT), Plan des privacy-reviewers
+  («mit Auflagen»); Branch `claude/folge-267-1797181477` auf dem Stand von #259 (PR #277), PR folgt. Auflagen
+  1012–1019 (belegt), keine Migration.
+- Routen `schullaufbahn.auskunft`/`.export`, `SubjectAccessController::showLearner`/`exportLearner`,
+  `SubjectAccessReport::forLearner`; Kategorien `career`/`career_measures` als Methoden (`careerCategory`,
+  `careerMeasuresCategory`), die auch die Auskunft über das Kind nutzt; Seite `verwaltung/schullaufbahn/auskunft.tsx`,
+  Abschnitt auf `schullaufbahn/show.tsx`; Tests `LearnerSubjectAccessTest`.
+- Recht `subject_access.export`: Bezeichnung um «Person der Schullaufbahn» ergänzt (config, ROLLEN-RECHTE).
+- Offen: zuständige Stelle (940, 1014), Rechtsgrundlage/Fristen der Schullaufbahn (223, 225, 537, 1016); Löschvorschlag
+  der Schullaufbahn (#256, PR #276) beim Merge mit `Purposes` abgleichen; connect als Empfänger verschwindet, sobald
+  die zugestellten Meldungen gelöscht sind (1019, mit DSB klären).
+
 ## Nachtrag 2026-12-13: Auskunft mit Kopien der Scans und signierten PDF (#259)
 
 - Freigabe Markus 13.12.2026; Branch `claude/folge-259-1797179225` (auf dem Stand von #260), PR folgt. Auflage 942
@@ -178,7 +192,7 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
 - **Nur Markus:** Fristen A1–A10, U56–U63 bestätigen; Archivpflicht A4 (#255); Vorabkontrolle/DSFA einreichen (#8);
   #28 Entra (braucht Core #86); #29 Hosting, Verträge, SPF/DKIM, Pentest; #45 Schlussprüfung; #242 Demo-Instanz;
   #247 Probelauf CMI/Escola; Sicherungsrotation (912); zuständige Stelle für Auskunft (940).
-- Belegte Nummern: Auflagen bis **1011** (921–929: #258, #262, #261; 960–966: #257; 980–989: #271 Demo-Rundgang; 1000–1004: #260; 1005–1011: #259; reserviert 970–979 #256, 1012–1019 #267), Migrationen bis `2026_12_17_03`, Entscheide bis **U63**.
+- Belegte Nummern: Auflagen bis **1019** (921–929: #258, #262, #261; 960–966: #257; 980–989: #271 Demo-Rundgang; 1000–1004: #260; 1005–1011: #259; 1012–1019: #267; reserviert 970–979 #256), Migrationen bis `2026_12_17_03`, Entscheide bis **U64**.
 
 ## Start nächster Chat (Übergabe 2026-12-11, Zuteilung und Leitfaden 0.4.0)
 

@@ -1,9 +1,10 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Badge,
     Alert,
     AlertDialog,
     Button,
+    buttonClasses,
     Dialog,
     Field,
     Input,
@@ -78,6 +79,8 @@ type Props = {
     class_assignments: ClassAssignment[];
     // #83: nur mit career_measures.read geliefert
     measures?: CareerMeasuresProps | null;
+    /** Auskunft nach § 20 IDG (#267): nur mit der Zusatzrolle «Auskunft» */
+    subject_access?: boolean;
 };
 
 type EventForm = CareerEventFormData & { lock_version: number | '' };
@@ -103,6 +106,7 @@ export default function CareerShow({
     today,
     class_assignments,
     measures,
+    subject_access = false,
 }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['career_events.write'] === true;
@@ -385,6 +389,28 @@ export default function CareerShow({
                     today={today}
                     number={class_assignments.length > 0 ? 3 : 2}
                 />
+            ) : null}
+            {subject_access ? (
+                <PageSection
+                    id="subject-access-heading"
+                    number={
+                        2 +
+                        (class_assignments.length > 0 ? 1 : 0) +
+                        (measures ? 1 : 0)
+                    }
+                    title="Auskunft nach § 20 IDG"
+                    description="Auf schriftliches Gesuch der Person oder ihrer gesetzlichen Vertretung: die Daten der Schullaufbahn als Datei (PDF oder JSON). Verlangt die Bestätigung des zweiten Faktors."
+                    columns={1}
+                >
+                    <div>
+                        <Link
+                            href={`${base}/auskunft`}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Auskunft erstellen …
+                        </Link>
+                    </div>
+                </PageSection>
             ) : null}
             <Dialog
                 open={editing !== null}

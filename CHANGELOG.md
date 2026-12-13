@@ -8,6 +8,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Auskunft nach § 20 IDG für Personen nur aus der Schullaufbahn (#267, Entscheid U64, Auflagen 1012–1019). Neuer
+  Abschnitt «Auskunft nach § 20 IDG» auf der Seite der Person (nur mit der Zusatzrolle «Auskunft») und Seite
+  `/verwaltung/schullaufbahn/<Person>/auskunft` mit Download als PDF oder JSON: Angaben zur Person (Name, Vorname,
+  Geburtsdatum), Schullaufbahn und sonderpädagogische Massnahmen nach den eigenen Leserechten, je mit Zweck,
+  Rechtsgrundlage und Löschfrist. Gesuch durch die lernende Person selbst oder die gesetzliche Vertretung (in der
+  Registry nicht erfasst, keine Namen), mit Pflicht-Bestätigung «Vertretungsbefugnis bzw. Urteilsfähigkeit ausserhalb
+  der Registry geprüft». Datei und Seite weisen darauf hin, dass sie nur ein Teil der Auskunft der Schule ist; sind
+  Übertrittsdaten verknüpft, nur der Hinweis auf die separate Auskunft über das Kind. Sicherheitsprotokoll
+  `subject_access.exported` mit `subject: learner` und `learner_id`, Leseprotokolle der Schullaufbahn und der
+  Massnahmen (auch ohne Einträge). Keine Kopien, keine Migration.
+
 - Auskunft nach § 20 IDG: Kopien der Scans und signierten PDF beilegen (#259, Auflagen 942, 1005–1011). Mit der
   Option «Kopien beilegen» (Vorgabe aus, nur bei der Auskunft über das Kind, mit eigener Bestätigung «Kopien vor der
   Übergabe auf Angaben Dritter prüfen») ist der Download ein ZIP mit der Auskunft im gewählten Format und dem Ordner

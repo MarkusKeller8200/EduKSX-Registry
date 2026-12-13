@@ -32,7 +32,10 @@ final class SubjectAccessKeysTest extends TestCase
         preg_match_all("/(?:can|allows)\\('([a-z_]+\\.[a-z_]+)'\\)/", $source, $direct);
         $rights = (new ReflectionClass(SubjectAccessReport::class))->getConstant('RIGHTS');
         $this->assertIsArray($rights);
-        foreach ([...$direct[1], ...array_values($rights)] as $ability) {
+        // Auskunft aus der Schullaufbahn (#267)
+        $learnerRights = (new ReflectionClass(SubjectAccessReport::class))->getConstant('LEARNER_RIGHTS');
+        $this->assertIsArray($learnerRights);
+        foreach ([...$direct[1], ...array_values($rights), ...array_values($learnerRights)] as $ability) {
             $this->assertArrayHasKey($ability, $abilities, 'Recht '.$ability);
         }
         $this->assertArrayHasKey('subject_access.export', $abilities);

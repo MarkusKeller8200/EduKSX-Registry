@@ -134,7 +134,7 @@ return [
             // Auskunft nach § 20 IDG (#23, Entscheid U60, Auflagen 930, 949): nur in der Zusatzrolle subject_access, die je
             // Person zugewiesen wird (nicht Teil von admin). Inhalt nur nach den eigenen Leserechten (Auflage 952);
             // frischer zweiter Faktor und throttle an der Route. «sensitive»: nicht für Super-Admin
-            'subject_access.export' => ['scope_action' => 'admin', 'label' => 'Auskunft nach § 20 IDG über ein Kind oder eine erziehungsberechtigte Person erstellen (Inhalt nach den eigenen Leserechten)', 'sensitive' => true],
+            'subject_access.export' => ['scope_action' => 'admin', 'label' => 'Auskunft nach § 20 IDG über ein Kind, eine erziehungsberechtigte Person oder eine Person der Schullaufbahn erstellen (Inhalt nach den eigenen Leserechten)', 'sensitive' => true],
         ],
         'roles' => [
             'reader' => ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'],

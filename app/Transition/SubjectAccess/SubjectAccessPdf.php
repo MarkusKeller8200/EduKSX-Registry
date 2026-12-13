@@ -40,9 +40,12 @@ final class SubjectAccessPdf
             $this->text($pdf, $school, 9, '', 2);
         }
         $subject = is_array($report['subject'] ?? null) ? $report['subject'] : [];
-        $this->text($pdf, self::TITLE.(($subject['type'] ?? '') === 'guardian'
-            ? ' – erziehungsberechtigte Person '.($subject['guardian_position'] ?? '')
-            : ' – Kind'), 16, 'B', 3);
+        $this->text($pdf, self::TITLE.match ($subject['type'] ?? '') {
+            'guardian' => ' – erziehungsberechtigte Person '.self::str($subject['guardian_position'] ?? ''),
+            // Person nur aus der Schullaufbahn (#267)
+            'learner' => ' – Schullaufbahn',
+            default => ' – Kind',
+        }, 16, 'B', 3);
         $requester = is_array($report['requester'] ?? null) ? (string) ($report['requester']['label'] ?? '') : '';
         $this->text($pdf, 'Geschäftsnummer: '.self::str($report['reference'] ?? '').' · erstellt am '.self::str($report['created_at'] ?? '')
             .' · gesuchstellende Person: '.$requester.' · Schema '.self::str($report['schema'] ?? ''), 9, '', 3);

@@ -86,8 +86,8 @@ final class SubjectAccessTest extends TestCase
 
     public function test_zusatzrolle_gibt_das_recht_und_zeigt_den_abschnitt(): void
     {
-        $user = $this->signInWithSubjectAccess('admin');
-        $this->assertSame(['admin', 'subject_access'], $user->roleNames());
+        $user = $this->signInWithSubjectAccess('school_head');
+        $this->assertSame(['school_head', 'subject_access'], $user->roleNames());
         $this->get('/verwaltung/kinder/'.$this->student->id)
             ->assertInertia(fn (AssertableInertia $page) => $page->where('subject_access', true));
         $this->get($this->url())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
@@ -96,9 +96,23 @@ final class SubjectAccessTest extends TestCase
             ->where('omitted', fn ($titles): bool => collect($titles)->contains('AHV-Nummer (K3)')));
     }
 
+    public function test_administration_mit_gesetzter_zusatzrolle_hat_sie_nicht_und_exportiert_nicht(): void
+    {
+        // Auflage 925: nie zur Hauptrolle Administration, auch wenn subject_access_at (z. B. aus Altbestand) gesetzt ist
+        $user = $this->signInWithSubjectAccess('admin');
+        $this->assertNotNull($user->subject_access_at);
+        $this->assertFalse($user->hasSubjectAccess());
+        $this->assertSame(['admin'], $user->roleNames());
+        $this->get($this->url())->assertForbidden();
+        $this->post($this->url(), $this->valid())->assertForbidden();
+        $this->get('/verwaltung/kinder/'.$this->student->id)
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('subject_access', false));
+        $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.exported')->exists());
+    }
+
     public function test_rollenwechsel_entzieht_die_zusatzrolle_und_testpersonen_erhalten_sie_nie(): void
     {
-        $user = User::factory()->role('admin')->subjectAccess()->create();
+        $user = User::factory()->role('school_head')->subjectAccess()->create();
         $this->assertTrue($user->hasSubjectAccess());
         $user->forceFill(['role' => 'editor'])->save();
         $this->assertNull($user->fresh()?->subject_access_at);
@@ -114,8 +128,8 @@ final class SubjectAccessTest extends TestCase
         $other->forceFill(['role' => 'admin'])->save();
         $this->assertSame(2, DB::table('security_events')->where('action', 'subject_access.role_revoked')->count());
 
-        $persona = User::factory()->role('admin')->subjectAccess()->create(['is_test_persona' => true, 'email' => 'auskunft@testpersonen.registry.example']);
-        $this->assertSame(['admin'], $persona->roleNames());
+        $persona = User::factory()->role('school_head')->subjectAccess()->create(['is_test_persona' => true, 'email' => 'auskunft@testpersonen.registry.example']);
+        $this->assertSame(['school_head'], $persona->roleNames());
     }
 
     public function test_befehl_weist_nur_mit_auftrag_zu_und_entzieht(): void
@@ -132,9 +146,22 @@ final class SubjectAccessTest extends TestCase
         $this->assertStringContainsString('"via":"command"', (string) $event->details);
         Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'granted' && $mail->hasTo('sekretariat@schule.example'));
 
-        $this->artisan('registry:auskunft-rolle', ['email' => 'sekretariat@schule.example', '--entziehen' => true])->assertSuccessful();
+        // Entziehen ebenfalls nur mit Auftragsreferenz (gleiche Prüfung)
+        $this->artisan('registry:auskunft-rolle', ['email' => 'sekretariat@schule.example', '--entziehen' => true])->assertFailed();
+        $this->artisan('registry:auskunft-rolle', ['email' => 'sekretariat@schule.example', '--entziehen' => true, '--auftrag' => 'Erika Müller'])->assertFailed();
+        $this->assertNotNull($user->fresh()?->subject_access_at);
+        $this->artisan('registry:auskunft-rolle', ['email' => 'sekretariat@schule.example', '--entziehen' => true, '--auftrag' => 'DS-2027/4b'])->assertSuccessful();
         $this->assertNull($user->fresh()?->subject_access_at);
+        $revoked = DB::table('security_events')->where('action', 'subject_access.role_revoked')->first();
+        $this->assertNotNull($revoked);
+        $this->assertSame('DS-2027/4b', $revoked->reason);
+        $this->assertStringContainsString('"via":"command"', (string) $revoked->details);
         Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'withdrawn' && $mail->hasTo('sekretariat@schule.example'));
+
+        // schon entzogen: kein weiterer Eintrag, keine weitere Mitteilung
+        $this->artisan('registry:auskunft-rolle', ['email' => 'sekretariat@schule.example', '--entziehen' => true, '--auftrag' => 'DS-2027/4b'])->assertSuccessful();
+        $this->assertSame(1, DB::table('security_events')->where('action', 'subject_access.role_revoked')->count());
+        $this->assertCount(1, Mail::queued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'withdrawn' && $mail->hasTo('sekretariat@schule.example')));
     }
 
     public function test_befehl_weist_administration_nicht_zu(): void
@@ -169,7 +196,7 @@ final class SubjectAccessTest extends TestCase
 
     public function test_ohne_frischen_zweiten_faktor_zur_bestaetigung(): void
     {
-        $user = User::factory()->role('admin')->subjectAccess()->withTwoFactor()->create();
+        $user = User::factory()->role('school_head')->subjectAccess()->withTwoFactor()->create();
         $this->actingAs($user);
         $this->get($this->url())->assertRedirect();
         $response = $this->post($this->url(), $this->valid());
@@ -179,7 +206,7 @@ final class SubjectAccessTest extends TestCase
 
     public function test_pflichtangaben_und_geschaeftsnummer_werden_geprueft(): void
     {
-        $this->signInWithSubjectAccess('admin');
+        $this->signInWithSubjectAccess('school_head');
         $this->post($this->url(), ['subject' => 'student', 'format' => 'json'])
             ->assertSessionHasErrors(['requester', 'reference', 'confirmed', 'authority_confirmed']);
         $this->post($this->url(), $this->valid(['reference' => 'Müller; Anna']))->assertSessionHasErrors('reference');
@@ -195,7 +222,7 @@ final class SubjectAccessTest extends TestCase
 
     public function test_eingaben_bleiben_nach_einem_fehler_erhalten(): void
     {
-        $this->signInWithSubjectAccess('admin');
+        $this->signInWithSubjectAccess('school_head');
         $this->from($this->url())->post($this->url(), [
             'subject' => 'student', 'requester' => 'guardian_1', 'format' => 'json', 'reference' => 'Anna Muster',
             'confirmed' => '1', 'free_text' => '1', 'unbekannt' => 'x',
@@ -209,9 +236,9 @@ final class SubjectAccessTest extends TestCase
         $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('old', []));
     }
 
-    public function test_auskunft_kind_als_json_fuer_admin(): void
+    public function test_auskunft_kind_als_json_fuer_schulleitung(): void
     {
-        $this->signInWithSubjectAccess('admin');
+        $this->signInWithSubjectAccess('school_head');
         $response = $this->post($this->url(), $this->valid());
         $response->assertOk()
             ->assertHeader('Content-Type', 'application/json; charset=UTF-8')
@@ -231,8 +258,8 @@ final class SubjectAccessTest extends TestCase
             $this->assertNotSame('', $category['legal_basis']);
             $this->assertNotSame('', $category['retention']);
         }
-        // admin: ohne K3, K4, K5 und Massnahmen der Schullaufbahn (Auflage 931)
-        foreach (['ahv', 'special_needs', 'special_details', 'career_measures'] as $key) {
+        // Schulleitung: ohne K3 und K5 (Auflage 931; Teilauskunft nach eigenen Rechten)
+        foreach (['ahv', 'special_details'] as $key) {
             $this->assertSame('omitted', $categories[$key]['status'], $key);
         }
         foreach (['master', 'personal', 'guardians', 'form', 'placement', 'board', 'wishes'] as $key) {
@@ -267,7 +294,7 @@ final class SubjectAccessTest extends TestCase
 
     public function test_freitexte_nur_mit_bestaetigung_im_klartext(): void
     {
-        $this->signInWithSubjectAccess('admin');
+        $this->signInWithSubjectAccess('school_head');
         $text = (string) $this->post($this->url(), $this->valid(['free_text' => '1']))->assertOk()->getContent();
         $this->assertStringContainsString(self::REMARK, $text);
         $this->assertStringContainsString(self::WISH_TEXT, $text);
@@ -276,7 +303,7 @@ final class SubjectAccessTest extends TestCase
 
     public function test_gesuch_einer_erziehungsberechtigten_person_zeigt_die_andere_nur_als_erfasst(): void
     {
-        $this->signInWithSubjectAccess('admin');
+        $this->signInWithSubjectAccess('school_head');
         $text = (string) $this->post($this->url(), $this->valid(['requester' => 'guardian_1']))->assertOk()->getContent();
         $this->assertStringContainsString('erika@schule.example', $text);
         $this->assertStringNotContainsString('zeno@schule.example', $text);
@@ -295,7 +322,7 @@ final class SubjectAccessTest extends TestCase
         $preliminary = new ParentPreliminaryResponse;
         $preliminary->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => $motherAccess->id, 'response' => 'discuss'])->save();
 
-        $this->signInWithSubjectAccess('admin');
+        $this->signInWithSubjectAccess('school_head');
         $text = (string) $this->post($this->url(), $this->valid())->assertOk()->getContent();
         // keine E-Mail, kein gemeldeter Wert eines Elternteils, kein Vermerk und kein Stand des Elternzugangs (Auflage 956)
         $this->assertStringNotContainsString('@', $text);
@@ -322,7 +349,7 @@ final class SubjectAccessTest extends TestCase
 
     public function test_throttle_nach_zehn_anfragen(): void
     {
-        $this->signInWithSubjectAccess('admin');
+        $this->signInWithSubjectAccess('school_head');
         for ($i = 0; $i < 10; $i++) {
             $this->post($this->url(), ['subject' => 'student'])->assertSessionHasErrors('reference');
         }
@@ -332,7 +359,7 @@ final class SubjectAccessTest extends TestCase
 
     public function test_auskunft_ueber_erziehungsberechtigte_ohne_kind_und_ohne_zweite_person(): void
     {
-        $this->signInWithSubjectAccess('admin');
+        $this->signInWithSubjectAccess('school_head');
         $response = $this->post($this->url(), ['subject' => 'guardian_2', 'format' => 'json', 'reference' => 'DS 2027.5', 'confirmed' => '1'])->assertOk();
         $this->assertStringContainsString('auskunft-erziehungsberechtigte-2-DS-2027-5-', (string) $response->headers->get('Content-Disposition'));
         $text = (string) $response->getContent();
@@ -379,7 +406,7 @@ final class SubjectAccessTest extends TestCase
 
     public function test_protokoll_ohne_namen_mit_kategorien_und_geschaeftsnummer(): void
     {
-        $this->signInWithSubjectAccess('admin');
+        $this->signInWithSubjectAccess('school_head');
         $this->post($this->url(), $this->valid())->assertOk();
         $event = DB::table('security_events')->where('action', 'subject_access.exported')->first();
         $this->assertNotNull($event);
@@ -395,7 +422,7 @@ final class SubjectAccessTest extends TestCase
 
     public function test_pdf_ohne_temporaere_datei(): void
     {
-        $this->signInWithSubjectAccess('admin');
+        $this->signInWithSubjectAccess('school_head');
         $before = $this->tempFiles();
         $response = $this->post($this->url(), $this->valid(['format' => 'pdf']))->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
@@ -416,7 +443,7 @@ final class SubjectAccessTest extends TestCase
         PlacementWish::query()->where('transition_student_id', $this->student->id)->delete();
         $this->student->forceFill(['not_entering_at' => now()->subDay(), 'street_address' => null, 'locality' => null, 'nationality_code' => null,
             'first_language_code' => null, 'postal_code' => null, 'phone' => null, 'social_security_number' => null])->save();
-        $this->signInWithSubjectAccess('admin');
+        $this->signInWithSubjectAccess('school_head');
         $json = $this->decode($this->post($this->url(), $this->valid(['requester' => 'student']))->assertOk());
         $categories = collect($json['categories'])->keyBy('key');
         $this->assertSame('deleted', $categories['guardians']['status']);

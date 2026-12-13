@@ -131,7 +131,11 @@ export default function UsersIndex({
                 />
                 <TablePanel>
                     <Table scrollLabel="Konten">
-                        <TableCaption>Konten der Verwaltung</TableCaption>
+                        <TableCaption>
+                            {onlySubjectAccess
+                                ? `Konten der Verwaltung, gefiltert: nur mit der Zusatzrolle «Auskunft» (${shown.length === 1 ? '1 Konto' : `${shown.length} Konten`})`
+                                : 'Konten der Verwaltung'}
+                        </TableCaption>
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Name</TableHead>
@@ -145,7 +149,9 @@ export default function UsersIndex({
                         <TableBody>
                             {shown.length === 0 ? (
                                 <TableEmpty colSpan={6}>
-                                    Keine Konten.
+                                    {onlySubjectAccess
+                                        ? 'Keine Konten mit der Zusatzrolle «Auskunft».'
+                                        : 'Keine Konten.'}
                                 </TableEmpty>
                             ) : (
                                 shown.map((user) => (

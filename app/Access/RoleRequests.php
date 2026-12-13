@@ -306,9 +306,14 @@ final class RoleRequests
     private function notify(string $kind, User $target, RoleRequest $request): void
     {
         $label = User::ROLE_LABELS[$request->requested_role] ?? $request->requested_role;
+        // Zusatzrolle «Auskunft» (#261): eigener Text; bestätigt heisst zugewiesen (die Hauptrolle bleibt)
+        $additional = $request->requested_role === User::SUBJECT_ACCESS;
+        if ($additional && $kind === 'approved') {
+            $kind = 'granted';
+        }
         $recipients = array_values(array_unique(array_filter([$target->email, self::schoolHeadAddress()])));
         foreach ($recipients as $address) {
-            Mail::to($address)->queue(new RoleRequestMail($kind, $target->name, $label, $request->mandate_reference));
+            Mail::to($address)->queue(new RoleRequestMail($kind, $target->name, $label, $request->mandate_reference, $additional));
         }
     }
 

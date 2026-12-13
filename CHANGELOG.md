@@ -47,8 +47,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Administration, Testpersonen, «Alle Rollen» oder die Primar-Verwaltung; beim Bestätigen erneut geprüft. Entziehen
   auf der Seite des Kontos mit Geschäftsnummer, ohne zweite Person. Vergabe und Entzug gehen auf jedem Weg (auch per
   Befehl) als Mitteilung an die Person und die Funktionsadresse der Schulleitung. Benutzerliste mit Filter «Nur Konten
-  mit der Zusatzrolle Auskunft». Der Befehl `registry:auskunft-rolle` ist nur noch Notweg und weist Konten mit der
-  Rolle Administration nicht mehr zu. Migration `2026_12_17_030100` (Rollenantrag `subject_access`).
+  mit der Zusatzrolle Auskunft». Der Befehl `registry:auskunft-rolle` ist nur noch Notweg, weist Konten mit der
+  Rolle Administration nicht mehr zu und verlangt `--auftrag` auch beim Entziehen. Eine gesetzte Zusatzrolle wirkt nie
+  zur Hauptrolle Administration. Migration `2026_12_17_030100` (Rollenantrag `subject_access`).
 - Administration › Einstellungen › **Erscheinungsbild** (#251, DS11): Vorgabe-Theme der Schule (Orange, Blau, Violett,
   Neutral) und welche Themes im Fenster «Erscheinungsbild» zur Wahl stehen; Orange und die Vorgabe sind immer wählbar.
   Die Vorgabe steht schon im HTML (`data-theme`), damit nichts aufblitzt.

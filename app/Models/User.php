@@ -83,8 +83,8 @@ class User extends Authenticatable
     /**
      * Zusatzrolle «Auskunft» (#23, Entscheid U60, Auflage 949): Recht subject_access.export, nicht Teil von admin. Je
      * Person zugewiesen (users.subject_access_at; Vier-Augen-Antrag in der Benutzerverwaltung, #261, Befehl
-     * registry:auskunft-rolle nur als Notweg), nur zusammen mit einer Rolle der Verwaltung Sek (STAFF_ROLES); nie für
-     * Testpersonen und nie für «Alle Rollen». Nicht in ROLES: keine Hauptrolle.
+     * registry:auskunft-rolle nur als Notweg), nur zusammen mit einer Rolle der Verwaltung Sek ohne Administration
+     * (SUBJECT_ACCESS_BASE_ROLES); nie für Testpersonen und nie für «Alle Rollen». Nicht in ROLES: keine Hauptrolle.
      */
     public const SUBJECT_ACCESS = 'subject_access';
 
@@ -216,10 +216,13 @@ class User extends Authenticatable
         });
     }
 
-    /** Zusatzrolle «Auskunft» wirksam: zugewiesen, aktive Rolle der Verwaltung Sek, keine Testperson. */
+    /**
+     * Zusatzrolle «Auskunft» wirksam: zugewiesen, Hauptrolle aus SUBJECT_ACCESS_BASE_ROLES (nie Administration, Auflage
+     * 925, auch wenn subject_access_at gesetzt ist), keine Testperson.
+     */
     public function hasSubjectAccess(): bool
     {
-        return $this->subject_access_at !== null && ! $this->is_test_persona && in_array($this->role, self::STAFF_ROLES, true);
+        return $this->subject_access_at !== null && ! $this->is_test_persona && in_array($this->role, self::SUBJECT_ACCESS_BASE_ROLES, true);
     }
 
     /** @return list<string> Rollen für Abilities::registerGates */

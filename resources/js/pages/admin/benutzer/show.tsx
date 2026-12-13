@@ -319,7 +319,9 @@ export default function UserShow({
                         ) : null}
                         <p>
                             {subjectAccess.since
-                                ? `Zugewiesen seit ${subjectAccess.since}${subjectAccess.effective ? '.' : ' (zurzeit nicht wirksam).'}`
+                                ? subjectAccess.effective
+                                    ? `Zugewiesen seit ${subjectAccess.since}.`
+                                    : `Zugewiesen seit ${subjectAccess.since}, zurzeit nicht wirksam.${subjectAccess.denial ? ` ${subjectAccess.denial}` : ''}`
                                 : 'Nicht zugewiesen.'}
                         </p>
                         {subjectAccess.since ? (
@@ -327,6 +329,20 @@ export default function UserShow({
                                 className="flex flex-col gap-4"
                                 onSubmit={(e) => {
                                     e.preventDefault();
+                                    // ohne Geschäftsnummer kein Bestätigungsdialog: Fehler direkt am Feld
+                                    if (
+                                        accessRevoke.data.mandate_reference.trim() ===
+                                        ''
+                                    ) {
+                                        accessRevoke.setError(
+                                            'mandate_reference',
+                                            'Bitte die Geschäfts- oder Beschlussnummer zum Entzug angeben.',
+                                        );
+                                        return;
+                                    }
+                                    accessRevoke.clearErrors(
+                                        'mandate_reference',
+                                    );
                                     setConfirm('revoke');
                                 }}
                             >

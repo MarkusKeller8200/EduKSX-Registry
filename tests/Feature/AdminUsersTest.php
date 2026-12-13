@@ -675,13 +675,13 @@ final class AdminUsersTest extends TestCase
         $this->assertSame('subject_access', $request->requested_role);
         $this->assertSame('secretariat', $request->previous_role);
         $this->assertNull($target->refresh()->subject_access_at);
-        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'requested' && $mail->roleLabel === 'Auskunft' && $mail->hasTo('schulleitung@example.org'));
+        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'requested' && $mail->additionalRole && $mail->roleLabel === 'Auskunft' && $mail->hasTo('schulleitung@example.org'));
 
         // solange der Antrag offen ist, kein zweiter Antrag für das Konto
         $this->get('/admin/benutzer/'.$target->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('subjectAccess.pending_request', true)
             ->where('subjectAccess.since', null)
-            ->where('roleRequests.0.role_label', 'Zusatzrolle Auskunft (zur Rolle Sekretariat / Fachabteilung Lernende)'));
+            ->where('roleRequests.0.role_label', 'Zusatzrolle «Auskunft» (zur Rolle Sekretariat / Fachabteilung Lernende)'));
         $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'school_head', 'mandate_reference' => 'DS-2027/8'])
             ->assertSessionHasErrors('role');
 
@@ -708,8 +708,10 @@ final class AdminUsersTest extends TestCase
         $this->assertSame('approved', $request->status);
         $this->assertSame($head->id, $request->decided_by_id);
         $this->assertSame($requester->id, $request->requested_by_id);
-        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'approved' && $mail->roleLabel === 'Auskunft' && $mail->hasTo('sekretariat@example.org'));
-        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'approved' && $mail->hasTo('schulleitung@example.org'));
+        // Mitteilung wie bei der Zuweisung (Zusatzrolle, Hauptrolle bleibt), nicht wie ein Rollenwechsel
+        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'granted' && $mail->roleLabel === 'Auskunft' && $mail->hasTo('sekretariat@example.org'));
+        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'granted' && $mail->hasTo('schulleitung@example.org'));
+        Mail::assertNotQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'approved');
 
         // Protokoll: nur IDs, Rolle, Weg und Geschäftsnummer; kein Rollenwechsel
         $this->assertFalse(DB::table('security_events')->where('action', 'roles.changed')->exists());
@@ -827,6 +829,11 @@ final class AdminUsersTest extends TestCase
         Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'withdrawn' && $mail->hasTo('auskunft@example.org'));
         Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'withdrawn' && $mail->hasTo('schulleitung@example.org'));
 
+        // erneut entziehen (z. B. zweiter Tab): Fehler, kein zweiter Protokolleintrag, keine zweite Mitteilung
+        $this->post('/admin/benutzer/'.$target->id.'/auskunft-entziehen', ['mandate_reference' => 'DS-2027/10'])->assertSessionHasErrors('subject_access');
+        $this->assertSame(1, DB::table('security_events')->where('action', 'subject_access.role_revoked')->count());
+        $this->assertCount(1, Mail::queued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'withdrawn' && $mail->hasTo('auskunft@example.org')));
+
         // ohne users.manage keine Route
         $this->signIn('school_head');
         $this->post('/admin/benutzer/'.$target->id.'/auskunft-entziehen', ['mandate_reference' => 'DS-2027/11'])->assertForbidden();
@@ -844,5 +851,16 @@ final class AdminUsersTest extends TestCase
         $this->assertStringContainsString('zugewiesen (Auftrag DS-2027/13)', $render('granted', 'DS-2027/13'));
         $this->assertStringNotContainsString('(Auftrag', $render('withdrawn', ''));
         $this->assertSame('Zusatzrolle entzogen: Auskunft', (new RoleRequestMail('withdrawn', 'Erfundene Person', 'Auskunft', ''))->envelope()->subject);
+
+        // Antrag auf die Zusatzrolle: Bestätigung durch die Schulleitung, nicht «zweite berechtigte Person»
+        $requested = view('mail.role-request', [
+            'kind' => 'requested', 'accountName' => 'Erfundene Person', 'roleLabel' => 'Auskunft',
+            'mandateReference' => 'DS-2027/14', 'days' => 7, 'school' => 'Sek', 'additionalRole' => true,
+        ])->render();
+        $this->assertStringContainsString('Zusatzrolle «Auskunft» beantragt (Auftrag DS-2027/14)', $requested);
+        $this->assertStringContainsString('Die Schulleitung muss den Antrag innert 7 Tagen bestätigen.', $requested);
+        $this->assertStringNotContainsString('zweite berechtigte Person', $requested);
+        $this->assertSame('Zusatzrolle beantragt: Auskunft', (new RoleRequestMail('requested', 'Erfundene Person', 'Auskunft', 'DS-2027/14', true))->envelope()->subject);
+        $this->assertSame('Rolle beantragt: Schulleitung', (new RoleRequestMail('requested', 'Erfundene Person', 'Schulleitung', 'DS-2027/14'))->envelope()->subject);
     }
 }

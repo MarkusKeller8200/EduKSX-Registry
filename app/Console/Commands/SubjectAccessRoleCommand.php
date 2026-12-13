@@ -12,16 +12,16 @@ use Illuminate\Support\Str;
  * Zusatzrolle «Auskunft» je Person zuweisen oder entziehen (#23, Entscheid U60, Datenschutz-Auflage 949). Seit #261
  * nur noch **Notweg** mit schriftlichem Auftrag der Schulleitung (Auflage 929); der Regelweg ist der Vier-Augen-Antrag
  * in der Benutzerverwaltung. Nur für aktive Konten der Verwaltung Sek ohne Administration (nicht Primar-Verwaltung,
- * keine Testpersonen; Auflage 925). Zuweisen nur mit --auftrag (Geschäfts- oder Beschlussnummer, keine Namen, wie
- * Auflage 84); die Referenz steht im Sicherheitsprotokoll (via=command). Zuweisen und Entziehen gehen als Mitteilung an
- * die Person und die Funktionsadresse der Schulleitung (Auflage 928). Ein Wechsel der Hauptrolle entzieht die
- * Zusatzrolle automatisch (User::booted).
+ * keine Testpersonen; Auflage 925). Zuweisen und Entziehen nur mit --auftrag (Geschäfts- oder Beschlussnummer, keine
+ * Namen, wie Auflage 84); die Referenz steht im Sicherheitsprotokoll (via=command). Zuweisen und Entziehen gehen als
+ * Mitteilung an die Person und die Funktionsadresse der Schulleitung (Auflage 928). Ein Wechsel der Hauptrolle entzieht
+ * die Zusatzrolle automatisch (User::booted).
  */
 class SubjectAccessRoleCommand extends Command
 {
     protected $signature = 'registry:auskunft-rolle
         {email : Dienstliche E-Mail-Adresse des Kontos}
-        {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht beim Zuweisen)}
+        {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht beim Zuweisen und Entziehen)}
         {--entziehen : Zusatzrolle entziehen}';
 
     protected $description = 'Notweg: Zusatzrolle «Auskunft» (Recht subject_access.export) einem Konto der Verwaltung Sek zuweisen oder entziehen (Regelweg: Antrag in der Benutzerverwaltung)';
@@ -42,23 +42,23 @@ class SubjectAccessRoleCommand extends Command
             return self::FAILURE;
         }
 
+        if (mb_strlen($mandate) < 3) {
+            $this->error('Für die Zusatzrolle «Auskunft» ist beim Zuweisen und beim Entziehen --auftrag mit der Referenz des schriftlichen Auftrags nötig.');
+
+            return self::FAILURE;
+        }
+
         if ($this->option('entziehen')) {
-            if ($user->subject_access_at === null) {
+            if (! SubjectAccessRole::revoke($user, 'command', $mandate)) {
                 $this->info('Das Konto hat die Zusatzrolle «Auskunft» nicht.');
 
                 return self::SUCCESS;
             }
-            SubjectAccessRole::revoke($user, 'command', $mandate);
             $this->info('Zusatzrolle «Auskunft» entzogen.');
 
             return self::SUCCESS;
         }
 
-        if (mb_strlen($mandate) < 3) {
-            $this->error('Für die Zusatzrolle «Auskunft» ist --auftrag mit der Referenz des schriftlichen Auftrags nötig.');
-
-            return self::FAILURE;
-        }
         if ($user->subject_access_at !== null) {
             $this->info('Das Konto hat die Zusatzrolle «Auskunft» schon.');
 

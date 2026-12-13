@@ -1,6 +1,8 @@
 Guten Tag
 
-@if ($kind === 'requested')
+@if ($kind === 'requested' && ($additionalRole ?? false))
+Für das Konto {!! $accountName !!} wurde die Zusatzrolle «{!! $roleLabel !!}» beantragt (Auftrag {!! $mandateReference !!}). Die Hauptrolle bleibt. Die Schulleitung muss den Antrag innert {{ $days }} Tagen bestätigen.
+@elseif ($kind === 'requested')
 Für das Konto {!! $accountName !!} wurde die Rolle «{!! $roleLabel !!}» beantragt (Auftrag {!! $mandateReference !!}). Eine zweite berechtigte Person muss den Antrag innert {{ $days }} Tagen bestätigen.
 @elseif ($kind === 'approved')
 Für das Konto {!! $accountName !!} wurde die Rolle «{!! $roleLabel !!}» bestätigt (Auftrag {!! $mandateReference !!}). Die Rolle gilt ab sofort.
@@ -10,6 +12,8 @@ Dem Konto {!! $accountName !!} wurde die Zusatzrolle «{!! $roleLabel !!}» zuge
 Dem Konto {!! $accountName !!} wurde die Zusatzrolle «{!! $roleLabel !!}» entzogen{!! $mandateReference !== '' ? ' (Auftrag '.$mandateReference.')' : '' !!}.
 @elseif ($kind === 'revoked')
 Dem Konto {!! $accountName !!} wurde die Rolle «{!! $roleLabel !!}» durch die Administration entzogen.
+@elseif ($additionalRole ?? false)
+Der Antrag auf die Zusatzrolle «{!! $roleLabel !!}» für das Konto {!! $accountName !!} wurde abgelehnt bzw. zurückgezogen (Auftrag {!! $mandateReference !!}).
 @else
 Der Antrag auf die Rolle «{!! $roleLabel !!}» für das Konto {!! $accountName !!} wurde abgelehnt bzw. zurückgezogen (Auftrag {!! $mandateReference !!}).
 @endif

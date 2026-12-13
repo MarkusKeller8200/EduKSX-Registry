@@ -6,6 +6,7 @@ use App\Mail\RoleRequestMail;
 use App\Models\User;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -41,14 +42,31 @@ final class SubjectAccessRole
         ], fn (?string $value): bool => $value !== null), $reference !== '' ? $reference : null, $actor);
     }
 
-    /** Entziehen (Benutzerverwaltung bzw. Befehl): Rechte nehmen nur ab, daher ohne zweite Person. */
-    public static function revoke(User $target, string $via, string $reference, ?Actor $actor = null): void
+    /**
+     * Entziehen (Benutzerverwaltung bzw. Befehl): Rechte nehmen nur ab, daher ohne zweite Person. Lädt das Konto in der
+     * Transaktion gesperrt neu; hat es die Zusatzrolle (inzwischen) nicht, geschieht nichts (kein Protokoll, keine
+     * Mitteilung) und das Ergebnis ist false. Die Mitteilung geht erst nach dem Commit.
+     */
+    public static function revoke(User $target, string $via, string $reference, ?Actor $actor = null): bool
     {
-        $target->forceFill(['subject_access_at' => null])->save();
-        SecurityLog::record('subject_access.role_revoked', $target->organization_id, [
-            'user_id' => $target->id, 'via' => $via,
-        ], $reference !== '' ? $reference : null, $actor);
-        self::notify('withdrawn', $target, $reference);
+        $revoked = DB::transaction(function () use ($target, $via, $reference, $actor): bool {
+            $locked = User::query()->lockForUpdate()->find($target->id);
+            if (! $locked instanceof User || $locked->subject_access_at === null) {
+                return false;
+            }
+            $locked->forceFill(['subject_access_at' => null])->save();
+            SecurityLog::record('subject_access.role_revoked', $locked->organization_id, [
+                'user_id' => $locked->id, 'via' => $via,
+            ], $reference !== '' ? $reference : null, $actor);
+
+            return true;
+        });
+        $target->refresh();
+        if ($revoked) {
+            self::notify('withdrawn', $target, $reference);
+        }
+
+        return $revoked;
     }
 
     /** Mitteilung an die Zielperson und die Funktionsadresse der Schulleitung (Auflage 928). */

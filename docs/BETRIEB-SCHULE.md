@@ -184,7 +184,7 @@ Person (#261). Nie für Konten mit der Rolle Administration, Testpersonen oder d
 **Notweg** (Auflage 929), nur mit schriftlichem Auftrag der Schulleitung, z. B. wenn niemand mit der Rolle
 Schulleitung Sek bestätigen kann:
 `docker compose exec app php artisan registry:auskunft-rolle <dienstliche-adresse> --auftrag=<Geschäftsnummer>`
-(entziehen mit `--entziehen`). Auch der Befehl schreibt ins Sicherheitsprotokoll (`via=command`) und schickt die
+(entziehen mit `--entziehen`, ebenfalls mit `--auftrag=<Geschäftsnummer>`). Auch der Befehl schreibt ins Sicherheitsprotokoll (`via=command`) und schickt die
 Mitteilung an die Person und die Funktionsadresse der Schulleitung.
 
 ## 8. Einstellungen nach dem ersten Anmelden (vor der ersten Einschulung)

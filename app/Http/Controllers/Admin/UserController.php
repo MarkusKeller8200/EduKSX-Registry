@@ -164,7 +164,9 @@ class UserController extends Controller
         ]);
         $this->roleRequests->request($this->actor($request), $user, (string) $data['role'], (string) $data['mandate_reference']);
 
-        return back()->with('status', 'Antrag gestellt. Eine zweite berechtigte Person muss ihn bestätigen.');
+        return back()->with('status', $data['role'] === User::SUBJECT_ACCESS
+            ? 'Antrag gestellt. Die Schulleitung muss ihn bestätigen.'
+            : 'Antrag gestellt. Eine zweite berechtigte Person muss ihn bestätigen.');
     }
 
     public function approve(Request $request, RoleRequest $roleRequest): RedirectResponse
@@ -197,10 +199,10 @@ class UserController extends Controller
         if ($denial !== null) {
             throw ValidationException::withMessages(['subject_access' => $denial]);
         }
-        if ($user->subject_access_at === null) {
+        // in der Transaktion gesperrt neu geladen und geprüft; Mitteilung erst nach dem Commit (SubjectAccessRole::revoke)
+        if (! SubjectAccessRole::revoke($user, 'ui', trim((string) $data['mandate_reference']), AccountAdministration::actor($actor))) {
             throw ValidationException::withMessages(['subject_access' => 'Das Konto hat die Zusatzrolle «Auskunft» nicht.']);
         }
-        SubjectAccessRole::revoke($user, 'ui', trim((string) $data['mandate_reference']), AccountAdministration::actor($actor));
 
         return back()->with('status', 'Zusatzrolle «Auskunft» entzogen.');
     }
@@ -264,7 +266,7 @@ class UserController extends Controller
             'target_name' => $roleRequest->target->name,
             // Zusatzrolle «Auskunft» mit der Hauptrolle, zu der sie gilt (#261)
             'role_label' => $subjectAccess
-                ? 'Zusatzrolle Auskunft (zur Rolle '.(User::ROLE_LABELS[$roleRequest->previous_role] ?? $roleRequest->previous_role).')'
+                ? 'Zusatzrolle «Auskunft» (zur Rolle '.(User::ROLE_LABELS[$roleRequest->previous_role] ?? $roleRequest->previous_role).')'
                 : (User::ROLE_LABELS[$roleRequest->requested_role] ?? $roleRequest->requested_role),
             'mandate_reference' => $roleRequest->mandate_reference,
             'requester_name' => $roleRequest->requester !== null ? $roleRequest->requester->name : '–',

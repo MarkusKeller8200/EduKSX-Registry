@@ -9,6 +9,15 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-13: Auskunft «Gelöscht am» aus den Löschfristen (#260)
+
+- Freigabe Markus 13.12.2026; Branch `claude/folge-260-1797176413`, PR folgt. Auflage 955 umgesetzt, neu 980–984
+  (belegt), keine Migration.
+- `SubjectAccessReport::RETENTION_OF` ordnet Kategorien der Auskunft den Kategorien des Lösch-Jobs zu; «gelöscht am»
+  nur bei abgelaufener Frist, aktiver Kategorie, ohne Rekurs-Sperre und fehlenden Angaben; Datum = Fälligkeit
+  (`RetentionDates`). JSON optional `deleted_on`, `deleted_reason`.
+- Offen (983): Hinweis «Frist abgelaufen, zurückgestellt» bei noch vorhandenen Angaben, Teillöschungen (Rückseiten-Anteile).
+
 ## Nachtrag 2026-12-12: Export für CMI und Escola (#142 Teil 2)
 
 - Entscheide Markus 12.12.2026: Export für CMI und Escola, nur Administration oder IT (= `admin`, keine neue Rolle,

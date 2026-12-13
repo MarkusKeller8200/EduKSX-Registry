@@ -8,6 +8,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Auskunft nach § 20 IDG: «Gelöscht am» aus den Löschfristen (#260, Auflagen 955, 980–984). Kategorien, die der
+  Lösch-Job nach Ablauf der Frist entfernt hat (Personalien, AHV-Nummer, besondere Angaben, Eltern, Elternzugang,
+  Rückseite, Termine, Zweitgespräch, Anfrage, Wünsche, Nachweis der Unterschrift), zeigen in PDF und JSON
+  «Gelöscht am <Datum> nach Ablauf der Löschfrist» statt «Keine Angaben». Das Datum ist die Fälligkeit (ab Beginn des
+  Sek-Schuljahrs der Einschulung). Bei hängigem Rekurs oder laufender Rekursfrist und bei Angaben, die noch
+  gespeichert sind, erscheint nichts als gelöscht; vorhandene Angaben stehen in der Datei. JSON neu mit den optionalen
+  Feldern `deleted_on` und `deleted_reason` (Schema `registry.subject_access.v1` bleibt).
+
 - Umgebung test (`registry-test.eduksx.ch`) auf eduksx-test-01: Der Workflow **test-freigeben** setzt das Image-Tag
   `:test` auf ein bestehendes Image (Standard `main`); den Stack `eduksx-test/registry` verwaltet das Repo
   MarKusSX-Operation, Komodo holt das Tag selbst. Nur erfundene Testdaten.

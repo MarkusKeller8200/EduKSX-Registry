@@ -122,7 +122,7 @@ Fristen nach der Bestätigung durch Markus.
 - Auskunft, Berichtigung, Löschung: Ablauf und zuständige Stelle.
 - Information der betroffenen Personen (Datenschutzerklärung bzw. Hinweis in der Anwendung).
 
-**Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–955) – Vorschlag, Bestätigung Markus vor Echtbetrieb:**
+**Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–956, 980–984) – Vorschlag, Bestätigung Markus vor Echtbetrieb:**
 
 1. Eingang: Das Gesuch kommt schriftlich bei der zuständigen Stelle an (Stelle **OFFEN**, Auflage 940); sie vergibt
    eine Geschäftsnummer.
@@ -137,6 +137,9 @@ Fristen nach der Bestätigung durch Markus.
 5. Nicht enthalten: Lese- und Sicherheitsprotokolle (nur auf besonderes Gesuch, Auflage 941), Inhalt signierter
    Dokumente und Scans (Kopien separat, Auflage 942), Notiz der Klassenlehrperson Primar (Auskunft an die Lehrperson
    selbst, Auflage 944).
+6. Gelöschte Angaben: Kategorien, die nach Ablauf der Löschfrist entfernt wurden, stehen mit «Gelöscht am <Datum>»
+   (Fälligkeit der Frist) in der Datei, im JSON zusätzlich `deleted_on` und `deleted_reason`; noch gespeicherte
+   Angaben (z. B. Rekurs hängig) erscheinen mit Inhalt (#260, Auflagen 955, 980–984).
 
 ## 7. Textvorschläge (Administration, Signatur, Schulpflege)
 
@@ -234,7 +237,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–929, 930–956 und 957
+## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–929, 930–956, 957 und 980–984
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -868,8 +871,13 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 952 | Inhalt nur nach den Rechten der erstellenden Person, je Benutzer berechnet (Teilauskunft) | `SubjectAccessReport::category`, `omittedFor`; `test_sekretariat_erhaelt_ahv_und_teilauskunft_nach_eigenen_rechten` | umgesetzt (#23) |
 | 953 | PDF ohne temporäre Datei (wie 213), mit Test | `SubjectAccessPdf` (nur Text, `Output('', 'S')`); `test_pdf_ohne_temporaere_datei` | umgesetzt (#23) |
 | 954 | Dateiname mit bereinigter Geschäftsnummer und Datum statt UUID | `SubjectAccessController::fileName`; Test | umgesetzt (#23) |
-| 955 | «Gelöscht am» aus dem Löschnachweis (RetentionDates, #22), bis dahin `not_entering_at` | `SubjectAccessReport::category` | umgesetzt mit `not_entering_at`; Umstellung auf #22 OFFEN |
+| 955 | «Gelöscht am» aus dem Löschnachweis (RetentionDates, #22), bis dahin `not_entering_at` | `SubjectAccessReport::category`, `retentionDeletedOn` (Fälligkeit aus `RetentionDates`, Bedingungen 980–984); «nicht eintretend» weiter mit `not_entering_at`; Tests `test_nach_fristablauf_zeigt_geloescht_am_aus_den_loeschfristen`, `test_vor_ablauf_bei_sperre_oder_inaktiver_kategorie_nicht_geloescht` | umgesetzt (#23, #260) |
 | 956 | Gesuch des Kindes: Elternzugang der Eltern (auch «kein Elternzugang», gesperrt, widerrufen), Vorinformation je Elternteil und Meldungen zu einem Elternteil (Ziel `guardian`, `second_guardian`) nur «erfasst»; Meldungen zum Kind mit Wert | `SubjectAccessReport::isStudentRequest`, `reports`; `test_gesuch_des_kindes_ohne_werte_der_eltern` | umgesetzt (#23) |
+| 980 | «Gelöscht am» aus den Löschfristen nur, wenn die Frist der Kategorie für die Einschulung des Kindes abgelaufen ist (Stichtag = Beginn des Sek-Schuljahrs), die Kategorie im Lösch-Job aktiv ist, keine Rekurs-Sperre mehr wirkt (wie im Job; nicht für K4, U14) und die Angaben fehlen. Was trotz abgelaufener Frist noch gespeichert ist (Sperre, Job noch nicht gelaufen), erscheint mit den Angaben | `SubjectAccessReport::RETENTION_OF`, `retentionDeletedOn`, `Holds::appealPending`, `RetentionCatalog::active`; Tests `test_nach_fristablauf_zeigt_geloescht_am_aus_den_loeschfristen`, `test_vor_ablauf_bei_sperre_oder_inaktiver_kategorie_nicht_geloescht` | umgesetzt (#260) |
+| 981 | Datum = Fälligkeit aus `RetentionDates`, nicht ein Laufdatum: der Job hält kein Datum je Kind fest (Nachweis nur je Einschulung und Kategorie, Auflage 900); er läuft täglich 03:35, Fristen enden 00:00. Hinweis in der Datei, dass bei einer Sperre erst nach deren Ende gelöscht wurde; Text «sofern Angaben erfasst waren», weil nicht erkennbar ist, ob vor der Löschung Angaben bestanden | `SubjectAccessReport::RETENTION_NOTICE`, `category` | umgesetzt (#260) |
+| 982 | JSON abwärtskompatibel im Schema `registry.subject_access.v1`: optionale Felder `deleted_on` (JJJJ-MM-TT) und `deleted_reason` (`not_entering`, `retention`) nur beim Stand `deleted`; PDF mit demselben Text («Gelöscht am …»). Keine neuen Angaben in Sicherheits- oder Leseprotokollen | `SubjectAccessReport::category`, `SubjectAccessPdf` (unverändert, `status_label`); Test (Protokoll ohne `deleted_on`) | umgesetzt (#260) |
+| 983 | Nur Kategorien, die der Job ganz entfernt (K2/K3/K5 mit Eltern, Elternzugang, Meldungen, Vorinformation; K4; Termine, Zweitgespräch, Anfrage, Wünsche; Signaturnachweis). Teilweise gelöschte Kategorien (Rückseiten-Anteile bei Unterschriften vor Ort, Scans, signierten Dokumenten, Escola) und Kategorien ohne Frist im Job (Formular, Zuteilung, Stufe 3, Anhörung, Klasseneinteilung, Schullaufbahn) bleiben ohne «gelöscht am»; ein Hinweis «Frist abgelaufen, zurückgestellt (Rekurs)» bei noch vorhandenen Angaben fehlt | `SubjectAccessReport::RETENTION_OF` | umgesetzt (Abgrenzung); Hinweis «zurückgestellt» und Teillöschung OFFEN – Folge-Issue nach Bedarf |
+| 984 | Auskunft über eine erziehungsberechtigte Person: K2 nie «gelöscht» (die Person ist noch gespeichert, sonst gäbe es keine Auskunft); nur der Signaturnachweis kann als gelöscht erscheinen | `SubjectAccessReport::RETENTION_FOR_GUARDIAN`; Test `test_auskunft_ueber_erziehungsberechtigte_nach_fristablauf_ohne_geloescht_fuer_k2` | umgesetzt (#260) |
 
 ## Entscheide
 

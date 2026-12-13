@@ -1129,5 +1129,9 @@ Claude-Projekt, Datenschutz-Auflagen 949–955 zwingend). Auflagen 930–955 in 
   erziehungsberechtigten Person nur als «erfasst»; stellt das Kind das Gesuch, erscheinen von beiden Personen
   Beziehung und Name, Kontaktangaben nur als «erfasst» (Vorschlag). Notfallkontakte der Gemeindeliste sind Angaben
   Dritter und erscheinen nur als «erfasst».
-- **Löschnachweis (955):** «Gelöscht am» kommt bis #22 aus `not_entering_at`.
+- **Löschnachweis (955, #260):** «Gelöscht am» bei «nicht eintretend» aus `not_entering_at`; sonst aus den
+  Löschfristen (`RetentionDates`): Frist der Kategorie für die Einschulung abgelaufen, Kategorie im Lösch-Job aktiv,
+  keine Rekurs-Sperre (`Holds`, nicht für K4) und Angaben fehlen; Datum = Fälligkeit (der Job hält kein Datum je Kind
+  fest, Auflage 900). Noch gespeicherte Angaben erscheinen trotz abgelaufener Frist. JSON zusätzlich `deleted_on` und
+  `deleted_reason` (optional, Schema v1 unverändert). Zuordnung in `SubjectAccessReport::RETENTION_OF`, Auflagen 980–984.
 

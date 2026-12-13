@@ -18,8 +18,10 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Transition\SubjectAccess\SubjectAccessPdf;
 use App\Transition\SubjectAccess\SubjectAccessReport;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\Abilities;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
@@ -29,7 +31,7 @@ use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
 /**
- * Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–956). Nur erfundene Daten.
+ * Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–956; «gelöscht am» aus den Löschfristen #260). Nur erfundene Daten.
  */
 final class SubjectAccessTest extends TestCase
 {
@@ -473,6 +475,104 @@ final class SubjectAccessTest extends TestCase
         $this->assertSame('deleted', $categories['guardians']['status']);
         $this->assertStringContainsString('Gelöscht am '.now()->subDay()->format('d.m.Y'), $categories['guardians']['status_label']);
         $this->assertSame('data', $categories['master']['status']);
+    }
+
+    public function test_nach_fristablauf_zeigt_geloescht_am_aus_den_loeschfristen(): void
+    {
+        $year = $this->round->school_year_start;
+        // Rekurs entschieden, Rekursfrist vorbei: keine Sperre mehr
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 3)->update(['appeal_decided_on' => $year.'-06-01']);
+        $this->travelTo(CarbonImmutable::parse(($year + 1).'-02-01 04:00', 'Europe/Zurich'));
+        $this->assertSame(0, Artisan::call('registry:loeschfristen'));
+        $this->assertSame(0, TransitionGuardian::query()->where('transition_student_id', $this->student->id)->count());
+
+        $this->signInWithSubjectAccess('school_head');
+        $response = $this->post($this->url(), $this->valid())->assertOk();
+        $json = $this->decode($response);
+        $categories = collect($json['categories'])->keyBy('key');
+        // K2 und Erziehungsberechtigte: Stichtag (1. August) + 6 Monate
+        foreach (['personal', 'guardians'] as $key) {
+            $this->assertSame('deleted', $categories[$key]['status'], $key);
+            $this->assertSame('Gelöscht am 01.02.'.($year + 1).' nach Ablauf der Löschfrist (sofern Angaben erfasst waren).', $categories[$key]['status_label']);
+            $this->assertSame(($year + 1).'-02-01', $categories[$key]['deleted_on']);
+            $this->assertSame('retention', $categories[$key]['deleted_reason']);
+        }
+        // Wünsche und Termine: Stichtag + 30 Tage; Rückseite: 31. Oktober
+        $this->assertSame($year.'-08-31', $categories['wishes']['deleted_on']);
+        $this->assertSame($year.'-08-31', $categories['appointment']['deleted_on']);
+        $this->assertSame($year.'-10-31', $categories['special_needs']['deleted_on']);
+        // vom Job nicht gelöscht: weiter mit Angaben bzw. «Keine Angaben», ohne deleted_on
+        foreach (['master', 'placement', 'board', 'form'] as $key) {
+            $this->assertSame('data', $categories[$key]['status'], $key);
+        }
+        $this->assertSame('empty', $categories['hearing']['status']);
+        $this->assertArrayNotHasKey('deleted_on', $categories['hearing']);
+        // Signaturnachweis erst 12 Monate später fällig
+        $this->assertSame('empty', $categories['signatures']['status']);
+        $this->assertContains(SubjectAccessReport::RETENTION_NOTICE, $json['notices']);
+        // Protokoll ohne neue Angaben (Auflage 934)
+        $details = (string) DB::table('security_events')->where('action', 'subject_access.exported')->value('details');
+        $this->assertStringNotContainsString('deleted_on', $details);
+        $this->assertStringNotContainsString(($year + 1).'-02-01', $details);
+
+        // PDF mit derselben Struktur
+        $this->post($this->url(), $this->valid(['format' => 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_vor_ablauf_bei_sperre_oder_inaktiver_kategorie_nicht_geloescht(): void
+    {
+        $year = $this->round->school_year_start;
+        // einen Tag vor Ablauf der Frist K2: noch nicht gelöscht, Wünsche (Stichtag + 30 Tage) mit Rekurs-Sperre
+        $this->travelTo(CarbonImmutable::parse(($year + 1).'-01-31 23:00', 'Europe/Zurich'));
+        $this->assertSame(0, Artisan::call('registry:loeschfristen'));
+        $this->signInWithSubjectAccess('school_head');
+        $categories = collect($this->decode($this->post($this->url(), $this->valid())->assertOk())['categories'])->keyBy('key');
+        $this->assertSame('data', $categories['guardians']['status']);
+        $this->assertSame('empty', $categories['details']['status']);
+        // Rekurs hängig: Wünsche bleiben (Angaben zeigen, nicht verschweigen), leere Termine nicht «gelöscht»
+        $this->assertSame('data', $categories['wishes']['status']);
+        $this->assertSame('empty', $categories['appointment']['status']);
+        // Rückseite ohne Rekurs-Halt (U14): gelöscht
+        $this->assertSame('deleted', $categories['special_needs']['status']);
+
+        // nach Ablauf, Rekurs hängig: K2 zurückgestellt, Angaben stehen in der Auskunft
+        $this->travelTo(CarbonImmutable::parse(($year + 1).'-02-02 04:00', 'Europe/Zurich'));
+        $this->assertSame(0, Artisan::call('registry:loeschfristen'));
+        // neue Sitzung nach dem Zeitsprung (sonst Abmeldung wegen Inaktivität)
+        $this->flushSession();
+        $this->signInWithSubjectAccess('school_head');
+        $json = $this->decode($this->post($this->url(), $this->valid())->assertOk());
+        $categories = collect($json['categories'])->keyBy('key');
+        $this->assertSame('data', $categories['guardians']['status']);
+        $this->assertSame('data', $categories['personal']['status']);
+        $this->assertSame('empty', $categories['details']['status']);
+
+        // Rekurs entschieden, aber Job noch nicht gelaufen: Angaben weiter sichtbar
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 3)->update(['appeal_decided_on' => $year.'-06-01']);
+        $categories = collect($this->decode($this->post($this->url(), $this->valid())->assertOk())['categories'])->keyBy('key');
+        $this->assertSame('data', $categories['guardians']['status']);
+        $this->assertSame('deleted', $categories['details']['status']);
+
+        // Kategorie im Lösch-Job nicht aktiv: nie «gelöscht»
+        config(['registry.retention.categories.personal.active' => false]);
+        $categories = collect($this->decode($this->post($this->url(), $this->valid())->assertOk())['categories'])->keyBy('key');
+        $this->assertSame('empty', $categories['details']['status']);
+    }
+
+    public function test_auskunft_ueber_erziehungsberechtigte_nach_fristablauf_ohne_geloescht_fuer_k2(): void
+    {
+        $year = $this->round->school_year_start;
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 3)->update(['appeal_decided_on' => $year.'-06-01']);
+        // Job noch nicht gelaufen: die Person ist gespeichert, also ist K2 nicht gelöscht
+        $this->travelTo(CarbonImmutable::parse(($year + 2).'-02-02 10:00', 'Europe/Zurich'));
+        $this->signInWithSubjectAccess('school_head');
+        $json = $this->decode($this->post($this->url(), ['subject' => 'guardian_1', 'format' => 'json', 'reference' => 'DS 2028.1', 'confirmed' => '1'])->assertOk());
+        $categories = collect($json['categories'])->keyBy('key');
+        $this->assertSame('data', $categories['guardian']['status']);
+        $this->assertSame('empty', $categories['parent_access']['status']);
+        // Signaturnachweis (Stichtag + 18 Monate) abgelaufen, keine Aufträge mehr: gelöscht
+        $this->assertSame('deleted', $categories['signatures']['status']);
+        $this->assertSame(($year + 2).'-02-01', $categories['signatures']['deleted_on'] ?? null);
     }
 
     public function test_dateiname_bereinigt_die_geschaeftsnummer(): void

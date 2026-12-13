@@ -12,6 +12,7 @@ Konzepte sind Entscheidungsgrundlagen, keine pauschale Freigabe: Punkte mit Stat
 werden vor der Umsetzung geklärt. Antworten auf Deutsch.
 
 <!-- blueprint:team -->
+
 ## Entwicklungsteam
 
 - **Subagents** in `.claude/agents/` (eigener Kontext, eingeschränkte Rechte, unabhängiger Blick): `architect`, `database-designer`, `tester`, `reviewer` und `privacy-reviewer`.

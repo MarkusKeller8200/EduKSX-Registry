@@ -50,7 +50,7 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
         foreach ($query->orderBy('id')->pluck('id') as $id) {
             if (! $apply) {
                 $user = $this->candidates($asOf)?->whereKey($id)->first();
-                if ($user instanceof User) {
+                if ($user instanceof User && ! self::shielded($user, $asOf)) {
                     $count->tally($this->hold($user, $asOf));
                 }
 
@@ -59,7 +59,7 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
             try {
                 $reason = DB::transaction(function () use ($id, $asOf): ?string {
                     $user = $this->candidates($asOf)?->whereKey($id)->lockForUpdate()->first();
-                    if (! $user instanceof User || $user->isProtectedAccount()) {
+                    if (! $user instanceof User || self::shielded($user, $asOf)) {
                         return 'gone';
                     }
                     $reason = $this->hold($user, $asOf);
@@ -84,7 +84,9 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
     /** @return Builder<User>|null */
     private function candidates(CarbonImmutable $asOf): ?Builder
     {
-        $query = User::query()->whereIn('role', User::PRIMARY_OFFICE_ROLES)->where('is_test_persona', false)
+        // ausdrücklich nur die eigene Schule, nicht nur über den globalen Scope
+        $query = User::query()->where('organization_id', Organization::id())
+            ->whereIn('role', User::PRIMARY_OFFICE_ROLES)->where('is_test_persona', false)
             ->where(fn (Builder $q) => $q->whereNull('protected_until')->orWhere('protected_until', '<=', $asOf));
         if (! $this->lock) {
             $before = $asOf->subMonths(RetentionDates::int('primary_delete_months_after_login', 12));
@@ -92,7 +94,7 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
             return $query->where(fn (Builder $q) => $q->where('last_login_on', '<=', $before->toDateString())
                 ->orWhere(fn (Builder $n) => $n->whereNull('last_login_on')->where('created_at', '<=', $before)));
         }
-        $latest = TransitionRound::query()->orderByDesc('school_year_start')->first();
+        $latest = TransitionRound::query()->where('organization_id', Organization::id())->orderByDesc('school_year_start')->first();
         $months = RetentionDates::int('primary_lock_months_after_cutoff', 3);
         if ($latest === null || $asOf->lt(RetentionDates::cutoff($latest)->addMonths($months))) {
             return null;
@@ -101,6 +103,16 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
 
         return $query->whereNull('disabled_at')->where('created_at', '<=', $before)->where('updated_at', '<=', $before)
             ->where(fn (Builder $q) => $q->whereNull('last_login_on')->orWhere('last_login_on', '<=', $before->toDateString()));
+    }
+
+    /**
+     * Geschützt wie User::isProtectedAccount, aber zum Zeitpunkt $asOf statt jetzt: Vorschau und Lauf entscheiden
+     * gleich (Auflage 85).
+     */
+    private static function shielded(User $user, CarbonImmutable $asOf): bool
+    {
+        return in_array($user->role, User::ESCALATING_ROLES, true) || $user->role === User::TEST_ALL
+            || ($user->protected_until !== null && $user->protected_until->gt($asOf));
     }
 
     private function hold(User $user, CarbonImmutable $asOf): ?string

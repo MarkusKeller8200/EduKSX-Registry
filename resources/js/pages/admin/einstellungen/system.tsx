@@ -378,6 +378,12 @@ function RetentionTable({ retention }: { retention: Retention }) {
                                                 </Badge>
                                             </>
                                         )}
+                                        {row.category === 'primary_lock' ? (
+                                            <span className="block text-sm text-muted-foreground">
+                                                «Fällig jetzt» heisst: wird
+                                                gesperrt, nicht gelöscht.
+                                            </span>
+                                        ) : null}
                                     </TableCell>
                                     <TableCell numeric>{row.due_now}</TableCell>
                                     <TableCell numeric>
@@ -401,6 +407,12 @@ function RetentionTable({ retention }: { retention: Retention }) {
                     </TableBody>
                 </Table>
             </TablePanel>
+            <p className="mt-2 text-sm text-muted-foreground">
+                «Zurückgestellt: andere Frist» heisst: Der Datensatz wird noch
+                gebraucht, weil eine Kategorie mit längerer Frist auf ihn
+                verweist, ein Zugang noch gültig ist oder ein Lieferauftrag
+                offen ist. Er wird gelöscht, sobald diese Frist abgelaufen ist.
+            </p>
         </>
     );
 }

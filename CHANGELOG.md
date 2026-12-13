@@ -19,7 +19,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   letzten Anmeldung gelöscht; Testpersonen und geschützte Konten nie. Was eine Kategorie mit längerer Frist noch
   braucht (Versandprotokoll, Unterzeichnende der digitalen Unterschrift, offener Lieferauftrag), bleibt und erscheint
   als «zurückgestellt: andere Frist» (neue Spalte in Vorschau und Administration › System). Alle Fristen «Vorschlag –
-  Bestätigung Markus vor Echtbetrieb», einstellbar in `config/registry.php` › `retention`; Auflagen 960–966.
+  Bestätigung Markus vor Echtbetrieb», einstellbar in `config/registry.php` › `retention`; Auflagen 960–966. Das
+  unumkehrbare Löschen der Primar-Konten ist vor dem Echtbetrieb ausdrücklich zu bestätigen. Administration › System
+  zeigt bei Kategorien ohne Einschulung «keine (gilt für die Schule)», erklärt «zurückgestellt: andere Frist» und
+  bei «Konten sperren», dass «fällig jetzt» sperrt und nicht löscht.
 - Löschfristen – Vorschau in Administration › System (#258): je Einschulung und Kategorie, was jetzt und in den
   nächsten 30 Tagen fällig ist und was zurückgestellt bleibt (Rekurs, Signaturdienst, Archivpflicht). Nur Zahlen, keine
   Namen; die Vorschau lädt nach der Seite und löscht oder protokolliert nichts (gleiche Quelle wie

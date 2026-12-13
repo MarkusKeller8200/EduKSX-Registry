@@ -157,11 +157,15 @@ je Kategorie: `docs/DATENSCHUTZ.md` § 2.
 - **Vorschau** (löscht und protokolliert nichts, nur Zahlen ohne Namen):
   `docker compose exec app php artisan registry:loeschfristen --vorschau` – je Einschulung und Kategorie «fällig
   jetzt», «in 30 Tagen» (anderer Zeitraum mit `--tage=60`) und «zurückgestellt» (Rekurs, Signaturdienst,
-  Archivpflicht, andere Frist). Kategorien ohne Einschulung (Primar-Konten, Warteschlange, Historie) stehen mit «–».
+  Archivpflicht, andere Frist). Kategorien ohne Einschulung (Primar-Konten, Warteschlange, Historie) stehen mit «–»
+  (in Administration › System: «keine (gilt für die Schule)»). Bei «Konten sperren» heisst «fällig jetzt»: wird
+  gesperrt, nicht gelöscht.
 - **Primar-Konten (#257):** Der Job sperrt Konten der Primar-Verwaltung 3 Monate nach dem Stichtag der neuesten
   Einschulung, wenn sie 3 Monate unverändert sind, und löscht sie 12 Monate nach der letzten Anmeldung. Wird eine
   Gemeinde für die nächste Einschulung gebraucht, die Einschulung anlegen bzw. das Konto in der Benutzerverwaltung
   entsperren; ein offener Lieferauftrag schützt das eingeladene Konto vor dem Löschen. Keine Mitteilung an die Person.
+  Das Löschen ist unumkehrbar; wie die übrigen Fristen ist es vorläufig aktiv (Vorschlag) und vor dem Echtbetrieb
+  ausdrücklich zu bestätigen (Auflage 961).
 - **Von Hand anwenden**, z. B. nach einer Wiederherstellung (Auflage 920):
   `docker compose exec app php artisan registry:loeschfristen`. Der Befehl ist wiederholbar; ein zweiter Lauf löscht
   nichts doppelt. Endet er mit Fehlercode, stehen Anzahl und Fehlerart (ohne Inhalte) im Sicherheitsprotokoll unter

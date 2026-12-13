@@ -33,7 +33,8 @@ final class RetentionPreview
                 continue;
             }
             $rows[] = [
-                'round' => $row['round'],
+                // Kategorien ohne Einschulung (Primar-Konten, Warteschlange, Historie) gelten für die ganze Schule
+                'round' => $row['round_id'] === null ? 'keine (gilt für die Schule)' : $row['round'],
                 'category' => $row['category'],
                 'label' => $labels[$row['category']] ?? $row['category'],
                 'active' => $row['active'],

@@ -640,6 +640,13 @@ final class RetentionTest extends TestCase
         $invited = $this->primaryAccount('primar.eingeladen@gemeinde.example', $municipality, '2027-02-01');
         $staff = User::factory()->role('editor')->create(['email' => 'sek@schule.example']);
         DB::table('users')->where('id', $staff->id)->update(['created_at' => '2026-01-01 10:00:00', 'updated_at' => '2026-01-01 10:00:00']);
+        // fälliges Primar-Konto einer anderen Schule: bleibt unberührt
+        $foreign = Organization::run(self::OTHER_ORGANIZATION, function (): User {
+            TransitionRound::factory()->create(['school_year_start' => 2027]);
+
+            return $this->primaryAccount('primar.fremd@gemeinde.example', SendingMunicipality::factory()->create(), '2027-06-01');
+        });
+        $foreignState = fn (): ?User => Organization::run(self::OTHER_ORGANIZATION, fn (): ?User => User::query()->find($foreign->id));
 
         // Stichtag der neuesten Einschulung (1.8.2027) + 3 Monate
         $this->at('2027-10-31 23:59:59');
@@ -654,6 +661,7 @@ final class RetentionTest extends TestCase
         $this->assertNull($persona->fresh()?->disabled_at, 'Testperson');
         $this->assertNull($protected->fresh()?->disabled_at, 'geschütztes Konto');
         $this->assertNull($staff->fresh()?->disabled_at, 'Verwaltung Sek');
+        $this->assertNull($foreignState()?->disabled_at, 'andere Schule');
         $this->assertSame(2, $this->event('primary_lock')['deleted']);
         $disabled = DB::table('security_events')->where('action', 'account.disabled')->get();
         $this->assertCount(2, $disabled);
@@ -680,6 +688,8 @@ final class RetentionTest extends TestCase
         $this->assertNotNull(User::query()->find($persona->id));
         $this->assertNotNull(User::query()->find($protected->id));
         $this->assertNotNull(User::query()->find($staff->id));
+        $this->assertNotNull($foreignState(), 'andere Schule');
+        $this->assertNull($foreignState()?->disabled_at, 'andere Schule');
         $event = $this->event('primary_accounts');
         $this->assertSame(1, $event['deleted']);
         $this->assertSame(1, $event['deferred_dependency']);

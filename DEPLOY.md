@@ -8,7 +8,8 @@ compose-Dateien übernehmen, Image holen, starten, `/up` prüfen, bei Fehler zur
 | Umgebung | Server | Adresse | Wann | Daten |
 |---|---|---|---|---|
 | dev | Hostinger-VPS (neben Glossary und Intranet, Traefik) | `registry-dev.markussx.ch` | jeder Merge auf `main`; Feature-Branch von Hand (Actions → image → Run workflow) | **nur erfundene Testdaten** (DB B12), kein echter Mailversand |
-| test/prod | noch offen (Schweiz, ohne Cloudflare-Proxy; KONZEPT-UEBERTRITT §6) | – | – | erst nach Freigabe Datenschutz |
+| test | gleicher Hostinger-VPS, eigene Instanz `registry-test` (eigener Ordner, Schlüssel, DB, `APP_KEY`) | `registry-test.markussx.ch` | von Hand: Actions → **deploy** → Run workflow, Umgebung `test`, Tag z. B. `main-<commit>` des letzten Releases | **nur erfundene Testdaten**, ruhiger Stand für den Beta-Test |
+| prod | noch offen (Schweiz, ohne Cloudflare-Proxy; KONZEPT-UEBERTRITT §6) | – | – | erst nach Freigabe Datenschutz |
 | weitere Schule | eigene Instanz, auch auf demselben Server (`REGISTRY_INSTANCE`, eigener Ordner und Schlüssel) | Domain der Schule | von Hand mit eigenem Schlüssel | eigene DB, eigener `APP_KEY`, eigene Sicherung |
 
 **Echte Daten nie auf dev** (Auflage 345): Personendaten kommen nur auf einen Server, der alle Voraussetzungen nach
@@ -103,6 +104,61 @@ Nur mit `APP_ENV=production` (und ohne Demo) sind Startseite, Info-Seiten, Hilfe
 freigegeben; `/robots.txt` erlaubt nur diese und verweist auf `/sitemap.xml` (Adressen aus `APP_URL`). Auf dev, test
 und in der Demo sperrt `/robots.txt` alles, `/sitemap.xml` antwortet 404. Abschalten pro Instanz in Administration ›
 Einstellungen › «Suchmaschinen» (Vorgabe aus `REGISTRY_SUCHMASCHINEN`). `REGISTRY_CONTACT` muss eine Funktionsadresse ohne Personennamen sein (Auflage 821).
+
+## Umgebung test (registry-test)
+
+Zweite Instanz auf demselben VPS wie dev, nur mit **erfundenen Testdaten** (wie dev, Auflage 345). Sie bleibt auf einem
+Stand, bis sie von Hand neu ausgerollt wird: dev ändert sich mit jedem Merge, test zeigt den Stand für den Beta-Test.
+Eigener Ordner `/docker/registry-test`, eigenes Volume (Datenbank, `APP_KEY`), eigener Traefik-Router und ein eigener
+Schlüssel, der nur in diesem Ordner ausrollen darf (`REGISTRY_TARGET`); dev bleibt unberührt.
+
+Einmalig auf dem Server (hPanel → VPS → Browser-Terminal, als root; `registry-deploy` ist von dev schon installiert):
+
+```bash
+install -d -m 750 -o deploy -g deploy /docker/registry-test
+cat > /docker/registry-test/.env <<'ENV'
+REGISTRY_INSTANCE=registry-test
+COMPOSE_FILE=compose.yaml:compose.traefik.yaml
+REGISTRY_HOST=registry-test.markussx.ch
+APP_ENV=staging
+APP_DEBUG=false
+LOG_LEVEL=info
+MAIL_MAILER=log
+MAIL_LOG_CHANNEL=stderr
+EDUKSX_MAIL_ENVIRONMENT=true
+EDUKSX_AUTH_LOCAL=true
+ENV
+# dienstliche Werte wie auf dev übernehmen (Domains, Sekretariat, Testmodus):
+grep -E '^(REGISTRY_TEACHER_EMAIL_DOMAINS|REGISTRY_ALLOWED_EMAIL_DOMAINS|REGISTRY_OFFICE_EMAIL|REGISTRY_TEST_MODE[A-Z_]*)=' \
+  /docker/registry/.env >> /docker/registry-test/.env
+chown deploy:deploy /docker/registry-test/.env && chmod 600 /docker/registry-test/.env
+
+ssh-keygen -t ed25519 -N "" -C "github-deploy-registry-test" -f /root/registry-test-neu
+printf 'command="REGISTRY_TARGET=/docker/registry-test /usr/local/bin/registry-deploy",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty %s\n' \
+  "$(cat /root/registry-test-neu.pub)" >> /home/deploy/.ssh/authorized_keys
+cat /root/registry-test-neu                        # → Secret VPS_SSH_KEY im Environment test (ganzer Inhalt)
+```
+
+DNS: `A registry-test → 76.13.156.138`, **nur DNS** (graue Wolke).
+
+GitHub: Settings → Environments → **New environment** `test` (Deployment branches: nur `main`):
+
+| Wo | Eintrag |
+|---|---|
+| Environment **test** → Secrets | `VPS_SSH_KEY` = Inhalt von `/root/registry-test-neu`; `VPS_KNOWN_HOSTS` = gleicher Wert wie in **dev** |
+| Environment **test** → Variables | `VPS_HOST=76.13.156.138`, `VPS_USER=deploy`, `REGISTRY_HOST=registry-test.markussx.ch` |
+
+Ausrollen: Actions → **deploy** → Run workflow (Branch `main`), Umgebung `test`, Tag `main-<commit>` (aus der
+Zusammenfassung von **image**) bzw. `main` für den neusten Stand. Danach einmalig im Browser-Terminal:
+
+```bash
+cd /docker/registry-test
+docker compose exec app php artisan registry:testinstanz      # nur erfundene Daten (Rückfrage selbst beantworten)
+docker compose exec app php artisan registry:konto-anlegen    # erstes Verwaltungskonto, TOTP beim ersten Login
+shred -u /root/registry-test-neu                              # privater Schlüssel nur noch in GitHub
+```
+
+Zustand und Protokoll: `ssh deploy@76.13.156.138 status` bzw. `logs` mit dem Schlüssel von test.
 
 ## Testen auf dev (nur erfundene Daten)
 

@@ -14,7 +14,7 @@ use Throwable;
 /**
  * Lösch-Job der Übertrittsdaten (#22, Befehl registry:loeschfristen): alle Einschulungen der Organisation inkl.
  * soft-gelöschter (Auflage 913), je Kategorie aus RetentionCatalog. Der ganze Lauf schreibt die Historie mit Quelle
- * «job». Nachweis im Sicherheitsprotokoll nur mit Einschulung, Kategorie und Zahlen, nie Namen oder Kinder-IDs
+ * «job»; danach die Kategorien ohne Einschulung (Primar-Konten, Warteschlange, #257) und die Historie. Nachweis im Sicherheitsprotokoll nur mit Einschulung, Kategorie und Zahlen, nie Namen oder Kinder-IDs
  * (Auflage 900): retention.deleted je Einschulung und Kategorie (nur mit Zahlen > 0), retention.failed mit
  * Klassennamen der Fehler (nie Meldungen, Auflage 916), retention.run je Lauf mit Summen. Die Vorschau schreibt und
  * protokolliert nichts. Fehler einer ganzen Kategorie (z. B. in der Abfrage der Kandidaten) werden je Einschulung und
@@ -71,6 +71,16 @@ final class RetentionRunner
                     'count' => self::guarded(fn (): RetentionCount => $category->process($round, $asOf, $apply && $active)),
                 ];
             }
+        }
+        foreach (RetentionCatalog::organizationCategories() as $category) {
+            $active = RetentionCatalog::active($category->key());
+            $rows[] = [
+                'round_id' => null,
+                'round' => '–',
+                'category' => $category->key(),
+                'active' => $active,
+                'count' => self::guarded(fn (): RetentionCount => $category->process($asOf, $apply && $active)),
+            ];
         }
         $active = RetentionCatalog::active('history');
         $rows[] = [

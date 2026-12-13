@@ -29,7 +29,7 @@ abstract class StudentCategory implements RetentionCategory
     abstract protected function candidates(Builder $query): Builder;
 
     /**
-     * Sperrgrund für ein Kind (in der Transaktion erneut geprüft): 'appeal', 'remote', 'archive' oder null.
+     * Sperrgrund für ein Kind (in der Transaktion erneut geprüft): 'appeal', 'remote', 'archive', 'dependency' oder null.
      */
     abstract protected function hold(TransitionStudent $student, CarbonImmutable $asOf): ?string;
 
@@ -54,7 +54,7 @@ abstract class StudentCategory implements RetentionCategory
                     if ($reason === null) {
                         $this->note($student, $asOf, $count);
                     }
-                    $this->tally($reason, $count);
+                    $count->tally($reason);
                 }
 
                 continue;
@@ -77,7 +77,7 @@ abstract class StudentCategory implements RetentionCategory
                 });
                 if ($reason !== 'gone') {
                     // erst nach dem Commit zählen
-                    $this->tally($reason, $count);
+                    $count->tally($reason);
                     $count->add($extra);
                 }
             } catch (Throwable $e) {
@@ -88,18 +88,5 @@ abstract class StudentCategory implements RetentionCategory
         }
 
         return $count;
-    }
-
-    private function tally(?string $reason, RetentionCount $count): void
-    {
-        if ($reason === 'appeal') {
-            $count->deferredAppeal++;
-        } elseif ($reason === 'remote') {
-            $count->deferredRemote++;
-        } elseif ($reason === 'archive') {
-            $count->deferredArchive++;
-        } else {
-            $count->deleted++;
-        }
     }
 }

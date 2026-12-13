@@ -9,14 +9,17 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Historie gelöschter Übertrittsdaten (Auflagen 128, 905, 917, U58): data_changes-Zeilen, deren Datensatz es nicht
+ * Historie gelöschter Übertrittsdaten und Datensätze der Schullaufbahn (Auflagen 128, 905, 917, 971, U58): data_changes-Zeilen, deren Datensatz es nicht
  * mehr gibt, 30 Tage nach der letzten Änderung (A: history_days_after_delete). Abgleich je Übertritts-Tabelle
  * («Waisen»), weil Löschungen über den Fremdschlüssel (CASCADE) kein «deleted» schreiben. Blöcke zu 500, nur die
  * eigene Organisation. Historie bestehender Datensätze bleibt. Gezählt: Zeilen der Historie.
  */
 final class HistoryRetention
 {
-    /** Tabellen der Übertrittsdaten mit Historie (Modelle mit RecordsDataChanges, Schullaufbahn ausgenommen: 22-8). */
+    /**
+     * Tabellen mit Historie (Modelle mit RecordsDataChanges): Übertrittsdaten und Schullaufbahn (#256: Eintrag «deleted»
+     * einer gelöschten Person sowie einzeln gelöschte Ereignisse und Massnahmen, Auflage 971).
+     */
     public const TABLES = [
         'transition_rounds', 'transition_classes', 'transition_class_teachers', 'transition_teachers', 'transition_students',
         'transition_student_details', 'transition_guardians', 'transition_forms', 'transition_measures',
@@ -25,7 +28,7 @@ final class HistoryRetention
         'conversation_slot_bookings', 'board_hearings', 'signature_requests', 'signature_signees', 'signed_documents',
         'onsite_signatures', 'paper_scans', 'parent_accesses', 'parent_mail_requests', 'parent_preliminary_responses',
         'parent_report_items', 'secondary_classes', 'secondary_class_assignments', 'escola_transfers', 'access_links',
-        'import_runs',
+        'import_runs', 'learners', 'career_events', 'career_class_assignments', 'career_measures',
     ];
 
     private const BLOCK = 500;

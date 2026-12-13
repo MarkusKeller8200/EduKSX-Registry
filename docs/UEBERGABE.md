@@ -9,6 +9,17 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-13: Löschvorschlag der Schullaufbahn (#256)
+
+- Freigabe Markus 13.12.2026; Branch `claude/folge-256-1797179225`. Seite Schullaufbahn › Löschvorschlag
+  (`CareerDeletionController`, `LearnerDeletion`), Knopf «Person löschen» auch auf der Detailseite; neues Recht
+  `learners.delete` (nur `admin`), frischer zweiter Faktor, Bestätigung. Frist: Schuljahr nach dem Austritt + 30 Tage,
+  Rekurs-Sperre über das verknüpfte Kind. Löscht Person, Ereignisse, Klassen, Massnahmen und deren Historie;
+  Übertrittsdaten bleiben. Lösch-Job zählt nur (Kategorie `career`), `HistoryRetention` neu mit den Tabellen der
+  Schullaufbahn. Auflagen 970–979, keine Migration, kein Entscheid.
+- Offen: Rolle (Story nennt Sekretariat, 970), Archivpflicht (977), Löschen vor Fristablauf und Ereignis an connect
+  (978), Sicherungen nach Wiederherstellung (979), Massnahmen aktiver Personen (225).
+
 ## Nachtrag 2026-12-13: Löschfristen Runde 2 (#257)
 
 - Freigabe Markus 13.12.2026; Branch `claude/folge-257-1797176413`. Neue Kategorien in `app/Retention`:
@@ -144,7 +155,7 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
 - **Nur Markus:** Fristen A1–A10, U56–U63 bestätigen; Archivpflicht A4 (#255); Vorabkontrolle/DSFA einreichen (#8);
   #28 Entra (braucht Core #86); #29 Hosting, Verträge, SPF/DKIM, Pentest; #45 Schlussprüfung; #242 Demo-Instanz;
   #247 Probelauf CMI/Escola; Sicherungsrotation (912); zuständige Stelle für Auskunft (940).
-- Belegte Nummern: Auflagen bis **957** (921–929 vergeben: #258, #262, #261), Migrationen bis `2026_12_17_03`, Entscheide bis **U63**.
+- Belegte Nummern: Auflagen bis **979** (921–929 vergeben: #258, #262, #261; 960–966 #257; 970–979 #256), Migrationen bis `2026_12_17_03`, Entscheide bis **U63**.
 
 ## Start nächster Chat (Übergabe 2026-12-11, Zuteilung und Leitfaden 0.4.0)
 

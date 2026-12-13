@@ -43,6 +43,7 @@ use App\Http\Controllers\Verwaltung\AssistantController;
 use App\Http\Controllers\Verwaltung\BoardDecisionController;
 use App\Http\Controllers\Verwaltung\BoardHearingController;
 use App\Http\Controllers\Verwaltung\CareerController;
+use App\Http\Controllers\Verwaltung\CareerDeletionController;
 use App\Http\Controllers\Verwaltung\CareerMeasureController;
 use App\Http\Controllers\Verwaltung\CareerTakeoverController;
 use App\Http\Controllers\Verwaltung\ClassAssignmentController;
@@ -401,6 +402,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Abmelden bei Escola beendet nur und schreibt nichts: ohne frischen zweiten Faktor (Auflage 278)
         Route::prefix('escola')->name('escola.')->middleware(['can:escola_transfers.write', 'throttle:escola'])->group(function (): void {
             Route::post('/abmelden', [EscolaController::class, 'logout'])->name('logout');
+        });
+        // Löschvorschlag der Schullaufbahn (#256, R9): eigenes Recht; Löschen einer Person mit frischem zweitem Faktor
+        Route::middleware(['can:learners.delete', 'can:career_events.read'])->group(function (): void {
+            Route::get('/schullaufbahn/loeschvorschlag', [CareerDeletionController::class, 'index'])->name('schullaufbahn.loeschvorschlag');
+            Route::delete('/schullaufbahn/{learner}', [CareerDeletionController::class, 'destroy'])
+                ->middleware('two-factor.fresh')->whereUuid('learner')->name('schullaufbahn.destroy');
         });
         // Schullaufbahn (#32): Lernende und Ereignisse; Abteilung und Bemerkung nur mit career_events.read_sensitive
         Route::get('/schullaufbahn', [CareerController::class, 'index'])->middleware('can:career_events.read')->name('schullaufbahn.index');

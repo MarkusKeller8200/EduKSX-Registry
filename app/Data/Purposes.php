@@ -138,19 +138,19 @@ final class Purposes
             'learners' => [
                 'purpose' => 'Schullaufbahn der Lernenden (#32); Personalien nur zum Erkennen, bis connect sie liefert',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit der Schullaufbahn: Löschvorschlag nach dem Austritt, sobald die Rekursfrist abgelaufen ist und das folgende Schuljahr seit 30 Tagen läuft (R9; Archivpflicht ZU PRÜFEN, Umsetzung #22)',
+                'retention' => 'Löschvorschlag nach dem Austritt, sobald das folgende Schuljahr seit 30 Tagen läuft und keine Rekurs-Sperre besteht (R9); gelöscht auf Knopfdruck mit frischem zweitem Faktor (Schullaufbahn › Löschvorschlag, #256) samt Ereignissen, Klassenzuteilungen, Massnahmen und Historie; der Lösch-Job registry:loeschfristen zählt nur (Kategorie «career»); Archivpflicht ZU PRÜFEN',
                 'proposal' => true,
             ],
             'career_events' => [
                 'purpose' => 'Ereignisse der Schullaufbahn: Eintritt, Übertritt, Promotion, Repetition, Wechsel, Austritt (#32)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit der lernenden Person (R9; Archivpflicht ZU PRÜFEN, Umsetzung #22)',
+                'retention' => 'mit der lernenden Person (Löschvorschlag R9, #256; Lösch-Job registry:loeschfristen zählt nur); einzeln gelöschte Ereignisse: Historie 30 Tage nach der Löschung (U58); Archivpflicht ZU PRÜFEN',
                 'proposal' => true,
             ],
             'career_measures' => [
                 'purpose' => 'Sonderpädagogische Massnahmen je Lernende mit Zeitraum (#83, Konzept registry §1)',
                 'legal_basis' => 'VSG §§ 33 ff., VSM (ZU PRÜFEN, Auflage 223)',
-                'retention' => 'mit der lernenden Person; Vorschlag 1 Jahr nach Ende der Massnahme bzw. nach dem Austritt (ZU PRÜFEN, Auflage 225, Umsetzung #22)',
+                'retention' => 'mit der lernenden Person (Löschvorschlag R9, #256; Lösch-Job registry:loeschfristen zählt nur); eigene Frist 1 Jahr nach Ende der Massnahme für weiterhin aktive Personen ZU PRÜFEN (Auflage 225)',
                 'proposal' => true,
             ],
             'outbox_events' => [
@@ -349,7 +349,7 @@ final class Purposes
             'career_class_assignments' => [
                 'purpose' => 'Klassenzuteilung mit Zeitraum in der Schullaufbahn (#31, K8, R6)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 537)',
-                'retention' => 'mit der lernenden Person (R9; Archivpflicht ZU PRÜFEN, Umsetzung #22)',
+                'retention' => 'mit der lernenden Person (Löschvorschlag R9, #256; Lösch-Job registry:loeschfristen zählt nur); Archivpflicht ZU PRÜFEN',
                 'proposal' => true,
             ],
         ];

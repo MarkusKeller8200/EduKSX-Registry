@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Verwaltung;
 use App\Career\CareerEventType;
 use App\Career\CareerReadLog;
 use App\Career\CareerTimeline;
+use App\Career\LearnerDeletion;
 use App\Career\MeasureReadLog;
 use App\Career\SchoolLevel;
 use App\Http\Controllers\Controller;
@@ -13,10 +14,12 @@ use App\Models\CareerEvent;
 use App\Models\CareerMeasure;
 use App\Models\Learner;
 use App\Outbox\Outbox;
+use App\Retention\RetentionDates;
 use App\Support\SchoolYear;
 use App\Transition\Division;
 use App\Transition\MeasureType;
 use App\Transition\SchoolModel;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -133,6 +136,9 @@ class CareerController extends Controller
                     'school_house_name' => $a->school_house_name,
                     'class_name' => $a->class_name,
                 ])->values()->all(),
+            // Löschvorschlag (#256, R9): nur mit learners.delete; null, solange die Person nicht ausgetreten ist
+            'deletion' => Gate::allows('learners.delete')
+                ? LearnerDeletion::state($learner, CarbonImmutable::now(RetentionDates::TIMEZONE)) : null,
             // #83: nur mit career_measures.read, sonst gar nicht geliefert (auch nicht über Partial Reload)
             'measures' => Gate::allows('career_measures.read') ? Inertia::always(fn (): array => $this->measures($learner)) : null,
         ]);

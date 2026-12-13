@@ -10,10 +10,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - Auskunft nach § 20 IDG: «Gelöscht am» aus den Löschfristen (#260, Auflagen 955, 980–984). Kategorien, die der
   Lösch-Job nach Ablauf der Frist entfernt hat (Personalien, AHV-Nummer, besondere Angaben, Eltern, Elternzugang,
-  Rückseite, Termine, Zweitgespräch, Anfrage, Wünsche, Nachweis der Unterschrift), zeigen in PDF und JSON
-  «Gelöscht am <Datum> nach Ablauf der Löschfrist» statt «Keine Angaben». Das Datum ist die Fälligkeit (ab Beginn des
-  Sek-Schuljahrs der Einschulung). Bei hängigem Rekurs oder laufender Rekursfrist und bei Angaben, die noch
-  gespeichert sind, erscheint nichts als gelöscht; vorhandene Angaben stehen in der Datei. JSON neu mit den optionalen
+  Rückseite, Termine, Zweitgespräch, Anfrage, Wünsche, Nachweis der Unterschrift), zeigen in PDF und JSON «Keine
+  Angaben. Allfällige Angaben wurden am <Datum> nach Ablauf der Löschfrist gelöscht.» statt nur «Keine Angaben». Das
+  Datum ist die Fälligkeit (ab Beginn des Sek-Schuljahrs der Einschulung). Als gelöscht gilt eine Kategorie nur, wenn
+  der Lösch-Job seit der Fälligkeit gelaufen ist (Sicherheitsprotokoll `retention.run`) und die Quelltabelle keine
+  Zeilen mehr hat; nach Rechten ausgeblendete Einträge (z. B. Rückseite in einer Teilauskunft) zählen als vorhanden.
+  Bei hängigem Rekurs oder laufender Rekursfrist und bei Angaben, die noch gespeichert sind, erscheint nichts als
+  gelöscht; vorhandene Angaben stehen in der Datei. JSON neu mit den optionalen
   Feldern `deleted_on` und `deleted_reason` (Schema `registry.subject_access.v1` bleibt).
 
 - Umgebung test (`registry-test.eduksx.ch`) auf eduksx-test-01: Der Workflow **test-freigeben** setzt das Image-Tag

@@ -14,9 +14,14 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 - Freigabe Markus 13.12.2026; Branch `claude/folge-260-1797176413`, PR folgt. Auflage 955 umgesetzt, neu 980–984
   (belegt), keine Migration.
 - `SubjectAccessReport::RETENTION_OF` ordnet Kategorien der Auskunft den Kategorien des Lösch-Jobs zu; «gelöscht am»
-  nur bei abgelaufener Frist, aktiver Kategorie, ohne Rekurs-Sperre und fehlenden Angaben; Datum = Fälligkeit
-  (`RetentionDates`). JSON optional `deleted_on`, `deleted_reason`.
-- Offen (983): Hinweis «Frist abgelaufen, zurückgestellt» bei noch vorhandenen Angaben, Teillöschungen (Rückseiten-Anteile).
+  nur bei abgelaufener Frist, aktiver Kategorie, ohne Rekurs-Sperre, mit protokolliertem Lauf des Lösch-Jobs seit der
+  Fälligkeit (`retention.run`) und leerer Quelltabelle (nicht nur gefilterte Einträge: Teilauskunft ohne K4 meldet
+  ausgeblendete Rückseiten-Aufträge nicht als gelöscht); Datum = Fälligkeit (`RetentionDates`). Text «Keine Angaben.
+  Allfällige Angaben wurden am … nach Ablauf der Löschfrist gelöscht.» JSON optional `deleted_on`, `deleted_reason`.
+- Anfrage Zweitgespräch: Der Job löscht erledigte Anfragen schon 30 Tage nach «erledigt»; `done_at` ist danach weg,
+  das Datum bleibt die späteste Frist (Stichtag + 30 Tage).
+- Offen (983): Hinweis «Frist abgelaufen, zurückgestellt» bei noch vorhandenen Angaben, Teillöschungen
+  (Rückseiten-Anteile) – Folge-Issue #272 «Auskunft: zurückgestellte und teilweise gelöschte Kategorien kennzeichnen».
 
 ## Nachtrag 2026-12-12: Export für CMI und Escola (#142 Teil 2)
 

@@ -36,6 +36,7 @@ use App\Retention\Holds;
 use App\Retention\RetentionCatalog;
 use App\Retention\RetentionDates;
 use App\Signature\SignatureWorkflow;
+use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Import\ImportFields;
 use App\Transition\MeasureType;
@@ -54,7 +55,9 @@ use App\Transition\ReopenReason;
 use App\Transition\SchoolModel;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -74,7 +77,9 @@ use Illuminate\Support\Facades\Gate;
  * - Andere Kinder in Wünschen «ein anderes Kind», Nennungen in Wünschen anderer Eltern nur als Anzahl (Auflage 938).
  * - «Gelöscht am» (Auflage 955, #260): Kinder «nicht eintretend» mit dem Datum aus not_entering_at; sonst, wenn die
  *   Löschfrist der Kategorie (RetentionDates, #22) für die Einschulung abgelaufen, die Kategorie im Lösch-Job aktiv,
- *   keine Sperre (Rekurs) mehr wirksam ist und die Angaben fehlen, mit dem Fälligkeitsdatum. Was trotz abgelaufener
+ *   keine Sperre (Rekurs) mehr wirksam ist, der Lösch-Job seit der Fälligkeit gelaufen ist (retention.run) und die
+ *   Quelltabelle keine Zeilen mehr hat (nicht nur die nach Rechten gefilterten Einträge), mit dem Fälligkeitsdatum:
+ *   «Keine Angaben. Allfällige Angaben wurden am … nach Ablauf der Löschfrist gelöscht.» Was trotz abgelaufener
  *   Frist noch gespeichert ist, steht mit den Angaben in der Datei. JSON zusätzlich `deleted_on` (JJJJ-MM-TT) und
  *   `deleted_reason` (not_entering bzw. retention), nur bei Stand «deleted» (abwärtskompatibel im Schema v1).
  *
@@ -142,6 +147,8 @@ final class SubjectAccessReport
         'appointment' => ['round_work', true],
         'second_talk' => ['round_work', true],
         'wishes' => ['wishes', true],
+        // Der Job löscht erledigte Anfragen schon 30 Tage nach «erledigt»; done_at ist danach nicht mehr gespeichert,
+        // das Datum bleibt deshalb die späteste Frist (Stichtag + 30 Tage)
         'second_talk_request' => ['second_talk_requests', true],
         // Aufträge beim Signaturdienst bleiben gespeichert und erscheinen deshalb mit Angaben (Auflage 903)
         'signatures' => ['signature_proof', false],
@@ -150,7 +157,7 @@ final class SubjectAccessReport
     /** @var list<string> In der Auskunft über eine erziehungsberechtigte Person: die Person ist noch gespeichert, K2 also nicht gelöscht. */
     private const RETENTION_FOR_GUARDIAN = ['signatures'];
 
-    public const RETENTION_NOTICE = '«Gelöscht am» nennt bei abgelaufener Löschfrist den Tag, ab dem der Lösch-Job die Angaben entfernt (nächtlicher Lauf); bestand an diesem Tag eine Sperre (z. B. Rekurs), wurden sie erst nach deren Ende entfernt.';
+    public const RETENTION_NOTICE = 'Das Löschdatum nach Ablauf der Löschfrist ist der Tag, ab dem der Lösch-Job die Angaben entfernt (nächtlicher Lauf); bestand an diesem Tag eine Sperre (z. B. Rekurs), wurden sie erst nach deren Ende entfernt.';
 
     private const SIGNEE_ROLES = [
         'teacher' => 'Klassenlehrperson',
@@ -180,6 +187,9 @@ final class SubjectAccessReport
     private array $dueCache = [];
 
     private ?bool $appealHeld = null;
+
+    /** @var array<string, bool> Lauf des Lösch-Jobs seit der Fälligkeit (UTC) */
+    private array $runCache = [];
 
     /**
      * @param  string  $requester  student, guardian_1 oder guardian_2
@@ -562,7 +572,7 @@ final class SubjectAccessReport
             }
 
             return $entries;
-        });
+        }, fn (): bool => SignatureRequest::query()->where('transition_student_id', $s->id)->exists());
 
         $categories[] = $this->category('onsite_signatures', 'Unterschrift vor Ort', 'onsite_signatures', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
             $entries = [];
@@ -580,7 +590,7 @@ final class SubjectAccessReport
             }
 
             return $entries;
-        });
+        }, fn (): bool => OnsiteSignature::query()->where('transition_student_id', $s->id)->exists());
 
         $categories[] = $this->category('signed_documents', 'Signierte Dokumente (Liste)', 'signed_documents', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
             $entries = [];
@@ -597,7 +607,7 @@ final class SubjectAccessReport
             }
 
             return $entries;
-        });
+        }, fn (): bool => SignedDocument::query()->whereIn('signature_request_id', SignatureRequest::query()->where('transition_student_id', $s->id)->select('id'))->exists());
 
         $categories[] = $this->category('scans', 'Scans unterschriebener Blätter (Liste)', 'paper_scans', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
             return PaperScan::query()->where('transition_student_id', $s->id)
@@ -609,7 +619,7 @@ final class SubjectAccessReport
                     'Abgelegt am' => self::date($p->created_at),
                     'Wird gelöscht am' => self::date($p->delete_after),
                 ]))->values()->all();
-        });
+        }, fn (): bool => PaperScan::query()->where('transition_student_id', $s->id)->exists());
 
         $categories[] = $this->category('escola', 'Übertragungen ins Escola-Dossier', 'escola_transfers', 'placement_decisions.read_sensitive', fn (): array => EscolaTransfer::query()
             ->where('transition_student_id', $s->id)->where('dry_run', false)
@@ -777,7 +787,7 @@ final class SubjectAccessReport
                     'Unterschrieben am' => self::dateTime($signee->signed_at),
                     'Abgelehnt am' => self::dateTime($signee->declined_at),
                 ]))->values()->all();
-        });
+        }, fn (): bool => SignatureSignee::query()->where('transition_guardian_id', $guardian->id)->exists());
 
         $categories[] = $this->category('onsite_signatures', 'Eigene Unterschriften vor Ort', 'onsite_signatures', 'placement_decisions.read_sensitive', fn (): array => OnsiteSignature::query()
             ->where('transition_student_id', $s->id)->where('signer_role', 'guardian_'.$guardian->position)
@@ -786,7 +796,8 @@ final class SubjectAccessReport
             ->map(fn (OnsiteSignature $o): array => $this->fields([
                 'Dokument' => DocumentCodes::LABELS[$o->document] ?? $o->document,
                 'Unterschrieben am' => self::dateTime($o->signed_at),
-            ]))->values()->all());
+            ]))->values()->all(),
+            fn (): bool => OnsiteSignature::query()->where('transition_student_id', $s->id)->where('signer_role', 'guardian_'.$guardian->position)->exists());
 
         return $categories;
     }
@@ -794,10 +805,15 @@ final class SubjectAccessReport
     /**
      * Eine Kategorie mit Zweck, Rechtsgrundlage und Löschfrist; ohne Recht «nicht enthalten» (Auflagen 931, 952).
      *
+     * «Gelöscht am» nur, wenn die Quelltabelle für die betroffene Person keine Zeilen mehr hat: `$stored` prüft das bei
+     * Kategorien, deren Einträge nach Rechten gefiltert werden (z. B. Rückseite ohne read_special_needs). Sonst würde
+     * eine Teilauskunft ausgeblendete, noch gespeicherte Angaben als gelöscht melden (#260).
+     *
      * @param  callable(): array<int, list<array{label: string, value: string}>>  $entries
+     * @param  (callable(): bool)|null  $stored  Quelltabelle hat noch Zeilen (ungefiltert); null: Einträge sind ungefiltert
      * @return array<string, mixed>
      */
-    private function category(string $key, string $title, string $table, ?string $ability, callable $entries): array
+    private function category(string $key, string $title, string $table, ?string $ability, callable $entries, ?callable $stored = null): array
     {
         $purpose = Purposes::all()[$table];
         $category = [
@@ -811,19 +827,21 @@ final class SubjectAccessReport
             return $category + ['status' => 'omitted', 'status_label' => self::OMITTED_NOTE, 'entries' => []];
         }
         $data = array_values(array_filter($entries(), fn (array $entry): bool => $entry !== []));
-        if ($data === [] && $this->student->not_entering_at !== null && in_array($key, self::DELETED_ON_NOT_ENTERING, true)) {
+        // Angaben fehlen erst, wenn auch die Quelltabelle leer ist, nicht schon die gefilterten Einträge
+        $missing = $data === [] && ($stored === null || ! $stored());
+        if ($missing && $this->student->not_entering_at !== null && in_array($key, self::DELETED_ON_NOT_ENTERING, true)) {
             // «nicht eintretend» löscht sofort (U31): genauer als die Löschfrist (Auflage 955)
             $on = CarbonImmutable::instance($this->student->not_entering_at)->setTimezone(RetentionDates::TIMEZONE);
 
             return $category + ['status' => 'deleted', 'status_label' => 'Gelöscht am '.$on->format('d.m.Y').' (Kind tritt nicht in die Sekundarschule ein).',
                 'deleted_on' => $on->toDateString(), 'deleted_reason' => 'not_entering', 'entries' => []];
         }
-        $due = $data === [] ? $this->retentionDeletedOn($key) : null;
+        $due = $missing ? $this->retentionDeletedOn($key) : null;
         if ($due !== null) {
-            // Löschfrist abgelaufen, Kategorie aktiv, keine Sperre: der Lösch-Job hat die Angaben entfernt (Auflage 955, #260)
+            // Löschfrist abgelaufen, Kategorie aktiv, keine Sperre, Lösch-Job seither gelaufen (Auflage 955, #260)
             $this->retentionDeleted = true;
 
-            return $category + ['status' => 'deleted', 'status_label' => 'Gelöscht am '.$due->format('d.m.Y').' nach Ablauf der Löschfrist (sofern Angaben erfasst waren).',
+            return $category + ['status' => 'deleted', 'status_label' => 'Keine Angaben. Allfällige Angaben wurden am '.$due->format('d.m.Y').' nach Ablauf der Löschfrist gelöscht.',
                 'deleted_on' => $due->toDateString(), 'deleted_reason' => 'retention', 'entries' => []];
         }
 
@@ -835,7 +853,8 @@ final class SubjectAccessReport
     /**
      * Fälligkeit der Löschfrist, wenn die Kategorie als gelöscht gilt (Auflage 955, #260): Frist für die Einschulung des
      * Kindes abgelaufen (Stichtag C = Beginn des Sek-Schuljahrs, RetentionDates), Kategorie im Lösch-Job aktiv und keine
-     * Rekurs-Sperre mehr (Holds, wie im Job). Sonst null («Keine Angaben»). Datum = Fälligkeit, nicht der Lauf: der
+     * Rekurs-Sperre mehr (Holds, wie im Job), seither mindestens ein Lauf des Jobs. Sonst null («Keine Angaben»).
+     * Datum = Fälligkeit, nicht der Lauf: der
      * Job schreibt kein Datum je Kind (Auflage 900, Nachweis nur je Einschulung und Kategorie); er läuft täglich um
      * 03:35, Fristen enden um 00:00 – ohne Sperre also am selben Tag.
      */
@@ -859,7 +878,19 @@ final class SubjectAccessReport
             }
         }
 
-        return $due;
+        return $this->retentionRanSince($due) ? $due : null;
+    }
+
+    /**
+     * Mindestens ein Lauf des Lösch-Jobs seit der Fälligkeit im Sicherheitsprotokoll (retention.run, nur mit
+     * Ausführung, nicht bei der Vorschau). Ohne Lauf (Job aus, Ausfall) sind die Angaben nicht gelöscht, nur leer.
+     */
+    private function retentionRanSince(CarbonImmutable $due): bool
+    {
+        $since = $due->utc()->toDateTimeString();
+
+        return $this->runCache[$since] ??= DB::table(SecurityLog::table())->where('action', 'retention.run')
+            ->where('organization_id', strtolower(Organization::id()))->where('occurred_at', '>=', $since)->exists();
     }
 
     /** Fälligkeit der Kategorie des Lösch-Jobs, wenn abgelaufen und aktiv; sonst null. */

@@ -9,6 +9,26 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-13: Auskunft mit Kopien der Scans und signierten PDF (#259)
+
+- Freigabe Markus 13.12.2026; Branch `claude/folge-259-1797179225` (auf dem Stand von #260), PR folgt. Auflage 942
+  umgesetzt, neu 1005–1011 (belegt), keine Migration.
+- Option «Kopien beilegen» (Vorgabe aus, nur Auskunft über das Kind, eigene Bestätigung «Kopien auf Angaben Dritter
+  prüfen»): Download als ZIP mit der Auskunft im gewählten Format und Ordner «Kopien»
+  (`scan-formular-2026-11-03.pdf`, `signiert-formular-2026-11-05.pdf`, ohne Namen). Rückseite nur mit K4, sonst
+  Hinweis «nicht enthalten – separat durch eine berechtigte Person». Protokoll `subject_access.exported` mit
+  `copies` (Anzahl) und `copies_requested`.
+- ZIP im Arbeitsspeicher mit eigenem Schreiber `App\Support\MemoryZip` (Methode «stored», ohne ext-zip): ZipArchive
+  schreibt nur in Dateien, die entschlüsselten Kopien lägen sonst kurz auf der Platte. Grenze
+  `registry.subject_access.copies_max_mb` (50 MB) vor dem Entschlüsseln. `MemoryZip::bytes()` übergibt das Archiv
+  ohne zweite Vollkopie (danach ist das Objekt leer); lokal gemessen mit 45 MB erfundenen Kopien (15 × 3 MB,
+  verschlüsselt wie in der Datenbank) unter memory_limit 256M: Spitze 67 MB statt 104 MB, 0,5 s (keine CI-Messung).
+- Kopie zwischen Bericht und ZIP gelöscht oder Prüfsumme falsch: Meldung beim Feld «Kopien», keine Datei, kein
+  Protokoll (statt 404/500). Der Hinweis in der Datei nennt neu das Signaturprotokoll signierter PDF (E-Mail- und
+  IP-Adressen weiterer Unterzeichnender).
+- Offen: Schwärzung der Kopien ist organisatorisch (1007, mit DSB prüfen, #45); Test `MemoryZipTest::test_zip_archive_liest_das_archiv`
+  braucht ext-zip (lokal übersprungen, in der CI ausgeführt).
+
 ## Nachtrag 2026-12-13: Löschvorschlag der Schullaufbahn (#256)
 
 - Freigabe Markus 13.12.2026; Branch `claude/folge-256-1797179225`. Seite Schullaufbahn › Löschvorschlag
@@ -169,7 +189,7 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
 - **Nur Markus:** Fristen A1–A10, U56–U63 bestätigen; Archivpflicht A4 (#255); Vorabkontrolle/DSFA einreichen (#8);
   #28 Entra (braucht Core #86); #29 Hosting, Verträge, SPF/DKIM, Pentest; #45 Schlussprüfung; #242 Demo-Instanz;
   #247 Probelauf CMI/Escola; Sicherungsrotation (912); zuständige Stelle für Auskunft (940).
-- Belegte Nummern: Auflagen bis **1004** (921–929 vergeben: #258, #262, #261; 960–966 #257; 970–979 #256; 980–989 #271; 1000–1004 #260; reserviert 1005–1011 #259, 1012–1019 #267), Migrationen bis `2026_12_17_03`, Entscheide bis **U63**.
+- Belegte Nummern: Auflagen bis **1011** (921–929 vergeben: #258, #262, #261; 960–966 #257; 970–979 #256; 980–989 #271; 1000–1004 #260; 1005–1011 #259; reserviert 1012–1019 #267), Migrationen bis `2026_12_17_03`, Entscheide bis **U63**.
 
 ## Start nächster Chat (Übergabe 2026-12-11, Zuteilung und Leitfaden 0.4.0)
 

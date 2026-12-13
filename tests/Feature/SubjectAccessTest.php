@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Mail\RoleRequestMail;
+use App\Models\PaperScan;
 use App\Models\ParentAccess;
 use App\Models\ParentPreliminaryResponse;
 use App\Models\ParentReportItem;
@@ -13,6 +14,7 @@ use App\Models\PlacementWish;
 use App\Models\RoleRequest;
 use App\Models\SignatureRequest;
 use App\Models\SignatureSignee;
+use App\Models\SignedDocument;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
@@ -33,9 +35,11 @@ use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
+use Tests\Unit\MemoryZipTest;
 
 /**
- * Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–956; «gelöscht am» aus den Löschfristen #260). Nur erfundene Daten.
+ * Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–956; «gelöscht am» aus den Löschfristen #260; Kopien als ZIP
+ * #259, Auflagen 1005–1011). Nur erfundene Daten.
  */
 final class SubjectAccessTest extends TestCase
 {
@@ -458,7 +462,9 @@ final class SubjectAccessTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF', (string) $response->getContent());
         $this->assertStringEndsWith('.pdf"', (string) $response->headers->get('Content-Disposition'));
-        $this->assertSame($before, $this->tempFiles(), 'PDF darf keine temporären Dateien anlegen (Auflage 953)');
+        // Geprüft wird «keine neuen Dateien aus dieser Anfrage» statt «Verzeichnis unverändert» (früher assertSame($before, …)):
+        // andere Tests, z. B. DemoTour, legen parallel Dateien in /tmp an oder räumen sie weg (siehe tempFiles()).
+        $this->assertSame([], array_values(array_diff($this->tempFiles(), $before)), 'PDF darf keine temporären Dateien anlegen (Auflage 953)');
     }
 
     public function test_pdf_baut_auch_eine_leere_struktur(): void
@@ -651,6 +657,173 @@ final class SubjectAccessTest extends TestCase
         }
     }
 
+    public function test_kopien_als_zip_rueckseite_nur_mit_k4(): void
+    {
+        $this->storeCopies();
+        $day = now()->setTimezone('Europe/Zurich')->format('Y-m-d');
+        $this->signInWithSubjectAccess('school_head');
+        $before = $this->tempFiles();
+        $response = $this->post($this->url(), $this->valid(['copies' => '1', 'copies_confirmed' => '1']))->assertOk()
+            ->assertHeader('Content-Type', 'application/zip')->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertSame([], array_values(array_diff($this->tempFiles(), $before)), 'ZIP darf keine temporären Dateien anlegen (Auflage 1008)');
+        $this->assertSame('attachment; filename="auskunft-kind-DS-2027-17-'.now()->format('Y-m-d').'.zip"', $response->headers->get('Content-Disposition'));
+        $files = MemoryZipTest::unzip((string) $response->getContent());
+        $this->assertSame([
+            'Kopien/scan-formular-'.$day.'.pdf',
+            'Kopien/scan-rueckseite-'.$day.'.pdf',
+            'Kopien/signiert-formular-'.$day.'.pdf',
+            'Kopien/signiert-rueckseite-'.$day.'.pdf',
+            'auskunft-kind-DS-2027-17-'.now()->format('Y-m-d').'.json',
+        ], collect(array_keys($files))->sort()->values()->all());
+        $this->assertSame("%PDF-1.4\nERFUNDEN-SCAN-rueckseite\n", $files['Kopien/scan-rueckseite-'.$day.'.pdf']);
+        $this->assertSame("%PDF-1.4\nERFUNDEN-SIGNIERT-".SignatureRequest::KIND_FORM."\n", $files['Kopien/signiert-formular-'.$day.'.pdf']);
+        $json = json_decode($files['auskunft-kind-DS-2027-17-'.now()->format('Y-m-d').'.json'], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($json);
+        $this->assertArrayNotHasKey('_copies', $json);
+        $scans = collect($json['categories'])->keyBy('key')['scans'];
+        $this->assertContains(['label' => 'Kopie', 'value' => 'Kopien/scan-formular-'.$day.'.pdf'], $scans['entries'][0]);
+        $this->assertNotContains(SubjectAccessReport::COPIES_NOT_INCLUDED, $json['not_included']);
+        $this->assertContains(SubjectAccessReport::COPIES_NOTICE, $json['notices']);
+        $this->assertNotContains(SubjectAccessReport::COPIES_SPECIAL_OMITTED, $json['notices']);
+        $details = $this->exportEvent();
+        $this->assertSame(4, $details['copies']);
+        $this->assertTrue($details['copies_requested']);
+        $raw = (string) json_encode($details);
+        $this->assertStringNotContainsString('scan-', $raw);
+        $this->assertStringNotContainsString('signiert-', $raw);
+        $this->assertTrue(DB::table('security_events')->where('action', 'special_needs.read')->where('details', 'like', '%subject_access%')->exists());
+
+        // Administration ohne K4 (U15): keine Rückseite, nur der Hinweis (ohne Angabe, ob es eine gibt)
+        $this->flushSession();
+        $this->signInWithSubjectAccess('admin');
+        $response = $this->post($this->url(), $this->valid(['copies' => '1', 'copies_confirmed' => '1', 'format' => 'pdf']))->assertOk()
+            ->assertHeader('Content-Type', 'application/zip');
+        $files = MemoryZipTest::unzip((string) $response->getContent());
+        $this->assertSame([
+            'Kopien/scan-formular-'.$day.'.pdf',
+            'Kopien/signiert-formular-'.$day.'.pdf',
+            'auskunft-kind-DS-2027-17-'.now()->format('Y-m-d').'.pdf',
+        ], collect(array_keys($files))->sort()->values()->all());
+        $this->assertStringStartsWith('%PDF', $files['auskunft-kind-DS-2027-17-'.now()->format('Y-m-d').'.pdf']);
+        $this->assertSame(2, $this->exportEvent()['copies']);
+        $files = MemoryZipTest::unzip((string) $this->post($this->url(), $this->valid(['copies' => '1', 'copies_confirmed' => '1']))->assertOk()->getContent());
+        $json = json_decode($files['auskunft-kind-DS-2027-17-'.now()->format('Y-m-d').'.json'], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($json);
+        $this->assertContains(SubjectAccessReport::COPIES_SPECIAL_OMITTED, $json['notices']);
+    }
+
+    public function test_kopien_nur_mit_option_und_bestaetigung(): void
+    {
+        $this->storeCopies();
+        $this->signInWithSubjectAccess('school_head');
+        // Vorgabe aus: Auskunft wie bisher, nur Liste
+        $json = $this->decode($this->post($this->url(), $this->valid())->assertOk()->assertHeader('Content-Type', 'application/json; charset=UTF-8'));
+        $this->assertArrayNotHasKey('_copies', $json);
+        $this->assertContains(SubjectAccessReport::COPIES_NOT_INCLUDED, $json['not_included']);
+        $this->assertStringNotContainsString('Kopien/', (string) json_encode($json));
+        $details = $this->exportEvent();
+        $this->assertSame(0, $details['copies']);
+        $this->assertFalse($details['copies_requested']);
+
+        // Kopien ohne eigene Bestätigung: keine Datei, kein Protokoll
+        $count = DB::table('security_events')->where('action', 'subject_access.exported')->count();
+        $this->post($this->url(), $this->valid(['copies' => '1']))->assertSessionHasErrors('copies_confirmed');
+        $this->assertSame($count, DB::table('security_events')->where('action', 'subject_access.exported')->count());
+
+        // Auskunft über eine erziehungsberechtigte Person: nie Kopien (U63)
+        $this->post($this->url(), ['subject' => 'guardian_1', 'format' => 'json', 'reference' => 'DS 2028.2', 'confirmed' => '1', 'copies' => '1'])
+            ->assertOk()->assertHeader('Content-Type', 'application/json; charset=UTF-8');
+        $this->assertSame(0, $this->exportEvent()['copies']);
+    }
+
+    public function test_kopien_ueber_der_grenze_ohne_datei_und_protokoll(): void
+    {
+        config(['registry.subject_access.copies_max_mb' => 1]);
+        $request = $this->storedRequest(SignatureRequest::KIND_FORM);
+        $signed = new SignedDocument(['signature_request_id' => $request->id, 'signed_at' => now(), 'delete_after' => now()->addYear()]);
+        $signed->setPdf("%PDF-1.4\n".str_repeat('E', 1024 * 1024 + 1), 'app');
+        $signed->save();
+        $this->signInWithSubjectAccess('school_head');
+        $this->post($this->url(), $this->valid(['copies' => '1', 'copies_confirmed' => '1']))->assertSessionHasErrors('copies');
+        $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.exported')->exists());
+    }
+
+    public function test_geloeschte_oder_beschaedigte_kopie_ohne_datei_und_protokoll(): void
+    {
+        $this->storeCopies();
+        $this->signInWithSubjectAccess('school_head');
+        $events = DB::table('security_events')->count();
+
+        // Prüfsumme stimmt nicht: Meldung statt Fehler 500, keine Datei, kein Protokoll
+        DB::table('paper_scans')->where('document', 'formular')->update(['sha256' => str_repeat('f', 64)]);
+        $this->post($this->url(), $this->valid(['copies' => '1', 'copies_confirmed' => '1']))
+            ->assertRedirect()->assertSessionHasErrors(['copies' => 'Eine Kopie lässt sich nicht lesen (Prüfsumme oder Verschlüsselung stimmt nicht). Bitte die Auskunft ohne Kopien erstellen und die beschädigte Datei melden.']);
+        $this->assertSame($events, DB::table('security_events')->count());
+
+        // Kopie zwischen Bericht und ZIP gelöscht: Meldung statt Fehler 404 (gelöscht, sobald der Bericht sie gelesen hat)
+        DB::table('paper_scans')->where('document', 'formular')->delete();
+        $deleted = false;
+        PaperScan::retrieved(function (PaperScan $scan) use (&$deleted): void {
+            if (! $deleted) {
+                $deleted = true;
+                DB::table('paper_scans')->where('id', $scan->id)->delete();
+            }
+        });
+        $this->post($this->url(), $this->valid(['copies' => '1', 'copies_confirmed' => '1']))
+            ->assertRedirect()->assertSessionHasErrors(['copies' => 'Eine Kopie wurde während der Erstellung gelöscht. Bitte die Auskunft neu erstellen.']);
+        $this->assertTrue($deleted);
+        $this->assertSame($events, DB::table('security_events')->count());
+    }
+
+    public function test_seite_zeigt_die_option_kopien(): void
+    {
+        $this->signInWithSubjectAccess('admin');
+        $this->get($this->url())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('verwaltung/kinder/auskunft')
+            ->where('copies.special_omitted', true)
+            ->where('copies.max_mb', 50)
+            ->where('copies.notice', SubjectAccessReport::COPIES_NOTICE));
+    }
+
+    /** Erfundene Scans (Formular, Rückseite) und signierte PDF (Formular, Rückseite) des Kindes. */
+    private function storeCopies(): void
+    {
+        foreach (['formular', 'rueckseite'] as $document) {
+            $scan = new PaperScan(['transition_student_id' => $this->student->id, 'document' => $document, 'pages' => 1, 'delete_after' => now()->addYear()]);
+            $scan->setPdf("%PDF-1.4\nERFUNDEN-SCAN-".$document."\n");
+            $scan->save();
+        }
+        foreach ([SignatureRequest::KIND_FORM, SignatureRequest::KIND_SPECIAL_NEEDS] as $kind) {
+            $request = $this->storedRequest($kind);
+            $signed = new SignedDocument(['signature_request_id' => $request->id, 'signed_at' => now(), 'delete_after' => now()->addYear()]);
+            $signed->setPdf("%PDF-1.4\nERFUNDEN-SIGNIERT-".$kind."\n", SignedDocument::keyRefFor($kind));
+            $signed->save();
+        }
+    }
+
+    private function storedRequest(string $kind): SignatureRequest
+    {
+        $request = new SignatureRequest;
+        $request->forceFill([
+            'transition_student_id' => $this->student->id, 'document_kind' => $kind, 'status' => 'stored', 'provider' => 'fake',
+            'initiated_by_type' => 'user', 'sent_at' => now(), 'completed_at' => now(), 'stored_at' => now(),
+            'signed_sha256' => str_repeat('a', 64), 'provider_document_id' => 'erfunden-'.$kind, 'remote_deleted_at' => now(),
+        ])->save();
+
+        return $request;
+    }
+
+    /** @return array<string, mixed> */
+    private function exportEvent(): array
+    {
+        $event = DB::table('security_events')->where('action', 'subject_access.exported')->orderByDesc('id')->first();
+        $this->assertNotNull($event);
+        $details = json_decode((string) $event->details, true);
+        $this->assertIsArray($details);
+
+        return $details;
+    }
+
     private function guardian(int $position): TransitionGuardian
     {
         return TransitionGuardian::query()->where('transition_student_id', $this->student->id)->where('position', $position)->firstOrFail();
@@ -713,17 +886,28 @@ final class SubjectAccessTest extends TestCase
         return $json;
     }
 
-    /** @return list<string> */
+    /**
+     * Dateien im Temp-Verzeichnis (und im Cache von TCPDF) als Menge. Die Tests vergleichen nur «keine neuen Dateien aus
+     * dieser Anfrage» (vorher/nachher), nicht ein leeres Verzeichnis: andere Tests legen dort parallel Dateien an (z. B.
+     * DemoTour über DemoFixtures die Vorlage `registry-demo-vorlage-*.sqlite` und `registry-demo-test-*`). Diese Dateien
+     * sind ausgenommen; Verzeichnisse werden ohne Schrägstrich am Ende verglichen und jede Datei zählt einmal, auch wenn
+     * `K_PATH_CACHE` und `sys_get_temp_dir()` dasselbe Verzeichnis sind (sonst erschien die Vorlage doppelt).
+     *
+     * @return list<string>
+     */
     private function tempFiles(): array
     {
         $files = [];
-        foreach (array_unique([sys_get_temp_dir(), defined('K_PATH_CACHE') ? (string) constant('K_PATH_CACHE') : sys_get_temp_dir()]) as $dir) {
-            foreach (glob(rtrim($dir, '/').'/*') ?: [] as $file) {
-                $files[] = $file;
+        $dirs = array_unique(array_map(fn (string $dir): string => rtrim($dir, '/'), [sys_get_temp_dir(), defined('K_PATH_CACHE') ? (string) constant('K_PATH_CACHE') : sys_get_temp_dir()]));
+        foreach ($dirs as $dir) {
+            foreach (glob($dir.'/*') ?: [] as $file) {
+                if (! str_starts_with(basename($file), 'registry-demo-')) {
+                    $files[$file] = true;
+                }
             }
         }
-        sort($files);
+        ksort($files);
 
-        return $files;
+        return array_keys($files);
     }
 }

@@ -8,6 +8,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Auskunft nach § 20 IDG: Kopien der Scans und signierten PDF beilegen (#259, Auflagen 942, 1005–1011). Mit der
+  Option «Kopien beilegen» (Vorgabe aus, nur bei der Auskunft über das Kind, mit eigener Bestätigung «Kopien vor der
+  Übergabe auf Angaben Dritter prüfen») ist der Download ein ZIP mit der Auskunft im gewählten Format und dem Ordner
+  «Kopien» (z. B. `scan-formular-2026-11-03.pdf`, `signiert-formular-2026-11-05.pdf`, ohne Namen). Die Rückseite
+  kommt nur mit dem Leserecht K4 dazu, sonst steht «nicht enthalten – separat durch eine berechtigte Person» in der
+  Datei. Das ZIP entsteht nur im Arbeitsspeicher (ohne ext-zip und ohne temporäre Datei), höchstens 50 MB Kopien
+  (`registry.subject_access.copies_max_mb`). Das Sicherheitsprotokoll `subject_access.exported` nennt die Anzahl
+  Dateien (`copies`), keine Dateinamen. Der Hinweis in der Datei nennt auch das Signaturprotokoll signierter PDF
+  (E-Mail- und IP-Adressen weiterer Unterzeichnender); eine inzwischen gelöschte oder beschädigte Kopie ergibt eine
+  Meldung ohne Datei und ohne Protokoll.
+
 - Löschvorschlag der Schullaufbahn (#256, Story 22-8, R9): Neue Seite Schullaufbahn › Löschvorschlag zeigt ausgetretene
   Personen, bei denen das Schuljahr nach dem Austritt seit 30 Tagen läuft und kein Rekurs zum Übertritt hängig ist
   (nur Name, Austritt, fällig seit). «Person löschen» – auch auf der Seite der Person – löscht die Person mit allen

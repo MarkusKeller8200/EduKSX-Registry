@@ -25,6 +25,8 @@ type Props = {
     omitted: string[];
     not_included: string[];
     handling: string;
+    /** Kopien der Scans und signierten PDF (#259, Auflagen 1005–1011) */
+    copies: { special_omitted: boolean; max_mb: number; notice: string };
     csrf_token: string;
     /** Eingaben nach einem Prüffehler (#262) */
     old?: Partial<
@@ -35,7 +37,9 @@ type Props = {
             | 'reference'
             | 'confirmed'
             | 'authority_confirmed'
-            | 'free_text',
+            | 'free_text'
+            | 'copies'
+            | 'copies_confirmed',
             string
         >
     >;
@@ -48,14 +52,16 @@ type Errors = Partial<
         | 'format'
         | 'reference'
         | 'confirmed'
-        | 'authority_confirmed',
+        | 'authority_confirmed'
+        | 'copies'
+        | 'copies_confirmed',
         string
     >
 >;
 
 /**
  * Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–955): über das Kind oder eine erziehungsberechtigte
- * Person, als JSON oder PDF. Der Download ist ein natives POST-Formular (Datei direkt in der Antwort, nie auf dem
+ * Person, als JSON oder PDF; auf Wunsch mit Kopien der Scans und signierten PDF als ZIP (#259). Der Download ist ein natives POST-Formular (Datei direkt in der Antwort, nie auf dem
  * Server); Fehler kommen nach der Weiterleitung als Fehlermeldungen zurück.
  */
 export default function SubjectAccess({
@@ -64,6 +70,7 @@ export default function SubjectAccess({
     omitted,
     not_included,
     handling,
+    copies,
     csrf_token,
     old = {},
 }: Props) {
@@ -77,6 +84,10 @@ export default function SubjectAccess({
     const [confirmed, setConfirmed] = useState(old.confirmed === '1');
     const [authority, setAuthority] = useState(old.authority_confirmed === '1');
     const [freeText, setFreeText] = useState(old.free_text === '1');
+    const [withCopies, setWithCopies] = useState(old.copies === '1');
+    const [copiesConfirmed, setCopiesConfirmed] = useState(
+        old.copies_confirmed === '1',
+    );
     const errorSummary = useRef<HTMLDivElement>(null);
     const forStudent = subject === 'student';
     const people = [
@@ -250,6 +261,37 @@ export default function SubjectAccess({
                             onChange={(e) => setFreeText(e.target.checked)}
                         />
                     ) : null}
+                    {forStudent ? (
+                        <Checkbox
+                            name="copies"
+                            value="1"
+                            label="Kopien der Scans und signierten PDF beilegen"
+                            hint={`Die Datei wird dann ein ZIP mit der Auskunft und dem Ordner «Kopien». Nur auf ausdrücklichen Wunsch der gesuchstellenden Person; zusammen höchstens ${copies.max_mb} MB.`}
+                            checked={withCopies}
+                            error={errors.copies}
+                            onChange={(e) => setWithCopies(e.target.checked)}
+                        />
+                    ) : null}
+                    {forStudent && withCopies ? (
+                        <>
+                            <Alert variant="warning" title="Kopien prüfen">
+                                {copies.notice}
+                                {copies.special_omitted
+                                    ? ' Kopien der Rückseite (K4) sind nicht enthalten – separat durch eine berechtigte Person.'
+                                    : null}
+                            </Alert>
+                            <Checkbox
+                                name="copies_confirmed"
+                                value="1"
+                                label="Ich prüfe die Kopien vor der Übergabe auf Angaben Dritter und schwärze sie nötigenfalls."
+                                checked={copiesConfirmed}
+                                error={errors.copies_confirmed}
+                                onChange={(e) =>
+                                    setCopiesConfirmed(e.target.checked)
+                                }
+                            />
+                        </>
+                    ) : null}
                     {omitted.length > 0 ? (
                         <Alert variant="info" title="Nicht in dieser Datei">
                             <p>
@@ -278,7 +320,7 @@ export default function SubjectAccess({
                     number={4}
                     title="Datei herunterladen"
                     columns={1}
-                    description="PDF zum Ausdrucken, JSON für die maschinelle Weitergabe."
+                    description="PDF zum Ausdrucken, JSON für die maschinelle Weitergabe. Mit Kopien als ZIP (Auskunft im gewählten Format und Ordner «Kopien»)."
                 >
                     <RadioGroup
                         legend="Format"

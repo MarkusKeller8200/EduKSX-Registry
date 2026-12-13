@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
+use App\Models\PaperScan;
 use App\Models\RoleRequest;
+use App\Models\SignedDocument;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Support\MemoryZip;
 use App\Support\Organization;
 use App\Transition\SubjectAccess\SubjectAccessPdf;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Gate;
@@ -18,6 +22,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 /**
  * Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–955): Seite mit Auswahl und Download als JSON oder PDF.
@@ -26,6 +31,12 @@ use Inertia\Response;
  * und beim Kind «Vertretungsbefugnis bzw. Urteilsfähigkeit geprüft» (Auflagen 935, 950). Freitexte im Klartext nur mit
  * eigener Bestätigung (Auflage 951). Datei direkt in der Antwort, nie auf dem Server (Auflagen 933, 953), Dateiname mit
  * bereinigter Geschäftsnummer und Datum, ohne Namen und UUID (Auflage 954). Protokoll nur mit IDs (Auflage 934).
+ *
+ * Kopien (#259, Auflagen 942, 1005–1011): nur bei der Auskunft über das Kind und nur mit der Option «Kopien beilegen»
+ * (Vorgabe aus) und eigener Bestätigung; dann ZIP mit der Auskunft im gewählten Format und dem Ordner «Kopien»
+ * (Scans, signierte PDF; Rückseite nur mit K4). Das ZIP entsteht im Arbeitsspeicher (MemoryZip), die Kopien werden
+ * einzeln entschlüsselt; Grenze `registry.subject_access.copies_max_mb` vor dem Entschlüsseln. Protokoll mit der
+ * Anzahl Dateien, ohne Dateinamen.
  */
 class SubjectAccessController extends Controller
 {
@@ -57,6 +68,11 @@ class SubjectAccessController extends Controller
             'omitted' => SubjectAccessReport::omittedFor($user),
             'not_included' => SubjectAccessReport::NOT_INCLUDED,
             'handling' => SubjectAccessReport::HANDLING,
+            'copies' => [
+                'special_omitted' => ! Gate::forUser($user)->allows('transition_students.read_special_needs'),
+                'max_mb' => self::copiesMaxMb(),
+                'notice' => SubjectAccessReport::COPIES_NOTICE,
+            ],
             'csrf_token' => csrf_token(),
             'old' => self::oldInput($request),
         ]);
@@ -74,6 +90,8 @@ class SubjectAccessController extends Controller
             'confirmed' => ['accepted'],
             'authority_confirmed' => ['exclude_unless:subject,student', 'accepted'],
             'free_text' => ['nullable', 'boolean'],
+            'copies' => ['exclude_unless:subject,student', 'nullable', 'boolean'],
+            'copies_confirmed' => ['exclude_unless:subject,student', 'exclude_unless:copies,1', 'accepted'],
         ], [
             'subject.in' => 'Bitte wählen, über wen die Auskunft erteilt wird.',
             'requester.required_if' => 'Bitte die gesuchstellende Person wählen.',
@@ -83,14 +101,16 @@ class SubjectAccessController extends Controller
             'reference.regex' => 'Nur Geschäftsnummer mit mindestens einer Ziffer: Buchstaben, Ziffern, Leerzeichen, Punkt, Schrägstrich und Bindestrich, keine Namen.',
             'confirmed.accepted' => 'Bitte bestätigen, dass das Gesuch schriftlich vorliegt und die Identität geprüft ist.',
             'authority_confirmed.accepted' => 'Bitte bestätigen, dass die Vertretungsbefugnis bzw. die Urteilsfähigkeit geprüft ist.',
+            'copies_confirmed.accepted' => 'Bitte bestätigen, dass die Kopien vor der Übergabe auf Angaben Dritter geprüft werden.',
         ]);
         $reference = trim((string) $data['reference']);
         $format = (string) $data['format'];
         $freeText = (bool) ($data['free_text'] ?? false);
+        $withCopies = $data['subject'] === 'student' && (bool) ($data['copies'] ?? false);
 
         if ($data['subject'] === 'student') {
             $requester = (string) $data['requester'];
-            $report = SubjectAccessReport::forStudent($user, $student, $requester, $reference, $freeText);
+            $report = SubjectAccessReport::forStudent($user, $student, $requester, $reference, $freeText, $withCopies);
             $position = null;
         } else {
             $position = (int) substr((string) $data['subject'], -1);
@@ -104,11 +124,22 @@ class SubjectAccessController extends Controller
 
         // Zuerst die Datei bauen, erst danach Lese- und Sicherheitsprotokoll (kein Protokoll ohne Datei)
         $reads = $report;
-        unset($report['_reads']);
+        /** @var list<array{type: 'scan'|'signed', id: string, path: string}> $copies */
+        $copies = is_array($report['_copies'] ?? null) ? $report['_copies'] : [];
+        unset($report['_reads'], $report['_copies']);
+        if ($withCopies) {
+            self::checkCopiesSize($copies);
+        }
         $name = self::fileName($position, $reference, $format);
         $body = $format === 'pdf'
             ? $pdf->bytes($report)
             : (string) json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $contentType = $format === 'pdf' ? 'application/pdf' : 'application/json; charset=UTF-8';
+        if ($withCopies) {
+            $body = self::zip($name, $body, $copies);
+            $name = self::fileName($position, $reference, 'zip');
+            $contentType = 'application/zip';
+        }
 
         SubjectAccessReport::logReads($reads, $student);
         $categories = is_array($report['categories']) ? $report['categories'] : [];
@@ -122,10 +153,13 @@ class SubjectAccessController extends Controller
             'categories' => array_values(array_map(fn (array $c): string => (string) $c['key'], array_filter($categories, fn (array $c): bool => $c['status'] !== 'omitted'))),
             'omitted' => array_values(array_map(fn (array $c): string => (string) $c['key'], array_filter($categories, fn (array $c): bool => $c['status'] === 'omitted'))),
             'reference' => $reference,
+            // Anzahl beigelegter Kopien, ohne Dateinamen und Inhalte (Auflage 1011)
+            'copies_requested' => $withCopies,
+            'copies' => count($copies),
         ]);
 
         return response($body, 200, [
-            'Content-Type' => $format === 'pdf' ? 'application/pdf' : 'application/json; charset=UTF-8',
+            'Content-Type' => $contentType,
             'Content-Disposition' => 'attachment; filename="'.$name.'"',
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
@@ -146,6 +180,65 @@ class SubjectAccessController extends Controller
         return 'auskunft-'.$subject.'-'.$clean.'-'.now()->format('Y-m-d').'.'.$format;
     }
 
+    /** Grösste Summe der Kopien in MB (Speicher: ZIP im Arbeitsspeicher, Auflage 1009). */
+    public static function copiesMaxMb(): int
+    {
+        return max(1, (int) config('registry.subject_access.copies_max_mb', 50));
+    }
+
+    /**
+     * Grösse der Kopien vor dem Entschlüsseln prüfen (aus size_bytes, ohne Inhalt zu laden); darüber kein Download und
+     * kein Protokoll (Auflage 1009).
+     *
+     * @param  list<array{type: 'scan'|'signed', id: string, path: string}>  $copies
+     */
+    private static function checkCopiesSize(array $copies): void
+    {
+        $ids = ['scan' => [], 'signed' => []];
+        foreach ($copies as $copy) {
+            $ids[$copy['type']][] = $copy['id'];
+        }
+        $total = (int) PaperScan::query()->whereIn('id', $ids['scan'])->sum('size_bytes')
+            + (int) SignedDocument::query()->whereIn('id', $ids['signed'])->sum('size_bytes');
+        if ($total > self::copiesMaxMb() * 1024 * 1024) {
+            throw ValidationException::withMessages(['copies' => 'Die Kopien sind zusammen grösser als '.self::copiesMaxMb().' MB. Bitte die Auskunft ohne Kopien erstellen und die Dateien einzeln über die Seite des Kindes herunterladen.']);
+        }
+    }
+
+    /**
+     * ZIP im Arbeitsspeicher: Auskunft und Ordner «Kopien»; jede Kopie einzeln geladen, entschlüsselt (mit Prüfsumme)
+     * und gleich wieder freigegeben, nie als Datei (Auflage 1008). Das Archiv liegt nur einmal im Speicher
+     * (`MemoryZip::bytes` übergibt die Daten ohne zweite Vollkopie).
+     *
+     * Wurde eine Kopie zwischen Bericht und ZIP gelöscht oder stimmt ihre Prüfsumme nicht, gibt es eine Meldung statt
+     * eines Fehlers 404/500 – ohne Datei und ohne Protokoll, weil beides erst nach dem ZIP entsteht.
+     *
+     * @param  list<array{type: 'scan'|'signed', id: string, path: string}>  $copies
+     */
+    private static function zip(string $reportName, string $report, array $copies): string
+    {
+        $zip = new MemoryZip;
+        $zip->add($reportName, $report);
+        foreach ($copies as $copy) {
+            $model = $copy['type'] === 'scan'
+                ? PaperScan::query()->whereKey($copy['id'])->first()
+                : SignedDocument::query()->whereKey($copy['id'])->first();
+            if ($model === null) {
+                throw ValidationException::withMessages(['copies' => 'Eine Kopie wurde während der Erstellung gelöscht. Bitte die Auskunft neu erstellen.']);
+            }
+            try {
+                $bytes = $model->pdf();
+            } catch (InvalidArgumentException|DecryptException) {
+                throw ValidationException::withMessages(['copies' => 'Eine Kopie lässt sich nicht lesen (Prüfsumme oder Verschlüsselung stimmt nicht). Bitte die Auskunft ohne Kopien erstellen und die beschädigte Datei melden.']);
+            }
+            unset($model);
+            $zip->add($copy['path'], $bytes);
+            unset($bytes);
+        }
+
+        return $zip->bytes();
+    }
+
     /**
      * Eingaben nach einem Prüffehler zurückgeben (#262, WCAG 3.3.1): nur die Felder dieses Formulars, als Text.
      *
@@ -154,7 +247,7 @@ class SubjectAccessController extends Controller
     public static function oldInput(Request $request): array
     {
         $old = [];
-        foreach (['subject', 'requester', 'format', 'reference', 'confirmed', 'authority_confirmed', 'free_text'] as $key) {
+        foreach (['subject', 'requester', 'format', 'reference', 'confirmed', 'authority_confirmed', 'free_text', 'copies', 'copies_confirmed'] as $key) {
             $value = $request->old($key);
             if (is_string($value) && $value !== '') {
                 $old[$key] = mb_substr($value, 0, 50);

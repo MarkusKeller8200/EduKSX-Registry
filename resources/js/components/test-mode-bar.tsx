@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Button, Checkbox, NativeSelect } from '@eduksx/ui';
 import { useId, useState } from 'react';
+import DemoTourCard from '@/components/demo-tour';
 import type { SharedProps } from '@/types/shared';
 
 type Demo = NonNullable<SharedProps['demo']>;
@@ -13,56 +14,70 @@ type Demo = NonNullable<SharedProps['demo']>;
  */
 function DemoStrip({ demo }: { demo: Demo }) {
     return (
-        <section
-            aria-label="Demo"
-            data-glossary-ignore
-            className="border-b-2 border-sky-600 bg-sky-100 px-4 py-2 text-sm text-sky-950 dark:bg-sky-950 dark:text-sky-50"
-        >
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1">
-                <p>
-                    <strong>Demo – keine echten Namen eingeben.</strong>{' '}
-                    Eingaben werden spätestens um Mitternacht gelöscht. Mails
-                    werden nicht versendet.
-                </p>
-                {demo.entered ? (
-                    <>
+        <>
+            {demo.tour ? <DemoTourCard tour={demo.tour} /> : null}
+            <section
+                aria-label="Demo"
+                data-glossary-ignore
+                className="border-b-2 border-sky-600 bg-sky-100 px-4 py-2 text-sm text-sky-950 dark:bg-sky-950 dark:text-sky-50"
+            >
+                <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1">
+                    <p>
+                        <strong>Demo – keine echten Namen eingeben.</strong>{' '}
+                        Eingaben werden spätestens um Mitternacht gelöscht.
+                        Mails werden nicht versendet.
+                    </p>
+                    {demo.entered ? (
+                        <>
+                            <Link
+                                href="/demo/postfach"
+                                className="font-semibold underline underline-offset-2"
+                            >
+                                Demo-Postfach ({demo.mails})
+                            </Link>
+                            {demo.tour ? null : (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        router.post('/demo/rundgang')
+                                    }
+                                    className="font-semibold underline underline-offset-2"
+                                >
+                                    Geführter Rundgang
+                                </button>
+                            )}
+                            {demo.code ? (
+                                <p>
+                                    Bestätigungscode:{' '}
+                                    <span className="font-mono font-semibold tracking-wider">
+                                        {demo.code}
+                                    </span>{' '}
+                                    <span className="text-xs">
+                                        (gilt 30 Sekunden; Seite neu laden für
+                                        einen neuen Code)
+                                    </span>
+                                </p>
+                            ) : null}
+                        </>
+                    ) : (
                         <Link
-                            href="/demo/postfach"
+                            href="/demo"
                             className="font-semibold underline underline-offset-2"
                         >
-                            Demo-Postfach ({demo.mails})
+                            Demo starten
                         </Link>
-                        {demo.code ? (
-                            <p>
-                                Bestätigungscode:{' '}
-                                <span className="font-mono font-semibold tracking-wider">
-                                    {demo.code}
-                                </span>{' '}
-                                <span className="text-xs">
-                                    (gilt 30 Sekunden; Seite neu laden für einen
-                                    neuen Code)
-                                </span>
-                            </p>
-                        ) : null}
-                    </>
-                ) : (
-                    <Link
-                        href="/demo"
-                        className="font-semibold underline underline-offset-2"
-                    >
-                        Demo starten
-                    </Link>
-                )}
-                {demo.interest ? (
-                    <Link
-                        href="/demo/interesse"
-                        className="ml-auto rounded-md border border-sky-700 px-2 py-0.5 font-semibold hover:bg-sky-200 dark:border-sky-300 dark:hover:bg-sky-900"
-                    >
-                        Ich habe Interesse
-                    </Link>
-                ) : null}
-            </div>
-        </section>
+                    )}
+                    {demo.interest ? (
+                        <Link
+                            href="/demo/interesse"
+                            className="ml-auto rounded-md border border-sky-700 px-2 py-0.5 font-semibold hover:bg-sky-200 dark:border-sky-300 dark:hover:bg-sky-900"
+                        >
+                            Ich habe Interesse
+                        </Link>
+                    ) : null}
+                </div>
+            </section>
+        </>
     );
 }
 

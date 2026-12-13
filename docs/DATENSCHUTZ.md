@@ -252,7 +252,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–929, 930–956, 957, 960–966 und 970–979
+## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–929, 930–956, 957, 960–966, 970–979 und 980–989
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -905,6 +905,16 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 977 | Archivpflicht vor dem Löschen: Hinweis auf der Seite und Bestätigung «keine Archivpflicht» im Dialog; die Archivpflicht selbst (A4, Story 22-8) ist nicht geklärt | `delete-learner-button.tsx` | Hinweis umgesetzt (#256); Archivpflicht ZU PRÜFEN – vor Echtbetrieb (#45) |
 | 978 | Löschen vor Ablauf der Frist (z. B. falsch erfasste Person, Löschbegehren nach IDG) ist nicht möglich; Entscheid, ob und mit welchem Recht das erlaubt wird. Ebenso offen: Ereignis `registry.learner.deleted` an connect (Outbox, mit 226); offene Ereignisse der Person tragen nur IDs und folgen der Frist der Outbox | – | OFFEN – Entscheid Markus |
 | 979 | Sicherungen: Eine gelöschte Person bleibt bis zur Rotation (höchstens 30 Tage, A10) in den Sicherungen. Da der Lösch-Job die Schullaufbahn nicht löscht (R9: Knopf), muss nach einer Wiederherstellung die Liste «Löschvorschlag» erneut abgearbeitet werden; die IDs nennt `career.learner_deleted` | Betriebshandbuch | OFFEN – Betrieb (mit 912, 920) |
+| 980 | Rundgang (#271) speichert nichts ausser der Schrittnummer in der Sitzung; keine neue Tabelle, kein Protokoll eigener Art | `DemoTour::SESSION_KEY`, `SESSION_COLLAPSED` | umgesetzt (#271) |
+| 981 | Rundgang nur auf der Demo-Instanz nach dem Einstieg (Spielwiese); ausserhalb kein Rundgang | Routen hinter `demo`, `test-mode`, `auth`; `DemoTour::available`; `DemoTourTest::test_ausserhalb_der_demo_gibt_es_den_rundgang_nicht` | umgesetzt (#271) |
+| 982 | Rollenwechsel nur auf Testpersonen der Spielwiese, über die Aktionen des Testmodus (gleiche Prüfung und Sicherheitsprotokoll wie AD23) | `DemoTourController` ruft `TestModeController::switch`/`transition`; `DemoTour::persona` prüft `TestMode::isPersona` | umgesetzt (#271) |
+| 983 | Beispiele nur aus der eigenen Spielwiese (erfundene Daten), höchstens drei je Schritt, Links nur auf eigene Seiten | `DemoTour::examples`; `test_beispiele_kommen_aus_der_spielwiese` | umgesetzt (#271) |
+| 984 | Schulungs-Instanz auf TEST: nur Demo-Daten, eigene Adresse, eigene `.env`/`APP_KEY`/Volume, kein Zugriff auf registry-test (wie Auflage 828) | Repo MarKusSX-Operation, Stack der Schulungs-Instanz | OFFEN – Einrichtung Markus |
+| 985 | Hinweis «keine echten Namen» bleibt im Banner und auf Eingabeseiten auch im Rundgang (Auflagen 473, 825) | `DemoStrip`, `DemoHint` | umgesetzt (unverändert) |
+| 986 | Schulungs-Instanz auf TEST: Auflagen 826 (Spielwiesen nicht sichern, Logs ≤ 7 Tage, auch Zugriffslogs des Proxys), 827 (Grenzen) und 828 (eigenes Docker-Netz) gelten auch dort; `APP_ENV=demo` | DEPLOY.md «Schulungs-Instanz auf TEST», Stack in MarKusSX-Operation | OFFEN – Einrichtung Markus |
+| 987 | Auflage 829 (Hoster, Datenstandort, IP-Logs, Vertrag) auch für eduksx-test-01 klären, vor der Inbetriebnahme | Betrieb | OFFEN – Markus (blockierend für die Inbetriebnahme) |
+| 988 | Schulungsunterlagen weisen an, nur die Beispieldateien und erfundene Angaben zu verwenden, keine echten Klassenlisten | Schulung, Hinweis im Rundgang (Schritt «Schülerdaten») | teilweise (Hinweis im Rundgang und Banner), Unterlagen OFFEN |
+| 989 | «Ich habe Interesse» bleibt auf der Schulungs-Instanz aus (`REGISTRY_DEMO_NOTIFY_TO` leer); sonst gelten 832–836 und 829 für die Empfänger:in | DEPLOY.md | OFFEN – Einrichtung Markus |
 
 ## Entscheide
 

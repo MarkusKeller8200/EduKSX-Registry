@@ -15,6 +15,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   zu ihrer eigenen Frist. Nur mit dem neuen Recht `learners.delete` (Rolle `admin`), Bestätigung und frischem zweitem
   Faktor; Nachweis im Sicherheitsprotokoll nur mit ID und Anzahlen. Der Lösch-Job zählt die Vorschläge nur (gelöscht
   wird auf Knopfdruck) und entfernt die Historie gelöschter Datensätze der Schullaufbahn nach 30 Tagen. Auflagen 970–979.
+- Geführter Rundgang in der Demo (#271, KONZEPT-ADMIN AD27): Auf dem Demo-Start wählt man «Geführter Rundgang» oder
+  «Frei ausprobieren». Der Rundgang führt in 12 bzw. 13 Schritten (mit Elternzugang) durch den ganzen Übertritt;
+  jeder Schritt nennt Rolle, Zweck und «Probieren Sie», zeigt vorbereitete Beispiele aus der eigenen Spielwiese und
+  öffnet Rolle (auch Primar-Verwaltung und Sicht KLP) und Seite mit einem Klick. Karte unten rechts, einklappbar,
+  Fortschritt nur in der Sitzung. Für die Schulungs-Instanz auf TEST (eduksx-test-01, gleiches `:test`-Image im
+  Demo-Modus, nur Demo-Daten).
 - Umgebung test (`registry-test.eduksx.ch`) auf eduksx-test-01: Der Workflow **test-freigeben** setzt das Image-Tag
   `:test` auf ein bestehendes Image (Standard `main`); den Stack `eduksx-test/registry` verwaltet das Repo
   MarKusSX-Operation, Komodo holt das Tag selbst. Nur erfundene Testdaten.

@@ -38,7 +38,27 @@ export type SharedProps = {
         code: string | null;
         /** Formular «Ich habe Interesse» offen (#240, nur mit Empfänger in der Server-Umgebung) */
         interest: boolean;
+        /** Geführter Rundgang (#271): aktueller Schritt, sonst null */
+        tour?: DemoTour | null;
     } | null;
+};
+
+/** Geführter Rundgang in der Demo (#271, AD27) */
+export type DemoTour = {
+    index: number;
+    total: number;
+    collapsed: boolean;
+    step: {
+        id: string;
+        title: string;
+        role: string;
+        text: string;
+        try: string[];
+        examples: { label: string; href: string | null }[];
+        /** in der Rolle des Schritts; sonst Hinweis «Seite öffnen» */
+        inRole: boolean;
+    };
+    titles: string[];
 };
 
 /** Datum TT.MM.JJJJ aus JJJJ-MM-TT (de-CH, ohne Zeitzonenverschiebung). */

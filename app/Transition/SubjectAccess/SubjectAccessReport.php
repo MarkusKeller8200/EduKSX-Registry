@@ -116,8 +116,27 @@ final class SubjectAccessReport
         'Historie der Änderungen (nur interne Angaben, ohne Werte).',
         'Notiz der Klassenlehrperson Primar: betrifft die Lehrperson (Auflage 944).',
         'Interne Kennungen, Prüfsummen, Codes und Links (Deepsign, Escola, connect, Elternzugang).',
-        'Inhalt der signierten Dokumente und Scans: nur als Liste mit Datum; Kopien auf Gesuch separat (Auflage 942).',
+        self::COPIES_NOT_INCLUDED,
         'Bild bzw. eingetippter Name der Unterschrift vor Ort: nur ob und wann unterschrieben wurde.',
+    ];
+
+    /** Ohne Option «Kopien beilegen» (Auflagen 942, 985) */
+    public const COPIES_NOT_INCLUDED = 'Inhalt der signierten Dokumente und Scans: nur als Liste mit Datum; Kopien nur mit der Option «Kopien beilegen» (Auflage 942).';
+
+    /** Ordner der Kopien im ZIP (#259) */
+    public const COPIES_FOLDER = 'Kopien';
+
+    /** Ohne Recht K4: keine Kopie der Rückseite, ohne Angabe, ob es eine gibt (Auflage 986, wie U61) */
+    public const COPIES_SPECIAL_OMITTED = 'Kopien der Rückseite «Sonderpädagogische Massnahmen» (K4): nicht enthalten – separat durch eine berechtigte Person.';
+
+    /** Kopien sind die Originale ohne Schwärzung (Auflage 987) */
+    public const COPIES_NOTICE = 'Die Kopien im Ordner «Kopien» sind die gespeicherten Originale ohne Schwärzung. Sie können Angaben Dritter enthalten (z. B. die andere erziehungsberechtigte Person, Freitexte, Unterschriften): vor der Übergabe prüfen und nötigenfalls schwärzen.';
+
+    /** @var array<string, string> Dateiname der signierten Dokumente je Art (ohne Namen, Auflage 990) */
+    private const KIND_FILES = [
+        SignatureRequest::KIND_FORM => 'formular',
+        SignatureRequest::KIND_SECOND_DECISION => 'zuteilungsentscheid-2',
+        SignatureRequest::KIND_SPECIAL_NEEDS => 'rueckseite',
     ];
 
     /** @var list<string> Kategorien, die bei «nicht eintretend» sofort gelöscht werden (U31) */
@@ -175,6 +194,12 @@ final class SubjectAccessReport
     /** @var array<string, true> Leseprotokolle nach dem Erstellen */
     private array $reads = [];
 
+    /** @var list<array{type: 'scan'|'signed', id: string, path: string}> beigelegte Kopien (nur IDs und Pfad, ohne Inhalt) */
+    private array $copyList = [];
+
+    /** @var array<string, true> vergebene Dateinamen der Kopien */
+    private array $copyNames = [];
+
     private ?string $learnerId = null;
 
     private int $measureCount = 0;
@@ -199,16 +224,18 @@ final class SubjectAccessReport
         private readonly TransitionStudent $student,
         private readonly string $requester,
         private readonly bool $freeText,
+        private readonly bool $copies = false,
     ) {}
 
     /**
-     * Auskunft über das Kind.
+     * Auskunft über das Kind. Mit $copies stehen in `_copies` die beizulegenden Kopien (Scans, signierte PDF) nach den
+     * Leserechten – Rückseite nur mit K4 (#259, Auflagen 985, 986); der Aufrufer entfernt `_copies` vor der Ausgabe.
      *
      * @return array<string, mixed>
      */
-    public static function forStudent(User $user, TransitionStudent $student, string $requester, string $reference, bool $freeText): array
+    public static function forStudent(User $user, TransitionStudent $student, string $requester, string $reference, bool $freeText, bool $copies = false): array
     {
-        $report = new self($user, $student, $requester, $freeText);
+        $report = new self($user, $student, $requester, $freeText, $copies);
 
         return $report->wrap(['type' => 'student'], $reference, $report->studentCategories());
     }
@@ -312,13 +339,17 @@ final class SubjectAccessReport
                 self::HANDLING,
                 $this->freeText ? 'Freitexte sind im Klartext enthalten (bestätigt: geprüft, keine Angaben Dritter).' : 'Freitexte sind nicht im Klartext enthalten. Vor einer Übergabe im Klartext auf Angaben Dritter prüfen (Auflage 951).',
                 $this->retentionDeleted ? self::RETENTION_NOTICE : null,
+                $this->copies ? 'Kopien beigelegt: '.count($this->copyList).' Datei'.(count($this->copyList) === 1 ? '' : 'en').' im Ordner «'.self::COPIES_FOLDER.'» (Verweis «Kopie» bei den Scans und signierten Dokumenten).' : null,
+                $this->copies ? self::COPIES_NOTICE : null,
+                $this->copies && ! $this->can('transition_students.read_special_needs') ? self::COPIES_SPECIAL_OMITTED : null,
                 $subject['type'] === 'guardian' ? 'Die Auskunft betrifft nur das Übertrittsverfahren dieses Kindes. Für weitere Kinder gibt es je eine eigene Auskunft (Auflage 946). Daten des Kindes sind ein eigenes Gesuch.' : null,
                 'Zweck, Rechtsgrundlage und Löschfrist je Kategorie sind teilweise noch Vorschläge («Vorschlag»).',
             ])),
             'categories' => $categories,
             'recipients' => $subject['type'] === 'student' ? $this->recipients() : [],
-            'not_included' => self::NOT_INCLUDED,
+            'not_included' => $this->copies ? array_values(array_diff(self::NOT_INCLUDED, [self::COPIES_NOT_INCLUDED])) : self::NOT_INCLUDED,
             '_reads' => $reads,
+            '_copies' => $this->copyList,
         ];
     }
 
@@ -598,11 +629,13 @@ final class SubjectAccessReport
                 ->when(! $k4, fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS))->select('id'))
                 ->with('request:id,document_kind')->select(['id', 'signature_request_id', 'signed_at', 'delete_after', 'transferred_at'])->get();
             foreach ($docs as $d) {
+                $kind = $d->request->document_kind;
                 $entries[] = $this->fields([
-                    'Dokument' => self::KIND_LABELS[$d->request->document_kind] ?? $d->request->document_kind,
+                    'Dokument' => self::KIND_LABELS[$kind] ?? $kind,
                     'Unterschrieben am' => self::date($d->signed_at),
                     'Ins Escola-Dossier übertragen am' => self::date($d->transferred_at),
                     'Wird gelöscht am' => self::date($d->delete_after),
+                    'Kopie' => $this->addCopy('signed', $d->id, 'signiert-'.(self::KIND_FILES[$kind] ?? 'dokument'), $d->signed_at, $kind === SignatureRequest::KIND_SPECIAL_NEEDS),
                 ]);
             }
 
@@ -618,6 +651,7 @@ final class SubjectAccessReport
                     'Seiten' => (string) $p->pages,
                     'Abgelegt am' => self::date($p->created_at),
                     'Wird gelöscht am' => self::date($p->delete_after),
+                    'Kopie' => $this->addCopy('scan', $p->id, 'scan-'.$p->document, $p->created_at, $p->document === DocumentCodes::SPECIAL_NEEDS),
                 ]))->values()->all();
         }, fn (): bool => PaperScan::query()->where('transition_student_id', $s->id)->exists());
 
@@ -913,6 +947,31 @@ final class SubjectAccessReport
         };
 
         return $due !== null && CarbonImmutable::now()->gte($due) ? $due->setTimezone(RetentionDates::TIMEZONE) : null;
+    }
+
+    /**
+     * Kopie vormerken (nur mit Option «Kopien beilegen»): sprechender Dateiname ohne Namen, Geschäftsnummer und IDs
+     * (Auflage 990), z. B. «Kopien/scan-formular-2026-11-03.pdf»; gleiche Namen erhalten «-2», «-3». Leseprotokoll wie
+     * beim Ansehen (Rückseite K4, sonst Zuteilung). Rechte prüft die Kategorie bzw. der Filter der Abfrage (Auflage 986).
+     *
+     * @param  'scan'|'signed'  $type
+     */
+    private function addCopy(string $type, string $id, string $base, mixed $date, bool $special): ?string
+    {
+        if (! $this->copies) {
+            return null;
+        }
+        $stem = $base.($date instanceof DateTimeInterface ? '-'.Carbon::instance($date)->setTimezone('Europe/Zurich')->format('Y-m-d') : '');
+        $name = $stem.'.pdf';
+        for ($n = 2; isset($this->copyNames[$name]); $n++) {
+            $name = $stem.'-'.$n.'.pdf';
+        }
+        $this->copyNames[$name] = true;
+        $path = self::COPIES_FOLDER.'/'.$name;
+        $this->copyList[] = ['type' => $type, 'id' => $id, 'path' => $path];
+        $this->reads[$special ? 'special_needs' : 'placement'] = true;
+
+        return $path;
     }
 
     /**

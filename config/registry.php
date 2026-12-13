@@ -303,6 +303,15 @@ return [
     ],
 
     /*
+    | Auskunft nach § 20 IDG (#23, #259): Kopien der Scans und signierten PDF werden im Arbeitsspeicher zu einem ZIP
+    | gepackt (Auflagen 988, 989). Grösste Summe der Kopien in MB, geprüft vor dem Entschlüsseln; das Image hat
+    | memory_limit 256M (verschlüsselter Inhalt, entschlüsselte Kopie und ZIP liegen zugleich im Speicher).
+    */
+    'subject_access' => [
+        'copies_max_mb' => 50,
+    ],
+
+    /*
     | Löschfristen der Übertrittsdaten (#22, Befehl registry:loeschfristen, täglich je Schule). Stichtag aller Fristen ist
     | der Beginn des Sek-Schuljahrs der Einschulung (school_year_start und Stichtag aus App\Support\SchoolYear::cutoff,
     | Vorgabe 1. August), nie closed_at: Wiederöffnen verschiebt keine Frist (Auflagen 144, 901, 914). Die Dauern sind

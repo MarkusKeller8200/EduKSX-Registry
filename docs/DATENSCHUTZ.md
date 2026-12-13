@@ -140,7 +140,7 @@ Fristen nach der Bestätigung durch Markus.
 - Auskunft, Berichtigung, Löschung: Ablauf und zuständige Stelle.
 - Information der betroffenen Personen (Datenschutzerklärung bzw. Hinweis in der Anwendung).
 
-**Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–956, 980–984) – Vorschlag, Bestätigung Markus vor Echtbetrieb:**
+**Auskunft nach § 20 IDG (#23, Entscheide U60–U63, Auflagen 930–956, 980–991) – Vorschlag, Bestätigung Markus vor Echtbetrieb:**
 
 1. Eingang: Das Gesuch kommt schriftlich bei der zuständigen Stelle an (Stelle **OFFEN**, Auflage 940); sie vergibt
    eine Geschäftsnummer.
@@ -153,7 +153,8 @@ Fristen nach der Bestätigung durch Markus.
 4. Übergabe: nur an die gesuchstellende Person, persönlich oder eingeschrieben, nicht per E-Mail; danach die Datei
    löschen. Frist: 30 Tage ab Eingang (**ZU PRÜFEN**, Auflage 940).
 5. Nicht enthalten: Lese- und Sicherheitsprotokolle (nur auf besonderes Gesuch, Auflage 941), Inhalt signierter
-   Dokumente und Scans (Kopien separat, Auflage 942), Notiz der Klassenlehrperson Primar (Auskunft an die Lehrperson
+   Dokumente und Scans (Kopien nur mit der Option «Kopien beilegen» als ZIP, Rückseite nur mit K4, vor der Übergabe
+   auf Angaben Dritter prüfen; #259, Auflagen 942, 985–991), Notiz der Klassenlehrperson Primar (Auskunft an die Lehrperson
    selbst, Auflage 944).
 6. Gelöschte Angaben: Kategorien, die nach Ablauf der Löschfrist entfernt wurden, stehen mit «Keine Angaben.
    Allfällige Angaben wurden am <Datum> nach Ablauf der Löschfrist gelöscht.» (Fälligkeit der Frist) in der Datei, im JSON zusätzlich `deleted_on` und `deleted_reason`; noch gespeicherte
@@ -255,7 +256,7 @@ Beschlussnummer.
 Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angaben berichtigen lassen (§§ 20 ff. IDG).
 Wenden Sie sich an [Stelle, Adresse].»
 
-## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–929, 930–956, 957, 960–966 und 980–984
+## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–929, 930–956, 957, 960–966 und 980–991
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -875,7 +876,7 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 939 | Vier-Augen-Bestätigung (Schulleitung) vor dem Download | – (seit #261 bestätigt eine zweite berechtigte Person die **Vergabe** der Zusatzrolle, seit dem Entscheid vom 13.12.2026 auch die Administration, Auflage 926 aufgehoben; das ist keine Bestätigung je Download) | OFFEN; Folge-Issue; Bedingung vor Echtbetrieb, falls 949 nicht vollständig erfüllt. Restrisiko bewusst getragen (Entscheid Projektverantwortliche:r 13.12.2026): Admins können sich die Zusatzrolle gegenseitig geben. Nachweis bleibt: Filter «Auskunft» der Benutzerliste und Mitteilung an die Schulleitung bei jeder Vergabe (Auflage 928) |
 | 940 | Ablauf, zuständige Stelle und Frist (30 Tage) festlegen; Elterntext § 7 «[Stelle, Adresse]» ersetzen | § 6 (Vorschlag) | OFFEN – Stelle und Frist Markus/Schule vor Echtbetrieb (#45) |
 | 941 | Lese- und Sicherheitsprotokolle nicht in der Auskunft, nur auf besonderes Gesuch (Frage B7) | `SubjectAccessReport::NOT_INCLUDED` | umgesetzt als Vorschlag (#23); B7 ZU PRÜFEN (DSB) – #45 |
-| 942 | Signierte Dokumente und Scans nur als Liste mit Datum; Kopien als Anhang (Frage B6) | `SubjectAccessReport` (Kategorien `signed_documents`, `scans`) | Liste umgesetzt (#23); Anhang Folge-Issue |
+| 942 | Signierte Dokumente und Scans nur als Liste mit Datum; Kopien als Anhang (Frage B6) | `SubjectAccessReport` (Kategorien `signed_documents`, `scans`, `addCopy`), `SubjectAccessController::zip`, `App\Support\MemoryZip`; Bedingungen 985–991 | umgesetzt (#23 Liste, #259 Kopien als ZIP auf Wunsch) |
 | 943 | Empfängerliste ohne interne Kennungen (Deepsign, Escola, connect, Dateien CMI/Escola, Eltern per E-Mail, Sek-LP/Schulleitung) | `SubjectAccessReport::recipients` | umgesetzt (#23) |
 | 944 | Notiz der Klassenlehrperson Primar gehört nicht in die Auskunft über das Kind (betrifft die Lehrperson, 507); Auskunft an die Lehrperson organisatorisch | `NOT_INCLUDED`, § 6 | umgesetzt als Hinweis (#23); Ablauf OFFEN – #45 |
 | 945 | Löschfristen in der Auskunft sind Vorschläge aus `Purposes` («Vorschlag»), bis #22 sie festlegt | `SubjectAccessReport::category` | umgesetzt (#23); Fristen ZU PRÜFEN – #22 |
@@ -903,6 +904,13 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 982 | JSON abwärtskompatibel im Schema `registry.subject_access.v1`: optionale Felder `deleted_on` (JJJJ-MM-TT) und `deleted_reason` (`not_entering`, `retention`) nur beim Stand `deleted`; PDF mit demselben Text. Keine neuen Angaben in Sicherheits- oder Leseprotokollen | `SubjectAccessReport::category`, `SubjectAccessPdf` (unverändert, `status_label`); Test (Protokoll ohne `deleted_on`) | umgesetzt (#260) |
 | 983 | Nur Kategorien, die der Job ganz entfernt (K2/K3/K5 mit Eltern, Elternzugang, Meldungen, Vorinformation; K4; Termine, Zweitgespräch, Anfrage, Wünsche; Signaturnachweis). Teilweise gelöschte Kategorien (Rückseiten-Anteile bei Unterschriften vor Ort, Scans, signierten Dokumenten, Escola) und Kategorien ohne Frist im Job (Formular, Zuteilung, Stufe 3, Anhörung, Klasseneinteilung, Schullaufbahn) bleiben ohne «gelöscht am»; ein Hinweis «Frist abgelaufen, zurückgestellt (Rekurs)» bei noch vorhandenen Angaben fehlt | `SubjectAccessReport::RETENTION_OF` | umgesetzt (Abgrenzung); Hinweis «zurückgestellt» und Teillöschung OFFEN – Folge-Issue #272 «Auskunft: zurückgestellte und teilweise gelöschte Kategorien kennzeichnen» |
 | 984 | Auskunft über eine erziehungsberechtigte Person: K2 nie «gelöscht» (die Person ist noch gespeichert, sonst gäbe es keine Auskunft); nur der Signaturnachweis kann als gelöscht erscheinen | `SubjectAccessReport::RETENTION_FOR_GUARDIAN`; Test `test_auskunft_ueber_erziehungsberechtigte_nach_fristablauf_ohne_geloescht_fuer_k2` | umgesetzt (#260) |
+| 985 | Kopien nur auf ausdrückliche Option «Kopien beilegen» (Vorgabe aus, Datensparsamkeit: die Liste genügt meist, die Kopien sind die heikelsten Inhalte) und nur in der Auskunft über das Kind (U63: die Auskunft über eine erziehungsberechtigte Person enthält keine Daten des Kindes). Mit Kopien ist die Datei ein ZIP: Auskunft im gewählten Format (PDF oder JSON) und Ordner «Kopien» | `SubjectAccessController::export` (`copies`, `exclude_unless:subject,student`), `auskunft.tsx`; Test `test_kopien_nur_mit_option_und_bestaetigung` | umgesetzt (#259) |
+| 986 | Kopien nur aus Kategorien mit Leserecht (`placement_decisions.read_sensitive`); Rückseite (Scan und signiertes PDF) nur mit `transition_students.read_special_needs`. Ohne K4 steht «Kopien der Rückseite … nicht enthalten – separat durch eine berechtigte Person» in der Datei, ohne Angabe, ob es eine Rückseite gibt (wie U61); Leseprotokolle wie beim Ansehen (Rückseite `special_needs.read`, sonst `placement_decisions.read`, Zusammenhang `subject_access`) | `SubjectAccessReport::addCopy`, `COPIES_SPECIAL_OMITTED`; Test `test_kopien_als_zip_rueckseite_nur_mit_k4` | umgesetzt (#259) |
+| 987 | Kopien sind die gespeicherten Originale ohne Schwärzung: Sie können Angaben der anderen erziehungsberechtigten Person, Freitexte und Unterschriften enthalten, die die Auskunft sonst nur als «erfasst» bzw. «Freitext vorhanden» ausgibt (Auflagen 950, 951). Deshalb eigene Bestätigung «Kopien vor der Übergabe auf Angaben Dritter prüfen und nötigenfalls schwärzen» und Hinweis in der Datei; die Schwärzung selbst ist organisatorisch | `SubjectAccessController::export` (`copies_confirmed`), `SubjectAccessReport::COPIES_NOTICE` | umgesetzt (#259); Schwärzung organisatorisch, ZU PRÜFEN mit der DSB (#45) |
+| 988 | Keine Datei auf dem Server: ZIP nur im Arbeitsspeicher (eigener Schreiber `MemoryZip`, Methode «stored», ohne ext-zip, weil ZipArchive nur in Dateien schreibt), Kopien einzeln geladen, entschlüsselt (mit Prüfsumme) und wieder freigegeben; Antwort mit denselben Kopfzeilen wie bisher (Auflage 933) | `App\Support\MemoryZip`, `SubjectAccessController::zip`; Tests `test_kopien_als_zip_rueckseite_nur_mit_k4` (keine temporären Dateien), `MemoryZipTest` | umgesetzt (#259) |
+| 989 | Grössengrenze `registry.subject_access.copies_max_mb` (50 MB, memory_limit des Image 256 MB) aus `size_bytes` vor dem Entschlüsseln geprüft; darüber keine Datei und kein Protokoll, Meldung «ohne Kopien erstellen, Dateien einzeln über die Seite des Kindes» | `SubjectAccessController::checkCopiesSize`; Test `test_kopien_ueber_der_grenze_ohne_datei_und_protokoll` | umgesetzt (#259) |
+| 990 | Sprechende Dateinamen ohne Namen, Geschäftsnummer und IDs: `Kopien/scan-<dokument>-<JJJJ-MM-TT>.pdf`, `Kopien/signiert-<formular\|zuteilungsentscheid-2\|rueckseite>-<JJJJ-MM-TT>.pdf` (gleiche Namen mit «-2»); Verweis «Kopie» bei den Einträgen der Listen; ZIP `auskunft-kind-<Geschäftsnummer>-<Datum>.zip` (Auflage 954) | `SubjectAccessReport::addCopy`, `SubjectAccessController::fileName` | umgesetzt (#259) |
+| 991 | Sicherheitsprotokoll `subject_access.exported` neu mit `copies_requested` (ja/nein) und `copies` (Anzahl Dateien), ohne Dateinamen und Inhalte; Schema `registry.subject_access.v1` bleibt (Feld «Kopie» und Hinweise zusätzlich) | `SubjectAccessController::export`; Tests `test_kopien_als_zip_rueckseite_nur_mit_k4`, `test_kopien_nur_mit_option_und_bestaetigung` | umgesetzt (#259) |
 
 ## Entscheide
 

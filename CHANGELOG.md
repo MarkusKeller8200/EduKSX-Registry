@@ -8,6 +8,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Auskunft nach § 20 IDG: Kopien der Scans und signierten PDF beilegen (#259, Auflagen 942, 985–991). Mit der
+  Option «Kopien beilegen» (Vorgabe aus, nur bei der Auskunft über das Kind, mit eigener Bestätigung «Kopien vor der
+  Übergabe auf Angaben Dritter prüfen») ist der Download ein ZIP mit der Auskunft im gewählten Format und dem Ordner
+  «Kopien» (z. B. `scan-formular-2026-11-03.pdf`, `signiert-formular-2026-11-05.pdf`, ohne Namen). Die Rückseite
+  kommt nur mit dem Leserecht K4 dazu, sonst steht «nicht enthalten – separat durch eine berechtigte Person» in der
+  Datei. Das ZIP entsteht nur im Arbeitsspeicher (ohne ext-zip und ohne temporäre Datei), höchstens 50 MB Kopien
+  (`registry.subject_access.copies_max_mb`). Das Sicherheitsprotokoll `subject_access.exported` nennt die Anzahl
+  Dateien (`copies`), keine Dateinamen.
+
 - Auskunft nach § 20 IDG: «Gelöscht am» aus den Löschfristen (#260, Auflagen 955, 980–984). Kategorien, die der
   Lösch-Job nach Ablauf der Frist entfernt hat (Personalien, AHV-Nummer, besondere Angaben, Eltern, Elternzugang,
   Rückseite, Termine, Zweitgespräch, Anfrage, Wünsche, Nachweis der Unterschrift), zeigen in PDF und JSON «Keine

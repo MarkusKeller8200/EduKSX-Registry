@@ -12,7 +12,8 @@ use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Mitteilung zu einer Rolle mit erweiterten Rechten (U32, Auflagen 84, 85) an die Zielperson und die Schulleitung Sek:
- * beantragt, bestätigt oder abgelehnt; an die Schulleitung zudem, wenn eine sensible Rolle entzogen wurde. Nennt Konto,
+ * beantragt, bestätigt oder abgelehnt; an die Schulleitung zudem, wenn eine sensible Rolle entzogen wurde. Zusatzrolle
+ * «Auskunft» (#261): zugewiesen oder entzogen an Person und Schulleitung. Nennt Konto,
  * Rolle und Auftragsreferenz, keine Daten von Kindern. Die Frist für die Bestätigung kommt aus der Konfiguration.
  */
 final class RoleRequestMail extends Mailable implements ShouldQueue
@@ -25,6 +26,9 @@ final class RoleRequestMail extends Mailable implements ShouldQueue
         'approved' => 'Rolle bestätigt',
         'rejected' => 'Antrag auf Rolle abgelehnt',
         'revoked' => 'Rolle entzogen',
+        // Zusatzrolle «Auskunft» (#261, Auflage 928): zugewiesen per Befehl, entzogen in der Oberfläche oder per Befehl
+        'granted' => 'Zusatzrolle zugewiesen',
+        'withdrawn' => 'Zusatzrolle entzogen',
     ];
 
     public function __construct(

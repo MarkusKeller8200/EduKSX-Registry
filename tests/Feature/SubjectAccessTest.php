@@ -4,11 +4,13 @@ namespace Tests\Feature;
 
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
+use App\Mail\RoleRequestMail;
 use App\Models\ParentAccess;
 use App\Models\ParentPreliminaryResponse;
 use App\Models\ParentReportItem;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
+use App\Models\RoleRequest;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
@@ -127,8 +129,42 @@ final class SubjectAccessTest extends TestCase
         $this->assertNotNull($event);
         $this->assertStringContainsString('DS-2027/4', (string) $event->reason);
 
+        $this->assertStringContainsString('"via":"command"', (string) $event->details);
+        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'granted' && $mail->hasTo('sekretariat@schule.example'));
+
         $this->artisan('registry:auskunft-rolle', ['email' => 'sekretariat@schule.example', '--entziehen' => true])->assertSuccessful();
         $this->assertNull($user->fresh()?->subject_access_at);
+        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'withdrawn' && $mail->hasTo('sekretariat@schule.example'));
+    }
+
+    public function test_befehl_weist_administration_nicht_zu(): void
+    {
+        // Auflage 925 auch auf dem Notweg (#261): Hauptrolle Administration erhält die Zusatzrolle nie
+        $user = User::factory()->role('admin')->create(['email' => 'technik@schule.example']);
+        $this->artisan('registry:auskunft-rolle', ['email' => 'technik@schule.example', '--auftrag' => 'DS-2027/5'])->assertFailed();
+        $this->assertNull($user->fresh()?->subject_access_at);
+        Mail::assertNothingQueued();
+    }
+
+    public function test_nach_bestaetigtem_antrag_auskunft_erlaubt_und_nach_entzug_verboten(): void
+    {
+        // #261: Antrag durch die Administration, Bestätigung durch die Schulleitung Sek, Entzug in der Benutzerverwaltung
+        $admin = $this->signIn('admin');
+        $target = User::factory()->role('secretariat')->withTwoFactor()->create();
+        $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'subject_access', 'mandate_reference' => 'DS-2027/6'])->assertRedirect();
+        $request = RoleRequest::query()->firstOrFail();
+
+        $this->signIn('school_head');
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertRedirect();
+
+        $this->actingAs($target->refresh())->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->get($this->url())->assertOk();
+
+        $this->actingAs($admin)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->post('/admin/benutzer/'.$target->id.'/auskunft-entziehen', ['mandate_reference' => 'DS-2027/6'])->assertRedirect();
+
+        $this->actingAs($target->refresh())->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->get($this->url())->assertForbidden();
     }
 
     public function test_ohne_frischen_zweiten_faktor_zur_bestaetigung(): void

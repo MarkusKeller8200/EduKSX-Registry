@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Access\AccountAdministration;
 use App\Access\RoleRequests;
+use App\Access\SubjectAccessRole;
 use App\Auth\TwoFactor;
 use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
@@ -660,5 +661,188 @@ final class AdminUsersTest extends TestCase
         $this->signIn('admin');
         $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertRedirect();
         $this->assertSame('secretariat', $target->refresh()->role);
+    }
+
+    public function test_zusatzrolle_auskunft_ueber_antrag_bestaetigt_nur_die_schulleitung(): void
+    {
+        // #261, Auflagen 926, 927: Hauptrolle bleibt, nur subject_access_at wird gesetzt
+        $requester = $this->signIn('admin');
+        $target = User::factory()->role('secretariat')->create(['email' => 'sekretariat@example.org']);
+        $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'subject_access', 'mandate_reference' => ''])
+            ->assertSessionHasErrors('mandate_reference');
+        $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'subject_access', 'mandate_reference' => 'DS-2027/7'])->assertRedirect();
+        $request = RoleRequest::query()->firstOrFail();
+        $this->assertSame('subject_access', $request->requested_role);
+        $this->assertSame('secretariat', $request->previous_role);
+        $this->assertNull($target->refresh()->subject_access_at);
+        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'requested' && $mail->roleLabel === 'Auskunft' && $mail->hasTo('schulleitung@example.org'));
+
+        // solange der Antrag offen ist, kein zweiter Antrag für das Konto
+        $this->get('/admin/benutzer/'.$target->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('subjectAccess.pending_request', true)
+            ->where('subjectAccess.since', null)
+            ->where('roleRequests.0.role_label', 'Zusatzrolle Auskunft (zur Rolle Sekretariat / Fachabteilung Lernende)'));
+        $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'school_head', 'mandate_reference' => 'DS-2027/8'])
+            ->assertSessionHasErrors('role');
+
+        // antragstellende Person bestätigt nicht; eine andere Administration auch nicht (nur Schulleitung Sek)
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertSessionHasErrors('request');
+        $this->signIn('admin');
+        $this->get('/admin/rollenantraege')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('openRequests.0.can_approve', false)
+            ->where('openRequests.0.can_reject', true));
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertSessionHasErrors('request');
+        $this->assertNull($target->refresh()->subject_access_at);
+        $this->assertSame('pending', $request->refresh()->status);
+
+        // Schulleitung Sek bestätigt
+        $head = $this->signIn('school_head');
+        $this->get('/admin/rollenantraege')->assertInertia(fn (AssertableInertia $page) => $page->where('openRequests.0.can_approve', true));
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertRedirect();
+        $target->refresh();
+        $this->assertNotNull($target->subject_access_at);
+        $this->assertSame('secretariat', $target->role);
+        $this->assertNull($target->role_changed_at);
+        $this->assertTrue($target->hasSubjectAccess());
+        $request->refresh();
+        $this->assertSame('approved', $request->status);
+        $this->assertSame($head->id, $request->decided_by_id);
+        $this->assertSame($requester->id, $request->requested_by_id);
+        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'approved' && $mail->roleLabel === 'Auskunft' && $mail->hasTo('sekretariat@example.org'));
+        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'approved' && $mail->hasTo('schulleitung@example.org'));
+
+        // Protokoll: nur IDs, Rolle, Weg und Geschäftsnummer; kein Rollenwechsel
+        $this->assertFalse(DB::table('security_events')->where('action', 'roles.changed')->exists());
+        $approved = DB::table('security_events')->where('action', 'roles.approved')->first();
+        $this->assertNotNull($approved);
+        $granted = DB::table('security_events')->where('action', 'subject_access.role_granted')->first();
+        $this->assertNotNull($granted);
+        $this->assertSame('DS-2027/7', $granted->reason);
+        $this->assertSame($head->id, $granted->actor_id);
+        $details = (string) $granted->details;
+        $this->assertStringContainsString('role_request', $details);
+        $this->assertStringContainsString($request->id, $details);
+        foreach ([$approved, $granted] as $event) {
+            $this->assertStringNotContainsString('sekretariat@example.org', (string) $event->details);
+            $this->assertStringNotContainsString($target->name, (string) $event->details);
+        }
+
+        // Liste: Kennzeichen für den Filter «Auskunft»
+        $this->signIn('admin');
+        $this->get('/admin/benutzer')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('users', fn ($users): bool => collect($users)->filter(fn (array $u): bool => $u['subject_access'])->pluck('id')->all() === [$target->id]));
+    }
+
+    public function test_zusatzrolle_auskunft_zielperson_und_ablehnen(): void
+    {
+        // Zielperson mit Rolle Schulleitung bestätigt den eigenen Antrag nicht; ablehnen darf auch die Administration
+        $this->signIn('admin');
+        $target = User::factory()->role('school_head')->withTwoFactor()->create();
+        $request = $this->pendingRequest($target, 'subject_access');
+
+        $this->actingAs($target)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertSessionHasErrors('request');
+        $this->assertNull($target->refresh()->subject_access_at);
+
+        $this->signIn('admin');
+        $this->post('/admin/rollenantraege/'.$request->id.'/ablehnen')->assertRedirect();
+        $this->assertSame('rejected', $request->refresh()->status);
+        $this->assertNull($target->refresh()->subject_access_at);
+    }
+
+    public function test_zusatzrolle_auskunft_nicht_fuer_administration_testperson_primar_oder_doppelt(): void
+    {
+        // Auflage 925: Hauptrolle Administration nie; dazu Testpersonen, «Alle Rollen», Primar-Verwaltung, schon gesetzt
+        $this->signIn('admin');
+        $admin = User::factory()->role('admin')->create();
+        $already = User::factory()->role('editor')->subjectAccess()->create();
+        foreach ([$admin, $already] as $target) {
+            $this->post('/admin/benutzer/'.$target->id.'/rollenantrag', ['role' => 'subject_access', 'mandate_reference' => 'DS-2027/9'])
+                ->assertSessionHasErrors('role');
+        }
+        $this->get('/admin/benutzer/'.$admin->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('subjectAccess.denial', 'Konten mit der Rolle Administration erhalten die Zusatzrolle «Auskunft» nicht.'));
+        $this->assertSame(0, RoleRequest::query()->count());
+
+        $this->assertNotNull(SubjectAccessRole::denialReason(User::factory()->role('primary_office')->make()));
+        $this->assertNotNull(SubjectAccessRole::denialReason(User::factory()->role('editor')->make(['is_test_persona' => true])));
+        $this->assertNotNull(SubjectAccessRole::denialReason(User::factory()->role(User::TEST_ALL)->make(['is_test_persona' => true])));
+        $this->assertNotNull(SubjectAccessRole::denialReason(User::factory()->role('editor')->make(['disabled_at' => now()])));
+        $this->assertNull(SubjectAccessRole::denialReason(User::factory()->role('editor')->make()));
+    }
+
+    public function test_zusatzrolle_auskunft_scheitert_wenn_hauptrolle_wechselt_oder_schon_gesetzt(): void
+    {
+        $this->signIn('admin');
+        $target = User::factory()->role('editor')->create();
+        $request = $this->pendingRequest($target, 'subject_access');
+        // Hauptrolle wechselt während des Antrags (auch zu Administration): Bestätigung scheitert
+        $target->forceFill(['role' => 'admin'])->save();
+
+        $this->signIn('school_head');
+        $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertSessionHasErrors('request');
+        $this->assertNull($target->refresh()->subject_access_at);
+        $this->assertSame('pending', $request->refresh()->status);
+
+        // Zusatzrolle inzwischen per Notweg gesetzt: in der Transaktion erneut geprüft (Auflage 927)
+        $other = User::factory()->role('reader')->create();
+        $second = $this->pendingRequest($other, 'subject_access', $target);
+        $other->forceFill(['subject_access_at' => now()->subDay()])->save();
+        $this->post('/admin/rollenantraege/'.$second->id.'/bestaetigen')->assertSessionHasErrors('request');
+        $this->assertSame('pending', $second->refresh()->status);
+        $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.role_granted')->exists());
+    }
+
+    public function test_zusatzrolle_auskunft_entziehen_mit_geschaeftsnummer_und_mitteilung(): void
+    {
+        $admin = $this->signIn('admin');
+        $target = User::factory()->role('editor')->subjectAccess()->create(['email' => 'auskunft@example.org']);
+        $without = User::factory()->role('editor')->create();
+
+        $this->get('/admin/benutzer/'.$target->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('subjectAccess.effective', true)
+            ->where('subjectAccess.since', fn ($since): bool => is_string($since)));
+        $this->post('/admin/benutzer/'.$target->id.'/auskunft-entziehen', ['mandate_reference' => ''])->assertSessionHasErrors('mandate_reference');
+        $this->post('/admin/benutzer/'.$target->id.'/auskunft-entziehen', ['mandate_reference' => 'Erika Müller'])->assertSessionHasErrors('mandate_reference');
+        $this->post('/admin/benutzer/'.$without->id.'/auskunft-entziehen', ['mandate_reference' => 'DS-2027/10'])->assertSessionHasErrors('subject_access');
+        $this->post('/admin/benutzer/'.$admin->id.'/auskunft-entziehen', ['mandate_reference' => 'DS-2027/10'])->assertSessionHasErrors('subject_access');
+        $this->assertNotNull($target->refresh()->subject_access_at);
+
+        // ohne frische Bestätigung mit dem zweiten Faktor abgewiesen
+        $this->travel(11)->minutes();
+        $this->post('/admin/benutzer/'.$target->id.'/auskunft-entziehen', ['mandate_reference' => 'DS-2027/10'])->assertRedirect('/admin/bestaetigen');
+        $this->assertNotNull($target->refresh()->subject_access_at);
+        $this->travelBack();
+
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->post('/admin/benutzer/'.$target->id.'/auskunft-entziehen', ['mandate_reference' => 'DS-2027/10'])->assertRedirect();
+        $target->refresh();
+        $this->assertNull($target->subject_access_at);
+        $this->assertSame('editor', $target->role);
+        $event = DB::table('security_events')->where('action', 'subject_access.role_revoked')->first();
+        $this->assertNotNull($event);
+        $this->assertSame('DS-2027/10', $event->reason);
+        $this->assertSame($admin->id, $event->actor_id);
+        $this->assertStringContainsString('"via":"ui"', (string) $event->details);
+        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'withdrawn' && $mail->hasTo('auskunft@example.org'));
+        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->kind === 'withdrawn' && $mail->hasTo('schulleitung@example.org'));
+
+        // ohne users.manage keine Route
+        $this->signIn('school_head');
+        $this->post('/admin/benutzer/'.$target->id.'/auskunft-entziehen', ['mandate_reference' => 'DS-2027/11'])->assertForbidden();
+    }
+
+    public function test_mailtext_zusatzrolle_auskunft(): void
+    {
+        $render = fn (string $kind, string $reference): string => view('mail.role-request', [
+            'kind' => $kind, 'accountName' => 'Erfundene Person', 'roleLabel' => 'Auskunft',
+            'mandateReference' => $reference, 'days' => 7, 'school' => 'Sek',
+        ])->render();
+        $text = $render('withdrawn', 'DS-2027/12');
+        $this->assertStringContainsString('Zusatzrolle «Auskunft» entzogen (Auftrag DS-2027/12)', $text);
+        $this->assertStringContainsString('an die Person und an die Schulleitung', $text);
+        $this->assertStringContainsString('zugewiesen (Auftrag DS-2027/13)', $render('granted', 'DS-2027/13'));
+        $this->assertStringNotContainsString('(Auftrag', $render('withdrawn', ''));
+        $this->assertSame('Zusatzrolle entzogen: Auskunft', (new RoleRequestMail('withdrawn', 'Erfundene Person', 'Auskunft', ''))->envelope()->subject);
     }
 }

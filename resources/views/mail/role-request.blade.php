@@ -4,6 +4,10 @@ Guten Tag
 Für das Konto {!! $accountName !!} wurde die Rolle «{!! $roleLabel !!}» beantragt (Auftrag {!! $mandateReference !!}). Eine zweite berechtigte Person muss den Antrag innert {{ $days }} Tagen bestätigen.
 @elseif ($kind === 'approved')
 Für das Konto {!! $accountName !!} wurde die Rolle «{!! $roleLabel !!}» bestätigt (Auftrag {!! $mandateReference !!}). Die Rolle gilt ab sofort.
+@elseif ($kind === 'granted')
+Dem Konto {!! $accountName !!} wurde die Zusatzrolle «{!! $roleLabel !!}» zugewiesen (Auftrag {!! $mandateReference !!}). Sie gilt ab sofort.
+@elseif ($kind === 'withdrawn')
+Dem Konto {!! $accountName !!} wurde die Zusatzrolle «{!! $roleLabel !!}» entzogen{!! $mandateReference !== '' ? ' (Auftrag '.$mandateReference.')' : '' !!}.
 @elseif ($kind === 'revoked')
 Dem Konto {!! $accountName !!} wurde die Rolle «{!! $roleLabel !!}» durch die Administration entzogen.
 @else

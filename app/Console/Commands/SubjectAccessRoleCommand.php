@@ -2,17 +2,20 @@
 
 namespace App\Console\Commands;
 
+use App\Access\SubjectAccessRole;
 use App\Models\RoleRequest;
 use App\Models\User;
-use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
 /**
- * Zusatzrolle «Auskunft» je Person zuweisen oder entziehen (#23, Entscheid U60, Datenschutz-Auflage 949). Nur für
- * aktive Konten der Verwaltung Sek (nicht Primar-Verwaltung, keine Testpersonen). Zuweisen nur mit --auftrag
- * (Geschäfts- oder Beschlussnummer, keine Namen, wie Auflage 84); die Referenz steht im Sicherheitsprotokoll. Ein
- * Wechsel der Hauptrolle entzieht die Zusatzrolle automatisch (User::booted).
+ * Zusatzrolle «Auskunft» je Person zuweisen oder entziehen (#23, Entscheid U60, Datenschutz-Auflage 949). Seit #261
+ * nur noch **Notweg** mit schriftlichem Auftrag der Schulleitung (Auflage 929); der Regelweg ist der Vier-Augen-Antrag
+ * in der Benutzerverwaltung. Nur für aktive Konten der Verwaltung Sek ohne Administration (nicht Primar-Verwaltung,
+ * keine Testpersonen; Auflage 925). Zuweisen nur mit --auftrag (Geschäfts- oder Beschlussnummer, keine Namen, wie
+ * Auflage 84); die Referenz steht im Sicherheitsprotokoll (via=command). Zuweisen und Entziehen gehen als Mitteilung an
+ * die Person und die Funktionsadresse der Schulleitung (Auflage 928). Ein Wechsel der Hauptrolle entzieht die
+ * Zusatzrolle automatisch (User::booted).
  */
 class SubjectAccessRoleCommand extends Command
 {
@@ -21,7 +24,7 @@ class SubjectAccessRoleCommand extends Command
         {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht beim Zuweisen)}
         {--entziehen : Zusatzrolle entziehen}';
 
-    protected $description = 'Zusatzrolle «Auskunft» (Recht subject_access.export) einem Konto der Verwaltung Sek zuweisen oder entziehen';
+    protected $description = 'Notweg: Zusatzrolle «Auskunft» (Recht subject_access.export) einem Konto der Verwaltung Sek zuweisen oder entziehen (Regelweg: Antrag in der Benutzerverwaltung)';
 
     public function handle(): int
     {
@@ -45,8 +48,7 @@ class SubjectAccessRoleCommand extends Command
 
                 return self::SUCCESS;
             }
-            $user->forceFill(['subject_access_at' => null])->save();
-            SecurityLog::record('subject_access.role_revoked', $user->organization_id, ['user_id' => $user->id, 'via' => 'command'], $this->reason($mandate));
+            SubjectAccessRole::revoke($user, 'command', $mandate);
             $this->info('Zusatzrolle «Auskunft» entzogen.');
 
             return self::SUCCESS;
@@ -57,25 +59,21 @@ class SubjectAccessRoleCommand extends Command
 
             return self::FAILURE;
         }
-        if (! in_array($user->role, User::STAFF_ROLES, true) || $user->is_test_persona || ! $user->isActive()) {
-            $this->error('Die Zusatzrolle «Auskunft» gibt es nur für aktive Konten der Verwaltung Sek (keine Primar-Verwaltung, keine Testpersonen).');
-
-            return self::FAILURE;
-        }
         if ($user->subject_access_at !== null) {
             $this->info('Das Konto hat die Zusatzrolle «Auskunft» schon.');
 
             return self::SUCCESS;
         }
-        $user->forceFill(['subject_access_at' => now()])->save();
-        SecurityLog::record('subject_access.role_granted', $user->organization_id, ['user_id' => $user->id, 'role' => $user->role, 'via' => 'command'], $this->reason($mandate));
+        $denial = SubjectAccessRole::denialReason($user);
+        if ($denial !== null) {
+            $this->error($denial.' Die Zusatzrolle «Auskunft» gibt es nur für aktive Konten der Verwaltung Sek ohne Administration (keine Primar-Verwaltung, keine Testpersonen).');
+
+            return self::FAILURE;
+        }
+        SubjectAccessRole::grant($user, 'command', $mandate);
+        SubjectAccessRole::notify('granted', $user, $mandate);
         $this->info('Zusatzrolle «Auskunft» zugewiesen (zusammen mit der Rolle '.$user->role.').');
 
         return self::SUCCESS;
-    }
-
-    private function reason(string $mandate): string
-    {
-        return 'registry:auskunft-rolle'.($mandate !== '' ? ', Auftrag '.$mandate : '');
     }
 }

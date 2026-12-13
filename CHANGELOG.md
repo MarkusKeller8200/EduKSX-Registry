@@ -125,6 +125,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- `AGENTS.md`: Klarstellung, dass «Registry» die Fachanwendung ist und nicht das Modulregister der Plattform (#281).
 - Auskunft nach § 20 IDG über das Kind (#267): In den Kategorien «Schullaufbahn» und «Sonderpädagogische Massnahmen
   der Schullaufbahn» (verknüpfte lernende Person) stehen Von/Bis der Massnahmen neu als Datum TT.MM.JJJJ statt
   JJJJ-MM-TT, auch im JSON (Schema v1); die Ereignisse sind nach Datum sortiert.

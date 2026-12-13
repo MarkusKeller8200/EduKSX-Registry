@@ -28,6 +28,7 @@ import {
     CareerMeasures,
     type CareerMeasuresProps,
 } from '@/components/career-measures';
+import { DeleteLearnerButton } from '@/components/delete-learner-button';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
@@ -81,6 +82,15 @@ type Props = {
     measures?: CareerMeasuresProps | null;
     /** Auskunft nach § 20 IDG (#267): nur mit der Zusatzrolle «Auskunft» */
     subject_access?: boolean;
+    /** Löschvorschlag (#256, R9): nur mit learners.delete und nach dem Austritt */
+    deletion?: {
+        exit_on: string;
+        due_on: string;
+        due: boolean;
+        /** nur mit placement_decisions.read_sensitive, sonst null */
+        held: boolean | null;
+        deletable: boolean;
+    } | null;
 };
 
 type EventForm = CareerEventFormData & { lock_version: number | '' };
@@ -107,6 +117,7 @@ export default function CareerShow({
     class_assignments,
     measures,
     subject_access = false,
+    deletion,
 }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['career_events.write'] === true;
@@ -118,6 +129,7 @@ export default function CareerShow({
     const [editing, setEditing] = useState<string | null>(null);
     const [deleting, setDeleting] = useState<CareerEvent | null>(null);
     const [personOpen, setPersonOpen] = useState(false);
+    const [learnerDeleteOpen, setLearnerDeleteOpen] = useState(false);
     const form = useForm<EventForm>({
         ...emptyCareerEvent(today),
         lock_version: '',
@@ -152,9 +164,15 @@ export default function CareerShow({
         }
     };
 
-    const deleteError = usePage<
+    const pageErrors = usePage<
         SharedProps & { errors: Record<string, string> }
-    >().props.errors?.lock_version;
+    >().props.errors;
+    // Fehler «learner» sagt der offene Löschdialog selbst an; im Seiten-Alert nur, wenn er zu ist (keine Doppelansage)
+    const deleteError =
+        pageErrors?.lock_version ??
+        (learnerDeleteOpen ? undefined : pageErrors?.learner);
+    const sections =
+        1 + (class_assignments.length > 0 ? 1 : 0) + (measures ? 1 : 0);
 
     return (
         <AdminLayout>
@@ -393,11 +411,7 @@ export default function CareerShow({
             {subject_access ? (
                 <PageSection
                     id="subject-access-heading"
-                    number={
-                        2 +
-                        (class_assignments.length > 0 ? 1 : 0) +
-                        (measures ? 1 : 0)
-                    }
+                    number={sections + 1}
                     title="Auskunft nach § 20 IDG"
                     description="Auf schriftliches Gesuch der Person oder ihrer gesetzlichen Vertretung: die Daten der Schullaufbahn als Datei (PDF oder JSON). Verlangt die Bestätigung des zweiten Faktors."
                     columns={1}
@@ -410,6 +424,30 @@ export default function CareerShow({
                             Auskunft erstellen …
                         </Link>
                     </div>
+                </PageSection>
+            ) : null}
+            {deletion ? (
+                <PageSection
+                    number={sections + (subject_access ? 2 : 1)}
+                    title="Löschvorschlag"
+                    panel={false}
+                    description={
+                        deletion.due
+                            ? !deletion.deletable
+                                ? deletion.held
+                                    ? `Ausgetreten am ${formatDate(deletion.exit_on)}. Zum Löschen vorgeschlagen seit ${formatDate(deletion.due_on)}, aber zurückgestellt: Zum Übertritt ist ein Rekurs hängig oder die Rekursfrist läuft noch.`
+                                    : `Ausgetreten am ${formatDate(deletion.exit_on)}. Zum Löschen vorgeschlagen seit ${formatDate(deletion.due_on)}, aber zurzeit nicht löschbar.`
+                                : `Ausgetreten am ${formatDate(deletion.exit_on)}. Zum Löschen vorgeschlagen seit ${formatDate(deletion.due_on)}. Vor dem Löschen prüfen, ob eine Archivpflicht besteht.`
+                            : `Ausgetreten am ${formatDate(deletion.exit_on)}. Zum Löschen vorgeschlagen ab ${formatDate(deletion.due_on)}.`
+                    }
+                >
+                    {deletion.deletable ? (
+                        <DeleteLearnerButton
+                            learnerId={learner.id}
+                            name={learner.name}
+                            onOpenChange={setLearnerDeleteOpen}
+                        />
+                    ) : null}
                 </PageSection>
             ) : null}
             <Dialog

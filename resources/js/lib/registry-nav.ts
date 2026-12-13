@@ -28,6 +28,7 @@ import {
     Upload,
     Settings,
     SlidersHorizontal,
+    Trash2,
     UserCheck,
     Users,
     Workflow,
@@ -305,6 +306,15 @@ export function sekNav(can: Can): NavGroup[] {
                 label: 'Übernahme aus der Einschulung',
                 href: '/verwaltung/schullaufbahn/uebernahme',
                 icon: icon(Import),
+            });
+        }
+        // Löschvorschlag (#256, R9): ausgetretene Personen nach Ablauf der Frist, nur mit learners.delete
+        if (has(can, 'learners.delete')) {
+            career.push({
+                id: 'loeschvorschlag',
+                label: 'Löschvorschlag',
+                href: '/verwaltung/schullaufbahn/loeschvorschlag',
+                icon: icon(Trash2),
             });
         }
         groups.push({

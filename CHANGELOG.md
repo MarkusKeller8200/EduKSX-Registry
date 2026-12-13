@@ -30,6 +30,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   (E-Mail- und IP-Adressen weiterer Unterzeichnender); eine inzwischen gelöschte oder beschädigte Kopie ergibt eine
   Meldung ohne Datei und ohne Protokoll.
 
+- Löschvorschlag der Schullaufbahn (#256, Story 22-8, R9): Neue Seite Schullaufbahn › Löschvorschlag zeigt ausgetretene
+  Personen, bei denen das Schuljahr nach dem Austritt seit 30 Tagen läuft und kein Rekurs zum Übertritt hängig ist
+  (nur Name, Austritt, fällig seit). «Person löschen» – auch auf der Seite der Person – löscht die Person mit allen
+  Ereignissen, Klassenzuteilungen, sonderpädagogischen Massnahmen und ihrer Historie; Angaben zum Übertritt bleiben bis
+  zu ihrer eigenen Frist. Nur mit dem neuen Recht `learners.delete` (Rolle `admin`), Bestätigung und frischem zweitem
+  Faktor; Nachweis im Sicherheitsprotokoll nur mit ID und Anzahlen. Der Lösch-Job zählt die Vorschläge nur (gelöscht
+  wird auf Knopfdruck) und entfernt die Historie gelöschter Datensätze der Schullaufbahn nach 30 Tagen. Auflagen 970–979.
 - Auskunft nach § 20 IDG: «Gelöscht am» aus den Löschfristen (#260, Auflagen 955, 1000–1004). Kategorien, die der
   Lösch-Job nach Ablauf der Frist entfernt hat (Personalien, AHV-Nummer, besondere Angaben, Eltern, Elternzugang,
   Rückseite, Termine, Zweitgespräch, Anfrage, Wünsche, Nachweis der Unterschrift), zeigen in PDF und JSON «Keine

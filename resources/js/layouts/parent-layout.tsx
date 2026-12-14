@@ -16,6 +16,7 @@ import FocusMessage from '@/components/focus-message';
 import PageTrail from '@/components/page-trail';
 import RegistryFooter from '@/components/registry-footer';
 import { usePageTitle } from '@/hooks/use-page-title';
+import { pageWidthClass } from '@/hooks/use-view-width';
 import { FOCUS_RING } from '@/lib/focus';
 import { parentTrail } from '@/lib/page-trail';
 import type { SharedProps } from '@/types/shared';
@@ -39,7 +40,7 @@ const WARN_SECONDS = 120;
 
 /**
  * Layout des Elternzugangs (#224, Muster transition-layout): schlank und mobil zuerst, ohne Namen von Schule oder Ort;
- * nach der Anmeldung «Abmelden» auf jeder Seite und das Menü Übersicht · Angaben · Termin · Rückmeldung (#225–#228). Kopfzeile mit Suche, Ansicht, Farbschema, Kontrast und Erscheinungsbild wie überall (EduKSX-UI DS15/DS16: Externe haben dieselben Umschalter; Wahl nur im Browser); die Seiten bleiben schmal (max-w-3xl, bei «Mobil» 384 px). Mit
+ * nach der Anmeldung «Abmelden» auf jeder Seite und das Menü Übersicht · Angaben · Termin · Rückmeldung (#225–#228). Kopfzeile mit Suche, Ansicht, Farbschema, Kontrast und Erscheinungsbild wie überall (EduKSX-UI DS15/DS16: Externe haben dieselben Umschalter; Wahl nur im Browser); Breite wie Info-Seiten: «Darstellungsoptimiert» und «Breit», bei «Mobil» 384 px; die Code-Eingabe bleibt schmal (#303). Mit
  * `session` warnt das Layout 2 Minuten vor dem Ablauf der Sitzung und bietet «Angemeldet bleiben» an (WCAG 2.2.1);
  * die absolute Höchstdauer von 1 Stunde lässt sich nicht verlängern.
  */
@@ -52,9 +53,11 @@ export default function ParentLayout({
     signedIn?: boolean;
     session?: ParentSessionTime;
 }) {
-    const { flash } = usePage<SharedProps>().props;
-    const url = usePage().url.split('?')[0];
+    const page = usePage<SharedProps>();
+    const { flash } = page.props;
+    const url = page.url.split('?')[0];
     const [view, setView] = useViewWidth();
+    const widthClass = pageWidthClass(view, page.component);
     const [align] = useViewAlign();
     const title = usePageTitle();
 
@@ -89,8 +92,9 @@ export default function ParentLayout({
                 >
                     <ul
                         className={cn(
-                            'flex w-full max-w-3xl flex-wrap gap-1 px-4 py-2 sm:px-6',
+                            'flex w-full flex-wrap gap-1 px-4 py-2 sm:px-6',
                             viewAlignClass(align, false),
+                            widthClass,
                         )}
                     >
                         {PARENT_NAV.map((item) => {
@@ -124,7 +128,7 @@ export default function ParentLayout({
                 className={cn(
                     'flex w-full flex-1 flex-col gap-6 p-4 sm:p-6',
                     viewAlignClass(align, false),
-                    view === 'mobile' ? 'max-w-page-mobile' : 'max-w-3xl',
+                    widthClass,
                 )}
             >
                 {/* Pfad (#302): nur nach der Anmeldung; Code und Adresse sind Anmeldeschritte */}

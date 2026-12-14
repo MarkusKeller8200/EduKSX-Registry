@@ -93,7 +93,7 @@ export default function ImportCreate({
             <form
                 id="liste-einlesen"
                 onSubmit={submit}
-                className="flex max-w-5xl flex-col gap-6"
+                className="flex flex-col gap-6"
                 noValidate
             >
                 <PageSection

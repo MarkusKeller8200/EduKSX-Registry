@@ -463,8 +463,11 @@ export function extraSections(can: Can): SitemapSection[] {
     info.push(
         { path: '/hilfe', label: 'Hilfe', reach: 'menu' },
         { path: '/rechtliches', label: 'Rechtliches', reach: 'menu' },
-        { path: '/sitemap', label: 'Sitemap', reach: 'menu' },
     );
+    // Mit Administration steht die Sitemap dort im Menü (admin-nav.ts), sonst nur im Personenmenü
+    if (can?.['administration.access'] !== true) {
+        info.push({ path: '/sitemap', label: 'Sitemap', reach: 'menu' });
+    }
     sections.push({
         id: 'info',
         label: 'Info, Hilfe und Rechtliches',

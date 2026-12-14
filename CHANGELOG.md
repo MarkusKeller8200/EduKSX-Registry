@@ -15,6 +15,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Anmeldeseiten haben statt eines Pfads den Link «Zur Startseite» (nicht bei Wiederherstellungscodes und
   2FA-Einrichtung). Auf dem Handy nur erster und letzter Eintrag. Baustein `components/page-trail.tsx`, Pfade in
   `lib/page-trail.ts`.
+- Sitemap unter Administration (#304): Menüpunkt «Sitemap» in der Gruppe Administration (für alle mit Zugang zur
+  Administration), dieselbe Seite wie im Personenmenü (`/sitemap`); Brotkrumen «Administration › Sitemap». Mit
+  Administration steht die Sitemap nicht mehr doppelt im Abschnitt «Info, Hilfe und Rechtliches». Abgleich mit allen
+  GET-Routen und Seiten (88 Seiten, alle in der Sitemap); neuer Test prüft auch die Gegenrichtung: jede Adresse in der
+  Sitemap bzw. den Menüdaten hat eine Route (ausser geplanten Menüpunkten).
 - Lehrpersonen-Menü mit Zuteilung und Terminfenster (#287–#290, Plan L1–L4, Auflagen 1100–1106, 1140–1143). Das Menü
   der Klassenlehrperson hat neu die Punkte Übersicht, Zuteilung, Terminfenster, Elterninfo, Gespräche planen und
   Leitfaden. «Zuteilung» (`/uebertritt/zuteilung`): Tabelle aller Kinder der eigenen Klasse mit einer Spalte je
@@ -153,6 +158,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Seitenbreite je Seitenart (#303): Info-Seiten (Startseite, Info, Hilfe, Rechtliches, Demo, Elternzugang) folgen
+  «Darstellungsoptimiert» und «Breit», bei «Voll» bleiben sie auf «Breit». Seiten mit Eingaben, Tabellen und Listen
+  (auch Formulare, Detailseiten und das Lehrpersonen-Menü) nutzen alle Stufen bis «Voll». Nur Anmeldung und Einstieg
+  bleiben schmal. Menüleisten von KLP und Eltern sowie Test- und Demo-Leiste laufen mit der Seitenbreite.
 - Versionsanzeige unten links nach dem Schema von EduKSX-Core (#297): Stufe je Umgebung aus `APP_STUFE` (dev, beta, rc,
   stabil; fehlt = dev). Auf DEV die künftige Version mit Build-Nummer (z. B. «0.5.0-dev.312») mit Stempel «DEV» und
   Commit, auf TEST die Vorabversion mit Stempel «Beta» bzw. «RC», in Produktion nur die finale Version ohne Stempel und

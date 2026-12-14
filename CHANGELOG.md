@@ -8,10 +8,23 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Adressen und Domains in der Oberfläche (#320): Die erlaubten E-Mail-Domains der Klassenlehrpersonen stehen je
+  Primarschulgemeinde unter Verwaltung › Schulen («E-Mail-Domains der Lehrpersonen», zusätzlich zur Domain der Gemeinde
+  und ihrer Funktions-E-Mail). Erlaubte Domains der Schule, Domains der Sek-Lehrpersonen und die Funktionsadressen der
+  Schulverwaltung und der Schulleitung stehen unter Administration › Einstellungen › «Adressen und Domains»; Freemail-
+  Domains sind ausgeschlossen. Bestehende Werte aus der Umgebung übernimmt eine Migration.
+- Testmail einer Mail-Verbindung (#320): geht an jede eingegebene Adresse, ohne Prüfung der Domain und im Testmodus ohne
+  Umleitung.
+
 - Einstellungen (#314): Schalter zum Formular, Rückseite und Leitfaden-Link stehen neu in der Rubrik
   «Übertrittsformular».
 
 ### Entfernt
+
+- Umgebungsvariablen (#320), jetzt in der Oberfläche: `REGISTRY_ALLOWED_EMAIL_DOMAINS`, `REGISTRY_TEACHER_EMAIL_DOMAINS`,
+  `REGISTRY_OFFICE_EMAIL`, `REGISTRY_SCHOOL_HEAD_EMAIL`, `REGISTRY_SCHOOL_NAME`, `_OFFICE`, `_STREET`, `_LOCALITY`,
+  `_PHONE`, `_EMAIL`, `_WEBSITE`, `REGISTRY_SCHOOL_FORM`, `REGISTRY_SPECIAL_NEEDS_PAGE`. Erst nach dem Update aus der
+  `.env` entfernen (siehe DEPLOY.md).
 
 - `REGISTRY_CONTACT` (#314): Die Kontaktzeile setzt sich aus «Kontakt und Anschrift Sekundarschule» zusammen
   (Vorgaben `REGISTRY_SCHOOL_*`). Ein gesetzter Wert in `.env` wirkt nicht mehr.

@@ -12,6 +12,7 @@ use App\Models\SendingMunicipality;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
+use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Deadline;
 use App\Transition\Form\TransitionFormService;
 use Illuminate\Console\Scheduling\Event;
@@ -70,14 +71,35 @@ final class TransitionFollowUpTest extends TestCase
     public function test_domains_aus_konfiguration_und_funktionsadresse_der_gemeinde(): void
     {
         $this->signIn('admin');
+        // Rückfall: Gemeinde ohne eigene Domain → Vorgabe aus der Konfiguration
         config(['registry.teacher_email.allowed_domains' => ['schule-a.example']]);
         $this->put($this->emailUrl(), ['email' => 'klp@schule-a.example'])->assertSessionHasNoErrors();
 
-        // Funktionsadresse der Primarschulgemeinde der Klasse
+        // Funktionsadresse der Primarschulgemeinde der Klasse: ab jetzt gilt die Gemeinde, nicht mehr der Rückfall (#320)
         $municipality = SendingMunicipality::query()->findOrFail($this->class->school->sending_municipality_id);
         $municipality->forceFill(['contact_email' => 'sekretariat@ps-gemeinde.example'])->save();
         $this->put($this->emailUrl(), ['email' => 'klp@ps-gemeinde.example'])->assertSessionHasNoErrors();
         $this->assertSame('klp@ps-gemeinde.example', $this->teacher->refresh()->email);
+        $this->put($this->emailUrl(), ['email' => 'klp2@schule-a.example'])
+            ->assertSessionHasErrors(['email' => 'Diese Domain ist für Klassenlehrpersonen nicht erlaubt. Erlaubt: ps-gemeinde.example.']);
+    }
+
+    /** #320: E-Mail-Domains der Lehrpersonen je Gemeinde, Freemail nie, Rückfall nur ohne eigene Angaben. */
+    public function test_domains_der_lehrpersonen_je_gemeinde(): void
+    {
+        $this->signIn('admin');
+        config(['registry.teacher_email.allowed_domains' => ['sek.example']]);
+        $municipality = SendingMunicipality::query()->findOrFail($this->class->school->sending_municipality_id);
+        $municipality->forceFill(['contact_email' => 'info@gmail.com', 'domain' => null, 'teacher_email_domains' => 'schule-ps.example,ps-zwei.example'])->save();
+
+        $this->assertSame(['schule-ps.example', 'ps-zwei.example'], TeacherEmailDomains::ofMunicipality($municipality));
+        $this->put($this->emailUrl(), ['email' => 'klp@ps-zwei.example'])->assertSessionHasNoErrors();
+        $this->put($this->emailUrl(), ['email' => 'klp@sek.example'])->assertSessionHasErrors('email');
+        $this->put($this->emailUrl(), ['email' => 'klp@gmail.com'])->assertSessionHasErrors('email');
+
+        // ohne eigene Angaben (Freemail zählt nicht): Rückfall
+        $municipality->forceFill(['teacher_email_domains' => null])->save();
+        $this->assertSame(['sek.example'], TeacherEmailDomains::ofMunicipality($municipality->refresh()));
     }
 
     public function test_mitteilung_an_die_verwaltung_ohne_link_mit_handelnder_person(): void

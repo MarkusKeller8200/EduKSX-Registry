@@ -6,8 +6,9 @@ mehrere Instanzen laufen auf einem Server nebeneinander, ohne sich zu berühren.
 [docker/schule.env.example](../docker/schule.env.example).
 
 **Entscheid Markus (08.12.2026):** Weitere Schulen verwenden das Formular der Sek Bülach **nicht** (nur ZE1/ZE2 nach
-VSA), aber die Rückseite «Sonderpädagogische Massnahmen»: `REGISTRY_SCHOOL_FORM=false`,
-`REGISTRY_SPECIAL_NEEDS_PAGE=true` (Auflagen 331, 339 in [DATENSCHUTZ.md](DATENSCHUTZ.md) § 8).
+VSA), aber die Rückseite «Sonderpädagogische Massnahmen» (Auflagen 331, 339 in [DATENSCHUTZ.md](DATENSCHUTZ.md) § 8).
+Seit #320 stellt die Administration das nach dem ersten Start ein (§ 8, Rubrik «Übertrittsformular»), nicht mehr die
+Umgebung.
 
 In den Beispielen steht `<instanz>` für den Namen der Instanz (nur `a-z`, `0-9`, `-`, z. B. `registry-sek-muster`) und
 `<adresse>` für die Domain der Schule (z. B. `registry.sek-muster.example`). Nur erfundene Werte in Issues und Commits.
@@ -57,14 +58,9 @@ Pflicht in `.env`:
 - `REGISTRY_HOST=<adresse>` (ohne Anführungszeichen), `EDUKSX_ORGANIZATION_ID=<neue UUID>` (Auflage 300). Steht
   `REGISTRY_HOST` einmal in `.env`, lehnt `registry-deploy ausrollen` jede andere Adresse ab (keine fremde Domain über
   Traefik übernehmen); eine neue Adresse trägt root von Hand in `.env` ein.
-- `REGISTRY_SCHOOL_NAME`, `REGISTRY_SCHOOL_OFFICE`, `REGISTRY_SCHOOL_STREET`, `REGISTRY_SCHOOL_LOCALITY`,
-  `REGISTRY_SCHOOL_PHONE`, `REGISTRY_SCHOOL_EMAIL`, `REGISTRY_SCHOOL_WEBSITE`: Angaben **der eigenen Schule** (Vorgaben
-  der Einstellungen in § 8). Fehlen sie, erscheinen die Angaben der Sek Bülach.
 - `REGISTRY_SPECIAL_NEEDS_KEY`: eigener Schlüssel der Rückseite, **nicht** von einer anderen Instanz, nicht gleich
   `APP_KEY`. Trägt Projektverantwortliche:r bzw. die Betreiberin ein (besser als Datei: `REGISTRY_SPECIAL_NEEDS_KEY_FILE`).
   Ohne Schlüssel bleibt die Rückseite in Produktion gesperrt.
-- `REGISTRY_SCHOOL_*` (Kontakt und Anschrift), `REGISTRY_SCHOOL_HEAD_EMAIL`, `REGISTRY_ALLOWED_EMAIL_DOMAINS`, `REGISTRY_TEACHER_EMAIL_DOMAINS`,
-  `REGISTRY_OFFICE_EMAIL` der Schule (Funktionsadressen, keine Personen).
 - Mailserver der Schule (`MAIL_*`). **`MAIL_MAILER` nie `log`** (Auflage 290).
 
 Nicht ändern: `APP_KEY` bleibt leer, `REGISTRY_TENANTS` leer, `REGISTRY_TEST_MODE=false`, `REGISTRY_FORM_LOGO` leer
@@ -204,25 +200,34 @@ Mitteilung an die Person und die Funktionsadresse der Schulleitung.
 
 Unter Administration › Einstellungen:
 
+Seit #320 stehen Angaben, Adressen und Domains der Schule nur noch hier, nicht mehr in `.env` (früher `REGISTRY_SCHOOL_*`,
+`REGISTRY_SCHOOL_FORM`, `REGISTRY_SPECIAL_NEEDS_PAGE`, `REGISTRY_ALLOWED_EMAIL_DOMAINS`, `REGISTRY_TEACHER_EMAIL_DOMAINS`,
+`REGISTRY_OFFICE_EMAIL`, `REGISTRY_SCHOOL_HEAD_EMAIL`). **Bis sie eingetragen sind, stehen die Angaben der Sek Bülach:**
+deshalb vor der ersten Einladung alle Punkte erledigen.
+
 1. **Kontakt und Anschrift Sekundarschule:** Name der Schule, Kontaktstelle, Strasse, PLZ und Ort, Telefon, E-Mail,
-   Website und Adresse der Einteilungsgesuche **der eigenen Schule** eintragen. Die Vorgaben kommen aus
-   `REGISTRY_SCHOOL_*` in `.env` (§ 3); nur wo diese fehlen, stehen die Angaben der Sek Bülach. Die Angaben erscheinen
+   Website und Adresse der Einteilungsgesuche **der eigenen Schule** eintragen. Die Angaben erscheinen
    im Formular, in allen Mails, auf Hilfe, Rechtliches (Impressum) und den Info-Seiten sowie im Titel bei Deepsign. Das Logo der Sek Bülach erscheint nur, wenn `REGISTRY_FORM_LOGO` fehlt und der Name genau
    «Sekundarschule Bülach» lautet.
-   In der Rubrik **Übertrittsformular** optional **Leitfaden der Schule (Link)** (`school.guide_url`): Adresse der Vereinbarung mit den
-   Primarschulen zu Gesprächen ohne Einigung (z. B. PDF auf der Website der Schule), nur `https://`, höchstens 300
-   Zeichen; keine Dokumente mit Personendaten verlinken. Gesetzt erscheint der Link im Leitfaden für Lehrpersonen;
-   leer = ohne Link.
-2. **Formular der Sekundarschule verwenden: aus** und **Rückseite verwenden: an** prüfen (aus der Vorlage). Jede neue
-   Einschulung übernimmt davon eine Kopie; später umstellen wirkt nur auf neue Einschulungen.
-3. **Abteilungen und Niveaus:** Abteilungen (A/B/C oder A/B) und Niveaufächer der Schule.
-4. **Stufenübertritt** (Stichtag und Fristen, Eingabe als TT.MM., z. B. 31.03.) und **Absender für die
-   Server-Einstellung** (nur Rückfall, solange keine geprüfte Verbindung versendet).
-5. **E-Mail-Versand:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb). Der
-   Absender kommt dann aus der Verbindung. Unter «Versand nach Mailart» lassen sich Erinnerungen, Einladungen und Mitteilungen
-   einer weiteren geprüften Verbindung zuordnen (Einladungen und Erinnerungen in Produktion erst nach Auflage 286);
-   je Absenderpostfach «Gesendete Elemente» regeln (Auflage 558).
-6. **Primarschulgemeinden** unter Administration › Primarschulgemeinden selbst anlegen.
+2. **Adressen und Domains:** erlaubte Domains der Schule (Konten, Absender, E-Mail der Schule; in Produktion Pflicht,
+   keine Freemail-Domain), Domains der Sek-Lehrpersonen (Mitteilungen zum zweiten Gespräch und zur Anhörung),
+   Funktionsadressen der Schulverwaltung und der Schulleitung (Mitteilungen ohne Link). Nur Funktionsadressen.
+3. **Übertrittsformular:** «Formular der Sekundarschule verwenden» **ausschalten**, «Rückseite Sonderpädagogische
+   Massnahmen verwenden» eingeschaltet lassen (Entscheid oben, Auflagen 331, 339). Jede neue Einschulung übernimmt
+   davon eine Kopie; später umstellen wirkt nur auf neue Einschulungen. Optional **Leitfaden der Schule (Link)**
+   (`school.guide_url`): Adresse der Vereinbarung mit den Primarschulen zu Gesprächen ohne Einigung (z. B. PDF auf der
+   Website der Schule), nur `https://`, höchstens 300 Zeichen; keine Dokumente mit Personendaten verlinken. Gesetzt
+   erscheint der Link im Leitfaden für Lehrpersonen; leer = ohne Link.
+4. **Abteilungen und Niveaus:** Abteilungen (A/B/C oder A/B) und Niveaufächer der Schule.
+5. **Stufenübertritt** (Stichtag und Fristen, Eingabe als TT.MM., z. B. 31.03.).
+6. **Mail - Kommunikation:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb;
+   die Testmail geht an jede eingegebene Adresse). Der Absender kommt dann aus der Verbindung; der Absender für die
+   Server-Einstellung gilt nur als Rückfall. Unter «Versand nach Mailart» lassen sich Erinnerungen, Einladungen und
+   Mitteilungen einer weiteren geprüften Verbindung zuordnen (Einladungen und Erinnerungen in Produktion erst nach
+   Auflage 286); je Absenderpostfach «Gesendete Elemente» regeln (Auflage 558).
+7. **Primarschulgemeinden** unter Verwaltung › Schulen anlegen und je Gemeinde die Domain und die **E-Mail-Domains der
+   Lehrpersonen** eintragen: nur Adressen dieser Domains (und der Domain der Funktions-E-Mail) gelten für
+   Klassenlehrpersonen der Gemeinde (Mitteilungen, Adressänderung, Prüfliste der Einladungen).
 
 ## 8a. Elternzugang (erst nach Freigabe einschalten)
 

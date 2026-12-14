@@ -179,7 +179,7 @@ final class FormPdfTest extends TestCase
         config(['registry.school.logo' => null]);
         $this->assertNull(FormPdf::logo('Sekundarschule Musterhausen'));
         $this->assertNotNull(FormPdf::logo('Sekundarschule Bülach'));
-        // Name aus REGISTRY_SCHOOL_NAME (config) anders: kein Logo der Sek Bülach, auch nicht im Kopf
+        // Name aus der Vorgabe (config) anders: kein Logo der Sek Bülach, auch nicht im Kopf
         config(['registry.school.name' => 'Sekundarschule Musterhausen']);
         $this->assertNull(FormPdf::logo('Sekundarschule Musterhausen'));
         $this->assertNull(FormPdf::headerValues()['header_logo']);

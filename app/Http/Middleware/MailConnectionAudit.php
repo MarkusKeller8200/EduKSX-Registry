@@ -8,6 +8,7 @@ use App\Support\MailHostGuard;
 use App\Support\MailRoutes;
 use App\Support\MailRouting;
 use App\Support\Organization;
+use App\Testing\TestMode;
 use Closure;
 use EduKSX\Core\Mail\MailConnection;
 use EduKSX\Core\Mail\MailConnections;
@@ -23,8 +24,9 @@ use Throwable;
  * Regeln von registry um die Endpunkte des E-Mail-Versands von eduksx/core (#107, #108; Controller
  * `MailConnectionController`, Routen `admin.mail.*`):
  *
- * - Vorher: Absender, Antwortadresse und Empfänger der Testmail nur aus den erlaubten Domains
- *   (registry.accounts.allowed_domains, leer = alle; Auflage 283); SMTP-Server ohne interne Adressen und nur mit den
+ * - Vorher: Absender und Antwortadresse nur aus den erlaubten Domains (Einstellung accounts.allowed_domains, leer = alle;
+ *   Auflage 283). Den Empfänger der Testmail prüft registry nicht (#320, Entscheid Markus 14.12.2026): sie enthält
+ *   keine Personendaten und geht an die eingegebene Adresse, auch im Testmodus ohne Umleitung (Auflage 1211). SMTP-Server ohne interne Adressen und nur mit den
  *   Ports 25, 465, 587, 2525 (`MailHostGuard`, Auflage 284) – beim Speichern und vor jeder Testmail; Anbieter «log»
  *   nur in local und testing (wie Core, `MailConnections::logProviderAllowed()`, Auflage 290). Verstösse: 422 mit
  *   `message` und `errors` wie die Validierung von Laravel, im Sicherheitsprotokoll `mail.connection_rejected` nur mit
@@ -61,7 +63,7 @@ final class MailConnectionAudit
         $id = $request->route('connection');
         $existing = is_string($id) ? MailConnection::query()->find($id) : null;
 
-        $errors = $action === 'tested' ? $this->checkTest($request, $existing) : $this->checkInput($request, $action, $existing);
+        $errors = $action === 'tested' ? $this->checkTest($existing) : $this->checkInput($request, $action, $existing);
         if ($errors !== []) {
             SecurityLog::record('mail.connection_rejected', Organization::id(), [
                 'action' => $action,
@@ -75,7 +77,8 @@ final class MailConnectionAudit
             ], 422);
         }
 
-        $response = $next($request);
+        // Testmail an die eingegebene Adresse, ohne Umleitung des Testmodus (#320, Auflage 1211); Demo bleibt gesperrt
+        $response = $action === 'tested' ? TestMode::withoutRedirect(fn (): Response => $next($request)) : $next($request);
         // Core übernimmt die Verbindungen nach jeder Änderung neu: ungeprüfte Standard-Verbindung nicht verwenden
         MailRouting::refresh();
         if (! $response->isSuccessful()) {
@@ -122,17 +125,13 @@ final class MailConnectionAudit
     }
 
     /**
-     * Testmail: Empfänger und – bei SMTP – der gespeicherte Server.
+     * Testmail: nur der gespeicherte Server (bei SMTP). Der Empfänger ist frei (#320, Auflage 1211); Core prüft das Format.
      *
      * @return array<string, string>
      */
-    private function checkTest(Request $request, ?MailConnection $connection): array
+    private function checkTest(?MailConnection $connection): array
     {
         $errors = [];
-        $to = $request->input('to');
-        if (is_string($to) && trim($to) !== '' && ! AccountAdministration::isAllowedEmail(trim($to))) {
-            $errors['to'] = self::domainMessage('Empfänger der Testmail');
-        }
         if ($connection !== null && $connection->provider === 'smtp') {
             $this->checkServer($connection->host, $connection->port, $errors);
         }

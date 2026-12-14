@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  *   BoardDecisionService::recordBoard); ein vorher gesetzter Entscheid lässt den Termin nur noch löschen.
  * - Einladung ohne Link an die Schulleitung Sek und (falls erfasst) die Lehrperson Sek, je Empfänger:in ein Auftrag
  *   (SendBoardHearingInvitation), der den Zustand vor dem Versand erneut prüft. Adressen nur aus
- *   REGISTRY_TEACHER_EMAIL_DOMAINS wie bei der ZE2-Planung. Kein Versand an die Eltern.
+ *   den Domains der Sek-Lehrpersonen wie bei der ZE2-Planung. Kein Versand an die Eltern.
  * - Wie die Stufe 3 auch nach Abschluss der Einschulung (der Entscheid fällt im Mai/Juni); gleichzeitige Bearbeitung
  *   über lock_version (0 = noch kein Termin).
  * - Sicherheitsprotokoll board_hearing.* nur mit IDs und Anzahl, nie Termin, Ort, Namen oder Adressen.

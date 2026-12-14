@@ -117,8 +117,9 @@ export default function UsersIndex({
                     allowedDomainsMissing ? (
                         <SectionNote>
                             Es sind keine erlaubten E-Mail-Domains eingerichtet
-                            (REGISTRY_ALLOWED_EMAIL_DOMAINS). Konten lassen sich
-                            mit jeder Adresse anlegen.
+                            (Administration › Einstellungen › Adressen und
+                            Domains). Konten lassen sich mit jeder Adresse
+                            anlegen.
                         </SectionNote>
                     ) : undefined
                 }

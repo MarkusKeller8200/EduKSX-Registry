@@ -16,7 +16,7 @@ import TransitionFlow from '@/components/transition-flow';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 
 type Props = {
-    /** Angaben der Schule aus den Einstellungen (REGISTRY_SCHOOL_*), nur Funktionsangaben */
+    /** Angaben der Schule aus den Einstellungen (Kontakt und Anschrift), nur Funktionsangaben */
     school: SchoolContact;
     loginUrl: string | null;
 };

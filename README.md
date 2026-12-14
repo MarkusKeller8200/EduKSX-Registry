@@ -55,8 +55,8 @@ entfernt sie automatisch. Ablauf der Auskunft: [docs/DATENSCHUTZ.md](docs/DATENS
 
 Weitere Konten legt die Administration unter `/admin/benutzer` an (Einladung mit Link zum Setzen des Passworts). Die
 Rollen `admin`, `school_head`, `special_needs` und `secretariat` vergibt sie nur nach dem Vier-Augen-Prinzip; die Funktionsadresse der
-Schulleitung für die Mitteilungen steht in `REGISTRY_SCHOOL_HEAD_EMAIL`, die erlaubten Domains der dienstlichen
-Adressen in `REGISTRY_ALLOWED_EMAIL_DOMAINS` (kommagetrennt; in Produktion setzen). Entschiedene Rollenanträge löscht
+Schulleitung für die Mitteilungen und die erlaubten Domains der dienstlichen Adressen (kommagetrennt; in Produktion
+setzen) stehen unter Administration › Einstellungen › «Adressen und Domains» (#320, früher Umgebungsvariablen). Entschiedene Rollenanträge löscht
 `registry:rollenantraege-aufraeumen` (täglich geplant) ein Jahr nach dem Entscheid.
 Die fünf Kreisgemeinden legt `php artisan registry:gemeinden-anlegen` an (mehrfach ausführbar).
 
@@ -94,8 +94,9 @@ E-Mail-Versand (#107, #108): Unter `/admin/einstellungen` (Abschnitt «E-Mail-Ve
 richtet die Administration Verbindungen ein – SMTP, Microsoft 365 (Graph) oder Google Workspace (Gmail-API) – und
 prüft sie mit einer Testmail; Baustein von eduksx/core, Oberfläche `MailConnections` aus `@eduksx/ui`. Ohne
 geprüfte Standard-Verbindung gilt MAIL_*; erst eine erfolgreiche Testmail schaltet die Standard-Verbindung frei.
-Anbieter «Nur Protokoll» nur in local und testing. Änderungen und Testmail verlangen einen frischen zweiten Faktor; Adressen nur aus
-`REGISTRY_ALLOWED_EMAIL_DOMAINS`, SMTP-Server nur öffentlich (Ports 25, 465, 587, 2525). `EDUKSX_MAIL_ENVIRONMENT=true`
+Anbieter «Nur Protokoll» nur in local und testing. Änderungen und Testmail verlangen einen frischen zweiten Faktor; Absender
+und Antwortadresse nur aus den erlaubten Domains der Schule (Einstellungen), die Testmail geht an jede eingegebene
+Adresse, im Testmodus ohne Umleitung (#320); SMTP-Server nur öffentlich (Ports 25, 465, 587, 2525). `EDUKSX_MAIL_ENVIRONMENT=true`
 (dev) sperrt die Verwaltung, `EDUKSX_MAIL_SMTP_CA_FILE` nimmt eine eigene Zertifizierungsstelle. Nach jeder Änderung
 startet registry die Worker neu (`queue:restart`).
 
@@ -106,8 +107,8 @@ Escola-Dossier stehen danach unter `/verwaltung/escola` in der Liste «Escola-En
 
 ZE2-Gespräche und Einteilungswünsche (#114, #115): Unter «ZE2-Gespräche» einer Einschulung planen Administration und
 Schulleitung (Recht `second_talks.write` und «Zuteilung lesen») das zweite Übertrittsgespräch mit einer Lehrperson der
-Sekundarschule und senden die Mitteilung ohne Link an sie und die Klassenlehrpersonen; Adressen nur aus
-`REGISTRY_TEACHER_EMAIL_DOMAINS`; Versand und Fehlversand stehen im Mail-Protokoll der Administration. Der Termin ist
+Sekundarschule und senden die Mitteilung ohne Link an sie und die Klassenlehrpersonen; Adressen nur aus den Domains
+der Sek-Lehrpersonen (Einstellungen) bzw. der Gemeinde (Verwaltung › Schulen, #320); Versand und Fehlversand stehen im Mail-Protokoll der Administration. Der Termin ist
 freiwillig: Ohne Termin nennt die Mitteilung das Gespräch «vorgesehen» mit dem Kontakt der jeweils anderen Lehrperson,
 und die Klassenlehrperson trägt Datum, Zeit und Ort danach auf der Seite des Kindes ein (#215). Die Lehrpersonen zur
 Auswahl melden Schulleitung und Administration (Recht `second_talk_teachers.write`) je Einschulung unter Zuteilung ›

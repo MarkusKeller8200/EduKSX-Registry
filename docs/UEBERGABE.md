@@ -9,6 +9,18 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-14: Adressen und Domains in der Oberfläche (#320)
+
+- Wunsch Markus: Domains der Klassenlehrpersonen je Schulgemeinde (Verwaltung › Schulen, Spalte
+  `sending_municipalities.teacher_email_domains`), Umgebungsvariablen ganz entfernen («sonst gibt das ein Durcheinander»),
+  Testmail ohne Domain-Prüfung und ohne Umleitung im Testmodus.
+- Neue Rubrik Administration › Einstellungen › «Adressen und Domains» (`accounts.allowed_domains`, gleicher Schlüssel wie
+  Core `AllowedDomains`; `teacher_email.secondary_domains`; `notifications.office_email`, `notifications.school_head_email`).
+  `REGISTRY_SCHOOL_*`, `REGISTRY_SCHOOL_FORM`, `REGISTRY_SPECIAL_NEEDS_PAGE` nur noch als Einstellung.
+- Migration `2026_12_19_032200` übernimmt gesetzte Werte; Variablen erst danach entfernen (DEPLOY.md, Auflage 1214).
+  `REGISTRY_DEMO_CONTACT` bleibt bewusst in der Umgebung (Demo wechselt die Datenbank je Besuch).
+- Auflagen 1210–1214; offen: 1213 (Sperre für neue Schulinstanz mit Bülach-Vorgaben), 1214 (Umstellung je Instanz).
+
 ## Nachtrag 2026-12-14: Entscheide Markus zu #256, #259 und #267
 
 - Auflage 970: Das Sekretariat (`secretariat`) darf Personen der Schullaufbahn löschen (`learners.delete`, wie

@@ -9,7 +9,7 @@ export type MailProps = {
     step_up_fresh: boolean;
     /** Bestätigung mit Rückkehr zu dieser Seite */
     step_up_url: string;
-    /** erlaubte Domains für Absender, Antwortadresse und Testmail; leer = alle */
+    /** erlaubte Domains für Absender und Antwortadresse; leer = alle (Empfänger der Testmail frei, #320) */
     allowed_domains: string[];
     /** Vorschlag für den Empfänger der Testmail: Adresse der angemeldeten Person */
     test_recipient: string;

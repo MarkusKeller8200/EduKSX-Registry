@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
  * zweiten Faktor (TOTP) richtet die Person beim ersten Anmelden ein. Keine Registrierung über die Oberfläche.
  * Sensible Rollen (school_head, special_needs, secretariat) nur mit --auftrag (Referenz des schriftlichen Auftrags, Auflage 84:
  * Geschäftsnummer, keine Namen); die Referenz steht im Sicherheitsprotokoll. E-Mail nur aus den erlaubten Domains
- * (registry.accounts.allowed_domains). Ein Rollenwechsel setzt role_changed_at (Sperrfrist für Bestätigungen).
+ * (Administration › Einstellungen «Erlaubte Domains der Schule», #320). Ein Rollenwechsel setzt role_changed_at (Sperrfrist für Bestätigungen).
  */
 class CreateAccountCommand extends Command
 {

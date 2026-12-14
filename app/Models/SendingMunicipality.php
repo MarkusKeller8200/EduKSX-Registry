@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, string>|null $import_column_map
  * @property string|null $contact_email
  * @property string|null $domain
+ * @property string|null $teacher_email_domains Domains der Klassenlehrpersonen (#320), kommagetrennt; leer = Domain der Gemeinde
  * @property string|null $contact_phone
  * @property string|null $mail_signature Signatur der Schulverwaltung Primar in Mails (#315), leer = Signatur der Sek
  * @property bool $has_agreement

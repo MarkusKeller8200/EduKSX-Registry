@@ -204,21 +204,15 @@ final class ManualEntry
     }
 
     /**
-     * Erlaubte Domains für eine neue Adresse einer LP der Gemeinde: Liste der Konfiguration und Domain der
-     * Funktionsadresse der Gemeinde (wie TeacherEmailDomains für LP der Gemeinde). Leer = keine Einschränkung, wie
+     * Erlaubte Domains für eine neue Adresse einer LP der Gemeinde: Domains der Gemeinde (#320, wie TeacherEmailDomains
+     * für LP der Gemeinde), ohne eigene Angaben die Liste der Konfiguration. Leer = keine Einschränkung, wie
      * beim Import; die Sek prüft die Domains vor dem Versand der Einladungen (Prüfliste).
      *
      * @return list<string>
      */
     public static function allowedDomains(MunicipalityDelivery $delivery): array
     {
-        $domains = (array) config('registry.teacher_email.allowed_domains', []);
-        $contact = $delivery->municipality->contact_email;
-        if (is_string($contact) && $contact !== '') {
-            $domains[] = TeacherEmailDomains::domain($contact);
-        }
-
-        return array_values(array_unique(array_filter(array_map(fn (mixed $d): string => strtolower(trim((string) $d)), $domains))));
+        return TeacherEmailDomains::ofMunicipality($delivery->municipality);
     }
 
     /** Fehlermeldung zur Domain einer Adresse oder null, wenn sie erlaubt ist. */

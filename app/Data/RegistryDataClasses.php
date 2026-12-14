@@ -133,6 +133,7 @@ final class RegistryDataClasses
                 // Funktionsadressen der Gemeinde, keine Personennamen (Auflage 97)
                 'contact_email' => self::I,
                 'domain' => self::I,
+                'teacher_email_domains' => self::I,
                 'contact_phone' => self::I,
                 'has_agreement' => self::I,
                 'agreement_signed_on' => self::I,

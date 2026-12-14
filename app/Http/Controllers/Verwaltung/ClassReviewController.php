@@ -51,7 +51,6 @@ class ClassReviewController extends Controller
             }
         }
         $names = $municipalities->pluck('name', 'id');
-        $configured = array_map(fn (mixed $d): string => strtolower(trim((string) $d)), (array) config('registry.teacher_email.allowed_domains', []));
 
         $canInvite = Gate::forUser($user)->allows('invitations.write');
         $closed = $round->isClosed();
@@ -62,14 +61,15 @@ class ClassReviewController extends Controller
             'can_review' => $canInvite && ! $closed,
             // Namen und Adressen der Lehrpersonen nur mit invitations.write (Datenschutzprüfung P1), sonst Klassen
             'with_addresses' => $canInvite,
-            'municipalities' => $municipalities->map(function (SendingMunicipality $m) use ($overview, $byMunicipality, $byAddress, $names, $configured, $canInvite): array {
+            'municipalities' => $municipalities->map(function (SendingMunicipality $m) use ($overview, $byMunicipality, $byAddress, $names, $canInvite): array {
                 /** @var Collection<int, TransitionClass> $list */
                 $list = $byMunicipality->get($m->id, collect());
                 $teachers = $list->flatMap(fn (TransitionClass $c) => $c->teachers)->unique('id')->values();
                 // Klassen je Lehrperson in dieser Gemeinde (für die Anzeige ohne Adresse)
                 $classesOf = fn (iterable $ids): string => $list->filter(fn (TransitionClass $c): bool => $c->teachers->pluck('id')->intersect(collect($ids))->isNotEmpty())
                     ->map(fn (TransitionClass $c): string => $c->name)->unique()->sort()->implode(', ');
-                $allowed = array_values(array_filter([...$configured, $m->contact_email ? TeacherEmailDomains::domain((string) $m->contact_email) : '']));
+                // Domains der Gemeinde (#320)
+                $allowed = TeacherEmailDomains::ofMunicipality($m);
                 $classNames = $list->countBy(fn (TransitionClass $c): string => mb_strtolower($c->name));
                 $review = $overview[$m->id];
                 $person = fn (TransitionTeacher $t): string => trim($t->given_name.' '.$t->family_name);

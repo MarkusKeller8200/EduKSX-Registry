@@ -35,6 +35,24 @@ final class EnvironmentVariables
     /** Angaben zu Personen (Adressen, Namen): ganz verborgen, auch die Domain */
     private const PERSONAL = ['REGISTRY_DEMO_CONTACT', 'REGISTRY_DEMO_NOTIFY_TO', 'REGISTRY_TEST_MODE_TESTERS', 'REGISTRY_TEST_MODE_MAIL_TO', 'REGISTRY_SIGNATURE_TEST_RECIPIENT'];
 
+    /** Seit #320 in der Oberfläche: steht eine davon noch in der Umgebung, zeigt die Seite den neuen Ort */
+    private const MOVED = [
+        'REGISTRY_ALLOWED_EMAIL_DOMAINS' => 'Administration › Einstellungen › Adressen und Domains',
+        'REGISTRY_TEACHER_EMAIL_DOMAINS' => 'Verwaltung › Schulen (je Gemeinde) und Administration › Einstellungen › Adressen und Domains',
+        'REGISTRY_OFFICE_EMAIL' => 'Administration › Einstellungen › Adressen und Domains',
+        'REGISTRY_SCHOOL_HEAD_EMAIL' => 'Administration › Einstellungen › Adressen und Domains',
+        'REGISTRY_SCHOOL_NAME' => 'Administration › Einstellungen › Kontakt und Anschrift Sekundarschule',
+        'REGISTRY_SCHOOL_OFFICE' => 'Administration › Einstellungen › Kontakt und Anschrift Sekundarschule',
+        'REGISTRY_SCHOOL_STREET' => 'Administration › Einstellungen › Kontakt und Anschrift Sekundarschule',
+        'REGISTRY_SCHOOL_LOCALITY' => 'Administration › Einstellungen › Kontakt und Anschrift Sekundarschule',
+        'REGISTRY_SCHOOL_PHONE' => 'Administration › Einstellungen › Kontakt und Anschrift Sekundarschule',
+        'REGISTRY_SCHOOL_EMAIL' => 'Administration › Einstellungen › Kontakt und Anschrift Sekundarschule',
+        'REGISTRY_SCHOOL_WEBSITE' => 'Administration › Einstellungen › Kontakt und Anschrift Sekundarschule',
+        'REGISTRY_SCHOOL_FORM' => 'Administration › Einstellungen › Übertrittsformular',
+        'REGISTRY_SPECIAL_NEEDS_PAGE' => 'Administration › Einstellungen › Übertrittsformular',
+        'EDUKSX_ALLOWED_EMAIL_DOMAINS' => 'Administration › Einstellungen › Adressen und Domains',
+    ];
+
     /** Konfigurationsdateien von Laravel und Inertia: Kommentare englisch, nicht als Beschreibung übernehmen */
     private const LARAVEL_CONFIG = ['app', 'auth', 'broadcasting', 'cache', 'database', 'filesystems', 'logging', 'mail', 'queue', 'services', 'session', 'inertia'];
 
@@ -95,6 +113,10 @@ final class EnvironmentVariables
         }
         foreach (self::setNames() as $name) {
             $known[$name] ??= ['example' => null, 'description' => null, 'default' => null, 'sources' => ['nur gesetzt']];
+            if (isset(self::MOVED[$name])) {
+                $known[$name]['description'] = 'Nicht mehr verwendet (#320): steht jetzt unter '.self::MOVED[$name].'. Aus der .env des Servers entfernen.';
+                $known[$name]['sources'] = ['nicht mehr verwendet'];
+            }
         }
         ksort($known);
 

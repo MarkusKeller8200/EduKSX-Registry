@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\AccountAdministration;
 use App\Http\Controllers\Controller;
 use App\Support\Appearance;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
+use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Parents\Info\ClassParentInfos;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
@@ -64,8 +66,10 @@ class SettingsController extends Controller
         }
 
         $result = [];
-        foreach ($groups as $label => $items) {
-            $result[] = ['label' => $label, 'settings' => $items];
+        foreach (self::groups() as $label) {
+            if (isset($groups[$label])) {
+                $result[] = ['label' => $label, 'settings' => $groups[$label]];
+            }
         }
 
         return Inertia::render('admin/einstellungen/index', [
@@ -120,14 +124,34 @@ class SettingsController extends Controller
 
                 continue;
             }
-            // E-Mail der Schule im Formular nur aus den erlaubten Domains (Auflage 186): Funktionsadresse
-            if (in_array($key, ['school.email'], true) && ! self::allowedDomain((string) $value)) {
-                $errors[$key] = '«'.$definition->label.'»: nur Adressen der Domains '.implode(', ', self::domains()).'.';
+            // Domainlisten (#320, Auflage 1212): nie Freemail; die erlaubten Domains in Produktion nicht leeren
+            if (in_array($key, [RegistrySettings::ALLOWED_DOMAINS, RegistrySettings::SECONDARY_TEACHER_DOMAINS], true)) {
+                $freemail = array_intersect(TeacherEmailDomains::split((string) $value), AccountAdministration::FREEMAIL_DOMAINS);
+                if ($freemail !== []) {
+                    $errors[$key] = '«'.$definition->label.'»: keine Freemail-Domain ('.implode(', ', $freemail).').';
 
-                continue;
+                    continue;
+                }
+                if ($key === RegistrySettings::ALLOWED_DOMAINS && trim((string) $value) === '' && app()->isProduction()
+                    && AccountAdministration::allowedDomains() !== []) {
+                    $errors[$key] = '«'.$definition->label.'»: in Produktion nicht leer lassen (leer = alle Domains).';
+
+                    continue;
+                }
             }
             $values[$key] = $value;
         }
+        // E-Mail der Schule und Funktionsadressen nur aus den erlaubten Domains (Auflage 186, #320), mit der neuen Liste,
+        // wenn sie im selben Speichern ändert
+        $domains = array_key_exists(RegistrySettings::ALLOWED_DOMAINS, $values)
+            ? TeacherEmailDomains::split((string) $values[RegistrySettings::ALLOWED_DOMAINS])
+            : self::domains();
+        foreach (['school.email', RegistrySettings::OFFICE_EMAIL, RegistrySettings::SCHOOL_HEAD_EMAIL] as $key) {
+            if (isset($values[$key]) && ! self::allowedDomain((string) $values[$key], $domains)) {
+                $errors[$key] = '«'.$settings->definition($key)->label.'»: nur Adressen der Domains '.implode(', ', $domains).'.';
+            }
+        }
+
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
@@ -141,7 +165,9 @@ class SettingsController extends Controller
         if (in_array(RegistrySettings::PARENT_PROVISIONAL, $changed, true) && ! RegistrySettings::parentProvisional()) {
             ClassParentInfos::withdrawAll();
         }
-        SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, 'mail_sender_changed' => false]);
+        SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, 'mail_sender_changed' => false,
+            // erlaubte Domains der Schule bestimmen, wer ein Konto erhält (#320, Auflage 1212): eigens gekennzeichnet
+            'allowed_domains_changed' => in_array(RegistrySettings::ALLOWED_DOMAINS, $changed, true)]);
 
         return redirect()->route('admin.einstellungen')->with('status', 'Einstellungen gespeichert.');
     }
@@ -149,16 +175,16 @@ class SettingsController extends Controller
     /** @return list<string> */
     private static function domains(): array
     {
-        /** @var list<string> $domains */
-        $domains = (array) config('registry.accounts.allowed_domains', []);
-
-        return $domains;
+        return AccountAdministration::allowedDomains();
     }
 
-    /** Leere Liste = alle Domains (wie bei den Konten; in Produktion warnt die Benutzerliste). */
-    private static function allowedDomain(string $address): bool
+    /**
+     * Leere Liste = alle Domains (wie bei den Konten; in Produktion warnt die Benutzerliste).
+     *
+     * @param  list<string>  $domains
+     */
+    private static function allowedDomain(string $address, array $domains): bool
     {
-        $domains = self::domains();
         if ($domains === [] || $address === '') {
             return true;
         }
@@ -172,7 +198,18 @@ class SettingsController extends Controller
     {
         return array_values(array_filter(
             array_keys($settings->definitions()),
-            fn (string $key): bool => in_array($settings->definition($key)->group, [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_FORM, RegistrySettings::GROUP_MODEL, RegistrySettings::GROUP_PARENTS, RegistrySettings::GROUP_SEARCH, Appearance::GROUP], true),
+            fn (string $key): bool => in_array($settings->definition($key)->group, self::groups(), true),
         ));
+    }
+
+    /**
+     * Rubriken dieser Seite in fester Reihenfolge (#320: «Adressen und Domains» nach «Kontakt und Anschrift», auch wenn
+     * eduksx/core den Schlüssel accounts.allowed_domains früher definiert).
+     *
+     * @return list<string>
+     */
+    private static function groups(): array
+    {
+        return [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_ADDRESSES, RegistrySettings::GROUP_FORM, RegistrySettings::GROUP_MODEL, RegistrySettings::GROUP_PARENTS, RegistrySettings::GROUP_SEARCH, Appearance::GROUP];
     }
 }

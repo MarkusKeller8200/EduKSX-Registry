@@ -13,6 +13,7 @@ use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Support\RegistrySettings;
 use App\Transition\MunicipalityCounts;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Data\Actor;
@@ -184,7 +185,7 @@ final class MunicipalityDeliveries
         }
         $round = $delivery->round;
         $counts = MunicipalityCounts::forRound($round);
-        $office = trim((string) config('registry.teacher_email.office_email', ''));
+        $office = RegistrySettings::officeEmail();
         if ($office !== '') {
             $this->send($round, 'delivery_received', $office, new DeliveryReceivedMail(
                 $delivery->municipality->name,

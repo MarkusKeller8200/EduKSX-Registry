@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Lehrpersonen der Sekundarschule für Zweitgespräche (#216, Entscheid U52, Auflagen 681–684): Die Schulleitung der Sek
- * meldet je Einschulung, wer zur Verfügung steht. Name und dienstliche Adresse aus REGISTRY_TEACHER_EMAIL_DOMAINS, dazu
+ * meldet je Einschulung, wer zur Verfügung steht. Name und dienstliche Adresse aus den Domains der Sek-Lehrpersonen (Einstellungen), dazu
  * optional dienstliches Telefon und Erreichbarkeit (#222, Auflagen 704–707)
  * (wie die ZE2-Planung, Auflage 263). Keine Mail beim Erfassen. Entfernen ändert keine Planung (Auflage 684).
  * Gleichzeitige Bearbeitung über lock_version; abgeschlossene Einschulung nur lesen. Protokoll nur mit IDs.

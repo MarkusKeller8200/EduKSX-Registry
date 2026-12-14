@@ -8,6 +8,7 @@ use App\Mail\RoleRequestMail;
 use App\Models\PrimaryOfficeProfile;
 use App\Models\SendingMunicipality;
 use App\Models\User;
+use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Access\TeacherEmailDomains;
 use EduKSX\Core\Auth\LocalLogin;
@@ -28,7 +29,7 @@ use Illuminate\Validation\ValidationException;
  * - das letzte aktive Konto mit Administration wird weder gesperrt noch herabgestuft;
  * - geschützte Konten: keine Änderung der E-Mail, kein Zurücksetzen von Passwort oder zweitem Faktor – nur per Befehl
  *   registry:konto-anlegen;
- * - E-Mail-Adressen nur aus den erlaubten Domains (registry.accounts.allowed_domains; leer = alle);
+ * - E-Mail-Adressen nur aus den erlaubten Domains (Administration › Einstellungen «Erlaubte Domains der Schule», #320; leer = alle);
  * - nach E-Mail-Änderung und 2FA-Reset: Mail an die bisherige Adresse, alle Sitzungen der Person beenden;
  * - wird die Person gesperrt oder verliert sie users.manage, verfallen ihre offenen Anträge;
  * - Sicherheitsprotokoll nur mit IDs und Rollennamen.
@@ -326,14 +327,10 @@ final class AccountAdministration
         return substr(hash('sha256', $user->password."\0".Str::lower($user->email)), 0, 32);
     }
 
-    /** @return list<string> erlaubte Domains der dienstlichen E-Mail-Adressen; leer = alle */
+    /** @return list<string> erlaubte Domains der dienstlichen E-Mail-Adressen (Administration › Einstellungen, #320); leer = alle */
     public static function allowedDomains(): array
     {
-        $domains = config('registry.accounts.allowed_domains', []);
-
-        return is_array($domains)
-            ? array_values(array_filter(array_map(fn (mixed $d): string => Str::lower(trim(is_string($d) ? $d : '')), $domains), fn (string $d): bool => $d !== ''))
-            : [];
+        return RegistrySettings::allowedDomains();
     }
 
     /** Liegt die Adresse in einer erlaubten Domain (exakt, ohne Subdomains)? Ohne Liste ist jede Domain erlaubt. */

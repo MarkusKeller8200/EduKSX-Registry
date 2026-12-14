@@ -197,7 +197,7 @@ const STEPS: Step[] = [
             'Zuteilungsentscheide übermitteln',
             'Schülerdaten übermitteln',
             'Dokumente übermitteln',
-            'Sonderfälle melden: Gymnasium, Privatschule, Klassenwiederholung, Zuzug, Wegzug',
+            'Sonderfälle melden: Gymnasium, Privatschule, Klassenwiederholung, Zuzug, Wegzug, verspäteter Übertritt, Rücktritt aus dem Gymnasium',
             'Empfang bestätigen',
             'Vollständigkeit prüfen',
             'Mutationen melden',
@@ -300,6 +300,7 @@ function stepDescription(step: Step): ReactNode {
         >
             <span className="block text-sm text-foreground">
                 {part.number} {part.title}
+                <span className="sr-only">: </span>
             </span>
             <span className="block">
                 {[roleText(part.roles), part.condition]
@@ -397,14 +398,14 @@ export default function InfoSchritte() {
                                     </h3>
                                     <PartDetails
                                         part={part}
-                                        label={`Unterschritte von ${part.number}`}
+                                        label={`Aufgaben zu ${part.number}`}
                                     />
                                 </section>
                             ))
                         ) : (
                             <PartDetails
                                 part={step}
-                                label={`Unterschritte von Schritt ${number}`}
+                                label={`Aufgaben in Schritt ${number}`}
                             />
                         )}
                         <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-end sm:justify-between">

@@ -158,6 +158,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Info-Seite «Schritte» neu gegliedert (#309): 11 Hauptschritte, «Beurteilung» mit 3.1 Provisorischer
+  Zuteilungsvorschlag und 3.2 Sonderpädagogische Massnahmen, «Übertrittsentscheid» mit 4.1 ZE1, 4.2 ZE2 und
+  4.3 Behördliches Entscheidungsverfahren, danach Datenübergabe, Import, Schulhaus- und Klasseneinteilung,
+  Einteilungsentscheid an Eltern, Einsprachen und Umteilungen, Abschluss. Je Schritt neu «In Registry:» mit den
+  passenden Menüpunkten; Klasseneinteilung ist kein Ausblick mehr. Titel im Demo-Rundgang angeglichen.
 - Seitenbreite je Seitenart (#303): Info-Seiten (Startseite, Info, Hilfe, Rechtliches, Demo, Elternzugang) folgen
   «Darstellungsoptimiert» und «Breit», bei «Voll» bleiben sie auf «Breit». Seiten mit Eingaben, Tabellen und Listen
   (auch Formulare, Detailseiten und das Lehrpersonen-Menü) nutzen alle Stufen bis «Voll». Nur Anmeldung und Einstieg

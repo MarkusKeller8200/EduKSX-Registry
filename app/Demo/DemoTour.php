@@ -38,7 +38,7 @@ final class DemoTour
     public const PERSONA_TEACHER = 'klp';
 
     /**
-     * Schritte entlang /info/schritte. «path» ist eine feste Menüadresse (leitet auf die laufende Einschulung), bei der
+     * Schritte entlang /info/schritte (Titel nach der Gliederung von #309). «path» ist eine feste Menüadresse (leitet auf die laufende Einschulung), bei der
      * Sicht der KLP die Seite nach dem Öffnen der Klasse. «examples» wählt die Beispiele (DemoTour::examples).
      *
      * @var list<array{id: string, title: string, role: string, persona: string, path: string, text: string, try: list<string>, examples?: string, needs?: string}>
@@ -58,7 +58,7 @@ final class DemoTour
         ],
         [
             'id' => 'schulen',
-            'title' => 'Vorbereitung: Primarschulen erfassen',
+            'title' => 'Vorbereitung und Planung: Primarschulen erfassen',
             'role' => 'Schulverwaltung Sekundarschule',
             'persona' => self::PERSONA_ALL,
             'path' => '/verwaltung/schulen',
@@ -70,7 +70,7 @@ final class DemoTour
         ],
         [
             'id' => 'primar',
-            'title' => 'Schülerdaten der Primarschule',
+            'title' => 'Schülerdatenerfassung der Primarschule',
             'role' => 'Schulverwaltung Primarschule',
             'persona' => self::PERSONA_PRIMARY,
             'path' => '/primar',
@@ -95,7 +95,7 @@ final class DemoTour
         ],
         [
             'id' => 'klp',
-            'title' => 'Beurteilung und erstes Gespräch (ZE1)',
+            'title' => 'Beurteilung und erstes Übertrittsgespräch (ZE1)',
             'role' => 'Klassenlehrperson Primarschule',
             'persona' => self::PERSONA_TEACHER,
             'path' => '/uebertritt/klasse',
@@ -132,7 +132,7 @@ final class DemoTour
         ],
         [
             'id' => 'ze2',
-            'title' => 'Zweites Gespräch (ZE2)',
+            'title' => 'Zweites Übertrittsgespräch (ZE2)',
             'role' => 'Schulverwaltung, Sek-Lehrperson, Schulleitung',
             'persona' => self::PERSONA_ALL,
             'path' => '/verwaltung/zuteilung/ze2',
@@ -145,7 +145,7 @@ final class DemoTour
         ],
         [
             'id' => 'schulpflege',
-            'title' => 'Entscheid der Schulpflege',
+            'title' => 'Behördliches Entscheidungsverfahren',
             'role' => 'Schulverwaltung und Schulpflege Sekundarschule',
             'persona' => self::PERSONA_ALL,
             'path' => '/verwaltung/zuteilung/schulpflege',
@@ -169,7 +169,7 @@ final class DemoTour
         ],
         [
             'id' => 'escola',
-            'title' => 'Datenübergabe an Escola',
+            'title' => 'Datenübernahme (Import) in Escola',
             'role' => 'Schulverwaltung Sekundarschule',
             'persona' => self::PERSONA_ALL,
             'path' => '/verwaltung/escola',
@@ -180,7 +180,7 @@ final class DemoTour
         ],
         [
             'id' => 'einteilung',
-            'title' => 'Schulhaus und Klassen einteilen',
+            'title' => 'Schulhaus- und Klasseneinteilung',
             'role' => 'Schulleitung und Schulverwaltung Sekundarschule',
             'persona' => self::PERSONA_ALL,
             'path' => '/verwaltung/einschulung/klasseneinteilung',

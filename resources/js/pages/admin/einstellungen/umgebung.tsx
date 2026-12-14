@@ -135,6 +135,8 @@ export default function EnvironmentPage({
                 lassen sich die Werte nur auf dem Server (Datei{' '}
                 <code>.env</code> bzw. Umgebung des Containers), danach braucht
                 es einen Neustart.
+                {configCached &&
+                    ' Die Konfiguration liegt im Cache: Angezeigt wird die Umgebung des Servers; Werte, die nur in einer .env-Datei stehen, erscheinen hier als «nicht gesetzt».'}
             </SectionNote>
             <div className="flex flex-wrap items-end gap-4">
                 <Field label="Suchen" className="min-w-64 flex-1">

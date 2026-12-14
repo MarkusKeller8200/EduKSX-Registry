@@ -8,6 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Pfad (Breadcrumbs) auf den Seiten ohne Seitenleiste (#302). Info-Seiten zeigen über dem Titel z. B.
+  «Start › Info › Eltern», Hilfe und Rechtliches «Start › Hilfe», die Demo «Start › Demo › Postfach»; so findet man
+  ohne Zurück-Knopf des Browsers zurück. Lehrpersonen- und Elternzugang zeigen den Pfad nach der Anmeldung zusätzlich
+  zur Menüleiste (z. B. «Übertritt › Übersicht › Formular › Rückseite»); Einstiegs- und Code-Seiten bleiben ohne.
+  Anmeldeseiten haben statt eines Pfads den Link «Zur Startseite» (nicht bei Wiederherstellungscodes und
+  2FA-Einrichtung). Auf dem Handy nur erster und letzter Eintrag. Baustein `components/page-trail.tsx`, Pfade in
+  `lib/page-trail.ts`.
 - Sitemap unter Administration (#304): Menüpunkt «Sitemap» in der Gruppe Administration (für alle mit Zugang zur
   Administration), dieselbe Seite wie im Personenmenü (`/sitemap`); Brotkrumen «Administration › Sitemap». Mit
   Administration steht die Sitemap nicht mehr doppelt im Abschnitt «Info, Hilfe und Rechtliches». Abgleich mit allen

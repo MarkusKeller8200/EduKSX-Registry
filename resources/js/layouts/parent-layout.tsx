@@ -13,9 +13,12 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import HeaderTools from '@/components/header-tools';
 import FocusMessage from '@/components/focus-message';
+import PageTrail from '@/components/page-trail';
 import RegistryFooter from '@/components/registry-footer';
+import { usePageTitle } from '@/hooks/use-page-title';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import { FOCUS_RING } from '@/lib/focus';
+import { parentTrail } from '@/lib/page-trail';
 import type { SharedProps } from '@/types/shared';
 
 /** Restzeit der Sitzung aus der Seite (App\Transition\Parents\Access\ParentSession::remaining). */
@@ -56,6 +59,7 @@ export default function ParentLayout({
     const [view, setView] = useViewWidth();
     const widthClass = pageWidthClass(view, page.component);
     const [align] = useViewAlign();
+    const title = usePageTitle();
 
     return (
         <div className="flex min-h-screen flex-col">
@@ -127,6 +131,10 @@ export default function ParentLayout({
                     widthClass,
                 )}
             >
+                {/* Pfad (#302): nur nach der Anmeldung; Code und Adresse sind Anmeldeschritte */}
+                {signedIn ? (
+                    <PageTrail items={parentTrail(url, title, PARENT_NAV)} />
+                ) : null}
                 <FocusMessage trigger={flash.status}>
                     <Alert variant="info" announce>
                         {flash.status}

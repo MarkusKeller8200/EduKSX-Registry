@@ -23,7 +23,7 @@ export default function TwoFactorSetup({
     };
 
     return (
-        <AuthLayout title="Zweiten Faktor einrichten">
+        <AuthLayout title="Zweiten Faktor einrichten" homeLink={false}>
             <Head title="Zweiten Faktor einrichten" />
             <Alert variant="info">
                 Die Verwaltung verlangt einen zweiten Faktor. Richten Sie ihn

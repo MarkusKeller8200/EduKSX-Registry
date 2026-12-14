@@ -153,9 +153,11 @@ export default function Start({
                                 />
                             </h1>
                             <Lead className="max-w-prose">
-                                Registry begleitet Lernende beim Übertritt von
-                                der Primarschule in die Sekundarschule und führt
-                                danach ihre Schullaufbahn weiter: digital,
+                                Registry begleitet Lehrpersonen und Verwaltungen
+                                beim Übertritt von der Primarschule in die
+                                Sekundarschule, führt durch den
+                                Übertrittsprozess und ermöglicht einen
+                                standardisierten Übergang: digital,
                                 nachvollziehbar und nach den Vorgaben des
                                 Volksschulamts (VSA) des Kantons Zürich.
                             </Lead>

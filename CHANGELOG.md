@@ -148,7 +148,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - Seitenstil: linke Titelspalte aufgelöst (#299, Entscheid Markus 14.12.2026). Abschnitte zeigen Nummer und Titel als
   Überschrift über dem Inhalt, die Nummer immer oben links; Erklärung und Hinweise stehen linksbündig darunter, Felder
-  und Tabellen nutzen die volle Breite. Gilt für alle Seiten mit nummerierten Abschnitten.
+  und Tabellen nutzen die volle Breite. Gilt für alle Seiten mit nummerierten Abschnitten
+  und für die Teile im Formular «Übertritt Kind».
 - Löschvorschlag der Schullaufbahn (#256): Auch das **Sekretariat** (Rolle `secretariat`) darf ausgetretene Personen
   der Schullaufbahn löschen (Recht `learners.delete`, wie bisher `admin`; Auflage 970, bestätigt Markus 14.12.2026).
   Ohne Einblick in die Zuteilung sieht das Sekretariat Rekurs-Sperren nur als «zurzeit nicht löschbar».

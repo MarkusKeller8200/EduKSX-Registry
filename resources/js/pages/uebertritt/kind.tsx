@@ -345,8 +345,8 @@ function AppointmentHint({
 }
 
 /**
- * Teil eines Schritts im Seitenstil D (wie `PageSection`, aber mit h3 unter der Schrittüberschrift h2): links der
- * Titel, rechts der Inhalt im Rahmen.
+ * Teil eines Schritts im Seitenstil D (wie `PageSection`, aber mit h3 unter der Schrittüberschrift h2): Titel über
+ * dem Inhalt im Rahmen, volle Breite (linke Titelspalte aufgelöst, #299).
  */
 function StepPart({
     title,
@@ -363,7 +363,7 @@ function StepPart({
     return (
         <section
             aria-labelledby={id}
-            className="grid gap-4 border-b border-border pb-6 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-8"
+            className="flex flex-col gap-3 border-b border-border pb-6"
         >
             <h3 id={id} className="font-semibold">
                 {title}

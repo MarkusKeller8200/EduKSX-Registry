@@ -7,8 +7,9 @@ import { FOCUS_RING } from '@/lib/focus';
 
 /**
  * Seitenstil D (Entscheid Markus 11.12.2026, Mischung aus den Vorschlägen B und C): Kopfband über der Seite mit
- * Rücksprung, Titel, Kennzeichen und Hauptknopf; darunter nummerierte Abschnitte mit Titel und Erklärung über den Feldern
- * bzw. der Tabelle im Rahmen (linke Titelspalte am 14.12.2026 aufgelöst). Farben nur aus Tokens. Bilder: registry/stil/vorschlag-d.png.
+ * Rücksprung, Titel, Kennzeichen und Hauptknopf; darunter nummerierte Abschnitte mit Titel und Erklärung über den
+ * Feldern bzw. der Tabelle im Rahmen (linke Titelspalte am 14.12.2026 aufgelöst, #299). Farben nur aus Tokens.
+ * Bilder: registry/titelspalte/ (registry/stil/vorschlag-d.png zeigt noch die alte Titelspalte).
  */
 export function PageBand({
     title,

@@ -2,12 +2,11 @@
 
 namespace App\Mail;
 
-use App\Support\RegistrySettings;
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * PDF des Zuteilungsentscheids an eine erziehungsberechtigte Person (#205, Paket Z6, Auflagen 624, 627, 629): reine
@@ -20,6 +19,7 @@ final class DecisionPdfParentsMail extends Mailable
 {
     use Queueable;
     use RoutedMail;
+    use TemplatedMail;
 
     public const SUBJECT = 'Dokument zum Übertritt in die Sekundarschule';
 
@@ -30,24 +30,22 @@ final class DecisionPdfParentsMail extends Mailable
         private readonly string $encryptedPdf,
     ) {}
 
-    public function envelope(): Envelope
-    {
-        return new Envelope(subject: self::SUBJECT);
-    }
-
-    public function content(): Content
-    {
-        return new Content(text: 'mail.decision-pdf-parents', with: [
-            'school' => RegistrySettings::school()['name'],
-        ]);
-    }
-
     /** @return list<Attachment> */
     public function attachments(): array
     {
         $bytes = $this->encryptedPdf;
 
         return [Attachment::fromData(fn (): string => $bytes, self::FILENAME)->withMime('application/pdf')];
+    }
+
+    protected function template(): array
+    {
+        return ['entscheid-pdf', MailTemplateCatalog::STANDARD];
+    }
+
+    protected function templateValues(): array
+    {
+        return [];
     }
 
     public function mailGroup(): MailGroup

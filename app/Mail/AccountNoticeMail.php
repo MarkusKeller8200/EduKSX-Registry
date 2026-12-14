@@ -2,12 +2,10 @@
 
 namespace App\Mail;
 
-use App\Support\RegistrySettings;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Hinweis an die Kontoinhaberin bzw. den Kontoinhaber nach einer Änderung durch die Administration (Auflage 85):
@@ -18,6 +16,7 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
 {
     use Queueable;
     use RoutedMail;
+    use TemplatedMail;
 
     public const SUBJECTS = [
         'email_changed' => 'Die E-Mail-Adresse Ihres Kontos wurde geändert',
@@ -33,17 +32,14 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
         public readonly ?string $roleLabel = null,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: self::SUBJECTS[$this->kind] ?? 'Änderung an Ihrem Konto');
+        return ['konto-mitteilung', array_key_exists($this->kind, self::SUBJECTS) ? $this->kind : 'role_changed'];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.account-notice', with: [
-            'school' => RegistrySettings::school()['name'],
-            'contact' => (string) config('registry.contact.office'),
-        ]);
+        return ['name' => $this->accountName, 'rolle' => (string) $this->roleLabel];
     }
 
     public function mailGroup(): MailGroup

@@ -37,7 +37,7 @@ final class SitemapTest extends TestCase
         // feste Menüadressen und alte Adressen: Weiterleitung
         '/verwaltung', '/verwaltung/runden/{pfad?}', '/verwaltung/einschulung/{part}', '/verwaltung/zuteilung/{part}',
         '/primar/aktuell/{part}', '/admin/organisationen/{path?}', '/admin/primarschulgemeinden/{path?}',
-        '/admin/einstellungen/zweiter-faktor', '/verwaltung/escola/kinder/{student}/suche',
+        '/admin/einstellungen/zweiter-faktor', '/admin/mail', '/admin/mail/zweiter-faktor', '/verwaltung/escola/kinder/{student}/suche',
         '/verwaltung/escola/kinder/{student}/probelauf', '/uebertritt/kinder/{student}/unterschrift-vor-ort/code',
         // JSON für eine Seite (E-Mail-Verbindungen in den Einstellungen)
         '/admin/einstellungen/e-mail-verbindungen',

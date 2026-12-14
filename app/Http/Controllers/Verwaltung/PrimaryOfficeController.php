@@ -6,6 +6,7 @@ use App\Access\AccountAdministration;
 use App\Access\PrimaryStaff;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Primar\MunicipalityController;
+use App\Mail\Templates\MailTemplates;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
@@ -99,6 +100,7 @@ class PrimaryOfficeController extends Controller
             'values' => [
                 'schule' => RegistrySettings::school()['name'],
                 'kontakt' => (string) config('registry.contact.office'),
+                'signatur' => MailTemplates::secondarySignature(),
             ],
             'limits' => ['subject' => InvitationText::MAX_SUBJECT, 'text' => InvitationText::MAX_TEXT],
         ]);

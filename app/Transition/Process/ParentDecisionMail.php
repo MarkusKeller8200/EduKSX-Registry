@@ -146,7 +146,7 @@ final class ParentDecisionMail
         $positions = [];
         foreach ($guardians as $guardian) {
             $email = (string) $guardian->email;
-            $mail = new DecisionPdfParentsMail($bytes);
+            $mail = (new DecisionPdfParentsMail($bytes))->signedBy($student->sending_municipality_id);
             try {
                 Mail::to($email)->send($mail);
                 $this->protocol($student, $email, 'sent', mailer: MailRouting::currentMailer($mail));

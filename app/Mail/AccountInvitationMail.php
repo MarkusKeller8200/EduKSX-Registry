@@ -2,13 +2,12 @@
 
 namespace App\Mail;
 
-use App\Support\RegistrySettings;
-use App\Transition\Delivery\InvitationText;
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\MailTemplates;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Einladung zu einem Konto der Verwaltung (#43): Link zum Setzen des Passworts statt Passwort im Klartext. Über die
@@ -19,6 +18,7 @@ final class AccountInvitationMail extends Mailable implements ShouldBeEncrypted
 {
     use Queueable;
     use RoutedMail;
+    use TemplatedMail;
 
     public function __construct(
         public readonly string $accountName,
@@ -33,45 +33,48 @@ final class AccountInvitationMail extends Mailable implements ShouldBeEncrypted
         public readonly ?string $customText = null,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        if ($this->customSubject !== null) {
-            return new Envelope(subject: InvitationText::subject($this->customSubject, $this->values()));
+        if ($this->municipality === null) {
+            return ['konto-einladung', MailTemplateCatalog::STANDARD];
         }
 
-        return new Envelope(subject: $this->municipality !== null
-            ? 'Einladung: Liste der 6. Klassen für die Sekundarschule'
-            : 'Ihr Konto für die Verwaltung Übertritt der Sekundarschule');
+        return [$this->roundName !== null ? 'einladung-primar' : 'konto-primar', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    /** Bearbeiteter Einladungstext aus dem Dialog «Einladen» (#157) statt der gespeicherten Vorlage. */
+    protected function customTexts(): ?array
     {
-        if ($this->customText !== null) {
-            $access = "Bitte setzen Sie über diesen Link Ihr Passwort:\n{$this->link}\n\n"
-                ."Der Link gilt bis {$this->validUntil} und nur einmal. Beim ersten Anmelden richten Sie den zweiten Faktor mit einer Authenticator-App ein. "
-                .'Danach finden Sie nach jeder Anmeldung die Übersicht Ihrer Aufträge. Bitte leiten Sie diese E-Mail nicht weiter; das Konto ist nur für Sie.'
-                ."\n\nHaben Sie kein Konto erwartet? Dann ignorieren Sie diese E-Mail und melden Sie sich bei: ".(string) config('registry.contact.office');
-
-            return new Content(text: 'mail.custom-text', with: ['body' => InvitationText::render($this->customText, $this->values(), $access)]);
-        }
-
-        return new Content(text: $this->municipality !== null ? 'mail.account-invitation-primary' : 'mail.account-invitation', with: [
-            'school' => RegistrySettings::school()['name'],
-            'contact' => (string) config('registry.contact.office'),
-        ]);
+        return $this->customText !== null ? ['subject' => (string) $this->customSubject, 'body' => $this->customText] : null;
     }
 
-    /** @return array<string, string> */
-    private function values(): array
+    protected function templateValues(): array
     {
         return [
             'name' => $this->accountName,
             'gemeinde' => (string) $this->municipality,
-            'schule' => RegistrySettings::school()['name'],
             'einschulung' => (string) $this->roundName,
             'frist' => (string) $this->dueOn,
-            'kontakt' => (string) config('registry.contact.office'),
+            'gueltig_bis' => $this->validUntil,
+            'zugang' => $this->access(),
         ];
+    }
+
+    /** Link mit Gültigkeit und Hinweisen; setzt Registry immer ein (Pflicht-Platzhalter {zugang}). */
+    private function access(): string
+    {
+        $note = "Der Link gilt bis {$this->validUntil} und nur einmal. Beim ersten Anmelden richten Sie den zweiten Faktor mit einer Authenticator-App ein. ";
+        if ($this->municipality === null) {
+            return "{$this->link}\n\n{$note}Bitte leiten Sie diese E-Mail nicht weiter.";
+        }
+        $access = "{$this->link}\n\n{$note}Danach finden Sie nach jeder Anmeldung die Übersicht Ihrer Aufträge. Bitte leiten Sie diese E-Mail nicht weiter; das Konto ist nur für Sie.";
+        if ($this->roundName === null) {
+            return $access;
+        }
+
+        // Einladung mit Lieferauftrag: Text kommt aus dem Dialog bzw. der Vorlage «Einladung Schulverwaltung Primar»
+        return "Bitte setzen Sie über diesen Link Ihr Passwort:\n".$access
+            ."\n\nHaben Sie kein Konto erwartet? Dann ignorieren Sie diese E-Mail und melden Sie sich bei: ".MailTemplates::schoolValues()['kontakt'];
     }
 
     public function mailGroup(): MailGroup

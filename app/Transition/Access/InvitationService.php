@@ -62,14 +62,14 @@ final class InvitationService
                 'recipient_email' => $teacher->email,
                 'status' => 'queued',
             ]);
-            SendTransitionMail::dispatch($dispatch->id, $dispatch->organization_id, new InvitationMail(
+            SendTransitionMail::dispatch($dispatch->id, $dispatch->organization_id, (new InvitationMail(
                 trim($teacher->given_name.' '.$teacher->family_name),
                 $class->name,
                 $class->school->name,
                 url('/uebertritt').'#t='.$token,
                 $round->submission_due_on->format('d.m.Y'),
                 $expires->format('d.m.Y'),
-            ))->afterCommit();
+            ))->signedBy($class->sending_municipality_id))->afterCommit();
 
             return $link;
         });
@@ -211,7 +211,7 @@ final class InvitationService
             ->whereIn('id', TransitionClassTeacher::query()->where('transition_teacher_id', $teacher->id)->select('transition_class_id'))
             ->orderBy('name')->pluck('name')->map(fn ($n): string => (string) $n)->all();
         $classes = array_values($classes);
-        Mail::to($previous)->queue(new TeacherEmailChangedMail('teacher', $name, $classes, '', $newLinks));
+        Mail::to($previous)->queue((new TeacherEmailChangedMail('teacher', $name, $classes, '', $newLinks))->signedBy($teacher->sending_municipality_id));
         $office = trim((string) config('registry.teacher_email.office_email', ''));
         if ($office !== '') {
             Mail::to($office)->queue(new TeacherEmailChangedMail('office', $name, $classes, $actor !== null ? $actor->name : 'die Verwaltung', $newLinks));

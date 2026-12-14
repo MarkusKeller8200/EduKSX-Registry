@@ -39,7 +39,7 @@ final class MailRoutesTest extends TestCase
 
     private const BASE = '/admin/einstellungen/e-mail-verbindungen';
 
-    private const ROUTES = '/admin/einstellungen/versand-nach-mailart';
+    private const ROUTES = '/admin/mail/versand';
 
     protected function setUp(): void
     {
@@ -135,7 +135,7 @@ final class MailRoutesTest extends TestCase
         $this->assertSame('versand@schule.example', $sent[1]['message']->getFrom()[0]->getAddress());
         $this->assertSame('eduksx-'.$second, MailRouting::mailerFor(MailGroup::Reminders), 'in Tests zuordenbar');
 
-        $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/admin/mail/versand')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('mail.routes.3.group', 'notices')
             ->where('mail.routes.3.value', $second)
             ->where('mail.routes.3.effective', 'Verbindung «Erinnerungskonto»')

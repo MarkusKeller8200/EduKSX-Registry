@@ -371,8 +371,8 @@ final class SecondTalkPlanTest extends TestCase
         $this->assertNull($failed->sent_at);
         $this->assertNull($failed->mailer);
 
-        // Systemseite zeigt die Art lesbar
-        $this->get('/admin/system')->assertInertia(fn (AssertableInertia $page) => $page
+        // Mail-Protokoll (Mail - Kommunikation, #315) zeigt die Art lesbar
+        $this->get('/admin/mail/protokoll')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('mails', fn ($mails): bool => collect($mails)->contains('type', 'Zweites Gespräch')));
     }
 

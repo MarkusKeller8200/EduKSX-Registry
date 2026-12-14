@@ -18,7 +18,11 @@ const TABS = [
         label: 'Versand nach Mailart',
         recht: 'settings.write',
     },
-    { href: '/admin/mail/vorlagen', label: 'Vorlagen', recht: 'settings.write' },
+    {
+        href: '/admin/mail/vorlagen',
+        label: 'Vorlagen',
+        recht: 'settings.write',
+    },
     {
         href: '/admin/mail/protokoll',
         label: 'Mail-Protokoll',

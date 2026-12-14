@@ -43,6 +43,10 @@ type Municipality = {
     domain: string | null;
     contact_email: string | null;
     contact_phone: string | null;
+    /** Mail-Signatur der Gemeinde (#315); leer = Signatur der Sekundarschule */
+    mail_signature: string | null;
+    secondary_signature: string;
+    signature_max: number;
 };
 
 const STATUS: Record<Person['status'], string> = {
@@ -333,6 +337,14 @@ export default function PrimaryMunicipality({
                 </PageSection>
             ) : null}
 
+            {municipality !== null ? (
+                <SignatureSection
+                    key={municipality.mail_signature ?? ''}
+                    municipality={municipality}
+                    canManage={canManage}
+                />
+            ) : null}
+
             <Dialog
                 open={editing !== null}
                 onOpenChange={(o) => (o ? null : setEditing(null))}
@@ -495,5 +507,86 @@ export default function PrimaryMunicipality({
                 }}
             />
         </PrimaryLayout>
+    );
+}
+
+/**
+ * Mail-Signatur der Gemeinde (#315, Entscheid Markus 14.12.2026): Mails an Klassenlehrpersonen und Eltern dieser
+ * Gemeinde tragen sie; leer = Signatur der Sekundarschule. Ändern nur Primar-Admin (zweiter Faktor an der Route).
+ */
+function SignatureSection({
+    municipality,
+    canManage,
+}: {
+    municipality: Municipality;
+    canManage: boolean;
+}) {
+    const form = useForm({ signature: municipality.mail_signature ?? '' });
+    const current = form.data.signature.trim();
+
+    return (
+        <PageSection
+            id="signatur"
+            number={4}
+            title="Signatur in Mails"
+            description={
+                <p>
+                    Mails der Registry an die Klassenlehrpersonen und Eltern
+                    Ihrer Gemeinde enden mit dieser Signatur. Ohne eigene
+                    Signatur steht die Signatur der Sekundarschule. Nur
+                    Funktionsangaben (Stelle, Adresse, Telefon,
+                    Funktionsadresse), keine Namen von Personen und keine
+                    Angaben zu Kindern.
+                </p>
+            }
+        >
+            <form
+                id="signatur-form"
+                className="contents"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    form.put('/primar/gemeinde/signatur', {
+                        preserveScroll: true,
+                    });
+                }}
+            >
+                <Field
+                    label="Signatur"
+                    hint={`${form.data.signature.length} von ${municipality.signature_max} Zeichen.`}
+                    error={form.errors.signature}
+                >
+                    <Textarea
+                        rows={6}
+                        value={form.data.signature}
+                        maxLength={municipality.signature_max}
+                        disabled={!canManage}
+                        onChange={(e) =>
+                            form.setData('signature', e.target.value)
+                        }
+                    />
+                </Field>
+                <div className="flex flex-col gap-1">
+                    <p className="text-sm font-medium">So endet die Mail</p>
+                    <div className="rounded-md bg-muted px-3 py-2 text-sm wrap-anywhere whitespace-pre-wrap">
+                        {'Freundliche Grüsse\n'}
+                        {current !== ''
+                            ? current
+                            : municipality.secondary_signature}
+                    </div>
+                    {current === '' ? (
+                        <p className="text-xs text-muted-foreground">
+                            Signatur der Sekundarschule (keine eigene Signatur).
+                        </p>
+                    ) : null}
+                </div>
+                {canManage ? (
+                    <div className="sm:col-span-2">
+                        <Button type="submit" loading={form.processing}>
+                            Signatur speichern
+                        </Button>
+                    </div>
+                ) : null}
+            </form>
+        </PageSection>
     );
 }

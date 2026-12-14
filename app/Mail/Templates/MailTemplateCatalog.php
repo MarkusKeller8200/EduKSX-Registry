@@ -1,0 +1,249 @@
+<?php
+
+namespace App\Mail\Templates;
+
+use App\Mail\MailGroup;
+use App\Transition\Delivery\InvitationText;
+
+/**
+ * Katalog der Mail-Vorlagen (#315, Entscheid Markus 14.12.2026: eine Vorlage je Mail, auch Sicherheitsmails bearbeitbar).
+ * Jede Mail von Registry hat hier Betreff und Text als Vorgabe; die Administration ändert sie unter
+ * Administration › Mail - Kommunikation › Vorlagen (Einstellungen `mail.template.<vorlage>.<fassung>.subject|body`).
+ *
+ * Platzhalter in geschweiften Klammern ersetzt Registry beim Versand. Pflicht-Platzhalter (Links, Codes, Signatur)
+ * setzt Registry immer ein; fehlen sie im Text, folgen sie am Schluss. Bedingte Teile früherer Texte (z. B. «Der Termin
+ * hat sich geändert») sind Textbausteine wie {hinweis_aenderung}, die Registry füllt oder leer lässt.
+ *
+ * Signatur (Entscheid Markus 14.12.2026): `secondary` = Signatur der Schulverwaltung Sek, `municipality` = Signatur der
+ * Schulverwaltung Primar der Schulgemeinde der Mail (leer bzw. ohne Gemeinde = Signatur der Sek).
+ *
+ * Vorgaben entsprechen den bisherigen Texten (resources/views/mail, bis #315), mit {signatur} statt Schulname am Schluss.
+ */
+final class MailTemplateCatalog
+{
+    public const STANDARD = 'standard';
+
+    /** Platzhalter, die jede Vorlage kennt. */
+    public const COMMON = ['schule', 'kontakt', 'kontaktstelle', 'strasse', 'plz_ort', 'adresse', 'telefon', 'email_schule', 'website', 'signatur'];
+
+    /**
+     * Beschreibung und Beispielwert je Platzhalter (Beispiele erfunden, nie echte Personendaten).
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    public const PLACEHOLDERS = [
+        'schule' => ['Name der Sekundarschule (Einstellungen)', 'Sekundarschule Muster'],
+        'kontakt' => ['Kontaktstelle der Sekundarschule (Einstellungen)', 'schulverwaltung@sek-muster.example, 044 000 00 00'],
+        'kontaktstelle' => ['Kontaktstelle der Sekundarschule (Einstellungen)', 'Schulverwaltung'],
+        'strasse' => ['Strasse der Sekundarschule (Einstellungen)', 'Musterstrasse 1'],
+        'plz_ort' => ['PLZ und Ort der Sekundarschule (Einstellungen)', '8000 Musterstadt'],
+        'adresse' => ['Strasse, PLZ und Ort der Sekundarschule (Einstellungen)', 'Musterstrasse 1, 8000 Musterstadt'],
+        'telefon' => ['Telefon der Sekundarschule (Einstellungen)', '044 000 00 00'],
+        'email_schule' => ['E-Mail der Sekundarschule (Einstellungen)', 'schulverwaltung@sek-muster.example'],
+        'website' => ['Website der Sekundarschule (Einstellungen)', 'www.sek-muster.example'],
+        'signatur' => ['Signatur (Sek bzw. Schulverwaltung Primar der Gemeinde)', "Schulverwaltung\nSekundarschule Muster\nMusterstrasse 1, 8000 Musterstadt"],
+        'name' => ['Name der Person', 'Petra Beispiel'],
+        'gemeinde' => ['Primarschulgemeinde', 'Primarschule Musterdorf'],
+        'einschulung' => ['Bezeichnung der Einschulung', 'Einschulung 2027/28'],
+        'frist' => ['Frist', '31.03.2027'],
+        'zugang' => ['Persönlicher Link mit Gültigkeit und Hinweis «nicht weiterleiten»', "https://registry.example/zugang/AbC123\n\nDer Link gilt bis 15.06.2027 und nur einmal. Bitte leiten Sie diese E-Mail nicht weiter."],
+        'link' => ['Link zur Seite in Registry', 'https://registry.example/seite'],
+        'gueltig_bis' => ['Link gültig bis', '15.06.2027, 18:00 Uhr'],
+        'code' => ['Einmalcode', '482913'],
+        'minuten' => ['Gültigkeit des Codes in Minuten', '10'],
+        'stunden' => ['Gültigkeit in Stunden', '48'],
+        'rolle' => ['Rolle', 'Schulleitung'],
+        'auftrag' => ['Auftragsnummer', 'A-2027-014'],
+        'auftrag_hinweis' => ['Auftragsnummer in Klammern (leer, wenn keine)', ' (Auftrag A-2027-014)'],
+        'tage' => ['Frist zum Bestätigen in Tagen', '7'],
+        'geaendert_von' => ['Wer die Adresse geändert hat', 'Schulverwaltung'],
+        'klassen_hinweis' => ['Klassen in Klammern (leer, wenn keine)', ' (Klasse 6a)'],
+        'hinweis_neuer_link' => ['Satz «Ein neuer Link ging an die neue Adresse.» (leer, wenn keiner)', ' Ein neuer Link ging an die neue Adresse.'],
+        'klasse' => ['Klasse', '6a'],
+        'schulhaus' => ['Schulhaus der Primarschule', 'Schulhaus Lindenhof'],
+        'eingeladen_am' => ['Datum der ersten Mail', '01.03.2027'],
+        'geliefert_am' => ['Lieferdatum', '12.02.2027'],
+        'klassen' => ['Anzahl Klassen', '3'],
+        'kinder' => ['Anzahl Kinder', '58'],
+        'kind' => ['Kind als «Vorname N.»', 'Lea M.'],
+        'termin' => ['Termin', 'Dienstag, 16.03.2027, 14:00 Uhr'],
+        'ort' => ['Ort', 'Schulhaus Lindenhof, Zimmer 12'],
+        'teilnehmende' => ['Teilnehmende der Sekundarschule', 'Schulleitung, Lehrperson Sek'],
+        'lehrperson_sek' => ['Lehrperson der Sekundarschule', 'Marc Muster'],
+        'einleitung' => ['Einleitender Satz (Textbaustein)', 'Für das zweite Übertrittsgespräch ist folgender Termin geplant:'],
+        'termin_zeilen' => ['Termin und Ort bzw. «wird festgelegt» (Textbaustein)', "Termin: Dienstag, 16.03.2027, 14:00 Uhr\nOrt: Schulhaus Lindenhof, Zimmer 12"],
+        'kontakte_vorgespraech' => ['Kontakte für das Vorgespräch (Textbaustein, leer, wenn keine)', "Kontakt für das Vorgespräch:\n- Marc Muster, marc.muster@sek-muster.example\n"],
+        'naechster_schritt' => ['Nächster Schritt (Textbaustein)', 'Die Klassenlehrperson lädt die Eltern ein.'],
+        'hinweis_aenderung' => ['Satz «Der Termin hat sich geändert.» (leer, wenn unverändert)', "Der Termin hat sich geändert.\n\n"],
+        'einladungstext' => ['Einleitung der Klassenlehrperson oder Vorgabe', 'Wir laden Sie zum Gespräch über den Übertritt in die Sekundarstufe ein.'],
+        'termin_hinweis' => ['Termin bzw. Hinweis zur Terminwahl (Textbaustein)', 'Termin: Dienstag, 16.03.2027, 14:00 Uhr'],
+        'hinweis_provisorisch' => ['Hinweis auf die provisorische Zuteilung (leer ohne Freigabe)', "\n\nIm Elternzugang sehen Sie zudem die provisorische Zuteilung der Klassenlehrperson. Massgebend ist der Zuteilungsentscheid nach dem Gespräch."],
+        'anrede' => ['Anrede «Guten Tag» mit Vorname (nie Nachname, nie das Kind)', 'Guten Tag Erika'],
+        'aenderbar_stunden' => ['Bis wie viele Stunden vorher änderbar', '24'],
+        'kontakt_sek' => ['Kontakt der Sekundarschule (Textbaustein, leer, wenn keiner)', "\n\nKontakt der Sekundarschule: Schulverwaltung, 044 000 00 00"],
+    ];
+
+    /** Pflicht-Platzhalter: werden immer eingesetzt, fehlen sie, folgen sie am Schluss; nie im Betreff. */
+    public const REQUIRED = ['zugang', 'link', 'code', 'signatur'];
+
+    /**
+     * Vorlagen nach Mailart.
+     *
+     * @return array<string, array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}>
+     */
+    public static function all(): array
+    {
+        static $all = null;
+
+        return $all ??= self::build();
+    }
+
+    /** @return array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}|null */
+    public static function get(string $key): ?array
+    {
+        return self::all()[$key] ?? null;
+    }
+
+    /** Alle Platzhalter einer Vorlage (eigene und allgemeine). @return list<string> */
+    public static function placeholders(string $key): array
+    {
+        $template = self::get($key);
+
+        return $template === null ? [] : array_values(array_unique([...$template['placeholders'], ...self::COMMON]));
+    }
+
+    /** @return array<string, array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}> */
+    private static function build(): array
+    {
+        $one = fn (string $subject, string $body): array => [self::STANDARD => ['label' => 'Standard', 'subject' => $subject, 'body' => $body]];
+        $t = function (MailGroup $group, string $label, string $recipients, string $trigger, string $signature, array $placeholders, array $variants): array {
+            return [
+                'group' => $group, 'label' => $label, 'recipients' => $recipients, 'trigger' => $trigger,
+                'signature' => $signature, 'placeholders' => $placeholders,
+                'required' => array_values(array_intersect(self::REQUIRED, [...$placeholders, 'signatur'])),
+                'variants' => $variants,
+            ];
+        };
+
+        $accountClosing = "Haben Sie kein Konto erwartet? Dann ignorieren Sie diese E-Mail und melden Sie sich bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}";
+        $noticeClosing = "War Ihnen diese Änderung nicht bekannt? Bitte melden Sie sich sofort bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}";
+        $roleClosing = "Diese Mitteilung geht an die Person und an die Schulleitung der Sekundarschule. War die Änderung nicht vereinbart, melden Sie sich bitte sofort bei der Schulleitung.\n\nFreundliche Grüsse\n{signatur}";
+        $parentAsk = 'Bei Fragen wenden Sie sich bitte an die Klassenlehrperson.';
+
+        return [
+            // Anmeldung und Konto
+            'anmeldecode' => $t(MailGroup::Account, 'Anmeldecode', 'Klassenlehrperson', 'Wenn eine Klassenlehrperson beim Öffnen ihres Links einen Code anfordert.', 'municipality', ['code', 'minuten'], $one(
+                'Ihr Anmeldecode für die Übertrittsformulare',
+                "Ihr Code für die Übertrittsformulare lautet: {code}\n\nEr gilt {minuten} Minuten. Haben Sie keinen Code angefordert, können Sie diese E-Mail löschen.\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'konto-einladung' => $t(MailGroup::Account, 'Einladung zum Konto', 'Person mit neuem Konto der Sekundarschule', 'Wenn die Administration ein Konto anlegt oder die Einladung erneut sendet.', 'secondary', ['name', 'zugang', 'gueltig_bis'], $one(
+                'Ihr Konto für die Verwaltung Übertritt der Sekundarschule',
+                "Guten Tag {name}\n\nFür Sie wurde ein Konto für die Verwaltung Übertritt der {schule} eingerichtet. Bitte setzen Sie über diesen Link Ihr Passwort:\n\n{zugang}\n\n".$accountClosing,
+            )),
+            'einladung-primar' => $t(MailGroup::Account, 'Einladung Schulverwaltung Primar', 'Schulverwaltung Primar', 'Vorschlag im Dialog «Einladen» (Liste der 6. Klassen); vor dem Versand änderbar.', 'secondary', ['name', 'gemeinde', 'einschulung', 'frist', 'zugang'], $one(InvitationText::DEFAULT_SUBJECT, InvitationText::DEFAULT_TEXT)),
+            'konto-primar' => $t(MailGroup::Account, 'Konto Schulverwaltung Primar', 'Schulverwaltung Primar', 'Wenn eine Person der Schulverwaltung Primar ein Konto erhält, ohne Lieferauftrag (z. B. erfasst von der eigenen Gemeinde).', 'secondary', ['name', 'gemeinde', 'zugang', 'gueltig_bis'], $one(
+                'Einladung: Liste der 6. Klassen für die Sekundarschule',
+                "Guten Tag {name}\n\nFür Sie wurde ein persönliches Konto eingerichtet, mit dem Sie für die Primarschulgemeinde {gemeinde} die Listen der 6. Klassen an die {schule} liefern. Bitte setzen Sie über diesen Link Ihr Passwort:\n\n{zugang}\n\n".$accountClosing,
+            )),
+            'passwort-primar' => $t(MailGroup::Account, 'Passwort zurückgesetzt', 'Schulverwaltung Primar', 'Wenn die Schulverwaltung einer Gemeinde das Passwort einer Person zurücksetzt.', 'municipality', ['name', 'gemeinde', 'zugang', 'gueltig_bis'], $one(
+                'Ihr Passwort wurde zurückgesetzt',
+                "Guten Tag {name}\n\nIhr Passwort für die Lieferung der Listen der Primarschulgemeinde {gemeinde} wurde zurückgesetzt durch die Schulverwaltung Ihrer Gemeinde. Bitte setzen Sie über diesen Link ein neues Passwort:\n\n{zugang}\n\nHaben Sie das nicht erwartet? Bitte melden Sie sich bei der Schulverwaltung Ihrer Gemeinde oder bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'primar-wartet' => $t(MailGroup::Account, 'Neue Person wartet auf Bestätigung', 'Schulverwaltung Sek', 'Wenn die Schulverwaltung einer Gemeinde eine neue Person erfasst.', 'secondary', ['gemeinde', 'link'], $one(
+                'Neue Person wartet auf Bestätigung ({gemeinde})',
+                "Guten Tag\n\nDie Schulverwaltung der Primarschulgemeinde {gemeinde} hat eine neue Person erfasst. Das Konto bleibt gesperrt, bis Sie es bestätigen. Unbestätigte Konten werden nach 30 Tagen gelöscht.\n\nBitte prüfen und bestätigen oder ablehnen: {link}\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'konto-mitteilung' => $t(MailGroup::Account, 'Änderung am Konto', 'Kontoinhaber:in', 'Wenn die Administration Adresse, zweiten Faktor, Rolle oder Sperre eines Kontos ändert.', 'secondary', ['name', 'rolle'], [
+                'email_changed' => ['label' => 'Adresse geändert', 'subject' => 'Die E-Mail-Adresse Ihres Kontos wurde geändert', 'body' => "Guten Tag {name}\n\nDie E-Mail-Adresse Ihres Kontos für die Verwaltung Übertritt wurde durch die Administration geändert. Diese Mitteilung geht an Ihre bisherige Adresse. Alle Ihre Sitzungen wurden beendet.\n\n".$noticeClosing],
+                'mfa_reset' => ['label' => 'Zweiter Faktor zurückgesetzt', 'subject' => 'Der zweite Faktor Ihres Kontos wurde zurückgesetzt', 'body' => "Guten Tag {name}\n\nDer zweite Faktor Ihres Kontos wurde durch die Administration zurückgesetzt. Beim nächsten Anmelden richten Sie ihn neu ein. Alle Ihre Sitzungen wurden beendet.\n\n".$noticeClosing],
+                'role_changed' => ['label' => 'Rolle geändert', 'subject' => 'Die Rolle Ihres Kontos wurde geändert', 'body' => "Guten Tag {name}\n\nDie Rolle Ihres Kontos wurde durch die Administration geändert. Neue Rolle: {rolle}.\n\n".$noticeClosing],
+                'disabled' => ['label' => 'Gesperrt', 'subject' => 'Ihr Konto wurde gesperrt', 'body' => "Guten Tag {name}\n\nIhr Konto wurde durch die Administration gesperrt. Alle Ihre Sitzungen wurden beendet.\n\n".$noticeClosing],
+                'enabled' => ['label' => 'Entsperrt', 'subject' => 'Ihr Konto wurde entsperrt', 'body' => "Guten Tag {name}\n\nIhr Konto wurde durch die Administration entsperrt. Sie können sich wieder anmelden.\n\n".$noticeClosing],
+            ]),
+            'rollenantrag' => $t(MailGroup::Account, 'Rollenantrag', 'Person und Schulleitung', 'Bei Anträgen auf eine Rolle oder Zusatzrolle, Bestätigung, Ablehnung und Entzug.', 'secondary', ['name', 'rolle', 'auftrag', 'auftrag_hinweis', 'tage'], [
+                'requested' => ['label' => 'Rolle beantragt', 'subject' => 'Rolle beantragt: {rolle}', 'body' => "Guten Tag\n\nFür das Konto {name} wurde die Rolle «{rolle}» beantragt (Auftrag {auftrag}). Eine zweite berechtigte Person muss den Antrag innert {tage} Tagen bestätigen.\n\n".$roleClosing],
+                'requested_additional' => ['label' => 'Zusatzrolle beantragt', 'subject' => 'Zusatzrolle beantragt: {rolle}', 'body' => "Guten Tag\n\nFür das Konto {name} wurde die Zusatzrolle «{rolle}» beantragt (Auftrag {auftrag}). Die Hauptrolle bleibt. Eine zweite berechtigte Person muss den Antrag innert {tage} Tagen bestätigen.\n\n".$roleClosing],
+                'approved' => ['label' => 'Rolle bestätigt', 'subject' => 'Rolle bestätigt: {rolle}', 'body' => "Guten Tag\n\nFür das Konto {name} wurde die Rolle «{rolle}» bestätigt (Auftrag {auftrag}). Die Rolle gilt ab sofort.\n\n".$roleClosing],
+                'granted' => ['label' => 'Zusatzrolle zugewiesen', 'subject' => 'Zusatzrolle zugewiesen: {rolle}', 'body' => "Guten Tag\n\nDem Konto {name} wurde die Zusatzrolle «{rolle}» zugewiesen (Auftrag {auftrag}). Sie gilt ab sofort.\n\n".$roleClosing],
+                'rejected' => ['label' => 'Antrag abgelehnt', 'subject' => 'Antrag auf Rolle abgelehnt: {rolle}', 'body' => "Guten Tag\n\nDer Antrag auf die Rolle «{rolle}» für das Konto {name} wurde abgelehnt bzw. zurückgezogen (Auftrag {auftrag}).\n\n".$roleClosing],
+                'rejected_additional' => ['label' => 'Antrag Zusatzrolle abgelehnt', 'subject' => 'Antrag auf Zusatzrolle abgelehnt: {rolle}', 'body' => "Guten Tag\n\nDer Antrag auf die Zusatzrolle «{rolle}» für das Konto {name} wurde abgelehnt bzw. zurückgezogen (Auftrag {auftrag}).\n\n".$roleClosing],
+                'withdrawn' => ['label' => 'Zusatzrolle entzogen', 'subject' => 'Zusatzrolle entzogen: {rolle}', 'body' => "Guten Tag\n\nDem Konto {name} wurde die Zusatzrolle «{rolle}» entzogen{auftrag_hinweis}.\n\n".$roleClosing],
+                'revoked' => ['label' => 'Rolle entzogen (an Schulleitung)', 'subject' => 'Rolle entzogen: {rolle}', 'body' => "Guten Tag\n\nDem Konto {name} wurde die Rolle «{rolle}» durch die Administration entzogen.\n\nDiese Mitteilung geht an die Schulleitung der Sekundarschule; die Person erhält eine eigene Mitteilung.\n\nFreundliche Grüsse\n{signatur}"],
+            ]),
+            'klp-adresse' => $t(MailGroup::Account, 'Adresse der Klassenlehrperson geändert', 'Klassenlehrperson bzw. Schulverwaltung Sek', 'Wenn die Verwaltung die E-Mail-Adresse einer Klassenlehrperson ändert.', 'municipality', ['name', 'klassen_hinweis', 'geaendert_von', 'hinweis_neuer_link'], [
+                'teacher' => ['label' => 'An die Klassenlehrperson (bisherige Adresse)', 'subject' => 'Übertritt in die Sekundarstufe: Ihre E-Mail-Adresse wurde geändert', 'body' => "Guten Tag {name}\n\nDie E-Mail-Adresse, unter der Sie die Übertrittsformulare{klassen_hinweis} bearbeiten, wurde durch die Schulverwaltung geändert. Diese Mitteilung geht an Ihre bisherige Adresse. Links an diese Adresse gelten nicht mehr.\n\nWar Ihnen diese Änderung nicht bekannt? Bitte melden Sie sich sofort bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}"],
+                'office' => ['label' => 'An die Schulverwaltung Sek', 'subject' => 'Übertritt: Adresse einer Klassenlehrperson geändert', 'body' => "Guten Tag\n\nDie E-Mail-Adresse der Klassenlehrperson {name}{klassen_hinweis} wurde durch {geaendert_von} geändert. Frühere Links gelten nicht mehr.{hinweis_neuer_link}\n\nDiese Mitteilung enthält keinen Link. War die Änderung nicht vorgesehen, prüfen Sie sie bitte in der Verwaltung Übertritt.\n\nFreundliche Grüsse\n{signatur}"],
+            ]),
+
+            // Einladungen
+            'zugang-klp' => $t(MailGroup::Invitations, 'Zugang Klassenlehrperson', 'Klassenlehrperson', 'Wenn die Verwaltung die Zugänge einer Einschulung an die Klassenlehrpersonen verschickt.', 'municipality', ['name', 'klasse', 'schulhaus', 'frist', 'zugang', 'gueltig_bis'], $one(
+                'Übertritt in die Sekundarstufe: Ihre Klasse {klasse}, {schulhaus}',
+                "Guten Tag {name}\n\nDie {schule} bittet Sie, für Ihre Klasse {klasse} ({schulhaus}) die Übertrittsformulare online auszufüllen. Bitte erfassen Sie die Angaben bis am {frist}.\n\nIhr persönlicher Link:\n{zugang}\n\nFragen: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'liste-einladung' => $t(MailGroup::Invitations, 'Einladung Liste der 6. Klassen (bestehendes Konto)', 'Schulverwaltung Primar', 'Einladung zur Liste, wenn die Person schon ein Konto hat und ohne eigenen Text eingeladen wird.', 'secondary', ['name', 'gemeinde', 'einschulung', 'frist', 'link'], $one(
+                'Liste der 6. Klassen bis {frist} ({gemeinde})',
+                "Guten Tag {name}\n\nDie Schulverwaltung der {schule} bittet Sie, für «{einschulung}» die Liste der 6. Klassen der Primarschulgemeinde {gemeinde} bis {frist} hochzuladen (Schülerinnen und Schüler, Erziehungsberechtigte, Klassenlehrpersonen mit E-Mail-Adresse und Klassenbezeichnung).\n\nZur Übersicht Ihrer Aufträge (Anmeldung mit Ihrem Konto): {link}\n\nBei Fragen: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
+            )),
+
+            // Erinnerungen
+            'erinnerung-klp' => $t(MailGroup::Reminders, 'Erinnerung Klassenlehrperson', 'Klassenlehrperson', 'Vor Ablauf der Frist, wenn noch nicht alle Formulare einer Klasse abgeschlossen sind.', 'municipality', ['name', 'klasse', 'schulhaus', 'frist', 'eingeladen_am'], $one(
+                'Erinnerung: Übertritt in die Sekundarstufe, Klasse {klasse}, {schulhaus}',
+                "Guten Tag {name}\n\nDie Frist für die Übertrittsformulare Ihrer Klasse {klasse} ({schulhaus}) läuft am {frist} ab. Für Ihre Klasse sind noch nicht alle Formulare abgeschlossen.\n\nBitte öffnen Sie den persönlichen Link aus unserer E-Mail vom {eingeladen_am} und fordern Sie einen Code an. Nach Ablauf der Frist sind die Angaben nur noch lesbar.\n\nFalls Sie den Link nicht mehr finden oder alles erledigt ist, melden Sie sich bitte bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'erinnerung-liste' => $t(MailGroup::Reminders, 'Erinnerung Liste der 6. Klassen', 'Schulverwaltung Primar', 'Wenn die Verwaltung an eine fehlende Liste erinnert.', 'secondary', ['name', 'gemeinde', 'einschulung', 'frist', 'link'], $one(
+                'Erinnerung: Liste der 6. Klassen bis {frist} ({gemeinde})',
+                "Guten Tag {name}\n\nDie Liste der 6. Klassen der Primarschulgemeinde {gemeinde} für «{einschulung}» fehlt noch. Bitte laden Sie sie bis {frist} hoch.\n\nZur Übersicht Ihrer Aufträge (Anmeldung mit Ihrem Konto): {link}\n\nBei Fragen: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
+            )),
+
+            // Mitteilungen
+            'liste-geliefert' => $t(MailGroup::Notices, 'Liste geliefert', 'Schulverwaltung Sek', 'Wenn eine Primarschulgemeinde ihre Liste hochgeladen hat.', 'secondary', ['gemeinde', 'einschulung', 'geliefert_am', 'klassen', 'kinder', 'link'], $one(
+                'Liste geliefert: {gemeinde}',
+                "Guten Tag\n\nDie Primarschulgemeinde {gemeinde} hat für «{einschulung}» am {geliefert_am} eine Liste geliefert ({klassen} Klassen, {kinder} Kinder).\n\nBitte prüfen Sie Klassen und Klassenlehrpersonen: {link}\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'zweites-gespraech' => $t(MailGroup::Notices, 'Zweites Übertrittsgespräch', 'Klassenlehrperson Primar bzw. Lehrperson Sek', 'Wenn die Verwaltung ein zweites Gespräch plant oder ändert.', 'municipality', ['einleitung', 'kind', 'klasse', 'schulhaus', 'termin_zeilen', 'lehrperson_sek', 'kontakte_vorgespraech', 'naechster_schritt'], [
+                'class_teacher' => ['label' => 'An die Klassenlehrperson Primar', 'subject' => 'Zweites Übertrittsgespräch – Klasse {klasse}, {schulhaus}', 'body' => "Guten Tag\n\n{einleitung}\n\nKind: {kind}\nKlasse: {klasse}, {schulhaus}\n{termin_zeilen}\nLehrperson Sekundarschule: {lehrperson_sek}\n\n{kontakte_vorgespraech}{naechster_schritt}\nBei Fragen wenden Sie sich bitte an: {kontakt}\n\nDiese Mitteilung enthält keinen Link.\n\nFreundliche Grüsse\n{signatur}"],
+                'secondary' => ['label' => 'An die Lehrperson Sek', 'subject' => 'Zweites Übertrittsgespräch – Klasse {klasse}, {schulhaus}', 'body' => "Guten Tag\n\n{einleitung}\n\nKind: {kind}\nKlasse: {klasse}, {schulhaus}\n{termin_zeilen}\nLehrperson Sekundarschule: {lehrperson_sek}\n\n{kontakte_vorgespraech}{naechster_schritt}\nBei Fragen wenden Sie sich bitte an: {kontakt}\n\nDiese Mitteilung enthält keinen Link.\n\nFreundliche Grüsse\n{signatur}"],
+            ]),
+            'anfrage-zweitgespraech' => $t(MailGroup::Notices, 'Anfrage Zweitgespräch', 'Zuständige der Sekundarschule', 'Wenn eine Klassenlehrperson ein Zweitgespräch anfragt.', 'secondary', ['link'], $one(
+                'Neue Anfrage für ein Zweitgespräch',
+                "Guten Tag\n\nEine Klassenlehrperson der Primarschule hat ein Zweitgespräch zum Übertritt angefragt. Sie sind dafür zuständig.\n\nDie Anfrage finden Sie nach der Anmeldung unter «Zuteilung › Anfragen Zweitgespräch»:\n{link}\n\nDiese Mitteilung enthält keine Angaben zum Kind.\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'gespraechstermin' => $t(MailGroup::Notices, 'Gesprächstermin Übertritt', 'Schulleitung und Lehrperson Sek', 'Wenn ein Gespräch mit den Eltern und der Sekundarschule geplant oder geändert wird.', 'secondary', ['einleitung', 'kind', 'klasse', 'schulhaus', 'termin', 'ort', 'teilnehmende'], $one(
+                'Gesprächstermin Übertritt',
+                "Guten Tag\n\n{einleitung}\n\nKind: {kind}\nKlasse: {klasse}, {schulhaus}\nTermin: {termin}\nOrt: {ort}\nTeilnehmende Sekundarschule: {teilnehmende}\n\nBei Fragen wenden Sie sich bitte an: {kontakt}\n\nDiese Mitteilung enthält keinen Link.\n\nFreundliche Grüsse\n{signatur}",
+            )),
+
+            // Dokumente an Eltern
+            'entscheid-pdf' => $t(MailGroup::Parents, 'Dokument als PDF', 'Erziehungsberechtigte', 'Auf Wunsch der Eltern: Zuteilungsentscheid als PDF mit Passwort.', 'municipality', [], $one(
+                'Dokument zum Übertritt in die Sekundarschule',
+                "Guten Tag\n\nWie im Gespräch mit der Klassenlehrperson vereinbart, erhalten Sie das besprochene Dokument zum Übertritt als PDF im Anhang.\n\nDas PDF ist mit einem Passwort geschützt. Das Passwort hat Ihnen die Klassenlehrperson im Gespräch gegeben. Wir senden das Passwort nie per E-Mail.\n\n{$parentAsk}\n\nDiese Mitteilung enthält keinen Link.\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'zweitgespraech-eltern' => $t(MailGroup::Parents, 'Einladung zum zweiten Gespräch', 'Erziehungsberechtigte', 'Wenn der Termin des zweiten Gesprächs feststeht.', 'municipality', ['termin', 'ort', 'kontakt_sek'], $one(
+                'Einladung zum Gespräch zum Übertritt',
+                "Guten Tag\n\nWir laden Sie zum zweiten Gespräch zum Übertritt Ihres Kindes in die Sekundarschule ein.\n\nTermin: {termin}\nOrt: {ort}\n\nAm Gespräch nehmen die Klassenlehrperson und eine Lehrperson der Sekundarschule teil. Ist der Termin nicht möglich, melden Sie sich bitte bei der Klassenlehrperson.{kontakt_sek}\n\nDiese Mitteilung enthält keinen Link.\n\nFreundliche Grüsse\n{signatur}",
+            )),
+
+            // Elternzugang
+            'eltern-bestaetigen' => $t(MailGroup::ParentAccess, 'Adresse bestätigen', 'Erziehungsberechtigte', 'Wenn Eltern eine E-Mail-Adresse angeben.', 'municipality', ['anrede', 'link', 'stunden'], $one(
+                'Bitte bestätigen Sie Ihre E-Mail-Adresse',
+                "{anrede}\n\nDie Schule möchte Ihnen Informationen zum Übertritt in die Sekundarstufe per E-Mail senden. Bitte bestätigen Sie, dass diese E-Mail-Adresse Ihnen gehört.\n\nÖffnen Sie dazu diesen Link und wählen Sie «Adresse bestätigen»:\n{link}\n\nDer Link gilt {stunden} Stunden. Bitte leiten Sie diese E-Mail nicht weiter.\n\nHaben Sie diese E-Mail nicht erwartet? Dann müssen Sie nichts tun. Ohne Bestätigung erhalten Sie keine weiteren E-Mails dieser Art.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'eltern-zugang' => $t(MailGroup::ParentAccess, 'Zugangslink', 'Erziehungsberechtigte', 'Wenn Eltern ihren Zugangslink anfordern.', 'municipality', ['anrede', 'link', 'gueltig_bis'], $one(
+                'Ihr Zugang zum Übertritt',
+                "{anrede}\n\nMit diesem persönlichen Link können Sie Angaben zum Übertritt in die Sekundarstufe ansehen:\n{link}\n\nZum Anmelden brauchen Sie zusätzlich den Code vom Brief der Schule. Der Code steht nie in einer E-Mail.\n\nDer Link gilt bis {gueltig_bis}. Er gilt nur für Sie. Bitte leiten Sie diese E-Mail nicht weiter.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'eltern-einladung' => $t(MailGroup::ParentAccess, 'Einladung Elterninfo', 'Erziehungsberechtigte', 'Wenn die Klassenlehrperson die Eltern zum Gespräch einlädt. Betreff und Einleitung kann sie je Klasse ändern; diese Vorlage ist die Vorgabe.', 'municipality', ['anrede', 'hinweis_aenderung', 'einladungstext', 'termin_hinweis', 'link', 'hinweis_provisorisch', 'gueltig_bis'], $one(
+                'Einladung zum Gespräch Übertritt',
+                "{anrede}\n\n{hinweis_aenderung}{einladungstext}\n\n{termin_hinweis}\n\nIm Elternzugang sehen Sie den Ort, können Angaben prüfen und vor dem Gespräch eine Rückmeldung geben:\n{link}{hinweis_provisorisch}\n\nZum Anmelden brauchen Sie zusätzlich den Code vom Brief der Schule. Der Code steht nie in einer E-Mail.\n\nDer Link gilt bis {gueltig_bis}. Er gilt nur für Sie. Bitte leiten Sie diese E-Mail nicht weiter.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'eltern-termin' => $t(MailGroup::ParentAccess, 'Termin bestätigt', 'Erziehungsberechtigte', 'Wenn die Klassenlehrperson einen Termin festlegt (mit Kalenderdatei).', 'municipality', ['anrede', 'termin'], $one(
+                'Bestätigung Gesprächstermin Übertritt',
+                "{anrede}\n\nWir bestätigen Ihnen den Termin für das Gespräch über den Übertritt in die Sekundarstufe:\n{termin}\n\nIm Anhang finden Sie den Termin als Kalenderdatei. Öffnen Sie die Datei, um den Termin in Ihren Kalender zu übernehmen.\n\nBei Fragen oder wenn Sie den Termin nicht wahrnehmen können, wenden Sie sich bitte an die Klassenlehrperson.\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'eltern-buchung' => $t(MailGroup::ParentAccess, 'Termin gebucht oder abgesagt', 'Erziehungsberechtigte', 'Wenn Eltern online einen Termin buchen oder er abgesagt wird.', 'municipality', ['anrede', 'termin', 'aenderbar_stunden'], [
+                'booked' => ['label' => 'Gebucht', 'subject' => 'Gesprächstermin Übertritt', 'body' => "{anrede}\n\nIhr Gesprächstermin zum Übertritt in die Sekundarstufe ist gebucht:\n{termin}\n\nDen Ort sehen Sie im Elternzugang. Bis {aenderbar_stunden} Stunden vor dem Termin können Sie ihn dort ändern oder absagen.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}"],
+                'cancelled' => ['label' => 'Abgesagt', 'subject' => 'Gesprächstermin Übertritt', 'body' => "{anrede}\n\nDer online gebuchte Gesprächstermin zum Übertritt in die Sekundarstufe ist abgesagt.\n\nBitte wählen Sie im Elternzugang einen neuen Termin oder wenden Sie sich an die Klassenlehrperson.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}"],
+            ]),
+        ];
+    }
+}

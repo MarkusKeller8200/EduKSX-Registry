@@ -2,9 +2,9 @@
 
 namespace App\Mail;
 
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Bestätigung der Mailadresse einer erziehungsberechtigten Person (#224 E1a, Auflagen 740, 747): reine Text-Mail, nur
@@ -15,6 +15,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class ParentConfirmMail extends Mailable
 {
     use RoutedMail;
+    use TemplatedMail;
 
     public const SUBJECT = 'Bitte bestätigen Sie Ihre E-Mail-Adresse';
 
@@ -24,16 +25,14 @@ final class ParentConfirmMail extends Mailable
         public readonly int $hours,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: self::SUBJECT);
+        return ['eltern-bestaetigen', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.parent-confirm', with: [
-            'greeting' => ParentAccessMail::greeting($this->firstName),
-        ]);
+        return ['anrede' => ParentAccessMail::greeting($this->firstName), 'link' => $this->link, 'stunden' => (string) $this->hours];
     }
 
     public function mailGroup(): MailGroup

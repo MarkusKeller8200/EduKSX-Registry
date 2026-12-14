@@ -2,9 +2,9 @@
 
 namespace App\Mail;
 
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Einmalcode für den Zugang (Auflage 9): Code nur im Text, nicht im Betreff; ohne Link und ohne Klasse.
@@ -12,20 +12,21 @@ use Illuminate\Mail\Mailables\Envelope;
 final class OneTimeCodeMail extends Mailable
 {
     use RoutedMail;
+    use TemplatedMail;
 
     public function __construct(
         public readonly string $code,
         public readonly int $minutes,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: 'Ihr Anmeldecode für die Übertrittsformulare');
+        return ['anmeldecode', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.one-time-code');
+        return ['code' => $this->code, 'minuten' => (string) $this->minutes];
     }
 
     public function mailGroup(): MailGroup

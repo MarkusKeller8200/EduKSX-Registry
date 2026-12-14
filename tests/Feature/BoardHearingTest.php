@@ -308,9 +308,9 @@ final class BoardHearingTest extends TestCase
         foreach ([$this->student->id, $hearing->id, 'Zoë', 'Bärtschi'] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $dump);
         }
-        // Systemseite zeigt die Art neutral
+        // Mail-Protokoll (#315) zeigt die Art neutral
         $this->signIn('admin');
-        $this->get('/admin/system')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/admin/mail/protokoll')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('mails', fn ($mails): bool => collect($mails)->contains('type', 'Gesprächstermin Übertritt')));
     }
 

@@ -54,14 +54,6 @@ type Retention = {
     rows: RetentionRow[];
 };
 
-type Mail = {
-    recipient: string;
-    at: string | null;
-    type: string;
-    status: string;
-    mailer: string;
-};
-
 const CHECK_LABELS: Record<string, string> = {
     database: 'Datenbank',
     migrations: 'Datenbank-Struktur',
@@ -106,20 +98,18 @@ function formatTime(value: string | null): string {
 
 /**
  * Administration › System (#63, KONZEPT-ADMIN AD11, AD13): Zustand, Warteschlange, Sicherungen nur als Liste (kein
- * Download, kein Wiederherstellen) und Mail-Protokoll nur mit dienstlichem Empfänger, Zeit, Art und Status.
+ * Download, kein Wiederherstellen). Das Mail-Protokoll steht seit #315 unter Mail - Kommunikation.
  */
 export default function SystemPage({
     health,
     queue,
     backups,
-    mails,
     retention,
     canWrite,
 }: {
     health: Health;
     queue: Queue;
     backups: Backups;
-    mails: Mail[];
     /** erst nach dem Laden der Seite (Inertia::defer) */
     retention?: Retention;
     canWrite: boolean;
@@ -247,51 +237,8 @@ export default function SystemPage({
             </PageSection>
 
             <PageSection
-                id="mailprotokoll"
-                number={4}
-                title="Mail-Protokoll"
-                panel={false}
-            >
-                <TablePanel>
-                    <Table scrollLabel="Mail-Protokoll">
-                        <TableCaption>
-                            Letzte 50 E-Mails der aktuellen Einschulung an
-                            Klassenlehrpersonen (ohne Inhalt)
-                        </TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Zeit</TableHead>
-                                <TableHead>Empfänger</TableHead>
-                                <TableHead>Art</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Versandweg</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {mails.length === 0 ? (
-                                <TableEmpty colSpan={5}>
-                                    Noch keine E-Mails versandt.
-                                </TableEmpty>
-                            ) : (
-                                mails.map((mail, index) => (
-                                    <TableRow key={`${mail.at}-${index}`}>
-                                        <TableCell>
-                                            {formatTime(mail.at)}
-                                        </TableCell>
-                                        <TableCell>{mail.recipient}</TableCell>
-                                        <TableCell>{mail.type}</TableCell>
-                                        <TableCell>{mail.status}</TableCell>
-                                        <TableCell>{mail.mailer}</TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </TablePanel>
-            </PageSection>
-            <PageSection
                 id="loeschfristen"
-                number={5}
+                number={4}
                 title="Löschfristen – Vorschau"
                 description="Was der tägliche Lösch-Job jetzt bzw. in den nächsten Tagen löscht und was zurückgestellt bleibt. Nur Anzahlen, keine Namen; hier wird nichts gelöscht."
                 panel={false}

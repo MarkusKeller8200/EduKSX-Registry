@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Auth\TwoFactor;
 use App\Jobs\SendTransitionMail;
 use App\Models\EmailDispatch;
 use App\Models\TransitionRound;
@@ -107,7 +108,8 @@ final class AdminMailConnectionsTest extends TestCase
             $this->postJson(self::BASE.'/'.$id.'/default')->assertForbidden();
             $this->postJson(self::BASE.'/'.$id.'/active', ['active' => false])->assertForbidden();
             $this->postJson(self::BASE.'/'.$id.'/test', ['to' => 'empfang@schule.example'])->assertForbidden();
-            $this->get('/admin/einstellungen/zweiter-faktor')->assertForbidden();
+            $this->get('/admin/mail/zweiter-faktor')->assertForbidden();
+            $this->get('/admin/mail/verbindungen')->assertForbidden();
         }
         $this->assertSame(1, MailConnection::query()->count());
         $this->assertEquals($before, MailConnection::query()->findOrFail($id)->toArray(), 'unverändert, weiter geprüft');
@@ -214,7 +216,7 @@ final class AdminMailConnectionsTest extends TestCase
         $history = DB::table('data_changes')->where('subject_type', 'mail_connections')->pluck('changes')->implode(' ');
         $this->assertNotSame('', $history);
         $overview = $this->getJson(self::BASE)->assertOk()->getContent();
-        $page = json_encode($this->get('/admin/einstellungen')->assertOk()->viewData('page'), JSON_THROW_ON_ERROR);
+        $page = json_encode($this->get('/admin/mail/verbindungen')->assertOk()->viewData('page'), JSON_THROW_ON_ERROR);
         foreach ($forbidden as $needle) {
             $this->assertStringNotContainsString($needle, $events, 'Sicherheitsprotokoll: '.$needle);
             $this->assertStringNotContainsString($needle, $history, 'Historie: '.$needle);
@@ -429,10 +431,10 @@ final class AdminMailConnectionsTest extends TestCase
 
         $id = $this->create($this->logOnly('Standard', 'versand@schule.example'));
         // ungeprüft: Absender der Einstellungen bleibt änderbar
-        $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('groups.1.settings.0.key', 'mail.from_name')
-            ->where('groups.1.settings.0.locked', false)
-            ->where('groups.1.settings.1.value', 'registry@schule.example'));
+        $this->get('/admin/mail/verbindungen')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sender.0.key', 'mail.from_name')
+            ->where('sender.0.locked', false)
+            ->where('sender.1.value', 'registry@schule.example'));
         $this->postJson(self::BASE.'/'.$id.'/test', ['to' => 'empfang@schule.example'])->assertOk();
         $this->assertFalse(RegistrySettings::senderFromSettings());
 
@@ -442,16 +444,15 @@ final class AdminMailConnectionsTest extends TestCase
         $this->assertSame('versand@schule.example', $sent[0]['message']->getFrom()[0]->getAddress());
 
         // Einstellungen: Absender schreibgeschützt, ohne «Vorgabe», Eingaben werden übergangen
-        $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('groups.1.settings.0.key', 'mail.from_name')
-            ->where('groups.1.settings.0.locked', true)
-            ->where('groups.1.settings.0.source', 'connection')
-            ->where('groups.1.settings.0.hint', fn (string $hint): bool => str_contains($hint, '«E-Mail-Versand»'))
-            ->where('groups.1.settings.1.value', 'versand@schule.example')
+        $this->get('/admin/mail/verbindungen')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sender.0.key', 'mail.from_name')
+            ->where('sender.0.locked', true)
+            ->where('sender.0.hint', fn (string $hint): bool => str_contains($hint, '«Standard»'))
+            ->where('sender.1.value', 'versand@schule.example')
             ->where('mail.endpoint', self::BASE)
-            ->where('mail.locked', false)
-            ->where('mail.sender_group', RegistrySettings::GROUP_MAIL));
-        $this->put('/admin/einstellungen', ['values' => ['mail.from_address' => 'neu@schule.example']])->assertSessionHasNoErrors();
+            ->where('mail.locked', false));
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->put('/admin/mail/absender', ['values' => ['mail.from_address' => 'neu@schule.example']])->assertSessionHasNoErrors();
         app(Settings::class)->flush();
         $this->assertSame('registry@schule.example', app(Settings::class)->string('mail.from_address'));
 
@@ -513,18 +514,23 @@ final class AdminMailConnectionsTest extends TestCase
     public function test_hinweis_zweiter_faktor_vor_dem_dialog(): void
     {
         $user = $this->signIn('admin');
-        $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/admin/mail/verbindungen')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('mail.step_up_fresh', true)
-            ->where('mail.step_up_url', '/admin/einstellungen/zweiter-faktor')
+            ->where('mail.step_up_url', '/admin/mail/zweiter-faktor?zurueck=verbindungen')
             ->where('mail.allowed_domains', ['schule.example'])
             ->where('mail.test_recipient', $user->email));
-        $this->get('/admin/einstellungen/zweiter-faktor')->assertRedirect('/admin/einstellungen#e-mail-versand');
+        $this->get('/admin/mail/versand')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('mail.step_up_url', '/admin/mail/zweiter-faktor?zurueck=versand'));
+        $this->get('/admin/mail/zweiter-faktor?zurueck=versand')->assertRedirect('/admin/mail/versand');
+        $this->get('/admin/mail/zweiter-faktor?zurueck=fremd')->assertRedirect('/admin/mail/verbindungen');
+        // alte Adresse führt weiter
+        $this->get('/admin/einstellungen/zweiter-faktor')->assertRedirect('/admin/mail/zweiter-faktor');
 
         $this->travel(11)->minutes();
-        $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page->where('mail.step_up_fresh', false));
-        // Bestätigung, danach zurück über diese Route zum Abschnitt
-        $this->get('/admin/einstellungen/zweiter-faktor')->assertRedirect(route('admin.step-up'));
-        $this->assertSame(url('/admin/einstellungen/zweiter-faktor'), session('url.intended'));
+        $this->get('/admin/mail/verbindungen')->assertInertia(fn (AssertableInertia $page) => $page->where('mail.step_up_fresh', false));
+        // Bestätigung, danach zurück über diese Route zur Seite
+        $this->get('/admin/mail/zweiter-faktor?zurueck=verbindungen')->assertRedirect(route('admin.step-up'));
+        $this->assertSame(url('/admin/mail/zweiter-faktor?zurueck=verbindungen'), session('url.intended'));
     }
 
     public function test_versandweg_im_mail_protokoll(): void
@@ -560,7 +566,7 @@ final class AdminMailConnectionsTest extends TestCase
         // Verbindung, die es nicht mehr gibt (erfundene ID)
         EmailDispatch::factory()->create(['transition_round_id' => $round->id, 'recipient_email' => 'klp4@schule.example', 'status' => 'sent', 'mailer' => 'eduksx-00000000-0000-4000-8000-000000000000']);
 
-        $this->get('/admin/system')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/admin/mail/protokoll')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('mails', fn ($mails): bool => collect($mails)->pluck('mailer')->sort()->values()->all() === ['Schulverwaltung Protokoll', 'Server-Einstellung', 'Server-Einstellung', 'gelöschte Verbindung']));
     }
 

@@ -595,11 +595,7 @@ final class AdminUsersTest extends TestCase
         config(['registry.accounts.role_request_days' => 3]);
         $mail = new RoleRequestMail('requested', 'Erfundene Person', 'Schulleitung Sek', 'SB-2026-50');
 
-        $this->assertSame(3, $mail->content()->with['days']);
-        $this->assertStringContainsString('innert 3 Tagen', view('mail.role-request', [
-            'kind' => 'requested', 'accountName' => 'Erfundene Person', 'roleLabel' => 'Schulleitung Sek',
-            'mandateReference' => 'SB-2026-50', 'days' => 3, 'school' => 'Sek',
-        ])->render());
+        $this->assertStringContainsString('innert 3 Tagen', $mail->content()->with['body']);
     }
 
     public function test_entschiedene_antraege_werden_nach_einem_jahr_geloescht(): void
@@ -844,10 +840,9 @@ final class AdminUsersTest extends TestCase
 
     public function test_mailtext_zusatzrolle_auskunft(): void
     {
-        $render = fn (string $kind, string $reference): string => view('mail.role-request', [
-            'kind' => $kind, 'accountName' => 'Erfundene Person', 'roleLabel' => 'Auskunft',
-            'mandateReference' => $reference, 'days' => 7, 'school' => 'Sek',
-        ])->render();
+        config(['registry.accounts.role_request_days' => 7]);
+        $render = fn (string $kind, string $reference, bool $additional = false): string => (string) (new RoleRequestMail($kind, 'Erfundene Person', 'Auskunft', $reference, $additional))
+            ->content()->with['body'];
         $text = $render('withdrawn', 'DS-2027/12');
         $this->assertStringContainsString('Zusatzrolle «Auskunft» entzogen (Auftrag DS-2027/12)', $text);
         $this->assertStringContainsString('an die Person und an die Schulleitung', $text);
@@ -856,10 +851,7 @@ final class AdminUsersTest extends TestCase
         $this->assertSame('Zusatzrolle entzogen: Auskunft', (new RoleRequestMail('withdrawn', 'Erfundene Person', 'Auskunft', ''))->envelope()->subject);
 
         // Antrag auf die Zusatzrolle: Bestätigung wie jeder Rollenantrag durch eine zweite berechtigte Person
-        $requested = view('mail.role-request', [
-            'kind' => 'requested', 'accountName' => 'Erfundene Person', 'roleLabel' => 'Auskunft',
-            'mandateReference' => 'DS-2027/14', 'days' => 7, 'school' => 'Sek', 'additionalRole' => true,
-        ])->render();
+        $requested = $render('requested', 'DS-2027/14', true);
         $this->assertStringContainsString('Zusatzrolle «Auskunft» beantragt (Auftrag DS-2027/14)', $requested);
         $this->assertStringContainsString('Die Hauptrolle bleibt. Eine zweite berechtigte Person muss den Antrag innert 7 Tagen bestätigen.', $requested);
         $this->assertStringNotContainsString('Die Schulleitung muss', $requested);

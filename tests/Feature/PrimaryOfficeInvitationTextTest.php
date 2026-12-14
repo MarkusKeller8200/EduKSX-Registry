@@ -129,14 +129,22 @@ final class PrimaryOfficeInvitationTextTest extends TestCase
         });
     }
 
-    public function test_ohne_text_gilt_der_feste_text_wie_bisher(): void
+    /** Ohne Text im Dialog gilt die Vorlage «Einladung Schulverwaltung Primar» aus «Mail - Kommunikation» (#315). */
+    public function test_ohne_text_gilt_die_vorlage(): void
     {
         $this->signIn('editor');
 
         $this->invite()->assertSessionHasNoErrors();
 
-        Mail::assertSent(AccountInvitationMail::class, fn (AccountInvitationMail $mail): bool => $mail->customText === null
-            && $mail->envelope()->subject === 'Einladung: Liste der 6. Klassen für die Sekundarschule');
+        Mail::assertSent(AccountInvitationMail::class, function (AccountInvitationMail $mail): bool {
+            $this->assertNull($mail->customText);
+            $this->assertSame('Einladung: Liste der 6. Klassen bis '.now()->addDays(20)->format('d.m.Y').' (Primarschule Beispielhausen)', $mail->envelope()->subject);
+            $mail->assertSeeInText('Guten Tag Petra Meier');
+            $mail->assertSeeInText('/anmelden/passwort/');
+            $mail->assertDontSeeInText('{');
+
+            return true;
+        });
     }
 
     public function test_zu_langer_text_wird_abgelehnt(): void
@@ -169,9 +177,12 @@ final class PrimaryOfficeInvitationTextTest extends TestCase
         $this->get('/verwaltung/schulen')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('template.subject', 'Vorlage {gemeinde}')
             ->where('template.text', "Zeile 1\nZeile 2 {zugang}"));
-        $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('groups', fn ($groups): bool => collect($groups)->flatMap(fn ($g) => $g['settings'])
-                ->firstWhere('key', RegistrySettings::INVITATION_TEXT)['multiline'] === true));
+        // gepflegt unter «Mail - Kommunikation › Vorlagen» (#315)
+        $this->get('/admin/mail/vorlagen/einladung-primar')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('admin/mail/vorlage')
+            ->where('template.subject', 'Vorlage {gemeinde}')
+            ->where('template.body', "Zeile 1\nZeile 2 {zugang}")
+            ->where('template.customized', true));
     }
 
     /** Auflage 421: eigener Text nur im verschlüsselten Versandauftrag, nie in Protokoll oder Versandtabelle. */

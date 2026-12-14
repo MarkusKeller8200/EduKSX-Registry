@@ -2,12 +2,11 @@
 
 namespace App\Mail;
 
-use App\Support\RegistrySettings;
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Mitteilung an die Funktionsadresse der Sek (#159 Teil A): die Schulverwaltung einer Primarschulgemeinde hat eine
@@ -18,22 +17,21 @@ final class PrimaryStaffPendingMail extends Mailable implements ShouldQueue
 {
     use Queueable;
     use RoutedMail;
+    use TemplatedMail;
 
     public function __construct(
         public readonly string $municipality,
         public readonly string $link,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: 'Neue Person wartet auf Bestätigung ('.$this->municipality.')');
+        return ['primar-wartet', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.primary-staff-pending', with: [
-            'school' => RegistrySettings::school()['name'],
-        ]);
+        return ['gemeinde' => $this->municipality, 'link' => $this->link];
     }
 
     public function mailGroup(): MailGroup

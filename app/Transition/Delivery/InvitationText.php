@@ -5,7 +5,8 @@ namespace App\Transition\Delivery;
 use App\Support\RegistrySettings;
 
 /**
- * Einladungstext an die Schulverwaltung einer Primarschulgemeinde (#157): Vorlage aus Administration › Einstellungen,
+ * Einladungstext an die Schulverwaltung einer Primarschulgemeinde (#157): Vorlage aus Administration › Mail -
+ * Kommunikation › Vorlagen (#315),
  * vor dem Versand bearbeitbar. Platzhalter in geschweiften Klammern werden beim Versand ersetzt. Den Zugang (Link,
  * Gültigkeit, Hinweis «nicht weiterleiten») setzt Registry immer selbst ein: an der Stelle von {zugang} oder, fehlt
  * der Platzhalter, am Schluss. So lässt sich der Link weder entfernen noch durch einen anderen ersetzen.
@@ -17,7 +18,7 @@ final class InvitationText
 
     public const MAX_TEXT = 4000;
 
-    public const PLACEHOLDERS = ['name', 'gemeinde', 'schule', 'einschulung', 'frist', 'kontakt', 'zugang'];
+    public const PLACEHOLDERS = ['name', 'gemeinde', 'schule', 'einschulung', 'frist', 'kontakt', 'zugang', 'signatur'];
 
     public const DEFAULT_SUBJECT = 'Einladung: Liste der 6. Klassen bis {frist} ({gemeinde})';
 
@@ -33,7 +34,7 @@ Sie arbeiten dafür mit einem persönlichen Konto. Es bleibt bestehen, so liefer
 Bei Fragen: {kontakt}
 
 Freundliche Grüsse
-{schule}
+{signatur}
 TXT;
 
     /**

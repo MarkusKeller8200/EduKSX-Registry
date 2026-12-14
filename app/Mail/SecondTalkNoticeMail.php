@@ -2,11 +2,9 @@
 
 namespace App\Mail;
 
-use App\Support\RegistrySettings;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Mitteilung zum zweiten Übertrittsgespräch (#114, Datenschutz-Auflage 263) an die Lehrperson der Sekundarschule und
@@ -21,6 +19,7 @@ final class SecondTalkNoticeMail extends Mailable
 {
     use Queueable;
     use RoutedMail;
+    use TemplatedMail;
 
     public const FOR_SECONDARY = 'secondary';
 
@@ -43,17 +42,43 @@ final class SecondTalkNoticeMail extends Mailable
         public readonly bool $byTeacher = false,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: 'Zweites Übertrittsgespräch – Klasse '.$this->className.', '.$this->schoolName);
+        return ['zweites-gespraech', $this->audience === self::FOR_SECONDARY ? 'secondary' : 'class_teacher'];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.second-talk-notice', with: [
-            'school' => RegistrySettings::school()['name'],
-            'contact' => (string) config('registry.contact.office'),
-        ]);
+        $secondary = $this->audience === self::FOR_SECONDARY;
+        $open = $this->scheduledLabel === null;
+        $intro = match (true) {
+            $this->changed => 'Die Angaben zum zweiten Übertrittsgespräch haben sich geändert. Aktuelle Angaben:',
+            $open && $secondary => 'Sie sind als Lehrperson der Sekundarschule für ein zweites Übertrittsgespräch vorgesehen:',
+            $open => 'Für das zweite Übertrittsgespräch ist folgende Lehrperson der Sekundarschule vorgesehen:',
+            $this->byTeacher => 'Die Klassenlehrperson hat den Termin für das zweite Übertrittsgespräch festgelegt:',
+            default => 'Für das zweite Übertrittsgespräch ist folgender Termin geplant:',
+        };
+        $contacts = '';
+        if ($this->contacts !== []) {
+            $contacts = ($secondary ? 'Klassenlehrperson für das Vorgespräch:' : 'Kontakt der Lehrperson Sekundarschule für das Vorgespräch:')
+                ."\n".implode("\n", array_map(fn (string $line): string => '- '.$line, $this->contacts))."\n\n";
+        }
+        $next = match (true) {
+            ! $open => 'Die Klassenlehrperson lädt die Eltern ein.',
+            $secondary => 'Die Klassenlehrperson nimmt für ein Vorgespräch mit Ihnen Kontakt auf. Dabei suchen Sie gemeinsam mögliche Termine; die Klassenlehrperson lädt die Eltern ein und trägt den Termin ein.',
+            default => 'Bitte nehmen Sie für das Vorgespräch Kontakt auf, laden Sie die Eltern ein und tragen Sie den vereinbarten Termin auf der Seite des Kindes ein.',
+        };
+
+        return [
+            'einleitung' => $intro,
+            'kind' => $this->childLabel,
+            'klasse' => $this->className,
+            'schulhaus' => $this->schoolName,
+            'termin_zeilen' => $open ? 'Termin: wird von der Klassenlehrperson festgelegt' : "Termin: {$this->scheduledLabel}\nOrt: {$this->place}",
+            'lehrperson_sek' => $this->secondaryTeacher,
+            'kontakte_vorgespraech' => $contacts,
+            'naechster_schritt' => $next."\n",
+        ];
     }
 
     public function mailGroup(): MailGroup

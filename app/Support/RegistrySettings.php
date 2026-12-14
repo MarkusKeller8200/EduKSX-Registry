@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Mail\MailGroup;
+use App\Mail\Templates\MailTemplates;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\LevelSubject;
 use App\Transition\SchoolModel;
@@ -207,6 +208,8 @@ final class RegistrySettings
         ]);
         // Erscheinungsbild (#251, DS11): Vorgabe-Theme und wählbare Themes der Schule
         Appearance::define($settings);
+        // Mail-Vorlagen und Signatur der Sek (#315): unter Administration › Mail - Kommunikation
+        MailTemplates::define($settings);
         $settings->define('school.requests_address', [
             'type' => 'text', 'label' => 'Adresse für Einteilungsgesuche', 'max' => 150, 'default' => '',
             'group' => self::GROUP_SCHOOL, 'hint' => 'Leer = Name, Strasse und PLZ Ort der Schule; keine Namen von Personen.',

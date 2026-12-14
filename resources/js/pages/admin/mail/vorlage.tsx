@@ -1,21 +1,23 @@
-import { Head, useForm } from '@inertiajs/react';
-import { Alert, Badge, Button, Field, Input, Textarea } from '@eduksx/ui';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { Alert, Badge, Button, Field, Input, Textarea, cn } from '@eduksx/ui';
 import { useMemo, useRef, useState } from 'react';
+
+import MailPlaceholders, {
+    textarea,
+    insertAt,
+    renderExample,
+    unknownTokens,
+} from '@/components/mail-placeholders';
+import type { Placeholder } from '@/components/mail-placeholders';
+import { StepUpAlert } from '@/components/mail-step-up';
 import MailTabs from '@/components/mail-tabs';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
+import { FOCUS_RING } from '@/lib/focus';
 
-type Placeholder = {
-    /** Name ohne Klammern, z. B. «klasse» */
-    name: string;
-    label: string;
-    /** Beispielwert für die Vorschau (nie echte Personendaten) */
-    example: string;
-    /** Pflicht: Registry setzt ihn immer ein; fehlt er im Text, folgt er am Schluss */
-    required?: boolean;
-    /** nur im Text erlaubt, nicht im Betreff (z. B. Links) */
-    bodyOnly?: boolean;
-};
+const BODY_ID = 'vorlage-text';
+
+type Variant = { key: string; label: string };
 
 type Template = {
     key: string;
@@ -24,8 +26,10 @@ type Template = {
     recipients: string;
     /** wann die Mail verschickt wird */
     trigger: string;
-    variant: { key: string; label: string } | null;
-    variants: { key: string; label: string }[];
+    /** welche Signatur die Mail trägt */
+    signature: string;
+    variant: Variant;
+    variants: Variant[];
     subject: string;
     body: string;
     default_subject: string;
@@ -36,82 +40,59 @@ type Template = {
     sender: string;
 };
 
-const TOKEN = /\{([a-z_]+)\}/g;
-
-/** Platzhalter durch Beispielwerte ersetzen; fehlende Pflicht-Platzhalter folgen am Schluss (wie beim Versand). */
-function render(
-    text: string,
-    placeholders: Placeholder[],
-    appendRequired: boolean,
-): string {
-    const byName = new Map(placeholders.map((p) => [p.name, p]));
-    let out = text.replace(/\r\n?/g, '\n');
-    if (appendRequired) {
-        for (const p of placeholders) {
-            if (p.required && !out.includes(`{${p.name}}`)) {
-                out = `${out.trimEnd()}\n\n{${p.name}}`;
-            }
-        }
-    }
-
-    return out.replace(TOKEN, (match, name: string) =>
-        byName.has(name) ? byName.get(name)!.example : match,
-    );
-}
-
-function unknownTokens(text: string, placeholders: Placeholder[]): string[] {
-    const known = new Set(placeholders.map((p) => p.name));
-
-    return [...new Set([...text.matchAll(TOKEN)].map((m) => m[1]))].filter(
-        (name) => !known.has(name),
-    );
-}
-
 /**
- * Administration › Mail - Kommunikation › Vorlage: Betreff und Text einer Mail bearbeiten. Die Platzhalter stehen
- * daneben und lassen sich an der Schreibmarke einfügen; die Vorschau zeigt die Mail mit Beispielwerten. Unbekannte
- * Platzhalter prüft der Server beim Speichern; Pflicht-Platzhalter (Link, Code) setzt Registry immer ein.
+ * Administration › Mail - Kommunikation › Vorlage (#315): Betreff und Text einer Mail bearbeiten. Die Platzhalter
+ * stehen daneben und lassen sich an der Schreibmarke einfügen; die Vorschau zeigt die Mail mit Beispielwerten und
+ * angefügten Pflichtteilen. Unbekannte Platzhalter sperren das Speichern; der Server prüft alles noch einmal.
  */
 export default function MailTemplateEdit({
     template,
     placeholders,
+    step_up_fresh,
+    step_up_url,
 }: {
     template: Template;
     placeholders: Placeholder[];
+    step_up_fresh: boolean;
+    step_up_url: string;
 }) {
     const form = useForm({ subject: template.subject, body: template.body });
-    const bodyRef = useRef<HTMLTextAreaElement>(null);
     const subjectRef = useRef<HTMLInputElement>(null);
     const [target, setTarget] = useState<'subject' | 'body'>('body');
+    const base = `/admin/mail/vorlagen/${template.key}`;
 
     const insert = (name: string) => {
-        const field = target === 'subject' ? subjectRef.current : bodyRef.current;
-        const key = target;
-        const value = form.data[key];
-        const token = `{${name}}`;
-        const start = field?.selectionStart ?? value.length;
-        const end = field?.selectionEnd ?? value.length;
-        form.setData(key, value.slice(0, start) + token + value.slice(end));
-        requestAnimationFrame(() => {
-            field?.focus();
-            field?.setSelectionRange(start + token.length, start + token.length);
-        });
+        if (target === 'subject') {
+            insertAt(subjectRef.current, form.data.subject, `{${name}}`, (v) =>
+                form.setData('subject', v),
+            );
+        } else {
+            insertAt(textarea(BODY_ID), form.data.body, `{${name}}`, (v) =>
+                form.setData('body', v),
+            );
+        }
     };
 
     const preview = useMemo(
         () => ({
-            subject: render(form.data.subject, placeholders, false),
-            body: render(form.data.body, placeholders, true),
+            subject: renderExample(
+                form.data.subject,
+                placeholders.filter((p) => !p.bodyOnly),
+                false,
+            ),
+            body: renderExample(form.data.body, placeholders, true),
         }),
         [form.data, placeholders],
     );
-    const unknown = unknownTokens(
-        form.data.subject + '\n' + form.data.body,
-        placeholders,
+    const unknownSubject = unknownTokens(
+        form.data.subject,
+        placeholders.filter((p) => !p.bodyOnly),
     );
+    const unknownBody = unknownTokens(form.data.body, placeholders);
     const missingRequired = placeholders.filter(
         (p) => p.required && !form.data.body.includes(`{${p.name}}`),
     );
+    const blocked = unknownSubject.length > 0 || unknownBody.length > 0;
 
     return (
         <AdministrationLayout>
@@ -136,6 +117,7 @@ export default function MailTemplateEdit({
                     <>
                         <Button
                             variant="outline"
+                            disabled={!step_up_fresh}
                             onClick={() =>
                                 form.setData({
                                     subject: template.default_subject,
@@ -149,32 +131,48 @@ export default function MailTemplateEdit({
                             type="submit"
                             form="vorlage"
                             loading={form.processing}
-                            disabled={unknown.length > 0}
+                            disabled={blocked || !step_up_fresh}
                         >
                             Vorlage speichern
                         </Button>
                     </>
                 }
             >
-                {template.trigger}
+                {template.trigger} {template.signature}.
             </PageBand>
             <MailTabs />
+            {step_up_fresh ? null : <StepUpAlert url={step_up_url} />}
             {template.variants.length > 1 ? (
                 <nav aria-label="Fassungen dieser Vorlage">
+                    <p className="mb-2 text-sm text-muted-foreground">
+                        Diese Mail hat {template.variants.length} Fassungen;
+                        jede hat ihren eigenen Text.
+                    </p>
                     <ul className="flex flex-wrap gap-2 text-sm">
-                        {template.variants.map((variant) => (
-                            <li key={variant.key}>
-                                <Badge
-                                    variant={
-                                        variant.key === template.variant?.key
-                                            ? 'default'
-                                            : 'outline'
-                                    }
-                                >
-                                    {variant.label}
-                                </Badge>
-                            </li>
-                        ))}
+                        {template.variants.map((variant) => {
+                            const current =
+                                variant.key === template.variant.key;
+
+                            return (
+                                <li key={variant.key}>
+                                    <Link
+                                        href={`${base}/${variant.key}`}
+                                        aria-current={
+                                            current ? 'page' : undefined
+                                        }
+                                        className={cn(
+                                            'inline-block rounded-full border px-3 py-1',
+                                            current
+                                                ? 'border-primary bg-primary text-primary-foreground'
+                                                : 'border-border hover:bg-muted',
+                                            FOCUS_RING,
+                                        )}
+                                    >
+                                        {variant.label}
+                                    </Link>
+                                </li>
+                            );
+                        })}
                     </ul>
                 </nav>
             ) : null}
@@ -182,13 +180,19 @@ export default function MailTemplateEdit({
                 id="vorlage"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    form.put(`/admin/mail/vorlagen/${template.key}`);
+                    form.put(`${base}/${template.variant.key}`, {
+                        preserveScroll: true,
+                    });
                 }}
                 className="contents"
             >
                 <PageSection
                     number={1}
-                    title="Betreff und Text"
+                    title={
+                        template.variants.length > 1
+                            ? `Betreff und Text: ${template.variant.label}`
+                            : 'Betreff und Text'
+                    }
                     description={
                         <p>
                             Platzhalter rechts anklicken: Er wird an der
@@ -203,13 +207,14 @@ export default function MailTemplateEdit({
                         <div className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
                             <Field
                                 label="Betreff"
-                                hint={`Eine Zeile, höchstens ${template.max_subject} Zeichen.`}
+                                hint={`Eine Zeile, höchstens ${template.max_subject} Zeichen. Links, Codes und Signatur nur im Text.`}
                                 error={form.errors.subject}
                             >
                                 <Input
                                     ref={subjectRef}
                                     value={form.data.subject}
                                     maxLength={template.max_subject}
+                                    disabled={!step_up_fresh}
                                     onFocus={() => setTarget('subject')}
                                     onChange={(e) =>
                                         form.setData('subject', e.target.value)
@@ -218,14 +223,15 @@ export default function MailTemplateEdit({
                             </Field>
                             <Field
                                 label="Text"
+                                id={BODY_ID}
                                 hint={`${form.data.body.length} von ${template.max_body} Zeichen. Nur Text, keine Formatierung.`}
                                 error={form.errors.body}
                             >
                                 <Textarea
-                                    ref={bodyRef}
                                     rows={16}
                                     value={form.data.body}
                                     maxLength={template.max_body}
+                                    disabled={!step_up_fresh}
                                     className="font-mono text-sm"
                                     onFocus={() => setTarget('body')}
                                     onChange={(e) =>
@@ -233,73 +239,41 @@ export default function MailTemplateEdit({
                                     }
                                 />
                             </Field>
-                            {unknown.length > 0 ? (
+                            {blocked ? (
                                 <Alert
                                     variant="destructive"
                                     title="Unbekannte Platzhalter"
                                 >
-                                    {unknown.map((n) => `{${n}}`).join(', ')}{' '}
-                                    gibt es in dieser Vorlage nicht. Bitte
-                                    korrigieren oder aus der Liste einfügen.
+                                    {[...unknownSubject, ...unknownBody]
+                                        .map((n) => `{${n}}`)
+                                        .join(', ')}{' '}
+                                    gibt es hier nicht
+                                    {unknownSubject.length > 0
+                                        ? ' (im Betreff keine Links, Codes oder Signatur)'
+                                        : ''}
+                                    . Bitte korrigieren oder aus der Liste
+                                    einfügen.
                                 </Alert>
                             ) : null}
                             {missingRequired.length > 0 ? (
-                                <Alert variant="info" title="Wird am Schluss angefügt">
+                                <Alert
+                                    variant="info"
+                                    title="Wird am Schluss angefügt"
+                                >
                                     {missingRequired
                                         .map((p) => `{${p.name}}`)
                                         .join(', ')}{' '}
-                                    fehlt im Text. Registry setzt ihn beim
+                                    fehlt im Text. Registry setzt es beim
                                     Versand am Schluss ein (siehe Vorschau).
                                 </Alert>
                             ) : null}
                         </div>
-                        <aside
-                            aria-label="Platzhalter"
-                            className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4"
-                        >
-                            <h3 className="text-sm font-semibold">
-                                Platzhalter
-                                <span className="ml-2 font-normal text-muted-foreground">
-                                    einfügen in{' '}
-                                    {target === 'subject' ? 'Betreff' : 'Text'}
-                                </span>
-                            </h3>
-                            <ul className="flex flex-col gap-2">
-                                {placeholders.map((p) => {
-                                    const disabled =
-                                        target === 'subject' && p.bodyOnly;
-
-                                    return (
-                                        <li key={p.name}>
-                                            <button
-                                                type="button"
-                                                disabled={disabled}
-                                                onMouseDown={(e) =>
-                                                    e.preventDefault()
-                                                }
-                                                onClick={() => insert(p.name)}
-                                                className="flex w-full flex-col items-start gap-0.5 rounded-md border border-border px-2.5 py-1.5 text-left text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
-                                            >
-                                                <span className="flex flex-wrap items-center gap-2">
-                                                    <code className="rounded bg-muted px-1 font-mono text-xs">
-                                                        {`{${p.name}}`}
-                                                    </code>
-                                                    {p.required ? (
-                                                        <Badge variant="warning">
-                                                            Pflicht
-                                                        </Badge>
-                                                    ) : null}
-                                                </span>
-                                                <span>{p.label}</span>
-                                                <span className="text-xs text-muted-foreground">
-                                                    z. B. {p.example.split('\n')[0]}
-                                                </span>
-                                            </button>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </aside>
+                        <MailPlaceholders
+                            placeholders={placeholders}
+                            target={target === 'subject' ? 'Betreff' : 'Text'}
+                            onInsert={insert}
+                            disabled={!step_up_fresh}
+                        />
                     </div>
                 </PageSection>
                 <PageSection
@@ -319,13 +293,15 @@ export default function MailTemplateEdit({
                     >
                         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-b border-border px-4 py-3 text-sm sm:px-5">
                             <dt className="text-muted-foreground">Von</dt>
-                            <dd>{template.sender}</dd>
+                            <dd className="wrap-anywhere">{template.sender}</dd>
                             <dt className="text-muted-foreground">An</dt>
                             <dd>{template.recipients}</dd>
                             <dt className="text-muted-foreground">Betreff</dt>
-                            <dd className="font-medium">{preview.subject}</dd>
+                            <dd className="font-medium wrap-anywhere">
+                                {preview.subject}
+                            </dd>
                         </dl>
-                        <div className="px-4 py-4 text-sm leading-relaxed whitespace-pre-wrap sm:px-5">
+                        <div className="px-4 py-4 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap sm:px-5">
                             {preview.body}
                         </div>
                     </article>

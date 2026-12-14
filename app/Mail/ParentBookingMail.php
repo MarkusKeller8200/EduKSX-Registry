@@ -2,9 +2,8 @@
 
 namespace App\Mail;
 
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Bestätigung einer Buchung bzw. Absage eines Gesprächsfensters (#227 E4, Auflagen 740, 748): reine Text-Mail an eine
@@ -14,6 +13,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class ParentBookingMail extends Mailable
 {
     use RoutedMail;
+    use TemplatedMail;
 
     public const SUBJECT = 'Gesprächstermin Übertritt';
 
@@ -24,16 +24,18 @@ final class ParentBookingMail extends Mailable
         public readonly int $changeHours,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: self::SUBJECT);
+        return ['eltern-buchung', $this->cancelled ? 'cancelled' : 'booked'];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.parent-booking', with: [
-            'greeting' => ParentAccessMail::greeting($this->firstName),
-        ]);
+        return [
+            'anrede' => ParentAccessMail::greeting($this->firstName),
+            'termin' => (string) $this->appointment,
+            'aenderbar_stunden' => (string) $this->changeHours,
+        ];
     }
 
     public function mailGroup(): MailGroup

@@ -2,9 +2,9 @@
 
 namespace App\Mail;
 
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Zugangslink des Elternzugangs (#224 E1b, Auflagen 740, 747): reine Text-Mail, nur Anrede mit dem Vornamen der
@@ -15,6 +15,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class ParentAccessMail extends Mailable
 {
     use RoutedMail;
+    use TemplatedMail;
 
     public const SUBJECT = 'Ihr Zugang zum Übertritt';
 
@@ -24,16 +25,14 @@ final class ParentAccessMail extends Mailable
         public readonly string $validUntil,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: self::SUBJECT);
+        return ['eltern-zugang', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.parent-access', with: [
-            'greeting' => self::greeting($this->firstName),
-        ]);
+        return ['anrede' => self::greeting($this->firstName), 'link' => $this->link, 'gueltig_bis' => $this->validUntil];
     }
 
     public function mailGroup(): MailGroup

@@ -4,11 +4,15 @@ namespace App\Http\Controllers\Primar;
 
 use App\Access\PrimaryStaff;
 use App\Http\Controllers\Controller;
+use App\Mail\Templates\MailSignatures;
+use App\Mail\Templates\MailTemplates;
 use App\Models\MunicipalityDelivery;
 use App\Models\PrimaryOfficeProfile;
 use App\Models\User;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\RoundStatus;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -39,6 +43,10 @@ class MunicipalityController extends Controller
                 'domain' => $municipality->domain,
                 'contact_email' => $municipality->contact_email,
                 'contact_phone' => $municipality->contact_phone,
+                // Mail-Signatur (#315): Mails an Klassenlehrpersonen und Eltern dieser Gemeinde
+                'mail_signature' => $municipality->mail_signature,
+                'secondary_signature' => MailTemplates::secondarySignature(),
+                'signature_max' => MailSignatures::MAX,
             ],
             'people' => $people->map(function (User $person) use ($user): array {
                 $profile = $person->primaryProfile;
@@ -69,6 +77,33 @@ class MunicipalityController extends Controller
             'can_manage' => $municipality !== null && $user->isPrimaryOfficeAdmin(),
             'pending_days' => PrimaryStaff::PENDING_DAYS,
         ]);
+    }
+
+    /**
+     * Mail-Signatur der eigenen Gemeinde (#315): nur Primar-Admin (Route), Gemeinde aus dem eigenen Konto, Historie über
+     * RecordsDataChanges; im Sicherheitsprotokoll nur, dass sie geändert wurde, nie der Inhalt.
+     */
+    public function updateSignature(Request $request): RedirectResponse
+    {
+        $user = $this->user($request);
+        $municipality = MunicipalityDeliveries::municipalityOf($user);
+        if ($municipality === null || ! $user->isPrimaryOfficeAdmin()) {
+            abort(403);
+        }
+        $request->validate(
+            ['signature' => ['nullable', 'string', 'max:'.MailSignatures::MAX]],
+            ['signature.max' => 'Die Signatur ist zu lang (höchstens '.MailSignatures::MAX.' Zeichen).'],
+        );
+        $signature = MailSignatures::clean($request->string('signature')->toString());
+        if ($signature === $municipality->mail_signature) {
+            return back()->with('status', 'Keine Änderung.');
+        }
+        $municipality->forceFill(['mail_signature' => $signature])->save();
+        SecurityLog::record('municipality.mail_signature_changed', $municipality->organization_id, [
+            'municipality_id' => $municipality->id, 'cleared' => $signature === null,
+        ], actor: new Actor('user', $user->id));
+
+        return back()->with('status', $signature === null ? 'Signatur entfernt; Mails tragen die Signatur der Sekundarschule.' : 'Signatur gespeichert.');
     }
 
     public function store(Request $request): RedirectResponse

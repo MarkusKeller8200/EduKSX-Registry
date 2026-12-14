@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $contact_email
  * @property string|null $domain
  * @property string|null $contact_phone
+ * @property string|null $mail_signature Signatur der Schulverwaltung Primar in Mails (#315), leer = Signatur der Sek
  * @property bool $has_agreement
  * @property Carbon|null $agreement_signed_on
  * @property string|null $agreement_location

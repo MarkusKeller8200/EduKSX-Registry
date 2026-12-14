@@ -2,10 +2,9 @@
 
 namespace App\Mail;
 
-use App\Support\RegistrySettings;
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Erinnerung an die Klassenlehrperson vor der Frist (Story G2, #20). Wie die Einladung ohne Kindernamen und ohne Anzahl
@@ -14,6 +13,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class ReminderMail extends Mailable
 {
     use RoutedMail;
+    use TemplatedMail;
 
     public function __construct(
         public readonly string $teacherName,
@@ -23,17 +23,20 @@ final class ReminderMail extends Mailable
         public readonly string $invitedOn,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: 'Erinnerung: Übertritt in die Sekundarstufe, Klasse '.$this->className.', '.$this->schoolName);
+        return ['erinnerung-klp', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.reminder', with: [
-            'contact' => (string) config('registry.contact.office'),
-            'school' => RegistrySettings::school()['name'],
-        ]);
+        return [
+            'name' => $this->teacherName,
+            'klasse' => $this->className,
+            'schulhaus' => $this->schoolName,
+            'frist' => $this->dueOn,
+            'eingeladen_am' => $this->invitedOn,
+        ];
     }
 
     public function mailGroup(): MailGroup

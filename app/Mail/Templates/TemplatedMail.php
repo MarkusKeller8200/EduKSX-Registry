@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Mail\Templates;
+
+use App\Models\SendingMunicipality;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+
+/**
+ * Mail aus einer Vorlage (#315): Betreff und Text aus `MailTemplates`, als reiner Text (`mail.custom-text`).
+ *
+ * Die Signatur wird beim Erstellen festgelegt (`signedBy`): Mails zu einer Schulgemeinde tragen die Signatur der
+ * Schulverwaltung Primar dieser Gemeinde, sonst bzw. ohne eigene Signatur die der Schulverwaltung Sek.
+ */
+trait TemplatedMail
+{
+    /** Signatur der Schulverwaltung Primar; null = Signatur der Sek. */
+    public ?string $signatureText = null;
+
+    /** @return array{0: string, 1: string} Vorlage und Fassung */
+    abstract protected function template(): array;
+
+    /** @return array<string, string> eigene Werte der Platzhalter */
+    abstract protected function templateValues(): array;
+
+    /** Signatur der Schulverwaltung Primar der Gemeinde (nur Vorlagen mit Signatur «municipality»); Modell oder ID. */
+    public function signedBy(SendingMunicipality|string|null $municipality): static
+    {
+        $this->signatureText = MailSignatures::forMunicipality($municipality, $this->template()[0]);
+
+        return $this;
+    }
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(subject: $this->rendered()['subject']);
+    }
+
+    public function content(): Content
+    {
+        return new Content(text: 'mail.custom-text', with: ['body' => $this->rendered()['body']]);
+    }
+
+    /**
+     * Texte, die für diese eine Mail die gespeicherte Vorlage ersetzen (z. B. Dialog «Einladen» oder Betreff der KLP);
+     * null bzw. ein leerer Teil = Vorlage. Pflicht-Platzhalter und Signatur gelten auch hier.
+     *
+     * @return array{subject: string|null, body: string|null}|null
+     */
+    protected function customTexts(): ?array
+    {
+        return null;
+    }
+
+    /** @return array{subject: string, body: string} */
+    protected function rendered(): array
+    {
+        [$key, $variant] = $this->template();
+        $rendered = MailTemplates::render($key, $variant, $this->templateValues(), $this->signatureText);
+        $custom = $this->customTexts();
+        if ($custom === null) {
+            return $rendered;
+        }
+        $values = MailTemplates::commonValues($this->signatureText) + $this->templateValues();
+        $required = MailTemplateCatalog::get($key)['required'] ?? [];
+
+        return [
+            'subject' => trim((string) $custom['subject']) !== '' ? MailTemplates::renderSubject((string) $custom['subject'], $values) : $rendered['subject'],
+            'body' => trim((string) $custom['body']) !== '' ? MailTemplates::renderBody((string) $custom['body'], $values, $required) : $rendered['body'],
+        ];
+    }
+}

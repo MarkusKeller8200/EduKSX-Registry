@@ -2,11 +2,9 @@
 
 namespace App\Mail;
 
-use App\Support\RegistrySettings;
-use App\Transition\Delivery\InvitationText;
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Lieferauftrag bzw. Erinnerung an die Schulverwaltung einer Primarschulgemeinde mit bestehendem Konto (#111,
@@ -15,6 +13,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class DeliveryInvitationMail extends Mailable
 {
     use RoutedMail;
+    use TemplatedMail;
 
     public function __construct(
         public readonly string $accountName,
@@ -28,39 +27,30 @@ final class DeliveryInvitationMail extends Mailable
         public readonly ?string $customText = null,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        if ($this->customSubject !== null) {
-            return new Envelope(subject: InvitationText::subject($this->customSubject, $this->values()));
+        if ($this->reminder) {
+            return ['erinnerung-liste', MailTemplateCatalog::STANDARD];
         }
 
-        return new Envelope(subject: ($this->reminder ? 'Erinnerung: ' : '').'Liste der 6. Klassen bis '.$this->dueOn.' ('.$this->municipality.')');
+        return [$this->customText !== null ? 'einladung-primar' : 'liste-einladung', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    /** Bearbeiteter Einladungstext aus dem Dialog «Einladen» (#157) statt der gespeicherten Vorlage. */
+    protected function customTexts(): ?array
     {
-        if ($this->customText !== null) {
-            $access = 'Zur Übersicht Ihrer Aufträge (Anmeldung mit Ihrem Konto): '.$this->link;
-
-            return new Content(text: 'mail.custom-text', with: ['body' => InvitationText::render($this->customText, $this->values(), $access)]);
-        }
-
-        return new Content(text: 'mail.delivery-invitation', with: [
-            'school' => RegistrySettings::school()['name'],
-            'contact' => (string) config('registry.contact.office'),
-        ]);
+        return ! $this->reminder && $this->customText !== null ? ['subject' => (string) $this->customSubject, 'body' => $this->customText] : null;
     }
 
-    /** @return array<string, string> */
-    private function values(): array
+    protected function templateValues(): array
     {
         return [
             'name' => $this->accountName,
             'gemeinde' => $this->municipality,
-            'schule' => RegistrySettings::school()['name'],
             'einschulung' => $this->roundName,
             'frist' => $this->dueOn,
-            'kontakt' => (string) config('registry.contact.office'),
+            'link' => $this->link,
+            'zugang' => 'Zur Übersicht Ihrer Aufträge (Anmeldung mit Ihrem Konto): '.$this->link,
         ];
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Uebertritt;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Models\AccessLink;
+use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\OneTimeCodes;
@@ -34,7 +35,7 @@ class AccessController extends Controller
     public function start(Request $request): Response
     {
         return Inertia::render('uebertritt/start', [
-            'contact' => (string) config('registry.contact.office'),
+            'contact' => RegistrySettings::contact(),
             'signedIn' => TransitionSession::data($request) !== null,
         ]);
     }

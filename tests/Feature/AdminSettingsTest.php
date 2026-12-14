@@ -60,7 +60,7 @@ final class AdminSettingsTest extends TestCase
         $this->signIn('admin');
         $this->get('/admin/einstellungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/einstellungen/index')
-            ->has('groups', 8)
+            ->has('groups', 9)
             // Rubrik «Stufenübertritt», Tage als TT.MM. (#313)
             ->where('groups.0.label', 'Stufenübertritt')
             ->where('groups.0.settings.0.key', 'school_year.cutoff')
@@ -201,7 +201,36 @@ final class AdminSettingsTest extends TestCase
         ]))->assertSessionHasNoErrors();
         $this->assertSame('Sekundarschule Musterhausen', app(Settings::class)->string('school.name'));
         $this->assertSame('sek@schule.example', RegistrySettings::school()['email']);
-        $this->get('/admin/einstellungen')->assertInertia(fn ($page) => $page->where('groups.2.label', 'Sekundarschule (Formular)'));
+        $this->get('/admin/einstellungen')->assertInertia(fn ($page) => $page
+            ->where('groups.2.label', 'Kontakt und Anschrift Sekundarschule')
+            ->where('groups.2.settings.0.key', 'school.name')
+            ->where('groups.3.label', 'Übertrittsformular'));
+    }
+
+    public function test_kontaktzeile_und_platzhalter_aus_der_rubrik(): void
+    {
+        // #314: eine Stelle für Kontakt und Anschrift, ersetzt REGISTRY_CONTACT
+        app(Settings::class)->set([
+            'school.name' => 'Sekundarschule Musterhausen', 'school.office' => 'Schulverwaltung', 'school.street' => 'Beispielweg 1',
+            'school.locality' => '9999 Musterhausen', 'school.phone' => '044 000 00 00', 'school.email' => 'sek@schule.example', 'school.website' => 'www.schule.example',
+        ]);
+
+        $this->assertSame('Schulverwaltung Sekundarschule Musterhausen, Beispielweg 1, 9999 Musterhausen, Tel. 044 000 00 00, sek@schule.example', RegistrySettings::contact());
+        $this->assertSame([
+            'schule' => 'Sekundarschule Musterhausen',
+            'kontakt' => RegistrySettings::contact(),
+            'kontaktstelle' => 'Schulverwaltung',
+            'strasse' => 'Beispielweg 1',
+            'plz_ort' => '9999 Musterhausen',
+            'adresse' => 'Beispielweg 1, 9999 Musterhausen',
+            'telefon' => '044 000 00 00',
+            'email_schule' => 'sek@schule.example',
+            'website' => 'www.schule.example',
+        ], RegistrySettings::contactPlaceholders());
+        $this->assertArrayNotHasKey('requests_address', RegistrySettings::schoolContact());
+
+        app(Settings::class)->set(['school.phone' => '', 'school.email' => '', 'school.office' => '']);
+        $this->assertSame('Sekundarschule Musterhausen, Beispielweg 1, 9999 Musterhausen', RegistrySettings::contact());
     }
 
     public function test_fehlgeschlagene_auftraege_erneut_versuchen(): void

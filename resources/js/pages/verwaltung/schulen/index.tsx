@@ -114,7 +114,8 @@ export default function PrimaryOffices({
     round: { id: string; name: string; default_due: string } | null;
     municipalities: Municipality[];
     template: { subject: string; text: string };
-    values: { schule: string; kontakt: string };
+    /** {schule} und die Platzhalter aus «Kontakt und Anschrift Sekundarschule» (#314): kontakt, kontaktstelle, adresse … */
+    values: Record<string, string>;
     limits: { subject: number; text: number };
 }) {
     const { auth, errors } = usePage<
@@ -160,11 +161,12 @@ export default function PrimaryOffices({
 
     // feste Angaben gleich einsetzen; {name}, {frist} und {zugang} ersetzt Registry beim Versand
     const prefill = (text: string, m: Municipality): string =>
-        text
-            .replaceAll('{gemeinde}', m.name)
-            .replaceAll('{einschulung}', round?.name ?? '')
-            .replaceAll('{schule}', values.schule)
-            .replaceAll('{kontakt}', values.kontakt);
+        Object.entries(values).reduce(
+            (out, [key, value]) => out.replaceAll(`{${key}}`, value),
+            text
+                .replaceAll('{gemeinde}', m.name)
+                .replaceAll('{einschulung}', round?.name ?? ''),
+        );
 
     const startInvite = (m: Municipality) => {
         form.clearErrors();

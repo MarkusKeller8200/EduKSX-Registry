@@ -5,6 +5,7 @@ namespace App\Transition;
 use App\Models\PlacementDecision;
 use App\Models\TransitionClass;
 use App\Models\TransitionStudent;
+use App\Support\RegistrySettings;
 use Illuminate\Support\Carbon;
 
 /**
@@ -53,7 +54,7 @@ final class Deadline
     public static function lockedMessage(Carbon $deadline): string
     {
         return 'Die Frist ist am '.$deadline->format('d.m.Y').' abgelaufen. Die Angaben sind nur noch lesbar. '
-            .'Für Änderungen oder eine Fristverlängerung wenden Sie sich bitte an: '.config('registry.contact.office').'.';
+            .'Für Änderungen oder eine Fristverlängerung wenden Sie sich bitte an: '.RegistrySettings::contact().'.';
     }
 
     private static function later(Carbon $date, ?Carbon $other): Carbon

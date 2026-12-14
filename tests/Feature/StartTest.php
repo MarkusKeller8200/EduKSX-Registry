@@ -57,7 +57,7 @@ final class StartTest extends TestCase
     public function test_startseite_nennt_keinen_ortsnamen(): void
     {
         // Eröffnungsbildschirm (#148): Registry ist mandantenfähig, deshalb weder Orts- noch Schulname der Instanz
-        config(['registry.contact.office' => 'Schulverwaltung Ortstest', 'registry.school.name' => 'Sekundarschule Ortstest']);
+        config(['registry.school.name' => 'Sekundarschule Ortstest', 'registry.school.locality' => '9999 Ortstest']);
         $response = $this->withoutVite()->get('/')->assertOk();
         $this->assertStringNotContainsString('Ortstest', (string) $response->getContent());
         $this->assertStringNotContainsString('Bülach', (string) $response->getContent());

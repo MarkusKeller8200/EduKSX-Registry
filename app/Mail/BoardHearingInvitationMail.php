@@ -50,7 +50,7 @@ final class BoardHearingInvitationMail extends Mailable
     {
         return new Content(text: 'mail.board-hearing-invitation', with: [
             'school' => RegistrySettings::school()['name'],
-            'contact' => (string) config('registry.contact.office'),
+            'contact' => RegistrySettings::contact(),
         ]);
     }
 

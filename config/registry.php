@@ -72,18 +72,10 @@ return [
     ],
 
     /*
-    | Kontakt in den E-Mails und auf der Startseite (nur Funktionsadresse). Der Name der Schule in den E-Mails kommt aus
-    | Administration › Einstellungen › «Name der Schule» (RegistrySettings::school(), #126), nicht aus der Konfiguration.
-    */
-    'contact' => [
-        // Funktionsadresse ohne Personennamen: /hilfe zeigt sie und wird in Produktion indexiert (#238, Auflage 801)
-        'office' => (string) env('REGISTRY_CONTACT', 'Schulverwaltung Sekundarschule Bülach, Trafostrasse 1, 8180 Bülach'),
-    ],
-
-    /*
-    | Angaben der Sekundarschule im Übertrittsformular (Kopf, Hinweis Rückseite, Einteilungsgesuche): Vorgaben für
-    | Administration › Einstellungen › «Sekundarschule (Formular)» (App\Support\RegistrySettings). Vorgaben:
-    | Sekundarschule Bülach, Vorlage SJ 27/28.
+    | Kontakt und Anschrift der Sekundarschule: Vorgaben für Administration › Einstellungen › «Kontakt und Anschrift
+    | Sekundarschule» (App\Support\RegistrySettings, #314). Gelten im Formular (Kopf, Hinweis Rückseite,
+    | Einteilungsgesuche), auf Hilfe, Rechtliches und den Info-Seiten und in den Mails; ersetzen das frühere
+    | REGISTRY_CONTACT. Nur Funktionsangaben (Auflagen 122, 801, 1170). Vorgaben: Sekundarschule Bülach, Vorlage SJ 27/28.
     | Logo: Datei je Instanz (REGISTRY_FORM_LOGO; JPEG oder PNG ohne Transparenz und nicht interlaced, ausserhalb von
     | public/, ohne Metadaten). Leer = kein Logo, dann steht der Name der Schule im Kopf. Nicht gesetzt = Logo der Sek
     | Bülach, aber nur solange der Name der Schule in den Einstellungen «Sekundarschule Bülach» ist.
@@ -93,7 +85,7 @@ return [
     | Entscheid B; REGISTRY_SPECIAL_NEEDS_PAGE), unabhängig vom Formular. Vorgabe true nur für die Sek Bülach; neue
     | Schulen über die Deployment-Vorlage #126 (Auflage 339).
     */
-    // Vorgaben der Angaben «Sekundarschule (Formular)» bis zur Änderung in den Einstellungen; weitere Schulen setzen
+    // Vorgaben der Angaben «Kontakt und Anschrift Sekundarschule» bis zur Änderung in den Einstellungen; weitere Schulen setzen
     // REGISTRY_SCHOOL_* in docker/schule.env.example (#126), damit keine Angaben von Bülach erscheinen
     'school' => [
         'form' => (bool) env('REGISTRY_SCHOOL_FORM', true),

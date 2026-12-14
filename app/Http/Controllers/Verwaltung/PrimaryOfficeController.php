@@ -98,7 +98,7 @@ class PrimaryOfficeController extends Controller
             'template' => ['subject' => $subject, 'text' => $text],
             'values' => [
                 'schule' => RegistrySettings::school()['name'],
-                'kontakt' => (string) config('registry.contact.office'),
+                ...RegistrySettings::contactPlaceholders(),
             ],
             'limits' => ['subject' => InvitationText::MAX_SUBJECT, 'text' => InvitationText::MAX_TEXT],
         ]);

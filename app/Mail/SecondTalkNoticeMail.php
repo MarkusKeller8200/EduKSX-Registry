@@ -52,7 +52,7 @@ final class SecondTalkNoticeMail extends Mailable
     {
         return new Content(text: 'mail.second-talk-notice', with: [
             'school' => RegistrySettings::school()['name'],
-            'contact' => (string) config('registry.contact.office'),
+            'contact' => RegistrySettings::contact(),
         ]);
     }
 

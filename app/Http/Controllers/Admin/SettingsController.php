@@ -24,7 +24,7 @@ use InvalidArgumentException;
 
 /**
  * Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Rubrik «Stufenübertritt» (Stichtag Schuljahr,
- * Standardfristen als «TT.MM.», Erinnerung; #313) und Absender der Mails. Recht `settings.write`. Werte über den Baustein
+ * Standardfristen als «TT.MM.», Erinnerung; #313), Kontakt und Anschrift der Sekundarschule (#314) und Absender der Mails. Recht `settings.write`. Werte über den Baustein
  * Settings (Historie `data_changes`), jede Änderung zusätzlich im Sicherheitsprotokoll (`settings.updated`, nur die
  * Schlüssel). Keine Personendaten.
  *
@@ -257,7 +257,7 @@ class SettingsController extends Controller
     {
         return array_values(array_filter(
             array_keys($settings->definitions()),
-            fn (string $key): bool => in_array($settings->definition($key)->group, [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_MAIL, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_MODEL, RegistrySettings::GROUP_INVITATION, RegistrySettings::GROUP_PARENTS, RegistrySettings::GROUP_SEARCH, Appearance::GROUP], true),
+            fn (string $key): bool => in_array($settings->definition($key)->group, [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_MAIL, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_FORM, RegistrySettings::GROUP_MODEL, RegistrySettings::GROUP_INVITATION, RegistrySettings::GROUP_PARENTS, RegistrySettings::GROUP_SEARCH, Appearance::GROUP], true),
         ));
     }
 }

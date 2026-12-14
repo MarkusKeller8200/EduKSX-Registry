@@ -9,6 +9,7 @@ import {
 } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import { IDG_URL, VSG_URL, VSV_URL } from '@/components/legal-basis';
+import SchoolAddress, { type SchoolContact } from '@/components/school-address';
 import { InfoSection } from '@/layouts/info-layout';
 
 /*
@@ -16,15 +17,7 @@ import { InfoSection } from '@/layouts/info-layout';
  * Verwaltung). Text von Markus (08.12.2026) ohne Orts- und Schulnamen; Zeile «Gesundheit» weggelassen (Nichtziel).
  */
 
-export type SchoolContact = {
-    name: string;
-    office: string;
-    street: string;
-    locality: string;
-    phone: string;
-    email: string;
-    website: string;
-};
+export type { SchoolContact };
 
 const bullets = 'list-disc space-y-1 pl-6';
 const external = 'text-link underline underline-offset-2';
@@ -145,10 +138,6 @@ const CRITERIA: [string, string[]][] = [
         ],
     ],
 ];
-
-function websiteHref(website: string): string {
-    return /^https?:\/\//i.test(website) ? website : `https://${website}`;
-}
 
 export default function TeacherGuide({
     school,
@@ -666,59 +655,7 @@ export default function TeacherGuide({
                     mit der zuständigen Schulleitung beziehungsweise den
                     entsprechenden Fachpersonen koordiniert.
                 </p>
-                {school.name !== '' ? (
-                    <address className="not-italic">
-                        <strong>{school.name}</strong>
-                        {school.office !== '' ? (
-                            <>
-                                <br />
-                                {school.office}
-                            </>
-                        ) : null}
-                        {school.street !== '' ? (
-                            <>
-                                <br />
-                                {school.street}
-                            </>
-                        ) : null}
-                        {school.locality !== '' ? (
-                            <>
-                                <br />
-                                {school.locality}
-                            </>
-                        ) : null}
-                        {school.phone !== '' ? (
-                            <>
-                                <br />
-                                Telefon: {school.phone}
-                            </>
-                        ) : null}
-                        {school.email !== '' ? (
-                            <>
-                                <br />
-                                <a
-                                    href={`mailto:${school.email}`}
-                                    className="underline"
-                                >
-                                    {school.email}
-                                </a>
-                            </>
-                        ) : null}
-                        {school.website !== '' ? (
-                            <>
-                                <br />
-                                <a
-                                    href={websiteHref(school.website)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="underline"
-                                >
-                                    {school.website}
-                                </a>
-                            </>
-                        ) : null}
-                    </address>
-                ) : null}
+                <SchoolAddress school={school} />
                 <p>
                     Wir danken Ihnen für die Zusammenarbeit und Ihr Engagement
                     bei der Vorbereitung der Schülerinnen und Schüler auf ihren

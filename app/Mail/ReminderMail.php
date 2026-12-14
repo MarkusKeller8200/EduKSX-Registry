@@ -31,7 +31,7 @@ final class ReminderMail extends Mailable
     public function content(): Content
     {
         return new Content(text: 'mail.reminder', with: [
-            'contact' => (string) config('registry.contact.office'),
+            'contact' => RegistrySettings::contact(),
             'school' => RegistrySettings::school()['name'],
         ]);
     }

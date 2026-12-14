@@ -8,6 +8,7 @@ use App\Models\ConversationSlot;
 use App\Models\EmailDispatch;
 use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
+use App\Support\RegistrySettings;
 use App\Transition\Parents\Letter\ParentLetterPdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -72,8 +73,12 @@ final class ParentInvitationsTest extends TestCase
         $this->assertStringContainsString('/eltern#t=registry_par_', $text);
         // zufälliges Token entfernen, sonst trifft «6a» bzw. der Code gelegentlich darin
         $plain = (string) preg_replace('/registry_par_[A-Za-z0-9_-]+/', 'registry_par_TOKEN', $text);
-        foreach (['Zoë', 'Bärtschi', '6a', 'Schulzimmer', 'Testhaus', $code, 'Emil', 'Elternteil'] as $value) {
-            $this->assertStringNotContainsString($value, $plain, $value);
+        // Kontakt und Anschrift der Schule auch einzeln nicht (Auflage 1171, #314)
+        $school = RegistrySettings::school();
+        foreach (['Zoë', 'Bärtschi', '6a', 'Schulzimmer', 'Testhaus', $code, 'Emil', 'Elternteil', $school['street'], $school['locality'], $school['phone'], $school['email']] as $value) {
+            if ($value !== '') {
+                $this->assertStringNotContainsString($value, $plain, $value);
+            }
         }
         $this->assertFalse($mail->changed);
         $dispatch = EmailDispatch::query()->where('message_type', 'parent_invitation')->sole();

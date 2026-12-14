@@ -23,8 +23,8 @@ use Inertia\Response;
 use InvalidArgumentException;
 
 /**
- * Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Vorgaben einer neuen Einschulung (Stichtag
- * Schuljahr, Standardfristen, Erinnerung) und Absender der Mails. Recht `settings.write`. Werte über den Baustein
+ * Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Rubrik «Stufenübertritt» (Stichtag Schuljahr,
+ * Standardfristen als «TT.MM.», Erinnerung; #313) und Absender der Mails. Recht `settings.write`. Werte über den Baustein
  * Settings (Historie `data_changes`), jede Änderung zusätzlich im Sicherheitsprotokoll (`settings.updated`, nur die
  * Schlüssel). Keine Personendaten.
  *
@@ -71,6 +71,10 @@ class SettingsController extends Controller
 
                 continue;
             }
+            // Tage im Jahr als «TT.MM.» (#313); gespeichert bleibt «MM-TT»
+            $day = in_array($key, RegistrySettings::DAY_KEYS, true);
+            $value = $settings->get($key);
+            $default = $definition->defaultValue();
             $groups[$definition->group][] = [
                 'key' => $key,
                 'label' => $definition->label,
@@ -78,12 +82,12 @@ class SettingsController extends Controller
                 'hint' => $definition->hint,
                 'unit' => $definition->unit,
                 'min' => $definition->min,
-                'max' => $definition->max,
+                'max' => $day ? 6 : $definition->max,
                 'options' => array_map(fn (string $value, string $label): array => ['value' => $value, 'label' => $label], array_keys($definition->options), array_values($definition->options)),
                 'required' => RegistrySettings::required($key),
                 'multiline' => RegistrySettings::multiline($key),
-                'value' => $settings->get($key),
-                'default' => $definition->defaultValue(),
+                'value' => $day && is_string($value) ? RegistrySettings::displayDay($value) : $value,
+                'default' => $day && is_string($default) ? RegistrySettings::displayDay($default) : $default,
                 'source' => $source->value,
                 'source_label' => self::SOURCE_LABELS[$source->value],
                 'locked' => $source === SettingSource::Environment,
@@ -175,6 +179,16 @@ class SettingsController extends Controller
 
                 continue;
             }
+            // Tage im Jahr: Eingabe «TT.MM.», gespeichert «MM-TT» (#313)
+            if (in_array($key, RegistrySettings::DAY_KEYS, true)) {
+                $day = RegistrySettings::parseDay((string) $value);
+                if ($day === null) {
+                    $errors[$key] = "«{$definition->label}»: kein gültiger Kalendertag in der Form TT.MM., z. B. 31.03.";
+
+                    continue;
+                }
+                $value = $day;
+            }
             try {
                 $value = $definition->validate($value);
             } catch (InvalidArgumentException $e) {
@@ -182,7 +196,8 @@ class SettingsController extends Controller
 
                 continue;
             }
-            if (in_array($key, ['school_year.cutoff', ...array_values(RegistrySettings::DEADLINES)], true)
+            // Absicherung: nach parseDay schon gültig, prüft zusätzlich die gespeicherte Form MM-TT
+            if (in_array($key, RegistrySettings::DAY_KEYS, true)
                 && $value !== '' && ! RegistrySettings::validDay((string) $value)) {
                 $errors[$key] = "«{$definition->label}»: kein gültiger Kalendertag.";
 

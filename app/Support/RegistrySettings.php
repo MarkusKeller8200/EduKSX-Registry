@@ -26,7 +26,8 @@ use Throwable;
  */
 final class RegistrySettings
 {
-    public const GROUP_ROUND = 'Neue Einschulung';
+    /** Vorgaben für ein neu eröffnetes Schuljahr (#63); Rubrik «Stufenübertritt» (#313, vorher «Neue Einschulung»). */
+    public const GROUP_ROUND = 'Stufenübertritt';
 
     public const GROUP_MAIL = 'Absender für die Server-Einstellung (Rückfall)';
 
@@ -87,36 +88,52 @@ final class RegistrySettings
         'links_valid_until_on' => 'rounds.links_valid_until',
     ];
 
+    /**
+     * Tage im Jahr: gespeichert und in der Umgebung als «MM-TT» (abwärtskompatibel, REGISTRY_SCHOOL_YEAR_CUTOFF), in der
+     * Administration angezeigt und eingegeben als «TT.MM.» (#313, Schweizer Schreibweise).
+     */
     private const DAY_PATTERN = '#^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$#';
+
+    /** Eingabe «TT.MM.»; einstellige Zahlen und der Punkt am Ende sind freigestellt (1.8. = 01.08.). */
+    private const DAY_INPUT_PATTERN = '#^(\d{1,2})\.(\d{1,2})\.?$#';
+
+    /** Schlüssel der Tage im Jahr (Stichtag und Standardfristen). */
+    public const DAY_KEYS = [
+        'school_year.cutoff',
+        'rounds.placement_requests_due',
+        'rounds.submission_due',
+        'rounds.second_submission_due',
+        'rounds.links_valid_until',
+    ];
 
     public static function define(Settings $settings): void
     {
         $day = fn (string $label, string $default, string $hint, ?string $env = null): array => [
             'type' => 'text', 'label' => $label, 'default' => $default, 'group' => self::GROUP_ROUND, 'hint' => $hint,
-            'max' => 5, 'pattern' => self::DAY_PATTERN, 'pattern_hint' => 'Form MM-TT, z. B. 03-31.', 'env' => $env,
+            'max' => 5, 'pattern' => self::DAY_PATTERN, 'pattern_hint' => 'kein gültiger Tag im Jahr (gespeichert als MM-TT).', 'env' => $env,
         ];
 
         // Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (config/registry.php), ohne Sperre: .env.example setzt den Wert immer
         $settings->define('school_year.cutoff', ['default' => fn (): string => (string) config('registry.school_year.cutoff', '08-01')] + $day(
             'Stichtag Schuljahr', '08-01',
-            'Beginn des Schuljahrs (MM-TT); bestimmt das Schuljahr zu einem Datum und das vorgeschlagene Schuljahr einer neuen Einschulung. Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF.',
+            'Beginn des Schuljahrs (TT.MM.); bestimmt das Schuljahr zu einem Datum und das vorgeschlagene Schuljahr beim Eröffnen. Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (Form MM-TT).',
         ));
         $settings->define('rounds.placement_requests_due', $day(
-            'Einteilungsgesuche bis', '03-15', 'Tag im Jahr des Schulbeginns (MM-TT); leer = kein Vorschlag.',
+            'Einteilungsgesuche bis', '03-15', 'Tag im Jahr des Schulbeginns (TT.MM.); leer = kein Vorschlag.',
         ));
         $settings->define('rounds.submission_due', $day(
-            'Zuteilungsentscheid 1 bis', '03-31', 'Tag im Jahr des Schulbeginns (MM-TT).',
+            'Zuteilungsentscheid 1 bis', '03-31', 'Tag im Jahr des Schulbeginns (TT.MM.).',
         ));
         $settings->define('rounds.second_submission_due', $day(
-            'Zuteilungsentscheid 2 bis', '05-15', 'Tag im Jahr des Schulbeginns (MM-TT); leer = kein Vorschlag.',
+            'Zuteilungsentscheid 2 bis', '05-15', 'Tag im Jahr des Schulbeginns (TT.MM.); leer = kein Vorschlag.',
         ));
         $settings->define('rounds.links_valid_until', $day(
-            'Zugänge gültig bis', '06-15', 'Tag im Jahr des Schulbeginns (MM-TT).',
+            'Zugänge gültig bis', '06-15', 'Tag im Jahr des Schulbeginns (TT.MM.).',
         ));
         $settings->define('reminders.default_days_before', [
             'type' => 'int', 'label' => 'Erinnerung vor der Frist', 'unit' => 'Tage', 'min' => 0, 'max' => 30,
             'default' => fn (): int => (int) config('registry.reminders.default_days_before', 5),
-            'group' => self::GROUP_ROUND, 'hint' => 'Vorschlag für eine neue Einschulung; 0 = keine automatische Erinnerung.',
+            'group' => self::GROUP_ROUND, 'hint' => 'Vorschlag beim Eröffnen eines Schuljahrs; 0 = keine automatische Erinnerung.',
         ]);
         $settings->define('mail.from_name', [
             'type' => 'text', 'label' => 'Absendername', 'max' => 100,
@@ -293,6 +310,26 @@ final class RegistrySettings
     public static function required(string $key): bool
     {
         return in_array($key, ['school_year.cutoff', 'rounds.submission_due', 'rounds.links_valid_until', 'mail.from_address', 'school.name', 'school.street', 'school.locality'], true);
+    }
+
+    /** Gespeicherten Tag «MM-TT» als «TT.MM.» anzeigen; anderes (leer, ungültig) unverändert. */
+    public static function displayDay(string $value): string
+    {
+        return preg_match(self::DAY_PATTERN, $value, $m) === 1 ? $m[2].'.'.$m[1].'.' : $value;
+    }
+
+    /** Eingabe «TT.MM.» als gespeicherte Form «MM-TT»; leer bleibt leer, keine gültige Eingabe → null. */
+    public static function parseDay(string $input): ?string
+    {
+        $input = trim($input);
+        if ($input === '') {
+            return '';
+        }
+        if (preg_match(self::DAY_INPUT_PATTERN, $input, $m) !== 1 || ! checkdate((int) $m[2], (int) $m[1], 2000)) {
+            return null;
+        }
+
+        return sprintf('%02d-%02d', (int) $m[2], (int) $m[1]);
     }
 
     /** Gültiger Kalendertag MM-TT (29. Februar erlaubt). */

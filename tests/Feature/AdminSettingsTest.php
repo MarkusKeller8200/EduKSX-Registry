@@ -25,11 +25,11 @@ final class AdminSettingsTest extends TestCase
     private function values(array $overrides = []): array
     {
         return ['values' => $overrides + [
-            'school_year.cutoff' => '08-01',
-            'rounds.placement_requests_due' => '03-15',
-            'rounds.submission_due' => '03-31',
-            'rounds.second_submission_due' => '05-15',
-            'rounds.links_valid_until' => '06-15',
+            'school_year.cutoff' => '01.08.',
+            'rounds.placement_requests_due' => '15.03.',
+            'rounds.submission_due' => '31.03.',
+            'rounds.second_submission_due' => '15.05.',
+            'rounds.links_valid_until' => '15.06.',
             'reminders.default_days_before' => '5',
             'mail.from_name' => (string) config('mail.from.name'),
             'mail.from_address' => (string) config('mail.from.address'),
@@ -61,7 +61,12 @@ final class AdminSettingsTest extends TestCase
         $this->get('/admin/einstellungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/einstellungen/index')
             ->has('groups', 8)
+            // Rubrik «Stufenübertritt», Tage als TT.MM. (#313)
+            ->where('groups.0.label', 'Stufenübertritt')
             ->where('groups.0.settings.0.key', 'school_year.cutoff')
+            ->where('groups.0.settings.0.value', '01.08.')
+            ->where('groups.0.settings.0.max', 6)
+            ->where('groups.0.settings.2.default', '31.03.')
             ->where('groups.0.settings.0.source', 'default')
             // E-Mail-Versand (#107): ohne Standard-Verbindung gilt der Absender der Einstellungen
             ->where('groups.1.settings.1.key', 'mail.from_address')
@@ -69,7 +74,7 @@ final class AdminSettingsTest extends TestCase
             ->where('mail.endpoint', '/admin/einstellungen/e-mail-verbindungen'));
 
         $this->put('/admin/einstellungen', $this->values([
-            'rounds.submission_due' => '04-10',
+            'rounds.submission_due' => '10.4',
             'reminders.default_days_before' => '7',
             'mail.from_address' => 'registry@schule.example',
             'mail.from_name' => 'Registry Sek',
@@ -80,7 +85,7 @@ final class AdminSettingsTest extends TestCase
         $this->assertSame(7, app(Settings::class)->int('reminders.default_days_before'));
         $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('groups.0.settings.2.key', 'rounds.submission_due')
-            ->where('groups.0.settings.2.value', '04-10')
+            ->where('groups.0.settings.2.value', '10.04.')
             ->where('groups.0.settings.2.source', 'administration'));
 
         $event = DB::table('security_events')->where('action', 'settings.updated')->first();
@@ -106,14 +111,28 @@ final class AdminSettingsTest extends TestCase
     {
         $this->signIn('admin');
         $this->put('/admin/einstellungen', $this->values([
-            'school_year.cutoff' => '02-30',
+            'school_year.cutoff' => '30.02.',
             'rounds.submission_due' => '',
+            'rounds.links_valid_until' => '06-15',
             'reminders.default_days_before' => '99',
             'mail.from_address' => 'kein-mail',
-        ]))->assertSessionHasErrors(['school_year.cutoff', 'rounds.submission_due', 'reminders.default_days_before', 'mail.from_address']);
+        ]))->assertSessionHasErrors(['school_year.cutoff', 'rounds.submission_due', 'rounds.links_valid_until', 'reminders.default_days_before', 'mail.from_address']);
 
         $this->assertSame(0, DB::table('settings')->count());
         $this->assertSame(0, DB::table('security_events')->where('action', 'settings.updated')->count());
+    }
+
+    /** Tage im Jahr: Eingabe TT.MM., gespeichert MM-TT (#313). */
+    public function test_tage_im_jahr_tt_mm(): void
+    {
+        foreach (['1.8' => '08-01', ' 1.8. ' => '08-01', '29.02.' => '02-29', '31.12.' => '12-31', '' => ''] as $input => $stored) {
+            $this->assertSame($stored, RegistrySettings::parseDay((string) $input), (string) $input);
+        }
+        foreach (['31.04.', '32.01.', '0.5.', '03-31', '31.03.2027', 'August'] as $invalid) {
+            $this->assertNull(RegistrySettings::parseDay($invalid), $invalid);
+        }
+        $this->assertSame('01.08.', RegistrySettings::displayDay('08-01'));
+        $this->assertSame('8-1', RegistrySettings::displayDay('8-1'));
     }
 
     public function test_system_nur_liste_ohne_download(): void

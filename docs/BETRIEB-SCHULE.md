@@ -216,8 +216,8 @@ Unter Administration › Einstellungen:
 2. **Formular der Sekundarschule verwenden: aus** und **Rückseite verwenden: an** prüfen (aus der Vorlage). Jede neue
    Einschulung übernimmt davon eine Kopie; später umstellen wirkt nur auf neue Einschulungen.
 3. **Abteilungen und Niveaus:** Abteilungen (A/B/C oder A/B) und Niveaufächer der Schule.
-4. **Neue Einschulung** (Fristen) und **Absender für die Server-Einstellung** (nur Rückfall, solange keine geprüfte
-   Verbindung versendet).
+4. **Stufenübertritt** (Stichtag und Fristen, Eingabe als TT.MM., z. B. 31.03.) und **Absender für die
+   Server-Einstellung** (nur Rückfall, solange keine geprüfte Verbindung versendet).
 5. **E-Mail-Versand:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb). Der
    Absender kommt dann aus der Verbindung. Unter «Versand nach Mailart» lassen sich Erinnerungen, Einladungen und Mitteilungen
    einer weiteren geprüften Verbindung zuordnen (Einladungen und Erinnerungen in Produktion erst nach Auflage 286);

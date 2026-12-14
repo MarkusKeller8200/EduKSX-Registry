@@ -125,6 +125,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Löschvorschlag der Schullaufbahn (#256): Auch das **Sekretariat** (Rolle `secretariat`) darf ausgetretene Personen
+  der Schullaufbahn löschen (Recht `learners.delete`, wie bisher `admin`; Auflage 970, bestätigt Markus 14.12.2026).
+  Ohne Einblick in die Zuteilung sieht das Sekretariat Rekurs-Sperren nur als «zurzeit nicht löschbar».
+- Löschen einer Person der Schullaufbahn: Hinweis und Häkchen nennen statt «keine Archivpflicht» neu «Daten in die
+  Schulverwaltungsanwendung übernommen»; archiviert wird dort, nicht in der Registry (Auflage 977, Entscheid Markus
+  14.12.2026).
+- Auskunft aus der Schullaufbahn (#267): Datei und Seite nennen als zuständige Stelle die **Schulverwaltung der
+  Sekundarschule** (Auflagen 940, 1014, Entscheid Markus 14.12.2026).
 - Startseite: neuer Einleitungstext (Wunsch Markus 14.12.2026). Registry begleitet Lehrpersonen und Verwaltungen beim
   Übertritt, führt durch den Übertrittsprozess und ermöglicht einen standardisierten Übergang.
 

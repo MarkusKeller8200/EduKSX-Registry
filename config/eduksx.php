@@ -173,8 +173,10 @@ return [
             ],
             'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'career_measures.read', 'career_measures.write'],
             // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
-            // nie die Rückseite K4 (U15)
-            'secretariat' => ['editor', 'transition_students.read_ahv', 'transition_students.read_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write'],
+            // nie die Rückseite K4 (U15). Personen der Schullaufbahn löschen wie admin (#256, Auflage 970, bestätigt
+            // Markus 14.12.2026)
+            'secretariat' => ['editor', 'transition_students.read_ahv', 'transition_students.read_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write',
+                'learners.delete'],
             // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die
             // eigene Startseite /primar und den Upload der eigenen Gemeinde (Auflage 250)
             'primary_office' => ['primary_deliveries.write'],

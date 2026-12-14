@@ -70,12 +70,14 @@ Kanton Zürich. Es arbeitet mit den Stammdaten, die `connect` führt (Personen, 
   «Rekursfrist abgelaufen» = Rekurs-Sperre des Lösch-Jobs (`App\Retention\Holds`) über die verknüpften Kinder des
   Übertritts (`transition_students.learner_id`).
 - **Seite:** Verwaltung › Schullaufbahn › Löschvorschlag (`/verwaltung/schullaufbahn/loeschvorschlag`), nur Name,
-  Austritt und «fällig seit»; gesperrte Personen nur als Zahl. Knopf «Person löschen» auch auf der Detailseite
-  (Abschnitt «Löschvorschlag»). Bestätigung mit Häkchen «keine Archivpflicht», frischer zweiter Faktor.
-- **Recht:** neues Recht `learners.delete` (privileged), nur Rolle `admin` – wie `career_events.admin` und «Übertrittsdaten
-  löschen». Es gab kein passendes Recht: `career_events.admin` löscht nur einzelne Ereignisse, `career_measures.*`
-  haben nur Schulleitung und SHP. Abweichung zur Story («als Sekretariat»): Sekretariat ohne Löschrecht, Bestätigung
-  Markus offen (Auflage 970).
+  Austritt und «fällig seit»; gesperrte Personen nur als Zahl (nur mit Einblick in die Zuteilung). Knopf «Person
+  löschen» auch auf der Detailseite (Abschnitt «Löschvorschlag»). Bestätigung mit Häkchen «Daten in die
+  Schulverwaltungsanwendung übernommen», frischer zweiter Faktor.
+- **Recht:** neues Recht `learners.delete` (privileged), Rollen `admin` und `secretariat` (wie Story 22-8 «als
+  Sekretariat», bestätigt Markus 14.12.2026, Auflage 970). Es gab kein passendes Recht: `career_events.admin` löscht
+  nur einzelne Ereignisse, `career_measures.*` haben nur Schulleitung und SHP. Das Sekretariat hat
+  `career_events.read` (über `editor`), aber nicht `placement_decisions.read_sensitive`: Rekurs-Sperren sieht es nur als
+  «zurzeit nicht löschbar», ohne Zahl (Auflage 973).
 - **Gelöscht:** `learners` mit `career_events`, `career_class_assignments`, `career_measures` (Fremdschlüssel CASCADE),
   Historie dieser Datensätze sofort; der Eintrag «deleted» der Person (ohne Werte) bleibt 30 Tage als Nachweis
   (`HistoryRetention`, U58). Nachweis `career.learner_deleted` nur mit ID und Anzahlen. Übertrittsdaten bleiben
@@ -83,7 +85,9 @@ Kanton Zürich. Es arbeitet mit den Stammdaten, die `connect` führt (Personen, 
   Auflage 976).
 - **Lösch-Job:** neue Kategorie `career` (`CareerCategory`) zählt nur (fällig, zurückgestellt: Rekurs); sie löscht nie,
   auch nicht mit `active=true` (R9: Knopf).
-- **Offen:** Archivpflicht (977), Löschen vor Fristablauf und Ereignis an connect (978), Sicherungen (979), eigene Frist
+- **Archiv:** Die Registry archiviert nicht; die Daten kommen vor dem Löschen in die Schulverwaltungsanwendung und
+  werden dort archiviert (Auflage 977, Entscheid Markus 14.12.2026).
+- **Offen:** Löschen vor Fristablauf und Ereignis an connect (978), Sicherungen (979), eigene Frist
   der Massnahmen aktiver Personen (225). Keine Migration, kein neuer Entscheid.
 
 ## 5. Issues

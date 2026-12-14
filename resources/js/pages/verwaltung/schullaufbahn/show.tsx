@@ -437,7 +437,7 @@ export default function CareerShow({
                                 ? deletion.held
                                     ? `Ausgetreten am ${formatDate(deletion.exit_on)}. Zum Löschen vorgeschlagen seit ${formatDate(deletion.due_on)}, aber zurückgestellt: Zum Übertritt ist ein Rekurs hängig oder die Rekursfrist läuft noch.`
                                     : `Ausgetreten am ${formatDate(deletion.exit_on)}. Zum Löschen vorgeschlagen seit ${formatDate(deletion.due_on)}, aber zurzeit nicht löschbar.`
-                                : `Ausgetreten am ${formatDate(deletion.exit_on)}. Zum Löschen vorgeschlagen seit ${formatDate(deletion.due_on)}. Vor dem Löschen prüfen, ob eine Archivpflicht besteht.`
+                                : `Ausgetreten am ${formatDate(deletion.exit_on)}. Zum Löschen vorgeschlagen seit ${formatDate(deletion.due_on)}. Vor dem Löschen prüfen, ob die Daten in die Schulverwaltungsanwendung übernommen sind.`
                             : `Ausgetreten am ${formatDate(deletion.exit_on)}. Zum Löschen vorgeschlagen ab ${formatDate(deletion.due_on)}.`
                     }
                 >

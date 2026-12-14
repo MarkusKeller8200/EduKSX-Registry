@@ -138,13 +138,13 @@ final class Purposes
             'learners' => [
                 'purpose' => 'Schullaufbahn der Lernenden (#32); Personalien nur zum Erkennen, bis connect sie liefert',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Löschvorschlag nach dem Austritt, sobald das folgende Schuljahr seit 30 Tagen läuft und keine Rekurs-Sperre besteht (R9); gelöscht auf Knopfdruck mit frischem zweitem Faktor (Schullaufbahn › Löschvorschlag, #256) samt Ereignissen, Klassenzuteilungen, Massnahmen und Historie; der Lösch-Job registry:loeschfristen zählt nur (Kategorie «career»); Archivpflicht ZU PRÜFEN',
+                'retention' => 'Löschvorschlag nach dem Austritt, sobald das folgende Schuljahr seit 30 Tagen läuft und keine Rekurs-Sperre besteht (R9); gelöscht auf Knopfdruck mit frischem zweitem Faktor (Schullaufbahn › Löschvorschlag, #256) samt Ereignissen, Klassenzuteilungen, Massnahmen und Historie; der Lösch-Job registry:loeschfristen zählt nur (Kategorie «career»); archiviert in der Schulverwaltungsanwendung, nicht in der Registry (Auflage 977)',
                 'proposal' => true,
             ],
             'career_events' => [
                 'purpose' => 'Ereignisse der Schullaufbahn: Eintritt, Übertritt, Promotion, Repetition, Wechsel, Austritt (#32)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit der lernenden Person (Löschvorschlag R9, #256; Lösch-Job registry:loeschfristen zählt nur); einzeln gelöschte Ereignisse: Historie 30 Tage nach der Löschung (U58); Archivpflicht ZU PRÜFEN',
+                'retention' => 'mit der lernenden Person (Löschvorschlag R9, #256; Lösch-Job registry:loeschfristen zählt nur); einzeln gelöschte Ereignisse: Historie 30 Tage nach der Löschung (U58); archiviert in der Schulverwaltungsanwendung, nicht in der Registry (Auflage 977)',
                 'proposal' => true,
             ],
             'career_measures' => [
@@ -349,7 +349,7 @@ final class Purposes
             'career_class_assignments' => [
                 'purpose' => 'Klassenzuteilung mit Zeitraum in der Schullaufbahn (#31, K8, R6)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 537)',
-                'retention' => 'mit der lernenden Person (Löschvorschlag R9, #256; Lösch-Job registry:loeschfristen zählt nur); Archivpflicht ZU PRÜFEN',
+                'retention' => 'mit der lernenden Person (Löschvorschlag R9, #256; Lösch-Job registry:loeschfristen zählt nur); archiviert in der Schulverwaltungsanwendung, nicht in der Registry (Auflage 977)',
                 'proposal' => true,
             ],
         ];

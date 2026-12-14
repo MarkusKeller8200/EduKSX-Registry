@@ -4,7 +4,7 @@ import type { ViewWidth } from '@eduksx/ui';
 /**
  * Ansicht (Breite) nach EduKSX-UI DS15 (#38, #54): Zustand, Speicherung und Klassen kommen aus `@eduksx/ui`
  * (`useViewWidth`, `viewWidthClass`, Schlüssel `eduksx:ansicht`, nur `localStorage`, kein Cookie – Datenschutz-Auflage 96).
- * Die Registry ergänzt nur, welche Seiten darstellungsoptimiert bleiben (KONZEPT-ADMIN AD19), und übernimmt einmalig
+ * Die Registry ergänzt nur die Höchststufe je Seitenart (#303), und übernimmt einmalig
  * den alten Schlüssel `registry:ansicht`.
  */
 
@@ -40,32 +40,50 @@ export function migrateLegacyViewWidth(): void {
 }
 
 /**
- * Darstellungsoptimierte Seiten (KONZEPT-ADMIN AD19): Formulare und Detailseiten bleiben bei «Breit» und «Voll» auf
- * der optimierten Breite; Listen und Tabellen nutzen die gewählte Breite. Einträge = Inertia-Komponente bzw. Präfix
- * mit «/» am Ende.
+ * Seitenarten der Breite (#303, Entscheid Markus 14.12.2026, ersetzt die Liste nach KONZEPT-ADMIN AD19):
+ * - `info` (Info-, Hilfe-, Rechts- und Demo-Seiten, Startseite, Elternzugang): «Darstellungsoptimiert» und «Breit»;
+ *   bei «Voll» gilt «Breit», damit Fliesstext lesbar bleibt.
+ * - `arbeit` (Seiten mit Eingaben, Tabellen, Listen, auch Formulare und Detailseiten): alle Stufen inklusive «Voll».
+ *   Vorgabe für jede Seite ohne Eintrag.
+ * - `schmal` (Anmeldung): immer «Darstellungsoptimiert»; nur «Mobil» macht sie schmaler.
+ * Einträge = Inertia-Komponente bzw. Präfix mit «/» am Ende. Die Höchststufe gehört später in `@eduksx/ui`
+ * (EduKSX-UI#215).
  */
-const OPTIMIZED = [
+export type PageKind = 'info' | 'arbeit' | 'schmal';
+
+const NARROW = ['auth/', 'uebertritt/start', 'uebertritt/code', 'eltern/code'];
+
+const INFO = [
     'start',
     'hilfe',
     'rechtliches',
-    'verwaltung/import/create',
-    'verwaltung/import/mapping',
-    'verwaltung/kinder/show',
-    'verwaltung/schullaufbahn/show',
-    'admin/benutzer/show',
-    'admin/organisationen/show',
-    'admin/bestaetigen',
-    'uebertritt/',
-    'auth/',
+    'info/',
+    'demo/start',
+    'demo/interesse',
+    'demo/mail',
+    'eltern/',
 ];
 
-export function isOptimizedPage(component: string): boolean {
-    return OPTIMIZED.some((p) =>
+function matches(list: string[], component: string): boolean {
+    return list.some((p) =>
         p.endsWith('/') ? component.startsWith(p) : component === p,
     );
 }
 
-/** Breite des Hauptinhalts für eine Seite (`viewWidthClass` aus `@eduksx/ui`). */
+export function pageKind(component: string): PageKind {
+    if (matches(NARROW, component)) {
+        return 'schmal';
+    }
+
+    return matches(INFO, component) ? 'info' : 'arbeit';
+}
+
+/** Breite des Hauptinhalts für eine Seite (`viewWidthClass` aus `@eduksx/ui`, Höchststufe je Seitenart). */
 export function pageWidthClass(view: ViewWidth, component: string): string {
-    return viewWidthClass(view, isOptimizedPage(component));
+    const kind = pageKind(component);
+    if (kind === 'schmal') {
+        return viewWidthClass(view, true);
+    }
+
+    return viewWidthClass(kind === 'info' && view === 'full' ? 'wide' : view);
 }

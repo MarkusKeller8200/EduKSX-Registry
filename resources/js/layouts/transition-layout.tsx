@@ -57,6 +57,7 @@ export default function TransitionLayout({
             </AppHeader>
             {signedIn && page.component !== 'uebertritt/code' ? (
                 <TransitionNav
+                    widthClass={pageWidthClass(view, page.component)}
                     path={page.url.split('?')[0]}
                     parents={page.props.parentAccess === true}
                 />
@@ -122,7 +123,15 @@ function transitionPages(signedIn: boolean, parents: boolean): SearchPage[] {
     ];
 }
 
-function TransitionNav({ path, parents }: { path: string; parents: boolean }) {
+function TransitionNav({
+    path,
+    parents,
+    widthClass,
+}: {
+    path: string;
+    parents: boolean;
+    widthClass: string;
+}) {
     // Menüleiste oben, keine Seitenleiste: «Automatisch» bleibt zentriert, «Links» gilt auch für die Leiste
     const [align] = useViewAlign();
 
@@ -130,8 +139,9 @@ function TransitionNav({ path, parents }: { path: string; parents: boolean }) {
         <nav aria-label="Menü" className="border-b border-border bg-background">
             <ul
                 className={cn(
-                    'flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6',
+                    'flex gap-1 overflow-x-auto px-4 sm:px-6',
                     viewAlignClass(align, false),
+                    widthClass,
                 )}
             >
                 {TRANSITION_NAV.filter(

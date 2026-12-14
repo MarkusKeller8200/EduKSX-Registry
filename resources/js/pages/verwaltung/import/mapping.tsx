@@ -158,7 +158,7 @@ export default function ImportMapping({
             <form
                 id="spalten-zuordnen"
                 onSubmit={submit}
-                className="flex max-w-5xl flex-col gap-6"
+                className="flex flex-col gap-6"
                 noValidate
             >
                 <PageSection

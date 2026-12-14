@@ -17,7 +17,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Vorinformation der Eltern vor dem Gespräch (#228, Paket E5, Auflage 743, O5, O9, O12, O13):
  *
- * - Je Person (Zugang) «einverstanden» oder «im Gespräch besprechen»; die Abteilung wird nie angezeigt. Keine
+ * - Je Person (Zugang) «einverstanden» oder «im Gespräch besprechen»; die Abteilung des ZE1 wird nie angezeigt (die
+ *   provisorische Zuteilung der KLP nur mit Freigabe, F1 hebt O12 dafür auf: ProvisionalPlacements::forParents). Keine
  *   Rechtswirkung: massgebend ist die Unterschrift auf dem Zuteilungsentscheid; füllt keinen ZE1 vor.
  * - Änderbar bis zum Gespräch: solange der Termin (falls einer besteht) nicht vorbei und der ZE1 nicht erfasst ist.
  * - Die andere Person sieht die Antwort nicht. Die KLP sieht in der Übersicht nur «Rückmeldung ja/nein», den Stand je

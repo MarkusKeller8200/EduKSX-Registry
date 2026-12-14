@@ -220,7 +220,7 @@ export default function SlotSection({
                     </div>
                     <Field
                         label="Ort"
-                        hint="Zum Beispiel das Schulzimmer. Die Eltern sehen den Ort im Elternzugang, nicht in der E-Mail. Höchstens 200 Zeichen."
+                        hint="Zum Beispiel Schulhaus und Zimmer. Keine Namen oder Angaben zum Kind. Die Eltern sehen den Ort im Elternzugang, in der Terminbestätigung und in der Kalenderdatei. Höchstens 200 Zeichen."
                         error={seriesErrors.place}
                     >
                         <Input
@@ -419,7 +419,7 @@ export default function SlotSection({
                     </Field>
                     <Field
                         label="Ort"
-                        hint="Sichtbar im Elternzugang, nicht in der E-Mail."
+                        hint="Keine Namen oder Angaben zum Kind. Sichtbar im Elternzugang, in der Terminbestätigung und in der Kalenderdatei."
                         error={editErrors.place}
                     >
                         <Input

@@ -33,6 +33,21 @@ type Student = {
     lock_version: number;
     /** von den Eltern online gebucht (#227) */
     booked_online: boolean;
+    /** Eltern verzichten auf einen Termin (#294) */
+    waived: boolean;
+    /** Terminbestätigung mit ICS (#292); null ohne Elternzugang */
+    confirmation: 'none' | 'open' | 'sent' | 'changed' | null;
+    /** Personen mit bestätigter E-Mail-Adresse */
+    mailable: number;
+};
+
+const CONFIRMATION: Record<
+    'open' | 'sent' | 'changed',
+    { label: string; variant: 'secondary' | 'success' | 'warning' }
+> = {
+    open: { label: 'Bestätigung offen', variant: 'secondary' },
+    sent: { label: 'Bestätigung gesendet', variant: 'success' },
+    changed: { label: 'Termin seit Bestätigung geändert', variant: 'warning' },
 };
 
 /** Termin als Text, z. B. «20.01.2027, 16:30 Uhr». */
@@ -77,6 +92,21 @@ function AppointmentRow({
                 {student.booked_online ? (
                     <Badge variant="outline" className="ml-2 align-middle">
                         von den Eltern gebucht
+                    </Badge>
+                ) : null}
+                {student.waived ? (
+                    <Badge variant="warning" className="ml-2 align-middle">
+                        Eltern verzichten auf einen Termin
+                    </Badge>
+                ) : null}
+                {student.confirmation && student.confirmation !== 'none' ? (
+                    <Badge
+                        variant={CONFIRMATION[student.confirmation].variant}
+                        className="ml-2 align-middle"
+                    >
+                        {student.mailable === 0
+                            ? 'ohne bestätigte Adresse: Brief'
+                            : CONFIRMATION[student.confirmation].label}
                     </Badge>
                 ) : null}
             </h2>
@@ -127,7 +157,7 @@ function AppointmentRow({
                         </Field>
                         <Field
                             label="Ort"
-                            hint="Zum Beispiel das Schulzimmer. Höchstens 200 Zeichen, nichts zum Inhalt des Gesprächs."
+                            hint="Zum Beispiel Schulhaus und Zimmer. Höchstens 200 Zeichen, keine Namen oder Angaben zum Kind. Mit Elternzugang sehen die Eltern den Ort im Elternzugang, in der Terminbestätigung und in der Kalenderdatei."
                             error={shown.place}
                         >
                             <Input
@@ -179,12 +209,23 @@ function AppointmentRow({
  */
 export default function Appointments({
     class: klass,
+    parents = false,
     students,
 }: {
     class: { name: string; school: string };
+    /** Elternzugang eingeschaltet: Bestätigung mit ICS (#292) */
+    parents?: boolean;
     students: Student[];
 }) {
     const [active, setActive] = useState<string | null>(null);
+    const [confirming, setConfirming] = useState(false);
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    // offene bzw. geänderte Bestätigungen an Personen mit bestätigter Adresse
+    const toConfirm = students.filter(
+        (s) =>
+            s.mailable > 0 &&
+            (s.confirmation === 'open' || s.confirmation === 'changed'),
+    ).length;
     // Elternzugang eingeschaltet (#224, #226): Einladungen über «Elterninfo», sonst kein Versand (Auflage 605)
     const parentAccess =
         usePage<{ parentAccess?: boolean }>().props.parentAccess === true;
@@ -217,14 +258,44 @@ export default function Appointments({
                         </Badge>
                     }
                     actions={
-                        <Button
-                            variant="outline"
-                            onClick={() => window.print()}
-                        >
-                            Terminliste drucken
-                        </Button>
+                        <>
+                            {parents ? (
+                                <Button
+                                    disabled={toConfirm === 0}
+                                    loading={confirming}
+                                    onClick={() =>
+                                        router.post(
+                                            '/uebertritt/gespraeche-bestaetigen',
+                                            {},
+                                            {
+                                                preserveScroll: true,
+                                                onStart: () =>
+                                                    setConfirming(true),
+                                                onFinish: () =>
+                                                    setConfirming(false),
+                                            },
+                                        )
+                                    }
+                                >
+                                    {toConfirm === 0
+                                        ? 'Keine Bestätigung offen'
+                                        : `Bestätigung an alle senden (${toConfirm === 1 ? '1 Kind' : `${toConfirm} Kinder`})`}
+                                </Button>
+                            ) : null}
+                            <Button
+                                variant="outline"
+                                onClick={() => window.print()}
+                            >
+                                Terminliste drucken
+                            </Button>
+                        </>
                     }
                 />
+                {errors.confirm ? (
+                    <p role="alert" className="text-sm text-destructive">
+                        {errors.confirm}
+                    </p>
+                ) : null}
                 <PageSection
                     title="Termine"
                     description={
@@ -234,7 +305,7 @@ export default function Appointments({
                             erscheint im Formular des Kindes im Schritt
                             «Gespräch».{' '}
                             {parentAccess
-                                ? 'Zeitfenster für die Online-Buchung legen Sie unter «Terminfenster» an, Einladungen an die Eltern senden Sie unter «Elterninfo».'
+                                ? 'Zeitfenster für die Online-Buchung legen Sie unter «Terminfenster» an, Einladungen an die Eltern senden Sie unter «Elterninfo». Sind die Termine geplant, sendet «Bestätigung an alle» jeder Person mit bestätigter Adresse den Termin mit Ort und einer Kalenderdatei (ICS); erneut nur bei geändertem Termin.'
                                 : 'Die Eltern laden Sie selbst ein; die Registry sendet ihnen keine Nachricht.'}
                         </p>
                     }

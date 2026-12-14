@@ -279,6 +279,20 @@ final class Purposes
                 'retention' => 'bis der ZE1 mit Abteilung gespeichert ist; sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung; mit Kind und Einschulung; spätestens Stichtag + 6 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
                 'proposal' => true,
             ],
+            // Elterninfo der Klasse (#291 L5, #294 L8, Auflagen 1110, 1120–1122)
+            'class_parent_infos' => [
+                'purpose' => 'Betreff und Einleitung der Einladung an die Eltern, frei formuliert von der Klassenlehrperson (ohne Namen, Noten oder Angaben zu Kindern), und Freigabe der provisorischen Zuteilung für die Eltern der Klasse (#291, #294)',
+                'legal_basis' => self::LEGAL_BASIS.' (Elternzugang ZU PRÜFEN, Auflagen 732, 733, 1114)',
+                'retention' => 'bis zum Abschluss der Einschulung; mit Klasse und Einschulung',
+                'proposal' => true,
+            ],
+            // Verzicht auf einen Gesprächstermin (#294 L8, Auflage 1132)
+            'conversation_waivers' => [
+                'purpose' => 'Die Eltern teilen mit, dass sie auf einen Gesprächstermin verzichten, damit die Klassenlehrperson das Kind nicht mehr einplanen muss bzw. Kontakt aufnehmen kann (#294); nur der Zeitpunkt, keine Person, kein Grund',
+                'legal_basis' => self::LEGAL_BASIS.' (Pflicht zum Gespräch ZU PRÜFEN, Auflage 1132)',
+                'retention' => 'sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung; mit Kind und Einschulung; spätestens Stichtag + 6 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
+                'proposal' => true,
+            ],
             // Vorinformation der Eltern vor dem Gespräch (#228, Paket E5, Auflage 743)
             'parent_preliminary_responses' => [
                 'purpose' => 'Vorinformation einer erziehungsberechtigten Person vor dem Zuteilungsgespräch («einverstanden» bzw. «im Gespräch besprechen»), damit sich die Klassenlehrperson vorbereiten kann (#228); ohne Rechtswirkung, nie in Druck, Export, PDF oder Escola',

@@ -10,9 +10,11 @@ type Props = {
     person: { first_name: string | null };
     other_person: { recorded: boolean };
     appointment: { date: string; time: string; place: string | null } | null;
+    /** provisorische Zuteilung, nur mit Freigabe der Schule und der KLP (#294) */
+    provisional: { division: string; levels: string } | null;
     sections: {
         details: { confirmed_on: string | null; open_reports: number };
-        booking: { online: boolean; free_slots: number };
+        booking: { online: boolean; free_slots: number; waived: boolean };
         response: { given: boolean; editable: boolean };
     };
     session: ParentSessionTime;
@@ -35,7 +37,11 @@ function nextStep(
             label: 'Angaben prüfen',
         };
     }
-    if (appointment === null && sections.booking.free_slots > 0) {
+    if (
+        appointment === null &&
+        !sections.booking.waived &&
+        sections.booking.free_slots > 0
+    ) {
         return {
             text: 'Bitte wählen Sie einen Termin für das Gespräch.',
             href: '/eltern/termin',
@@ -63,6 +69,7 @@ export default function ParentOverview({
     person,
     other_person: otherPerson,
     appointment,
+    provisional,
     sections,
     session,
 }: Props) {
@@ -138,9 +145,11 @@ export default function ParentOverview({
                     </p>
                 ) : (
                     <p>
-                        {sections.booking.free_slots > 0
-                            ? 'Noch kein Termin. Bitte wählen Sie einen Termin.'
-                            : 'Noch kein Termin festgelegt.'}
+                        {sections.booking.waived
+                            ? 'Sie verzichten auf einen Gesprächstermin.'
+                            : sections.booking.free_slots > 0
+                              ? 'Noch kein Termin. Bitte wählen Sie einen Termin.'
+                              : 'Noch kein Termin festgelegt.'}
                     </p>
                 )}
                 <p>
@@ -148,14 +157,39 @@ export default function ParentOverview({
                         href="/eltern/termin"
                         className="font-medium underline underline-offset-4"
                     >
-                        {appointment || sections.booking.free_slots === 0
+                        {appointment ||
+                        sections.booking.waived ||
+                        sections.booking.free_slots === 0
                             ? 'Termin ansehen'
                             : 'Termin wählen'}
                     </Link>
                 </p>
             </PageSection>
+            {provisional ? (
+                <PageSection
+                    number={3}
+                    title="Provisorische Zuteilung"
+                    columns={1}
+                    description={
+                        <p>
+                            Einschätzung der Klassenlehrperson vor dem Gespräch.
+                        </p>
+                    }
+                >
+                    <Alert variant="info" title="Provisorisch">
+                        Massgebend ist der Zuteilungsentscheid nach dem
+                        Gespräch. Die Einschätzung kann sich bis dahin ändern.
+                    </Alert>
+                    <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
+                        <dt className="text-muted-foreground">Abteilung</dt>
+                        <dd>{provisional.division || '–'}</dd>
+                        <dt className="text-muted-foreground">Stufen</dt>
+                        <dd>{provisional.levels || '–'}</dd>
+                    </dl>
+                </PageSection>
+            ) : null}
             <PageSection
-                number={3}
+                number={provisional ? 4 : 3}
                 title="Rückmeldung"
                 columns={1}
                 description={

@@ -19,6 +19,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   und Warnung, wenn weniger Fenster als Kinder; Überschneidungen werden abgewiesen. Belegte Zeiten aus dem
   Outlook-Kalender per Abo über den Server (nur belegt/frei, Anbieter aus `REGISTRY_CALENDAR_FEED_HOSTS`, Adresse
   verschlüsselt) oder als .ics-Datei, die nur im Browser gelesen wird. Migrationen `2026_12_18_010100`, `010200`.
+- Lehrpersonen-Menü, Teil Eltern und Gespräch (#291–#294, Plan L5–L8, Auflagen 1110–1115, 1120–1122, 1130–1132,
+  1145). «Elterninfo»: Betreff und Einleitung der Einladung formuliert die KLP selbst (verschlüsselt, Vorschau), der
+  Rahmen mit Link und Code-Hinweis bleibt fest. Provisorische Zuteilung im Elternzugang nur, wenn die Schule es in den
+  Haupteinstellungen erlaubt (`parents.show_provisional`, Vorgabe aus) und die KLP für ihre Klasse freigibt; mit Vermerk
+  «provisorisch». «Gespräche planen»: «Bestätigung an alle» sendet jeder Person mit bestätigter Adresse den Termin mit
+  Ort und einer Kalenderdatei (ICS, ersetzt bei Änderung den bisherigen Eintrag); Stand je Kind. Eltern können auf einen
+  Termin verzichten und den Verzicht zurücknehmen; die KLP sieht «Eltern verzichten». Gespräch eines Kindes: Frage
+  «Sonderpädagogische Massnahmen» (Ja/Nein) im Schritt «Daten prüfen», Schritt «Sonderpädagogik» mit der Rückseite nur
+  bei Ja. Migrationen `2026_12_18_020100`–`020400`.
 
 - Auskunft nach § 20 IDG für Personen nur aus der Schullaufbahn (#267, Entscheid U64, Auflagen 1012–1019). Neuer
   Abschnitt «Auskunft nach § 20 IDG» auf der Seite der Person (nur mit der Zusatzrolle «Auskunft») und Seite

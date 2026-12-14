@@ -339,6 +339,8 @@ final class ParentDecisionMailTest extends TestCase
         // spätere Erweiterung des CHECK (#224 Elternzugang) zuerst zurücknehmen
         /** @var Migration $parentAccess */
         $parentAccess = require base_path(self::PARENT_ACCESS_DISPATCH_MIGRATION);
+        // Terminbestätigung (#292) baut auf dem CHECK des Elternzugangs auf: zuerst zurück
+        (require base_path('database/migrations/2026_12_18_020400_add_parent_appointment_to_email_dispatches.php'))->down();
         $parentAccess->down();
         /** @var Migration $zweitgespraech */
         $zweitgespraech = require base_path(self::ZWEITGESPRAECH_DISPATCH_MIGRATION);

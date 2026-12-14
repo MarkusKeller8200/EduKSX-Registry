@@ -620,6 +620,10 @@ final class RegistryDataClasses
                 'personal_data_confirmed_at' => self::P,
                 'invited_at' => self::P,
                 'invited_for' => self::P,
+                // Terminbestätigung mit ICS (#292 L6): nur Zeitpunkte
+                'appointment_mail_at' => self::P,
+                'appointment_mail_for' => self::P,
+                'appointment_mail_key' => self::I,
                 'lock_version' => self::I,
             ],
             // Gesprächsfenster (#227, Paket E4): ohne Kindbezug intern; die Buchung verbindet Fenster und Termin (I)
@@ -651,6 +655,21 @@ final class RegistryDataClasses
                 'division' => self::S,
                 'levels' => self::S,
                 'lock_version' => self::I,
+            ],
+            // Elterninfo der Klasse (#291 L5, Auflagen 1120–1122): Freitext der KLP verschlüsselt (S, Historie nur «changed»)
+            'class_parent_infos' => $standard + [
+                'transition_round_id' => self::I,
+                'transition_class_id' => self::I,
+                'subject' => self::S,
+                'intro' => self::S,
+                'provisional_released_at' => self::I,
+                'lock_version' => self::I,
+            ],
+            // Verzicht der Eltern auf einen Gesprächstermin (#294 L8, Auflage 1132): nur der Zeitpunkt
+            'conversation_waivers' => $standard + [
+                'transition_round_id' => self::I,
+                'transition_student_id' => self::I,
+                'waived_at' => self::P,
             ],
             // Meldungen der Eltern (#225, Paket E2): gemeldeter Wert verschlüsselt (S, Historie nur «changed»), Ziel und Feld
             // intern; Zeitpunkte P (verraten, wann Eltern gemeldet haben)

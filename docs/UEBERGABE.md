@@ -193,12 +193,12 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
 
 ## Start nächster Chat (Übergabe 2026-12-14, Lehrpersonen-Menü 0.5.0)
 
-- Lehrpersonen-Menü nach Plan `klp-menue-plan.md` (L1–L8, Entscheide F1–F6 von Markus 14.12.2026): PR A = L1–L4
-  (#287–#290) umgesetzt; PR B = L5 Elterninfo, L6 Gespräche planen mit ICS (mit Ort, F5), L8 Eltern sehen das
-  Provisorium nur mit Systemschalter UND Freigabe der KLP (F1); PR C = L7 Gesprächsschritte mit SoPäd Ja/Nein.
+- Lehrpersonen-Menü nach Plan `klp-menue-plan.md` (L1–L8, Entscheide F1–F6 von Markus 14.12.2026): alles umgesetzt
+  in einem PR (#296, Commits je Teil). Offen für Markus: 1113/1114 vor Einschalten, 1123 Freitext in DSFA, 1132
+  Rechtsgrundlage Verzicht, 1143 Kalender-Abo in DSFA, 1145 Abweichung «Vorgabe Nein».
 - F2: Outlook-Abo nur belegt/frei über den Server (1142); Google erst nach Klärung (1143). F6: Elternzugang bleibt
   konfigurierbar (`REGISTRY_PARENT_ACCESS`), auf DEV/TEST zum Testen einschalten.
-- Belegte Nummern: Auflagen 1100–1149 (vergeben bis 1143, 1145, 1149), Migrationen `2026_12_18_01xxxx`.
+- Belegte Nummern: Auflagen 1100–1149 (vergeben bis 1115, 1120–1123, 1130–1132, 1140–1143, 1145, 1149), Migrationen bis `2026_12_18_020400`.
 
 ## Start nächster Chat (Übergabe 2026-12-12, Release 0.4.0)
 

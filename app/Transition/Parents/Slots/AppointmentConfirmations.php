@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Transition\Parents\Slots;
+
+use App\Jobs\SendParentMail;
+use App\Models\ConversationAppointment;
+use App\Models\ParentAccess;
+use App\Models\TransitionClass;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionStudent;
+use App\Support\Organization;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Invitations\ParentInvitations;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Terminbestätigung mit Kalenderdatei an die Eltern (#292, Paket L6, Auflagen 1130, 1131): «Bestätigung an alle» sendet
+ * je Person mit bestätigter Adresse eine eigene Mail (`parent_appointment`) mit dem Termin und einer ICS-Datei. Nur für
+ * Kinder mit Termin; erneut nur, wenn sich der Termin seit der letzten Bestätigung geändert hat. Personen ohne
+ * bestätigte Adresse erhalten den Termin per Brief (zählt die Seite). Nur mit eingeschaltetem Elternzugang.
+ */
+final class AppointmentConfirmations
+{
+    /**
+     * Stand je Kind: «none» (kein Termin), «open» (Termin, noch nicht bestätigt), «sent», «changed».
+     *
+     * @param  Collection<string, ParentAccess>  $accesses  Zugänge nach Person
+     */
+    public static function state(TransitionStudent $student, Collection $accesses): string
+    {
+        $appointment = $student->conversationAppointment;
+        if ($appointment === null) {
+            return 'none';
+        }
+        $key = self::key($appointment);
+        $sent = $student->guardians->map(fn (TransitionGuardian $g): ?ParentAccess => $accesses->get($g->id))
+            ->filter(fn (?ParentAccess $a): bool => $a?->appointment_mail_at !== null);
+        if ($sent->isEmpty()) {
+            return 'open';
+        }
+
+        return $sent->contains(fn (ParentAccess $a): bool => $a->appointment_mail_key !== $key) ? 'changed' : 'sent';
+    }
+
+    /**
+     * Bestätigung an alle Eltern der Klasse mit Termin, die noch keine (bzw. eine veraltete) Bestätigung haben.
+     *
+     * @return array{mails: int, skipped: int}
+     *
+     * @throws ValidationException
+     */
+    public function confirmAll(TransitionClass $class): array
+    {
+        if (! ParentAccessService::enabled()) {
+            abort(404);
+        }
+        $students = $class->students()->entering()->with(['guardians', 'conversationAppointment', 'round'])->get()
+            // nur künftige Termine (keine Bestätigung für vergangene Gespräche)
+            ->filter(fn (TransitionStudent $s): bool => $s->conversationAppointment !== null
+                && $s->conversationAppointment->scheduled_at->isFuture() && ParentAccessService::studentOpen($s));
+        if ($students->isEmpty()) {
+            throw ValidationException::withMessages(['confirm' => 'Es ist noch kein künftiger Termin geplant.']);
+        }
+        $accesses = ParentAccess::query()->whereIn('transition_student_id', $students->pluck('id'))->get()->keyBy('transition_guardian_id');
+        $mails = 0;
+        $skipped = 0;
+        foreach ($students as $student) {
+            /** @var ConversationAppointment $appointment */
+            $appointment = $student->conversationAppointment;
+            $key = self::key($appointment);
+            foreach ($student->guardians as $guardian) {
+                $access = $accesses->get($guardian->id);
+                if ($access === null || ! ParentInvitations::mailable($access, $guardian) || $access->appointment_mail_key === $key) {
+                    continue;
+                }
+                try {
+                    ParentAccessService::throttleMail($access);
+                } catch (ValidationException) {
+                    $skipped++;
+
+                    continue;
+                }
+                $sent = DB::transaction(function () use ($access, $student, $guardian, $appointment, $key): bool {
+                    // erneut unter Sperre lesen: zwei gleichzeitige Klicks senden nur eine Mail
+                    /** @var ParentAccess|null $fresh */
+                    $fresh = ParentAccess::query()->whereKey($access->id)->lockForUpdate()->first();
+                    if ($fresh === null || $fresh->appointment_mail_key === $key) {
+                        return false;
+                    }
+                    $fresh->forceFill(['appointment_mail_at' => now(), 'appointment_mail_for' => $appointment->scheduled_at, 'appointment_mail_key' => $key])->save();
+                    $dispatch = ParentAccessService::dispatchRecord($student, (string) $guardian->email, SendParentMail::APPOINTMENT);
+                    SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $fresh->id, SendParentMail::APPOINTMENT, '')->afterCommit();
+
+                    return true;
+                });
+                $mails += $sent ? 1 : 0;
+            }
+        }
+        SecurityLog::record('parent_access.appointments_confirmed', Organization::id(), ['transition_class_id' => $class->id, 'mails' => $mails]);
+
+        return ['mails' => $mails, 'skipped' => $skipped];
+    }
+
+    /** Dauer des Termins: aus dem gebuchten Fenster, sonst die Vorgabe. */
+    public static function minutes(TransitionStudent $student): int
+    {
+        return ConversationSlots::bookingOf($student)?->slot->duration_minutes ?? AppointmentIcs::DEFAULT_MINUTES;
+    }
+
+    /** HMAC über Zeit und Ort: erkennt geänderte Zeit und geänderten Ort, ohne den Ort zu speichern. */
+    public static function key(ConversationAppointment $appointment): string
+    {
+        return hash_hmac('sha256', $appointment->scheduled_at->copy()->setTimezone('UTC')->toIso8601String().'|'.trim((string) $appointment->place), (string) config('app.key'));
+    }
+
+    /** Gleichbleibende UID je Zugang, ohne IDs (HMAC), damit eine neue Bestätigung den Kalendereintrag ersetzt. */
+    public static function uid(ParentAccess $access): string
+    {
+        return substr(hash_hmac('sha256', 'ics|'.$access->id, (string) config('app.key')), 0, 32);
+    }
+
+    /** SEQUENCE der Kalenderdatei: Sekunden seit 2026, steigt mit jeder Bestätigung. */
+    public static function sequence(ParentAccess $access): int
+    {
+        return max(0, (int) ($access->appointment_mail_at?->getTimestamp() ?? 0) - 1767225600);
+    }
+}

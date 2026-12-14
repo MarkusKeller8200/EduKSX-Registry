@@ -4,8 +4,14 @@ namespace App\Http\Controllers\Uebertritt;
 
 use App\Http\Controllers\Controller;
 use App\Models\ConversationAppointment;
+use App\Models\ConversationWaiver;
+use App\Models\ParentAccess;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Invitations\ParentInvitations;
+use App\Transition\Parents\Slots\AppointmentConfirmations;
 use App\Transition\Process\ConversationAppointments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,23 +23,28 @@ use Inertia\Response;
 /**
  * Gespräche planen (#198, Paket Z3 aus #189): Terminliste der Zuteilungsgespräche (ZE1) der eigenen Klasse, je Kind
  * Datum, Zeit und Ort; Druckansicht über die Druckfunktion des Browsers. Nur Kinder der eigenen Klasse (BOLA über
- * StudentController::authorizeStudent), Kinder «nicht eintretend» erscheinen nicht. Kein Versand an Eltern
- * (Auflage 605).
+ * StudentController::authorizeStudent), Kinder «nicht eintretend» erscheinen nicht. Ohne Elternzugang kein Versand an
+ * Eltern (Auflage 605); mit Elternzugang «Bestätigung an alle» mit ICS (#292 L6) und Anzeige «Eltern verzichten» (#294).
  */
 class AppointmentController extends Controller
 {
     public function index(Request $request): Response
     {
         $class = TransitionSession::link($request)->transitionClass;
-        $students = $class->students()->entering()->with(['conversationAppointment.booking', 'placementDecisions', 'round'])
+        $students = $class->students()->entering()->with(['conversationAppointment.booking', 'placementDecisions', 'round', 'guardians'])
             ->orderBy('family_name')->orderBy('given_name')->get();
+        $parents = ParentAccessService::enabled();
+        // Elternzugang (#292, #294): Stand der Bestätigung und Verzicht je Kind, nur Zahlen bzw. ja/nein
+        $accesses = $parents ? ParentAccess::query()->whereIn('transition_student_id', $students->pluck('id'))->get()->keyBy('transition_guardian_id') : collect();
+        $waived = $parents ? ConversationWaiver::query()->whereIn('transition_student_id', $students->pluck('id'))->pluck('transition_student_id')->flip() : collect();
 
         return Inertia::render('uebertritt/gespraeche', [
             'class' => [
                 'name' => $class->name,
                 'school' => $class->school->name,
             ],
-            'students' => $students->map(function (TransitionStudent $student): array {
+            'parents' => $parents,
+            'students' => $students->map(function (TransitionStudent $student) use ($parents, $accesses, $waived): array {
                 $appointment = $student->conversationAppointment;
 
                 return [
@@ -43,6 +54,11 @@ class AppointmentController extends Controller
                     'locked' => ! ConversationAppointments::writable($student),
                     // von den Eltern online gebucht (#227 E4)
                     'booked_online' => $appointment?->booking !== null,
+                    // Eltern verzichten auf einen Termin (#294 L8)
+                    'waived' => $waived->has($student->id),
+                    // Terminbestätigung mit ICS (#292 L6): none, open, sent, changed; Personen mit bestätigter Adresse
+                    'confirmation' => $parents ? AppointmentConfirmations::state($student, $accesses) : null,
+                    'mailable' => $parents ? $student->guardians->filter(fn (TransitionGuardian $g): bool => ParentInvitations::mailable($accesses->get($g->id), $g))->count() : 0,
                 ] + self::appointmentProps($appointment);
             })->values()->all(),
         ]);
@@ -74,6 +90,20 @@ class AppointmentController extends Controller
         $appointments->save($student, $scheduledAt, $place !== '' ? $place : null, (int) $data['lock_version']);
 
         return back()->with('status', 'Termin gespeichert.');
+    }
+
+    /** Terminbestätigung mit ICS an alle Eltern der Klasse mit neuem bzw. geändertem Termin (#292 L6). */
+    public function confirm(Request $request, AppointmentConfirmations $confirmations): RedirectResponse
+    {
+        $class = TransitionSession::link($request)->transitionClass;
+        ['mails' => $mails, 'skipped' => $skipped] = $confirmations->confirmAll($class);
+        $text = $mails === 0 ? 'Alle Eltern mit bestätigter Adresse haben die Bestätigung bereits erhalten.'
+            : ($mails === 1 ? '1 Bestätigung wird gesendet.' : $mails.' Bestätigungen werden gesendet.');
+        if ($skipped > 0) {
+            $text .= ' '.$skipped.' wegen der Mailgrenze nicht gesendet; bitte später nochmals auslösen.';
+        }
+
+        return back()->with('status', $text);
     }
 
     public function destroy(Request $request, TransitionStudent $student, ConversationAppointments $appointments): RedirectResponse

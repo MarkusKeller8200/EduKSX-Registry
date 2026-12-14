@@ -7,9 +7,11 @@ use App\Jobs\SendParentMail;
 use App\Models\ConversationSlot;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\Slots\ConversationSlots;
+use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Process\ConversationAppointments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,7 +23,7 @@ use Inertia\Response;
 class BookingController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['appointment', 'booking', 'slots', 'change_hours', 'writable', 'session'];
+    public const PROPS = ['appointment', 'booking', 'slots', 'change_hours', 'writable', 'waived', 'session'];
 
     public function show(Request $request): Response
     {
@@ -49,6 +51,8 @@ class BookingController extends Controller
             'slots' => $canChoose ? ConversationSlots::freeFor($student) : [],
             'change_hours' => ConversationAppointments::changeHours(),
             'writable' => $writable,
+            // Verzicht auf einen Termin (#294 L8): nur ja/nein
+            'waived' => ConversationWaivers::waived($student),
             'session' => ParentSession::remaining($request),
         ]);
     }
@@ -61,9 +65,32 @@ class BookingController extends Controller
         $slot = ConversationSlot::query()->whereKey($id)->where('transition_class_id', $student->transition_class_id)->first();
         abort_if($slot === null, 404);
         $appointments->book($student, $slot);
+        // eine Buchung hebt einen Verzicht auf (#294)
+        ConversationWaivers::withdraw($student, ParentSession::access($request));
         ConversationSlots::notifyParents($student->refresh(), SendParentMail::BOOKED);
 
         return redirect('/eltern/termin')->with('status', 'Der Termin ist gebucht. Sie erhalten eine Bestätigung per E-Mail.');
+    }
+
+    /** Auf einen Gesprächstermin verzichten (#294 L8, Auflage 1132). */
+    public function waive(Request $request, ConversationWaivers $waivers): RedirectResponse
+    {
+        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen Sie den Verzicht.']);
+        $waivers->waive(ParentSession::student($request), ParentSession::access($request));
+
+        return redirect('/eltern/termin')->with('status', 'Sie verzichten auf einen Gesprächstermin. Die Klassenlehrperson sieht dies in ihrer Terminplanung.');
+    }
+
+    /** Verzicht zurücknehmen, solange der Termin änderbar ist. */
+    public function withdrawWaiver(Request $request): RedirectResponse
+    {
+        $student = ParentSession::student($request);
+        if (! ConversationAppointments::writable($student)) {
+            throw ValidationException::withMessages(['waiver' => 'Die Frist ist abgelaufen. Bitte wenden Sie sich an die Klassenlehrperson.']);
+        }
+        ConversationWaivers::withdraw($student, ParentSession::access($request));
+
+        return redirect('/eltern/termin')->with('status', 'Der Verzicht ist zurückgenommen. Bitte wählen Sie einen Termin.');
     }
 
     public function destroy(Request $request, ConversationAppointments $appointments): RedirectResponse

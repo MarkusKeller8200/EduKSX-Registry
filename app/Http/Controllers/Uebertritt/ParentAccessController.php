@@ -51,6 +51,8 @@ class ParentAccessController extends Controller
             'class' => ['name' => $class->name, 'school' => $class->school->name],
             // freie, freigegebene Zeitfenster (#227): ohne sie ist «Wahl online» keine Option (Spalte, Vorschau, Mail)
             'free_slots' => ConversationSlots::freeCount($class),
+            // Text der Einladung und Freigabe der provisorischen Zuteilung (#291 L5, #294 L8)
+            'info' => ParentInfoController::props($class),
             // Vorschau «Alle einladen» (#226 E3): nur Zahlen
             'preview' => [
                 'children' => $invitations->filter(fn (array $i): bool => $i['mails'] > 0)->count(),

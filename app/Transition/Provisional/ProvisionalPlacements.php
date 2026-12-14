@@ -8,6 +8,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\Deadline;
+use App\Transition\Parents\Info\ClassParentInfos;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -121,5 +122,33 @@ final class ProvisionalPlacements
         }
 
         return $count;
+    }
+
+    /**
+     * Provisorische Zuteilung für die Eltern (#294 L8, Entscheid F1, Auflagen 1110–1112): nur mit Elternzugang,
+     * Systemschalter in den Haupteinstellungen UND Freigabe der KLP für die Klasse; nur Abteilung und Stufen, nie
+     * nach erfasstem ZE1 mit Abteilung (dann ist der Vorschlag ohnehin gelöscht) und nie für Kinder «nicht eintretend».
+     *
+     * @return array{division: string, levels: string}|null
+     */
+    public static function forParents(TransitionStudent $student): ?array
+    {
+        if ($student->not_entering_at !== null || ! ClassParentInfos::provisionalReleasedFor($student)) {
+            return null;
+        }
+        $first = PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 1)->first();
+        if (($first?->division ?? null) !== null) {
+            return null;
+        }
+        /** @var ProvisionalPlacement|null $placement */
+        $placement = ProvisionalPlacement::query()->where('transition_student_id', $student->id)->first();
+        if ($placement === null || ($placement->division === null && ($placement->levels ?? []) === [])) {
+            return null;
+        }
+
+        return [
+            'division' => (string) $placement->division,
+            'levels' => SchoolModel::describe($placement->levels),
+        ];
     }
 }

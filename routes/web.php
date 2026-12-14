@@ -32,6 +32,7 @@ use App\Http\Controllers\Uebertritt\CalendarFeedController;
 use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\OnsiteSignatureController;
 use App\Http\Controllers\Uebertritt\ParentAccessController as TransitionParentAccessController;
+use App\Http\Controllers\Uebertritt\ParentInfoController;
 use App\Http\Controllers\Uebertritt\ParentMailController;
 use App\Http\Controllers\Uebertritt\ProvisionalPlacementController;
 use App\Http\Controllers\Uebertritt\SecondTalkAppointmentController;
@@ -696,6 +697,8 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/gespraeche', [AppointmentController::class, 'index'])->name('uebertritt.appointments');
         Route::put('/gespraeche/{student}', [AppointmentController::class, 'update'])->name('uebertritt.appointments.update');
         Route::delete('/gespraeche/{student}', [AppointmentController::class, 'destroy'])->name('uebertritt.appointments.destroy');
+        // Terminbestätigung mit ICS an alle Eltern der Klasse (#292 L6, Auflagen 1130, 1131)
+        Route::post('/gespraeche-bestaetigen', [AppointmentController::class, 'confirm'])->middleware([EnsureParentAccessEnabled::class, 'throttle:5,1'])->name('uebertritt.appointments.confirm');
         // Zeitfenster für Eltern (#227 E4): nur mit eingeschaltetem Elternzugang (sonst 404), nur eigene Klasse
         Route::get('/terminfenster', [SlotController::class, 'index'])->middleware(EnsureParentAccessEnabled::class)->name('uebertritt.slots');
         // Kalender-Abo der KLP (#290, Auflage 1142): nur belegte Zeiten, nichts gespeichert
@@ -748,6 +751,9 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
                 Route::post('/kinder/{student}/einladen', [TransitionParentAccessController::class, 'invite'])->whereUuid('student')->name('uebertritt.parents.invite');
                 Route::post('/einladen', [TransitionParentAccessController::class, 'inviteAll'])->middleware('throttle:5,1')->name('uebertritt.parents.invite-all');
                 Route::post('/briefe', [TransitionParentAccessController::class, 'letters'])->middleware('throttle:10,1')->name('uebertritt.parents.letters');
+                // Text der Einladung und Freigabe der provisorischen Zuteilung (#291 L5, #294 L8)
+                Route::put('/text', [ParentInfoController::class, 'update'])->name('uebertritt.parents.text');
+                Route::put('/freigabe', [ParentInfoController::class, 'release'])->name('uebertritt.parents.release');
             });
         });
         Route::get('/vorlagen/{template}', TemplateController::class)->name('uebertritt.vorlagen');
@@ -789,6 +795,9 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, E
         Route::middleware('throttle:20,1')->group(function (): void {
             Route::post('/termin', [ParentBookingController::class, 'store'])->name('eltern.booking.store');
             Route::delete('/termin', [ParentBookingController::class, 'destroy'])->name('eltern.booking.destroy');
+            // Verzicht auf einen Termin (#294 L8, Auflage 1132)
+            Route::post('/termin/verzicht', [ParentBookingController::class, 'waive'])->name('eltern.booking.waive');
+            Route::delete('/termin/verzicht', [ParentBookingController::class, 'withdrawWaiver'])->name('eltern.booking.waive.withdraw');
         });
         // Vorinformation (#228 E5): «einverstanden» bzw. «im Gespräch besprechen», änderbar bis zum Gespräch
         Route::get('/rueckmeldung', [ParentResponseController::class, 'show'])->name('eltern.response');

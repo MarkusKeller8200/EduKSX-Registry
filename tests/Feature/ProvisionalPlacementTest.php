@@ -180,6 +180,8 @@ class ProvisionalPlacementTest extends TestCase
             'Transition/Process/TransitionDataEraser.php', 'Http/Controllers/Verwaltung/TransitionRoundController.php',
             'Retention/HistoryRetention.php', 'Retention/RetentionCatalog.php', 'Retention/Categories/PersonalCategory.php',
             'Data/RegistryDataClasses.php', 'Data/Purposes.php',
+            // Elternansicht nur mit Schalter UND Freigabe (#294, F1, Auflagen 1110–1112)
+            'Http/Controllers/Eltern/OverviewController.php', 'Transition/Parents/Preinfo/ParentPreinformation.php',
         ];
         $offending = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path())) as $file) {

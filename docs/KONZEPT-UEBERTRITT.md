@@ -1161,4 +1161,9 @@ Claude-Projekt, Datenschutz-Auflagen 949–955 zwingend). Auflagen 930–955 in 
   Entscheid gilt; im Schritt ZE1 nur als Angebot (1104). Bearbeiten bis zur Abgabe des Formulars bzw. zur Frist.
 - Terminfenster (L3/L4): Kalender Mo–Fr, 15-Minuten-Raster, Fenster dürfen sich nicht überschneiden (Server prüft).
   Abo-Adresse verschlüsselt je KLP, Abruf nur auf Anfrage, an den Browser nur Zeitangaben (1142).
-
+- Elterninfo (L5): Freitext nur Betreff und Einleitung, Rahmen fest; Freigabe der provisorischen Zuteilung je Klasse,
+  wirksam nur mit Systemschalter; Ausschalten des Schalters nimmt alle Freigaben zurück (1115).
+- Terminbestätigung (L6): «Bestätigung an alle» nur für künftige Termine, erneut nur bei geänderter Zeit oder Ort
+  (HMAC); ICS mit fester UID je Zugang (ohne IDs) und SEQUENCE, damit ein geänderter Termin den Eintrag ersetzt.
+- Verzicht (L8): je Kind, nur Zeitpunkt; eine Buchung hebt ihn auf; die KLP kann trotzdem einen Termin setzen.
+- Gespräch (L7): Frage SoPäd Ja/Nein in «Daten prüfen» (bisheriger Schalter K4/Z7), Schritt «Sonderpädagogik» nur bei Ja.

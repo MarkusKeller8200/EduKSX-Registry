@@ -20,6 +20,9 @@ import {
     SectionNote,
     TablePanel,
 } from '@/components/page-layout';
+import ParentInfoSection, {
+    type ParentInfo,
+} from '@/components/parent-info-section';
 import TransitionLayout from '@/layouts/transition-layout';
 import { postPdf } from '@/lib/post-pdf';
 import type { ParentAccessStatus } from '@/types/parent-access';
@@ -79,12 +82,15 @@ const INVITATION_LABEL: Record<Student['invitation']['state'], string> = {
 export default function TransitionParents({
     class: klass,
     free_slots: freeSlots,
+    info,
     preview,
     students,
 }: {
     class: { name: string; school: string };
     /** freie, freigegebene Zeitfenster (#227); ohne sie keine Wahl online */
     free_slots: number;
+    /** Text der Einladung und Freigabe der provisorischen Zuteilung (#291, #294) */
+    info: ParentInfo;
     preview: Preview;
     students: Student[];
 }) {
@@ -285,8 +291,9 @@ export default function TransitionParents({
                     </Table>
                 </TablePanel>
             </PageSection>
+            <ParentInfoSection info={info} number={2} />
             <PageSection
-                number={2}
+                number={3}
                 title="Einladungen zum Gespräch"
                 panel={false}
                 description={

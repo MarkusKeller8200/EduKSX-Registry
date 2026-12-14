@@ -10,6 +10,7 @@ use App\Support\MailRoutes;
 use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
+use App\Transition\Parents\Info\ClassParentInfos;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
@@ -204,6 +205,11 @@ class SettingsController extends Controller
         if ($changed === []) {
             return redirect()->route('admin.einstellungen')->with('status', 'Keine Änderung.');
         }
+        // Schalter «Provisorische Zuteilung im Elternzugang» aus: alle Freigaben der KLP erlöschen (#294, Auflage 1115);
+        // ein erneutes Einschalten verlangt eine neue Freigabe
+        if (in_array(RegistrySettings::PARENT_PROVISIONAL, $changed, true) && ! RegistrySettings::parentProvisional()) {
+            ClassParentInfos::withdrawAll();
+        }
         // Änderung des Absenders eigens gekennzeichnet (Auflage 186)
         SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, 'mail_sender_changed' => array_intersect($changed, ['mail.from_address', 'mail.from_name']) !== []]);
 
@@ -236,7 +242,7 @@ class SettingsController extends Controller
     {
         return array_values(array_filter(
             array_keys($settings->definitions()),
-            fn (string $key): bool => in_array($settings->definition($key)->group, [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_MAIL, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_MODEL, RegistrySettings::GROUP_INVITATION, RegistrySettings::GROUP_SEARCH, Appearance::GROUP], true),
+            fn (string $key): bool => in_array($settings->definition($key)->group, [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_MAIL, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_MODEL, RegistrySettings::GROUP_INVITATION, RegistrySettings::GROUP_PARENTS, RegistrySettings::GROUP_SEARCH, Appearance::GROUP], true),
         ));
     }
 }

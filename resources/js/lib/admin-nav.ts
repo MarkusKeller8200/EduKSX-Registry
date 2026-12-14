@@ -33,6 +33,12 @@ export const ADMIN_NAV: AdminNavItem[] = [
                 label: 'Entwickler',
                 recht: 'developer.read',
             },
+            // Umgebungsvariablen (#311): Geheimnisse verborgen, frischer zweiter Faktor
+            {
+                href: '/admin/entwickler/umgebung',
+                label: 'Umgebungsvariablen',
+                recht: 'developer.read',
+            },
         ],
     },
     // Mail - Kommunikation (#315, Wunsch Markus 14.12.2026): alles rund um Mails an einem Ort

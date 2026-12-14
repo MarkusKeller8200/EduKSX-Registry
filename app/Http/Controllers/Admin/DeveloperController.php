@@ -14,7 +14,7 @@ use Throwable;
 
 /**
  * Administration › Einstellungen › Entwickler (#63, KONZEPT-ADMIN AD12, Auflage 89): technische Angaben ohne
- * Rohprotokolle, ohne Hostnamen, Zugangsdaten oder Pfade. Recht `developer.read` (Rolle admin, Entscheid
+ * Rohprotokolle, ohne Hostnamen, Zugangsdaten oder Pfade (Hostnamen und Pfade nur auf «Umgebungsvariablen», #311). Recht `developer.read` (Rolle admin, Entscheid
  * 2026-12-07); in Produktion für alle gesperrt (Gate::before in AppServiceProvider).
  */
 class DeveloperController extends Controller

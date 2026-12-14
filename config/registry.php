@@ -120,6 +120,15 @@ return [
     */
     'search_index' => (bool) env('REGISTRY_SUCHMASCHINEN', true),
 
+    /*
+    | Versionsanzeige nach dem Schema von EduKSX-Core (AppVersion): Stufe je Umgebung (dev | beta | rc | stabil, fehlt =
+    | dev), künftige DEV-Version aus dem Build (release.py build-info --stufe dev, Build-Argument APP_VERSION).
+    */
+    'version' => [
+        'stage' => (string) env('APP_STUFE', 'dev'),
+        'dev' => (string) env('APP_VERSION', ''),
+    ],
+
     'footer' => [
         'repository' => 'https://github.com/MarkusKeller8200/EduKSX-Registry',
         'build' => (string) env('REGISTRY_BUILD', ''),

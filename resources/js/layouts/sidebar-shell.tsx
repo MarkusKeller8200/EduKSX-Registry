@@ -23,6 +23,7 @@ import HeaderTools, { pagesFromNav } from '@/components/header-tools';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
 import { pageWidthClass } from '@/hooks/use-view-width';
+import { stageLabel } from '@/lib/app-stage';
 import { FOCUS_RING } from '@/lib/focus';
 import { matchNav } from '@/lib/registry-nav';
 import type { SharedProps } from '@/types/shared';
@@ -49,6 +50,8 @@ export default function SidebarShell({
 }) {
     const page = usePage<SharedProps>();
     const { auth, flash, footer, shell } = page.props;
+    // Stufe nach Core-Schema (GITHUB-ABLAUF «Stufe in der Anwendung»): nur «stabil» ohne Stempel und ohne Commit
+    const stabil = footer.stage === 'stabil';
     const [view, setView] = useViewWidth();
     const [align] = useViewAlign();
     const path = page.url.split('?')[0];
@@ -105,8 +108,14 @@ export default function SidebarShell({
                     <>
                         <SideNavVersion
                             version={footer.version}
-                            build={shell?.build ?? undefined}
-                            stage="Beta"
+                            build={
+                                stabil
+                                    ? undefined
+                                    : (footer.build ??
+                                      shell?.build ??
+                                      undefined)
+                            }
+                            stage={stageLabel(footer.stage)}
                             href={
                                 footer.versionHref ??
                                 footer.sourceUrl ??

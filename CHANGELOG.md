@@ -146,6 +146,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Versionsanzeige unten links nach dem Schema von EduKSX-Core (#297): Stufe je Umgebung aus `APP_STUFE` (dev, beta, rc,
+  stabil; fehlt = dev). Auf DEV die künftige Version mit Build-Nummer (z. B. «0.5.0-dev.312») mit Stempel «DEV» und
+  Commit, auf TEST die Vorabversion mit Stempel «Beta» bzw. «RC», in Produktion nur die finale Version ohne Stempel und
+  Commit. Bisher stand überall fest «Beta». `image` berechnet die DEV-Version mit `release.py build-info --stufe dev`
+  (Build-Argument `APP_VERSION`); `public/version.json` nennt dieselbe Stufe. Schulinstanzen und Demo setzen `stabil`.
 - Seitenstil: linke Titelspalte aufgelöst (#299, Entscheid Markus 14.12.2026). Abschnitte zeigen Nummer und Titel als
   Überschrift über dem Inhalt, die Nummer immer oben links; Erklärung und Hinweise stehen linksbündig darunter, Felder
   und Tabellen nutzen die volle Breite. Gilt für alle Seiten mit nummerierten Abschnitten

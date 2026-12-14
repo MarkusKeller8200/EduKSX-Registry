@@ -6,6 +6,7 @@ import {
     viewAlignClass,
 } from '@eduksx/ui';
 import { pageWidthClass } from '@/hooks/use-view-width';
+import { stageLabel } from '@/lib/app-stage';
 import type { SharedProps } from '@/types/shared';
 
 /**
@@ -29,6 +30,8 @@ export default function RegistryFooter({
     return (
         <AppFooter
             {...page.props.footer}
+            // Core-Schema: Stempel «DEV»/«Beta»/«RC» wie in der Seitenleiste, «stabil» ohne Stempel
+            stage={stageLabel(page.props.footer.stage) ?? 'stabil'}
             widthClassName={pageWidthClass(view, page.component)}
             alignClassName={
                 centered ? 'mx-auto' : viewAlignClass(align, sideNav)

@@ -68,10 +68,11 @@ class HandleInertiaRequests extends Middleware
      */
     public function footer(): array
     {
-        $version = AppVersion::current()['version'];
+        $current = AppVersion::current();
         $repository = rtrim((string) config('registry.footer.repository'), '/');
         $build = strtolower(trim((string) config('registry.footer.build')));
-        $ref = preg_match('/^[0-9a-f]{7,40}$/', $build) === 1 ? $build : 'v'.$version;
+        // DEV-Versionen haben keinen Tag: ohne Commit gilt der Tag der Version aus VERSION
+        $ref = preg_match('/^[0-9a-f]{7,40}$/', $build) === 1 ? $build : 'v'.AppVersion::release();
         $issues = trim((string) config('registry.footer.issues'));
 
         $links = [];
@@ -81,7 +82,10 @@ class HandleInertiaRequests extends Middleware
         }
 
         return [
-            'version' => $version,
+            'version' => $current['version'],
+            // Stufe als Stempel hinter der Version (Core-Schema); «stabil» ohne Stempel und ohne Commit
+            'stage' => $current['stage'],
+            'build' => $current['stage'] === 'stabil' ? null : $current['build'],
             'versionHref' => $repository.'/blob/'.$ref.'/CHANGELOG.md',
             // Eigene Seiten (#97, #98)
             'helpHref' => '/hilfe',

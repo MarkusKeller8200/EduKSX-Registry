@@ -38,6 +38,7 @@ jobs:
       tag: ${{ steps.meta.outputs.tag }}
     permissions:
       contents: read
+      issues: read
       packages: write
     steps:
       - name: Checkout
@@ -71,6 +72,17 @@ jobs:
             echo "describe=$(git describe --tags --always 2>/dev/null || echo "$sha")"
           } >> "$GITHUB_OUTPUT"
 
+      # Core-Schema (docs/GITHUB-ABLAUF.md › «Stufe in der Anwendung anzeigen»): künftige DEV-Version mit Build-Nummer.
+      # Die Stufe setzt jede Umgebung selbst (APP_STUFE), weil TEST dasselbe Image bekommt (test-freigeben).
+      - name: Version für DEV
+        id: app
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          python3 .github/blueprint/release.py build-info --stufe dev | grep '^APP_VERSION=' >> "$GITHUB_OUTPUT"
+
       - name: Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -92,6 +104,7 @@ jobs:
             REGISTRY_BUILD=${{ github.sha }}
             REGISTRY_BUILD_DATE=${{ steps.meta.outputs.date }}
             REGISTRY_BUILD_DESCRIBE=${{ steps.meta.outputs.describe }}
+            APP_VERSION=${{ steps.app.outputs.APP_VERSION }}
           labels: |
             org.opencontainers.image.title=EduKSX-Registry
             org.opencontainers.image.source=https://github.com/${{ github.repository }}

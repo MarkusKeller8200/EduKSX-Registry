@@ -34,6 +34,28 @@ final class FooterTest extends TestCase
             ->where('footer.issuesUrl', self::REPO.'/issues/new/choose'));
     }
 
+    public function test_stufe_als_stempel_nur_stabil_ohne_stempel_und_commit(): void
+    {
+        config(['registry.footer.build' => 'b01271e', 'registry.version.stage' => 'dev', 'registry.version.dev' => '0.5.0-dev.312+20261214.0800']);
+        $this->withoutVite()->get('/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('footer.version', '0.5.0-dev.312')
+            ->where('footer.stage', 'dev')
+            ->where('footer.build', 'b01271e')
+            // DEV-Versionen haben keinen Tag: Links auf den Commit
+            ->where('footer.sourceUrl', self::REPO.'/tree/b01271e'));
+
+        config(['registry.version.stage' => 'rc']);
+        $this->withoutVite()->get('/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('footer.version', $this->version())
+            ->where('footer.build', 'b01271e'));
+
+        config(['registry.version.stage' => 'stabil', 'registry.footer.build' => '']);
+        $this->withoutVite()->get('/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('footer.version', $this->version())
+            ->where('footer.build', null)
+            ->where('footer.versionHref', self::REPO.'/blob/v'.$this->version().'/CHANGELOG.md'));
+    }
+
     public function test_quellcode_zeigt_auf_den_commit_des_images(): void
     {
         config(['registry.footer.build' => '8E95F27aaaabbbbccccddddeeeeffff000011112']);

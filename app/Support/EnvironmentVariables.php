@@ -170,7 +170,7 @@ final class EnvironmentVariables
         if (isset($parts['user']) || isset($parts['pass'])) {
             $out .= '•••@';
         }
-        $out .= $parts['host'] ?? '';
+        $out .= $parts['host'];
         if (isset($parts['port'])) {
             $out .= ':'.$parts['port'];
         }
@@ -315,7 +315,7 @@ final class EnvironmentVariables
             return null;
         }
         if (preg_match('/^\'([^\']*)\'$|^"([^"$]*)"$/', $code, $m) === 1) {
-            return ($m[1] ?? '') !== '' ? $m[1] : ($m[2] ?? '');
+            return $m[1] !== '' ? $m[1] : ($m[2] ?? '');
         }
         if (preg_match('/^(-?\d+(\.\d+)?|true|false|null)$/i', $code) === 1) {
             return strtolower($code);

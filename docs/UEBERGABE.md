@@ -9,6 +9,21 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-14: Entscheide Markus zu #256, #259 und #267
+
+- Auflage 970: Das Sekretariat (`secretariat`) darf Personen der Schullaufbahn löschen (`learners.delete`, wie
+  `admin`). Es hat `career_events.read` über `editor`, aber kein `placement_decisions.read_sensitive`: Rekurs-Sperren
+  nur als «zurzeit nicht löschbar», ohne Zahl (Test `test_sekretariat_darf_loeschen_ohne_einblick_in_die_zuteilung`).
+  ROLLEN-RECHTE neu erzeugt.
+- Auflage 977: erledigt – Archivierung ausserhalb der Registry in der Schulverwaltungsanwendung. Hinweis und Häkchen
+  «Daten in die Schulverwaltungsanwendung übernommen» (Feld `confirm` unverändert); `Purposes` der Schullaufbahn
+  angepasst. Archivpflicht A4 der Zuteilungsentscheide (#255, U59) ist ein eigener Punkt und bleibt offen.
+- Auflage 1007: erledigt – keine Schwärzung der Kopien nötig.
+- Auflagen 940, 1014: zuständige Stelle ist die Schulverwaltung der Sekundarschule (Elterntext DATENSCHUTZ § 7,
+  `SubjectAccessReport::LEARNER_PART_NOTICE` und `LEARNER_NOT_INCLUDED`). Frist 30 Tage bleibt Vorschlag.
+- Auflage 1019: zurückgestellt, der umgesetzte Hinweis auf die Löschfrist bleibt.
+- Keine Migration, kein neuer Entscheid U.
+
 ## Nachtrag 2026-12-13: Auskunft für Personen nur aus der Schullaufbahn (#267)
 
 - Entscheid U64 (Markus 13.12.2026, Karte «Ja, alle Empfehlungen», KONZEPT-UEBERTRITT), Plan des privacy-reviewers
@@ -19,9 +34,9 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
   `careerMeasuresCategory`), die auch die Auskunft über das Kind nutzt; Seite `verwaltung/schullaufbahn/auskunft.tsx`,
   Abschnitt auf `schullaufbahn/show.tsx`; Tests `LearnerSubjectAccessTest`.
 - Recht `subject_access.export`: Bezeichnung um «Person der Schullaufbahn» ergänzt (config, ROLLEN-RECHTE).
-- Offen: zuständige Stelle (940, 1014), Rechtsgrundlage/Fristen der Schullaufbahn (223, 225, 537, 1016); Löschvorschlag
-  der Schullaufbahn (#256, PR #276) beim Merge mit `Purposes` abgleichen; connect als Empfänger verschwindet, sobald
-  die zugestellten Meldungen gelöscht sind (1019, mit DSB klären).
+- Offen: Rechtsgrundlage/Fristen der Schullaufbahn (223, 225, 537, 1016); Löschvorschlag der Schullaufbahn (#256,
+  PR #276) beim Merge mit `Purposes` abgleichen. Erledigt 14.12.2026: zuständige Stelle (940, 1014: Schulverwaltung
+  der Sekundarschule); 1019 zurückgestellt (Hinweis bleibt).
 
 ## Nachtrag 2026-12-13: Auskunft mit Kopien der Scans und signierten PDF (#259)
 
@@ -40,19 +55,20 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 - Kopie zwischen Bericht und ZIP gelöscht oder Prüfsumme falsch: Meldung beim Feld «Kopien», keine Datei, kein
   Protokoll (statt 404/500). Der Hinweis in der Datei nennt neu das Signaturprotokoll signierter PDF (E-Mail- und
   IP-Adressen weiterer Unterzeichnender).
-- Offen: Schwärzung der Kopien ist organisatorisch (1007, mit DSB prüfen, #45); Test `MemoryZipTest::test_zip_archive_liest_das_archiv`
+- Erledigt 14.12.2026: keine Schwärzung der Kopien nötig (1007). Test `MemoryZipTest::test_zip_archive_liest_das_archiv`
   braucht ext-zip (lokal übersprungen, in der CI ausgeführt).
 
 ## Nachtrag 2026-12-13: Löschvorschlag der Schullaufbahn (#256)
 
 - Freigabe Markus 13.12.2026; Branch `claude/folge-256-1797179225`. Seite Schullaufbahn › Löschvorschlag
   (`CareerDeletionController`, `LearnerDeletion`), Knopf «Person löschen» auch auf der Detailseite; neues Recht
-  `learners.delete` (nur `admin`), frischer zweiter Faktor, Bestätigung. Frist: Schuljahr nach dem Austritt + 30 Tage,
+  `learners.delete` (`admin`, seit 14.12.2026 auch `secretariat`), frischer zweiter Faktor, Bestätigung. Frist: Schuljahr nach dem Austritt + 30 Tage,
   Rekurs-Sperre über das verknüpfte Kind. Löscht Person, Ereignisse, Klassen, Massnahmen und deren Historie;
   Übertrittsdaten bleiben. Lösch-Job zählt nur (Kategorie `career`), `HistoryRetention` neu mit den Tabellen der
   Schullaufbahn. Auflagen 970–979, keine Migration, kein Entscheid.
-- Offen: Rolle (Story nennt Sekretariat, 970), Archivpflicht (977), Löschen vor Fristablauf und Ereignis an connect
-  (978), Sicherungen nach Wiederherstellung (979), Massnahmen aktiver Personen (225).
+- Erledigt 14.12.2026: Rolle (970: admin und Sekretariat), Archivpflicht (977: Archivierung in der
+  Schulverwaltungsanwendung). Offen: Löschen vor Fristablauf und Ereignis an connect (978), Sicherungen nach
+  Wiederherstellung (979), Massnahmen aktiver Personen (225).
 
 ## Nachtrag 2026-12-13: Auskunft «Gelöscht am» aus den Löschfristen (#260)
 
@@ -202,7 +218,9 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
   Folge #259–#262), Abklärung Vorabkontrolle #8 (DATENSCHUTZ, oben). #247: 852/854 erledigt, 855–857 offen.
 - **Nur Markus:** Fristen A1–A10, U56–U63 bestätigen; Archivpflicht A4 (#255); Vorabkontrolle/DSFA einreichen (#8);
   #28 Entra (braucht Core #86); #29 Hosting, Verträge, SPF/DKIM, Pentest; #45 Schlussprüfung; #242 Demo-Instanz;
-  #247 Probelauf CMI/Escola; Sicherungsrotation (912); zuständige Stelle für Auskunft (940).
+  #247 Probelauf CMI/Escola; Sicherungsrotation (912); Frist der Auskunft (30 Tage, 940). Erledigt 14.12.2026:
+  zuständige Stelle für Auskunft (940, Schulverwaltung der Sekundarschule), Rolle Löschen Schullaufbahn (970),
+  Archivpflicht der Schullaufbahn (977), Schwärzung (1007); 1019 zurückgestellt.
 - Belegte Nummern: Auflagen bis **1019** (921–929 vergeben: #258, #262, #261; 960–966 #257; 970–979 #256; 980–989 #271; 1000–1004 #260; 1005–1011 #259; 1012–1019 #267), Migrationen bis `2026_12_17_03`, Entscheide bis **U64**.
 
 ## Start nächster Chat (Übergabe 2026-12-11, Zuteilung und Leitfaden 0.4.0)

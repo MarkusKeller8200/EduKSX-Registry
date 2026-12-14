@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 /**
  * Person der Schullaufbahn löschen (#256, Story 22-8, R9): Knopf mit Bestätigung (Häkchen) wie «nicht eintretend».
+ * Archiviert wird in der Schulverwaltungsanwendung, nicht in der Registry (Auflage 977, Entscheid Markus 14.12.2026).
  * Ohne frischen zweiten Faktor führt die Anfrage zur Bestätigung; danach die Aktion wiederholen.
  */
 export function DeleteLearnerButton({
@@ -110,7 +111,7 @@ export function DeleteLearnerButton({
                     </p>
                     <Checkbox
                         id={checkboxId}
-                        label="Ich bestätige: Es besteht keine Archivpflicht. Die Person wird mit ihrer ganzen Schullaufbahn endgültig gelöscht."
+                        label="Ich bestätige: Die Daten sind in die Schulverwaltungsanwendung übernommen. Die Person wird mit ihrer ganzen Schullaufbahn endgültig gelöscht."
                         checked={confirmed}
                         error={error ?? undefined}
                         onChange={(e) => {

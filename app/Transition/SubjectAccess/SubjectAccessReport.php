@@ -107,8 +107,8 @@ final class SubjectAccessReport
     /** @var list<string> gesuchstellende Person bei der Auskunft aus der Schullaufbahn (#267, U64, Auflage 1013) */
     public const LEARNER_REQUESTERS = ['learner', 'representative'];
 
-    /** Teil der Auskunft der Schule (#267, U64, Auflage 1014) */
-    public const LEARNER_PART_NOTICE = 'Teil der Auskunft der Schule: Diese Datei enthält nur die Angaben, die die Registry zur Schullaufbahn führt. Zuständig für die Auskunft ist die Schule; Stammdaten und weitere Daten (z. B. connect, Schulverwaltung) gibt die zuständige Stelle separat bekannt.';
+    /** Teil der Auskunft der Schule (#267, U64, Auflage 1014); zuständig: Schulverwaltung der Sekundarschule (Auflage 940, Entscheid Markus 14.12.2026) */
+    public const LEARNER_PART_NOTICE = 'Teil der Auskunft der Schule: Diese Datei enthält nur die Angaben, die die Registry zur Schullaufbahn führt. Zuständig für die Auskunft ist die Schulverwaltung der Sekundarschule; sie gibt Stammdaten und weitere Daten (z. B. aus connect und der Schulverwaltungsanwendung) separat bekannt.';
 
     /** Verknüpfte Übertrittsdaten: nur Hinweis, keine Daten (#267, Auflage 1018); Titel und Text auch für die Seite */
     public const LEARNER_TRANSITION_TITLE = 'Übertrittsdaten vorhanden – separate Auskunft';
@@ -123,7 +123,7 @@ final class SubjectAccessReport
         'Historie der Änderungen (nur interne Angaben, ohne Werte).',
         'Interne Kennungen und Verweise (Referenz auf connect, IDs, erfassende Person).',
         'Inhalt der Meldungen an connect: nur Kennungen ohne Namen (siehe Empfänger).',
-        'Stammdaten und weitere Daten der Schule (connect, Schulverwaltung): bei der zuständigen Stelle.',
+        'Stammdaten und weitere Daten der Schule (connect, Schulverwaltungsanwendung): bei der Schulverwaltung der Sekundarschule.',
     ];
 
     public const FREE_TEXT_HIDDEN = 'Freitext vorhanden – vor Übergabe prüfen (nicht ausgegeben)';

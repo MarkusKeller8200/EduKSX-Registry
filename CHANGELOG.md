@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Sitemap unter Administration (#304): Menüpunkt «Sitemap» in der Gruppe Administration (für alle mit Zugang zur
+  Administration), dieselbe Seite wie im Personenmenü (`/sitemap`); Brotkrumen «Administration › Sitemap». Mit
+  Administration steht die Sitemap nicht mehr doppelt im Abschnitt «Info, Hilfe und Rechtliches». Abgleich mit allen
+  GET-Routen und Seiten (88 Seiten, alle in der Sitemap); neuer Test prüft auch die Gegenrichtung: jede Adresse in der
+  Sitemap bzw. den Menüdaten hat eine Route (ausser geplanten Menüpunkten).
 - Lehrpersonen-Menü mit Zuteilung und Terminfenster (#287–#290, Plan L1–L4, Auflagen 1100–1106, 1140–1143). Das Menü
   der Klassenlehrperson hat neu die Punkte Übersicht, Zuteilung, Terminfenster, Elterninfo, Gespräche planen und
   Leitfaden. «Zuteilung» (`/uebertritt/zuteilung`): Tabelle aller Kinder der eigenen Klasse mit einer Spalte je

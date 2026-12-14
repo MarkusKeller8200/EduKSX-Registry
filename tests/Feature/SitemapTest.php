@@ -12,7 +12,7 @@ use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 /**
- * Sitemap (#238, Regel EduKSX-Architektur#177 S1–S7): Seite für alle Angemeldeten; der Inhalt entsteht im Browser aus
+ * Sitemap (#238, Regel EduKSX-Architektur#177 S1–S7): Seite für alle Angemeldeten, mit Administration auch dort im Menü; der Inhalt entsteht im Browser aus
  * den Menüdaten (Rechte wie Menü und Route). Vollständigkeit (S7): jede GET-Route mit Seite steht in der Sitemap oder in
  * der Ausnahmeliste unten.
  */
@@ -45,6 +45,9 @@ final class SitemapTest extends TestCase
         '/verwaltung/vorlagen/{template}', '/uebertritt/vorlagen/{template}', '/demo/beispieldateien/{file}',
         '/demo/postfach/{mail}/anhang/{index}', '/uebertritt/terminfenster/kalender/belegt',
     ];
+
+    /** Menüpunkte, die noch folgen (`ready: false`), ohne Route */
+    private const PLANNED = ['/admin/servicekonten'];
 
     public function test_gast_wird_zur_anmeldung_geleitet(): void
     {
@@ -145,6 +148,53 @@ final class SitemapTest extends TestCase
         }
 
         $this->assertSame([], $missing, 'Seiten fehlen in resources/js/lib/sitemap.ts (oder als Ausnahme in diesem Test)');
+    }
+
+    /**
+     * Gegenrichtung zu oben: jede Adresse in den Quellen der Sitemap gibt es als Route (bzw. als Anfang einer Route, wie
+     * die Aliase im Menü). Veraltete Einträge fallen so auf. Ausnahmen: geplante Menüpunkte und Demo-Routen (nur im
+     * Demo-Modus registriert).
+     */
+    public function test_jeder_eintrag_der_sitemap_hat_eine_route(): void
+    {
+        $source = implode("\n", array_map(
+            fn (string $file): string => (string) file_get_contents(base_path($file)),
+            self::SOURCES,
+        ));
+        $source = str_replace('${ROUND}', '/verwaltung/einschulungen/{round}', $source);
+        preg_match_all("#['`](/[^'`\\s]*)['`]#", $source, $found);
+
+        $routes = array_values(array_map(
+            fn (Route $route): string => $route->uri() === '/' ? '/' : '/'.$route->uri(),
+            array_filter(
+                RouteFacade::getRoutes()->getRoutes(),
+                fn (Route $route): bool => in_array('GET', $route->methods(), true),
+            ),
+        ));
+        // Platzhalter (Route und Sitemap) wie ein Wert behandeln
+        $sample = fn (string $uri): string => (string) preg_replace('/\{[^}]+\}/', 'x', $uri);
+
+        $stale = [];
+        foreach (array_unique($found[1]) as $path) {
+            if (in_array($path, self::PLANNED, true) || str_starts_with($path, '/demo')) {
+                continue;
+            }
+            $probe = $sample($path);
+            $hit = false;
+            foreach ($routes as $uri) {
+                $pattern = '#^'.preg_replace('/\\\{[^}]+\\\}/', '[^/]+', preg_quote($uri, '#')).'$#';
+                // ganze Route oder Anfang einer Route (Alias wie /verwaltung/klassen für /verwaltung/klassen/{class})
+                if (preg_match($pattern, $probe) === 1 || str_starts_with($sample($uri), $probe.'/')) {
+                    $hit = true;
+                    break;
+                }
+            }
+            if (! $hit) {
+                $stale[] = $path;
+            }
+        }
+
+        $this->assertSame([], $stale, 'Einträge ohne Route in resources/js/lib/sitemap.ts bzw. den Menüdaten');
     }
 
     public function test_ausnahmen_gibt_es_noch(): void

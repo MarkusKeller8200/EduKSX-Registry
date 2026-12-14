@@ -125,6 +125,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- `@eduksx/ui` 0.13.0 mit **Ausrichtung der Seite** (#285, EduKSX-UI #212, DS37, KONZEPT-TOKENS 4.3a): Automatisch
+  (Vorgabe) / Zentriert / Links im Fenster «Erscheinungsbild», nur im Browser gespeichert (`eduksx:ausrichtung`).
+  Automatisch richtet Verwaltung, Administration und Primar (Seitenleiste) links aus, Startseite, Info-Seiten, Zugang
+  der KLP und Elternzugang bleiben zentriert. Fusszeile und Menüleisten oben folgen dem Inhalt; mit «Ausrichtung in der
+  Kopfzeile zeigen» stehen drei Knöpfe neben der Breite. Anmeldeseiten bleiben zentriert.
 - Demo, geführter Rundgang (AD27): Solange der Rundgang läuft, blendet das Banner die Felder «Rolle» und «Sicht KLP»
   aus und zeigt «Rolle und Sicht wechselt der Rundgang.» (Wunsch Markus 14.12.2026).
 - Startseite: neuer Einleitungstext (Wunsch Markus 14.12.2026). Registry begleitet Lehrpersonen und Verwaltungen beim

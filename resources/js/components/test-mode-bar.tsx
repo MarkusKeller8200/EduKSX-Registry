@@ -1,5 +1,12 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Button, Checkbox, NativeSelect } from '@eduksx/ui';
+import {
+    Button,
+    Checkbox,
+    cn,
+    NativeSelect,
+    useViewAlign,
+    viewAlignClass,
+} from '@eduksx/ui';
 import { useId, useState } from 'react';
 import DemoTourCard from '@/components/demo-tour';
 import type { SharedProps } from '@/types/shared';
@@ -12,7 +19,7 @@ type Demo = NonNullable<SharedProps['demo']>;
  * zum Demo-Postfach der eigenen Spielwiese, der Bestätigungscode statt Authenticator-App und – wenn eingerichtet – der
  * Knopf «Ich habe Interesse».
  */
-function DemoStrip({ demo }: { demo: Demo }) {
+function DemoStrip({ demo, align }: { demo: Demo; align: string }) {
     return (
         <>
             {demo.tour ? <DemoTourCard tour={demo.tour} /> : null}
@@ -21,7 +28,12 @@ function DemoStrip({ demo }: { demo: Demo }) {
                 data-glossary-ignore
                 className="border-b-2 border-sky-600 bg-sky-100 px-4 py-2 text-sm text-sky-950 dark:bg-sky-950 dark:text-sky-50"
             >
-                <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1">
+                <div
+                    className={cn(
+                        'flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1',
+                        align,
+                    )}
+                >
                     <p>
                         <strong>Demo – keine echten Namen eingeben.</strong>{' '}
                         Eingaben werden spätestens um Mitternacht gelöscht.
@@ -86,12 +98,19 @@ function DemoStrip({ demo }: { demo: Demo }) {
  * die Sicht der Klassenlehrperson und führt zurück zum eigenen Konto. Erscheint nur für festgelegte Tester:innen.
  * Im Demo-Modus (#162) zusätzlich das Banner «Demo» und ohne «Zurück zu mir».
  */
-export default function TestModeBar() {
+export default function TestModeBar({
+    sideNav = false,
+}: {
+    /** Layout mit Seitenleiste: Text der Leisten wie der Inhalt ausrichten (KONZEPT-TOKENS 4.3a) */
+    sideNav?: boolean;
+} = {}) {
     const { demo } = usePage<SharedProps>().props;
+    const [viewAlign] = useViewAlign();
+    const align = viewAlignClass(viewAlign, sideNav);
     return (
         <>
-            {demo ? <DemoStrip demo={demo} /> : null}
-            <TestModeSection />
+            {demo ? <DemoStrip demo={demo} align={align} /> : null}
+            <TestModeSection align={align} />
         </>
     );
 }
@@ -99,10 +118,11 @@ export default function TestModeBar() {
 /** Nur das Banner «Demo» (#162), z. B. auf den Seiten der Anmeldung; auf dev ohne Wirkung. */
 export function DemoBar() {
     const { demo } = usePage<SharedProps>().props;
-    return demo ? <DemoStrip demo={demo} /> : null;
+    // Anmeldeseiten bleiben fest zentriert
+    return demo ? <DemoStrip demo={demo} align="mx-auto" /> : null;
 }
 
-function TestModeSection() {
+function TestModeSection({ align }: { align: string }) {
     const { testMode, demo } = usePage<SharedProps>().props;
     const personId = useId();
     const classId = useId();
@@ -126,7 +146,12 @@ function TestModeSection() {
             data-glossary-ignore
             className="border-b-2 border-amber-500 bg-amber-100 px-4 py-2 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-50"
         >
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2">
+            <div
+                className={cn(
+                    'flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2',
+                    align,
+                )}
+            >
                 <p className="font-semibold">
                     {isDemo ? 'Demo:' : 'Testmodus – nur erfundene Daten.'}{' '}
                     <span className="font-normal">

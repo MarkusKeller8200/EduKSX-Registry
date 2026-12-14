@@ -123,11 +123,17 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
   in `resources/js/hooks/use-view-width.tsx` nur die darstellungsoptimierten Seiten (AD19, `viewWidthClass`) und die
   einmalige Übernahme von `registry:ansicht`; `app.tsx` folgt bei «Wie System» auch auf Seiten ohne Umschalter dem
   Betriebssystem. Nur `localStorage`, kein Cookie.
+- Ausrichtung der Seite (#285, EduKSX-UI KONZEPT-TOKENS 4.3a, DS37): `useViewAlign` und `viewAlignClass(align, sideNav)`
+  statt `mx-auto` am Seitenbereich, an der Fusszeile (`RegistryFooter sideNav`), an Test-/Demoleiste (`TestModeBar
+  sideNav`) und an den Menüleisten oben (KLP, Eltern). Vorgabe «Automatisch»: `sidebar-shell.tsx` (Verwaltung,
+  Administration, Primar) links, alle anderen Layouts zentriert; Anmeldeseiten bleiben fest zentriert. `ViewAlignToggle`
+  steht neben der Breite und erscheint erst, wenn die Person «Ausrichtung in der Kopfzeile zeigen» einschaltet. Nur
+  `localStorage` (`eduksx:ausrichtung`, `eduksx:ausrichtung-kopfzeile`), kein Cookie.
 - Kopfzeile rechts (`header-tools.tsx`, #250, EduKSX-UI KONZEPT-OBERFLAECHE §2–3): Suche und Befehle
   (`CommandPaletteButton`, `Ctrl/⌘ K`, `/`; DS23), Ansicht mit Vollbild (`view-width-tabs.tsx`, DS15), Farbschema,
   Kontrast und Fenster «Erscheinungsbild» (`AppearanceButton`: Theme Orange/Blau/Violett/Neutral, Dichte, Animationen,
-  Transparenz; DS11, DS20–DS22). Dieselben Werkzeuge in Verwaltung, Administration, Primar, Info-Seiten, Zugang der
-  KLP und Elternzugang; die Anmeldeseiten folgen dem Baustein `AuthLayout` (ohne Kopfzeile). Die Suche findet nur
+  Transparenz, Ausrichtung der Seite; DS11, DS20–DS22, DS37). Dieselben Werkzeuge in Verwaltung, Administration,
+  Primar, Info-Seiten, Zugang der KLP und Elternzugang; die Anmeldeseiten folgen dem Baustein `AuthLayout` (ohne Kopfzeile). Die Suche findet nur
   Seiten aus dem Menü, das die Person sieht, und die gemeinsamen Befehle, **keine Datensätze** (Kinder, Personen:
   später mit eigener Datenschutzprüfung). Farben nur über die Tokens von `@eduksx/ui` (Klasse `dark`, `data-theme`).
 - Themes der Schule (#251, DS11): Einstellungen › «Erscheinungsbild» mit Vorgabe-Theme (`appearance.theme`) und je

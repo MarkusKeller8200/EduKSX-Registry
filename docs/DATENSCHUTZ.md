@@ -974,6 +974,8 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1161 | Tests der Elternmails prüfen die Teile von Kontakt und Anschrift (Name, Strasse, PLZ Ort, Telefon, E-Mail) einzeln, nicht nur die ganze Kontaktzeile; analog die Einladung an die Eltern (ergänzt 740) | `ParentAccessTest::test_mails_ohne_kindname_code_und_ortsname`, `ParentInvitationsTest` (#314) | umgesetzt (Branch) |
 | 1162 | Register nachführen: 122 ohne `REGISTRY_CONTACT`; Verweis in `config/registry.php` auf 122/801 | `docs/DATENSCHUTZ.md`, `config/registry.php` (#314) | umgesetzt (Branch) |
 | 1163 | Einverständnis der Schule (802) umfasst auch Name, Anschrift, Telefon und E-Mail der Schule auf Info Eltern, Info Lehrpersonen und im Impressum | – | ZU PRÜFEN – #45 |
+| 1190 | Seite «Seite nicht gefunden» (#308): unbekannte GET-Adressen laufen durch die web-Gruppe (Sitzung wie bei öffentlichen Seiten, Anmeldestand, Fusszeile); ausgenommen und weiter ohne Sitzung: `/api/*`, Punkt-Pfade und Pfade mit Dateiendung (Scanner); unbekannte Domain bleibt schlichte 404 (301); nur GET/HEAD; Adresse nicht im sichtbaren Text (im Inertia-Seitenobjekt `url` wie auf jeder Seite, nur an die aufrufende Person); kein Protokoll, keine externen Dienste | `routes/web.php` (Fallback), `App\Http\Errors\NotFoundPage`; Test `NotFoundPageTest` | umgesetzt (#308) |
+| 1191 | Sitzungen ohne Anmeldung speichern `ip_address` und `user_agent` in `sessions` (öffentliche Seiten und neu 404-Seite): Aufbewahrung höchstens `SESSION_LIFETIME` plus Aufräumen (heute nur Lotterie `[2, 100]`, ohne feste Frist); Frist, geplantes Aufräumen und Zugriff auf `sessions` festlegen (ergänzt 745) | `config/session.php` | OFFEN – Markus |
 
 ## Entscheide
 

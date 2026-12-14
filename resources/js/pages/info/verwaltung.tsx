@@ -216,7 +216,7 @@ const STEPS: Step[] = [
         ],
         result: 'Freigegebene Schulhaus- und Klassenzuteilungen.',
         registry:
-            'Schulhaus- und Klasseneinteilung in Registry (Schritt 11), Export für CMI und Escola.',
+            'Schulhaus- und Klasseneinteilung in Registry (Schritte 7 und 8), Export für CMI und Escola.',
     },
     {
         title: 'Eltern und beteiligte Stellen informieren',

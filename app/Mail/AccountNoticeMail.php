@@ -42,7 +42,7 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
     {
         return new Content(text: 'mail.account-notice', with: [
             'school' => RegistrySettings::school()['name'],
-            'contact' => (string) config('registry.contact.office'),
+            'contact' => RegistrySettings::contact(),
         ]);
     }
 

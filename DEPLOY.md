@@ -123,7 +123,7 @@ auf eduksx-test-01 und in Produktion setzen `APP_STUFE` im Repo MarKusSX-Operati
 Nur mit `APP_ENV=production` (und ohne Demo) sind Startseite, Info-Seiten, Hilfe und Rechtliches für Suchmaschinen
 freigegeben; `/robots.txt` erlaubt nur diese und verweist auf `/sitemap.xml` (Adressen aus `APP_URL`). Auf dev, test
 und in der Demo sperrt `/robots.txt` alles, `/sitemap.xml` antwortet 404. Abschalten pro Instanz in Administration ›
-Einstellungen › «Suchmaschinen» (Vorgabe aus `REGISTRY_SUCHMASCHINEN`). `REGISTRY_CONTACT` muss eine Funktionsadresse ohne Personennamen sein (Auflage 821).
+Einstellungen › «Suchmaschinen» (Vorgabe aus `REGISTRY_SUCHMASCHINEN`). Kontakt und Anschrift (`REGISTRY_SCHOOL_*` bzw. Einstellungen «Kontakt und Anschrift Sekundarschule», #314) sind Funktionsangaben ohne Personennamen (Auflage 821).
 
 ## Testen auf dev (nur erfundene Daten)
 

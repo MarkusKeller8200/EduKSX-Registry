@@ -23,8 +23,9 @@ use Inertia\Response;
 use InvalidArgumentException;
 
 /**
- * Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Vorgaben einer neuen Einschulung (Stichtag
- * Schuljahr, Standardfristen, Erinnerung) und Absender der Mails. Recht `settings.write`. Werte über den Baustein
+ * Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Vorgaben eines neuen Stufenübertritts (Stichtag
+ * Schuljahr, Standardfristen als TT.MM., Erinnerung), Kontakt und Anschrift der Sekundarschule (#314) und Absender der
+ * Mails. Recht `settings.write`. Werte über den Baustein
  * Settings (Historie `data_changes`), jede Änderung zusätzlich im Sicherheitsprotokoll (`settings.updated`, nur die
  * Schlüssel). Keine Personendaten.
  *
@@ -71,6 +72,8 @@ class SettingsController extends Controller
 
                 continue;
             }
+            // Tage (Stichtag, Fristen) gespeichert als MM-TT, angezeigt als TT.MM. (#314)
+            $day = self::isDay($key);
             $groups[$definition->group][] = [
                 'key' => $key,
                 'label' => $definition->label,
@@ -78,12 +81,12 @@ class SettingsController extends Controller
                 'hint' => $definition->hint,
                 'unit' => $definition->unit,
                 'min' => $definition->min,
-                'max' => $definition->max,
+                'max' => $day ? 6 : $definition->max,
                 'options' => array_map(fn (string $value, string $label): array => ['value' => $value, 'label' => $label], array_keys($definition->options), array_values($definition->options)),
                 'required' => RegistrySettings::required($key),
                 'multiline' => RegistrySettings::multiline($key),
-                'value' => $settings->get($key),
-                'default' => $definition->defaultValue(),
+                'value' => $day ? RegistrySettings::dayForDisplay((string) $settings->get($key)) : $settings->get($key),
+                'default' => $day ? RegistrySettings::dayForDisplay((string) $definition->defaultValue()) : $definition->defaultValue(),
                 'source' => $source->value,
                 'source_label' => self::SOURCE_LABELS[$source->value],
                 'locked' => $source === SettingSource::Environment,
@@ -170,6 +173,16 @@ class SettingsController extends Controller
             if ($definition->type !== 'int') {
                 $value = trim((string) $value);
             }
+            // Tag als TT.MM. eingegeben, gespeichert als MM-TT (#314)
+            if (self::isDay($key)) {
+                $day = RegistrySettings::dayFromInput((string) $value);
+                if ($day === null) {
+                    $errors[$key] = "«{$definition->label}»: Form TT.MM., z. B. 31.03.";
+
+                    continue;
+                }
+                $value = $day;
+            }
             if (RegistrySettings::required($key) && $value === '') {
                 $errors[$key] = "«{$definition->label}» ist erforderlich.";
 
@@ -182,8 +195,7 @@ class SettingsController extends Controller
 
                 continue;
             }
-            if (in_array($key, ['school_year.cutoff', ...array_values(RegistrySettings::DEADLINES)], true)
-                && $value !== '' && ! RegistrySettings::validDay((string) $value)) {
+            if (self::isDay($key) && $value !== '' && ! RegistrySettings::validDay((string) $value)) {
                 $errors[$key] = "«{$definition->label}»: kein gültiger Kalendertag.";
 
                 continue;
@@ -216,6 +228,12 @@ class SettingsController extends Controller
         return redirect()->route('admin.einstellungen')->with('status', 'Einstellungen gespeichert.');
     }
 
+    /** Stichtag und Fristen: Tag im Jahr (MM-TT gespeichert, TT.MM. in der Oberfläche). */
+    private static function isDay(string $key): bool
+    {
+        return in_array($key, ['school_year.cutoff', ...array_values(RegistrySettings::DEADLINES)], true);
+    }
+
     /** @return list<string> */
     private static function domains(): array
     {
@@ -242,7 +260,7 @@ class SettingsController extends Controller
     {
         return array_values(array_filter(
             array_keys($settings->definitions()),
-            fn (string $key): bool => in_array($settings->definition($key)->group, [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_MAIL, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_MODEL, RegistrySettings::GROUP_INVITATION, RegistrySettings::GROUP_PARENTS, RegistrySettings::GROUP_SEARCH, Appearance::GROUP], true),
+            fn (string $key): bool => in_array($settings->definition($key)->group, [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_MAIL, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_FORM, RegistrySettings::GROUP_MODEL, RegistrySettings::GROUP_INVITATION, RegistrySettings::GROUP_PARENTS, RegistrySettings::GROUP_SEARCH, Appearance::GROUP], true),
         ));
     }
 }

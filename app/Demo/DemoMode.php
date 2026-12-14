@@ -113,7 +113,6 @@ final class DemoMode
             'registry.school.email' => '',
             'registry.school.website' => '',
             'registry.school.logo' => '',
-            'registry.contact.office' => 'Schulverwaltung Sekundarschule Beispiel, Beispielweg 1, 9990 Beispielhausen',
         ]);
         if (! in_array(config('session.driver'), ['file', 'cookie', 'array'], true)) {
             config(['session.driver' => 'file']);

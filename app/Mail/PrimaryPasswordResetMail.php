@@ -35,7 +35,7 @@ final class PrimaryPasswordResetMail extends Mailable implements ShouldBeEncrypt
     {
         return new Content(text: 'mail.primary-password-reset', with: [
             'school' => RegistrySettings::school()['name'],
-            'contact' => (string) config('registry.contact.office'),
+            'contact' => RegistrySettings::contact(),
         ]);
     }
 

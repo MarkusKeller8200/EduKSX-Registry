@@ -85,7 +85,6 @@ use App\Http\Middleware\TransitionHeaders;
 use App\Support\RegistrySettings;
 use App\Support\SearchIndex;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Inertia\EncryptHistoryMiddleware;
@@ -106,27 +105,29 @@ Route::get('/', fn () => Inertia::render('start', [
 ]))->name('start');
 
 // Hilfe und Rechtliches (#97, #98): Pflichtlinks der Fusszeile (GUIDELINE §4.1); öffentlich, ohne Personendaten
+// Kontakt und Anschrift aus Administration › Einstellungen (#314), nur Funktionsangaben der Schule
 Route::get('/hilfe', fn () => Inertia::render('hilfe', [
-    'contact' => (string) config('registry.contact.office'),
+    'school' => RegistrySettings::schoolContact(),
     // Demo (#240, Auflage 832): verantwortliche:r Empfänger:in der Interesse-Mails; sonst null
     'demoContact' => DemoMode::contact(),
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
 ]))->name('hilfe');
 Route::get('/rechtliches', fn () => Inertia::render('rechtliches', [
-    'operator' => (string) config('registry.contact.office'),
+    'school' => RegistrySettings::schoolContact(),
     'licenseUrl' => rtrim((string) config('registry.footer.repository'), '/').'/blob/main/LICENSE',
     'thirdPartyUrl' => rtrim((string) config('registry.footer.repository'), '/').'/blob/main/docs/LIZENZEN.md',
 ]))->name('rechtliches');
 
 // Info-Seiten je Gruppe (#152): Eltern, Lehrpersonen und Schulverwaltung Primar öffentlich, ohne Personendaten und
-// ohne Orts- oder Schulnamen; die Seite der Schulverwaltung Sekundarschule nur angemeldet (unten).
+// ohne Orts- oder Schulnamen im Code (Kontakt aus den Einstellungen, #314); die Seite der Schulverwaltung Sekundarschule nur angemeldet (unten).
 Route::get('/info', fn () => Inertia::render('info/index'))->name('info');
-Route::get('/info/eltern', fn () => Inertia::render('info/eltern'))->name('info.eltern');
-Route::get('/info/lehrpersonen', fn () => Inertia::render('info/lehrpersonen'))->name('info.lehrpersonen');
+// Kontaktblock aus «Kontakt und Anschrift Sekundarschule» (#314, Wunsch Markus: überall, wo es Sinn macht)
+Route::get('/info/eltern', fn () => Inertia::render('info/eltern', ['school' => RegistrySettings::schoolContact()]))->name('info.eltern');
+Route::get('/info/lehrpersonen', fn () => Inertia::render('info/lehrpersonen', ['school' => RegistrySettings::schoolContact()]))->name('info.lehrpersonen');
 Route::get('/info/schritte', fn () => Inertia::render('info/schritte'))->name('info.schritte');
 // Kontakt aus den Angaben der Schule (Einstellungen bzw. REGISTRY_SCHOOL_*), nie fest im Code; nur Funktionsangaben
 Route::get('/info/primarschulverwaltung', fn () => Inertia::render('info/primarschulverwaltung', [
-    'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),
+    'school' => RegistrySettings::schoolContact(),
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
 ]))->name('info.primarschulverwaltung');
 
@@ -212,7 +213,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::get('/sitemap', fn () => Inertia::render('sitemap'))->name('sitemap');
     Route::get('/info/verwaltung', fn () => Inertia::render('info/verwaltung'))->middleware('can:transition_rounds.read')->name('info.verwaltung');
     Route::get('/info/lehrpersonen/details', fn () => Inertia::render('info/lehrpersonen-details', [
-        'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),
+        'school' => RegistrySettings::schoolContact(),
         // Leitfaden der Schule (#218): nur https, sonst null; kein Referrer (Meta-Element und Link, Auflage 689)
         'guide_url' => RegistrySettings::guideUrl(),
     ]))->middleware('can:transition_rounds.read')->name('info.lehrpersonen.details');
@@ -759,7 +760,7 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/vorlagen/{template}', TemplateController::class)->name('uebertritt.vorlagen');
         // Ausführlicher Leitfaden nur angemeldet (#152); Kontakt aus den Einstellungen, nie fest im Code
         Route::get('/leitfaden', fn () => Inertia::render('uebertritt/leitfaden', [
-            'school' => Arr::only(RegistrySettings::school(), ['name', 'office', 'street', 'locality', 'phone', 'email', 'website']),
+            'school' => RegistrySettings::schoolContact(),
             'guide_url' => RegistrySettings::guideUrl(),
         ]))->name('uebertritt.leitfaden');
     });

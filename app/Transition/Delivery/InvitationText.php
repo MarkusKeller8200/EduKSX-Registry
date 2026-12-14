@@ -17,7 +17,8 @@ final class InvitationText
 
     public const MAX_TEXT = 4000;
 
-    public const PLACEHOLDERS = ['name', 'gemeinde', 'schule', 'einschulung', 'frist', 'kontakt', 'zugang'];
+    /** {kontakt} … {website} aus «Kontakt und Anschrift Sekundarschule» (#314, RegistrySettings::contactPlaceholders()). */
+    public const PLACEHOLDERS = ['name', 'gemeinde', 'schule', 'einschulung', 'frist', 'kontakt', 'kontaktstelle', 'strasse', 'plz_ort', 'adresse', 'telefon', 'email_schule', 'website', 'zugang'];
 
     public const DEFAULT_SUBJECT = 'Einladung: Liste der 6. Klassen bis {frist} ({gemeinde})';
 

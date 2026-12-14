@@ -25,11 +25,12 @@ final class AdminSettingsTest extends TestCase
     private function values(array $overrides = []): array
     {
         return ['values' => $overrides + [
-            'school_year.cutoff' => '08-01',
-            'rounds.placement_requests_due' => '03-15',
-            'rounds.submission_due' => '03-31',
-            'rounds.second_submission_due' => '05-15',
-            'rounds.links_valid_until' => '06-15',
+            // Tage als TT.MM. (#314), gespeichert als MM-TT
+            'school_year.cutoff' => '01.08.',
+            'rounds.placement_requests_due' => '15.03.',
+            'rounds.submission_due' => '31.03.',
+            'rounds.second_submission_due' => '15.05.',
+            'rounds.links_valid_until' => '15.06.',
             'reminders.default_days_before' => '5',
             'mail.from_name' => (string) config('mail.from.name'),
             'mail.from_address' => (string) config('mail.from.address'),
@@ -60,8 +61,12 @@ final class AdminSettingsTest extends TestCase
         $this->signIn('admin');
         $this->get('/admin/einstellungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/einstellungen/index')
-            ->has('groups', 8)
+            ->has('groups', 9)
+            ->where('groups.0.label', 'Stufenübertritt')
             ->where('groups.0.settings.0.key', 'school_year.cutoff')
+            ->where('groups.0.settings.0.value', '01.08.')
+            ->where('groups.0.settings.0.default', '01.08.')
+            ->where('groups.0.settings.0.max', 6)
             ->where('groups.0.settings.0.source', 'default')
             // E-Mail-Versand (#107): ohne Standard-Verbindung gilt der Absender der Einstellungen
             ->where('groups.1.settings.1.key', 'mail.from_address')
@@ -69,7 +74,7 @@ final class AdminSettingsTest extends TestCase
             ->where('mail.endpoint', '/admin/einstellungen/e-mail-verbindungen'));
 
         $this->put('/admin/einstellungen', $this->values([
-            'rounds.submission_due' => '04-10',
+            'rounds.submission_due' => '10.4',
             'reminders.default_days_before' => '7',
             'mail.from_address' => 'registry@schule.example',
             'mail.from_name' => 'Registry Sek',
@@ -80,7 +85,7 @@ final class AdminSettingsTest extends TestCase
         $this->assertSame(7, app(Settings::class)->int('reminders.default_days_before'));
         $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('groups.0.settings.2.key', 'rounds.submission_due')
-            ->where('groups.0.settings.2.value', '04-10')
+            ->where('groups.0.settings.2.value', '10.04.')
             ->where('groups.0.settings.2.source', 'administration'));
 
         $event = DB::table('security_events')->where('action', 'settings.updated')->first();
@@ -106,11 +111,12 @@ final class AdminSettingsTest extends TestCase
     {
         $this->signIn('admin');
         $this->put('/admin/einstellungen', $this->values([
-            'school_year.cutoff' => '02-30',
+            'school_year.cutoff' => '30.02.',
             'rounds.submission_due' => '',
+            'rounds.links_valid_until' => '2027-06-15',
             'reminders.default_days_before' => '99',
             'mail.from_address' => 'kein-mail',
-        ]))->assertSessionHasErrors(['school_year.cutoff', 'rounds.submission_due', 'reminders.default_days_before', 'mail.from_address']);
+        ]))->assertSessionHasErrors(['school_year.cutoff', 'rounds.submission_due', 'rounds.links_valid_until', 'reminders.default_days_before', 'mail.from_address']);
 
         $this->assertSame(0, DB::table('settings')->count());
         $this->assertSame(0, DB::table('security_events')->where('action', 'settings.updated')->count());
@@ -182,7 +188,49 @@ final class AdminSettingsTest extends TestCase
         ]))->assertSessionHasNoErrors();
         $this->assertSame('Sekundarschule Musterhausen', app(Settings::class)->string('school.name'));
         $this->assertSame('sek@schule.example', RegistrySettings::school()['email']);
-        $this->get('/admin/einstellungen')->assertInertia(fn ($page) => $page->where('groups.2.label', 'Sekundarschule (Formular)'));
+        $this->get('/admin/einstellungen')->assertInertia(fn ($page) => $page
+            ->where('groups.2.label', 'Kontakt und Anschrift Sekundarschule')
+            ->where('groups.2.settings.0.key', 'school.name')
+            ->where('groups.3.label', 'Übertrittsformular'));
+    }
+
+    public function test_kontaktzeile_und_platzhalter_aus_der_rubrik(): void
+    {
+        // #314: eine Stelle für Kontakt und Anschrift, ersetzt REGISTRY_CONTACT
+        app(Settings::class)->set([
+            'school.name' => 'Sekundarschule Musterhausen', 'school.office' => 'Schulverwaltung', 'school.street' => 'Beispielweg 1',
+            'school.locality' => '9999 Musterhausen', 'school.phone' => '044 000 00 00', 'school.email' => 'sek@schule.example', 'school.website' => 'www.schule.example',
+        ]);
+
+        $this->assertSame('Schulverwaltung Sekundarschule Musterhausen, Beispielweg 1, 9999 Musterhausen, Tel. 044 000 00 00, sek@schule.example', RegistrySettings::contact());
+        $this->assertSame([
+            'schule' => 'Sekundarschule Musterhausen',
+            'kontakt' => RegistrySettings::contact(),
+            'kontaktstelle' => 'Schulverwaltung',
+            'strasse' => 'Beispielweg 1',
+            'plz_ort' => '9999 Musterhausen',
+            'adresse' => 'Beispielweg 1, 9999 Musterhausen',
+            'telefon' => '044 000 00 00',
+            'email_schule' => 'sek@schule.example',
+            'website' => 'www.schule.example',
+        ], RegistrySettings::contactPlaceholders());
+        $this->assertArrayNotHasKey('requests_address', RegistrySettings::schoolContact());
+
+        app(Settings::class)->set(['school.phone' => '', 'school.email' => '', 'school.office' => '']);
+        $this->assertSame('Sekundarschule Musterhausen, Beispielweg 1, 9999 Musterhausen', RegistrySettings::contact());
+    }
+
+    public function test_tag_als_tt_mm(): void
+    {
+        // #314: Anzeige und Eingabe TT.MM., gespeichert MM-TT; alte Eingabe MM-TT bleibt gültig
+        $this->assertSame('31.03.', RegistrySettings::dayForDisplay('03-31'));
+        $this->assertSame('', RegistrySettings::dayForDisplay(''));
+        foreach (['31.03.' => '03-31', '31.03' => '03-31', '1.8.' => '08-01', '03-31' => '03-31', '' => ''] as $input => $stored) {
+            $this->assertSame($stored, RegistrySettings::dayFromInput((string) $input), (string) $input);
+        }
+        foreach (['31-03-2027', '2027-03-31', 'März', '31/03'] as $input) {
+            $this->assertNull(RegistrySettings::dayFromInput($input), $input);
+        }
     }
 
     public function test_fehlgeschlagene_auftraege_erneut_versuchen(): void

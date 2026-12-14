@@ -50,14 +50,14 @@ final class AccountInvitationMail extends Mailable implements ShouldBeEncrypted
             $access = "Bitte setzen Sie über diesen Link Ihr Passwort:\n{$this->link}\n\n"
                 ."Der Link gilt bis {$this->validUntil} und nur einmal. Beim ersten Anmelden richten Sie den zweiten Faktor mit einer Authenticator-App ein. "
                 .'Danach finden Sie nach jeder Anmeldung die Übersicht Ihrer Aufträge. Bitte leiten Sie diese E-Mail nicht weiter; das Konto ist nur für Sie.'
-                ."\n\nHaben Sie kein Konto erwartet? Dann ignorieren Sie diese E-Mail und melden Sie sich bei: ".(string) config('registry.contact.office');
+                ."\n\nHaben Sie kein Konto erwartet? Dann ignorieren Sie diese E-Mail und melden Sie sich bei: ".RegistrySettings::contact();
 
             return new Content(text: 'mail.custom-text', with: ['body' => InvitationText::render($this->customText, $this->values(), $access)]);
         }
 
         return new Content(text: $this->municipality !== null ? 'mail.account-invitation-primary' : 'mail.account-invitation', with: [
             'school' => RegistrySettings::school()['name'],
-            'contact' => (string) config('registry.contact.office'),
+            'contact' => RegistrySettings::contact(),
         ]);
     }
 
@@ -70,7 +70,7 @@ final class AccountInvitationMail extends Mailable implements ShouldBeEncrypted
             'schule' => RegistrySettings::school()['name'],
             'einschulung' => (string) $this->roundName,
             'frist' => (string) $this->dueOn,
-            'kontakt' => (string) config('registry.contact.office'),
+            ...RegistrySettings::contactPlaceholders(),
         ];
     }
 

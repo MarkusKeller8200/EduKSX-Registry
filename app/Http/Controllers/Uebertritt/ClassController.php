@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ParentPreliminaryResponse;
 use App\Models\TransitionStudent;
 use App\Signature\OnsiteSignatures;
+use App\Support\RegistrySettings;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\ClassStatus;
@@ -47,7 +48,7 @@ class ClassController extends Controller
                 'second_due_on' => $class->round->second_submission_due_on?->toDateString(),
                 'extended' => $class->deadline_extended_until !== null && $class->deadline_extended_until->equalTo($deadline),
                 'locked' => Deadline::passed($deadline),
-                'contact' => (string) config('registry.contact.office'),
+                'contact' => RegistrySettings::contact(),
                 'submitted' => $class->status === ClassStatus::Submitted,
             ],
             // Checkliste der eigenen Klasse (#110, Auflage 248): nur Ja/Nein je Kind, Zusammenfassung über der Tabelle

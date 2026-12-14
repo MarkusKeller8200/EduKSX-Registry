@@ -47,7 +47,7 @@ final class DeliveryInvitationMail extends Mailable
 
         return new Content(text: 'mail.delivery-invitation', with: [
             'school' => RegistrySettings::school()['name'],
-            'contact' => (string) config('registry.contact.office'),
+            'contact' => RegistrySettings::contact(),
         ]);
     }
 
@@ -60,7 +60,7 @@ final class DeliveryInvitationMail extends Mailable
             'schule' => RegistrySettings::school()['name'],
             'einschulung' => $this->roundName,
             'frist' => $this->dueOn,
-            'kontakt' => (string) config('registry.contact.office'),
+            ...RegistrySettings::contactPlaceholders(),
         ];
     }
 

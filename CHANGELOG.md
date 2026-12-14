@@ -6,7 +6,27 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Einstellungen (#314): Die Rubrik «Neue Einschulung» heisst «Stufenübertritt»; Stichtag und Fristen stehen und werden
+  eingegeben als TT.MM. (z. B. 31.03.). Gespeichert bleibt MM-TT, gespeicherte Werte und `REGISTRY_SCHOOL_YEAR_CUTOFF`
+  gelten weiter. Schalter zum Formular, Rückseite und Leitfaden-Link stehen neu in der Rubrik «Übertrittsformular».
+
+### Entfernt
+
+- `REGISTRY_CONTACT` (#314): Die Kontaktzeile setzt sich aus «Kontakt und Anschrift Sekundarschule» zusammen
+  (Vorgaben `REGISTRY_SCHOOL_*`). Ein gesetzter Wert in `.env` wirkt nicht mehr.
+
 ### Hinzugefügt
+
+- Kontakt und Anschrift der Sekundarschule an einer Stelle (#314): Administration › Einstellungen › «Kontakt und
+  Anschrift Sekundarschule» (Name, Kontaktstelle, Strasse, PLZ und Ort, Telefon, E-Mail, Website, Adresse für
+  Einteilungsgesuche; bisher «Sekundarschule (Formular)»). Die Angaben erscheinen neu als Kontaktblock auf Hilfe,
+  Rechtliches (Impressum), Info Eltern und Info Lehrpersonen (dazu wie bisher Info Primarschulverwaltung und Leitfaden;
+  ein Baustein `components/school-address.tsx`) und als Kontaktzeile in allen Mails und Fristhinweisen. Einladung der
+  Schulverwaltung Primar mit neuen Platzhaltern `{kontaktstelle}`, `{strasse}`, `{plz_ort}`, `{adresse}`, `{telefon}`,
+  `{email_schule}`, `{website}`; `{kontakt}` ist die ganze Kontaktzeile (`RegistrySettings::contactPlaceholders()`,
+  abgestimmt mit den Mailvorlagen #315). Die Startseite bleibt ohne Schulname und Adresse (#148).
 
 - Pfad (Breadcrumbs) auf den Seiten ohne Seitenleiste (#302). Info-Seiten zeigen über dem Titel z. B.
   «Start › Info › Eltern», Hilfe und Rechtliches «Start › Hilfe», die Demo «Start › Demo › Postfach»; so findet man

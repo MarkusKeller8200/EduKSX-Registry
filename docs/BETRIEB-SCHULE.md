@@ -63,7 +63,7 @@ Pflicht in `.env`:
 - `REGISTRY_SPECIAL_NEEDS_KEY`: eigener Schlüssel der Rückseite, **nicht** von einer anderen Instanz, nicht gleich
   `APP_KEY`. Trägt Projektverantwortliche:r bzw. die Betreiberin ein (besser als Datei: `REGISTRY_SPECIAL_NEEDS_KEY_FILE`).
   Ohne Schlüssel bleibt die Rückseite in Produktion gesperrt.
-- `REGISTRY_CONTACT`, `REGISTRY_SCHOOL_HEAD_EMAIL`, `REGISTRY_ALLOWED_EMAIL_DOMAINS`, `REGISTRY_TEACHER_EMAIL_DOMAINS`,
+- `REGISTRY_SCHOOL_*` (Kontakt und Anschrift), `REGISTRY_SCHOOL_HEAD_EMAIL`, `REGISTRY_ALLOWED_EMAIL_DOMAINS`, `REGISTRY_TEACHER_EMAIL_DOMAINS`,
   `REGISTRY_OFFICE_EMAIL` der Schule (Funktionsadressen, keine Personen).
 - Mailserver der Schule (`MAIL_*`). **`MAIL_MAILER` nie `log`** (Auflage 290).
 
@@ -204,19 +204,19 @@ Mitteilung an die Person und die Funktionsadresse der Schulleitung.
 
 Unter Administration › Einstellungen:
 
-1. **Sekundarschule (Formular):** Name der Schule, Verwaltung, Strasse, Ort, Telefon, E-Mail, Website und Adresse der
-   Einteilungsgesuche **der eigenen Schule** eintragen. Die Vorgaben kommen aus `REGISTRY_SCHOOL_*` in `.env` (§ 3);
-   nur wo diese fehlen, stehen die Angaben der Sek Bülach. Der Name der Schule erscheint auch in den Mails und im Titel
-   bei Deepsign. Das Logo der Sek Bülach erscheint nur, wenn `REGISTRY_FORM_LOGO` fehlt und der Name genau
+1. **Kontakt und Anschrift Sekundarschule:** Name der Schule, Kontaktstelle, Strasse, PLZ und Ort, Telefon, E-Mail,
+   Website und Adresse der Einteilungsgesuche **der eigenen Schule** eintragen. Die Vorgaben kommen aus
+   `REGISTRY_SCHOOL_*` in `.env` (§ 3); nur wo diese fehlen, stehen die Angaben der Sek Bülach. Die Angaben erscheinen
+   im Formular, in allen Mails, auf Hilfe, Rechtliches (Impressum) und den Info-Seiten sowie im Titel bei Deepsign. Das Logo der Sek Bülach erscheint nur, wenn `REGISTRY_FORM_LOGO` fehlt und der Name genau
    «Sekundarschule Bülach» lautet.
-   In derselben Gruppe optional **Leitfaden der Schule (Link)** (`school.guide_url`): Adresse der Vereinbarung mit den
+   In der Rubrik **Übertrittsformular** optional **Leitfaden der Schule (Link)** (`school.guide_url`): Adresse der Vereinbarung mit den
    Primarschulen zu Gesprächen ohne Einigung (z. B. PDF auf der Website der Schule), nur `https://`, höchstens 300
    Zeichen; keine Dokumente mit Personendaten verlinken. Gesetzt erscheint der Link im Leitfaden für Lehrpersonen;
    leer = ohne Link.
 2. **Formular der Sekundarschule verwenden: aus** und **Rückseite verwenden: an** prüfen (aus der Vorlage). Jede neue
    Einschulung übernimmt davon eine Kopie; später umstellen wirkt nur auf neue Einschulungen.
 3. **Abteilungen und Niveaus:** Abteilungen (A/B/C oder A/B) und Niveaufächer der Schule.
-4. **Neue Einschulung** (Fristen) und **Absender für die Server-Einstellung** (nur Rückfall, solange keine geprüfte
+4. **Stufenübertritt** (Stichtag und Fristen als TT.MM.) und **Absender für die Server-Einstellung** (nur Rückfall, solange keine geprüfte
    Verbindung versendet).
 5. **E-Mail-Versand:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb). Der
    Absender kommt dann aus der Verbindung. Unter «Versand nach Mailart» lassen sich Erinnerungen, Einladungen und Mitteilungen
@@ -253,7 +253,7 @@ Vor dem ersten Login und nochmals vor der ersten echten Einschulung abhaken:
 - [ ] `REGISTRY_FORM_LOGO` gesetzt und leer bzw. eigenes Logo – kein Logo der Sek Bülach im PDF (ZE1, Rückseite).
 - [ ] **`registry:gemeinden-anlegen` nicht ausgeführt** (legt die fünf Kreisgemeinden der Sek Bülach an); keine
   Schulen, Klassen oder Listen von Bülach importiert.
-- [ ] `REGISTRY_CONTACT` und die Angaben unter «Sekundarschule (Formular)» zeigen die eigene Schule (Startseite,
+- [ ] Die Angaben unter «Kontakt und Anschrift Sekundarschule» zeigen die eigene Schule (Hilfe, Rechtliches, Info-Seiten,
   Einladung an die Klassenlehrperson, Kopf des PDF).
 - [ ] Absender (Verbindung bzw. Rückfall) und Mailserver der Schule; keine Adresse `@sekbuelach.ch`.
 - [ ] Kein Testmodus (`REGISTRY_TEST_MODE=false`), keine Testpersonen.

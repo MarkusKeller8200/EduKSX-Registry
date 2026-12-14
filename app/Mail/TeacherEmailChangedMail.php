@@ -39,7 +39,7 @@ final class TeacherEmailChangedMail extends Mailable implements ShouldQueue
         return new Content(text: 'mail.teacher-email-changed', with: [
             'classesNote' => $this->classNames === [] ? '' : ' (Klasse '.implode(', ', $this->classNames).')',
             'school' => RegistrySettings::school()['name'],
-            'contact' => (string) config('registry.contact.office'),
+            'contact' => RegistrySettings::contact(),
         ]);
     }
 

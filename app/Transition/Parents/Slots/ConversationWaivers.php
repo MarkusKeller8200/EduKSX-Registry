@@ -11,7 +11,6 @@ use App\Support\Organization;
 use App\Transition\Process\ConversationAppointments;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Security\SecurityLog;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -46,12 +45,9 @@ final class ConversationWaivers
                 throw ValidationException::withMessages(['waiver' => 'Es ist bereits ein Termin geplant. Bitte sagen Sie zuerst den Termin ab oder wenden Sie sich an die Klassenlehrperson.']);
             }
             if (! ConversationWaiver::query()->where('transition_student_id', $student->id)->exists()) {
+                // über das Modell (Historie); gleichzeitiges Erfassen verhindert der Unique-Index
                 $waiver = new ConversationWaiver;
-                try {
-                    $waiver->forceFill(['transition_round_id' => $student->transition_round_id, 'transition_student_id' => $student->id, 'waived_at' => now()])->save();
-                } catch (UniqueConstraintViolationException) {
-                    // gleichzeitig von der anderen Person erfasst: Verzicht besteht bereits
-                }
+                $waiver->forceFill(['transition_round_id' => $student->transition_round_id, 'transition_student_id' => $student->id, 'waived_at' => now()])->save();
             }
         });
         SecurityLog::record('conversation.waived', Organization::id(), ['parent_access_id' => $access->id]);

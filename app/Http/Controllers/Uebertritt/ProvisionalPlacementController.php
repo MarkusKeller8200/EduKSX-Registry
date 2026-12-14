@@ -36,7 +36,7 @@ class ProvisionalPlacementController extends Controller
             'school_model' => SchoolModel::fromRound($class->round)->props(),
             'students' => $students->map(function (TransitionStudent $student) use ($proposals): array {
                 $first = $student->placementDecisions->firstWhere('stage', 1);
-                $decided = ($first?->division ?? null) !== null;
+                $decided = $first?->division !== null;
                 $proposal = $proposals->get($student->id);
 
                 return [

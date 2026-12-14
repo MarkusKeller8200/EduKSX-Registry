@@ -36,7 +36,7 @@ final class ProvisionalPlacements
             && $student->form?->submitted_at === null
             && ! $student->round->isClosed()
             && ! Deadline::passed(Deadline::forStudent($student))
-            && ($first?->division ?? null) === null;
+            && $first?->division === null;
     }
 
     /**
@@ -137,7 +137,7 @@ final class ProvisionalPlacements
             return null;
         }
         $first = PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 1)->first();
-        if (($first?->division ?? null) !== null) {
+        if ($first?->division !== null) {
             return null;
         }
         /** @var ProvisionalPlacement|null $placement */

@@ -27,6 +27,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   `{email_schule}`, `{website}`; `{kontakt}` ist die ganze Kontaktzeile (`RegistrySettings::contactPlaceholders()`,
   abgestimmt mit den Mailvorlagen #315). Die Startseite bleibt ohne Schulname und Adresse (#148).
 
+- Umgebungsvariablen unter Administration › Einstellungen (#311): neue Seite `/admin/entwickler/umgebung` mit allen
+  bekannten Variablen aus `.env.example` und `config/*.php`: Wert, Herkunft (gesetzt, leer, nicht gesetzt), Vorgabe im
+  Code, Beschreibung und Quelle, Suche und Filter. Passwörter, Schlüssel, Tokens, Zugangsnamen und Angaben zu Personen
+  bleiben verborgen, in Adressen auch Benutzer, Passwort und Abfragewerte. Nur Rolle admin mit frischem zweitem Faktor,
+  nie in Produktion; jeder Aufruf im Sicherheitsprotokoll.
 - Seite «Seite nicht gefunden» bei falscher Adresse (#308). Statt der nackten 404-Seite zeigt die Registry eine
   Info-Seite mit Pfad «Start › Seite nicht gefunden», Knopf «Zur Startseite» und automatischer Weiterleitung zur
   Startseite nach 10 Sekunden (sichtbarer Countdown, «Hier bleiben» hält an). Gilt für GET auf unbekannte Adressen

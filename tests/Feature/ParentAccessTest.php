@@ -489,7 +489,7 @@ final class ParentAccessTest extends TestCase
             $mail->assertSeeInText('Guten Tag Erika');
             // zufällige Tokens entfernen, sonst trifft «6a» bzw. der Code gelegentlich darin
             $plain = (string) preg_replace('/registry_pa[rc]_[A-Za-z0-9_-]+|registry_pec_[A-Za-z0-9_-]+/', 'TOKEN', $mail->render());
-            // Kontakt und Anschrift der Schule auch einzeln nicht (Auflage 1161, #314)
+            // Kontakt und Anschrift der Schule auch einzeln nicht (Auflage 1171, #314)
             $school = RegistrySettings::school();
             foreach (['Zoë', 'Bärtschi', '6a', 'Elternteil', $code, RegistrySettings::contact(), $school['name'], $school['street'], $school['locality'], $school['phone'], $school['email']] as $value) {
                 if ($value !== '') {

@@ -216,7 +216,7 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
 - Platzhalter `RegistrySettings::contactPlaceholders()` (`{schule}`, `{kontakt}`, `{kontaktstelle}`, `{strasse}`,
   `{plz_ort}`, `{adresse}`, `{telefon}`, `{email_schule}`, `{website}`) nutzt auch die Mailvorlagen (#315).
 - Rubrik «Stufenübertritt» mit TT.MM. kam schon mit #313 (PR #317).
-- Auflagen 1160–1163 belegt (1163 ZU PRÜFEN mit #45).
+- Auflagen 1170–1173 belegt (1173 ZU PRÜFEN mit #45).
 
 ## Start nächster Chat (Übergabe 2026-12-14, Lehrpersonen-Menü 0.5.0)
 

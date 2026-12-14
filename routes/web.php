@@ -2,6 +2,7 @@
 
 use App\Demo\DemoMode;
 use App\Http\Controllers\Admin\DeveloperController;
+use App\Http\Controllers\Admin\EnvironmentController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -663,6 +664,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/system', [SystemController::class, 'show'])->middleware('can:system.read')->name('system');
         Route::post('/system/auftraege-wiederholen', [SystemController::class, 'retryFailedJobs'])->middleware(['can:system.write', 'throttle:10,1'])->name('system.retry');
         Route::get('/entwickler', DeveloperController::class)->middleware('can:developer.read')->name('entwickler');
+        // Umgebungsvariablen (#311): Geheimnisse verborgen, frischer zweiter Faktor, no-store und verschlüsselter Verlauf (1164)
+        Route::get('/entwickler/umgebung', EnvironmentController::class)->middleware(['can:developer.read', 'two-factor.fresh', TransitionHeaders::class, EncryptHistoryMiddleware::class])->name('entwickler.umgebung');
         Route::get('/statistik', StatisticsController::class)->middleware('can:statistics.read')->name('statistik');
         // Bestätigen und ablehnen: Schulleitung oder Administration (Entscheid S4, Recht roles.confirm)
         Route::middleware('can:roles.confirm')->prefix('rollenantraege')->name('rollenantraege.')->group(function (): void {

@@ -75,7 +75,7 @@ return [
     | Kontakt und Anschrift der Sekundarschule: Vorgaben für Administration › Einstellungen › «Kontakt und Anschrift
     | Sekundarschule» (App\Support\RegistrySettings, #314). Gelten im Formular (Kopf, Hinweis Rückseite,
     | Einteilungsgesuche), auf Hilfe, Rechtliches und den Info-Seiten und in den Mails; ersetzen das frühere
-    | REGISTRY_CONTACT. Nur Funktionsangaben (Auflagen 122, 801, 1160). Vorgaben: Sekundarschule Bülach, Vorlage SJ 27/28.
+    | REGISTRY_CONTACT. Nur Funktionsangaben (Auflagen 122, 801, 1170). Vorgaben: Sekundarschule Bülach, Vorlage SJ 27/28.
     | Logo: Datei je Instanz (REGISTRY_FORM_LOGO; JPEG oder PNG ohne Transparenz und nicht interlaced, ausserhalb von
     | public/, ohne Metadaten). Leer = kein Logo, dann steht der Name der Schule im Kopf. Nicht gesetzt = Logo der Sek
     | Bülach, aber nur solange der Name der Schule in den Einstellungen «Sekundarschule Bülach» ist.

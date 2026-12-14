@@ -73,7 +73,7 @@ final class ParentInvitationsTest extends TestCase
         $this->assertStringContainsString('/eltern#t=registry_par_', $text);
         // zufälliges Token entfernen, sonst trifft «6a» bzw. der Code gelegentlich darin
         $plain = (string) preg_replace('/registry_par_[A-Za-z0-9_-]+/', 'registry_par_TOKEN', $text);
-        // Kontakt und Anschrift der Schule auch einzeln nicht (Auflage 1161, #314)
+        // Kontakt und Anschrift der Schule auch einzeln nicht (Auflage 1171, #314)
         $school = RegistrySettings::school();
         foreach (['Zoë', 'Bärtschi', '6a', 'Schulzimmer', 'Testhaus', $code, 'Emil', 'Elternteil', $school['street'], $school['locality'], $school['phone'], $school['email']] as $value) {
             if ($value !== '') {

@@ -32,7 +32,7 @@ export default function AuthLayout({
                 ) : null}
                 {children}
             </main>
-            <RegistryFooter />
+            <RegistryFooter centered />
         </div>
     );
 }

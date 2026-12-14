@@ -162,7 +162,7 @@ export default function SidebarShell({
                 }
             >
                 <div className="flex min-h-[calc(100dvh-3.25rem)] flex-col">
-                    <TestModeBar />
+                    <TestModeBar sideNav />
                     <main
                         id="inhalt"
                         className={cn(

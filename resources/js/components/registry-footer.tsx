@@ -15,9 +15,12 @@ import type { SharedProps } from '@/types/shared';
  */
 export default function RegistryFooter({
     sideNav = false,
+    centered = false,
 }: {
     /** Layout mit Seitenleiste: «Automatisch» richtet links aus */
     sideNav?: boolean;
+    /** Immer zentriert wie der Inhalt der Anmeldeseiten, unabhängig von der Ausrichtung */
+    centered?: boolean;
 }) {
     const page = usePage<SharedProps>();
     const [view] = useViewWidth();
@@ -27,7 +30,9 @@ export default function RegistryFooter({
         <AppFooter
             {...page.props.footer}
             widthClassName={pageWidthClass(view, page.component)}
-            alignClassName={viewAlignClass(align, sideNav)}
+            alignClassName={
+                centered ? 'mx-auto' : viewAlignClass(align, sideNav)
+            }
         />
     );
 }

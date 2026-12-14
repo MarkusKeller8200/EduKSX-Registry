@@ -5,10 +5,12 @@ import {
     cn,
     NativeSelect,
     useViewAlign,
+    useViewWidth,
     viewAlignClass,
 } from '@eduksx/ui';
 import { useId, useState } from 'react';
 import DemoTourCard from '@/components/demo-tour';
+import { pageWidthClass } from '@/hooks/use-view-width';
 import type { SharedProps } from '@/types/shared';
 
 type Demo = NonNullable<SharedProps['demo']>;
@@ -30,7 +32,7 @@ function DemoStrip({ demo, align }: { demo: Demo; align: string }) {
             >
                 <div
                     className={cn(
-                        'flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1',
+                        'flex flex-wrap items-center gap-x-4 gap-y-1',
                         align,
                     )}
                 >
@@ -104,9 +106,15 @@ export default function TestModeBar({
     /** Layout mit Seitenleiste: Text der Leisten wie der Inhalt ausrichten (KONZEPT-TOKENS 4.3a) */
     sideNav?: boolean;
 } = {}) {
-    const { demo } = usePage<SharedProps>().props;
+    const page = usePage<SharedProps>();
+    const { demo } = page.props;
     const [viewAlign] = useViewAlign();
-    const align = viewAlignClass(viewAlign, sideNav);
+    const [view] = useViewWidth();
+    // Breite und Ausrichtung wie der Inhalt der Seite (#303)
+    const align = cn(
+        viewAlignClass(viewAlign, sideNav),
+        pageWidthClass(view, page.component),
+    );
     return (
         <>
             {demo ? <DemoStrip demo={demo} align={align} /> : null}
@@ -119,7 +127,9 @@ export default function TestModeBar({
 export function DemoBar() {
     const { demo } = usePage<SharedProps>().props;
     // Anmeldeseiten bleiben fest zentriert
-    return demo ? <DemoStrip demo={demo} align="mx-auto" /> : null;
+    return demo ? (
+        <DemoStrip demo={demo} align="mx-auto max-w-page-optimized" />
+    ) : null;
 }
 
 function TestModeSection({ align }: { align: string }) {
@@ -148,7 +158,7 @@ function TestModeSection({ align }: { align: string }) {
         >
             <div
                 className={cn(
-                    'flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2',
+                    'flex flex-wrap items-center gap-x-4 gap-y-2',
                     align,
                 )}
             >

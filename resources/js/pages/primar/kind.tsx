@@ -260,11 +260,7 @@ export default function PrimaryStudent({
             {errors.student !== undefined ? (
                 <Alert variant="destructive">{errors.student}</Alert>
             ) : null}
-            <form
-                onSubmit={submit}
-                className="flex max-w-5xl flex-col gap-6"
-                noValidate
-            >
+            <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
                 <PageSection
                     number={1}
                     title="Personalien"

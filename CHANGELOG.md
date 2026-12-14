@@ -151,6 +151,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Seitenbreite je Seitenart (#303): Info-Seiten (Startseite, Info, Hilfe, Rechtliches, Demo, Elternzugang) folgen
+  «Darstellungsoptimiert» und «Breit», bei «Voll» bleiben sie auf «Breit». Seiten mit Eingaben, Tabellen und Listen
+  (auch Formulare, Detailseiten und das Lehrpersonen-Menü) nutzen alle Stufen bis «Voll». Nur Anmeldung und Einstieg
+  bleiben schmal. Menüleisten von KLP und Eltern sowie Test- und Demo-Leiste laufen mit der Seitenbreite.
 - Versionsanzeige unten links nach dem Schema von EduKSX-Core (#297): Stufe je Umgebung aus `APP_STUFE` (dev, beta, rc,
   stabil; fehlt = dev). Auf DEV die künftige Version mit Build-Nummer (z. B. «0.5.0-dev.312») mit Stempel «DEV» und
   Commit, auf TEST die Vorabversion mit Stempel «Beta» bzw. «RC», in Produktion nur die finale Version ohne Stempel und

@@ -34,6 +34,8 @@ final class SitemapTest extends TestCase
         // Technik und Steckbrief; Suchmaschinen (S5/S6)
         '/robots.txt', '/sitemap.xml', '/.well-known/eduksx-module.json', '/up', '/health', '/openapi/registry-v1.json', '/storage/{path}',
         '/_inertia/devtools/entries', '/_inertia/devtools/entries/{id}',
+        // unbekannte Adresse: Seite «Seite nicht gefunden» (#308)
+        '/{fallbackPlaceholder}',
         // feste Menüadressen und alte Adressen: Weiterleitung
         '/verwaltung', '/verwaltung/runden/{pfad?}', '/verwaltung/einschulung/{part}', '/verwaltung/zuteilung/{part}',
         '/primar/aktuell/{part}', '/admin/organisationen/{path?}', '/admin/primarschulgemeinden/{path?}',

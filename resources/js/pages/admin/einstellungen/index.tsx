@@ -20,7 +20,7 @@ type Setting = {
     multiline?: boolean;
     value: string | number | boolean;
     default: string | number | boolean;
-    source: 'default' | 'administration' | 'environment' | 'connection';
+    source: 'default' | 'administration' | 'environment';
     source_label: string;
     locked: boolean;
 };
@@ -28,8 +28,8 @@ type Setting = {
 type Group = { label: string; settings: Setting[] };
 
 /**
- * Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Vorgaben einer neuen Einschulung und Angaben der
- * Schule. Gespeichert werden nur Abweichungen von der Vorgabe; jede Änderung steht im Sicherheitsprotokoll. Die Regeln
+ * Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Rubrik «Stufenübertritt» (Tage als TT.MM., #313)
+ * und Angaben der Schule. Gespeichert werden nur Abweichungen von der Vorgabe; jede Änderung steht im Sicherheitsprotokoll. Die Regeln
  * (Format, Bereich, Pflicht) prüft der Server.
  *
  * Alles rund um Mails (Verbindungen, Absender, Versand nach Mailart, Vorlagen) steht seit #315 unter
@@ -229,30 +229,18 @@ function SettingsForm({ groups }: { groups: Group[] }) {
     );
 }
 
-/** Hinweis eines Felds mit Stand; Absender der Standard-Verbindung ohne «Vorgabe», mit Verweis auf den Abschnitt. */
+/** Hinweis eines Felds mit Stand und, wenn abweichend, der Vorgabe. */
 function SettingHint({ setting }: { setting: Setting }) {
-    if (setting.source === 'connection') {
-        return (
-            <>
-                {setting.hint} Stand: {setting.source_label}.{' '}
-                <a href="#e-mail-versand" className="underline">
-                    Zum Abschnitt «E-Mail-Versand»
-                </a>
-            </>
-        );
-    }
+    const text = `${setting.hint} Stand: ${setting.source_label}${
+        setting.source !== 'default' &&
+        String(setting.default) !== '' &&
+        setting.multiline !== true
+            ? `; Vorgabe ${defaultLabel(setting)}`
+            : ''
+    }`;
 
-    return (
-        <>
-            {`${setting.hint} Stand: ${setting.source_label}${
-                setting.source !== 'default' &&
-                String(setting.default) !== '' &&
-                setting.multiline !== true
-                    ? `; Vorgabe ${defaultLabel(setting)}`
-                    : ''
-            }.`}
-        </>
-    );
+    // Vorgabe wie «31.03.» endet schon mit Punkt (#313)
+    return <>{text.endsWith('.') ? text : `${text}.`}</>;
 }
 
 /** Vorgabe lesbar: Schalter als «ein/aus», Auswahl mit Bezeichnung. */

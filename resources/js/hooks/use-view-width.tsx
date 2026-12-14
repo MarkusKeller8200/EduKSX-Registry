@@ -40,12 +40,12 @@ export function migrateLegacyViewWidth(): void {
 }
 
 /**
- * Seitenarten der Breite (#303, Entscheid Markus 14.12.2026, ersetzt die Liste nach KONZEPT-ADMIN AD19):
+ * Seitenarten der Breite (#303, Entscheid Projektverantwortliche:r 14.12.2026, ersetzt die Liste nach KONZEPT-ADMIN AD19):
  * - `info` (Info-, Hilfe-, Rechts- und Demo-Seiten, Startseite, Elternzugang): «Darstellungsoptimiert» und «Breit»;
  *   bei «Voll» gilt «Breit», damit Fliesstext lesbar bleibt.
  * - `arbeit` (Seiten mit Eingaben, Tabellen, Listen, auch Formulare und Detailseiten): alle Stufen inklusive «Voll».
  *   Vorgabe für jede Seite ohne Eintrag.
- * - `schmal` (Anmeldung): immer «Darstellungsoptimiert»; nur «Mobil» macht sie schmaler.
+ * - `schmal` (Anmeldung, Einstieg und Code von KLP und Eltern): höchstens «Darstellungsoptimiert»; nur «Mobil» macht sie schmaler.
  * Einträge = Inertia-Komponente bzw. Präfix mit «/» am Ende. Die Höchststufe gehört später in `@eduksx/ui`
  * (EduKSX-UI#215).
  */

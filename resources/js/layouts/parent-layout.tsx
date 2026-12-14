@@ -37,7 +37,7 @@ const WARN_SECONDS = 120;
 
 /**
  * Layout des Elternzugangs (#224, Muster transition-layout): schlank und mobil zuerst, ohne Namen von Schule oder Ort;
- * nach der Anmeldung «Abmelden» auf jeder Seite und das Menü Übersicht · Angaben · Termin · Rückmeldung (#225–#228). Kopfzeile mit Suche, Ansicht, Farbschema, Kontrast und Erscheinungsbild wie überall (EduKSX-UI DS15/DS16: Externe haben dieselben Umschalter; Wahl nur im Browser); Breite wie Info-Seiten: «Darstellungsoptimiert» und «Breit», bei «Mobil» 384 px (#303). Mit
+ * nach der Anmeldung «Abmelden» auf jeder Seite und das Menü Übersicht · Angaben · Termin · Rückmeldung (#225–#228). Kopfzeile mit Suche, Ansicht, Farbschema, Kontrast und Erscheinungsbild wie überall (EduKSX-UI DS15/DS16: Externe haben dieselben Umschalter; Wahl nur im Browser); Breite wie Info-Seiten: «Darstellungsoptimiert» und «Breit», bei «Mobil» 384 px; die Code-Eingabe bleibt schmal (#303). Mit
  * `session` warnt das Layout 2 Minuten vor dem Ablauf der Sitzung und bietet «Angemeldet bleiben» an (WCAG 2.2.1);
  * die absolute Höchstdauer von 1 Stunde lässt sich nicht verlängern.
  */

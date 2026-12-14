@@ -70,7 +70,7 @@ final class AdminEnvironmentTest extends TestCase
         $this->assertDatabaseHas('security_events', ['action' => 'developer.environment_viewed']);
 
         // Bestätigung älter als die Frist → zuerst zweiter Faktor
-        $this->travel(30)->minutes();
+        $this->travel(11)->minutes();
         $this->get('/admin/entwickler/umgebung')->assertRedirect(route('admin.step-up'));
 
         $this->app->detectEnvironment(fn (): string => 'production');

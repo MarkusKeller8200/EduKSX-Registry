@@ -142,6 +142,7 @@ final class ClassParentInfos
      * @param  array<string, mixed>  $values
      *
      * @throws ValidationException
+     * @throws UniqueConstraintViolationException erster Eintrag gleichzeitig angelegt
      */
     private function writeLocked(TransitionClass $class, int $lockVersion, array $values, string $event): ClassParentInfo
     {

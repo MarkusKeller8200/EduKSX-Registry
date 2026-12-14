@@ -139,7 +139,7 @@ export default function MailTemplatesIndex({
                                         <TableHead scope="row">
                                             <Link
                                                 href={`/admin/mail/vorlagen/${template.key}`}
-                                                className={`font-medium text-primary underline-offset-4 hover:underline ${FOCUS_RING}`}
+                                                className={`font-medium underline underline-offset-4 ${FOCUS_RING}`}
                                             >
                                                 {template.label}
                                             </Link>

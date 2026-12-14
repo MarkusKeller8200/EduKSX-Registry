@@ -95,10 +95,10 @@ export default function MailPlaceholders({
                                 disabled={off}
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => onInsert(p.name)}
-                                aria-label={`Platzhalter {${p.name}} einfügen: ${p.label}`}
                                 className="flex w-full flex-col items-start gap-0.5 rounded-md border border-border px-2.5 py-1.5 text-left text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <span className="flex flex-wrap items-center gap-2">
+                                    <span className="sr-only">Einfügen: </span>
                                     <code className="rounded bg-muted px-1 font-mono text-xs">
                                         {`{${p.name}}`}
                                     </code>

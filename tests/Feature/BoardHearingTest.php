@@ -163,6 +163,8 @@ final class BoardHearingTest extends TestCase
 
     public function test_erfassen_verschluesselt_mit_locking_und_protokoll_ohne_werte(): void
     {
+        // Feste Uhrzeit: sonst trifft die Suche nach «17:15» created_at, wenn der Test genau dann läuft.
+        $this->travelTo(now()->setTime(9, 3));
         $this->referred();
         $this->signIn('school_head');
 

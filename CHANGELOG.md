@@ -125,9 +125,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Demo, geführter Rundgang (AD27): Solange der Rundgang läuft, blendet das Banner die Felder «Rolle» und «Sicht KLP»
+  aus und zeigt «Rolle und Sicht wechselt der Rundgang.» (Wunsch Markus 14.12.2026).
 - Startseite: neuer Einleitungstext (Wunsch Markus 14.12.2026). Registry begleitet Lehrpersonen und Verwaltungen beim
   Übertritt, führt durch den Übertrittsprozess und ermöglicht einen standardisierten Übergang.
-
 - `AGENTS.md`: Klarstellung, dass «Registry» die Fachanwendung ist und nicht das Modulregister der Plattform (#281).
 - Auskunft nach § 20 IDG über das Kind (#267): In den Kategorien «Schullaufbahn» und «Sonderpädagogische Massnahmen
   der Schullaufbahn» (verknüpfte lernende Person) stehen Von/Bis der Massnahmen neu als Datum TT.MM.JJJJ statt

@@ -85,6 +85,7 @@ use App\Http\Middleware\TransitionHeaders;
 use App\Support\RegistrySettings;
 use App\Support\SearchIndex;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -804,3 +805,11 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, E
         Route::put('/rueckmeldung', [ParentResponseController::class, 'update'])->middleware('throttle:20,1')->name('eltern.response.update');
     });
 });
+
+// Unbekannte Adresse (#308): innerhalb der web-Gruppe, damit die Seite «Seite nicht gefunden» Sitzung, Anmeldestand
+// und Fusszeile hat (NotFoundPage); /api/* bleibt ausserhalb und antwortet weiter als application/problem+json. Alle
+// Methoden (sonst 405 statt 404 für POST & Co.), ohne CSRF-Prüfung (sonst 419 statt 404); die Route tut nichts.
+Route::any('{fallbackPlaceholder}', fn () => abort(404))
+    ->where('fallbackPlaceholder', '(?!api(/|$)).*')
+    ->fallback()
+    ->withoutMiddleware(PreventRequestForgery::class);

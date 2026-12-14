@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Seite «Seite nicht gefunden» bei falscher Adresse (#308). Statt der nackten 404-Seite zeigt die Registry eine
+  Info-Seite mit Pfad «Start › Seite nicht gefunden», Knopf «Zur Startseite» und automatischer Weiterleitung zur
+  Startseite nach 10 Sekunden (sichtbarer Countdown, «Hier bleiben» hält an). Gilt für unbekannte Adressen
+  (`Route::fallback` in der web-Gruppe, alle Methoden) und für `abort(404)` in Web-Routen; Status bleibt 404, API und
+  JSON-Anfragen unverändert. @eduksx/ui hat noch keine Fehlerseite (Katalog 20), darum lokal (`pages/fehler.tsx`,
+  `App\Http\Errors\NotFoundPage`).
 - Pfad (Breadcrumbs) auf den Seiten ohne Seitenleiste (#302). Info-Seiten zeigen über dem Titel z. B.
   «Start › Info › Eltern», Hilfe und Rechtliches «Start › Hilfe», die Demo «Start › Demo › Postfach»; so findet man
   ohne Zurück-Knopf des Browsers zurück. Lehrpersonen- und Elternzugang zeigen den Pfad nach der Anmeldung zusätzlich

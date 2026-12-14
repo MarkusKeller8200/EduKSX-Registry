@@ -1,6 +1,7 @@
 <?php
 
 use App\Demo\DemoMode;
+use App\Http\Errors\NotFoundPage;
 use App\Http\Middleware\EnsureDemoMode;
 use App\Http\Middleware\EnsureNotDemo;
 use App\Http\Middleware\EnsureRecentTwoFactor;
@@ -78,4 +79,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // API: Fehler als application/problem+json mit code und request_id aus eduksx/core (API-Standard A6)
         Problem::register($exceptions);
+
+        // Falsche Adresse (#308): freundliche Seite mit Weiterleitung zur Startseite statt der nackten 404-Seite
+        $exceptions->respond(NotFoundPage::respond(...));
     })->create();

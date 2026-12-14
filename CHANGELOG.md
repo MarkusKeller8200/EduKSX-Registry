@@ -17,7 +17,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   1200–1203). Signaturen (Entscheid Markus): die der Schulverwaltung Sek für Einladungen an die Schulverwaltungen
   Primar und Mails ohne Gemeinde, die der Schulverwaltung Primar (neu unter «Gemeinde», Spalte
   `sending_municipalities.mail_signature`) für Mails zu ihrer Gemeinde an Klassenlehrpersonen und Eltern; ohne eigene
-  gilt die der Sek. «Adresse bestätigen» an Eltern endet neutral mit «Ihre Schule». Gespeicherte Einladungstexte mit
+  gilt die der Sek; das gilt auch für alle Mails an Eltern (Entscheid Markus, Auflage 740 angepasst). Gespeicherte Einladungstexte mit
   Schluss «{schule}» enden neu mit «{signatur}» (Daten-Migration). Mails sind neu reiner Text aus den Vorlagen statt
   Blade-Ansichten.
 

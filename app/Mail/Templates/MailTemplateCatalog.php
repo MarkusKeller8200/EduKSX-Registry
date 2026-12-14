@@ -27,12 +27,6 @@ final class MailTemplateCatalog
     public const COMMON = ['schule', 'kontakt', 'kontaktstelle', 'strasse', 'plz_ort', 'adresse', 'telefon', 'email_schule', 'signatur'];
 
     /**
-     * Neutrale Signatur ohne Name der Schule und ohne Ort (Auflagen 740, 1201): Mails an eine noch nicht bestätigte
-     * Adresse der Eltern. Diese Vorlagen kennen keine Angaben der Schule.
-     */
-    public const NEUTRAL_SIGNATURE = 'Ihre Schule';
-
-    /**
      * Beschreibung und Beispielwert je Platzhalter (Beispiele erfunden, nie echte Personendaten).
      *
      * @var array<string, array{0: string, 1: string}>
@@ -105,7 +99,7 @@ final class MailTemplateCatalog
     /**
      * Vorlagen nach Mailart.
      *
-     * @return array<string, array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality'|'neutral', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}>
+     * @return array<string, array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}>
      */
     public static function all(): array
     {
@@ -114,7 +108,7 @@ final class MailTemplateCatalog
         return $all ??= self::build();
     }
 
-    /** @return array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality'|'neutral', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}|null */
+    /** @return array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}|null */
     public static function get(string $key): ?array
     {
         return self::all()[$key] ?? null;
@@ -129,10 +123,10 @@ final class MailTemplateCatalog
             return [];
         }
 
-        return array_values(array_unique([...$template['placeholders'], ...($template['signature'] === 'neutral' ? ['signatur'] : self::COMMON)]));
+        return array_values(array_unique([...$template['placeholders'], ...self::COMMON]));
     }
 
-    /** @return array<string, array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality'|'neutral', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}> */
+    /** @return array<string, array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}> */
     private static function build(): array
     {
         $one = fn (string $subject, string $body): array => [self::STANDARD => ['label' => 'Standard', 'subject' => $subject, 'body' => $body]];
@@ -244,7 +238,7 @@ final class MailTemplateCatalog
             )),
 
             // Elternzugang
-            'eltern-bestaetigen' => $t(MailGroup::ParentAccess, 'Adresse bestätigen', 'Erziehungsberechtigte', 'Wenn Eltern eine E-Mail-Adresse angeben. Neutral signiert, weil die Adresse noch nicht bestätigt ist.', 'neutral', ['anrede', 'link', 'schutzhinweis', 'stunden'], $one(
+            'eltern-bestaetigen' => $t(MailGroup::ParentAccess, 'Adresse bestätigen', 'Erziehungsberechtigte', 'Wenn Eltern eine E-Mail-Adresse angeben.', 'municipality', ['anrede', 'link', 'schutzhinweis', 'stunden'], $one(
                 'Bitte bestätigen Sie Ihre E-Mail-Adresse',
                 "{anrede}\n\nDie Schule möchte Ihnen Informationen zum Übertritt in die Sekundarstufe per E-Mail senden. Bitte bestätigen Sie, dass diese E-Mail-Adresse Ihnen gehört.\n\nÖffnen Sie dazu diesen Link und wählen Sie «Adresse bestätigen»:\n{link}\n\n{schutzhinweis}\n\nHaben Sie diese E-Mail nicht erwartet? Dann müssen Sie nichts tun. Ohne Bestätigung erhalten Sie keine weiteren E-Mails dieser Art.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
             )),

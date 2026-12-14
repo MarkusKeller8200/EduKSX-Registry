@@ -31,7 +31,6 @@ const SIGNATURE_ID = 'signatur-sek';
 const SIGNATURE_LABELS: Record<TemplateRow['signature'], string> = {
     secondary: 'Sek',
     municipality: 'Gemeinde (sonst Sek)',
-    neutral: 'Neutral',
 };
 
 type TemplateRow = {
@@ -43,7 +42,7 @@ type TemplateRow = {
     variants: number;
     customized: boolean;
     /** Signatur der Sek oder der Schulverwaltung Primar der Gemeinde */
-    signature: 'secondary' | 'municipality' | 'neutral';
+    signature: 'secondary' | 'municipality';
 };
 
 type Group = {

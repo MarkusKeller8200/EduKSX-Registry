@@ -253,7 +253,6 @@ class MailCommunicationController extends Controller
                 'trigger' => $template['trigger'],
                 'signature' => match ($template['signature']) {
                     'municipality' => 'Signatur der Schulverwaltung Primar der Gemeinde (ohne eigene: Signatur der Sek)',
-                    'neutral' => 'Neutral «'.MailTemplateCatalog::NEUTRAL_SIGNATURE.'» (Adresse noch nicht bestätigt, ohne Name der Schule und Ort)',
                     default => 'Signatur der Schulverwaltung Sek',
                 },
                 'variant' => ['key' => $variant, 'label' => $default['label']],
@@ -269,7 +268,7 @@ class MailCommunicationController extends Controller
                     ? trim(($connection->from_name ?? config('app.name')).' <'.$connection->from_address.'>')
                     : trim($settings->string('mail.from_name').' <'.$settings->string('mail.from_address').'>'),
             ],
-            'placeholders' => $this->placeholderList(MailTemplateCatalog::placeholders($key), $template['required'], $template['signature'] === 'neutral'),
+            'placeholders' => $this->placeholderList(MailTemplateCatalog::placeholders($key), $template['required']),
             'step_up_fresh' => $this->fresh($request),
             'step_up_url' => route('admin.mail.step-up', ['zurueck' => 'vorlagen', 'vorlage' => $key, 'fassung' => $variant], absolute: false),
         ]);
@@ -334,13 +333,13 @@ class MailCommunicationController extends Controller
      * @param  list<string>  $required
      * @return list<array{name: string, label: string, example: string, required: bool, bodyOnly: bool}>
      */
-    private function placeholderList(array $names, array $required, bool $neutral = false): array
+    private function placeholderList(array $names, array $required): array
     {
         $list = [];
         foreach ($names as $name) {
             [$label, $example] = MailTemplateCatalog::PLACEHOLDERS[$name] ?? [$name, ''];
             if ($name === 'signatur') {
-                $example = $neutral ? MailTemplateCatalog::NEUTRAL_SIGNATURE : MailTemplates::secondarySignature();
+                $example = MailTemplates::secondarySignature();
             } elseif (array_key_exists($name, MailTemplates::schoolValues()) && MailTemplates::schoolValues()[$name] !== '') {
                 $example = MailTemplates::schoolValues()[$name];   // Angaben der Schule: echte Funktionsangaben
             }

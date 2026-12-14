@@ -61,7 +61,7 @@ trait TemplatedMail
         if ($custom === null) {
             return $rendered;
         }
-        $values = MailTemplates::valuesFor($key, $this->signatureText) + $this->templateValues();
+        $values = MailTemplates::commonValues($this->signatureText) + $this->templateValues();
         $required = MailTemplateCatalog::get($key)['required'] ?? [];
 
         return [

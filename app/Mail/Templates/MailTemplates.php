@@ -166,26 +166,12 @@ final class MailTemplates
     {
         $template = MailTemplateCatalog::get($key) ?? throw new \InvalidArgumentException("Unbekannte Mail-Vorlage «{$key}».");
         $texts = self::texts($key, $variant);
-        $all = self::valuesFor($key, $signature) + $values;
+        $all = self::commonValues($signature) + $values;
 
         return [
             'subject' => self::renderSubject($texts['subject'], $all),
             'body' => self::renderBody($texts['body'], $all, $template['required']),
         ];
-    }
-
-    /**
-     * Allgemeine Werte einer Vorlage: neutral signierte Vorlagen (Auflage 1201) kennen nur die neutrale Signatur.
-     *
-     * @return array<string, string>
-     */
-    public static function valuesFor(string $key, ?string $signature = null): array
-    {
-        if ((MailTemplateCatalog::get($key)['signature'] ?? null) === 'neutral') {
-            return ['signatur' => MailTemplateCatalog::NEUTRAL_SIGNATURE];
-        }
-
-        return self::commonValues($signature);
     }
 
     /**

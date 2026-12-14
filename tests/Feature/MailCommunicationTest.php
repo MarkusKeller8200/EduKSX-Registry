@@ -182,8 +182,8 @@ final class MailCommunicationTest extends TestCase
         $this->get('/admin/mail/zweiter-faktor?zurueck=vorlagen&vorlage=fremd')->assertRedirect('/admin/mail/vorlagen');
     }
 
-    /** Auflagen 1201, 1202: fester Schutzhinweis in Elternmails, neutrale Signatur an die unbestätigte Adresse. */
-    public function test_elternmails_mit_festem_schutzhinweis_und_neutraler_bestaetigung(): void
+    /** Auflagen 1201, 1202: fester Schutzhinweis in Elternmails, Signatur der Gemeinde. */
+    public function test_elternmails_mit_festem_schutzhinweis_und_signatur_der_gemeinde(): void
     {
         app(Settings::class)->set(['school.name' => 'Sekundarschule Musterhausen', 'school.locality' => '9999 Musterhausen']);
         $municipality = SendingMunicipality::factory()->create(['name' => 'Primarschule Beispielhausen']);
@@ -198,15 +198,11 @@ final class MailCommunicationTest extends TestCase
         $this->assertStringContainsString('Der Link gilt bis 15.06.2027. Er gilt nur für Sie. Bitte leiten Sie diese E-Mail nicht weiter.', $access);
         $this->assertStringEndsWith("Der Link gilt bis 15.06.2027. Er gilt nur für Sie. Bitte leiten Sie diese E-Mail nicht weiter.\n\nFreundliche Grüsse\nSchulverwaltung Primar\nBeispielhausen", $access);
 
-        $confirm = new ParentConfirmMail('Erika', 'https://registry.schule.example/b#t=y', 48);
-        $confirm->signedBy($municipality);
+        // auch an die noch unbestätigte Adresse: Signatur der Gemeinde (Entscheid Markus 14.12.2026, Auflage 1201)
+        $confirm = (new ParentConfirmMail('Erika', 'https://registry.schule.example/b#t=y', 48))->signedBy($municipality);
         $text = (string) $confirm->content()->with['body'];
-        $this->assertStringContainsString('Der Link gilt 48 Stunden. Bitte leiten Sie diese E-Mail nicht weiter.', $text);
-        $this->assertStringEndsWith('Ihre Schule', $text);
-        foreach (['Musterhausen', 'Beispielhausen', 'Schulverwaltung'] as $forbidden) {
-            $this->assertStringNotContainsString($forbidden, $text, 'unbestätigte Adresse: '.$forbidden);
-        }
-        $this->assertNotContains('schule', MailTemplateCatalog::placeholders('eltern-bestaetigen'));
+        $this->assertStringContainsString("Der Link gilt 48 Stunden. Bitte leiten Sie diese E-Mail nicht weiter.\n\nFreundliche Grüsse", $text);
+        $this->assertStringEndsWith("Schulverwaltung Primar\nBeispielhausen", $text);
     }
 
     public function test_gespeicherter_einladungstext_endet_mit_signatur(): void

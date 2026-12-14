@@ -83,6 +83,7 @@ export function PageSection({
     columns = 2,
     id,
     className,
+    stacked = false,
 }: {
     number?: number;
     title: ReactNode;
@@ -92,8 +93,65 @@ export function PageSection({
     columns?: 1 | 2;
     id?: string;
     className?: string;
+    /**
+     * Ohne linke Spalte (Vorschlag 14.12.2026): Nummer und Titel als Überschrift über dem Inhalt, Erklärung und
+     * Hinweise darunter, der Inhalt nutzt die volle Breite.
+     */
+    stacked?: boolean;
 }) {
     const headingId = useId();
+
+    if (stacked) {
+        return (
+            <section
+                id={id}
+                aria-labelledby={headingId}
+                className={cn(
+                    'flex scroll-mt-20 flex-col gap-3 border-border not-first-of-type:border-t not-first-of-type:pt-6',
+                    className,
+                )}
+            >
+                <h2
+                    id={headingId}
+                    className="flex items-center gap-3 text-lg font-semibold"
+                >
+                    {number !== undefined ? (
+                        <span
+                            aria-hidden
+                            className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground"
+                        >
+                            {number}
+                        </span>
+                    ) : null}
+                    {title}
+                </h2>
+                {description ? (
+                    <div
+                        className={cn(
+                            'flex max-w-4xl flex-col gap-2 text-sm text-muted-foreground',
+                            number !== undefined && 'sm:pl-9',
+                        )}
+                    >
+                        {description}
+                    </div>
+                ) : null}
+                {panel ? (
+                    <div
+                        className={cn(
+                            'grid min-w-0 content-start gap-4 rounded-lg border border-border bg-card p-4 sm:p-5',
+                            columns === 2 && 'sm:grid-cols-2',
+                        )}
+                    >
+                        {children}
+                    </div>
+                ) : (
+                    <div className="flex min-w-0 flex-col gap-4">
+                        {children}
+                    </div>
+                )}
+            </section>
+        );
+    }
 
     return (
         <section

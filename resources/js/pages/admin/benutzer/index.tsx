@@ -86,7 +86,7 @@ export default function UsersIndex({
                 <Alert variant="destructive">{errors.request}</Alert>
             ) : null}
 
-            <PageSection
+            <PageSection stacked
                 id="antraege"
                 number={1}
                 title="Offene Anträge auf Administration, sensible Rollen und die Zusatzrolle «Auskunft»"
@@ -109,7 +109,7 @@ export default function UsersIndex({
                 </TablePanel>
             </PageSection>
 
-            <PageSection
+            <PageSection stacked
                 id="konten"
                 number={2}
                 title="Konten"

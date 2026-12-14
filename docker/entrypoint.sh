@@ -21,13 +21,27 @@ done
 ROLE="${REGISTRY_ROLE:-web}"
 
 # Ausgerollte Version für den Hinweis «Neue Version verfügbar» (EduKSX-UI DS30): public/version.json mit denselben
-# Werten wie App\Support\AppVersion (VERSION, kurzer Commit aus REGISTRY_BUILD). Die App fragt sie regelmässig ab.
+# Werten wie App\Support\AppVersion (Core-Schema: Stufe aus APP_STUFE, fehlt = dev; auf dev die künftige Version aus
+# APP_VERSION, sonst VERSION; kurzer Commit aus REGISTRY_BUILD). Die App fragt sie regelmässig ab.
 if [ "$ROLE" = "web" ]; then
     app_version="$(tr -d ' \r\n' < VERSION 2>/dev/null | grep -E '^[0-9A-Za-z.+-]{1,40}$' || true)"
+    app_stage="$(printf '%s' "${APP_STUFE:-dev}" | tr 'A-Z' 'a-z' | tr -d ' \r\n')"
+    case "$app_stage" in dev|beta|rc|stabil) ;; *) app_stage="dev" ;; esac
+    if [ "$app_stage" = "dev" ]; then
+        app_dev="$(printf '%s' "${APP_VERSION:-}" | cut -d+ -f1 | grep -E '^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$' || true)"
+        [ -n "$app_dev" ] && app_version="$app_dev"
+    else
+        # Vorabversion in VERSION: Stempel aus der Version (nie ohne Stempel, nie «Beta» auf einer RC)
+        case "${app_version%%+*}" in
+            *-beta*) app_stage="beta" ;;
+            *-rc*) app_stage="rc" ;;
+            *-*) app_stage="dev" ;;
+        esac
+    fi
     app_build="$(printf '%s' "${REGISTRY_BUILD:-}" | tr 'A-F' 'a-f' | grep -E '^[0-9a-f]{7,40}$' | cut -c1-7 || true)"
     # Gleiche Regeln wie AppVersion (kurzer Commit nur aus [0-9a-f]); ohne gültige Version keine Datei (kein Hinweis)
     if [ -n "$app_version" ]; then
-        printf '{"version":"%s","stage":"beta","build":"%s"}\n' "$app_version" "$app_build" > public/version.json
+        printf '{"version":"%s","stage":"%s","build":"%s"}\n' "$app_version" "$app_stage" "$app_build" > public/version.json
     else
         rm -f public/version.json
     fi

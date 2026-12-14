@@ -98,6 +98,26 @@ nichts; die Ereignisse bleiben in der Outbox und werden nach 90 Tagen gelöscht.
 `/docker/registry/.env` setzen (nur https, Schlüssel ≥ 32 Zeichen, trägt Projektverantwortliche:r ein). Der `scheduler`
 stellt jede Minute zu (`registry:ereignisse-zustellen`) und räumt täglich auf (`registry:ereignisse-aufraeumen`).
 
+## Versionsanzeige und Stufe
+
+Version und Stufe unten links (Seitenleiste und Fusszeile) folgen dem Schema von EduKSX-Core (docs/GITHUB-ABLAUF.md
+› «Stufe in der Anwendung anzeigen»). Weil TEST dasselbe Image wie main bekommt (**test-freigeben**), legt nicht der
+Build die Stufe fest, sondern jede Umgebung mit `APP_STUFE`:
+
+| Umgebung | `APP_STUFE` | Anzeige |
+|---|---|---|
+| dev (Hostinger) | nicht gesetzt oder `dev` | künftige Version aus dem Build, z. B. «0.5.0-dev.312», Stempel «DEV», Commit |
+| registry-test, Schulung (eduksx-test-01) | `beta` bzw. `rc` | Version aus `VERSION`, z. B. «0.5.0-beta.1», Stempel «Beta»/«RC», Commit |
+| Produktion, Instanzen der Schulen (`docker/schule.env.example`), Demo (`compose.demo.yaml`) | `stabil` | finale Version aus `VERSION`, ohne Stempel und ohne Commit |
+
+Fehlt `APP_STUFE`, gilt `dev` (sicherer Standard: nie ein Stand ohne Stempel). **Vor dem ersten Ausrollen** dieses
+Stands muss deshalb jede Umgebung ausser dev `APP_STUFE` gesetzt haben, sonst zeigt sie «DEV». Steht in `VERSION` eine
+Vorabversion, kommt der Stempel aus der Version («0.5.0-rc.1» zeigt immer «RC», auch mit `stabil` oder `beta`). Mit
+`beta`/`rc` und finaler `VERSION` (Übergang bis zur ersten Vorabversion) zeigt TEST die finale Nummer mit Stempel.
+Abweichend von Core erscheint bei «stabil» auch kein Commit im Tooltip (der Stempel fehlt dort ganz). Die künftige DEV-Version berechnet **image** mit `release.py build-info --stufe dev`
+(kleinster offener Release-Meilenstein, Build-Nummer) und gibt sie als Build-Argument `APP_VERSION` mit. Die Stacks
+auf eduksx-test-01 und in Produktion setzen `APP_STUFE` im Repo MarKusSX-Operation.
+
 ## Suchmaschinen (#238)
 
 Nur mit `APP_ENV=production` (und ohne Demo) sind Startseite, Info-Seiten, Hilfe und Rechtliches für Suchmaschinen

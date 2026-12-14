@@ -39,6 +39,7 @@ final class SchoolTemplateTest extends TestCase
 
         $this->assertSame('production', $env['APP_ENV'] ?? null);
         $this->assertSame('false', $env['APP_DEBUG'] ?? null);
+        $this->assertSame('stabil', $env['APP_STUFE'] ?? null, 'Versionsanzeige ohne DEV-Stempel');
         $this->assertNotSame('true', $env['REGISTRY_TEST_MODE'] ?? 'false');
         $this->assertArrayNotHasKey('REGISTRY_TEST_MODE_TESTERS', $env);
         $this->assertSame('', $env['REGISTRY_TENANTS'] ?? null);

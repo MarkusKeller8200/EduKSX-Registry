@@ -21,6 +21,8 @@ x-demo: &demo
           required: true
     environment:
         APP_ENV: demo
+        # Versionsanzeige wie in Produktion (finale Version ohne Stempel; eine Vorabversion behält ihren Stempel)
+        APP_STUFE: stabil
         APP_URL: https://${REGISTRY_DEMO_HOST:?REGISTRY_DEMO_HOST fehlt}
         REGISTRY_DEMO: 'true'
         REGISTRY_DEMO_HOST: ${REGISTRY_DEMO_HOST}

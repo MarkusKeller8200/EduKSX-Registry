@@ -166,6 +166,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Administration › Einstellungen (#313): Die Rubrik «Neue Einschulung» heisst neu «Stufenübertritt». Stichtag
+  Schuljahr und Standardfristen stehen und werden eingegeben als TT.MM. (z. B. 31.03.; 1.8. wird zu 01.08.) statt
+  MM-TT. Gespeichert bleibt intern MM-TT, bestehende Werte und `REGISTRY_SCHOOL_YEAR_CUTOFF` gelten unverändert.
 - Info-Seite «Schritte» neu gegliedert (#309): 11 Hauptschritte, «Beurteilung» mit 3.1 Provisorischer
   Zuteilungsvorschlag und 3.2 Sonderpädagogische Massnahmen, «Übertrittsentscheid» mit 4.1 ZE1, 4.2 ZE2 und
   4.3 Behördliches Entscheidungsverfahren, danach Datenübergabe, Import, Schulhaus- und Klasseneinteilung,

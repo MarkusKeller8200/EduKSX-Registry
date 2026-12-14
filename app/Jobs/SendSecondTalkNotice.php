@@ -90,6 +90,10 @@ final class SendSecondTalkNotice implements ShouldQueue
             $this->contacts($plan, $student),
             $this->byTeacher,
         );
+        // Signatur der Gemeinde nur in der Mitteilung an die Klassenlehrperson (#315); an die Sek-LP die der Sek
+        if ($this->recipient !== self::SECONDARY) {
+            $mail->signedBy($student->sending_municipality_id);
+        }
         Mail::to($email)->send($mail);
         if ($this->recipient === self::SECONDARY) {
             // ohne Modell-Ereignisse: kein neuer Stand (lock_version) und keine Historie für diesen Vermerk

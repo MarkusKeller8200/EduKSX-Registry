@@ -2,11 +2,10 @@
 
 namespace App\Mail;
 
-use App\Support\RegistrySettings;
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Einladung zum Anhörungstermin (#203, U45, Datenschutz-Auflage 638) an Schulleitung und Lehrperson der
@@ -19,6 +18,7 @@ final class BoardHearingInvitationMail extends Mailable
 {
     use Queueable;
     use RoutedMail;
+    use TemplatedMail;
 
     public const SUBJECT = 'Gesprächstermin Übertritt';
 
@@ -41,17 +41,24 @@ final class BoardHearingInvitationMail extends Mailable
         return trim($givenName).' '.mb_substr(trim($familyName), 0, 1).'.';
     }
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: self::SUBJECT);
+        return ['gespraechstermin', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.board-hearing-invitation', with: [
-            'school' => RegistrySettings::school()['name'],
-            'contact' => RegistrySettings::contact(),
-        ]);
+        return [
+            'einleitung' => $this->changed
+                ? 'Die Angaben zum Gesprächstermin haben sich geändert. Aktuelle Angaben:'
+                : 'Sie sind zu folgendem Gespräch mit den Eltern zum Übertritt eingeladen:',
+            'kind' => $this->childLabel,
+            'klasse' => $this->className,
+            'schulhaus' => $this->schoolName,
+            'termin' => $this->scheduledLabel,
+            'ort' => $this->place,
+            'teilnehmende' => implode(', ', $this->participants),
+        ];
     }
 
     public function mailGroup(): MailGroup

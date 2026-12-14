@@ -2,10 +2,9 @@
 
 namespace App\Mail;
 
-use App\Support\RegistrySettings;
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Mitteilung an die Funktionsadresse der Sek, dass eine Primarschulgemeinde ihre Liste geliefert hat (#111,
@@ -14,6 +13,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class DeliveryReceivedMail extends Mailable
 {
     use RoutedMail;
+    use TemplatedMail;
 
     public function __construct(
         public readonly string $municipality,
@@ -24,16 +24,21 @@ final class DeliveryReceivedMail extends Mailable
         public readonly string $link,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: 'Liste geliefert: '.$this->municipality);
+        return ['liste-geliefert', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.delivery-received', with: [
-            'school' => RegistrySettings::school()['name'],
-        ]);
+        return [
+            'gemeinde' => $this->municipality,
+            'einschulung' => $this->roundName,
+            'geliefert_am' => $this->deliveredOn,
+            'klassen' => (string) $this->classes,
+            'kinder' => (string) $this->students,
+            'link' => $this->link,
+        ];
     }
 
     public function mailGroup(): MailGroup

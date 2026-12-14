@@ -113,6 +113,8 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
                     AppointmentConfirmations::uid($access), AppointmentConfirmations::sequence($access))),
             default => new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
         };
+        // Signatur der Schulverwaltung Primar der Gemeinde des Kindes (#315)
+        $mail->signedBy($access->student->sending_municipality_id);
         $sent = Mail::to($email)->send($mail);
         $dispatch->forceFill([
             'status' => 'sent',

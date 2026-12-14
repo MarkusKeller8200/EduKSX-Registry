@@ -3,6 +3,7 @@
 use App\Demo\DemoMode;
 use App\Http\Controllers\Admin\DeveloperController;
 use App\Http\Controllers\Admin\EnvironmentController;
+use App\Http\Controllers\Admin\MailCommunicationController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -264,6 +265,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         });
         // Gemeinde und Personen (#159 Teil A): lesen alle der Gemeinde; erfassen nur Primar-Admin mit frischem 2. Faktor
         Route::get('/gemeinde', [PrimaryMunicipalityController::class, 'index'])->name('gemeinde');
+        // Mail-Signatur der Gemeinde (#315): Primar-Admin mit frischem zweitem Faktor
+        Route::put('/gemeinde/signatur', [PrimaryMunicipalityController::class, 'updateSignature'])
+            ->middleware(['can:primary_staff.manage', 'two-factor.fresh', 'throttle:20,1'])->name('gemeinde.signature');
         Route::middleware(['can:primary_staff.manage', 'two-factor.fresh', 'throttle:20,1'])->prefix('gemeinde/personen')->name('gemeinde.')->group(function (): void {
             Route::post('/', [PrimaryMunicipalityController::class, 'store'])->name('store');
             Route::put('/{person}', [PrimaryMunicipalityController::class, 'update'])->whereUuid('person')->name('update');
@@ -641,10 +645,29 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Einstellungen, System, Entwickler (#63, KONZEPT-ADMIN AD11–AD13) und Statistik (#64, AD17, AD18)
         Route::get('/einstellungen', [SettingsController::class, 'show'])->middleware('can:settings.write')->name('einstellungen');
         Route::put('/einstellungen', [SettingsController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.update');
-        // Vor Änderungen am E-Mail-Versand den zweiten Faktor bestätigen und zurück zum Abschnitt (#107, UI-Befund S1)
-        // Versand nach Mailart (#131): Zuordnung Mailart → Verbindung, mit frischem zweiten Faktor
-        Route::put('/einstellungen/versand-nach-mailart', [SettingsController::class, 'updateRoutes'])->middleware(['can:settings.write', 'two-factor.fresh', 'throttle:30,1,mail-change'])->name('einstellungen.mail-routes');
-        Route::get('/einstellungen/zweiter-faktor', [SettingsController::class, 'stepUp'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.step-up');
+        // Mail - Kommunikation (#315): Verbindungen, Versand nach Mailart, Vorlagen und Mail-Protokoll an einem Ort.
+        // Ändern nur mit frisch bestätigtem zweitem Faktor; vorher zur Bestätigung und zurück zur Seite (#107, UI-Befund S1)
+        Route::prefix('mail')->name('mail.')->group(function (): void {
+            Route::redirect('/', '/admin/mail/verbindungen')->name('start');
+            Route::middleware('can:settings.write')->group(function (): void {
+                Route::get('/verbindungen', [MailCommunicationController::class, 'connections'])->name('verbindungen');
+                Route::get('/versand', [MailCommunicationController::class, 'routes'])->name('versand');
+                Route::get('/vorlagen', [MailCommunicationController::class, 'templates'])->name('vorlagen');
+                Route::get('/vorlagen/{key}/{variant?}', [MailCommunicationController::class, 'template'])
+                    ->where(['key' => '[a-z0-9-]+', 'variant' => '[a-z_]+'])->name('vorlage');
+                Route::get('/zweiter-faktor', [MailCommunicationController::class, 'stepUp'])->middleware('two-factor.fresh')->name('step-up');
+                Route::middleware(['two-factor.fresh', 'throttle:30,1,mail-change'])->group(function (): void {
+                    Route::put('/absender', [MailCommunicationController::class, 'updateSender'])->name('absender.update');
+                    Route::put('/versand', [MailCommunicationController::class, 'updateRoutes'])->name('versand.update');
+                    Route::put('/signatur', [MailCommunicationController::class, 'updateSignature'])->name('signatur.update');
+                    Route::put('/vorlagen/{key}/{variant}', [MailCommunicationController::class, 'updateTemplate'])
+                        ->where(['key' => '[a-z0-9-]+', 'variant' => '[a-z_]+'])->name('vorlage.update');
+                });
+            });
+            Route::get('/protokoll', [MailCommunicationController::class, 'protocol'])->middleware('can:system.read')->name('protokoll');
+        });
+        // frühere Adressen (vor #315)
+        Route::redirect('/einstellungen/zweiter-faktor', '/admin/mail/zweiter-faktor')->name('einstellungen.step-up');
         // E-Mail-Versand (#107, #108): Endpunkte (JSON) von eduksx/core unter dem Pfad von registry, alles mit
         // settings.write; Änderungen und Testmail mit frischem zweiten Faktor und Grenzen je Konto (Auflage 280).
         // Domainprüfung, SMTP-Server, Sicherheitsprotokoll und queue:restart in MailConnectionAudit (Auflagen 282–284).

@@ -41,6 +41,35 @@ export const ADMIN_NAV: AdminNavItem[] = [
             },
         ],
     },
+    // Mail - Kommunikation (#315, Wunsch Markus 14.12.2026): alles rund um Mails an einem Ort
+    {
+        href: '/admin/mail',
+        label: 'Mail - Kommunikation',
+        recht: 'settings.write',
+        ready: true,
+        children: [
+            {
+                href: '/admin/mail/verbindungen',
+                label: 'Verbindungen',
+                recht: 'settings.write',
+            },
+            {
+                href: '/admin/mail/versand',
+                label: 'Versand nach Mailart',
+                recht: 'settings.write',
+            },
+            {
+                href: '/admin/mail/vorlagen',
+                label: 'Vorlagen',
+                recht: 'settings.write',
+            },
+            {
+                href: '/admin/mail/protokoll',
+                label: 'Mail-Protokoll',
+                recht: 'system.read',
+            },
+        ],
+    },
     {
         href: '/admin/servicekonten',
         label: 'Servicekonten',

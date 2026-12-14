@@ -186,7 +186,8 @@ final class SecondTalkInvitation
         foreach ($guardians as $guardian) {
             /** @var string $email */
             $email = $guardian->email;
-            $mail = new SecondTalkInvitationMail(self::scheduledLabel(self::scheduledAt($plan)), $plan->place ?? 'wird noch mitgeteilt');
+            $mail = (new SecondTalkInvitationMail(self::scheduledLabel(self::scheduledAt($plan)), $plan->place ?? 'wird noch mitgeteilt'))
+                ->signedBy($student->sending_municipality_id);
             try {
                 Mail::to($email)->send($mail);
                 $this->protocol($student, $email, 'sent', null, MailRouting::currentMailer($mail));

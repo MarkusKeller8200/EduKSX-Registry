@@ -62,7 +62,7 @@ final class OneTimeCodes
                 'recipient_email' => $link->teacher->email,
                 'status' => 'queued',
             ]);
-            SendTransitionMail::dispatch($dispatch->id, $dispatch->organization_id, new OneTimeCodeMail($code, $minutes))->afterCommit();
+            SendTransitionMail::dispatch($dispatch->id, $dispatch->organization_id, (new OneTimeCodeMail($code, $minutes))->signedBy($link->transitionClass->sending_municipality_id))->afterCommit();
         });
         SecurityLog::record('code.requested', Organization::id(), ['access_link_id' => $link->id], null, new Actor('access_link', $link->id));
 

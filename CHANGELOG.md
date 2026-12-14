@@ -18,6 +18,19 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Administration › «Mail - Kommunikation» (#315). Alles rund um Mails an einem Ort, mit Reitern «Verbindungen»
+  (Mail-Verbindungen, Testmail, Absender als Rückfall, Hinweis Testmodus), «Versand nach Mailart», «Vorlagen» und
+  «Mail-Protokoll» (bisher unter Einstellungen bzw. System; alte Adresse `/admin/einstellungen/zweiter-faktor` leitet
+  weiter). Jede Mail hat eine Vorlage (23 Vorlagen, 38 Texte mit Fassungen) mit Betreff und Text, Liste der Platzhalter
+  zum Einfügen und Vorschau mit Beispielwerten; Vorgaben sind die bisherigen Texte. Links, Codes, Schutzhinweise und
+  Signatur setzt Registry immer ein; Namen stehen nie im Betreff, eigene Links werden abgewiesen (Datenschutz
+  1200–1203). Signaturen (Entscheid Markus): die der Schulverwaltung Sek für Einladungen an die Schulverwaltungen
+  Primar und Mails ohne Gemeinde, die der Schulverwaltung Primar (neu unter «Gemeinde», Spalte
+  `sending_municipalities.mail_signature`) für Mails zu ihrer Gemeinde an Klassenlehrpersonen und Eltern; ohne eigene
+  gilt die der Sek; das gilt auch für alle Mails an Eltern (Entscheid Markus, Auflage 740 angepasst). Gespeicherte Einladungstexte mit
+  Schluss «{schule}» enden neu mit «{signatur}» (Daten-Migration). Mails sind neu reiner Text aus den Vorlagen statt
+  Blade-Ansichten.
+
 - Kontakt und Anschrift der Sekundarschule an einer Stelle (#314): Administration › Einstellungen › «Kontakt und
   Anschrift Sekundarschule» (Name, Kontaktstelle, Strasse, PLZ und Ort, Telefon, E-Mail, Website, Adresse für
   Einteilungsgesuche; bisher «Sekundarschule (Formular)»). Die Angaben erscheinen neu als Kontaktblock auf Hilfe,

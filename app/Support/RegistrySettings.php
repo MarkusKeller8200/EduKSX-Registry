@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Mail\MailGroup;
+use App\Mail\Templates\MailTemplates;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\LevelSubject;
 use App\Transition\SchoolModel;
@@ -202,7 +203,7 @@ final class RegistrySettings
             'group' => self::GROUP_MODEL, 'hint' => 'Stufen der Niveaufächer; ohne Niveaufach ohne Wirkung.',
         ]);
         // Vorlage der Einladung an die Schulverwaltung Primar (#157); leer = Vorgabe. Platzhalter siehe InvitationText.
-        $placeholders = 'Platzhalter: {name}, {gemeinde}, {schule}, {einschulung}, {frist}, {kontakt} (ganze Kontaktzeile), {kontaktstelle}, {strasse}, {plz_ort}, {adresse}, {telefon}, {email_schule}, {website} (aus «'.self::GROUP_SCHOOL.'»).';
+        $placeholders = 'Platzhalter: {name}, {gemeinde}, {schule}, {einschulung}, {frist}, {kontakt} (ganze Kontaktzeile), {kontaktstelle}, {strasse}, {plz_ort}, {adresse}, {telefon}, {email_schule}, {signatur} (aus «'.self::GROUP_SCHOOL.'»).';
         $settings->define(self::INVITATION_SUBJECT, [
             'type' => 'text', 'label' => 'Betreff', 'max' => InvitationText::MAX_SUBJECT, 'default' => InvitationText::DEFAULT_SUBJECT,
             'group' => self::GROUP_INVITATION, 'hint' => 'Vorschlag im Dialog «Einladen»; vor dem Versand änderbar. '.$placeholders,
@@ -239,6 +240,8 @@ final class RegistrySettings
         ]);
         // Erscheinungsbild (#251, DS11): Vorgabe-Theme und wählbare Themes der Schule
         Appearance::define($settings);
+        // Mail-Vorlagen und Signatur der Sek (#315): unter Administration › Mail - Kommunikation
+        MailTemplates::define($settings);
     }
 
     /**
@@ -305,7 +308,7 @@ final class RegistrySettings
      * (ganze Kontaktzeile), {kontaktstelle}, {strasse}, {plz_ort}, {adresse} (Strasse, PLZ Ort), {telefon},
      * {email_schule} (nicht die Adresse der Empfänger:in), {website}.
      *
-     * @return array<string, string>
+     * @return array{schule: string, kontakt: string, kontaktstelle: string, strasse: string, plz_ort: string, adresse: string, telefon: string, email_schule: string, website: string}
      */
     public static function contactPlaceholders(): array
     {

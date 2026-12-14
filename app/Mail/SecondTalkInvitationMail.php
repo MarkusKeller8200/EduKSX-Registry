@@ -2,11 +2,11 @@
 
 namespace App\Mail;
 
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use App\Support\RegistrySettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Einladung der Eltern zum Zweitgespräch per E-Mail (#230, Auflagen 724–727): nur mit eingeschalteter Elternmail
@@ -17,6 +17,7 @@ final class SecondTalkInvitationMail extends Mailable
 {
     use Queueable;
     use RoutedMail;
+    use TemplatedMail;
 
     public const SUBJECT = 'Einladung zum Gespräch zum Übertritt';
 
@@ -25,19 +26,21 @@ final class SecondTalkInvitationMail extends Mailable
         public readonly string $place,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: self::SUBJECT);
+        return ['zweitgespraech-eltern', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
         $school = RegistrySettings::school();
+        $contact = trim(implode(', ', array_filter([$school['office'], $school['phone'], $school['email']])));
 
-        return new Content(text: 'mail.second-talk-invitation', with: [
-            'school' => $school['name'],
-            'contact' => trim(implode(', ', array_filter([$school['office'], $school['phone'], $school['email']]))),
-        ]);
+        return [
+            'termin' => $this->scheduledLabel,
+            'ort' => $this->place,
+            'kontakt_sek' => $contact !== '' ? "\n\nKontakt der Sekundarschule: ".$contact : '',
+        ];
     }
 
     public function mailGroup(): MailGroup

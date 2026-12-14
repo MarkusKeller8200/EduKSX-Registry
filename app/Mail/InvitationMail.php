@@ -2,10 +2,9 @@
 
 namespace App\Mail;
 
-use App\Support\RegistrySettings;
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Einladung an die Klassenlehrperson (Story C1, Auflage 9): Zweck, Frist, persönlicher Link, Hinweis auf den
@@ -14,6 +13,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class InvitationMail extends Mailable
 {
     use RoutedMail;
+    use TemplatedMail;
 
     public function __construct(
         public readonly string $teacherName,
@@ -24,17 +24,21 @@ final class InvitationMail extends Mailable
         public readonly string $validUntil,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: 'Übertritt in die Sekundarstufe: Ihre Klasse '.$this->className.', '.$this->schoolName);
+        return ['zugang-klp', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.invitation', with: [
-            'contact' => RegistrySettings::contact(),
-            'school' => RegistrySettings::school()['name'],
-        ]);
+        return [
+            'name' => $this->teacherName,
+            'klasse' => $this->className,
+            'schulhaus' => $this->schoolName,
+            'frist' => $this->dueOn,
+            'gueltig_bis' => $this->validUntil,
+            'zugang' => "{$this->link}\n\nBeim Öffnen können Sie einen Code an diese E-Mail-Adresse anfordern. Der Link gilt bis {$this->validUntil}. Bitte leiten Sie ihn nicht weiter.",
+        ];
     }
 
     public function mailGroup(): MailGroup

@@ -2,11 +2,10 @@
 
 namespace App\Mail;
 
-use App\Support\RegistrySettings;
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Mitteilung über eine neue Anfrage für ein Zweitgespräch (#229, Auflage 719) an die zuständige Schulleitung bzw. die
@@ -17,21 +16,20 @@ final class SecondTalkRequestMail extends Mailable
 {
     use Queueable;
     use RoutedMail;
+    use TemplatedMail;
 
     public const SUBJECT = 'Neue Anfrage für ein Zweitgespräch';
 
     public function __construct(public readonly string $url) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: self::SUBJECT);
+        return ['anfrage-zweitgespraech', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.second-talk-request', with: [
-            'school' => RegistrySettings::school()['name'],
-        ]);
+        return ['link' => $this->url];
     }
 
     public function mailGroup(): MailGroup

@@ -6,11 +6,11 @@ use App\Access\AccountAdministration;
 use App\Access\PrimaryStaff;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Primar\MunicipalityController;
+use App\Mail\Templates\MailTemplates;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
-use App\Support\RegistrySettings;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\RoundStatus;
@@ -97,8 +97,8 @@ class PrimaryOfficeController extends Controller
             'municipalities' => $municipalities,
             'template' => ['subject' => $subject, 'text' => $text],
             'values' => [
-                'schule' => RegistrySettings::school()['name'],
-                ...RegistrySettings::contactPlaceholders(),
+                ...MailTemplates::schoolValues(),
+                'signatur' => MailTemplates::secondarySignature(),
             ],
             'limits' => ['subject' => InvitationText::MAX_SUBJECT, 'text' => InvitationText::MAX_TEXT],
         ]);

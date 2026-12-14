@@ -121,13 +121,13 @@ final class Reminders
                     'recipient_email' => $teacher->email,
                     'status' => 'queued',
                 ]);
-                SendTransitionMail::dispatch($dispatch->id, $dispatch->organization_id, new ReminderMail(
+                SendTransitionMail::dispatch($dispatch->id, $dispatch->organization_id, (new ReminderMail(
                     trim($teacher->given_name.' '.$teacher->family_name),
                     $class->name,
                     $class->school->name,
                     $deadline->format('d.m.Y'),
                     ($link->sent_at ?? $link->created_at ?? now())->format('d.m.Y'),
-                ))->afterCommit();
+                ))->signedBy($class->sending_municipality_id))->afterCommit();
             });
             $sent++;
         }

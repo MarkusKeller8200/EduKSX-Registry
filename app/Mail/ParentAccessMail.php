@@ -2,19 +2,20 @@
 
 namespace App\Mail;
 
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Zugangslink des Elternzugangs (#224 E1b, Auflagen 740, 747): reine Text-Mail, nur Anrede mit dem Vornamen der
  * Empfängerin bzw. des Empfängers, Link (Token im URL-Fragment), Gültigkeit und Hinweis auf den Code vom Brief. Kein
- * Name des Kindes, keine Klasse, kein Code, kein Ortsname und kein Name der Schule. Nur an eine bestätigte Adresse
- * (App\Jobs\SendParentMail prüft beim Senden erneut).
+ * Name des Kindes, keine Klasse, kein Code. Schluss mit der Signatur der Schulverwaltung Primar der Gemeinde (#315,
+ * Auflage 1201). Nur an eine bestätigte Adresse (App\Jobs\SendParentMail prüft beim Senden erneut).
  */
 final class ParentAccessMail extends Mailable
 {
     use RoutedMail;
+    use TemplatedMail;
 
     public const SUBJECT = 'Ihr Zugang zum Übertritt';
 
@@ -24,21 +25,26 @@ final class ParentAccessMail extends Mailable
         public readonly string $validUntil,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: self::SUBJECT);
+        return ['eltern-zugang', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.parent-access', with: [
-            'greeting' => self::greeting($this->firstName),
-        ]);
+        return ['anrede' => self::greeting($this->firstName), 'link' => $this->link, 'gueltig_bis' => $this->validUntil, 'schutzhinweis' => self::accessNotice($this->validUntil)];
     }
 
     public function mailGroup(): MailGroup
     {
         return MailGroup::ParentAccess;
+    }
+
+    /** Fester Hinweis zum Zugangslink (Auflagen 1120, 1202): Code nie per Mail, Gültigkeit, nicht weiterleiten. */
+    public static function accessNotice(string $validUntil): string
+    {
+        return "Zum Anmelden brauchen Sie zusätzlich den Code vom Brief der Schule. Der Code steht nie in einer E-Mail.\n\n"
+            ."Der Link gilt bis {$validUntil}. Er gilt nur für Sie. Bitte leiten Sie diese E-Mail nicht weiter.";
     }
 
     /** «Guten Tag Erika» bzw. «Guten Tag» ohne Vornamen (nie der Nachname, nie das Kind). */

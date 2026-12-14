@@ -139,6 +139,8 @@ final class RegistryDataClasses
                 'agreement_location' => self::I,
                 'archived_at' => self::I,
                 'sort_order' => self::I,
+                // Mail-Signatur der Schulverwaltung Primar (#315): Funktionsangaben, keine Personennamen (Hinweis)
+                'mail_signature' => self::I,
             ],
             'sending_schools' => $standard + [
                 'sending_municipality_id' => self::I,

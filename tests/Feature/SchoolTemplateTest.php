@@ -78,7 +78,10 @@ final class SchoolTemplateTest extends TestCase
 
     public function test_mails_nennen_die_schule_aus_den_einstellungen(): void
     {
-        app(Settings::class)->set(['school.name' => 'Sekundarschule Musterhausen', 'school.street' => 'Postfach', 'school.locality' => '9999 Musterhausen']);
+        app(Settings::class)->set([
+            'school.name' => 'Sekundarschule Musterhausen', 'school.street' => 'Postfach', 'school.locality' => '9999 Musterhausen',
+            'school.phone' => '', 'school.email' => '', 'school.website' => '',
+        ]);
 
         $text = (new InvitationMail('Erika Muster', '6a', 'Schulhaus Linde', 'https://registry.schule.example/x', '31.03.2027', '30.04.2027'))->render();
 
@@ -86,5 +89,7 @@ final class SchoolTemplateTest extends TestCase
         // Kontaktzeile aus «Kontakt und Anschrift Sekundarschule» (#314, früher REGISTRY_CONTACT)
         $this->assertStringContainsString('Schulverwaltung Sekundarschule Musterhausen, Postfach, 9999 Musterhausen', $text);
         $this->assertStringNotContainsString('Bülach', $text);
+        // Signatur der Sek (#315): Angaben der Schule aus den Einstellungen am Schluss
+        $this->assertStringEndsWith("Freundliche Grüsse\nSchulverwaltung\nSekundarschule Musterhausen\nPostfach\n9999 Musterhausen", trim($text));
     }
 }

@@ -2,9 +2,9 @@
 
 namespace App\Mail;
 
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Einladung zum Gespräch über den Übertritt (#226 E3, Auflagen 740, 747): reine Text-Mail an eine bestätigte Adresse,
@@ -16,6 +16,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class ParentInvitationMail extends Mailable
 {
     use RoutedMail;
+    use TemplatedMail;
 
     public const SUBJECT = 'Einladung zum Gespräch Übertritt';
 
@@ -32,17 +33,43 @@ final class ParentInvitationMail extends Mailable
         public readonly bool $provisional = false,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: $this->texts['subject'] ?? self::SUBJECT);
+        return ['eltern-einladung', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    /**
+     * Betreff der KLP (#291 L5) statt des Betreffs der Vorlage; der Text bleibt aus der Vorlage.
+     *
+     * @return array{subject: string|null, body: string|null}|null
+     */
+    protected function customTexts(): ?array
     {
-        return new Content(text: 'mail.parent-invitation', with: [
-            'greeting' => ParentAccessMail::greeting($this->firstName),
-            'intro' => $this->texts['intro'],
-        ]);
+        $subject = trim((string) $this->texts['subject']);
+
+        return $subject !== '' ? ['subject' => $subject, 'body' => null] : null;
+    }
+
+    protected function templateValues(): array
+    {
+        $intro = trim((string) $this->texts['intro']);
+
+        return [
+            'anrede' => ParentAccessMail::greeting($this->firstName),
+            'hinweis_aenderung' => $this->changed ? "Der Termin hat sich geändert.\n\n" : '',
+            'einladungstext' => $intro !== '' ? $intro : 'Wir laden Sie zum Gespräch über den Übertritt in die Sekundarstufe ein.',
+            'termin_hinweis' => match (true) {
+                $this->appointment !== null && $this->appointment !== '' => 'Termin: '.$this->appointment,
+                $this->canChoose => 'Bitte wählen Sie online einen Termin.',
+                default => 'Die Klassenlehrperson teilt Ihnen den Termin mit.',
+            },
+            'link' => $this->link,
+            'hinweis_provisorisch' => $this->provisional
+                ? "\n\nIm Elternzugang sehen Sie zudem die provisorische Zuteilung der Klassenlehrperson. Massgebend ist der Zuteilungsentscheid nach dem Gespräch."
+                : '',
+            'gueltig_bis' => $this->validUntil,
+            'schutzhinweis' => ParentAccessMail::accessNotice($this->validUntil),
+        ];
     }
 
     public function mailGroup(): MailGroup

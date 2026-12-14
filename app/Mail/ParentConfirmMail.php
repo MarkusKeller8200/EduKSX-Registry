@@ -2,19 +2,21 @@
 
 namespace App\Mail;
 
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Bestätigung der Mailadresse einer erziehungsberechtigten Person (#224 E1a, Auflagen 740, 747): reine Text-Mail, nur
- * Anrede mit dem Vornamen der Empfängerin bzw. des Empfängers. Kein Name des Kindes, keine Klasse, kein Code, kein
- * Ortsname und kein Name der Schule im Text. Der Link (Token im URL-Fragment) bestätigt erst per Knopf.
+ * Anrede mit dem Vornamen der Empfängerin bzw. des Empfängers. Kein Name des Kindes, keine Klasse, kein Code. Schluss
+ * mit der Signatur der Schulverwaltung Primar der Gemeinde (#315, Entscheid Markus 14.12.2026, Auflage 1201). Der
+ * Link (Token im URL-Fragment) bestätigt erst per Knopf.
  * Erzeugt nur durch App\Jobs\SendParentMail.
  */
 final class ParentConfirmMail extends Mailable
 {
     use RoutedMail;
+    use TemplatedMail;
 
     public const SUBJECT = 'Bitte bestätigen Sie Ihre E-Mail-Adresse';
 
@@ -24,16 +26,15 @@ final class ParentConfirmMail extends Mailable
         public readonly int $hours,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: self::SUBJECT);
+        return ['eltern-bestaetigen', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.parent-confirm', with: [
-            'greeting' => ParentAccessMail::greeting($this->firstName),
-        ]);
+        return ['anrede' => ParentAccessMail::greeting($this->firstName), 'link' => $this->link, 'stunden' => (string) $this->hours,
+            'schutzhinweis' => "Der Link gilt {$this->hours} Stunden. Bitte leiten Sie diese E-Mail nicht weiter."];
     }
 
     public function mailGroup(): MailGroup

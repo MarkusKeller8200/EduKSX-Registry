@@ -2,12 +2,10 @@
 
 namespace App\Mail;
 
-use App\Support\RegistrySettings;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Mitteilung nach der Änderung der E-Mail-Adresse einer Klassenlehrperson (#85, Auflage 137), ohne Link und ohne neue
@@ -17,6 +15,7 @@ final class TeacherEmailChangedMail extends Mailable implements ShouldQueue
 {
     use Queueable;
     use RoutedMail;
+    use TemplatedMail;
 
     /** @param  list<string>  $classNames */
     public function __construct(
@@ -27,20 +26,19 @@ final class TeacherEmailChangedMail extends Mailable implements ShouldQueue
         public readonly int $newLinks = 0,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: $this->recipient === 'office'
-            ? 'Übertritt: Adresse einer Klassenlehrperson geändert'
-            : 'Übertritt in die Sekundarstufe: Ihre E-Mail-Adresse wurde geändert');
+        return ['klp-adresse', $this->recipient === 'office' ? 'office' : 'teacher'];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.teacher-email-changed', with: [
-            'classesNote' => $this->classNames === [] ? '' : ' (Klasse '.implode(', ', $this->classNames).')',
-            'school' => RegistrySettings::school()['name'],
-            'contact' => RegistrySettings::contact(),
-        ]);
+        return [
+            'name' => $this->teacherName,
+            'klassen_hinweis' => $this->classNames === [] ? '' : ' (Klasse '.implode(', ', $this->classNames).')',
+            'geaendert_von' => $this->changedBy,
+            'hinweis_neuer_link' => $this->newLinks > 0 ? ' Ein neuer Link ging an die neue Adresse.' : '',
+        ];
     }
 
     public function mailGroup(): MailGroup

@@ -3,12 +3,10 @@
 namespace App\Mail;
 
 use App\Access\RoleRequests;
-use App\Support\RegistrySettings;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Mitteilung zu einer Rolle mit erweiterten Rechten (U32, Auflagen 84, 85) an die Zielperson und die Schulleitung Sek:
@@ -20,6 +18,7 @@ final class RoleRequestMail extends Mailable implements ShouldQueue
 {
     use Queueable;
     use RoutedMail;
+    use TemplatedMail;
 
     public const SUBJECTS = [
         'requested' => 'Rolle beantragt',
@@ -45,19 +44,22 @@ final class RoleRequestMail extends Mailable implements ShouldQueue
         public readonly bool $additionalRole = false,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        $subject = ($this->additionalRole ? self::ADDITIONAL_SUBJECTS[$this->kind] ?? null : null) ?? self::SUBJECTS[$this->kind] ?? 'Rolle';
+        $variant = $this->additionalRole && array_key_exists($this->kind, self::ADDITIONAL_SUBJECTS) ? $this->kind.'_additional' : $this->kind;
 
-        return new Envelope(subject: $subject.': '.$this->roleLabel);
+        return ['rollenantrag', array_key_exists($this->kind, self::SUBJECTS) ? $variant : 'rejected'];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.role-request', with: [
-            'school' => RegistrySettings::school()['name'],
-            'days' => RoleRequests::validDays(),
-        ]);
+        return [
+            'name' => $this->accountName,
+            'rolle' => $this->roleLabel,
+            'auftrag' => $this->mandateReference,
+            'auftrag_hinweis' => $this->mandateReference !== '' ? ' (Auftrag '.$this->mandateReference.')' : '',
+            'tage' => (string) RoleRequests::validDays(),
+        ];
     }
 
     public function mailGroup(): MailGroup

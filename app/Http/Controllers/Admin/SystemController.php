@@ -3,13 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\EmailDispatch;
 use App\Retention\RetentionDates;
 use App\Retention\RetentionPreview;
 use App\Retention\RetentionRunner;
-use App\Support\MailRouting;
 use App\Support\Organization;
-use App\Transition\CurrentRound;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Module;
 use EduKSX\Core\Platform\Health;
@@ -25,14 +22,11 @@ use Throwable;
 
 /**
  * Administration › Einstellungen › System (#63, KONZEPT-ADMIN AD11, AD13, Auflagen 89, 90): Zustand, Warteschlange,
- * Sicherungen und Mail-Protokoll. Lesen mit `system.read`, Bedienen (fehlgeschlagene Aufträge erneut versuchen) mit
+ * Sicherungen. Das Mail-Protokoll steht seit #315 unter Mail - Kommunikation. Lesen mit `system.read`, Bedienen (fehlgeschlagene Aufträge erneut versuchen) mit
  * `system.write`.
  *
  * - Sicherungen nur als Liste (Datum, Grösse, Status): kein Download, kein Wiederherstellen (AD13, Auflage 90). Die
  *   Sicherung selbst macht der Betrieb; die Registry liest nur die Dateiliste aus REGISTRY_BACKUP_PATH.
- * - Mail-Protokoll nur dienstlicher Empfänger, Zeit, Art, Status (AD11): kein Inhalt, kein Betreff, keine Fehlertexte;
- *   dazu der Versandweg (#107): «Server-Einstellung» (MAIL_*), Bezeichnung der Verbindung bzw. «gelöschte
- *   Verbindung» – nie Mailer-Namen, Host oder Zugangsdaten.
  * - Fehlgeschlagene Aufträge nur als Anzahl, nie Payload oder Fehlermeldung (können IDs und Stacktraces enthalten).
  * - Löschfristen – Vorschau (#258): je Einschulung und Kategorie nur Zahlen (fällig, bald fällig, zurückgestellt), wie
  *   `registry:loeschfristen --vorschau`; nie Namen oder Kinder-IDs (Auflage 900), nichts wird gelöscht oder protokolliert; Rekurszahlen nur mit
@@ -40,24 +34,6 @@ use Throwable;
  */
 class SystemController extends Controller
 {
-    private const MAIL_TYPES = [
-        'access_link' => 'Zugang',
-        'one_time_code' => 'Einmalcode',
-        'reminder' => 'Erinnerung',
-        'second_talk_notice' => 'Zweites Gespräch',
-        'hearing_invitation' => 'Gesprächstermin Übertritt',
-        'decision_pdf_parents' => 'Dokument an Eltern',
-        // Zweitgespräch (#229, #230)
-        'second_talk_request' => 'Anfrage Zweitgespräch',
-        'second_talk_invite' => 'Einladung Eltern Zweitgespräch',
-    ];
-
-    private const MAIL_STATUS = [
-        'queued' => 'in der Warteschlange',
-        'sent' => 'versandt',
-        'failed' => 'fehlgeschlagen',
-    ];
-
     public function show(RetentionRunner $runner): Response
     {
         $report = Health::report();
@@ -74,7 +50,6 @@ class SystemController extends Controller
                 'failed' => $this->count((string) config('queue.failed.table', 'failed_jobs')),
             ],
             'backups' => $this->backups(),
-            'mails' => $this->mails(),
             // erst nach dem Laden der Seite berechnet (zählt alle Einschulungen zweimal)
             'retention' => Inertia::defer(fn (): array => RetentionPreview::build($runner, CarbonImmutable::now(RetentionDates::TIMEZONE), withAppeal: Gate::allows('placement_decisions.read_sensitive')), 'retention', rescue: true),
             'canWrite' => Gate::allows('system.write'),
@@ -136,33 +111,5 @@ class SystemController extends Controller
 
         // Dateinamen werden nicht ausgeliefert (können Hostnamen oder Pfade enthalten)
         return ['configured' => true, 'readable' => true, 'items' => $items];
-    }
-
-    /**
-     * Letzte 50 Mails der aktuellen Einschulung (AD11, Auflage 187): dienstlicher Empfänger, Zeit, Art, Status und
-     * Versandweg (#107, `MailRouting::label`: «Server-Einstellung», Bezeichnung der Verbindung, «gelöschte Verbindung»,
-     * «–» vor dem Versand).
-     *
-     * @return list<array{recipient: string, at: string|null, type: string, status: string, mailer: string}>
-     */
-    private function mails(): array
-    {
-        $round = CurrentRound::find();
-        if ($round === null) {
-            return [];
-        }
-
-        $labels = [];
-        $mailer = function (?string $mailer) use (&$labels): string {
-            return $labels[(string) $mailer] ??= MailRouting::label($mailer);
-        };
-
-        return array_values(EmailDispatch::query()->where('transition_round_id', $round->id)->latest()->limit(50)->get()->map(fn (EmailDispatch $mail): array => [
-            'recipient' => $mail->recipient_email,
-            'at' => ($mail->sent_at ?? $mail->created_at)?->toIso8601String(),
-            'type' => self::MAIL_TYPES[$mail->message_type] ?? $mail->message_type,
-            'status' => self::MAIL_STATUS[$mail->status] ?? $mail->status,
-            'mailer' => $mailer($mail->mailer),
-        ])->all());
     }
 }

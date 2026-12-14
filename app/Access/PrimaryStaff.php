@@ -145,9 +145,9 @@ final class PrimaryStaff
         $target->forceFill(['password' => AccountAdministration::unusablePassword()])->save();
         $this->accounts->endSessions($target);
         SecurityLog::record('primary_staff.password_reset', $target->organization_id, ['user_id' => $target->id], actor: self::actor($actor));
-        Mail::to($target->email)->queue(new PrimaryPasswordResetMail(
+        Mail::to($target->email)->queue((new PrimaryPasswordResetMail(
             $target->name, $municipality->name, AccountAdministration::passwordLink($target), AccountAdministration::linkValidUntil(),
-        ));
+        ))->signedBy($municipality));
     }
 
     /** Sek bestätigt eine wartende Person: entsperren, Einladung mit Link zum Setzen des Passworts. */

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Auth\TwoFactor;
 use App\Models\EmailDispatch;
 use App\Models\TransitionRound;
 use App\Support\RegistrySettings;
@@ -31,8 +32,6 @@ final class AdminSettingsTest extends TestCase
             'rounds.second_submission_due' => '15.05.',
             'rounds.links_valid_until' => '15.06.',
             'reminders.default_days_before' => '5',
-            'mail.from_name' => (string) config('mail.from.name'),
-            'mail.from_address' => (string) config('mail.from.address'),
         ]];
     }
 
@@ -60,7 +59,7 @@ final class AdminSettingsTest extends TestCase
         $this->signIn('admin');
         $this->get('/admin/einstellungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/einstellungen/index')
-            ->has('groups', 9)
+            ->has('groups', 7)
             // Rubrik «Stufenübertritt», Tage als TT.MM. (#313)
             ->where('groups.0.label', 'Stufenübertritt')
             ->where('groups.0.settings.0.key', 'school_year.cutoff')
@@ -68,17 +67,21 @@ final class AdminSettingsTest extends TestCase
             ->where('groups.0.settings.0.max', 6)
             ->where('groups.0.settings.2.default', '31.03.')
             ->where('groups.0.settings.0.source', 'default')
-            // E-Mail-Versand (#107): ohne Standard-Verbindung gilt der Absender der Einstellungen
-            ->where('groups.1.settings.1.key', 'mail.from_address')
-            ->where('groups.1.settings.1.locked', false)
-            ->where('mail.endpoint', '/admin/einstellungen/e-mail-verbindungen'));
+            // Mail und Kommunikation (#315): nicht mehr unter Einstellungen
+            ->missing('mail')
+            ->where('groups', fn ($groups): bool => collect($groups)->flatMap(fn ($g) => $g['settings'])->pluck('key')
+                ->filter(fn (string $key): bool => str_starts_with($key, 'mail.') || str_starts_with($key, 'invitation.'))->isEmpty()));
 
         $this->put('/admin/einstellungen', $this->values([
             'rounds.submission_due' => '10.4',
             'reminders.default_days_before' => '7',
+            // übergangen: gehört zu «Mail - Kommunikation»
             'mail.from_address' => 'registry@schule.example',
-            'mail.from_name' => 'Registry Sek',
         ]))->assertRedirect('/admin/einstellungen');
+        $this->assertNotSame('registry@schule.example', app(Settings::class)->string('mail.from_address'));
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->put('/admin/mail/absender', ['values' => ['mail.from_address' => 'registry@schule.example', 'mail.from_name' => 'Registry Sek']])
+            ->assertRedirect('/admin/mail/verbindungen');
 
         app(Settings::class)->flush();
         $this->assertSame('04-10', app(Settings::class)->string('rounds.submission_due'));
@@ -115,8 +118,9 @@ final class AdminSettingsTest extends TestCase
             'rounds.submission_due' => '',
             'rounds.links_valid_until' => '06-15',
             'reminders.default_days_before' => '99',
-            'mail.from_address' => 'kein-mail',
-        ]))->assertSessionHasErrors(['school_year.cutoff', 'rounds.submission_due', 'rounds.links_valid_until', 'reminders.default_days_before', 'mail.from_address']);
+        ]))->assertSessionHasErrors(['school_year.cutoff', 'rounds.submission_due', 'rounds.links_valid_until', 'reminders.default_days_before']);
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->put('/admin/mail/absender', ['values' => ['mail.from_address' => 'kein-mail']])->assertSessionHasErrors(['values.mail.from_address']);
 
         $this->assertSame(0, DB::table('settings')->count());
         $this->assertSame(0, DB::table('security_events')->where('action', 'settings.updated')->count());
@@ -151,10 +155,14 @@ final class AdminSettingsTest extends TestCase
             ->component('admin/einstellungen/system')
             ->where('backups.configured', true)
             ->has('backups.items', 2)
+            ->missing('mails')
+            ->where('canWrite', true));
+        // Mail-Protokoll unter «Mail - Kommunikation» (#315), Recht system.read
+        $this->get('/admin/mail/protokoll')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('admin/mail/protokoll')
             ->where('mails.0.recipient', 'klp@schule.example')
             ->where('mails.0.status', 'versandt')
-            ->where('mails.0.mailer', '–')
-            ->where('canWrite', true));
+            ->where('mails.0.mailer', '–'));
         $this->assertStringNotContainsString('geheim-host-db', json_encode($response->viewData('page'), JSON_THROW_ON_ERROR));
         $this->get('/admin/system/sicherungen/1')->assertNotFound();
 
@@ -181,9 +189,10 @@ final class AdminSettingsTest extends TestCase
     {
         config(['registry.accounts.allowed_domains' => ['schule.example']]);
         $this->signIn('admin');
-        $this->put('/admin/einstellungen', $this->values(['mail.from_address' => 'absender@fremd.example']))
-            ->assertSessionHasErrors(['mail.from_address']);
-        $this->put('/admin/einstellungen', $this->values(['mail.from_address' => 'registry@schule.example']))
+        $this->get('/admin/mail/zweiter-faktor')->assertRedirect('/admin/mail/verbindungen');
+        $this->put('/admin/mail/absender', ['values' => ['mail.from_address' => 'absender@fremd.example']])
+            ->assertSessionHasErrors(['values.mail.from_address']);
+        $this->put('/admin/mail/absender', ['values' => ['mail.from_address' => 'registry@schule.example']])
             ->assertSessionHasNoErrors();
         $event = DB::table('security_events')->where('action', 'settings.updated')->first();
         $this->assertNotNull($event);
@@ -197,14 +206,14 @@ final class AdminSettingsTest extends TestCase
         $this->put('/admin/einstellungen', $this->values(['school.email' => 'person@fremd.example', 'school.name' => '']))
             ->assertSessionHasErrors(['school.email', 'school.name']);
         $this->put('/admin/einstellungen', $this->values([
-            'school.name' => 'Sekundarschule Musterhausen', 'school.email' => 'sek@schule.example', 'school.phone' => '', 'mail.from_address' => 'registry@schule.example',
+            'school.name' => 'Sekundarschule Musterhausen', 'school.email' => 'sek@schule.example', 'school.phone' => '',
         ]))->assertSessionHasNoErrors();
         $this->assertSame('Sekundarschule Musterhausen', app(Settings::class)->string('school.name'));
         $this->assertSame('sek@schule.example', RegistrySettings::school()['email']);
         $this->get('/admin/einstellungen')->assertInertia(fn ($page) => $page
-            ->where('groups.2.label', 'Kontakt und Anschrift Sekundarschule')
-            ->where('groups.2.settings.0.key', 'school.name')
-            ->where('groups.3.label', 'Übertrittsformular'));
+            ->where('groups.1.label', 'Kontakt und Anschrift Sekundarschule')
+            ->where('groups.1.settings.0.key', 'school.name')
+            ->where('groups.2.label', 'Übertrittsformular'));
     }
 
     public function test_kontaktzeile_und_platzhalter_aus_der_rubrik(): void

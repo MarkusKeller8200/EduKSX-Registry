@@ -2,12 +2,11 @@
 
 namespace App\Mail;
 
-use App\Support\RegistrySettings;
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Passwort zurückgesetzt durch die Schulverwaltung der eigenen Primarschulgemeinde (#159 Teil A, Auflage 433): Link
@@ -18,6 +17,7 @@ final class PrimaryPasswordResetMail extends Mailable implements ShouldBeEncrypt
 {
     use Queueable;
     use RoutedMail;
+    use TemplatedMail;
 
     public function __construct(
         public readonly string $accountName,
@@ -26,17 +26,19 @@ final class PrimaryPasswordResetMail extends Mailable implements ShouldBeEncrypt
         public readonly string $validUntil,
     ) {}
 
-    public function envelope(): Envelope
+    protected function template(): array
     {
-        return new Envelope(subject: 'Ihr Passwort wurde zurückgesetzt');
+        return ['passwort-primar', MailTemplateCatalog::STANDARD];
     }
 
-    public function content(): Content
+    protected function templateValues(): array
     {
-        return new Content(text: 'mail.primary-password-reset', with: [
-            'school' => RegistrySettings::school()['name'],
-            'contact' => RegistrySettings::contact(),
-        ]);
+        return [
+            'name' => $this->accountName,
+            'gemeinde' => $this->municipality,
+            'gueltig_bis' => $this->validUntil,
+            'zugang' => "{$this->link}\n\nDer Link gilt bis {$this->validUntil} und nur einmal. Ihr zweiter Faktor (Authenticator-App) bleibt unverändert. Bitte leiten Sie diese E-Mail nicht weiter.",
+        ];
     }
 
     public function mailGroup(): MailGroup

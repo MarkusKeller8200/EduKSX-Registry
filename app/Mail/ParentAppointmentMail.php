@@ -2,11 +2,11 @@
 
 namespace App\Mail;
 
+use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\TemplatedMail;
 use App\Transition\Parents\Slots\AppointmentIcs;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Terminbestätigung mit Kalenderdatei (#292, Paket L6, Entscheid F5, Auflagen 1130, 1131): reine Text-Mail an eine
@@ -17,6 +17,7 @@ use Illuminate\Mail\Mailables\Envelope;
 final class ParentAppointmentMail extends Mailable
 {
     use RoutedMail;
+    use TemplatedMail;
 
     public const SUBJECT = 'Bestätigung Gesprächstermin Übertritt';
 
@@ -27,18 +28,6 @@ final class ParentAppointmentMail extends Mailable
         public readonly string $ics,
     ) {}
 
-    public function envelope(): Envelope
-    {
-        return new Envelope(subject: self::SUBJECT);
-    }
-
-    public function content(): Content
-    {
-        return new Content(text: 'mail.parent-appointment', with: [
-            'greeting' => ParentAccessMail::greeting($this->firstName),
-        ]);
-    }
-
     /** @return list<Attachment> */
     public function attachments(): array
     {
@@ -46,6 +35,16 @@ final class ParentAppointmentMail extends Mailable
             Attachment::fromData(fn (): string => $this->ics, AppointmentIcs::FILENAME)
                 ->withMime('text/calendar; charset=utf-8; method=PUBLISH'),
         ];
+    }
+
+    protected function template(): array
+    {
+        return ['eltern-termin', MailTemplateCatalog::STANDARD];
+    }
+
+    protected function templateValues(): array
+    {
+        return ['anrede' => ParentAccessMail::greeting($this->firstName), 'termin' => $this->appointment];
     }
 
     public function mailGroup(): MailGroup

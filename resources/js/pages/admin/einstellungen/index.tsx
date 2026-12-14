@@ -62,8 +62,8 @@ type Mail = {
 const RELOAD_AFTER_MAIL_CHANGE = ['groups', 'mail'];
 
 /**
- * Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Vorgaben einer neuen Einschulung und Absender der
- * Mails. Gespeichert werden nur Abweichungen von der Vorgabe; jede Änderung steht im Sicherheitsprotokoll. Die Regeln
+ * Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Rubrik «Stufenübertritt» (Tage als TT.MM., #313)
+ * und Absender der Mails. Gespeichert werden nur Abweichungen von der Vorgabe; jede Änderung steht im Sicherheitsprotokoll. Die Regeln
  * (Format, Bereich, Pflicht) prüft der Server.
  *
  * Abschnitt «E-Mail-Versand» (#107, #108) ausserhalb des Formulars: `MailConnections` von `@eduksx/ui` mit eigenen
@@ -362,17 +362,16 @@ function SettingHint({ setting }: { setting: Setting }) {
         );
     }
 
-    return (
-        <>
-            {`${setting.hint} Stand: ${setting.source_label}${
-                setting.source !== 'default' &&
-                String(setting.default) !== '' &&
-                setting.multiline !== true
-                    ? `; Vorgabe ${defaultLabel(setting)}`
-                    : ''
-            }.`}
-        </>
-    );
+    const text = `${setting.hint} Stand: ${setting.source_label}${
+        setting.source !== 'default' &&
+        String(setting.default) !== '' &&
+        setting.multiline !== true
+            ? `; Vorgabe ${defaultLabel(setting)}`
+            : ''
+    }`;
+
+    // Vorgabe wie «31.03.» endet schon mit Punkt (#313)
+    return <>{text.endsWith('.') ? text : `${text}.`}</>;
 }
 
 /** Vorgabe lesbar: Schalter als «ein/aus», Auswahl mit Bezeichnung. */

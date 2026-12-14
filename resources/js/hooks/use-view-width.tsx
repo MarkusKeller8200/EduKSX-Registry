@@ -41,7 +41,7 @@ export function migrateLegacyViewWidth(): void {
 
 /**
  * Seitenarten der Breite (#303, Entscheid Projektverantwortliche:r 14.12.2026, ersetzt die Liste nach KONZEPT-ADMIN AD19):
- * - `info` (Info-, Hilfe-, Rechts- und Demo-Seiten, Startseite, Elternzugang): «Darstellungsoptimiert» und «Breit»;
+ * - `info` (Info-, Hilfe-, Rechts-, Fehler- und Demo-Seiten, Startseite, Elternzugang): «Darstellungsoptimiert» und «Breit»;
  *   bei «Voll» gilt «Breit», damit Fliesstext lesbar bleibt.
  * - `arbeit` (Seiten mit Eingaben, Tabellen, Listen, auch Formulare und Detailseiten): alle Stufen inklusive «Voll».
  *   Vorgabe für jede Seite ohne Eintrag.
@@ -57,6 +57,7 @@ const INFO = [
     'start',
     'hilfe',
     'rechtliches',
+    'fehler',
     'info/',
     'demo/start',
     'demo/interesse',

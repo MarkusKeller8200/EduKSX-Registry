@@ -980,6 +980,8 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1167 | Variablen mit Personenangaben (`REGISTRY_DEMO_CONTACT`, `_DEMO_NOTIFY_TO`, `_TEST_MODE_TESTERS`, `_TEST_MODE_MAIL_TO`, `_SIGNATURE_TEST_RECIPIENT`) ganz verborgen; übrige E-Mail-Adressen nur `•••@domain`, sichtbar nur die festen Funktionsadressen; `MAIL_FROM_NAME` nur Funktionsbezeichnung | `EnvironmentVariables` | umgesetzt (#311) |
 | 1168 | Neue Variable mit Geheimnis oder Personenbezug in `.env.example` bzw. `config/*.php`: Muster und Listen in `EnvironmentVariables` prüfen | Review | laufend |
 | 1169 | Auf Instanzen mit `developer.read` nur erfundene Daten (Auflage 345); `REGISTRY_ESCOLA_WRITE_ALLOWLIST` nur Testobjekte | Betrieb | laufend |
+| 1190 | Seite «Seite nicht gefunden» (#308): unbekannte GET-Adressen laufen durch die web-Gruppe (Sitzung wie bei öffentlichen Seiten, Anmeldestand, Fusszeile); ausgenommen und weiter ohne Sitzung: `/api/*`, Punkt-Pfade und Pfade mit Dateiendung (Scanner); unbekannte Domain bleibt schlichte 404 (301); nur GET/HEAD; Adresse nicht im sichtbaren Text (im Inertia-Seitenobjekt `url` wie auf jeder Seite, nur an die aufrufende Person); kein Protokoll, keine externen Dienste | `routes/web.php` (Fallback), `App\Http\Errors\NotFoundPage`; Test `NotFoundPageTest` | umgesetzt (#308) |
+| 1191 | Sitzungen ohne Anmeldung speichern `ip_address` und `user_agent` in `sessions` (öffentliche Seiten und neu 404-Seite): Aufbewahrung höchstens `SESSION_LIFETIME` plus Aufräumen (heute nur Lotterie `[2, 100]`, ohne feste Frist); Frist, geplantes Aufräumen und Zugriff auf `sessions` festlegen (ergänzt 745) | `config/session.php` | OFFEN – Markus |
 
 ## Entscheide
 

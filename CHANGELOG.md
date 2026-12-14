@@ -13,6 +13,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Code, Beschreibung und Quelle, Suche und Filter. Passwörter, Schlüssel, Tokens, Zugangsnamen und Angaben zu Personen
   bleiben verborgen, in Adressen auch Benutzer, Passwort und Abfragewerte. Nur Rolle admin mit frischem zweitem Faktor,
   nie in Produktion; jeder Aufruf im Sicherheitsprotokoll.
+- Seite «Seite nicht gefunden» bei falscher Adresse (#308). Statt der nackten 404-Seite zeigt die Registry eine
+  Info-Seite mit Pfad «Start › Seite nicht gefunden», Knopf «Zur Startseite» und automatischer Weiterleitung zur
+  Startseite nach 10 Sekunden (sichtbarer Countdown, «Hier bleiben» hält an). Gilt für GET auf unbekannte Adressen
+  (`Route::any(…)->fallback()` in der web-Gruppe) und für `abort(404)` in Web-Routen; Status bleibt 404, API, JSON-Anfragen und
+  Formulare (POST usw.) unverändert. Geändert: eine bekannte Adresse mit falscher Methode (z. B. GET `/abmelden`)
+  gibt 404 statt 405. Pfade mit Dateiendung oder Punkt (`/wp-login.php`, `/.env`) bleiben schlichte 404 ohne
+  Sitzung (Datenschutz 1190, offen 1191: Frist für Sitzungen ohne Anmeldung). @eduksx/ui hat noch keine Fehlerseite (Katalog 20), darum lokal (`pages/fehler.tsx`,
+  `App\Http\Errors\NotFoundPage`).
 - Pfad (Breadcrumbs) auf den Seiten ohne Seitenleiste (#302). Info-Seiten zeigen über dem Titel z. B.
   «Start › Info › Eltern», Hilfe und Rechtliches «Start › Hilfe», die Demo «Start › Demo › Postfach»; so findet man
   ohne Zurück-Knopf des Browsers zurück. Lehrpersonen- und Elternzugang zeigen den Pfad nach der Anmeldung zusätzlich
@@ -163,6 +171,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Administration › Einstellungen (#313): Die Rubrik «Neue Einschulung» heisst neu «Stufenübertritt». Stichtag
+  Schuljahr und Standardfristen stehen und werden eingegeben als TT.MM. (z. B. 31.03.; 1.8. wird zu 01.08.) statt
+  MM-TT. Gespeichert bleibt intern MM-TT, bestehende Werte und `REGISTRY_SCHOOL_YEAR_CUTOFF` gelten unverändert.
+- Info-Seite «Schritte» neu gegliedert (#309): 11 Hauptschritte, «Beurteilung» mit 3.1 Provisorischer
+  Zuteilungsvorschlag und 3.2 Sonderpädagogische Massnahmen, «Übertrittsentscheid» mit 4.1 ZE1, 4.2 ZE2 und
+  4.3 Behördliches Entscheidungsverfahren, danach Datenübergabe, Import, Schulhaus- und Klasseneinteilung,
+  Einteilungsentscheid an Eltern, Einsprachen und Umteilungen, Abschluss. Je Schritt neu «In Registry:» mit den
+  passenden Menüpunkten; Klasseneinteilung ist kein Ausblick mehr. Titel im Demo-Rundgang angeglichen.
 - Seitenbreite je Seitenart (#303): Info-Seiten (Startseite, Info, Hilfe, Rechtliches, Demo, Elternzugang) folgen
   «Darstellungsoptimiert» und «Breit», bei «Voll» bleiben sie auf «Breit». Seiten mit Eingaben, Tabellen und Listen
   (auch Formulare, Detailseiten und das Lehrpersonen-Menü) nutzen alle Stufen bis «Voll». Nur Anmeldung und Einstieg

@@ -19,6 +19,7 @@ import {
     ListChecks,
     MessageSquareText,
     MessageSquareHeart,
+    Network,
     QrCode,
     ScanLine,
     Route,
@@ -53,6 +54,7 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
     '/admin/servicekonten': KeyRound,
     '/admin/benutzer': Users,
     '/admin/rollenantraege': UserCheck,
+    '/sitemap': Network,
 };
 
 /**

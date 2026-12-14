@@ -57,3 +57,41 @@ jobs:
             echo ""
             echo "Quelle: \`$image:$TAG\`, Digest \`$digest\`. Komodo auf eduksx-test-01 holt das Image beim nächsten Abgleich."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  test-ausrollen:
+    needs: [tag]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: test
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Komodo – Test-Stacks sofort ausrollen (#161)
+        env:
+          KOMODO_WEBHOOK_SECRET: ${{ secrets.KOMODO_WEBHOOK_SECRET }}
+          STACKS: ${{ vars.KOMODO_TEST_STACKS }}
+        shell: python3 {0}
+        run: |
+          # Nur Python-Standardbibliothek; das Secret steht nur in der Umgebung, nie in einer Befehlszeile oder im Log.
+          import hashlib, hmac, json, os, re, sys, urllib.request
+          geheim = os.environ.get("KOMODO_WEBHOOK_SECRET", "")
+          stacks = os.environ.get("STACKS", "").split()
+          if not geheim or not stacks:
+              print("::notice::KOMODO_WEBHOOK_SECRET oder KOMODO_TEST_STACKS fehlt – Test kommt über die Abfrage (10 Min.)")
+              sys.exit(0)
+          koerper = json.dumps({"ref": "refs/heads/main"}).encode()
+          signatur = "sha256=" + hmac.new(geheim.encode(), koerper, hashlib.sha256).hexdigest()
+          fehler = 0
+          for stack in stacks:
+              if not re.fullmatch(r"eduksx-test-[a-z0-9-]+", stack):
+                  print(f"::error::{stack}: nur Test-Stacks (eduksx-test-…)"); fehler += 1; continue
+              anfrage = urllib.request.Request(
+                  f"https://komodo.markussx.ch/listener/github/stack/{stack}/deploy", data=koerper, method="POST",
+                  headers={"Content-Type": "application/json", "X-GitHub-Event": "push",
+                           "X-Hub-Signature-256": signatur, "User-Agent": "eduksx-test-ausrollen"})
+              try:
+                  with urllib.request.urlopen(anfrage, timeout=30) as antwort:
+                      print(f"{stack}: angenommen (HTTP {antwort.status}) – Komodo rollt aus, Verlauf in Komodo › Updates")
+              except Exception as e:   # Text der Ausnahme enthält nie das Secret
+                  print(f"::error::{stack}: nicht angenommen ({getattr(e, 'code', type(e).__name__)})"); fehler += 1
+          sys.exit(1 if fehler else 0)

@@ -27,7 +27,8 @@ final class HistoryRetention
         'second_talk_plans', 'second_talk_requests', 'conversation_appointments', 'conversation_slots',
         'conversation_slot_bookings', 'board_hearings', 'signature_requests', 'signature_signees', 'signed_documents',
         'onsite_signatures', 'paper_scans', 'parent_accesses', 'parent_mail_requests', 'parent_preliminary_responses',
-        'parent_report_items', 'secondary_classes', 'secondary_class_assignments', 'escola_transfers', 'access_links',
+        'provisional_placements', 'class_parent_infos', 'conversation_waivers', 'parent_report_items', 'secondary_classes', 'secondary_class_assignments',
+        'escola_transfers', 'access_links',
         'import_runs', 'learners', 'career_events', 'career_class_assignments', 'career_measures',
     ];
 

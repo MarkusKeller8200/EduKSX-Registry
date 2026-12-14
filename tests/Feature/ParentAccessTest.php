@@ -719,8 +719,13 @@ final class ParentAccessTest extends TestCase
             $this->addToAssertionCount(1);
         }
         EmailDispatch::query()->delete();
+        // Terminbestätigung (#292) baut auf diesem CHECK auf: zuerst zurück, danach wieder hin
+        /** @var Migration $appointments */
+        $appointments = require base_path('database/migrations/2026_12_18_020400_add_parent_appointment_to_email_dispatches.php');
+        $appointments->down();
         $dispatches->down();
         $dispatches->up();
+        $appointments->up();
     }
 
     private function spyLetter(): object

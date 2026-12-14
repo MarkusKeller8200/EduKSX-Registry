@@ -14,15 +14,19 @@ use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
 use App\Transition\Access\InvitationService;
 use App\Transition\Assistant\Assistant;
+use App\Transition\Calendar\CalendarFeed;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Export\EscolaImportFile;
 use App\Transition\Export\PlacementExport;
 use App\Transition\MunicipalityCounts;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Info\ClassParentInfos;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Parents\Slots\ConversationSlots;
+use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Process\RoundSchedule;
+use App\Transition\Provisional\ProvisionalPlacements;
 use App\Transition\Reminders;
 use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
@@ -211,6 +215,13 @@ class TransitionRoundController extends Controller
                 $reports = ParentReports::forgetRound($round);
                 ConversationSlots::forgetRound($round);
                 ParentPreinformation::forgetRound($round);
+                // provisorische Zuteilung der KLP (#288, Auflage 1103)
+                ProvisionalPlacements::forgetRound($round);
+                // Kalender-Abos der Lehrpersonen (#290, Auflage 1142)
+                CalendarFeed::forgetRound($round);
+                // Elterninfo der Klassen und Verzichte (#291, #294, Auflagen 1122, 1132)
+                ClassParentInfos::forgetRound($round);
+                ConversationWaivers::forgetRound($round);
 
                 return [$invitations->revokeRound($round), ParentAccessService::forgetRound($round), $reports];
             });

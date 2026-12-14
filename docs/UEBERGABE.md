@@ -207,6 +207,15 @@ Markus im Issue. Code: `app/Demo/`, `DemoController`, `EnsureDemoMode`/`EnsureNo
 Seiten `resources/js/pages/demo/`. Offen vor Inbetriebnahme: Einrichtung bei Infomaniak nach DEPLOY.md «Demo-Instanz»,
 Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12 Monate für die Meldungen bestätigen.
 
+## Start nächster Chat (Übergabe 2026-12-14, Lehrpersonen-Menü 0.5.0)
+
+- Lehrpersonen-Menü nach Plan `klp-menue-plan.md` (L1–L8, Entscheide F1–F6 von Markus 14.12.2026): alles umgesetzt
+  in einem PR (#296, Commits je Teil). Offen für Markus: 1113/1114 vor Einschalten, 1123 Freitext in DSFA, 1132
+  Rechtsgrundlage Verzicht, 1143 Kalender-Abo in DSFA, 1145 Abweichung «Vorgabe Nein».
+- F2: Outlook-Abo nur belegt/frei über den Server (1142); Google erst nach Klärung (1143). F6: Elternzugang bleibt
+  konfigurierbar (`REGISTRY_PARENT_ACCESS`), auf DEV/TEST zum Testen einschalten.
+- Belegte Nummern: Auflagen 1100–1149 (vergeben bis 1115, 1120–1123, 1130–1132, 1140–1143, 1145, 1149), Migrationen bis `2026_12_18_020400`.
+
 ## Start nächster Chat (Übergabe 2026-12-12, Release 0.4.0)
 
 - 0.4.0 ist veröffentlicht, alle Issues des Meilensteins sind geschlossen (Auftrag Markus 12.12.2026). Nächste Version

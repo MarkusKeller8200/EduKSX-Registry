@@ -4,7 +4,11 @@
 Der Termin hat sich geändert.
 
 @endif
+@if ($intro)
+{!! $intro !!}
+@else
 Wir laden Sie zum Gespräch über den Übertritt in die Sekundarstufe ein.
+@endif
 
 @if ($appointment)
 Termin: {!! $appointment !!}
@@ -16,6 +20,10 @@ Die Klassenlehrperson teilt Ihnen den Termin mit.
 
 Im Elternzugang sehen Sie den Ort, können Angaben prüfen und vor dem Gespräch eine Rückmeldung geben:
 {!! $link !!}
+@if ($provisional)
+
+Im Elternzugang sehen Sie zudem die provisorische Zuteilung der Klassenlehrperson. Massgebend ist der Zuteilungsentscheid nach dem Gespräch.
+@endif
 
 Zum Anmelden brauchen Sie zusätzlich den Code vom Brief der Schule. Der Code steht nie in einer E-Mail.
 

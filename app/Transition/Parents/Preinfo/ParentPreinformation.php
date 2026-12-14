@@ -17,12 +17,13 @@ use Illuminate\Validation\ValidationException;
 /**
  * Vorinformation der Eltern vor dem Gespräch (#228, Paket E5, Auflage 743, O5, O9, O12, O13):
  *
- * - Je Person (Zugang) «einverstanden» oder «im Gespräch besprechen»; die Abteilung wird nie angezeigt. Keine
+ * - Je Person (Zugang) «einverstanden» oder «im Gespräch besprechen»; die Abteilung des ZE1 wird nie angezeigt (die
+ *   provisorische Zuteilung der KLP nur mit Freigabe, F1 hebt O12 dafür auf: ProvisionalPlacements::forParents). Keine
  *   Rechtswirkung: massgebend ist die Unterschrift auf dem Zuteilungsentscheid; füllt keinen ZE1 vor.
  * - Änderbar bis zum Gespräch: solange der Termin (falls einer besteht) nicht vorbei und der ZE1 nicht erfasst ist.
- * - Die andere Person sieht die Antwort nicht. Die KLP sieht in «Meine Klasse» nur «Rückmeldung ja/nein», den Stand je
+ * - Die andere Person sieht die Antwort nicht. Die KLP sieht in der Übersicht nur «Rückmeldung ja/nein», den Stand je
  *   Kind («einverstanden», «Gespräch verlangt»; bei Widerspruch «Gespräch verlangt», ohne wer) nur auf der Seite
- *   «Eltern» und beim Kind. Nichts für die Verwaltung, nie in Druck, Export, PDF oder Escola (Auflage 601).
+ *   «Elterninfo» und beim Kind. Nichts für die Verwaltung, nie in Druck, Export, PDF oder Escola (Auflage 601).
  * - Gelöscht, sobald der ZE1 mit der Erklärung der Eltern erfasst ist (PlacementDecision::saved; der Ereignis-Hook greift
  *   nur bei Eloquent – Wächter im Test `test_ze1_nur_ueber_eloquent_geschrieben`), bei «nicht
  *   eintretend», beim Abschluss der Einschulung und mit Zugang, Kind bzw. Einschulung (Cascade).
@@ -101,14 +102,14 @@ final class ParentPreinformation
         ], null, ParentAccessService::actor($access));
     }
 
-    /** Hat mindestens eine Person geantwortet? (Spalte in «Meine Klasse», nur ja/nein) */
+    /** Hat mindestens eine Person geantwortet? (Spalte in der Übersicht, nur ja/nein) */
     public static function given(TransitionStudent $student): bool
     {
         return ParentPreliminaryResponse::query()->where('transition_student_id', $student->id)->exists();
     }
 
     /**
-     * Stand je Kind (Seite «Eltern» und Kind der KLP): keine Angabe, einverstanden (alle Antworten), sonst «Gespräch
+     * Stand je Kind (Seite «Elterninfo» und Kind der KLP): keine Angabe, einverstanden (alle Antworten), sonst «Gespräch
      * verlangt» – auch bei Widerspruch zweier Personen (O5), ohne zu sagen, wer was geantwortet hat.
      */
     public static function summary(TransitionStudent $student): string
@@ -117,7 +118,7 @@ final class ParentPreinformation
     }
 
     /**
-     * Stand für mehrere Kinder in einer Abfrage (Seite «Eltern» der KLP, keine Abfrage je Kind).
+     * Stand für mehrere Kinder in einer Abfrage (Seite «Elterninfo» der KLP, keine Abfrage je Kind).
      *
      * @param  list<string>  $studentIds
      * @return array<string, string>

@@ -273,6 +273,15 @@ return [
         'booking_change_hours' => 48,
     ],
 
+    /*
+    | Kalender-Abo der Klassenlehrperson (#290, Entscheid F2, Auflage 1142): nur diese Anbieter (Host oder Unterdomain),
+    | nur https, ohne Weiterleitung. Kommagetrennt über REGISTRY_CALENDAR_FEED_HOSTS; leer = Funktion aus.
+    */
+    'calendar_feed' => [
+        'hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('REGISTRY_CALENDAR_FEED_HOSTS', 'outlook.office365.com,outlook.office.com,outlook.live.com'))))),
+        'timeout_seconds' => 10,
+    ],
+
     'signature' => [
         'driver' => (string) env('REGISTRY_SIGNATURE_DRIVER', 'fake'),
         'connector_url' => rtrim((string) env('DEEPSIGN_CONNECTOR_URL', ''), '/'),

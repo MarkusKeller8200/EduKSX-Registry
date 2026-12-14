@@ -28,7 +28,7 @@ export type SharedProps = {
         /** Demo-Modus (#162): Banner heisst «Demo», ohne «Zurück zu mir» */
         demo?: boolean;
     } | null;
-    /** Elternzugang eingeschaltet (#224): nur im Zugang der KLP, sonst fehlt die Angabe (Menüpunkt «Eltern») */
+    /** Elternzugang eingeschaltet (#224): nur im Zugang der KLP, sonst fehlt die Angabe (Menüpunkte «Terminfenster», «Elterninfo») */
     parentAccess?: boolean;
     /** Demo-Modus (#162): nur auf der Demo-Instanz */
     demo?: {

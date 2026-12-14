@@ -37,6 +37,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $personal_data_confirmed_at
  * @property Carbon|null $invited_at
  * @property Carbon|null $invited_for
+ * @property Carbon|null $appointment_mail_at Terminbestätigung mit ICS ausgelöst (#292)
+ * @property Carbon|null $appointment_mail_for Termin, für den die Bestätigung ausgelöst wurde
+ * @property string|null $appointment_mail_key HMAC über Zeit und Ort des bestätigten Termins
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -75,6 +78,8 @@ class ParentAccess extends Model
             'personal_data_confirmed_at' => 'datetime',
             'invited_at' => 'datetime',
             'invited_for' => 'datetime',
+            'appointment_mail_at' => 'datetime',
+            'appointment_mail_for' => 'datetime',
             'lock_version' => 'integer',
         ];
     }

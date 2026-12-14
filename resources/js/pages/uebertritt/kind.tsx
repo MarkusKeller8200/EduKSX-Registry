@@ -118,6 +118,8 @@ type Props = Omit<FormData, 'remarks'> & {
     remarks: FormData['remarks'] | null;
     /** Datum des Vermerks «Mit den Eltern geprüft» (Y-m-d, Europe/Zurich), sonst null */
     data_checked_on: string | null;
+    /** Provisorische Zuteilung der Klasse (#288, Auflage 1104): nur Angebot zum Übernehmen; null ohne Vorschlag */
+    ze1_proposal: { division: string; levels: Record<string, string> } | null;
     /** Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer, Stufen */
     school_model: { divisions: Option[]; subjects: Option[]; levels: Option[] };
     /**
@@ -194,12 +196,17 @@ const EMPTY_REMARKS: FormData['remarks'] = {
     remarks_signed_on: '',
 };
 
-/** Schritte des Formulars (#193); «ze2» nur bei «nicht einverstanden» im ZE1. Im URL-Fragment als `#schritt=…`. */
+/**
+ * Schritte des Formulars (#193); «ze2» nur bei «nicht einverstanden» im ZE1, «sonderpaedagogik» nur mit Rückseite in
+ * der Einschulung und «Sonderpädagogische Massnahmen: Ja» im Schritt «Daten prüfen» (#293 L7, Entscheid F3). Im
+ * URL-Fragment als `#schritt=…`.
+ */
 const STEPS = [
     { id: 'daten', label: 'Daten prüfen' },
     { id: 'gespraech', label: 'Gespräch' },
     { id: 'ze1', label: 'Zuteilungsentscheid 1' },
     { id: 'ze2', label: 'Zuteilungsentscheid 2' },
+    { id: 'sonderpaedagogik', label: 'Sonderpädagogik' },
     { id: 'abschluss', label: 'Abschluss' },
 ] as const;
 
@@ -243,11 +250,11 @@ function stepOfField(key: string): StepId | null {
     if (key === 'ze2' || key.startsWith('ze2.')) {
         return 'ze2';
     }
-    if (
-        key.startsWith('remarks.') ||
-        key === 'special_needs' ||
-        key === 'special_needs_required'
-    ) {
+    // Frage «Sonderpädagogische Massnahmen» steht in «Daten prüfen» (#293 L7)
+    if (key === 'special_needs' || key === 'special_needs_required') {
+        return 'daten';
+    }
+    if (key.startsWith('remarks.')) {
         return 'abschluss';
     }
 
@@ -405,11 +412,21 @@ export default function TransitionStudentForm(props: Props) {
     const ze2Visible = form.data.ze1.parent_consent === 'disagreed';
 
     // Schritte (#193): ein Formular-Zustand, der Schritt steht im URL-Fragment
-    const steps = STEPS.filter((s) => s.id !== 'ze2' || ze2Visible);
+    // Schritt «Sonderpädagogik» nur mit «Ja» (gespeichert oder gerade gewählt, #293 L7)
+    const specialNeedsVisible =
+        specialNeedsPage && form.data.special_needs_required;
+    const steps = STEPS.filter(
+        (s) =>
+            (s.id !== 'ze2' || ze2Visible) &&
+            (s.id !== 'sonderpaedagogik' || specialNeedsVisible),
+    );
     const [requestedStep, setRequestedStep] = useState<StepId>(stepFromHash);
     // ZE2 entfällt (Eltern einverstanden): weiter mit dem Abschluss
     const step: StepId =
-        requestedStep === 'ze2' && !ze2Visible ? 'abschluss' : requestedStep;
+        (requestedStep === 'ze2' && !ze2Visible) ||
+        (requestedStep === 'sonderpaedagogik' && !specialNeedsVisible)
+            ? 'abschluss'
+            : requestedStep;
     const stepIndex = steps.findIndex((s) => s.id === step);
     const errorSteps = new Set(
         Object.entries(errors)
@@ -653,7 +670,7 @@ export default function TransitionStudentForm(props: Props) {
                 title={`${form.data.personal.given_name} ${form.data.personal.family_name}`}
                 back={{
                     href: '/uebertritt/klasse',
-                    label: 'Zurück zur Klassenliste',
+                    label: 'Zurück zur Übersicht',
                 }}
                 badges={
                     <>
@@ -935,6 +952,55 @@ export default function TransitionStudentForm(props: Props) {
                                 keine Kopie der Angaben.
                             </p>
                         </StepPart>
+                        {specialNeedsPage ? (
+                            <StepPart title="Sonderpädagogische Massnahmen">
+                                <ChoiceGroup
+                                    legend="Hat das Kind sonderpädagogische Massnahmen, einen Nachteilsausgleich oder braucht es ein besonderes Augenmerk?"
+                                    name="special-needs-required"
+                                    value={
+                                        form.data.special_needs_required
+                                            ? 'yes'
+                                            : 'no'
+                                    }
+                                    disabled={readOnly}
+                                    error={errors.special_needs_required}
+                                    options={[
+                                        { value: 'no', label: 'Nein' },
+                                        {
+                                            value: 'yes',
+                                            label: 'Ja – Zusatzformular «Sonderpädagogische Massnahmen» ausfüllen',
+                                        },
+                                    ]}
+                                    onChange={(v) => {
+                                        if (
+                                            v === 'no' &&
+                                            props.special_needs_has_data
+                                        ) {
+                                            setDiscardAsk(true);
+                                            return;
+                                        }
+                                        setDiscard(false);
+                                        form.setData(
+                                            'special_needs_required',
+                                            v === 'yes',
+                                        );
+                                    }}
+                                />
+                                <p className="text-sm">
+                                    Bei «Ja» folgt der Schritt «Sonderpädagogik»
+                                    mit dem Zusatzformular (Rückseite). Aus
+                                    Datenschutzgründen wird es getrennt vom
+                                    übrigen Formular gedruckt und abgelegt; die
+                                    Registry versendet es nie per E-Mail.
+                                </p>
+                                {discard ? (
+                                    <Alert variant="warning">
+                                        Beim Speichern werden die Angaben der
+                                        Rückseite gelöscht.
+                                    </Alert>
+                                ) : null}
+                            </StepPart>
+                        ) : null}
                     </>
                 ) : null}
 
@@ -984,6 +1050,59 @@ export default function TransitionStudentForm(props: Props) {
                             <AppointmentHint
                                 appointment={props.conversation_appointment}
                             />
+                            {props.ze1_proposal && !readOnly ? (
+                                <Alert
+                                    variant="info"
+                                    title="Provisorische Zuteilung"
+                                >
+                                    <p>
+                                        Ihre provisorische Zuteilung:{' '}
+                                        {[
+                                            props.ze1_proposal.division
+                                                ? `Abteilung ${props.ze1_proposal.division}`
+                                                : null,
+                                            ...props.school_model.subjects
+                                                .filter(
+                                                    (s) =>
+                                                        props.ze1_proposal
+                                                            ?.levels[s.value],
+                                                )
+                                                .map(
+                                                    (s) =>
+                                                        `${s.label} ${props.ze1_proposal?.levels[s.value]}`,
+                                                ),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(', ')}
+                                        . Massgebend ist, was Sie hier im
+                                        Gespräch festhalten.
+                                    </p>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="mt-2"
+                                        onClick={() => {
+                                            const p = props.ze1_proposal;
+                                            if (!p) {
+                                                return;
+                                            }
+                                            if (p.division) {
+                                                set(
+                                                    'ze1',
+                                                    'division',
+                                                    p.division,
+                                                );
+                                            }
+                                            set('ze1', 'levels', {
+                                                ...ze1.d.levels,
+                                                ...p.levels,
+                                            });
+                                        }}
+                                    >
+                                        In den ZE1 übernehmen
+                                    </Button>
+                                </Alert>
+                            ) : null}
                             <p className="text-sm">
                                 Gestützt auf die Gesamtbeurteilung, welche die
                                 schulischen Leistungen in allen Fächern, das
@@ -1384,6 +1503,42 @@ export default function TransitionStudentForm(props: Props) {
                     </>
                 ) : null}
 
+                {step === 'sonderpaedagogik' && specialNeedsVisible ? (
+                    <StepPart title="Zusatzformular «Sonderpädagogische Massnahmen»">
+                        <p className="text-sm">
+                            Die Rückseite füllen Sie auf einer eigenen Seite
+                            aus; sie wird von Ihnen und den Eltern
+                            unterschrieben. Für die digitale Unterschrift lädt
+                            Deepsign per Link ein.
+                        </p>
+                        {readOnly ? (
+                            specialNeedsRequired ? (
+                                <p>
+                                    {student.submitted
+                                        ? 'Nach dem Abschluss ist die Rückseite für Sie nicht mehr einsehbar.'
+                                        : 'Nach Ablauf der Frist ist die Rückseite für Sie nicht mehr einsehbar.'}
+                                </p>
+                            ) : null
+                        ) : specialNeedsRequired ? (
+                            <p>
+                                {student.special_needs_completed
+                                    ? 'Ausgefüllt.'
+                                    : 'Noch nicht ausgefüllt.'}{' '}
+                                <Link
+                                    href={`/uebertritt/kinder/${student.id}/rueckseite`}
+                                    className="underline underline-offset-4"
+                                >
+                                    Rückseite öffnen
+                                </Link>
+                            </p>
+                        ) : (
+                            <p>
+                                Bitte speichern; danach können Sie die Rückseite
+                                öffnen.
+                            </p>
+                        )}
+                    </StepPart>
+                ) : null}
                 {step === 'abschluss' ? (
                     <>
                         {schoolForm ? (
@@ -1428,76 +1583,6 @@ export default function TransitionStudentForm(props: Props) {
                                         },
                                     )}
                                 </div>
-                            </StepPart>
-                        ) : null}
-
-                        {specialNeedsPage ? (
-                            <StepPart title="Rückseite: Sonderpädagogische Massnahmen">
-                                <Checkbox
-                                    label="Zusatzformular «Sonderpädagogische Massnahmen» für dieses Kind erforderlich"
-                                    checked={form.data.special_needs_required}
-                                    disabled={readOnly}
-                                    onChange={(e) => {
-                                        if (
-                                            !e.target.checked &&
-                                            props.special_needs_has_data
-                                        ) {
-                                            setDiscardAsk(true);
-                                            return;
-                                        }
-                                        setDiscard(false);
-                                        form.setData(
-                                            'special_needs_required',
-                                            e.target.checked,
-                                        );
-                                    }}
-                                    error={errors.special_needs_required}
-                                />
-                                <p className="text-sm">
-                                    Nur ankreuzen, wenn für das Kind
-                                    sonderpädagogische Massnahmen,
-                                    Nachteilsausgleich oder ein besonderes
-                                    Augenmerk zu melden sind. Sonst gibt es
-                                    keine Rückseite. Aus Datenschutzgründen wird
-                                    das Zusatzformular getrennt vom übrigen
-                                    Formular gedruckt und abgelegt. Die Registry
-                                    versendet das Zusatzformular nie per E-Mail.
-                                    Für die digitale Unterschrift lädt Deepsign
-                                    per Link ein.
-                                </p>
-                                {discard ? (
-                                    <Alert variant="warning">
-                                        Beim Speichern werden die Angaben der
-                                        Rückseite gelöscht.
-                                    </Alert>
-                                ) : null}
-                                {readOnly ? (
-                                    specialNeedsRequired ? (
-                                        <p>
-                                            {student.submitted
-                                                ? 'Nach dem Abschluss ist die Rückseite für Sie nicht mehr einsehbar.'
-                                                : 'Nach Ablauf der Frist ist die Rückseite für Sie nicht mehr einsehbar.'}
-                                        </p>
-                                    ) : null
-                                ) : specialNeedsRequired &&
-                                  form.data.special_needs_required ? (
-                                    <p>
-                                        {student.special_needs_completed
-                                            ? 'Ausgefüllt.'
-                                            : 'Noch nicht ausgefüllt.'}{' '}
-                                        <Link
-                                            href={`/uebertritt/kinder/${student.id}/rueckseite`}
-                                            className="underline underline-offset-4"
-                                        >
-                                            Rückseite öffnen
-                                        </Link>
-                                    </p>
-                                ) : form.data.special_needs_required ? (
-                                    <p>
-                                        Bitte speichern; danach können Sie die
-                                        Rückseite öffnen.
-                                    </p>
-                                ) : null}
                             </StepPart>
                         ) : null}
 

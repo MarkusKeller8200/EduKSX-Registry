@@ -26,6 +26,8 @@ type Props = {
     slots: Slot[];
     change_hours: number;
     writable: boolean;
+    /** Eltern verzichten auf einen Termin (#294) */
+    waived: boolean;
     session: ParentSessionTime;
 };
 
@@ -49,11 +51,13 @@ export default function ParentBooking({
     slots,
     change_hours: changeHours,
     writable,
+    waived,
     session,
 }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [busy, setBusy] = useState<string | null>(null);
     const [cancel, setCancel] = useState(false);
+    const [waive, setWaive] = useState(false);
 
     const book = (slot: Slot) =>
         router.post(
@@ -126,15 +130,57 @@ export default function ParentBooking({
                             </p>
                         )}
                     </>
+                ) : waived ? (
+                    <>
+                        <p>
+                            Sie verzichten auf einen Gesprächstermin. Die
+                            Klassenlehrperson sieht das und meldet sich bei
+                            Bedarf bei Ihnen.
+                        </p>
+                        {writable ? (
+                            <div>
+                                <Button
+                                    variant="outline"
+                                    onClick={() =>
+                                        router.delete(
+                                            '/eltern/termin/verzicht',
+                                            {
+                                                preserveScroll: true,
+                                            },
+                                        )
+                                    }
+                                >
+                                    Verzicht zurücknehmen
+                                </Button>
+                            </div>
+                        ) : null}
+                    </>
                 ) : (
-                    <p>
-                        {slots.length > 0
-                            ? 'Bitte wählen Sie unten einen Termin.'
-                            : 'Die Klassenlehrperson teilt Ihnen den Termin mit, oder sie gibt hier bald Termine zur Wahl frei.'}
-                    </p>
+                    <>
+                        <p>
+                            {slots.length > 0
+                                ? 'Bitte wählen Sie unten einen Termin.'
+                                : 'Die Klassenlehrperson teilt Ihnen den Termin mit, oder sie gibt hier bald Termine zur Wahl frei.'}
+                        </p>
+                        {writable ? (
+                            <div>
+                                <Button
+                                    variant="ghost"
+                                    onClick={() => setWaive(true)}
+                                >
+                                    Auf einen Termin verzichten
+                                </Button>
+                            </div>
+                        ) : null}
+                    </>
                 )}
+                {errors.waiver ? (
+                    <p role="alert" className="text-sm text-destructive">
+                        {errors.waiver}
+                    </p>
+                ) : null}
             </PageSection>
-            {writable && slots.length > 0 ? (
+            {writable && !waived && slots.length > 0 ? (
                 <PageSection
                     number={2}
                     title={
@@ -177,6 +223,21 @@ export default function ParentBooking({
                     </ul>
                 </PageSection>
             ) : null}
+            <AlertDialog
+                open={waive}
+                onOpenChange={setWaive}
+                title="Auf einen Termin verzichten?"
+                description="Die Klassenlehrperson sieht, dass Sie kein Gespräch wünschen. Sie kann trotzdem einen Termin vorschlagen. Den Verzicht können Sie bis zur Frist zurücknehmen."
+                confirmLabel="Verzichten"
+                onConfirm={() => {
+                    router.post(
+                        '/eltern/termin/verzicht',
+                        { confirm: true },
+                        { preserveScroll: true },
+                    );
+                    setWaive(false);
+                }}
+            />
             <AlertDialog
                 open={cancel}
                 onOpenChange={setCancel}

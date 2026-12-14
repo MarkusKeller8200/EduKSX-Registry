@@ -43,7 +43,7 @@ final class SitemapTest extends TestCase
         '/admin/einstellungen/e-mail-verbindungen',
         // Downloads
         '/verwaltung/vorlagen/{template}', '/uebertritt/vorlagen/{template}', '/demo/beispieldateien/{file}',
-        '/demo/postfach/{mail}/anhang/{index}',
+        '/demo/postfach/{mail}/anhang/{index}', '/uebertritt/terminfenster/kalender/belegt',
     ];
 
     public function test_gast_wird_zur_anmeldung_geleitet(): void

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Uebertritt;
 
 use App\Http\Controllers\Controller;
 use App\Models\PlacementDecision;
+use App\Models\ProvisionalPlacement;
 use App\Models\SecondTalkPlan;
 use App\Models\SecondTalkTeacher;
 use App\Models\TransitionGuardian;
@@ -26,6 +27,7 @@ use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\ParentDecisionMail;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\Process\SecondTalkRequests;
+use App\Transition\Provisional\ProvisionalPlacements;
 use App\Transition\ReadLog;
 use App\Transition\RelationshipType;
 use App\Transition\ReopenReason;
@@ -131,6 +133,8 @@ class StudentController extends Controller
                 'is_registered_gymnasium' => (bool) $form?->is_registered_gymnasium,
                 'is_registered_private_school' => (bool) $form?->is_registered_private_school,
             ] : []),
+            // provisorische Zuteilung der Klasse (#288): Angebot «Übernehmen» im Schritt ZE1
+            'ze1_proposal' => self::proposal($student, $first),
             'ze2' => $this->decisionProps($second) + [
                 // vorausgefüllt aus der Planung, nur wenn noch leer: Eingaben der KLP werden nie überschrieben (#114)
                 'secondary_teacher_name' => self::filled($second?->secondary_teacher_name, $plan?->secondary_teacher_name),
@@ -493,6 +497,20 @@ class StudentController extends Controller
             'email' => $guardian->email ?? '',
             'mobile_phone' => $guardian->mobile_phone ?? '',
         ];
+    }
+
+    /**
+     * Provisorische Zuteilung der KLP (#288, Auflage 1104): nur als Angebot im Schritt ZE1 («Übernehmen»); der ZE1 wird
+     * erst gefüllt, wenn die KLP übernimmt und speichert. Null, wenn keine besteht oder der ZE1 schon eine Abteilung hat.
+     *
+     * @return array{division: string, levels: object}|null
+     */
+    private static function proposal(TransitionStudent $student, ?PlacementDecision $first): ?array
+    {
+        $proposal = ProvisionalPlacements::editable($student, $first)
+            ? ProvisionalPlacement::query()->where('transition_student_id', $student->id)->first() : null;
+
+        return $proposal === null ? null : ['division' => $proposal->division ?? '', 'levels' => (object) ($proposal->levels ?? [])];
     }
 
     /** @return array<string, mixed> */

@@ -1150,3 +1150,20 @@ Claude-Projekt, Datenschutz-Auflagen 949–955 zwingend). Auflagen 930–955 in 
   Link auf der Seite, in der Datei nur der Hinweis. Empfänger connect nur mit Outbox-Ereignissen zur Person. Keine
   Migration.
 
+## Umsetzungsnotizen Lehrpersonen-Menü (#287–#294, L1–L8)
+
+- Entscheide Markus 14.12.2026: F1 Eltern sehen die provisorische Zuteilung nur, wenn der Systemschalter in den
+  Haupteinstellungen aktiv ist und die KLP freigibt, mit Vermerk «provisorisch, massgebend ist der ZE1» (hebt O12
+  auf); F2 Outlook-Abo über den Server nur mit belegt/frei, sonst ohne; F3 «SpAd» = Zusatzformular Sonderpädagogik
+  als Schritt nur bei SoPäd «Ja», ZE2 bleibt; F4 Elterninfo Freitext mit Hinweis «keine Namen, Noten»; F5 Ort ins
+  ICS; F6 Elternzugang konfigurierbar, zum Testen auf DEV/TEST einschalten.
+- Provisorische Zuteilung (L2): eigene Tabelle `provisional_placements` statt ZE1-Felder, damit ein Vorschlag nie als
+  Entscheid gilt; im Schritt ZE1 nur als Angebot (1104). Bearbeiten bis zur Abgabe des Formulars bzw. zur Frist.
+- Terminfenster (L3/L4): Kalender Mo–Fr, 15-Minuten-Raster, Fenster dürfen sich nicht überschneiden (Server prüft).
+  Abo-Adresse verschlüsselt je KLP, Abruf nur auf Anfrage, an den Browser nur Zeitangaben (1142).
+- Elterninfo (L5): Freitext nur Betreff und Einleitung, Rahmen fest; Freigabe der provisorischen Zuteilung je Klasse,
+  wirksam nur mit Systemschalter; Ausschalten des Schalters nimmt alle Freigaben zurück (1115).
+- Terminbestätigung (L6): «Bestätigung an alle» nur für künftige Termine, erneut nur bei geänderter Zeit oder Ort
+  (HMAC); ICS mit fester UID je Zugang (ohne IDs) und SEQUENCE, damit ein geänderter Termin den Eintrag ersetzt.
+- Verzicht (L8): je Kind, nur Zeitpunkt; eine Buchung hebt ihn auf; die KLP kann trotzdem einen Termin setzen.
+- Gespräch (L7): Frage SoPäd Ja/Nein in «Daten prüfen» (bisheriger Schalter K4/Z7), Schritt «Sonderpädagogik» nur bei Ja.

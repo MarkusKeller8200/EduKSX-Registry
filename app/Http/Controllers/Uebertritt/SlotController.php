@@ -5,14 +5,18 @@ namespace App\Http\Controllers\Uebertritt;
 use App\Http\Controllers\Controller;
 use App\Models\ConversationSlot;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Calendar\CalendarFeed;
+use App\Transition\Deadline;
 use App\Transition\Parents\Slots\ConversationSlots;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /**
- * Zeitfenster für Eltern auf «Gespräche planen» (#227, Paket E4): Serie anlegen, freigeben, freie Fenster ändern oder
+ * Zeitfenster für Eltern auf «Terminfenster» (#227, Paket E4; Kalender #289): Serie anlegen, freigeben, freie Fenster ändern oder
  * löschen. Nur Fenster der eigenen Klasse (BOLA, sonst 404), nur mit eingeschaltetem Elternzugang (Route, sonst 404).
  */
 class SlotController extends Controller
@@ -26,6 +30,30 @@ class SlotController extends Controller
         'count.between' => 'Eine Serie hat 1 bis 30 Fenster.',
         'place.max' => 'Der Ort darf höchstens 200 Zeichen lang sein.',
     ];
+
+    /**
+     * Seite «Terminfenster» (#289, Paket L3): Kalender mit Drag & Drop, Liste mit Anzahl gegenüber den Kindern der Klasse.
+     * Kindnamen nur bei gebuchten Fenstern der eigenen Klasse (Auflage 1141).
+     */
+    public function index(Request $request): Response
+    {
+        $link = TransitionSession::link($request);
+        $class = $link->transitionClass;
+
+        return Inertia::render('uebertritt/terminfenster', [
+            // Kalender-Abo (#290): nur der Anbieter, nie die geheime Adresse; aus, wenn keine Anbieter erlaubt sind
+            'calendar_feed' => [
+                'enabled' => config('registry.calendar_feed.hosts', []) !== [],
+                'provider' => CalendarFeed::provider($link->teacher->calendar_feed_url),
+            ],
+            'class' => ['name' => $class->name, 'school' => $class->school->name],
+            'children' => $class->students()->entering()->count(),
+            'slots' => [
+                'items' => ConversationSlots::forClass($class),
+                'locked' => $class->round->isClosed() || Deadline::passed(Deadline::forClass($class)),
+            ],
+        ]);
+    }
 
     public function store(Request $request, ConversationSlots $slots): RedirectResponse
     {

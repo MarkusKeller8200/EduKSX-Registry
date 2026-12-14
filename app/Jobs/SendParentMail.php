@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Jobs\Middleware\InOrganization;
 use App\Mail\ParentAccessMail;
+use App\Mail\ParentAppointmentMail;
 use App\Mail\ParentBookingMail;
 use App\Mail\ParentConfirmMail;
 use App\Mail\ParentInvitationMail;
@@ -12,7 +13,10 @@ use App\Models\ParentAccess;
 use App\Support\MailRouting;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentAccessToken;
+use App\Transition\Parents\Info\ClassParentInfos;
 use App\Transition\Parents\Invitations\ParentInvitations;
+use App\Transition\Parents\Slots\AppointmentConfirmations;
+use App\Transition\Parents\Slots\AppointmentIcs;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\ConversationAppointments;
 use EduKSX\Core\Security\SecurityLog;
@@ -33,6 +37,8 @@ use Throwable;
  *
  * Einladung (#226 E3, `parent_invitation`): wie der Zugangslink (gleiches Token, Adresse bestätigt), Termin frisch aus
  * der Planung (nur Datum und Zeit, kein Ort); `variant` «changed» für «Der Termin hat sich geändert».
+ * Terminbestätigung (#292 L6, `parent_appointment`): ohne Token und Link, nur an eine bestätigte Adresse, mit ICS; nur
+ * solange der Termin dem bestätigten entspricht (sonst «stale»).
  * Buchung (#227 E4, `parent_booking`): ohne Token und Link, nur an eine bestätigte Adresse; `variant` «booked» (Termin
  * frisch aus der Planung, fehlt er inzwischen, wird nichts gesendet) bzw. «cancelled».
  */
@@ -47,6 +53,9 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
     public const INVITATION = 'parent_invitation';
 
     public const BOOKING = 'parent_booking';
+
+    /** Terminbestätigung mit Kalenderdatei (#292 L6) */
+    public const APPOINTMENT = 'parent_appointment';
 
     /** Varianten der Buchungsmail */
     public const BOOKED = 'booked';
@@ -95,7 +104,13 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             self::BOOKING => new ParentBookingMail($access->guardian->first_name, ParentInvitations::appointmentText($access->student, false), $this->variant === self::CANCELLED, ConversationAppointments::changeHours()),
             self::INVITATION => new ParentInvitationMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, ParentInvitations::appointmentText($access->student, false), $this->variant === ParentInvitations::CHANGED,
                 // ohne Termin: «online wählen» nur, wenn freie Fenster freigegeben sind (sonst neutral)
-                ConversationSlots::freeCount($access->student->transition_class_id, $this->organizationId) > 0),
+                ConversationSlots::freeCount($access->student->transition_class_id, $this->organizationId) > 0,
+                // Betreff und Einleitung der KLP (#291 L5) frisch beim Senden; Hinweis auf die Zuteilung nur mit Freigabe (#294)
+                ClassParentInfos::texts($access->student->transition_class_id),
+                ClassParentInfos::provisionalReleasedFor($access->student)),
+            self::APPOINTMENT => new ParentAppointmentMail($access->guardian->first_name, (string) ParentInvitations::appointmentText($access->student, true),
+                AppointmentIcs::build($access->student->conversationAppointment->scheduled_at, AppointmentConfirmations::minutes($access->student), $access->student->conversationAppointment->place,
+                    AppointmentConfirmations::uid($access), AppointmentConfirmations::sequence($access))),
             default => new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
         };
         $sent = Mail::to($email)->send($mail);
@@ -129,6 +144,15 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         }
         if (! ParentAccessService::validEmail($access->guardian->email)) {
             return 'address';
+        }
+        if ($this->type === self::APPOINTMENT) {
+            // nur der Termin, für den die Bestätigung ausgelöst wurde; geändert oder gelöscht = nichts senden
+            $current = $access->student->conversationAppointment;
+            if ($current === null || $access->appointment_mail_key === null || ! hash_equals($access->appointment_mail_key, AppointmentConfirmations::key($current))) {
+                return 'stale';
+            }
+
+            return ParentAccessService::confirmed($access, $access->guardian) ? null : 'address';
         }
         if ($this->type === self::BOOKING) {
             if ($this->variant !== self::CANCELLED && $access->student->conversationAppointment === null) {

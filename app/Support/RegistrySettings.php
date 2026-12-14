@@ -46,6 +46,12 @@ final class RegistrySettings
 
     public const SEARCH_INDEX = 'search_index.enabled';
 
+    /** Elternzugang (#224, #294): Systemschalter für Funktionen, die die KLP je Klasse freigibt. */
+    public const GROUP_PARENTS = 'Elternzugang';
+
+    /** Provisorische Zuteilung im Elternzugang (#294, Entscheid F1, Auflage 1110): erst mit Freigabe der KLP sichtbar. */
+    public const PARENT_PROVISIONAL = 'parents.show_provisional';
+
     public const INVITATION_SUBJECT = 'invitation.primary_subject';
 
     public const INVITATION_TEXT = 'invitation.primary_text';
@@ -193,6 +199,12 @@ final class RegistrySettings
             'default' => fn (): bool => (bool) config('registry.search_index', true),
             'hint' => 'An: Startseite, Info-Seiten, Hilfe und Rechtliches dürfen in Suchmaschinen erscheinen (mit sitemap.xml); Name und Kontakt der Schule werden damit auffindbar. Aus: robots.txt sperrt alles, alle Seiten «noindex». Wirkt nur in der Produktion, nie auf dev, test oder in der Demo. Seiten mit Anmeldung oder Zugang erscheinen nie. Vorgabe aus REGISTRY_SUCHMASCHINEN.',
         ]);
+        // Provisorische Zuteilung für Eltern (#294, F1 Markus 14.12.2026): Systemschalter UND Freigabe der KLP je Klasse
+        $settings->define(self::PARENT_PROVISIONAL, [
+            'type' => 'bool', 'label' => 'Provisorische Zuteilung im Elternzugang erlauben', 'group' => self::GROUP_PARENTS,
+            'default' => false,
+            'hint' => 'An: Die Klassenlehrperson kann unter «Elterninfo» für ihre Klasse freigeben, dass die Eltern die provisorische Zuteilung (Abteilung und Stufen) im Elternzugang sehen, mit dem Vermerk «provisorisch, massgebend ist der Zuteilungsentscheid». Aus: Eltern sehen sie nie. Wirkt nur mit eingeschaltetem Elternzugang. Nie in Briefen oder E-Mails.',
+        ]);
         // Erscheinungsbild (#251, DS11): Vorgabe-Theme und wählbare Themes der Schule
         Appearance::define($settings);
         $settings->define('school.requests_address', [
@@ -240,6 +252,16 @@ final class RegistrySettings
         }
 
         return str_starts_with($url, 'https://') && filter_var($url, FILTER_VALIDATE_URL) !== false ? $url : null;
+    }
+
+    /** Systemschalter «Provisorische Zuteilung im Elternzugang» (#294, Auflage 1110); unlesbar = aus. */
+    public static function parentProvisional(): bool
+    {
+        try {
+            return app(Settings::class)->bool(self::PARENT_PROVISIONAL);
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /** Mehrzeilige Felder (Textfeld statt Eingabezeile). */

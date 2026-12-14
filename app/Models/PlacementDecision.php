@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\ParentConsent;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
+use App\Transition\Provisional\ProvisionalPlacements;
 use Database\Factories\PlacementDecisionFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -128,6 +129,10 @@ class PlacementDecision extends Model
         static::saved(function (PlacementDecision $decision): void {
             if ($decision->stage === 1 && $decision->parent_consent !== null) {
                 ParentPreinformation::forgetStudent($decision->transition_student_id);
+            }
+            // Provisorische Zuteilung der KLP (#288, Auflage 1103): gelöscht, sobald der ZE1 eine Abteilung hat
+            if ($decision->stage === 1 && $decision->division !== null) {
+                ProvisionalPlacements::forgetStudent($decision->transition_student_id);
             }
         });
     }

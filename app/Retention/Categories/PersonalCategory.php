@@ -33,7 +33,7 @@ final class PersonalCategory extends StudentCategory
             foreach (TransitionDataEraser::STUDENT_COLUMNS as $column) {
                 $q->orWhereNotNull($column);
             }
-            foreach (['transition_guardians', 'transition_student_details', 'parent_accesses', 'parent_report_items', 'parent_preliminary_responses'] as $table) {
+            foreach (['transition_guardians', 'transition_student_details', 'parent_accesses', 'parent_report_items', 'parent_preliminary_responses', 'provisional_placements', 'conversation_waivers'] as $table) {
                 $q->orWhereIn('id', DB::table($table)->select('transition_student_id'));
             }
         });

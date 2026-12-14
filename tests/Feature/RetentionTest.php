@@ -12,6 +12,7 @@ use App\Models\OneTimeCode;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
 use App\Models\PrimaryOfficeProfile;
+use App\Models\ProvisionalPlacement;
 use App\Models\SecondTalkPlan;
 use App\Models\SecondTalkRequest;
 use App\Models\SendingMunicipality;
@@ -143,10 +144,13 @@ final class RetentionTest extends TestCase
     public function test_k2_k3_k5_sechs_monate_nach_dem_stichtag_k1_mit_entscheid_bleibt(): void
     {
         $student = $this->kid(decision: true);
+        // provisorische Zuteilung der KLP (#288, Auflage 1103): Rückfall mit K2
+        (new ProvisionalPlacement)->forceFill(['transition_round_id' => $student->transition_round_id, 'transition_student_id' => $student->id, 'division' => 'B'])->save();
 
         $this->at('2028-01-31 23:59:59');
         $this->run_();
         $this->assertNotNull($student->fresh()?->social_security_number);
+        $this->assertSame(1, ProvisionalPlacement::query()->count());
         $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
 
         $this->at('2028-02-01 00:00:00');
@@ -157,6 +161,7 @@ final class RetentionTest extends TestCase
         $this->assertSame('Bärtschi', $fresh->family_name);
         $this->assertSame(0, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
         $this->assertSame(0, TransitionStudentDetail::query()->where('transition_student_id', $student->id)->count());
+        $this->assertSame(0, ProvisionalPlacement::query()->count());
         // Historie: Quelle «job», gelöscht ohne Werte
         $history = DB::table('data_changes')->where('subject_type', 'transition_guardians')->where('action', 'deleted')->first();
         $this->assertNotNull($history);

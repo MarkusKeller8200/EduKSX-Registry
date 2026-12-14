@@ -164,6 +164,15 @@ class MailCommunicationController extends Controller
     public function stepUp(Request $request): RedirectResponse
     {
         $back = (string) $request->query('zurueck', 'verbindungen');
+        // zurück zur Vorlage, von der man kam (nur Vorlagen und Fassungen aus dem Katalog)
+        $template = MailTemplateCatalog::get((string) $request->query('vorlage', ''));
+        if ($back === 'vorlagen' && $template !== null) {
+            $variant = (string) $request->query('fassung', '');
+
+            return redirect()->route('admin.mail.vorlage', array_key_exists($variant, $template['variants']) && count($template['variants']) > 1
+                ? ['key' => (string) $request->query('vorlage'), 'variant' => $variant]
+                : ['key' => (string) $request->query('vorlage')]);
+        }
 
         return redirect()->route(in_array($back, ['versand', 'vorlagen'], true) ? 'admin.mail.'.$back : 'admin.mail.verbindungen');
     }
@@ -215,6 +224,9 @@ class MailCommunicationController extends Controller
         if ($unknown !== []) {
             throw ValidationException::withMessages(['signature' => self::unknownMessage($unknown)]);
         }
+        if (MailTemplates::containsUrl($text)) {
+            throw ValidationException::withMessages(['signature' => self::URL_MESSAGE]);
+        }
         $changed = $settings->set([MailTemplates::SIGNATURE_SECONDARY => $text === '' ? MailTemplates::DEFAULT_SIGNATURE : $text], (string) $request->user()?->getAuthIdentifier());
         if ($changed !== []) {
             SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, 'mail_template_changed' => true]);
@@ -239,9 +251,11 @@ class MailCommunicationController extends Controller
                 'group' => $template['group']->label(),
                 'recipients' => $template['recipients'],
                 'trigger' => $template['trigger'],
-                'signature' => $template['signature'] === 'municipality'
-                    ? 'Signatur der Schulverwaltung Primar der Gemeinde (ohne eigene: Signatur der Sek)'
-                    : 'Signatur der Schulverwaltung Sek',
+                'signature' => match ($template['signature']) {
+                    'municipality' => 'Signatur der Schulverwaltung Primar der Gemeinde (ohne eigene: Signatur der Sek)',
+                    'neutral' => 'Neutral «'.MailTemplateCatalog::NEUTRAL_SIGNATURE.'» (Adresse noch nicht bestätigt, ohne Name der Schule und Ort)',
+                    default => 'Signatur der Schulverwaltung Sek',
+                },
                 'variant' => ['key' => $variant, 'label' => $default['label']],
                 'variants' => array_map(fn (string $k, array $v): array => ['key' => $k, 'label' => $v['label']], array_keys($template['variants']), array_values($template['variants'])),
                 'subject' => $texts['subject'],
@@ -255,9 +269,9 @@ class MailCommunicationController extends Controller
                     ? trim(($connection->from_name ?? config('app.name')).' <'.$connection->from_address.'>')
                     : trim($settings->string('mail.from_name').' <'.$settings->string('mail.from_address').'>'),
             ],
-            'placeholders' => $this->placeholderList(MailTemplateCatalog::placeholders($key), $template['required']),
+            'placeholders' => $this->placeholderList(MailTemplateCatalog::placeholders($key), $template['required'], $template['signature'] === 'neutral'),
             'step_up_fresh' => $this->fresh($request),
-            'step_up_url' => route('admin.mail.step-up', ['zurueck' => 'vorlagen'], absolute: false),
+            'step_up_url' => route('admin.mail.step-up', ['zurueck' => 'vorlagen', 'vorlage' => $key, 'fassung' => $variant], absolute: false),
         ]);
     }
 
@@ -279,13 +293,20 @@ class MailCommunicationController extends Controller
             $errors['body'] = 'Der Text ist zu lang (höchstens '.MailTemplates::MAX_BODY.' Zeichen).';
         }
         $known = MailTemplateCatalog::placeholders($key);
-        $unknownSubject = MailTemplates::unknown($subject, array_values(array_diff($known, MailTemplateCatalog::REQUIRED)));
+        $unknownSubject = MailTemplates::unknown($subject, array_values(array_diff($known, MailTemplateCatalog::NOT_IN_SUBJECT)));
         if (! isset($errors['subject']) && $unknownSubject !== []) {
-            $errors['subject'] = self::unknownMessage($unknownSubject).' Links, Codes und Signatur gehören nicht in den Betreff.';
+            // Auflage 1200: Betreff ohne Namen, Links, Codes und Signatur
+            $errors['subject'] = self::unknownMessage($unknownSubject).' Namen, Links, Codes und Signatur gehören nicht in den Betreff.';
         }
         $unknownBody = MailTemplates::unknown($body, $known);
         if (! isset($errors['body']) && $unknownBody !== []) {
             $errors['body'] = self::unknownMessage($unknownBody);
+        }
+        // Auflage 1203: Links setzt nur Registry über Platzhalter ein
+        foreach (['subject' => $subject, 'body' => $body] as $field => $text) {
+            if (! isset($errors[$field]) && MailTemplates::containsUrl($text)) {
+                $errors[$field] = self::URL_MESSAGE;
+            }
         }
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
@@ -313,26 +334,29 @@ class MailCommunicationController extends Controller
      * @param  list<string>  $required
      * @return list<array{name: string, label: string, example: string, required: bool, bodyOnly: bool}>
      */
-    private function placeholderList(array $names, array $required): array
+    private function placeholderList(array $names, array $required, bool $neutral = false): array
     {
         $list = [];
         foreach ($names as $name) {
             [$label, $example] = MailTemplateCatalog::PLACEHOLDERS[$name] ?? [$name, ''];
             if ($name === 'signatur') {
-                $example = MailTemplates::secondarySignature();
+                $example = $neutral ? MailTemplateCatalog::NEUTRAL_SIGNATURE : MailTemplates::secondarySignature();
             } elseif (array_key_exists($name, MailTemplates::schoolValues()) && MailTemplates::schoolValues()[$name] !== '') {
                 $example = MailTemplates::schoolValues()[$name];   // Angaben der Schule: echte Funktionsangaben
             }
             $list[] = [
                 'name' => $name, 'label' => $label, 'example' => $example,
                 'required' => in_array($name, $required, true),
-                'bodyOnly' => in_array($name, MailTemplateCatalog::REQUIRED, true),
+                'bodyOnly' => in_array($name, MailTemplateCatalog::NOT_IN_SUBJECT, true),
             ];
         }
         usort($list, fn (array $a, array $b): int => $a['required'] <=> $b['required']);
 
         return $list;
     }
+
+    /** Auflage 1203: keine eigenen Links in Vorlagen und Signaturen. */
+    public const URL_MESSAGE = 'Bitte keine Web-Adressen oder Links eintragen. Links setzt Registry selbst über Platzhalter ein; mehrere Mails dürfen gar keinen Link enthalten.';
 
     /** @param  list<string>  $unknown */
     private static function unknownMessage(array $unknown): string

@@ -35,7 +35,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
             },
         ],
     },
-    // Mail - Kommunikation (#NEU, Wunsch Markus 14.12.2026): alles rund um Mails an einem Ort
+    // Mail - Kommunikation (#315, Wunsch Markus 14.12.2026): alles rund um Mails an einem Ort
     {
         href: '/admin/mail',
         label: 'Mail - Kommunikation',

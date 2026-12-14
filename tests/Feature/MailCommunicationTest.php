@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Auth\TwoFactor;
 use App\Mail\DeliveryReceivedMail;
 use App\Mail\InvitationMail;
+use App\Mail\ParentAccessMail;
+use App\Mail\ParentConfirmMail;
 use App\Mail\Templates\MailTemplateCatalog;
 use App\Mail\Templates\MailTemplates;
 use App\Models\PrimaryOfficeProfile;
@@ -82,9 +84,10 @@ final class MailCommunicationTest extends TestCase
                 $rendered = MailTemplates::render($key, $variant, $examples, null);
                 $this->assertDoesNotMatchRegularExpression('/\{[a-z_]+\}/', $rendered['subject'].$rendered['body'], $key.'/'.$variant);
                 $this->assertStringContainsString("Freundliche Grüsse\n", $rendered['body'], $key.'/'.$variant);
-                foreach (['zugang', 'link', 'code', 'signatur'] as $required) {
-                    $this->assertStringNotContainsString('{'.$required.'}', $texts['subject'], 'nie im Betreff: '.$key);
+                foreach (MailTemplateCatalog::NOT_IN_SUBJECT as $name) {
+                    $this->assertStringNotContainsString('{'.$name.'}', $texts['subject'], 'nie im Betreff (Auflage 1200): '.$key);
                 }
+                $this->assertFalse(MailTemplates::containsUrl($texts['subject'].' '.$texts['body']), 'keine eigenen Links (Auflage 1203): '.$key);
             }
             $this->get('/admin/mail/vorlagen/'.$key)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('template.key', $key)
@@ -133,6 +136,88 @@ final class MailCommunicationTest extends TestCase
         app(Settings::class)->flush();
         $this->assertSame(0, DB::table('settings')->where('key', 'like', MailTemplates::PREFIX.'%')->count());
         $this->assertNotNull($admin);
+    }
+
+    /** Auflagen 1200, 1203: keine Namen im Betreff, keine eigenen Links; zweiter Faktor für jede Änderung. */
+    public function test_namen_im_betreff_und_links_werden_abgewiesen(): void
+    {
+        $this->signIn('admin');
+        $this->fresh();
+        $url = '/admin/mail/vorlagen/gespraechstermin/standard';
+        $body = MailTemplateCatalog::get('gespraechstermin')['variants']['standard']['body'];
+
+        foreach (['Termin {kind}', 'Termin {teilnehmende}'] as $subject) {
+            $this->put($url, ['subject' => $subject, 'body' => $body])->assertSessionHasErrors('subject');
+        }
+        foreach (['Mehr unter www.schule.example', 'Siehe https://schule.example/info', 'Siehe sek-muster.ch'] as $text) {
+            $this->put($url, ['subject' => 'Termin', 'body' => $body."\n".$text])->assertSessionHasErrors('body');
+        }
+        $this->put('/admin/mail/signatur', ['signature' => "{schule}\nwww.sek-muster.example"])->assertSessionHasErrors('signature');
+        // E-Mail-Adressen bleiben erlaubt
+        $this->put('/admin/mail/signatur', ['signature' => "{schule}\nschulverwaltung@sek-muster.example"])->assertSessionHasNoErrors();
+
+        // direkt gesetzte Einstellung: Namen im Betreff werden beim Versand geleert
+        [$subjectKey] = MailTemplates::keys('gespraechstermin', 'standard');
+        app(Settings::class)->set([$subjectKey => 'Termin {kind} {klasse}']);
+        $this->assertSame('Termin 6a', MailTemplates::render('gespraechstermin', 'standard', ['kind' => 'Lea M.', 'klasse' => '6a'])['subject']);
+    }
+
+    public function test_aenderungen_nur_mit_frischem_zweitem_faktor(): void
+    {
+        $this->signIn('admin');
+        $this->travel(11)->minutes();
+        $step = route('admin.step-up');
+        $this->put('/admin/mail/vorlagen/anmeldecode/standard', ['subject' => 'Code', 'body' => '{code}'])->assertRedirect($step);
+        $this->put('/admin/mail/signatur', ['signature' => 'Gruss'])->assertRedirect($step);
+        $this->put('/admin/mail/absender', ['values' => ['mail.from_name' => 'X']])->assertRedirect($step);
+        $this->put('/admin/mail/versand', ['routes' => []])->assertRedirect($step);
+        $this->assertSame(0, DB::table('settings')->count());
+        $this->travelBack();
+
+        // nach der Bestätigung zurück zur Vorlage bzw. Fassung
+        $this->get('/admin/mail/vorlagen/rollenantrag/granted')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('step_up_url', '/admin/mail/zweiter-faktor?zurueck=vorlagen&vorlage=rollenantrag&fassung=granted'));
+        $this->get('/admin/mail/zweiter-faktor?zurueck=vorlagen&vorlage=rollenantrag&fassung=granted')->assertRedirect('/admin/mail/vorlagen/rollenantrag/granted');
+        $this->get('/admin/mail/zweiter-faktor?zurueck=vorlagen&vorlage=anmeldecode&fassung=standard')->assertRedirect('/admin/mail/vorlagen/anmeldecode');
+        $this->get('/admin/mail/zweiter-faktor?zurueck=vorlagen&vorlage=fremd')->assertRedirect('/admin/mail/vorlagen');
+    }
+
+    /** Auflagen 1201, 1202: fester Schutzhinweis in Elternmails, neutrale Signatur an die unbestätigte Adresse. */
+    public function test_elternmails_mit_festem_schutzhinweis_und_neutraler_bestaetigung(): void
+    {
+        app(Settings::class)->set(['school.name' => 'Sekundarschule Musterhausen', 'school.locality' => '9999 Musterhausen']);
+        $municipality = SendingMunicipality::factory()->create(['name' => 'Primarschule Beispielhausen']);
+        $municipality->forceFill(['mail_signature' => "Schulverwaltung Primar\nBeispielhausen"])->save();
+        foreach (['eltern-zugang', 'eltern-bestaetigen'] as $key) {
+            [, $bodyKey] = MailTemplates::keys($key, 'standard');
+            app(Settings::class)->set([$bodyKey => "{anrede}\n\nKurz: {link}\n\nFreundliche Grüsse\n{signatur}"]);
+        }
+
+        $access = (string) (new ParentAccessMail('Erika', 'https://registry.schule.example/e#t=x', '15.06.2027'))->signedBy($municipality)->content()->with['body'];
+        $this->assertStringContainsString('Der Code steht nie in einer E-Mail.', $access);
+        $this->assertStringContainsString('Der Link gilt bis 15.06.2027. Er gilt nur für Sie. Bitte leiten Sie diese E-Mail nicht weiter.', $access);
+        $this->assertStringEndsWith("Der Link gilt bis 15.06.2027. Er gilt nur für Sie. Bitte leiten Sie diese E-Mail nicht weiter.\n\nFreundliche Grüsse\nSchulverwaltung Primar\nBeispielhausen", $access);
+
+        $confirm = new ParentConfirmMail('Erika', 'https://registry.schule.example/b#t=y', 48);
+        $confirm->signedBy($municipality);
+        $text = (string) $confirm->content()->with['body'];
+        $this->assertStringContainsString('Der Link gilt 48 Stunden. Bitte leiten Sie diese E-Mail nicht weiter.', $text);
+        $this->assertStringEndsWith('Ihre Schule', $text);
+        foreach (['Musterhausen', 'Beispielhausen', 'Schulverwaltung'] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $text, 'unbestätigte Adresse: '.$forbidden);
+        }
+        $this->assertNotContains('schule', MailTemplateCatalog::placeholders('eltern-bestaetigen'));
+    }
+
+    public function test_gespeicherter_einladungstext_endet_mit_signatur(): void
+    {
+        $migration = require base_path('database/migrations/2026_12_19_031600_use_signature_in_saved_invitation_text.php');
+        DB::table('settings')->insert(['key' => 'invitation.primary_text', 'value' => json_encode("Hallo {name}\r\n\r\nFreundliche Grüsse\r\n{schule}\r\n"), 'updated_at' => now()]);
+
+        $migration->up();
+        $this->assertSame("Hallo {name}\n\nFreundliche Grüsse\n{signatur}", json_decode((string) DB::table('settings')->value('value'), true));
+        $migration->down();
+        $this->assertSame("Hallo {name}\n\nFreundliche Grüsse\n{schule}", json_decode((string) DB::table('settings')->value('value'), true));
     }
 
     public function test_wert_mit_platzhalter_wird_nicht_ersetzt(): void
@@ -204,8 +289,13 @@ final class MailCommunicationTest extends TestCase
         $this->actingAs($staff)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
         $this->put('/primar/gemeinde/signatur', ['signature' => 'Fremd'])->assertForbidden();
 
+        // ohne frischen zweiten Faktor keine Änderung
+        $this->actingAs($admin)->withSession([TwoFactor::SESSION_CONFIRMED => now()->subMinutes(30)->getTimestamp()]);
+        $this->put('/primar/gemeinde/signatur', ['signature' => 'Neu'])->assertRedirect();
+        $this->assertNull($municipality->refresh()->mail_signature);
         $this->actingAs($admin)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
         $this->put('/primar/gemeinde/signatur', ['signature' => str_repeat('x', 1001)])->assertSessionHasErrors('signature');
+        $this->put('/primar/gemeinde/signatur', ['signature' => "Schulverwaltung\nhttps://gemeinde.example/login"])->assertSessionHasErrors('signature');
         $this->put('/primar/gemeinde/signatur', ['signature' => "  Schulverwaltung Primar\r\n\r\n\r\nTelefon 000  "])->assertSessionHasNoErrors();
         $this->assertSame("Schulverwaltung Primar\n\nTelefon 000", $municipality->refresh()->mail_signature);
         $this->get('/primar/gemeinde')->assertInertia(fn (AssertableInertia $page) => $page

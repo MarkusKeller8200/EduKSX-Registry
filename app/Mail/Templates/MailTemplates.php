@@ -31,7 +31,7 @@ final class MailTemplates
     public const MAX_SIGNATURE = 1000;
 
     /** Platzhalter der Signatur der Sek (Angaben aus «Kontakt und Anschrift Sekundarschule»). */
-    public const SIGNATURE_PLACEHOLDERS = ['schule', 'kontaktstelle', 'strasse', 'plz_ort', 'adresse', 'telefon', 'email_schule', 'website', 'kontakt'];
+    public const SIGNATURE_PLACEHOLDERS = ['schule', 'kontaktstelle', 'strasse', 'plz_ort', 'adresse', 'telefon', 'email_schule', 'kontakt'];
 
     public const DEFAULT_SIGNATURE = "{kontaktstelle}\n{schule}\n{strasse}\n{plz_ort}\n{telefon}\n{email_schule}";
 
@@ -118,7 +118,8 @@ final class MailTemplates
     {
         $replace = [];
         foreach ($values as $name => $value) {
-            $replace['{'.$name.'}'] = in_array($name, MailTemplateCatalog::REQUIRED, true) ? '' : (string) preg_replace('/\s+/', ' ', $value);
+            // Pflichtteile und Namen nie im Betreff (Auflage 1200), auch wenn eine Einstellung anders gesetzt wurde
+            $replace['{'.$name.'}'] = in_array($name, MailTemplateCatalog::NOT_IN_SUBJECT, true) ? '' : (string) preg_replace('/\s+/', ' ', $value);
         }
 
         return mb_substr(trim((string) preg_replace('/\s+/', ' ', strtr($subject, $replace))), 0, 200);
@@ -134,10 +135,18 @@ final class MailTemplates
     {
         $text = str_replace(["\r\n", "\r"], "\n", $body);
         $missing = array_values(array_filter($required, fn (string $name): bool => ! str_contains($text, '{'.$name.'}')));
-        // Signatur nach den übrigen Pflichtteilen
-        usort($missing, fn (string $a, string $b): int => ($a === 'signatur') <=> ($b === 'signatur'));
-        foreach ($missing as $name) {
-            $text = rtrim($text)."\n\n{".$name.'}';
+        // fehlende Pflichtteile vor dem Absatz mit der Signatur (Gruss), sonst am Schluss; die Signatur zuletzt
+        $parts = implode('', array_map(fn (string $name): string => '{'.$name."}\n\n", array_diff($missing, ['signatur'])));
+        $signature = strrpos($text, '{signatur}');
+        if ($parts !== '' && $signature !== false) {
+            $paragraph = strrpos(substr($text, 0, $signature), "\n\n");
+            $at = $paragraph === false ? 0 : $paragraph + 2;
+            $text = substr($text, 0, $at).$parts.substr($text, $at);
+        } elseif ($parts !== '') {
+            $text = rtrim($text)."\n\n".rtrim($parts);
+        }
+        if (in_array('signatur', $missing, true)) {
+            $text = rtrim($text)."\n\n{signatur}";
         }
         $replace = [];
         foreach ($values as $name => $value) {
@@ -157,12 +166,40 @@ final class MailTemplates
     {
         $template = MailTemplateCatalog::get($key) ?? throw new \InvalidArgumentException("Unbekannte Mail-Vorlage «{$key}».");
         $texts = self::texts($key, $variant);
-        $all = self::commonValues($signature) + $values;
+        $all = self::valuesFor($key, $signature) + $values;
 
         return [
             'subject' => self::renderSubject($texts['subject'], $all),
             'body' => self::renderBody($texts['body'], $all, $template['required']),
         ];
+    }
+
+    /**
+     * Allgemeine Werte einer Vorlage: neutral signierte Vorlagen (Auflage 1201) kennen nur die neutrale Signatur.
+     *
+     * @return array<string, string>
+     */
+    public static function valuesFor(string $key, ?string $signature = null): array
+    {
+        if ((MailTemplateCatalog::get($key)['signature'] ?? null) === 'neutral') {
+            return ['signatur' => MailTemplateCatalog::NEUTRAL_SIGNATURE];
+        }
+
+        return self::commonValues($signature);
+    }
+
+    /**
+     * Adresse einer Website im Text (Auflage 1203): Links setzt nur Registry über Platzhalter ein; Vorlagen und Signaturen
+     * enthalten keine eigenen.
+     */
+    public static function containsUrl(string $text): bool
+    {
+        return preg_match('~(https?:|ftp:|mailto:|www\.|\b[a-z0-9-]+\.(ch|com|net|org|info|li|de|at|io|app|example)(/|\b(?!@)))~iu', self::withoutEmails($text)) === 1;
+    }
+
+    private static function withoutEmails(string $text): string
+    {
+        return (string) preg_replace('/[^\s@]+@[^\s@]+/u', '', $text);
     }
 
     /**
@@ -203,7 +240,7 @@ final class MailTemplates
     /**
      * Angaben der Sekundarschule für Platzhalter (aus «Kontakt und Anschrift Sekundarschule»).
      *
-     * @return array{schule: string, kontakt: string, kontaktstelle: string, strasse: string, plz_ort: string, adresse: string, telefon: string, email_schule: string, website: string}
+     * @return array{schule: string, kontakt: string, kontaktstelle: string, strasse: string, plz_ort: string, adresse: string, telefon: string, email_schule: string}
      */
     public static function schoolValues(): array
     {
@@ -218,7 +255,6 @@ final class MailTemplates
             'plz_ort' => $school['locality'],
             'telefon' => $school['phone'],
             'email_schule' => $school['email'],
-            'website' => $school['website'],
         ];
     }
 

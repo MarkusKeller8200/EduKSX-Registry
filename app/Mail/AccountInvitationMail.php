@@ -3,7 +3,6 @@
 namespace App\Mail;
 
 use App\Mail\Templates\MailTemplateCatalog;
-use App\Mail\Templates\MailTemplates;
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -74,7 +73,7 @@ final class AccountInvitationMail extends Mailable implements ShouldBeEncrypted
 
         // Einladung mit Lieferauftrag: Text kommt aus dem Dialog bzw. der Vorlage «Einladung Schulverwaltung Primar»
         return "Bitte setzen Sie über diesen Link Ihr Passwort:\n".$access
-            ."\n\nHaben Sie kein Konto erwartet? Dann ignorieren Sie diese E-Mail und melden Sie sich bei: ".MailTemplates::schoolValues()['kontakt'];
+            ."\n\nHaben Sie kein Konto erwartet? Dann ignorieren Sie diese E-Mail.";   // Kontakt steht in der Vorlage
     }
 
     public function mailGroup(): MailGroup

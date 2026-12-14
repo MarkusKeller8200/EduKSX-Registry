@@ -24,7 +24,13 @@ final class MailTemplateCatalog
     public const STANDARD = 'standard';
 
     /** Platzhalter, die jede Vorlage kennt. */
-    public const COMMON = ['schule', 'kontakt', 'kontaktstelle', 'strasse', 'plz_ort', 'adresse', 'telefon', 'email_schule', 'website', 'signatur'];
+    public const COMMON = ['schule', 'kontakt', 'kontaktstelle', 'strasse', 'plz_ort', 'adresse', 'telefon', 'email_schule', 'signatur'];
+
+    /**
+     * Neutrale Signatur ohne Name der Schule und ohne Ort (Auflagen 740, 1201): Mails an eine noch nicht bestätigte
+     * Adresse der Eltern. Diese Vorlagen kennen keine Angaben der Schule.
+     */
+    public const NEUTRAL_SIGNATURE = 'Ihre Schule';
 
     /**
      * Beschreibung und Beispielwert je Platzhalter (Beispiele erfunden, nie echte Personendaten).
@@ -40,7 +46,6 @@ final class MailTemplateCatalog
         'adresse' => ['Strasse, PLZ und Ort der Sekundarschule (Einstellungen)', 'Musterstrasse 1, 8000 Musterstadt'],
         'telefon' => ['Telefon der Sekundarschule (Einstellungen)', '044 000 00 00'],
         'email_schule' => ['E-Mail der Sekundarschule (Einstellungen)', 'schulverwaltung@sek-muster.example'],
-        'website' => ['Website der Sekundarschule (Einstellungen)', 'www.sek-muster.example'],
         'signatur' => ['Signatur (Sek bzw. Schulverwaltung Primar der Gemeinde)', "Schulverwaltung\nSekundarschule Muster\nMusterstrasse 1, 8000 Musterstadt"],
         'name' => ['Name der Person', 'Petra Beispiel'],
         'gemeinde' => ['Primarschulgemeinde', 'Primarschule Musterdorf'],
@@ -80,16 +85,27 @@ final class MailTemplateCatalog
         'hinweis_provisorisch' => ['Hinweis auf die provisorische Zuteilung (leer ohne Freigabe)', "\n\nIm Elternzugang sehen Sie zudem die provisorische Zuteilung der Klassenlehrperson. Massgebend ist der Zuteilungsentscheid nach dem Gespräch."],
         'anrede' => ['Anrede «Guten Tag» mit Vorname (nie Nachname, nie das Kind)', 'Guten Tag Erika'],
         'aenderbar_stunden' => ['Bis wie viele Stunden vorher änderbar', '24'],
+        'schutzhinweis' => ['Fester Hinweis zu Gültigkeit, Code und «nicht weiterleiten» (Registry setzt ihn immer ein)', 'Der Link gilt bis 15.06.2027, 18:00 Uhr. Er gilt nur für Sie. Bitte leiten Sie diese E-Mail nicht weiter.'],
         'kontakt_sek' => ['Kontakt der Sekundarschule (Textbaustein, leer, wenn keiner)', "\n\nKontakt der Sekundarschule: Schulverwaltung, 044 000 00 00"],
     ];
 
     /** Pflicht-Platzhalter: werden immer eingesetzt, fehlen sie, folgen sie am Schluss; nie im Betreff. */
-    public const REQUIRED = ['zugang', 'link', 'code', 'signatur'];
+    public const REQUIRED = ['zugang', 'link', 'code', 'schutzhinweis', 'signatur'];
+
+    /**
+     * Nie im Betreff (Auflagen 263, 638, 1200 «Betreff ohne Namen»): Pflichtteile und Platzhalter mit Namen von Personen
+     * oder Angaben zum Kind. Geprüft beim Speichern, beim Versand geleert.
+     */
+    public const NOT_IN_SUBJECT = [
+        'zugang', 'link', 'code', 'schutzhinweis', 'signatur',
+        'kind', 'name', 'anrede', 'lehrperson_sek', 'teilnehmende', 'kontakte_vorgespraech', 'kontakt_sek', 'einladungstext',
+        'einleitung', 'termin_zeilen', 'naechster_schritt',
+    ];
 
     /**
      * Vorlagen nach Mailart.
      *
-     * @return array<string, array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}>
+     * @return array<string, array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality'|'neutral', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}>
      */
     public static function all(): array
     {
@@ -98,7 +114,7 @@ final class MailTemplateCatalog
         return $all ??= self::build();
     }
 
-    /** @return array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}|null */
+    /** @return array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality'|'neutral', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}|null */
     public static function get(string $key): ?array
     {
         return self::all()[$key] ?? null;
@@ -109,10 +125,14 @@ final class MailTemplateCatalog
     {
         $template = self::get($key);
 
-        return $template === null ? [] : array_values(array_unique([...$template['placeholders'], ...self::COMMON]));
+        if ($template === null) {
+            return [];
+        }
+
+        return array_values(array_unique([...$template['placeholders'], ...($template['signature'] === 'neutral' ? ['signatur'] : self::COMMON)]));
     }
 
-    /** @return array<string, array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}> */
+    /** @return array<string, array{group: MailGroup, label: string, recipients: string, trigger: string, signature: 'secondary'|'municipality'|'neutral', placeholders: list<string>, required: list<string>, variants: array<string, array{label: string, subject: string, body: string}>}> */
     private static function build(): array
     {
         $one = fn (string $subject, string $body): array => [self::STANDARD => ['label' => 'Standard', 'subject' => $subject, 'body' => $body]];
@@ -224,17 +244,17 @@ final class MailTemplateCatalog
             )),
 
             // Elternzugang
-            'eltern-bestaetigen' => $t(MailGroup::ParentAccess, 'Adresse bestätigen', 'Erziehungsberechtigte', 'Wenn Eltern eine E-Mail-Adresse angeben.', 'municipality', ['anrede', 'link', 'stunden'], $one(
+            'eltern-bestaetigen' => $t(MailGroup::ParentAccess, 'Adresse bestätigen', 'Erziehungsberechtigte', 'Wenn Eltern eine E-Mail-Adresse angeben. Neutral signiert, weil die Adresse noch nicht bestätigt ist.', 'neutral', ['anrede', 'link', 'schutzhinweis', 'stunden'], $one(
                 'Bitte bestätigen Sie Ihre E-Mail-Adresse',
-                "{anrede}\n\nDie Schule möchte Ihnen Informationen zum Übertritt in die Sekundarstufe per E-Mail senden. Bitte bestätigen Sie, dass diese E-Mail-Adresse Ihnen gehört.\n\nÖffnen Sie dazu diesen Link und wählen Sie «Adresse bestätigen»:\n{link}\n\nDer Link gilt {stunden} Stunden. Bitte leiten Sie diese E-Mail nicht weiter.\n\nHaben Sie diese E-Mail nicht erwartet? Dann müssen Sie nichts tun. Ohne Bestätigung erhalten Sie keine weiteren E-Mails dieser Art.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
+                "{anrede}\n\nDie Schule möchte Ihnen Informationen zum Übertritt in die Sekundarstufe per E-Mail senden. Bitte bestätigen Sie, dass diese E-Mail-Adresse Ihnen gehört.\n\nÖffnen Sie dazu diesen Link und wählen Sie «Adresse bestätigen»:\n{link}\n\n{schutzhinweis}\n\nHaben Sie diese E-Mail nicht erwartet? Dann müssen Sie nichts tun. Ohne Bestätigung erhalten Sie keine weiteren E-Mails dieser Art.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
             )),
-            'eltern-zugang' => $t(MailGroup::ParentAccess, 'Zugangslink', 'Erziehungsberechtigte', 'Wenn Eltern ihren Zugangslink anfordern.', 'municipality', ['anrede', 'link', 'gueltig_bis'], $one(
+            'eltern-zugang' => $t(MailGroup::ParentAccess, 'Zugangslink', 'Erziehungsberechtigte', 'Wenn Eltern ihren Zugangslink anfordern.', 'municipality', ['anrede', 'link', 'schutzhinweis', 'gueltig_bis'], $one(
                 'Ihr Zugang zum Übertritt',
-                "{anrede}\n\nMit diesem persönlichen Link können Sie Angaben zum Übertritt in die Sekundarstufe ansehen:\n{link}\n\nZum Anmelden brauchen Sie zusätzlich den Code vom Brief der Schule. Der Code steht nie in einer E-Mail.\n\nDer Link gilt bis {gueltig_bis}. Er gilt nur für Sie. Bitte leiten Sie diese E-Mail nicht weiter.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
+                "{anrede}\n\nMit diesem persönlichen Link können Sie Angaben zum Übertritt in die Sekundarstufe ansehen:\n{link}\n\n{schutzhinweis}\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
             )),
-            'eltern-einladung' => $t(MailGroup::ParentAccess, 'Einladung Elterninfo', 'Erziehungsberechtigte', 'Wenn die Klassenlehrperson die Eltern zum Gespräch einlädt. Betreff und Einleitung kann sie je Klasse ändern; diese Vorlage ist die Vorgabe.', 'municipality', ['anrede', 'hinweis_aenderung', 'einladungstext', 'termin_hinweis', 'link', 'hinweis_provisorisch', 'gueltig_bis'], $one(
+            'eltern-einladung' => $t(MailGroup::ParentAccess, 'Einladung Elterninfo', 'Erziehungsberechtigte', 'Wenn die Klassenlehrperson die Eltern zum Gespräch einlädt. Betreff und Einleitung kann sie je Klasse ändern; diese Vorlage ist die Vorgabe.', 'municipality', ['anrede', 'hinweis_aenderung', 'einladungstext', 'termin_hinweis', 'link', 'hinweis_provisorisch', 'schutzhinweis', 'gueltig_bis'], $one(
                 'Einladung zum Gespräch Übertritt',
-                "{anrede}\n\n{hinweis_aenderung}{einladungstext}\n\n{termin_hinweis}\n\nIm Elternzugang sehen Sie den Ort, können Angaben prüfen und vor dem Gespräch eine Rückmeldung geben:\n{link}{hinweis_provisorisch}\n\nZum Anmelden brauchen Sie zusätzlich den Code vom Brief der Schule. Der Code steht nie in einer E-Mail.\n\nDer Link gilt bis {gueltig_bis}. Er gilt nur für Sie. Bitte leiten Sie diese E-Mail nicht weiter.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
+                "{anrede}\n\n{hinweis_aenderung}{einladungstext}\n\n{termin_hinweis}\n\nIm Elternzugang sehen Sie den Ort, können Angaben prüfen und vor dem Gespräch eine Rückmeldung geben:\n{link}{hinweis_provisorisch}\n\n{schutzhinweis}\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
             )),
             'eltern-termin' => $t(MailGroup::ParentAccess, 'Termin bestätigt', 'Erziehungsberechtigte', 'Wenn die Klassenlehrperson einen Termin festlegt (mit Kalenderdatei).', 'municipality', ['anrede', 'termin'], $one(
                 'Bestätigung Gesprächstermin Übertritt',

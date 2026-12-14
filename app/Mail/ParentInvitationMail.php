@@ -64,6 +64,7 @@ final class ParentInvitationMail extends Mailable
                 ? "\n\nIm Elternzugang sehen Sie zudem die provisorische Zuteilung der Klassenlehrperson. Massgebend ist der Zuteilungsentscheid nach dem Gespräch."
                 : '',
             'gueltig_bis' => $this->validUntil,
+            'schutzhinweis' => ParentAccessMail::accessNotice($this->validUntil),
         ];
     }
 

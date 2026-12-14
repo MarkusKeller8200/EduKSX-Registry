@@ -32,7 +32,8 @@ final class ParentConfirmMail extends Mailable
 
     protected function templateValues(): array
     {
-        return ['anrede' => ParentAccessMail::greeting($this->firstName), 'link' => $this->link, 'stunden' => (string) $this->hours];
+        return ['anrede' => ParentAccessMail::greeting($this->firstName), 'link' => $this->link, 'stunden' => (string) $this->hours,
+            'schutzhinweis' => "Der Link gilt {$this->hours} Stunden. Bitte leiten Sie diese E-Mail nicht weiter."];
     }
 
     public function mailGroup(): MailGroup

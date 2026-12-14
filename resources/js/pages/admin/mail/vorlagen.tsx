@@ -28,6 +28,12 @@ import { FOCUS_RING } from '@/lib/focus';
 
 const SIGNATURE_ID = 'signatur-sek';
 
+const SIGNATURE_LABELS: Record<TemplateRow['signature'], string> = {
+    secondary: 'Sek',
+    municipality: 'Gemeinde (sonst Sek)',
+    neutral: 'Neutral',
+};
+
 type TemplateRow = {
     key: string;
     label: string;
@@ -37,7 +43,7 @@ type TemplateRow = {
     variants: number;
     customized: boolean;
     /** Signatur der Sek oder der Schulverwaltung Primar der Gemeinde */
-    signature: 'secondary' | 'municipality';
+    signature: 'secondary' | 'municipality' | 'neutral';
 };
 
 type Group = {
@@ -96,9 +102,9 @@ export default function MailTemplatesIndex({
                     </>
                 }
             >
-                Betreff und Text jeder Mail mit Platzhaltern. Links, Codes, der
-                Hinweis «nicht weiterleiten» und die Signatur setzt Registry
-                immer selbst ein.
+                Betreff und Text jeder Mail mit Platzhaltern. Links, Codes, die
+                Hinweise zu Gültigkeit und «nicht weiterleiten» und die Signatur
+                setzt Registry immer selbst ein. Namen stehen nie im Betreff.
             </PageBand>
             <MailTabs />
             {step_up_fresh ? null : <StepUpAlert url={step_up_url} />}
@@ -143,10 +149,11 @@ export default function MailTemplatesIndex({
                                             {template.recipients}
                                         </TableCell>
                                         <TableCell>
-                                            {template.signature ===
-                                            'municipality'
-                                                ? 'Gemeinde (sonst Sek)'
-                                                : 'Sek'}
+                                            {
+                                                SIGNATURE_LABELS[
+                                                    template.signature
+                                                ]
+                                            }
                                         </TableCell>
                                         <TableCell>
                                             {template.variants}

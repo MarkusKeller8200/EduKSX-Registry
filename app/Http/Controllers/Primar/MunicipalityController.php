@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Primar;
 
 use App\Access\PrimaryStaff;
+use App\Http\Controllers\Admin\MailCommunicationController;
 use App\Http\Controllers\Controller;
 use App\Mail\Templates\MailSignatures;
 use App\Mail\Templates\MailTemplates;
@@ -95,6 +96,10 @@ class MunicipalityController extends Controller
             ['signature.max' => 'Die Signatur ist zu lang (höchstens '.MailSignatures::MAX.' Zeichen).'],
         );
         $signature = MailSignatures::clean($request->string('signature')->toString());
+        // Auflage 1203: keine Links in Mails der Sek, auch nicht über die Signatur der Gemeinde
+        if ($signature !== null && MailTemplates::containsUrl($signature)) {
+            throw ValidationException::withMessages(['signature' => MailCommunicationController::URL_MESSAGE]);
+        }
         if ($signature === $municipality->mail_signature) {
             return back()->with('status', 'Keine Änderung.');
         }

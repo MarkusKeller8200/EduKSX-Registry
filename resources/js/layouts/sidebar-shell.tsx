@@ -12,7 +12,9 @@ import {
     SideNavUser,
     SideNavVersion,
     useSidebar,
+    useViewAlign,
     useViewWidth,
+    viewAlignClass,
 } from '@eduksx/ui';
 import type { AlertProps, NavGroup } from '@eduksx/ui';
 import { useEffect, useMemo, useState } from 'react';
@@ -48,6 +50,7 @@ export default function SidebarShell({
     const page = usePage<SharedProps>();
     const { auth, flash, footer, shell } = page.props;
     const [view, setView] = useViewWidth();
+    const [align] = useViewAlign();
     const path = page.url.split('?')[0];
     const match = matchNav(groups, path);
     const searchPages = useMemo(
@@ -152,17 +155,19 @@ export default function SidebarShell({
                                 pages={searchPages}
                                 view={view}
                                 onViewChange={setView}
+                                sideNav
                             />
                         </div>
                     </div>
                 }
             >
                 <div className="flex min-h-[calc(100dvh-3.25rem)] flex-col">
-                    <TestModeBar />
+                    <TestModeBar sideNav />
                     <main
                         id="inhalt"
                         className={cn(
-                            'mx-auto flex w-full flex-1 flex-col gap-6 p-4 sm:p-6',
+                            'flex w-full flex-1 flex-col gap-6 p-4 sm:p-6',
+                            viewAlignClass(align, true),
                             pageWidthClass(view, page.component),
                         )}
                     >
@@ -173,7 +178,7 @@ export default function SidebarShell({
                         ) : null}
                         {children}
                     </main>
-                    <RegistryFooter />
+                    <RegistryFooter sideNav />
                 </div>
             </SidebarLayout>
         </>

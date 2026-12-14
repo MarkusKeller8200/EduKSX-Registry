@@ -1,5 +1,13 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Alert, AppHeader, Button, cn, useViewWidth } from '@eduksx/ui';
+import {
+    Alert,
+    AppHeader,
+    Button,
+    cn,
+    useViewAlign,
+    useViewWidth,
+    viewAlignClass,
+} from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import HeaderTools, { type SearchPage } from '@/components/header-tools';
 import RegistryFooter from '@/components/registry-footer';
@@ -24,6 +32,7 @@ export default function TransitionLayout({
     const page = usePage<SharedProps>();
     const { flash } = page.props;
     const [view, setView] = useViewWidth();
+    const [align] = useViewAlign();
 
     return (
         <div className="flex min-h-screen flex-col">
@@ -56,7 +65,8 @@ export default function TransitionLayout({
             <main
                 id="inhalt"
                 className={cn(
-                    'mx-auto flex w-full flex-1 flex-col gap-6 p-4 sm:p-6',
+                    'flex w-full flex-1 flex-col gap-6 p-4 sm:p-6',
+                    viewAlignClass(align, false),
                     pageWidthClass(view, page.component),
                 )}
             >
@@ -98,9 +108,17 @@ function transitionPages(signedIn: boolean, parents: boolean): SearchPage[] {
 }
 
 function TransitionNav({ path, parents }: { path: string; parents: boolean }) {
+    // Menüleiste oben, keine Seitenleiste: «Automatisch» bleibt zentriert, «Links» gilt auch für die Leiste
+    const [align] = useViewAlign();
+
     return (
         <nav aria-label="Menü" className="border-b border-border bg-background">
-            <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6">
+            <ul
+                className={cn(
+                    'flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6',
+                    viewAlignClass(align, false),
+                )}
+            >
                 {TRANSITION_NAV.filter(
                     (item) => parents || !('parents' in item),
                 ).map((item) => {

@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-// EDX-UI:suche EDX-UI:erscheinungsbild
+// EDX-UI:suche EDX-UI:erscheinungsbild EDX-UI:ansicht
 import {
     APPEARANCE_COMMAND,
     APPEARANCE_DEFAULTS,
@@ -10,6 +10,7 @@ import {
     ContrastToggle,
     useColorScheme,
     useContrast,
+    ViewAlignToggle,
 } from '@eduksx/ui';
 import type {
     Appearance,
@@ -28,7 +29,8 @@ export type SearchPage = { label: string; href: string; hint?: string };
 
 /**
  * Werkzeuge rechts in der Kopfzeile, in jedem Layout gleich (EduKSX-UI KONZEPT-OBERFLAECHE §2.1, §3.1; KONZEPT-DESIGN
- * §6): zuerst die Suche (Lupe, `Ctrl/⌘ K`, `/`, DS23), dann Ansicht und Vollbild (DS15, nur ab Tablet), Farbschema
+ * §6): zuerst die Suche (Lupe, `Ctrl/⌘ K`, `/`, DS23), dann Ansicht und Vollbild (DS15, nur ab Tablet), daneben die
+ * Ausrichtung der Seite (DS37, nur wenn im Erscheinungsbild «Ausrichtung in der Kopfzeile zeigen» an ist), Farbschema
  * (DS16), Kontrast (DS19) und das Fenster «Erscheinungsbild» mit Theme, Dichte, Animationen und Transparenz (DS20–DS22).
  *
  * Alle Wahlen liegen nur im Browser (`localStorage`, feste Werte, kein Cookie, ohne Personenbezug – Datenschutz-Auflage
@@ -41,12 +43,15 @@ export default function HeaderTools({
     pages = [],
     view,
     onViewChange,
+    sideNav = false,
 }: {
     /** Seiten, die die Person sehen darf (Menü des Layouts) */
     pages?: SearchPage[];
     /** Ansicht; ohne Wert kein Umschalter (z. B. wenn das Layout keinen hat) */
     view?: ViewWidth;
     onViewChange?: (view: ViewWidth) => void;
+    /** Layout mit Seitenleiste: «Automatisch» heisst dort links (nur für den Hinweis am Umschalter) */
+    sideNav?: boolean;
 }) {
     const [scheme, setScheme] = useColorScheme();
     const [kontrast, setKontrast] = useContrast();
@@ -101,11 +106,18 @@ export default function HeaderTools({
         <>
             <CommandPaletteButton items={items} />
             {view && onViewChange ? (
-                <ViewWidthTabs
-                    value={view}
-                    onChange={onViewChange}
-                    className="hidden sm:inline-flex"
-                />
+                <>
+                    <ViewWidthTabs
+                        value={view}
+                        onChange={onViewChange}
+                        className="hidden sm:inline-flex"
+                    />
+                    {/* erscheint erst, wenn die Person es im Erscheinungsbild einschaltet (KONZEPT-TOKENS 4.3a) */}
+                    <ViewAlignToggle
+                        sideNav={sideNav}
+                        className="hidden sm:inline-flex"
+                    />
+                </>
             ) : null}
             <ColorSchemeToggle value={scheme} onChange={setScheme} />
             <ContrastToggle value={kontrast} onChange={setKontrast} />

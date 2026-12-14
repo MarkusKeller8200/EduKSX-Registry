@@ -1,5 +1,12 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { AppHeader, Button, cn, useViewWidth } from '@eduksx/ui';
+import {
+    AppHeader,
+    Button,
+    cn,
+    useViewAlign,
+    useViewWidth,
+    viewAlignClass,
+} from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import HeaderTools, { PUBLIC_PAGES } from '@/components/header-tools';
 import RegistryFooter from '@/components/registry-footer';
@@ -24,6 +31,7 @@ export default function InfoLayout({
     const page = usePage<SharedProps>();
     const { auth } = page.props;
     const [view, setView] = useViewWidth();
+    const [align] = useViewAlign();
 
     return (
         <div className="flex min-h-screen flex-col">
@@ -48,7 +56,8 @@ export default function InfoLayout({
             <main
                 id="inhalt"
                 className={cn(
-                    'mx-auto flex w-full flex-1 flex-col gap-6 p-6',
+                    'flex w-full flex-1 flex-col gap-6 p-6',
+                    viewAlignClass(align, false),
                     pageWidthClass(view, page.component),
                 )}
             >

@@ -41,7 +41,11 @@ final class AccountInvitationMail extends Mailable implements ShouldBeEncrypted
         return [$this->roundName !== null ? 'einladung-primar' : 'konto-primar', MailTemplateCatalog::STANDARD];
     }
 
-    /** Bearbeiteter Einladungstext aus dem Dialog «Einladen» (#157) statt der gespeicherten Vorlage. */
+    /**
+     * Bearbeiteter Einladungstext aus dem Dialog «Einladen» (#157) statt der gespeicherten Vorlage.
+     *
+     * @return array{subject: string|null, body: string|null}|null
+     */
     protected function customTexts(): ?array
     {
         return $this->customText !== null ? ['subject' => (string) $this->customSubject, 'body' => $this->customText] : null;

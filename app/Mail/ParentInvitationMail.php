@@ -38,7 +38,11 @@ final class ParentInvitationMail extends Mailable
         return ['eltern-einladung', MailTemplateCatalog::STANDARD];
     }
 
-    /** Betreff der KLP (#291 L5) statt des Betreffs der Vorlage; der Text bleibt aus der Vorlage. */
+    /**
+     * Betreff der KLP (#291 L5) statt des Betreffs der Vorlage; der Text bleibt aus der Vorlage.
+     *
+     * @return array{subject: string|null, body: string|null}|null
+     */
     protected function customTexts(): ?array
     {
         $subject = trim((string) $this->texts['subject']);

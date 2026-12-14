@@ -36,7 +36,11 @@ final class DeliveryInvitationMail extends Mailable
         return [$this->customText !== null ? 'einladung-primar' : 'liste-einladung', MailTemplateCatalog::STANDARD];
     }
 
-    /** Bearbeiteter Einladungstext aus dem Dialog «Einladen» (#157) statt der gespeicherten Vorlage. */
+    /**
+     * Bearbeiteter Einladungstext aus dem Dialog «Einladen» (#157) statt der gespeicherten Vorlage.
+     *
+     * @return array{subject: string|null, body: string|null}|null
+     */
     protected function customTexts(): ?array
     {
         return ! $this->reminder && $this->customText !== null ? ['subject' => (string) $this->customSubject, 'body' => $this->customText] : null;

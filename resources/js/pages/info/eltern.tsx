@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import LegalBasis from '@/components/legal-basis';
+import SchoolAddress, { type SchoolContact } from '@/components/school-address';
 import TransitionFlow from '@/components/transition-flow';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 
@@ -181,10 +182,10 @@ const STEPS: { title: string; period: string; body: ReactNode }[] = [
 ];
 
 /**
- * Info-Seite für Eltern (#152): öffentlich, ohne Personendaten, ohne Orts- und Schulnamen. Text von Markus, dazu
- * Ablaufdiagramm und rechtliche Grundlagen.
+ * Info-Seite für Eltern (#152): öffentlich, ohne Personendaten, ohne Orts- und Schulnamen im Code. Text von Markus, dazu
+ * Ablaufdiagramm und rechtliche Grundlagen; Kontakt der Schule aus den Einstellungen (#314).
  */
-export default function InfoEltern() {
+export default function InfoEltern({ school }: { school: SchoolContact }) {
     return (
         <InfoLayout
             title="Von der Primarschule in die Sekundarschule"
@@ -306,12 +307,10 @@ export default function InfoEltern() {
             <InfoSection id="fragen" title="Fragen">
                 <p>
                     Wenden Sie sich zuerst an die Klassenlehrperson Ihres
-                    Kindes. Weitere Kontakte finden Sie unter{' '}
-                    <a href="/hilfe#kontakt" className="underline">
-                        Hilfe
-                    </a>
-                    .
+                    Kindes. Bei Fragen zum Ablauf hilft Ihnen die Sekundarschule
+                    weiter:
                 </p>
+                <SchoolAddress school={school} />
             </InfoSection>
         </InfoLayout>
     );

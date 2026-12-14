@@ -35,7 +35,14 @@ final class RegistrySettings
     /** Versand nach Mailart (#131): eigener Abschnitt unter «E-Mail-Versand», nicht im allgemeinen Formular. */
     public const GROUP_MAIL_ROUTES = 'Versand nach Mailart';
 
-    public const GROUP_SCHOOL = 'Sekundarschule (Formular)';
+    /**
+     * Kontakt und Anschrift der Sekundarschule (#314): eine Stelle für Formular, Hilfe, Impressum, Info-Seiten und Mails
+     * (früher «Sekundarschule (Formular)» und getrennt REGISTRY_CONTACT).
+     */
+    public const GROUP_SCHOOL = 'Kontakt und Anschrift Sekundarschule';
+
+    /** Übertrittsformular (#314): Formular der Schule, Rückseite K4 und Leitfaden der Schule. */
+    public const GROUP_FORM = 'Übertrittsformular';
 
     /** Sek-Modell der Schule (KONZEPT-MANDANTEN § 5, M4, #124): Vorgabe für neue Einschulungen. */
     public const GROUP_MODEL = 'Abteilungen und Niveaus';
@@ -146,33 +153,41 @@ final class RegistrySettings
             'default' => fn (): string => (string) config('mail.from.address'),
             'group' => self::GROUP_MAIL, 'hint' => 'Gilt nur, solange keine geprüfte Verbindung versendet. Funktionsadresse der Schule (nur erlaubte Domains); Vorgabe aus MAIL_FROM_ADDRESS. Der Mailserver muss sie zulassen.',
         ]);
+        // Kontakt und Anschrift (#314): Formularkopf, Hilfe › Kontakt, Rechtliches › Impressum, Info-Seiten, Leitfaden,
+        // Fristhinweise und Mails («Bei Fragen …», Platzhalter der Einladung). Nur Funktionsangaben, keine Personen.
+        // Hinweis «öffentlich und auffindbar» in jedem Feld (Auflage 1170).
+        $public = ' Öffentlich sichtbar, nur Funktionsangaben.';
         $school = [
-            'school.name' => ['Name der Schule', 'Im Kopf (ohne Logo), im Hinweis der Rückseite und bei den Einteilungsgesuchen.', 'text'],
-            'school.office' => ['Bezeichnung Kontaktstelle', 'Erste Zeile im Kopf, z. B. «Schulverwaltung»; Funktion, keine Namen von Personen.', 'text'],
-            'school.street' => ['Strasse und Nummer', 'Kopf und Adresse für Einteilungsgesuche.', 'text'],
-            'school.locality' => ['PLZ und Ort', 'Kopf und Adresse für Einteilungsgesuche.', 'text'],
-            'school.phone' => ['Telefon', 'Hauptnummer der Schule im Kopf, keine persönliche Nummer; leer = ohne.', 'text'],
-            'school.email' => ['E-Mail', 'Funktionsadresse im Kopf (nur erlaubte Domains), keine persönliche Adresse; leer = ohne.', 'email'],
-            'school.website' => ['Website', 'Im Kopf, ohne https://; leer = ohne.', 'text'],
+            'school.name' => ['Name der Schule', 'Alle Angaben dieser Rubrik erscheinen öffentlich (Hilfe, Rechtliches, Info-Seiten, in Produktion auch in Suchmaschinen), im Formular und in allen Mails: nur Funktionsangaben, keine Namen, persönlichen Nummern oder Adressen von Personen.', 'text'],
+            'school.office' => ['Kontaktstelle', 'Z. B. «Schulverwaltung»; steht vor dem Namen der Schule im Kontakt und als erste Zeile im Formularkopf. Funktion, keine Namen von Personen.', 'text'],
+            'school.street' => ['Strasse und Nummer', 'Anschrift im Kontakt, im Impressum und im Formularkopf.', 'text'],
+            'school.locality' => ['PLZ und Ort', 'Anschrift im Kontakt, im Impressum und im Formularkopf.', 'text'],
+            'school.phone' => ['Telefon', 'Hauptnummer der Schule, keine persönliche Nummer; leer = ohne.', 'text'],
+            'school.email' => ['E-Mail', 'Funktionsadresse der Schule (nur erlaubte Domains), keine persönliche Adresse; leer = ohne.', 'email'],
+            'school.website' => ['Website', 'Ohne https://, z. B. www.schule.ch; leer = ohne.', 'text'],
         ];
+        foreach ($school as $key => [$label, $hint, $type]) {
+            $settings->define($key, [
+                'type' => $type, 'label' => $label, 'max' => 100, 'group' => self::GROUP_SCHOOL, 'hint' => $hint.$public,
+                'default' => fn (): string => (string) config('registry.school.'.self::SCHOOL[$key]),
+            ]);
+        }
+        $settings->define('school.requests_address', [
+            'type' => 'text', 'label' => 'Adresse für Einteilungsgesuche', 'max' => 150, 'default' => '',
+            'group' => self::GROUP_SCHOOL, 'hint' => 'Leer = Name, Strasse und PLZ Ort der Schule; keine Namen von Personen.',
+        ]);
         // Sek-Formular wählbar (#124, M6): Vorgabe aus REGISTRY_SCHOOL_FORM (config/registry.php), ohne Sperre wie der Stichtag
         $settings->define(self::SCHOOL_FORM, [
-            'type' => 'bool', 'label' => 'Formular der Sekundarschule verwenden', 'group' => self::GROUP_SCHOOL,
+            'type' => 'bool', 'label' => 'Formular der Sekundarschule verwenden', 'group' => self::GROUP_FORM,
             'default' => fn (): bool => (bool) config('registry.school.form', true),
             'hint' => 'An: Übertrittsformular der Schule mit Gymnasium/Privatschule und Bemerkungen; digital unterschrieben wird das Formular. Aus: nur Zuteilungsentscheid 1 und 2 (VSA); digital unterschrieben werden die Zuteilungsentscheide. Gilt für neue Einschulungen; laufende Einschulungen behalten ihren Stand. Vorgabe aus REGISTRY_SCHOOL_FORM.',
         ]);
         // Rückseite K4 wählbar (#124, M6, Entscheid B), unabhängig vom Formular: Vorgabe aus REGISTRY_SPECIAL_NEEDS_PAGE
         $settings->define(self::SPECIAL_NEEDS_PAGE, [
-            'type' => 'bool', 'label' => 'Rückseite «Sonderpädagogische Massnahmen» verwenden', 'group' => self::GROUP_SCHOOL,
+            'type' => 'bool', 'label' => 'Rückseite «Sonderpädagogische Massnahmen» verwenden', 'group' => self::GROUP_FORM,
             'default' => fn (): bool => (bool) config('registry.school.special_needs_page', true),
             'hint' => 'An: Die Klassenlehrperson füllt die Rückseite aus; sie wird als eigenes Dokument von Klassenlehrperson und Eltern unterschrieben. Aus: keine Rückseite und keine sonderpädagogischen Angaben im Übertritt. Gilt für neue Einschulungen; laufende Einschulungen behalten ihren Stand. Vorgabe aus REGISTRY_SPECIAL_NEEDS_PAGE.',
         ]);
-        foreach ($school as $key => [$label, $hint, $type]) {
-            $settings->define($key, [
-                'type' => $type, 'label' => $label, 'max' => 100, 'group' => self::GROUP_SCHOOL, 'hint' => $hint,
-                'default' => fn (): string => (string) config('registry.school.'.self::SCHOOL[$key]),
-            ]);
-        }
         $settings->define('school_model.divisions', [
             'type' => 'choice', 'label' => 'Abteilungen', 'options' => SchoolModel::DIVISION_CHOICES, 'default' => 'A,B,C',
             'group' => self::GROUP_MODEL, 'hint' => 'Gilt für neue Einschulungen; laufende Einschulungen behalten ihren Stand.',
@@ -188,7 +203,7 @@ final class RegistrySettings
             'group' => self::GROUP_MODEL, 'hint' => 'Stufen der Niveaufächer; ohne Niveaufach ohne Wirkung.',
         ]);
         // Vorlage der Einladung an die Schulverwaltung Primar (#157); leer = Vorgabe. Platzhalter siehe InvitationText.
-        $placeholders = 'Platzhalter: {name}, {gemeinde}, {schule}, {einschulung}, {frist}, {kontakt}.';
+        $placeholders = 'Platzhalter: {name}, {gemeinde}, {schule}, {einschulung}, {frist}, {kontakt} (ganze Kontaktzeile), {kontaktstelle}, {strasse}, {plz_ort}, {adresse}, {telefon}, {email_schule}, {signatur} (aus «'.self::GROUP_SCHOOL.'»).';
         $settings->define(self::INVITATION_SUBJECT, [
             'type' => 'text', 'label' => 'Betreff', 'max' => InvitationText::MAX_SUBJECT, 'default' => InvitationText::DEFAULT_SUBJECT,
             'group' => self::GROUP_INVITATION, 'hint' => 'Vorschlag im Dialog «Einladen»; vor dem Versand änderbar. '.$placeholders,
@@ -208,7 +223,7 @@ final class RegistrySettings
         $settings->define(self::GUIDE_URL, [
             'type' => 'text', 'label' => 'Leitfaden der Schule (Link)', 'max' => 300, 'default' => '',
             'pattern' => '#^https://[^\s<>"]+$#', 'pattern_hint' => 'Nur Adressen mit https://.',
-            'group' => self::GROUP_SCHOOL,
+            'group' => self::GROUP_FORM,
             'hint' => 'Vereinbarung mit den Primarschulen zu Gesprächen ohne Einigung (z. B. PDF auf der Website der Schule); erscheint im Leitfaden für Lehrpersonen. Leer = ohne. Keine Dokumente mit Personendaten verlinken.',
         ]);
         // Suchmaschinen (#238, Wunsch Markus 12.12.2026: abschaltbar in der Oberfläche); Vorgabe aus REGISTRY_SUCHMASCHINEN
@@ -227,10 +242,6 @@ final class RegistrySettings
         Appearance::define($settings);
         // Mail-Vorlagen und Signatur der Sek (#315): unter Administration › Mail - Kommunikation
         MailTemplates::define($settings);
-        $settings->define('school.requests_address', [
-            'type' => 'text', 'label' => 'Adresse für Einteilungsgesuche', 'max' => 150, 'default' => '',
-            'group' => self::GROUP_SCHOOL, 'hint' => 'Leer = Name, Strasse und PLZ Ort der Schule; keine Namen von Personen.',
-        ]);
     }
 
     /**
@@ -260,6 +271,60 @@ final class RegistrySettings
 
         /** @var array{name: string, office: string, street: string, locality: string, phone: string, email: string, website: string, requests_address: string} */
         return $values;
+    }
+
+    /**
+     * Kontaktzeile der Schule (#314, ersetzt REGISTRY_CONTACT): «Kontaktstelle Name, Strasse, PLZ Ort, Tel. …, E-Mail»
+     * aus «Kontakt und Anschrift Sekundarschule». Für Mails, Fristhinweise und Seiten mit einer Zeile Kontakt.
+     */
+    public static function contact(): string
+    {
+        $school = self::school();
+
+        return implode(', ', array_filter([
+            trim($school['office'].' '.$school['name']),
+            $school['street'],
+            $school['locality'],
+            $school['phone'] !== '' ? 'Tel. '.$school['phone'] : '',
+            $school['email'],
+        ], fn (string $part): bool => $part !== ''));
+    }
+
+    /**
+     * Angaben für Seiten (Kontaktblock, Impressum): nur Funktionsangaben der Schule, ohne Adresse für Gesuche.
+     *
+     * @return array{name: string, office: string, street: string, locality: string, phone: string, email: string, website: string}
+     */
+    public static function schoolContact(): array
+    {
+        $school = self::school();
+        unset($school['requests_address']);
+
+        return $school;
+    }
+
+    /**
+     * Platzhalter der Anschrift für Mailvorlagen (#314, abgestimmt mit Mail - Kommunikation #315): {schule}, {kontakt}
+     * (ganze Kontaktzeile), {kontaktstelle}, {strasse}, {plz_ort}, {adresse} (Strasse, PLZ Ort), {telefon},
+     * {email_schule} (nicht die Adresse der Empfänger:in), {website}.
+     *
+     * @return array{schule: string, kontakt: string, kontaktstelle: string, strasse: string, plz_ort: string, adresse: string, telefon: string, email_schule: string, website: string}
+     */
+    public static function contactPlaceholders(): array
+    {
+        $school = self::school();
+
+        return [
+            'schule' => $school['name'],
+            'kontakt' => self::contact(),
+            'kontaktstelle' => $school['office'],
+            'strasse' => $school['street'],
+            'plz_ort' => $school['locality'],
+            'adresse' => implode(', ', array_filter([$school['street'], $school['locality']], fn (string $part): bool => $part !== '')),
+            'telefon' => $school['phone'],
+            'email_schule' => $school['email'],
+            'website' => $school['website'],
+        ];
     }
 
     /** Link zum Leitfaden der Schule (#218, Auflage 689): nur gültige https-Adresse, sonst null. */

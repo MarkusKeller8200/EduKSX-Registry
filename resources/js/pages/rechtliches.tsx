@@ -1,12 +1,13 @@
 import { usePage } from '@inertiajs/react';
 import { cn } from '@eduksx/ui';
+import SchoolAddress, { type SchoolContact } from '@/components/school-address';
 import { FOCUS_RING } from '@/lib/focus';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 import type { SharedProps } from '@/types/shared';
 
 type Props = {
-    /** Schule, die diese Instanz betreibt, mit Funktionsadresse (keine Person) */
-    operator: string;
+    /** Schule, die diese Instanz betreibt: Kontakt und Anschrift aus den Einstellungen (#314), keine Person */
+    school: SchoolContact;
     /** Lizenztext und Liste der Fremdkomponenten im Repository */
     licenseUrl: string;
     thirdPartyUrl: string;
@@ -19,7 +20,7 @@ const link = cn('underline underline-offset-4', FOCUS_RING);
  * im Klartext «Markus Keller» (EduKSX-UI docs/KONZEPT-MARKE.md §3.3). Öffentlich, ohne Personendaten der Nutzenden.
  */
 export default function Rechtliches({
-    operator,
+    school,
     licenseUrl,
     thirdPartyUrl,
 }: Props) {
@@ -36,7 +37,9 @@ export default function Rechtliches({
                         <dt className="font-medium">
                             Betrieb und Verantwortung für die Inhalte
                         </dt>
-                        <dd>{operator}</dd>
+                        <dd>
+                            <SchoolAddress school={school} />
+                        </dd>
                     </div>
                     <div>
                         <dt className="font-medium">Entwicklung</dt>

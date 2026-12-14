@@ -63,9 +63,9 @@ final class SchoolTemplateTest extends TestCase
         $env = $this->template();
 
         $this->assertSame('', $env['REGISTRY_FORM_LOGO'] ?? null, 'gesetzt und leer: kein Logo der Sek Bülach');
-        $this->assertArrayHasKey('REGISTRY_CONTACT', $env);
+        $this->assertArrayNotHasKey('REGISTRY_CONTACT', $env, 'ersetzt durch REGISTRY_SCHOOL_* (#314)');
         foreach (['NAME', 'STREET', 'LOCALITY', 'PHONE', 'EMAIL', 'WEBSITE'] as $key) {
-            // Vorgaben «Sekundarschule (Formular)» der Schule statt der Angaben von Bülach
+            // Vorgaben «Kontakt und Anschrift Sekundarschule» der Schule statt der Angaben von Bülach
             $this->assertArrayHasKey('REGISTRY_SCHOOL_'.$key, $env);
         }
         $this->assertArrayHasKey('EDUKSX_ORGANIZATION_ID', $env);
@@ -79,16 +79,17 @@ final class SchoolTemplateTest extends TestCase
     public function test_mails_nennen_die_schule_aus_den_einstellungen(): void
     {
         app(Settings::class)->set([
-            'school.name' => 'Sekundarschule Musterhausen', 'school.street' => 'Schulweg 1', 'school.locality' => '9999 Musterhausen',
+            'school.name' => 'Sekundarschule Musterhausen', 'school.street' => 'Postfach', 'school.locality' => '9999 Musterhausen',
             'school.phone' => '', 'school.email' => '', 'school.website' => '',
         ]);
-        config(['registry.contact.office' => 'Schulverwaltung Musterhausen, Postfach, 9999 Musterhausen']);   // REGISTRY_CONTACT
 
         $text = (new InvitationMail('Erika Muster', '6a', 'Schulhaus Linde', 'https://registry.schule.example/x', '31.03.2027', '30.04.2027'))->render();
 
         $this->assertStringContainsString('Sekundarschule Musterhausen', $text);
+        // Kontaktzeile aus «Kontakt und Anschrift Sekundarschule» (#314, früher REGISTRY_CONTACT)
+        $this->assertStringContainsString('Schulverwaltung Sekundarschule Musterhausen, Postfach, 9999 Musterhausen', $text);
         $this->assertStringNotContainsString('Bülach', $text);
         // Signatur der Sek (#315): Angaben der Schule aus den Einstellungen am Schluss
-        $this->assertStringEndsWith("Freundliche Grüsse\nSchulverwaltung\nSekundarschule Musterhausen\nSchulweg 1\n9999 Musterhausen", trim($text));
+        $this->assertStringEndsWith("Freundliche Grüsse\nSchulverwaltung\nSekundarschule Musterhausen\nPostfach\n9999 Musterhausen", trim($text));
     }
 }

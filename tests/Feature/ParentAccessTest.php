@@ -488,7 +488,9 @@ final class ParentAccessTest extends TestCase
             $mail->assertSeeInText('Guten Tag Erika');
             // zufällige Tokens entfernen, sonst trifft «6a» bzw. der Code gelegentlich darin
             $plain = (string) preg_replace('/registry_pa[rc]_[A-Za-z0-9_-]+|registry_pec_[A-Za-z0-9_-]+/', 'TOKEN', $mail->render());
-            foreach (['Zoë', 'Bärtschi', '6a', 'Elternteil', $code, (string) config('registry.contact.office')] as $value) {
+            // Die Signatur (Gemeinde, sonst Sek) nennt Schule und Anschrift: Entscheid 14.12.2026, Auflage 1201
+            // ersetzt hier 1171. Kind, Klasse und Code bleiben verboten.
+            foreach (['Zoë', 'Bärtschi', '6a', 'Elternteil', $code] as $value) {
                 if ($value !== '') {
                     $this->assertStringNotContainsString($value, $plain, $value);
                 }

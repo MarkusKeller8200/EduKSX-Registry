@@ -7,6 +7,7 @@ use App\Models\SendingSchool;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -20,11 +21,16 @@ final class InfoPagesTest extends TestCase
 
     public function test_hilfe_ohne_anmeldung_lesbar(): void
     {
-        config(['registry.contact.office' => 'Schulverwaltung Testschule, Teststrasse 1, 8000 Testort']);
+        // Kontakt aus «Kontakt und Anschrift Sekundarschule» (#314), nicht mehr aus REGISTRY_CONTACT
+        app(Settings::class)->set(['school.name' => 'Sekundarschule Testschule', 'school.street' => 'Teststrasse 1', 'school.locality' => '8000 Testort', 'school.phone' => '044 000 00 00']);
 
         $this->withoutVite()->get('/hilfe')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('hilfe')
-            ->where('contact', 'Schulverwaltung Testschule, Teststrasse 1, 8000 Testort')
+            ->where('school.name', 'Sekundarschule Testschule')
+            ->where('school.street', 'Teststrasse 1')
+            ->where('school.locality', '8000 Testort')
+            ->where('school.phone', '044 000 00 00')
+            ->missing('school.requests_address')
             ->where('loginUrl', '/anmelden')
             ->where('auth', null)
             ->where('footer.helpHref', '/hilfe'));
@@ -32,11 +38,13 @@ final class InfoPagesTest extends TestCase
 
     public function test_rechtliches_mit_impressum_und_lizenz(): void
     {
-        config(['registry.contact.office' => 'Schulverwaltung Testschule, Teststrasse 1, 8000 Testort']);
+        app(Settings::class)->set(['school.name' => 'Sekundarschule Testschule', 'school.office' => 'Schulverwaltung', 'school.locality' => '8000 Testort']);
 
         $this->withoutVite()->get('/rechtliches')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('rechtliches')
-            ->where('operator', 'Schulverwaltung Testschule, Teststrasse 1, 8000 Testort')
+            ->where('school.name', 'Sekundarschule Testschule')
+            ->where('school.office', 'Schulverwaltung')
+            ->where('school.locality', '8000 Testort')
             ->where('licenseUrl', self::REPO.'/blob/main/LICENSE')
             ->where('thirdPartyUrl', self::REPO.'/blob/main/docs/LIZENZEN.md')
             ->where('auth', null)
@@ -72,15 +80,23 @@ final class InfoPagesTest extends TestCase
 
     public function test_info_seiten_ohne_anmeldung_lesbar(): void
     {
-        // #152: Eltern, Lehrpersonen und Schulverwaltung Primar ohne Login; kein Orts- oder Schulname
-        config(['registry.contact.office' => 'Schulverwaltung Ortstest', 'registry.school.name' => 'Sekundarschule Ortstest']);
-        foreach (['/info' => 'info/index', '/info/eltern' => 'info/eltern', '/info/lehrpersonen' => 'info/lehrpersonen', '/info/schritte' => 'info/schritte'] as $url => $component) {
+        // #152: Eltern, Lehrpersonen und Schulverwaltung Primar ohne Login; Übersicht und Schritte ohne Orts- oder
+        // Schulname. Eltern und Lehrpersonen zeigen seit #314 den Kontakt aus den Einstellungen (nie aus dem Code).
+        config(['registry.school.name' => 'Sekundarschule Ortstest', 'registry.school.locality' => '9999 Ortstest']);
+        foreach (['/info/eltern' => 'info/eltern', '/info/lehrpersonen' => 'info/lehrpersonen'] as $url => $component) {
+            $this->withoutVite()->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+                ->component($component)
+                ->where('auth', null)
+                ->where('school.name', 'Sekundarschule Ortstest')
+                ->where('school.locality', '9999 Ortstest'));
+        }
+        foreach (['/info' => 'info/index', '/info/schritte' => 'info/schritte'] as $url => $component) {
             $response = $this->withoutVite()->get($url)->assertOk();
             $response->assertInertia(fn (AssertableInertia $page) => $page->component($component)->where('auth', null));
             $this->assertStringNotContainsString('Ortstest', (string) $response->getContent(), $url);
             $this->assertStringNotContainsString('Bülach', (string) $response->getContent(), $url);
         }
-        foreach (['pages/info/index', 'pages/info/eltern', 'pages/info/lehrpersonen', 'pages/info/lehrpersonen-details', 'pages/info/primarschulverwaltung', 'pages/info/schritte', 'pages/info/verwaltung', 'pages/uebertritt/leitfaden', 'components/teacher-guide'] as $file) {
+        foreach (['pages/hilfe', 'pages/rechtliches', 'components/school-address', 'pages/info/index', 'pages/info/eltern', 'pages/info/lehrpersonen', 'pages/info/lehrpersonen-details', 'pages/info/primarschulverwaltung', 'pages/info/schritte', 'pages/info/verwaltung', 'pages/uebertritt/leitfaden', 'components/teacher-guide'] as $file) {
             $this->assertStringNotContainsString('Bülach', (string) file_get_contents(resource_path('js/'.$file.'.tsx')), $file);
         }
     }

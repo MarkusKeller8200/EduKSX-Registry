@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Alert } from '@eduksx/ui';
+import SchoolAddress, { type SchoolContact } from '@/components/school-address';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 
 /*
@@ -56,7 +57,11 @@ const STEPS: { title: string; when: string; text: string }[] = [
     },
 ];
 
-export default function InfoLehrpersonen() {
+export default function InfoLehrpersonen({
+    school,
+}: {
+    school: SchoolContact;
+}) {
     return (
         <InfoLayout
             title="Informationen für Lehrpersonen der Primarschule"
@@ -118,6 +123,14 @@ export default function InfoLehrpersonen() {
                     Zum Leitfaden
                 </Link>
             </Alert>
+
+            <InfoSection id="kontakt" title="Kontakt">
+                <p>
+                    Bei Fragen zum Übertritt wenden Sie sich an die
+                    Schulverwaltung der Sekundarschule.
+                </p>
+                <SchoolAddress school={school} />
+            </InfoSection>
         </InfoLayout>
     );
 }

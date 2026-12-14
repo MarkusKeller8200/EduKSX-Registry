@@ -1,11 +1,12 @@
 import { Link } from '@inertiajs/react';
 import { buttonClasses, cn } from '@eduksx/ui';
+import SchoolAddress, { type SchoolContact } from '@/components/school-address';
 import { FOCUS_RING } from '@/lib/focus';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 
 type Props = {
-    /** Funktionsadresse der Schulverwaltung (keine Person) */
-    contact: string;
+    /** Kontakt und Anschrift aus den Einstellungen (#314), nur Funktionsangaben */
+    school: SchoolContact;
     /** Anmeldung der Verwaltung; null, wenn das lokale Login ausgeschaltet ist */
     loginUrl: string | null;
     /** Nur Demo: verantwortliche Stelle für die Demo und das Formular «Ich habe Interesse» */
@@ -19,7 +20,7 @@ const list = 'list-decimal space-y-2 pl-6';
  * Hilfe (#97, Pflichtlink der Fusszeile, GUIDELINE §4.1): Kurzanleitung für Klassenlehrpersonen der Primarschule und
  * die Verwaltung der Sekundarschule. Öffentlich, ohne Personendaten, ohne Zahlen oder Termine einer Einschulung.
  */
-export default function Hilfe({ contact, loginUrl, demoContact }: Props) {
+export default function Hilfe({ school, loginUrl, demoContact }: Props) {
     return (
         <InfoLayout
             title="Hilfe"
@@ -237,7 +238,7 @@ export default function Hilfe({ contact, loginUrl, demoContact }: Props) {
             </InfoSection>
 
             <InfoSection id="kontakt" title="Kontakt">
-                <p>{contact}</p>
+                <SchoolAddress school={school} />
                 {demoContact ? (
                     <p>
                         Demo und Formular «Ich habe Interesse»: verantwortlich

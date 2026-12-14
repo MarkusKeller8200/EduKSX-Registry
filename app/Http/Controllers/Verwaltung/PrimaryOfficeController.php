@@ -11,7 +11,6 @@ use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
-use App\Support\RegistrySettings;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\RoundStatus;
@@ -98,8 +97,7 @@ class PrimaryOfficeController extends Controller
             'municipalities' => $municipalities,
             'template' => ['subject' => $subject, 'text' => $text],
             'values' => [
-                'schule' => RegistrySettings::school()['name'],
-                'kontakt' => (string) config('registry.contact.office'),
+                ...MailTemplates::schoolValues(),
                 'signatur' => MailTemplates::secondarySignature(),
             ],
             'limits' => ['subject' => InvitationText::MAX_SUBJECT, 'text' => InvitationText::MAX_TEXT],

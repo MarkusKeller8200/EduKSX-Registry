@@ -11,22 +11,13 @@ import {
 } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import { IDG_URL, VSG_URL, VSV_URL } from '@/components/legal-basis';
+import SchoolAddress, { type SchoolContact } from '@/components/school-address';
 import TransitionFlow from '@/components/transition-flow';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 
-type School = {
-    name: string;
-    office: string;
-    street: string;
-    locality: string;
-    phone: string;
-    email: string;
-    website: string;
-};
-
 type Props = {
     /** Angaben der Schule aus den Einstellungen (REGISTRY_SCHOOL_*), nur Funktionsangaben */
-    school: School;
+    school: SchoolContact;
     loginUrl: string | null;
 };
 
@@ -243,10 +234,6 @@ const DEADLINES: [string, string][] = [
     ['Pädagogische Übergabe', 'Vor den Sommerferien'],
     ['Eintritt in die Sekundarschule', 'August'],
 ];
-
-function websiteHref(website: string): string {
-    return /^https?:\/\//i.test(website) ? website : `https://${website}`;
-}
 
 /**
  * Info-Seite für Schulverwaltungen der Primarschulgemeinden (#152): öffentlich, Text von Markus (08.12.2026) ohne
@@ -519,59 +506,7 @@ export default function InfoPrimarschulverwaltung({ school, loginUrl }: Props) {
                     Übertritt wenden Sie sich bitte an die Schulverwaltung der
                     Sekundarschule.
                 </p>
-                {school.name !== '' ? (
-                    <address className="not-italic">
-                        <strong>{school.name}</strong>
-                        {school.office !== '' ? (
-                            <>
-                                <br />
-                                {school.office}
-                            </>
-                        ) : null}
-                        {school.street !== '' ? (
-                            <>
-                                <br />
-                                {school.street}
-                            </>
-                        ) : null}
-                        {school.locality !== '' ? (
-                            <>
-                                <br />
-                                {school.locality}
-                            </>
-                        ) : null}
-                        {school.phone !== '' ? (
-                            <>
-                                <br />
-                                Telefon: {school.phone}
-                            </>
-                        ) : null}
-                        {school.email !== '' ? (
-                            <>
-                                <br />
-                                <a
-                                    href={`mailto:${school.email}`}
-                                    className="underline"
-                                >
-                                    {school.email}
-                                </a>
-                            </>
-                        ) : null}
-                        {school.website !== '' ? (
-                            <>
-                                <br />
-                                <a
-                                    href={websiteHref(school.website)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="underline"
-                                >
-                                    {school.website}
-                                </a>
-                            </>
-                        ) : null}
-                    </address>
-                ) : null}
+                <SchoolAddress school={school} />
                 <p>
                     Vielen Dank für die Zusammenarbeit und die Unterstützung bei
                     der Vorbereitung eines erfolgreichen Übertritts der

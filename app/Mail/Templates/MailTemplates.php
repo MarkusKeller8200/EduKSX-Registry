@@ -230,18 +230,11 @@ final class MailTemplates
      */
     public static function schoolValues(): array
     {
-        $school = RegistrySettings::school();
+        // Angaben aus «Kontakt und Anschrift Sekundarschule» (#314); ohne Website (Auflage 1203: keine Links)
+        $values = RegistrySettings::contactPlaceholders();
+        unset($values['website']);
 
-        return [
-            'adresse' => trim(implode(', ', array_filter([$school['street'], $school['locality']]))),
-            'schule' => $school['name'],
-            'kontakt' => (string) config('registry.contact.office'),
-            'kontaktstelle' => $school['office'],
-            'strasse' => $school['street'],
-            'plz_ort' => $school['locality'],
-            'telefon' => $school['phone'],
-            'email_schule' => $school['email'],
-        ];
+        return $values;
     }
 
     /**

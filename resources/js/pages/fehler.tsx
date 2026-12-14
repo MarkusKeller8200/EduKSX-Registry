@@ -48,11 +48,7 @@ export default function Fehler() {
                 >
                     404
                 </p>
-                {stopped ? (
-                    <p role="status">
-                        Die automatische Weiterleitung ist angehalten.
-                    </p>
-                ) : (
+                {stopped ? null : (
                     <p>
                         Sie werden in{' '}
                         <span className="font-semibold tabular-nums">
@@ -61,6 +57,12 @@ export default function Fehler() {
                         automatisch zur Startseite weitergeleitet.
                     </p>
                 )}
+                {/* dauerhafte Live-Region, damit Screenreader das Anhalten sicher ansagen; ohne Countdown */}
+                <p role="status" className={stopped ? undefined : 'sr-only'}>
+                    {stopped
+                        ? 'Die automatische Weiterleitung ist angehalten.'
+                        : ''}
+                </p>
                 <p className="flex flex-wrap gap-3">
                     <Link
                         href={START}

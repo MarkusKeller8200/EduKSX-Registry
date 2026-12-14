@@ -807,9 +807,11 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, E
 });
 
 // Unbekannte Adresse (#308): innerhalb der web-Gruppe, damit die Seite «Seite nicht gefunden» Sitzung, Anmeldestand
-// und Fusszeile hat (NotFoundPage); /api/* bleibt ausserhalb und antwortet weiter als application/problem+json. Alle
-// Methoden (sonst 405 statt 404 für POST & Co.), ohne CSRF-Prüfung (sonst 419 statt 404); die Route tut nichts.
+// und Fusszeile hat (NotFoundPage). Alle Methoden ohne CSRF-Prüfung (die Route tut nichts): eine unbekannte Adresse
+// gibt 404 statt 405/419, ebenso eine bekannte Adresse mit falscher Methode (z. B. GET /abmelden, vorher 405).
+// Ausgenommen und weiter schlichte 404 ohne Sitzung: /api/* (application/problem+json), Pfade mit Dateiendung und
+// Punkt-Pfade (/wp-login.php, /.env, fehlende /build/…): so legen Scanner keine Sitzungen an.
 Route::any('{fallbackPlaceholder}', fn () => abort(404))
-    ->where('fallbackPlaceholder', '(?!api(/|$)).*')
+    ->where('fallbackPlaceholder', '(?!api(/|$))(?!(.*/)?\\.)(?!.*\\.[A-Za-z0-9]{1,8}$).*')
     ->fallback()
     ->withoutMiddleware(PreventRequestForgery::class);

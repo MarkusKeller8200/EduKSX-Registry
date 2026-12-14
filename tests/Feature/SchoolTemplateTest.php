@@ -27,8 +27,9 @@ final class SchoolTemplateTest extends TestCase
     {
         $env = $this->template();
 
-        $this->assertSame('false', $env['REGISTRY_SCHOOL_FORM'] ?? null);
-        $this->assertSame('true', $env['REGISTRY_SPECIAL_NEEDS_PAGE'] ?? null);
+        // seit #320 in der Oberfläche (Administration › Einstellungen › Übertrittsformular), nicht mehr in der Vorlage
+        $this->assertArrayNotHasKey('REGISTRY_SCHOOL_FORM', $env);
+        $this->assertArrayNotHasKey('REGISTRY_SPECIAL_NEEDS_PAGE', $env);
         $this->assertArrayHasKey('REGISTRY_SPECIAL_NEEDS_KEY', $env);
         $this->assertSame('', $env['REGISTRY_SPECIAL_NEEDS_KEY'], 'Schlüssel trägt die Betreiberin selbst ein');
     }
@@ -64,9 +65,12 @@ final class SchoolTemplateTest extends TestCase
 
         $this->assertSame('', $env['REGISTRY_FORM_LOGO'] ?? null, 'gesetzt und leer: kein Logo der Sek Bülach');
         $this->assertArrayNotHasKey('REGISTRY_CONTACT', $env, 'ersetzt durch REGISTRY_SCHOOL_* (#314)');
-        foreach (['NAME', 'STREET', 'LOCALITY', 'PHONE', 'EMAIL', 'WEBSITE'] as $key) {
-            // Vorgaben «Kontakt und Anschrift Sekundarschule» der Schule statt der Angaben von Bülach
-            $this->assertArrayHasKey('REGISTRY_SCHOOL_'.$key, $env);
+        // seit #320 nur in der Oberfläche: keine Umgebungsvariablen mehr für Angaben und Adressen der Schule
+        foreach (['NAME', 'OFFICE', 'STREET', 'LOCALITY', 'PHONE', 'EMAIL', 'WEBSITE', 'HEAD_EMAIL'] as $key) {
+            $this->assertArrayNotHasKey('REGISTRY_SCHOOL_'.$key, $env);
+        }
+        foreach (['REGISTRY_ALLOWED_EMAIL_DOMAINS', 'REGISTRY_TEACHER_EMAIL_DOMAINS', 'REGISTRY_OFFICE_EMAIL'] as $name) {
+            $this->assertArrayNotHasKey($name, $env);
         }
         $this->assertArrayHasKey('EDUKSX_ORGANIZATION_ID', $env);
         $this->assertNotSame((string) config('registry.organization_id'), $env['EDUKSX_ORGANIZATION_ID']);

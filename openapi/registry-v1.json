@@ -2296,7 +2296,7 @@
                     "Stand"
                 ],
                 "summary": "Zweites Gespräch planen",
-                "description": "Lehrperson der Sekundarschule (Name, E-Mail nur aus REGISTRY_TEACHER_EMAIL_DOMAINS), Termin (Datum und Zeit, Europe/Zurich) und Ort je Kind (#114). Nur bei ZE1 «nicht einverstanden», nicht in einer abgeschlossenen Einschulung. Optimistisches Sperren über `lock_version` (0 = noch keine Planung). Adresse verschlüsselt. Sicherheitsprotokoll `second_talk.planned` nur mit IDs.",
+                "description": "Lehrperson der Sekundarschule (Name, E-Mail nur aus den Domains der Sek-Lehrpersonen, Einstellungen), Termin (Datum und Zeit, Europe/Zurich) und Ort je Kind (#114). Nur bei ZE1 «nicht einverstanden», nicht in einer abgeschlossenen Einschulung. Optimistisches Sperren über `lock_version` (0 = noch keine Planung). Adresse verschlüsselt. Sicherheitsprotokoll `second_talk.planned` nur mit IDs.",
                 "security": [
                     {
                         "oidc": []
@@ -5563,7 +5563,7 @@
                         "type": "string",
                         "format": "email",
                         "maxLength": 254,
-                        "description": "Nur aus REGISTRY_TEACHER_EMAIL_DOMAINS; verschlüsselt gespeichert.",
+                        "description": "Nur aus den Domains der Sek-Lehrpersonen (Einstellungen, #320); verschlüsselt gespeichert.",
                         "example": "sek.lehrperson@schule.example"
                     },
                     "date": {

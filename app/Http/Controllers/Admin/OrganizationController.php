@@ -8,7 +8,9 @@ use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Import\ImportFields;
+use Closure;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -50,6 +52,9 @@ class OrganizationController extends Controller
                 'contact_email' => $municipality->contact_email ?? '',
                 'domain' => $municipality->domain ?? '',
                 'invite_domain' => AccountAdministration::primaryDomain($municipality),
+                'teacher_email_domains' => implode(', ', TeacherEmailDomains::split($municipality->teacher_email_domains)),
+                // Domains, die heute für die Klassenlehrpersonen gelten (#320): eigene Domains, Domain, Funktionsadresse
+                'teacher_domains_effective' => TeacherEmailDomains::own($municipality),
                 'contact_phone' => $municipality->contact_phone ?? '',
                 'has_agreement' => $municipality->has_agreement,
                 'agreement_signed_on' => $municipality->agreement_signed_on?->toDateString() ?? '',
@@ -95,6 +100,14 @@ class OrganizationController extends Controller
             // Domain für Konten der Schulverwaltung (#158): nur Kleinbuchstaben, keine Freemail-Domain
             'domain' => ['nullable', 'string', 'max:253', 'regex:/^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/',
                 Rule::notIn(AccountAdministration::FREEMAIL_DOMAINS)],
+            // E-Mail-Domains der Klassenlehrpersonen (#320): kommagetrennt, keine Freemail-Domain
+            'teacher_email_domains' => ['nullable', 'string', 'max:1000', 'regex:'.TeacherEmailDomains::LIST_PATTERN,
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $freemail = array_intersect(TeacherEmailDomains::split((string) $value), AccountAdministration::FREEMAIL_DOMAINS);
+                    if ($freemail !== []) {
+                        $fail('Keine Freemail-Domain ('.implode(', ', $freemail).'): nur Domains der Schule bzw. Gemeinde.');
+                    }
+                }],
             'contact_phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9 +()\/.\-]{3,40}$/'],
             'has_agreement' => ['required', 'boolean'],
             'agreement_signed_on' => ['nullable', 'date', 'required_if:has_agreement,true,1', 'before_or_equal:today'],
@@ -106,17 +119,21 @@ class OrganizationController extends Controller
         ], [
             'contact_phone.regex' => 'Bitte nur Ziffern, Leerzeichen und + ( ) / . - verwenden.',
             'domain.regex' => 'Bitte nur die Domain angeben, z. B. schule-beispiel.ch (ohne «@», ohne https://).',
+            'teacher_email_domains.regex' => 'Bitte nur Domains angeben, kommagetrennt, z. B. schule-beispiel.ch (ohne «@», ohne https://).',
             'domain.not_in' => 'Keine Freemail-Domain: Konten nur mit Adressen der Schule bzw. Gemeinde.',
             'agreement_signed_on.required_if' => 'Bitte das Datum der Vereinbarung angeben.',
         ]);
         $agreement = (bool) $data['has_agreement'];
         $archiving = (bool) $data['archived'] && $municipality->archived_at === null;
         $domainBefore = $municipality->domain;
+        $teacherDomainsBefore = $municipality->teacher_email_domains;
+        $teacherDomains = TeacherEmailDomains::split(isset($data['teacher_email_domains']) ? (string) $data['teacher_email_domains'] : null);
 
         $this->save($municipality, (int) $data['lock_version'], [
             'name' => trim((string) $data['name']),
             'contact_email' => self::nullable($data['contact_email'] ?? null),
             'domain' => self::nullable(isset($data['domain']) ? strtolower((string) $data['domain']) : null),
+            'teacher_email_domains' => $teacherDomains === [] ? null : implode(',', $teacherDomains),
             'contact_phone' => self::nullable($data['contact_phone'] ?? null),
             'has_agreement' => $agreement,
             'agreement_signed_on' => $agreement ? ($data['agreement_signed_on'] ?? null) : null,
@@ -127,6 +144,12 @@ class OrganizationController extends Controller
         ]);
         if ($archiving) {
             $this->disablePrimaryOffices($request, $municipality);
+        }
+        // Domains der Lehrpersonen bestimmen, wohin Mitteilungen gehen (#320, Auflage 137): Sicherheitsereignis, nur IDs
+        if ($municipality->teacher_email_domains !== $teacherDomainsBefore) {
+            $actor = $request->user();
+            SecurityLog::record('municipality.teacher_domains_changed', $municipality->organization_id, ['municipality_id' => $municipality->id],
+                actor: new Actor('user', $actor instanceof User ? $actor->id : ''));
         }
         // Domain bestimmt, wer ein Konto erhält (Auflage 253): Änderung als Sicherheitsereignis, nur mit IDs
         if ($municipality->domain !== $domainBefore) {

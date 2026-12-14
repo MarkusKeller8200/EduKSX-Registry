@@ -5,6 +5,7 @@ namespace App\Access;
 use App\Mail\RoleRequestMail;
 use App\Models\RoleRequest;
 use App\Models\User;
+use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -27,7 +28,7 @@ use Illuminate\Validation\ValidationException;
  *    und mit unveränderter Rolle, antragstellende Person aktiv und weiterhin mit `users.manage`;
  * 4. Verfall nach 7 Tagen bzw. sobald die antragstellende Person gesperrt wird oder `users.manage` verliert.
  * Jeder Schritt ins Sicherheitsprotokoll (nur IDs, Rolle, Auftragsreferenz) und als Mail an die Zielperson und die
- * Funktionsadresse der Schulleitung (registry.accounts.school_head_email).
+ * Funktionsadresse der Schulleitung (Administration › Einstellungen, #320).
  *
  * Zusatzrolle «Auskunft» (#261, Auflagen 925–928) über dasselbe Verfahren: Hauptrolle bleibt (previous_role), beim
  * Bestätigen wird nur users.subject_access_at gesetzt; nie für Testpersonen, «Alle Rollen» oder die Primar-Verwaltung
@@ -199,7 +200,7 @@ final class RoleRequests
     /** Ist die Funktionsadresse der Schulleitung gesetzt? Sonst warnt die Oberfläche. */
     public static function schoolHeadAddress(): ?string
     {
-        $address = trim((string) config('registry.accounts.school_head_email', ''));
+        $address = RegistrySettings::schoolHeadEmail();
 
         return filter_var($address, FILTER_VALIDATE_EMAIL) !== false ? $address : null;
     }

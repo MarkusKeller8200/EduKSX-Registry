@@ -9,6 +9,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Support\Organization;
+use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Deadline;
 use App\Transition\ParentConsent;
@@ -31,7 +32,7 @@ use Illuminate\Validation\ValidationException;
  *   lässt sich aber weder ändern noch mitteilen (Auflage 262).
  * - Mitteilung ohne Link an die Sek-Lehrperson und alle Primar-Klassenlehrpersonen der Klasse, je Empfänger:in ein
  *   Auftrag in der Warteschlange (SendSecondTalkNotice), der den Zustand vor dem Versand erneut prüft (Auflage 262).
- *   Empfänger:innen nur aus erlaubten Domains (Sek-LP: REGISTRY_TEACHER_EMAIL_DOMAINS; KLP wie TeacherEmailDomains).
+ *   Empfänger:innen nur aus erlaubten Domains (Sek-LP: Domains der Sek-Lehrpersonen; KLP wie TeacherEmailDomains).
  * - Termin optional (#215, U51): Die Verwaltung teilt die Lehrperson zu; die Mitteilung geht auch ohne Termin («vorgesehen»,
  *   mit dienstlicher Adresse der jeweils anderen Lehrperson für das Vorgespräch, Auflage 678). Den Termin trägt danach
  *   die Klassenlehrperson ein (scheduleByTeacher); die Sek-Lehrperson erhält dann eine Mitteilung.
@@ -84,7 +85,7 @@ final class SecondTalkPlanning
         return $students->filter(fn (TransitionStudent $s): bool => self::applies($s) || $s->secondTalkPlan !== null)->values();
     }
 
-    /** Adresse der Sek-Lehrperson nur aus REGISTRY_TEACHER_EMAIL_DOMAINS (Domain oder Subdomain, Auflage 263). */
+    /** Adresse der Sek-Lehrperson nur aus den Domains der Sek-Lehrpersonen (Domain oder Subdomain, Auflage 263, #320). */
     public static function allowsSecondaryEmail(string $email): bool
     {
         $domain = TeacherEmailDomains::domain($email);
@@ -100,13 +101,14 @@ final class SecondTalkPlanning
         return false;
     }
 
-    /** @return list<string> */
+    /**
+     * Domains der Sek-Lehrpersonen (#320): Administration › Einstellungen (früher REGISTRY_TEACHER_EMAIL_DOMAINS).
+     *
+     * @return list<string>
+     */
     public static function allowedDomains(): array
     {
-        return array_values(array_unique(array_filter(array_map(
-            fn (mixed $d): string => strtolower(trim((string) $d)),
-            (array) config('registry.teacher_email.allowed_domains', []),
-        ))));
+        return RegistrySettings::secondaryTeacherDomains();
     }
 
     /**

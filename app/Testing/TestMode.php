@@ -100,6 +100,9 @@ final class TestMode
      */
     public static function redirectMessage(Email $message): void
     {
+        if (self::$withoutRedirect) {
+            return;
+        }
         $message->to(new Address(self::mailRecipient()));
         $message->getHeaders()->remove('Cc');
         $message->getHeaders()->remove('Bcc');
@@ -109,12 +112,36 @@ final class TestMode
         }
     }
 
+    /** Während der Testmail einer Mail-Verbindung gesetzt (#320). */
+    private static bool $withoutRedirect = false;
+
+    /**
+     * Testmail einer Mail-Verbindung (#320, Entscheid Markus 14.12.2026, Auflage 1211): geht auch im Testmodus an die
+     * eingegebene Adresse, ohne «[Test]» und ohne Umleitung. Sie enthält keine Personendaten (fester Text, Name der
+     * Verbindung) und wird sofort gesendet, nicht über die Warteschlange; die Ausnahme gilt nur für diesen Aufruf.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $send
+     * @return T
+     */
+    public static function withoutRedirect(callable $send): mixed
+    {
+        $before = self::$withoutRedirect;
+        self::$withoutRedirect = true;
+        try {
+            return $send();
+        } finally {
+            self::$withoutRedirect = $before;
+        }
+    }
+
     /**
      * Einziger Empfänger aller Mails im Testmodus (Auflagen 114, 281, 400): das Test-Postfach aus
      * REGISTRY_TEST_MODE_MAIL_TO, damit sich der Versand auf dev wirklich prüfen lässt – ein Mailserver nimmt die
      * reservierte Domain (RFC 2606) nicht an. Nur auf einer als Testinstanz markierten Datenbank (Auflage 116), nur eine
      * gültige Adresse einer Tester:in (REGISTRY_TEST_MODE_TESTERS) aus der nicht leeren Liste erlaubter Domains
-     * (REGISTRY_ALLOWED_EMAIL_DOMAINS) und nie eine Adresse der Testpersonen; sonst die reservierte Domain.
+     * (Einstellung «Erlaubte Domains der Schule», #320) und nie eine Adresse der Testpersonen; sonst die reservierte Domain.
      */
     public static function mailRecipient(): string
     {

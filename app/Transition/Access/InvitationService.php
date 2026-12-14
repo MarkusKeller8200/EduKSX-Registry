@@ -13,6 +13,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Support\Organization;
+use App\Support\RegistrySettings;
 use App\Transition\Assistant\MunicipalityReviewService;
 use App\Transition\ClassStatus;
 use App\Transition\RoundStatus;
@@ -212,7 +213,7 @@ final class InvitationService
             ->orderBy('name')->pluck('name')->map(fn ($n): string => (string) $n)->all();
         $classes = array_values($classes);
         Mail::to($previous)->queue((new TeacherEmailChangedMail('teacher', $name, $classes, '', $newLinks))->signedBy($teacher->sending_municipality_id));
-        $office = trim((string) config('registry.teacher_email.office_email', ''));
+        $office = RegistrySettings::officeEmail();
         if ($office !== '') {
             Mail::to($office)->queue(new TeacherEmailChangedMail('office', $name, $classes, $actor !== null ? $actor->name : 'die Verwaltung', $newLinks));
         }

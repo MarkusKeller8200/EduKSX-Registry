@@ -98,6 +98,21 @@ nichts; die Ereignisse bleiben in der Outbox und werden nach 90 Tagen gelöscht.
 `/docker/registry/.env` setzen (nur https, Schlüssel ≥ 32 Zeichen, trägt Projektverantwortliche:r ein). Der `scheduler`
 stellt jede Minute zu (`registry:ereignisse-zustellen`) und räumt täglich auf (`registry:ereignisse-aufraeumen`).
 
+## Umstellung: Adressen und Domains in der Oberfläche (#320)
+
+Seit #320 liest registry diese Variablen nicht mehr: `REGISTRY_ALLOWED_EMAIL_DOMAINS`, `REGISTRY_TEACHER_EMAIL_DOMAINS`,
+`REGISTRY_OFFICE_EMAIL`, `REGISTRY_SCHOOL_HEAD_EMAIL`, `REGISTRY_SCHOOL_NAME`, `_OFFICE`, `_STREET`, `_LOCALITY`, `_PHONE`,
+`_EMAIL`, `_WEBSITE`, `REGISTRY_SCHOOL_FORM`, `REGISTRY_SPECIAL_NEEDS_PAGE` (dazu `EDUKSX_ALLOWED_EMAIL_DOMAINS`).
+
+1. Neues Image ausrollen, Variablen noch **nicht** entfernen: Die Migration übernimmt gesetzte Werte in Administration ›
+   Einstellungen (eine Logzeile je Variable, ohne Wert). `REGISTRY_TEACHER_EMAIL_DOMAINS` geht an «Domains der
+   Sek-Lehrpersonen» und an jede Gemeinde ohne eigene Domain.
+2. Unter Administration › Einstellungen › «Adressen und Domains» prüfen: erlaubte Domains nicht leer, Funktionsadressen
+   und Domains der Sek-Lehrpersonen gesetzt. Unter Verwaltung › Schulen je Gemeinde die «E-Mail-Domains der
+   Lehrpersonen» eintragen bzw. bereinigen.
+3. Erst danach die Variablen aus der `.env` entfernen. Die Seite Administration › Entwickler › Umgebungsvariablen nennt
+   noch gesetzte als «nicht mehr verwendet».
+
 ## Versionsanzeige und Stufe
 
 Version und Stufe unten links (Seitenleiste und Fusszeile) folgen dem Schema von EduKSX-Core (docs/GITHUB-ABLAUF.md
@@ -161,8 +176,9 @@ Sekretariat, Lesen, Primar-Verwaltung und «Test Alle Rollen» mit den Rechten a
 mit «Seite behalten» bleibt die aktuelle Seite offen, wenn die Rolle sie öffnen darf), «Sicht KLP» für eine Klasse einer offenen Einschulung, «Zurück zu mir», «Testpersonen
 zurücksetzen». Bestätigungen (Step-up, Code der Rückseite) mit dem Code aus der eigenen Authenticator-App. Mails gehen
 im Testmodus alle an das Test-Postfach `REGISTRY_TEST_MODE_MAIL_TO` (Betreff «[Test]», ohne Kopie und Blindkopie;
-Auflagen 400, 401). Nur so lässt sich eine Verbindung im Abschnitt «E-Mail-Versand» mit der Testmail prüfen. Bedingungen:
-die Adresse steht auch in `REGISTRY_TEST_MODE_TESTERS`, ihre Domain in `REGISTRY_ALLOWED_EMAIL_DOMAINS` (nicht leer), und
+Auflagen 400, 401). Ausgenommen ist seit #320 die Testmail einer Verbindung: sie geht an die eingegebene Adresse.
+Bedingungen für das Test-Postfach: die Adresse steht auch in `REGISTRY_TEST_MODE_TESTERS`, ihre Domain unter Administration ›
+Einstellungen › «Erlaubte Domains der Schule» (nicht leer), und
 die Datenbank ist als Testinstanz markiert. Ein persönliches Postfach, kein Sammel- oder Weiterleitungspostfach;
 Testmails nach dem Test löschen (spätestens nach 30 Tagen). Sonst gehen die Mails an
 `postfach@testpersonen.registry.example`, die kein Mailserver annimmt (nur im Worker-Protokoll sichtbar). In Produktion startet die

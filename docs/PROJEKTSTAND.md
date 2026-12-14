@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-14: Adressen und Domains in der Oberfläche (#320): E-Mail-Domains der Lehrpersonen je Gemeinde, Rubrik «Adressen und Domains» unter Einstellungen, 13 Umgebungsvariablen entfernt (Migration übernimmt Werte), Testmail an jede Adresse ohne Umleitung im Testmodus. Auflagen 1210–1214.
+
 > 2026-12-14: Entscheide Markus zu #256, #259, #267: Sekretariat darf Personen der Schullaufbahn löschen (`learners.delete`, Auflage 970); Archivierung in der Schulverwaltungsanwendung statt in der Registry, Häkchen «Daten in die Schulverwaltungsanwendung übernommen» (977 erledigt); keine Schwärzung der Kopien (1007 erledigt); zuständige Stelle für die Auskunft ist die Schulverwaltung der Sekundarschule (940 Stelle, 1014; Frist 30 Tage bleibt Vorschlag); 1019 zurückgestellt. Keine Migration.
 
 > 2026-12-13: Auskunft für Personen nur aus der Schullaufbahn (#267, U64 beschlossen per Karte; Branch auf dem Stand von #259, PR folgt): Route `/verwaltung/schullaufbahn/{learner}/auskunft` (Zusatzrolle, frischer zweiter Faktor, throttle), `SubjectAccessReport::forLearner` (Angaben zur Person, Schullaufbahn, Massnahmen; ohne platform_id/IDs), Gesuch durch die Person oder die gesetzliche Vertretung (nicht erfasst, Pflicht-Bestätigung), Hinweise «Teil der Auskunft der Schule» und «Übertrittsdaten vorhanden – separate Auskunft», Protokolle mit `learner_id`. Auflagen 1012–1019 (1014 zuständige Stelle mit 940, 1016 Inhalte mit 223/225/537 offen); keine Migration.

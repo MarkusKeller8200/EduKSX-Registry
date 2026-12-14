@@ -239,8 +239,8 @@ final class AdminMailConnectionsTest extends TestCase
         $id = $this->create($this->logOnly());
         $this->putJson(self::BASE.'/'.$id, $this->logOnly('Nur Protokoll', 'absender@fremd.example'))
             ->assertStatus(422)->assertJsonValidationErrors(['from_address']);
-        $this->postJson(self::BASE.'/'.$id.'/test', ['to' => 'person@fremd.example'])
-            ->assertStatus(422)->assertJsonValidationErrors(['to'])->assertJsonPath('message', '«Empfänger der Testmail»: nur Adressen der Domains schule.example.');
+        // Empfänger der Testmail frei (#320, Auflage 1211)
+        $this->postJson(self::BASE.'/'.$id.'/test', ['to' => 'person@fremd.example'])->assertOk();
 
         $rejected = DB::table('security_events')->where('action', 'mail.connection_rejected')->pluck('details')->implode(' ');
         $this->assertStringContainsString('from_address', $rejected);
@@ -305,16 +305,21 @@ final class AdminMailConnectionsTest extends TestCase
         // Mailer einer Verbindung (nicht der Standard-Mailer beim Start)
         Mail::mailer('eduksx-'.$default)->raw('Erfundener Inhalt.', fn ($message) => $message
             ->to('klp@schule.example')->cc('kopie@schule.example')->bcc('blind@schule.example')->subject('Zugang'));
-        // Testmail über eine inaktive Verbindung (eigener, kurzlebiger Mailer)
-        $this->postJson(self::BASE.'/'.$inactive.'/test', ['to' => 'empfang@schule.example'])->assertOk();
+        // Testmail über eine inaktive Verbindung (eigener, kurzlebiger Mailer): an die eingegebene Adresse (#320, Auflage 1211)
+        $this->postJson(self::BASE.'/'.$inactive.'/test', ['to' => 'empfang@fremd.example'])->assertOk();
 
         $this->assertCount(2, $sent);
-        foreach ($sent as $message) {
-            $this->assertSame([TestMode::MAIL_RECIPIENT], array_map(fn ($a) => $a->getAddress(), $message->getTo()));
-            $this->assertSame([], $message->getCc());
-            $this->assertSame([], $message->getBcc());
-            $this->assertStringStartsWith('[Test] ', (string) $message->getSubject());
-        }
+        [$other, $test] = $sent;
+        $this->assertSame([TestMode::MAIL_RECIPIENT], array_map(fn ($a) => $a->getAddress(), $other->getTo()));
+        $this->assertSame([], $other->getCc());
+        $this->assertSame([], $other->getBcc());
+        $this->assertStringStartsWith('[Test] ', (string) $other->getSubject());
+        $this->assertSame(['empfang@fremd.example'], array_map(fn ($a) => $a->getAddress(), $test->getTo()));
+        $this->assertStringStartsNotWith('[Test] ', (string) $test->getSubject());
+
+        // danach leitet der Testmodus wieder um
+        Mail::mailer('eduksx-'.$default)->raw('Erfundener Inhalt.', fn ($message) => $message->to('klp@schule.example')->subject('Zugang'));
+        $this->assertSame([TestMode::MAIL_RECIPIENT], array_map(fn ($a) => $a->getAddress(), $sent[2]->getTo()));
         $this->assertFalse(MailConnection::query()->findOrFail($inactive)->is_active, 'Verbindung bleibt inaktiv');
     }
 
@@ -360,11 +365,14 @@ final class AdminMailConnectionsTest extends TestCase
                 $sent[] = $message;
             }
         });
-        $this->postJson(self::BASE.'/'.$connection.'/test', ['to' => 'empfang@schule.example'])->assertOk();
+        Mail::mailer('eduksx-'.$connection)->raw('Erfundener Inhalt.', fn ($message) => $message->to('klp@schule.example')->subject('Zugang'));
+        // Testmail einer Verbindung: an die eingegebene Adresse, nicht ins Test-Postfach (#320, Auflage 1211)
+        $this->postJson(self::BASE.'/'.$connection.'/test', ['to' => 'empfang@fremd.example'])->assertOk();
 
-        $this->assertCount(1, $sent);
+        $this->assertCount(2, $sent);
         $this->assertSame([$mailbox], array_map(fn ($a) => $a->getAddress(), $sent[0]->getTo()));
         $this->assertStringStartsWith('[Test] ', (string) $sent[0]->getSubject());
+        $this->assertSame(['empfang@fremd.example'], array_map(fn ($a) => $a->getAddress(), $sent[1]->getTo()));
         $this->assertNotNull(MailConnection::query()->findOrFail($connection)->verified_at, 'Verbindung geprüft');
     }
 

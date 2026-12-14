@@ -20,6 +20,8 @@ type Municipality = {
     contact_email: string;
     domain: string;
     invite_domain: string | null;
+    teacher_email_domains: string;
+    teacher_domains_effective: string[];
     contact_phone: string;
     has_agreement: boolean;
     agreement_signed_on: string;
@@ -49,6 +51,7 @@ export default function SchoolShow({
         name: municipality.name,
         contact_email: municipality.contact_email,
         domain: municipality.domain,
+        teacher_email_domains: municipality.teacher_email_domains,
         contact_phone: municipality.contact_phone,
         has_agreement: municipality.has_agreement,
         agreement_signed_on: municipality.agreement_signed_on,
@@ -99,7 +102,7 @@ export default function SchoolShow({
                     number={1}
                     id="angaben"
                     title="Gemeinde"
-                    description="Name und Domain. Nur Adressen dieser Domain erhalten ein Konto der Schulverwaltung."
+                    description="Name und Domains der Gemeinde."
                     columns={1}
                 >
                     <Field label="Name" error={form.errors.name} required>
@@ -124,6 +127,28 @@ export default function SchoolShow({
                                 form.setData(
                                     'domain',
                                     e.target.value.trim().toLowerCase(),
+                                )
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="E-Mail-Domains der Lehrpersonen"
+                        error={form.errors.teacher_email_domains}
+                        hint={`Adressen der Klassenlehrpersonen dieser Gemeinde (Mitteilungen, Adressänderung, Prüfliste der Einladungen) nur aus diesen Domains oder einer Subdomain, zusätzlich zur Domain oben und zur Domain der Funktions-E-Mail. Kommagetrennt, z. B. schule-beispiel.ch, primar-beispiel.ch. Keine Freemail-Domain. ${
+                            municipality.teacher_domains_effective.length > 0
+                                ? `Heute erlaubt: ${municipality.teacher_domains_effective.join(', ')}.`
+                                : 'Heute ist keine Domain hinterlegt: Klassenlehrpersonen dieser Gemeinde erhalten keine Mitteilungen, und ihre Adresse lässt sich nicht ändern.'
+                        }`}
+                    >
+                        <Input
+                            value={form.data.teacher_email_domains}
+                            maxLength={1000}
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            onChange={(e) =>
+                                form.setData(
+                                    'teacher_email_domains',
+                                    e.target.value.toLowerCase(),
                                 )
                             }
                         />

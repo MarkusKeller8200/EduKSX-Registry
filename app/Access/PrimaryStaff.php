@@ -8,6 +8,7 @@ use App\Mail\PrimaryStaffPendingMail;
 use App\Models\PrimaryOfficeProfile;
 use App\Models\SendingMunicipality;
 use App\Models\User;
+use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use EduKSX\Core\Data\Actor;
@@ -92,7 +93,7 @@ final class PrimaryStaff
             SecurityLog::record('primary_staff.created', $user->organization_id, [
                 'user_id' => $user->id, 'municipality_id' => $municipality->id,
             ], actor: self::actor($actor));
-            $office = trim((string) config('registry.teacher_email.office_email', ''));
+            $office = RegistrySettings::officeEmail();
             if ($office !== '') {
                 // erst nach dem Commit: bei einem Rollback keine Mitteilung
                 $mail = new PrimaryStaffPendingMail($municipality->name, route('verwaltung.schulen.index').'#gemeinde-'.$municipality->id);

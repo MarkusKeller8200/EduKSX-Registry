@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Mail\MailGroup;
 use App\Mail\Templates\MailTemplates;
+use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\LevelSubject;
 use App\Transition\SchoolModel;
@@ -54,6 +55,21 @@ final class RegistrySettings
     public const GROUP_SEARCH = 'Suchmaschinen';
 
     public const SEARCH_INDEX = 'search_index.enabled';
+
+    /**
+     * Adressen und Domains der Sekundarschule (#320, Entscheid Markus 14.12.2026: aus der Umgebung in die Oberfläche,
+     * früher REGISTRY_ALLOWED_EMAIL_DOMAINS, REGISTRY_TEACHER_EMAIL_DOMAINS, REGISTRY_OFFICE_EMAIL und
+     * REGISTRY_SCHOOL_HEAD_EMAIL). Die Domains der Klassenlehrpersonen stehen je Gemeinde unter Verwaltung › Schulen.
+     */
+    public const GROUP_ADDRESSES = 'Adressen und Domains';
+
+    public const ALLOWED_DOMAINS = 'accounts.allowed_domains';
+
+    public const SECONDARY_TEACHER_DOMAINS = 'teacher_email.secondary_domains';
+
+    public const OFFICE_EMAIL = 'notifications.office_email';
+
+    public const SCHOOL_HEAD_EMAIL = 'notifications.school_head_email';
 
     /** Elternzugang (#224, #294): Systemschalter für Funktionen, die die KLP je Klasse freigibt. */
     public const GROUP_PARENTS = 'Elternzugang';
@@ -176,17 +192,17 @@ final class RegistrySettings
             'type' => 'text', 'label' => 'Adresse für Einteilungsgesuche', 'max' => 150, 'default' => '',
             'group' => self::GROUP_SCHOOL, 'hint' => 'Leer = Name, Strasse und PLZ Ort der Schule; keine Namen von Personen.',
         ]);
-        // Sek-Formular wählbar (#124, M6): Vorgabe aus REGISTRY_SCHOOL_FORM (config/registry.php), ohne Sperre wie der Stichtag
+        // Sek-Formular wählbar (#124, M6): Vorgabe an (config/registry.php), seit #320 ohne Umgebungsvariable
         $settings->define(self::SCHOOL_FORM, [
             'type' => 'bool', 'label' => 'Formular der Sekundarschule verwenden', 'group' => self::GROUP_FORM,
             'default' => fn (): bool => (bool) config('registry.school.form', true),
-            'hint' => 'An: Übertrittsformular der Schule mit Gymnasium/Privatschule und Bemerkungen; digital unterschrieben wird das Formular. Aus: nur Zuteilungsentscheid 1 und 2 (VSA); digital unterschrieben werden die Zuteilungsentscheide. Gilt für neue Einschulungen; laufende Einschulungen behalten ihren Stand. Vorgabe aus REGISTRY_SCHOOL_FORM.',
+            'hint' => 'An: Übertrittsformular der Schule mit Gymnasium/Privatschule und Bemerkungen; digital unterschrieben wird das Formular. Aus: nur Zuteilungsentscheid 1 und 2 (VSA); digital unterschrieben werden die Zuteilungsentscheide. Gilt für neue Einschulungen; laufende Einschulungen behalten ihren Stand. Weitere Schulen: aus (Entscheid 08.12.2026).',
         ]);
-        // Rückseite K4 wählbar (#124, M6, Entscheid B), unabhängig vom Formular: Vorgabe aus REGISTRY_SPECIAL_NEEDS_PAGE
+        // Rückseite K4 wählbar (#124, M6, Entscheid B), unabhängig vom Formular: Vorgabe an, seit #320 ohne Umgebungsvariable
         $settings->define(self::SPECIAL_NEEDS_PAGE, [
             'type' => 'bool', 'label' => 'Rückseite «Sonderpädagogische Massnahmen» verwenden', 'group' => self::GROUP_FORM,
             'default' => fn (): bool => (bool) config('registry.school.special_needs_page', true),
-            'hint' => 'An: Die Klassenlehrperson füllt die Rückseite aus; sie wird als eigenes Dokument von Klassenlehrperson und Eltern unterschrieben. Aus: keine Rückseite und keine sonderpädagogischen Angaben im Übertritt. Gilt für neue Einschulungen; laufende Einschulungen behalten ihren Stand. Vorgabe aus REGISTRY_SPECIAL_NEEDS_PAGE.',
+            'hint' => 'An: Die Klassenlehrperson füllt die Rückseite aus; sie wird als eigenes Dokument von Klassenlehrperson und Eltern unterschrieben. Aus: keine Rückseite und keine sonderpädagogischen Angaben im Übertritt. Gilt für neue Einschulungen; laufende Einschulungen behalten ihren Stand.',
         ]);
         $settings->define('school_model.divisions', [
             'type' => 'choice', 'label' => 'Abteilungen', 'options' => SchoolModel::DIVISION_CHOICES, 'default' => 'A,B,C',
@@ -231,6 +247,32 @@ final class RegistrySettings
             'type' => 'bool', 'label' => 'Öffentliche Seiten in Suchmaschinen', 'group' => self::GROUP_SEARCH,
             'default' => fn (): bool => (bool) config('registry.search_index', true),
             'hint' => 'An: Startseite, Info-Seiten, Hilfe und Rechtliches dürfen in Suchmaschinen erscheinen (mit sitemap.xml); Name und Kontakt der Schule werden damit auffindbar. Aus: robots.txt sperrt alles, alle Seiten «noindex». Wirkt nur in der Produktion, nie auf dev, test oder in der Demo. Seiten mit Anmeldung oder Zugang erscheinen nie. Vorgabe aus REGISTRY_SUCHMASCHINEN.',
+        ]);
+        // Adressen und Domains (#320): früher Umgebung, Vorgabe nur noch aus config/registry.php (leer; Tests setzen sie)
+        $domainHint = 'Kommagetrennt, z. B. schule-beispiel.ch, ohne «@» und ohne https://.';
+        // Gleicher Schlüssel wie der Baustein AllowedDomains von eduksx/core (eine Liste für beide); registry definiert ihn
+        // neu: eigene Rubrik, ohne Sperre durch EDUKSX_ALLOWED_EMAIL_DOMAINS
+        $settings->define(self::ALLOWED_DOMAINS, [
+            'type' => 'text', 'label' => 'Erlaubte Domains der Schule', 'max' => 1000, 'group' => self::GROUP_ADDRESSES,
+            'default' => fn (): string => implode(', ', self::configList('registry.accounts.allowed_domains')),
+            'pattern' => TeacherEmailDomains::LIST_PATTERN, 'pattern_hint' => 'Nur Domains, kommagetrennt (ohne «@», ohne https://).',
+            'hint' => 'Konten der Sekundarschule, Absender und Antwortadresse der Mails und die E-Mail der Schule nur aus diesen Domains (genau diese Domain). Leer = alle Domains; in Produktion bitte setzen (die Benutzerliste warnt). '.$domainHint.' Früher REGISTRY_ALLOWED_EMAIL_DOMAINS.',
+        ]);
+        $settings->define(self::SECONDARY_TEACHER_DOMAINS, [
+            'type' => 'text', 'label' => 'Domains der Sek-Lehrpersonen', 'max' => 1000, 'group' => self::GROUP_ADDRESSES,
+            'default' => fn (): string => implode(', ', TeacherEmailDomains::configured()),
+            'pattern' => TeacherEmailDomains::LIST_PATTERN, 'pattern_hint' => 'Nur Domains, kommagetrennt (ohne «@», ohne https://).',
+            'hint' => 'Lehrpersonen der Sekundarschule erhalten Mitteilungen zum zweiten Gespräch und zur Anhörung der Schulpflege nur an Adressen dieser Domains (oder einer Subdomain). Die Domains der Klassenlehrpersonen der Primarschulen stehen je Gemeinde unter Verwaltung › Schulen. '.$domainHint.' Früher REGISTRY_TEACHER_EMAIL_DOMAINS.',
+        ]);
+        $settings->define(self::OFFICE_EMAIL, [
+            'type' => 'email', 'label' => 'Funktionsadresse der Schulverwaltung', 'group' => self::GROUP_ADDRESSES,
+            'default' => fn (): string => (string) config('registry.teacher_email.office_email', ''),
+            'hint' => 'Erhält Mitteilungen ohne Link, z. B. wenn sich die Adresse einer Klassenlehrperson ändert oder eine Schulverwaltung Primar ein Konto beantragt. Nur Funktionsadresse, keine persönliche Adresse. Leer = keine Mitteilung (in Produktion bitte setzen). Früher REGISTRY_OFFICE_EMAIL.',
+        ]);
+        $settings->define(self::SCHOOL_HEAD_EMAIL, [
+            'type' => 'email', 'label' => 'Funktionsadresse der Schulleitung', 'group' => self::GROUP_ADDRESSES,
+            'default' => fn (): string => (string) config('registry.accounts.school_head_email', ''),
+            'hint' => 'Erhält eine Mitteilung, wenn jemand eine sensible Rolle (z. B. Administration, Schulleitung) beantragt oder erhält. Nur Funktionsadresse. Leer = nur die betroffene Person erhält eine Mail, die Oberfläche warnt. Früher REGISTRY_SCHOOL_HEAD_EMAIL.',
         ]);
         // Provisorische Zuteilung für Eltern (#294, F1 Markus 14.12.2026): Systemschalter UND Freigabe der KLP je Klasse
         $settings->define(self::PARENT_PROVISIONAL, [
@@ -337,6 +379,63 @@ final class RegistrySettings
         }
 
         return str_starts_with($url, 'https://') && filter_var($url, FILTER_VALIDATE_URL) !== false ? $url : null;
+    }
+
+    /**
+     * Domains der Sek-Lehrpersonen (#320); unlesbar = Vorgabe aus der Konfiguration.
+     *
+     * @return list<string>
+     */
+    public static function secondaryTeacherDomains(): array
+    {
+        try {
+            return TeacherEmailDomains::split(app(Settings::class)->string(self::SECONDARY_TEACHER_DOMAINS));
+        } catch (Throwable) {
+            return TeacherEmailDomains::configured();
+        }
+    }
+
+    /**
+     * Erlaubte Domains der Schule (#320, früher REGISTRY_ALLOWED_EMAIL_DOMAINS); leer = alle.
+     *
+     * @return list<string>
+     */
+    public static function allowedDomains(): array
+    {
+        try {
+            return TeacherEmailDomains::split(app(Settings::class)->string(self::ALLOWED_DOMAINS));
+        } catch (Throwable) {
+            return self::configList('registry.accounts.allowed_domains');
+        }
+    }
+
+    /** Funktionsadresse der Schulverwaltung für Mitteilungen (#320, früher REGISTRY_OFFICE_EMAIL); '' = keine. */
+    public static function officeEmail(): string
+    {
+        return self::address(self::OFFICE_EMAIL, 'registry.teacher_email.office_email');
+    }
+
+    /** Funktionsadresse der Schulleitung (#320, früher REGISTRY_SCHOOL_HEAD_EMAIL); '' = keine. */
+    public static function schoolHeadEmail(): string
+    {
+        return self::address(self::SCHOOL_HEAD_EMAIL, 'registry.accounts.school_head_email');
+    }
+
+    private static function address(string $key, string $config): string
+    {
+        try {
+            return trim(app(Settings::class)->string($key));
+        } catch (Throwable) {
+            return trim((string) config($config, ''));
+        }
+    }
+
+    /** @return list<string> */
+    private static function configList(string $key): array
+    {
+        $value = config($key, []);
+
+        return TeacherEmailDomains::split(implode(',', array_map(fn (mixed $d): string => is_string($d) ? $d : '', is_array($value) ? $value : [])));
     }
 
     /** Systemschalter «Provisorische Zuteilung im Elternzugang» (#294, Auflage 1110); unlesbar = aus. */

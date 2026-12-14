@@ -79,24 +79,22 @@ return [
     | Logo: Datei je Instanz (REGISTRY_FORM_LOGO; JPEG oder PNG ohne Transparenz und nicht interlaced, ausserhalb von
     | public/, ohne Metadaten). Leer = kein Logo, dann steht der Name der Schule im Kopf. Nicht gesetzt = Logo der Sek
     | Bülach, aber nur solange der Name der Schule in den Einstellungen «Sekundarschule Bülach» ist.
-    | form: Vorgabe der Einstellung «Formular der Sekundarschule verwenden» (#124, M6; REGISTRY_SCHOOL_FORM). Vorgabe
-    | true, damit die Sek Bülach unverändert bleibt; neue Schulen setzen false (Deployment-Vorlage #126, Auflage 331).
-    | special_needs_page: Vorgabe der Einstellung «Rückseite Sonderpädagogische Massnahmen verwenden» (#124, M6,
-    | Entscheid B; REGISTRY_SPECIAL_NEEDS_PAGE), unabhängig vom Formular. Vorgabe true nur für die Sek Bülach; neue
-    | Schulen über die Deployment-Vorlage #126 (Auflage 339).
+    | form: Vorgabe der Einstellung «Formular der Sekundarschule verwenden» (#124, M6), special_needs_page: Vorgabe der
+    | Einstellung «Rückseite Sonderpädagogische Massnahmen verwenden» (Entscheid B). Vorgabe true wie die Sek Bülach.
+    | Seit #320 (Entscheid Markus 14.12.2026) keine Umgebungsvariablen mehr für diese Angaben (früher REGISTRY_SCHOOL_*,
+    | REGISTRY_SPECIAL_NEEDS_PAGE): eine weitere Schule setzt sie nach dem ersten Start unter Administration ›
+    | Einstellungen (docs/BETRIEB-SCHULE.md, Auflagen 331, 339); bestehende Werte übernimmt die Migration 2026_12_19_032200.
     */
-    // Vorgaben der Angaben «Kontakt und Anschrift Sekundarschule» bis zur Änderung in den Einstellungen; weitere Schulen setzen
-    // REGISTRY_SCHOOL_* in docker/schule.env.example (#126), damit keine Angaben von Bülach erscheinen
     'school' => [
-        'form' => (bool) env('REGISTRY_SCHOOL_FORM', true),
-        'special_needs_page' => (bool) env('REGISTRY_SPECIAL_NEEDS_PAGE', true),
-        'name' => env('REGISTRY_SCHOOL_NAME', 'Sekundarschule Bülach'),
-        'office' => env('REGISTRY_SCHOOL_OFFICE', 'Schulverwaltung'),
-        'street' => env('REGISTRY_SCHOOL_STREET', 'Trafostrasse 1'),
-        'locality' => env('REGISTRY_SCHOOL_LOCALITY', '8180 Bülach'),
-        'phone' => env('REGISTRY_SCHOOL_PHONE', '044 864 32 00'),
-        'email' => env('REGISTRY_SCHOOL_EMAIL', 'lernende@sekbuelach.ch'),
-        'website' => env('REGISTRY_SCHOOL_WEBSITE', 'www.sekbuelach.ch'),
+        'form' => true,
+        'special_needs_page' => true,
+        'name' => 'Sekundarschule Bülach',
+        'office' => 'Schulverwaltung',
+        'street' => 'Trafostrasse 1',
+        'locality' => '8180 Bülach',
+        'phone' => '044 864 32 00',
+        'email' => 'lernende@sekbuelach.ch',
+        'website' => 'www.sekbuelach.ch',
         'logo' => env('REGISTRY_FORM_LOGO'),
         'default_logo' => 'resources/vorlagen/logo_sek_buelach.png',
     ],
@@ -151,8 +149,8 @@ return [
     | Ident: lokale Konten mit Einladungslink statt Passwort im Klartext.
     | - school_head_email: Funktionsadresse der Schulleitung Sek für Mitteilungen zu sensiblen Rollen; leer = nur die
     |   Zielperson erhält eine Mail, die Oberfläche warnt.
-    | - allowed_domains: erlaubte Domains für dienstliche E-Mail-Adressen (REGISTRY_ALLOWED_EMAIL_DOMAINS, kommagetrennt,
-    |   z. B. «sekbuelach.ch»); leer = alle Domains. In Produktion leer → Warnung in der Benutzerliste.
+    | - allowed_domains: erlaubte Domains für dienstliche E-Mail-Adressen (seit #320 Administration › Einstellungen
+    |   «Erlaubte Domains der Schule»); leer = alle Domains. In Produktion leer → Warnung in der Benutzerliste.
     | - approver_role_days: wer seit weniger Tagen Administration hat, bestätigt keine Rollenanträge.
     | - downgrade_protection_hours: nach dem Entzug einer geschützten Rolle (admin, school_head, special_needs, secretariat) bleibt
     |   das Konto so lange geschützt (keine E-Mail-Änderung, kein 2FA-Reset durch die Administration).
@@ -165,11 +163,9 @@ return [
         'approver_role_days' => 7,
         'downgrade_protection_hours' => 24,
         'role_request_retention_days' => 365,
-        'school_head_email' => (string) env('REGISTRY_SCHOOL_HEAD_EMAIL', ''),
-        'allowed_domains' => array_values(array_filter(array_map(
-            fn (string $domain): string => strtolower(trim($domain)),
-            explode(',', (string) env('REGISTRY_ALLOWED_EMAIL_DOMAINS', '')),
-        ), fn (string $domain): bool => $domain !== '')),
+        // seit #320 unter Administration › Einstellungen «Adressen und Domains»; hier nur die Vorgabe (leer, Tests)
+        'school_head_email' => '',
+        'allowed_domains' => [],
     ],
 
     /*
@@ -184,16 +180,15 @@ return [
 
     /*
     | Adresse der Klassenlehrperson ändern (#85, Auflage 137): nur mit transition_rounds.admin. Die neue Adresse muss zu
-    | einer erlaubten Domain gehören (genau oder Subdomain): REGISTRY_TEACHER_EMAIL_DOMAINS (kommagetrennt, z. B.
-    | «schule-bachenbuelach.ch») und die Domain der Funktionsadresse der Primarschulgemeinde (nicht die bisherige
-    | Domain, Auflage 170). Mitteilung ohne Link an die bisherige Adresse und an office_email (leer = keine).
+    | einer erlaubten Domain gehören (genau oder Subdomain): seit #320 die «E-Mail-Domains der Lehrpersonen», die Domain und
+    | die Domain der Funktionsadresse der Primarschulgemeinde (nicht die bisherige Domain, Auflage 170). Mitteilung ohne
+    | Link an die bisherige Adresse und an die Funktionsadresse der Schulverwaltung (Einstellungen, leer = keine).
     */
     'teacher_email' => [
-        'allowed_domains' => array_values(array_filter(array_map(
-            fn (string $domain): string => strtolower(trim($domain)),
-            explode(',', (string) env('REGISTRY_TEACHER_EMAIL_DOMAINS', '')),
-        ), fn (string $domain): bool => $domain !== '')),
-        'office_email' => (string) env('REGISTRY_OFFICE_EMAIL', ''),
+        // seit #320: Domains je Gemeinde (Verwaltung › Schulen), Sek-LP und Funktionsadresse unter Administration ›
+        // Einstellungen; hier nur die Vorgaben (leer, Tests)
+        'allowed_domains' => [],
+        'office_email' => '',
     ],
 
     /*
@@ -424,7 +419,7 @@ return [
             explode(',', (string) env('REGISTRY_TEST_MODE_TESTERS', '')),
         ), fn (string $email): bool => $email !== '')),
         // Test-Postfach: alle Mails im Testmodus gehen hierhin statt an die reservierte Domain (Auflage 400). Nur eine
-        // Adresse aus REGISTRY_TEST_MODE_TESTERS und REGISTRY_ALLOWED_EMAIL_DOMAINS, nur auf einer markierten
+        // Adresse aus REGISTRY_TEST_MODE_TESTERS und den erlaubten Domains der Schule (Einstellungen), nur auf einer markierten
         // Testinstanz; sonst gilt weiter die reservierte Domain (TestMode::mailRecipient).
         'mail_to' => (string) env('REGISTRY_TEST_MODE_MAIL_TO', ''),
     ],

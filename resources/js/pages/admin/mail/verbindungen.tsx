@@ -55,7 +55,9 @@ export default function MailConnectionsPage({
                 >
                     {test_mode.mailbox
                         ? 'Alle Mails gehen an das Test-Postfach (Einstellung REGISTRY_TEST_MODE_MAIL_TO auf dem Server), mit «[Test]» im Betreff.'
-                        : 'Alle Mails gehen an eine reservierte Adresse (.example) und kommen nicht an. Ein Test-Postfach setzt der Betrieb mit REGISTRY_TEST_MODE_MAIL_TO.'}
+                        : 'Alle Mails gehen an eine reservierte Adresse (.example) und kommen nicht an. Ein Test-Postfach setzt der Betrieb mit REGISTRY_TEST_MODE_MAIL_TO.'}{' '}
+                    Ausgenommen ist die Testmail einer Verbindung: Sie geht an
+                    die eingegebene Adresse.
                 </Alert>
             ) : null}
             <PageSection
@@ -77,12 +79,11 @@ export default function MailConnectionsPage({
                                 eine neue Testmail.
                             </li>
                             <li>
-                                Absender, Antwortadresse und Empfänger der
-                                Testmail:{' '}
+                                Absender und Antwortadresse:{' '}
                                 {mail.allowed_domains.length > 0
                                     ? `nur ${mail.allowed_domains.join(', ')}`
                                     : 'alle Domains (keine Einschränkung eingestellt)'}
-                                .
+                                . Die Testmail geht an jede eingegebene Adresse.
                             </li>
                         </ul>
                     )

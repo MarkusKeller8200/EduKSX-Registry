@@ -32,6 +32,7 @@ import {
     Trash2,
     UserCheck,
     Users,
+    Variable,
     Workflow,
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
@@ -51,6 +52,7 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
     '/admin/einstellungen': SlidersHorizontal,
     '/admin/system': Server,
     '/admin/entwickler': Code,
+    '/admin/entwickler/umgebung': Variable,
     '/admin/servicekonten': KeyRound,
     '/admin/benutzer': Users,
     '/admin/rollenantraege': UserCheck,

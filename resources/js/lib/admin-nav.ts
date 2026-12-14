@@ -33,6 +33,12 @@ export const ADMIN_NAV: AdminNavItem[] = [
                 label: 'Entwickler',
                 recht: 'developer.read',
             },
+            // Umgebungsvariablen (#311): Geheimnisse verborgen, frischer zweiter Faktor
+            {
+                href: '/admin/entwickler/umgebung',
+                label: 'Umgebungsvariablen',
+                recht: 'developer.read',
+            },
         ],
     },
     {

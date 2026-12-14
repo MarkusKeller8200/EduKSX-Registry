@@ -146,6 +146,23 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Löschvorschlag der Schullaufbahn (#256): Auch das **Sekretariat** (Rolle `secretariat`) darf ausgetretene Personen
+  der Schullaufbahn löschen (Recht `learners.delete`, wie bisher `admin`; Auflage 970, bestätigt Markus 14.12.2026).
+  Ohne Einblick in die Zuteilung sieht das Sekretariat Rekurs-Sperren nur als «zurzeit nicht löschbar».
+- Löschen einer Person der Schullaufbahn: Hinweis und Häkchen nennen statt «keine Archivpflicht» neu «Daten in die
+  Schulverwaltungsanwendung übernommen»; archiviert wird dort, nicht in der Registry (Auflage 977, Entscheid Markus
+  14.12.2026).
+- Auskunft aus der Schullaufbahn (#267): Datei und Seite nennen als zuständige Stelle die **Schulverwaltung der
+  Sekundarschule** (Auflagen 940, 1014, Entscheid Markus 14.12.2026).
+- `@eduksx/ui` 0.13.0 mit **Ausrichtung der Seite** (#285, EduKSX-UI #212, DS37, KONZEPT-TOKENS 4.3a): Automatisch
+  (Vorgabe) / Zentriert / Links im Fenster «Erscheinungsbild», nur im Browser gespeichert (`eduksx:ausrichtung`).
+  Automatisch richtet Verwaltung, Administration und Primar (Seitenleiste) links aus, Startseite, Info-Seiten, Zugang
+  der KLP und Elternzugang bleiben zentriert. Fusszeile und Menüleisten oben folgen dem Inhalt; mit «Ausrichtung in der
+  Kopfzeile zeigen» stehen drei Knöpfe neben der Breite. Anmeldeseiten bleiben zentriert.
+- Demo, geführter Rundgang (AD27): Solange der Rundgang läuft, blendet das Banner die Felder «Rolle» und «Sicht KLP»
+  aus und zeigt «Rolle und Sicht wechselt der Rundgang.» (Wunsch Markus 14.12.2026).
+- Startseite: neuer Einleitungstext (Wunsch Markus 14.12.2026). Registry begleitet Lehrpersonen und Verwaltungen beim
+  Übertritt, führt durch den Übertrittsprozess und ermöglicht einen standardisierten Übergang.
 - `AGENTS.md`: Klarstellung, dass «Registry» die Fachanwendung ist und nicht das Modulregister der Plattform (#281).
 - Auskunft nach § 20 IDG über das Kind (#267): In den Kategorien «Schullaufbahn» und «Sonderpädagogische Massnahmen
   der Schullaufbahn» (verknüpfte lernende Person) stehen Von/Bis der Massnahmen neu als Datum TT.MM.JJJJ statt

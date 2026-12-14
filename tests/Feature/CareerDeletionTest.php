@@ -127,7 +127,8 @@ final class CareerDeletionTest extends TestCase
     {
         $learner = $this->exited();
         $this->at('2027-09-01 00:00:00');
-        foreach (['reader', 'editor', 'secretariat', 'school_head', 'special_needs'] as $role) {
+        // Sekretariat darf löschen (Auflage 970, bestätigt Markus 14.12.2026), siehe test_sekretariat_darf_loeschen_*
+        foreach (['reader', 'editor', 'school_head', 'special_needs'] as $role) {
             $this->signIn($role);
             $this->get(self::LIST)->assertForbidden();
             $this->delete($this->url($learner), ['confirm' => true])->assertForbidden();
@@ -136,6 +137,32 @@ final class CareerDeletionTest extends TestCase
             }
         }
         $this->assertNotNull(Learner::query()->find($learner->id));
+    }
+
+    public function test_sekretariat_darf_loeschen_ohne_einblick_in_die_zuteilung(): void
+    {
+        $learner = $this->exited();
+        $held = $this->exited('Gesperrt');
+        $student = TransitionStudent::factory()->create();
+        $student->forceFill(['learner_id' => $held->id, 'career_transferred_at' => '2024-08-20 10:00:00'])->save();
+        $decision = PlacementDecision::factory()->create(['transition_student_id' => $student->id, 'stage' => 3, 'status' => 'submitted']);
+        $decision->forceFill(['referred_on' => '2024-06-01', 'decided_on' => '2024-06-20', 'notified_on' => '2024-06-25', 'appeal_filed_on' => '2024-07-10'])->save();
+
+        $this->at('2027-09-01 08:00:00');
+        $this->signIn('secretariat');
+        // Sekretariat ohne placement_decisions.read_sensitive: gesperrte Person weder in der Liste noch als Zahl
+        $this->get(self::LIST)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('verwaltung/schullaufbahn/loeschvorschlag')
+            ->has('learners', 1)->where('learners.0.id', $learner->id)->where('held', null));
+        $this->get($this->url($learner))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('deletion.due', true)->where('deletion.held', null)->where('deletion.deletable', true));
+        $this->delete($this->url($held), ['confirm' => true])
+            ->assertSessionHasErrors(['learner' => 'Die Person kann zurzeit nicht gelöscht werden.']);
+
+        $this->delete($this->url($learner), ['confirm' => true])->assertSessionHasNoErrors()->assertRedirect(self::LIST);
+        $this->assertNull(Learner::query()->find($learner->id));
+        $this->assertNotNull(Learner::query()->find($held->id));
+        $this->assertSame(1, DB::table('security_events')->where('action', 'career.learner_deleted')->count());
     }
 
     public function test_loeschen_verlangt_bestaetigung_und_frischen_zweiten_faktor(): void

@@ -69,9 +69,10 @@ export default function CareerDeletionProposal({
                             ihrer eigenen Frist.
                         </p>
                         <p>
-                            Vor dem Löschen prüfen, ob eine Archivpflicht
-                            besteht. Das Löschen lässt sich nicht rückgängig
-                            machen.
+                            Vor dem Löschen prüfen, ob die Daten in die
+                            Schulverwaltungsanwendung übernommen sind; dort
+                            werden sie archiviert. Das Löschen lässt sich nicht
+                            rückgängig machen.
                         </p>
                         {held !== null && held > 0 ? (
                             <p>

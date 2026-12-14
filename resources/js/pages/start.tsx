@@ -14,7 +14,9 @@ import {
     TileGrid,
     buttonClasses,
     cn,
+    useViewAlign,
     useViewWidth,
+    viewAlignClass,
 } from '@eduksx/ui';
 import { useState } from 'react';
 import HeaderTools, { PUBLIC_PAGES } from '@/components/header-tools';
@@ -90,6 +92,7 @@ export default function Start({
         page.props.errors as Record<string, string | undefined> | undefined
     )?.demo;
     const [view, setView] = useViewWidth();
+    const [align] = useViewAlign();
     const canWork = auth?.can['transition_rounds.read'] === true;
     const canAdmin = auth?.can['administration.access'] === true;
     const canCareer = auth?.can['career_events.read'] === true;
@@ -118,7 +121,8 @@ export default function Start({
             <main
                 id="inhalt"
                 className={cn(
-                    'mx-auto flex w-full flex-1 flex-col gap-6 p-6',
+                    'flex w-full flex-1 flex-col gap-6 p-6',
+                    viewAlignClass(align, false),
                     pageWidthClass(view, page.component),
                 )}
             >
@@ -149,9 +153,11 @@ export default function Start({
                                 />
                             </h1>
                             <Lead className="max-w-prose">
-                                Registry begleitet Lernende beim Übertritt von
-                                der Primarschule in die Sekundarschule und führt
-                                danach ihre Schullaufbahn weiter: digital,
+                                Registry begleitet Lehrpersonen und Verwaltungen
+                                beim Übertritt von der Primarschule in die
+                                Sekundarschule, führt durch den
+                                Übertrittsprozess und ermöglicht einen
+                                standardisierten Übergang: digital,
                                 nachvollziehbar und nach den Vorgaben des
                                 Volksschulamts (VSA) des Kantons Zürich.
                             </Lead>

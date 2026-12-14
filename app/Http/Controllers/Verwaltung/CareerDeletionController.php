@@ -16,8 +16,10 @@ use Inertia\Response;
 
 /**
  * Löschvorschlag der Schullaufbahn (#256, Story 22-8, R9): Liste der ausgetretenen Personen, deren Frist abgelaufen ist
- * (nur Name, Austritt, fällig seit), und Löschen einer Person mit Bestätigung. Recht learners.delete (nur admin) und
- * career_events.read; Löschen zusätzlich mit frischem zweitem Faktor (Routen). Gelöscht wird nie automatisch.
+ * (nur Name, Austritt, fällig seit), und Löschen einer Person mit Bestätigung. Recht learners.delete (admin und
+ * Sekretariat, Auflage 970, bestätigt Markus 14.12.2026) und career_events.read; Löschen zusätzlich mit frischem zweitem
+ * Faktor (Routen). Gelöscht wird nie automatisch. Ohne placement_decisions.read_sensitive (Sekretariat) kein «held»
+ * und kein Grund «Rekurs» (Auflagen 921, 973).
  */
 class CareerDeletionController extends Controller
 {

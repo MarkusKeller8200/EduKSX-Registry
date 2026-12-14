@@ -1,5 +1,14 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Alert, AppHeader, Button, cn, Dialog, useViewWidth } from '@eduksx/ui';
+import {
+    Alert,
+    AppHeader,
+    Button,
+    cn,
+    Dialog,
+    useViewAlign,
+    useViewWidth,
+    viewAlignClass,
+} from '@eduksx/ui';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import HeaderTools from '@/components/header-tools';
@@ -43,6 +52,7 @@ export default function ParentLayout({
     const { flash } = usePage<SharedProps>().props;
     const url = usePage().url.split('?')[0];
     const [view, setView] = useViewWidth();
+    const [align] = useViewAlign();
 
     return (
         <div className="flex min-h-screen flex-col">
@@ -73,7 +83,12 @@ export default function ParentLayout({
                     aria-label="Elternzugang"
                     className="border-b border-border bg-background"
                 >
-                    <ul className="mx-auto flex w-full max-w-3xl flex-wrap gap-1 px-4 py-2 sm:px-6">
+                    <ul
+                        className={cn(
+                            'flex w-full max-w-3xl flex-wrap gap-1 px-4 py-2 sm:px-6',
+                            viewAlignClass(align, false),
+                        )}
+                    >
                         {PARENT_NAV.map((item) => {
                             const current = url === item.href;
 
@@ -103,7 +118,8 @@ export default function ParentLayout({
             <main
                 id="inhalt"
                 className={cn(
-                    'mx-auto flex w-full flex-1 flex-col gap-6 p-4 sm:p-6',
+                    'flex w-full flex-1 flex-col gap-6 p-4 sm:p-6',
+                    viewAlignClass(align, false),
                     view === 'mobile' ? 'max-w-page-mobile' : 'max-w-3xl',
                 )}
             >

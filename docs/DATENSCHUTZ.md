@@ -972,7 +972,7 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1149 | Nur erfundene Testdaten, Adressen auf `.example` | Tests, Bildschirmfotos | umgesetzt (laufend) |
 | 1160 | Umgebungsvariablen (#311): Abweichung von AD12 und Auflage 89 – Hostnamen, Pfade und Adressen sichtbar, Zugangsdaten nie; Wunsch Markus 2026-12-14 («alle Umgebungsvariablen mit deren Einstellungen») | KONZEPT-ADMIN AD12 | umgesetzt (#311) |
 | 1161 | Geheimnisse nur auf dem Server verborgen, ohne Länge und Anfang; Muster nach Name (PASS, PWD, SECRET, TOKEN, KEY, WEBHOOK, HMAC, SIGNING, USERNAME/_USER, _CODE u. a.) und Werte `base64:` | `App\Support\EnvironmentVariables` | umgesetzt (#311) |
-| 1162 | Adressen: Benutzer und Passwort, Werte der Abfrage und Anker verborgen; nicht lesbare Adresse ganz verborgen | ebd. | umgesetzt (#311) |
+| 1162 | Adressen: Benutzer und Passwort, Werte der Abfrage und Anker verborgen; enthält der Wert `://` und ist ein Stück (Trennung nur an Komma) keine sauber lesbare Adresse (z. B. `,` `;` oder Leerzeichen im Passwort), ganzer Wert verborgen | ebd. | umgesetzt (#311) |
 | 1163 | Tests zu 1161/1162 (Webhook, `/` im Passwort, `?token=`, unbekannte Namen, Benutzernamen, Schlüssel aus phpunit.xml) und Prüfung des ganzen Seiten-JSON | `AdminEnvironmentTest` | umgesetzt (#311) |
 | 1164 | Seite mit `Cache-Control: no-store, private` und verschlüsseltem Verlauf (EncryptHistoryMiddleware) | `routes/web.php` | umgesetzt (#311) |
 | 1165 | Zugriff nur `developer.read` (admin), frischer zweiter Faktor, nie in Produktion (`Gate::before` nach Umgebungsname); zusätzliche Sperre ohne Markierung als Testinstanz (Auflage 116) bzw. eigener Schalter | `AppServiceProvider` | teilweise umgesetzt; zusätzliche Sperre ZU PRÜFEN – Markus |

@@ -110,7 +110,16 @@ final class AdminEnvironmentTest extends TestCase
             $this->assertSame('geheim', $row['hidden'], $name);
         }
         $this->assertSame('https://•••@connect.example/hook', $this->row('REGISTRY_EVENTS_TARGET_URL')['value']);
-        $this->assertSame('••• (Adresse verborgen)', $this->row('REDIS_URL')['value']);
+        $this->assertNull($this->row('REDIS_URL')['value']);
+        $this->assertSame('geheim', $this->row('REDIS_URL')['hidden']);
+        $this->setEnv('DB_URL', 'pgsql://u:ab;semi-erfunden@db.example/x');
+        $this->assertSame('pgsql://•••@db.example/x', $this->row('DB_URL')['value']);
+        foreach (['pgsql://u:ab,komma-erfunden@db.example:5432/x', 'pgsql://u:ab leer-erfunden@db.example/x'] as $url) {
+            $this->setEnv('DB_URL', $url);
+            $this->assertNull($this->row('DB_URL')['value'], $url);
+        }
+        $this->setEnv('DB_URL', 'pgsql://u:p@db.example:5432/registry');
+        $this->assertSame('pgsql://•••@db.example:5432/registry', $this->row('DB_URL')['value']);
         $this->assertSame('https://issues.example/neu?token=•••&art=•••', $this->row('REGISTRY_ISSUES_URL')['value']);
 
         $this->signIn('admin');

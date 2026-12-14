@@ -135,7 +135,18 @@ final class EnvironmentVariables
             return [null, 'person'];
         }
         // Adressen: Benutzer, Passwort, Werte der Abfrage und Anker verborgen; nicht lesbare Adresse ganz verborgen
-        $value = (string) preg_replace_callback('~[a-z][a-z0-9+.\-]*://[^\s,;]+~i', fn (array $m): string => self::maskUrl($m[0]), $value);
+        // (Liste mit Komma: jedes Stück muss eine lesbare Adresse sein, sonst ganzer Wert verborgen – Passwort mit , ; usw.)
+        if (str_contains($value, '://')) {
+            $masked = [];
+            foreach (explode(',', $value) as $piece) {
+                $url = self::maskUrl(trim($piece));
+                if ($url === null) {
+                    return [null, 'geheim'];
+                }
+                $masked[] = $url;
+            }
+            $value = implode(',', $masked);
+        }
         if (! in_array($name, self::FUNCTION_ADDRESSES, true)) {
             $value = (string) preg_replace(self::EMAIL, '•••@$2', $value);
         }
@@ -148,11 +159,12 @@ final class EnvironmentVariables
         return preg_match(self::SECRET, $name) === 1 && ! in_array($name, self::NOT_SECRET, true);
     }
 
-    private static function maskUrl(string $url): string
+    /** Adresse ohne Zugangsdaten und Abfragewerte; null, wenn sie nicht sauber lesbar ist */
+    private static function maskUrl(string $url): ?string
     {
-        $parts = parse_url($url);
-        if ($parts === false || ! isset($parts['scheme'])) {
-            return '••• (Adresse verborgen)';
+        $parts = preg_match('~^[a-z][a-z0-9+.\-]*://\S+$~i', $url) === 1 ? parse_url($url) : false;
+        if ($parts === false || ! isset($parts['scheme'], $parts['host'])) {
+            return null;
         }
         $out = $parts['scheme'].'://';
         if (isset($parts['user']) || isset($parts['pass'])) {

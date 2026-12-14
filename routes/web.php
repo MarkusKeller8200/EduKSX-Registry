@@ -85,6 +85,7 @@ use App\Http\Middleware\TransitionHeaders;
 use App\Support\RegistrySettings;
 use App\Support\SearchIndex;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -804,3 +805,13 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, E
         Route::put('/rueckmeldung', [ParentResponseController::class, 'update'])->middleware('throttle:20,1')->name('eltern.response.update');
     });
 });
+
+// Unbekannte Adresse (#308): innerhalb der web-Gruppe, damit die Seite «Seite nicht gefunden» Sitzung, Anmeldestand
+// und Fusszeile hat (NotFoundPage). Alle Methoden ohne CSRF-Prüfung (die Route tut nichts): eine unbekannte Adresse
+// gibt 404 statt 405/419, ebenso eine bekannte Adresse mit falscher Methode (z. B. GET /abmelden, vorher 405).
+// Ausgenommen und weiter schlichte 404 ohne Sitzung: /api/* (application/problem+json), Pfade mit Dateiendung und
+// Punkt-Pfade (/wp-login.php, /.env, fehlende /build/…): so legen Scanner keine Sitzungen an.
+Route::any('{fallbackPlaceholder}', fn () => abort(404))
+    ->where('fallbackPlaceholder', '(?!api(/|$))(?!(.*/)?\\.)(?!.*\\.[A-Za-z0-9]{1,8}$).*')
+    ->fallback()
+    ->withoutMiddleware(PreventRequestForgery::class);

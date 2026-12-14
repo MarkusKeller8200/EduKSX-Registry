@@ -9,14 +9,17 @@ import {
 } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import HeaderTools, { PUBLIC_PAGES } from '@/components/header-tools';
+import PageTrail from '@/components/page-trail';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
 import { pageWidthClass } from '@/hooks/use-view-width';
+import { infoTrail } from '@/lib/page-trail';
 import type { SharedProps } from '@/types/shared';
 
 /**
  * Rahmen der öffentlichen Infoseiten «Hilfe» und «Rechtliches» (#97, #98): Kopfzeile wie die Startseite, Fliesstext
- * in Lesebreite (GUIDELINE §4), Fusszeile. Ohne Anmeldung lesbar und ohne Personendaten.
+ * in Lesebreite (GUIDELINE §4), Fusszeile. Ohne Anmeldung lesbar und ohne Personendaten. Über dem Titel der Pfad
+ * Start › Info › Seite (#302), damit man ohne Zurück-Knopf des Browsers zurückfindet.
  */
 export default function InfoLayout({
     title,
@@ -61,6 +64,7 @@ export default function InfoLayout({
                     pageWidthClass(view, page.component),
                 )}
             >
+                <PageTrail items={infoTrail(page.url.split('?')[0], title)} />
                 <header className="flex max-w-prose flex-col gap-2">
                     <h1 className="text-2xl font-semibold tracking-tight">
                         {title}

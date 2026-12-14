@@ -10,10 +10,13 @@ import {
 } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import HeaderTools, { type SearchPage } from '@/components/header-tools';
+import PageTrail from '@/components/page-trail';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
+import { usePageTitle } from '@/hooks/use-page-title';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import { FOCUS_RING } from '@/lib/focus';
+import { transitionTrail } from '@/lib/page-trail';
 import type { SharedProps } from '@/types/shared';
 
 /**
@@ -33,6 +36,10 @@ export default function TransitionLayout({
     const { flash } = page.props;
     const [view, setView] = useViewWidth();
     const [align] = useViewAlign();
+    const title = usePageTitle();
+    const path = page.url.split('?')[0];
+    const parents = page.props.parentAccess === true;
+    const showNav = signedIn && page.component !== 'uebertritt/code';
 
     return (
         <div className="flex min-h-screen flex-col">
@@ -55,12 +62,7 @@ export default function TransitionLayout({
                     </Button>
                 ) : null}
             </AppHeader>
-            {signedIn && page.component !== 'uebertritt/code' ? (
-                <TransitionNav
-                    path={page.url.split('?')[0]}
-                    parents={page.props.parentAccess === true}
-                />
-            ) : null}
+            {showNav ? <TransitionNav path={path} parents={parents} /> : null}
             <TestModeBar />
             <main
                 id="inhalt"
@@ -70,6 +72,12 @@ export default function TransitionLayout({
                     pageWidthClass(view, page.component),
                 )}
             >
+                {/* Pfad (#302): nur nach der Anmeldung, die Code-Eingabe ist ein Anmeldeschritt */}
+                {showNav ? (
+                    <PageTrail
+                        items={transitionTrail(path, title, navItems(parents))}
+                    />
+                ) : null}
                 {flash.status ? (
                     <Alert variant="info" announce>
                         {flash.status}
@@ -109,6 +117,11 @@ const TRANSITION_NAV = [
     { href: '/uebertritt/gespraeche', label: 'Gespräche planen', also: null },
     { href: '/uebertritt/leitfaden', label: 'Leitfaden', also: null },
 ];
+
+/** Menüpunkte des Zugangs; Terminfenster und Elterninfo nur mit Elternzugang. */
+function navItems(parents: boolean) {
+    return TRANSITION_NAV.filter((item) => parents || !('parents' in item));
+}
 
 /** Seiten für die Suche: Menü des Zugangs (nur nach der Anmeldung) und die Hilfe. */
 function transitionPages(signedIn: boolean, parents: boolean): SearchPage[] {

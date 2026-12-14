@@ -17,11 +17,13 @@ import {
     viewAlignClass,
 } from '@eduksx/ui';
 import type { AlertProps, NavGroup } from '@eduksx/ui';
-import { useEffect, useMemo, useState } from 'react';
-import type { MouseEvent, ReactNode } from 'react';
+import { useMemo } from 'react';
+import type { ReactNode } from 'react';
 import HeaderTools, { pagesFromNav } from '@/components/header-tools';
+import InertiaLinks from '@/components/inertia-links';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
+import { usePageTitle } from '@/hooks/use-page-title';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import { stageLabel } from '@/lib/app-stage';
 import { FOCUS_RING } from '@/lib/focus';
@@ -248,76 +250,4 @@ function Trail({
             : items;
 
     return <Breadcrumbs items={shown} onMenu={openMenu} />;
-}
-
-/** Titel der Seite aus `<Head title>` (ohne «– EduKSX-Registry» und «[Test]»). */
-function usePageTitle(): string {
-    const read = (): string =>
-        typeof document === 'undefined'
-            ? ''
-            : document.title
-                  .replace(/^\[Test\] /, '')
-                  .replace(/ – [^–]+$/, '')
-                  .trim();
-    const [title, setTitle] = useState(read);
-
-    useEffect(() => {
-        const update = (): void => setTitle(read());
-        update();
-        const observer = new MutationObserver(update);
-        observer.observe(document.head, {
-            childList: true,
-            subtree: true,
-            characterData: true,
-        });
-
-        return () => observer.disconnect();
-    }, []);
-
-    return title === (import.meta.env.VITE_APP_NAME || 'EduKSX-Registry')
-        ? ''
-        : title;
-}
-
-/**
- * Links der Bausteine (`<a href>`) als Inertia-Besuch öffnen, damit der Wechsel ohne vollen Seitenaufruf geht (Zustand der Leiste liegt im Browser). Neue
- * Tabs, Tastenkürzel, fremde Adressen und Downloads bleiben beim Browser.
- */
-function InertiaLinks({
-    children,
-    className,
-}: {
-    children: ReactNode;
-    className?: string;
-}) {
-    const onClick = (event: MouseEvent<HTMLDivElement>): void => {
-        if (
-            event.defaultPrevented ||
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-        ) {
-            return;
-        }
-        const anchor = (event.target as Element).closest('a[href]');
-        if (
-            !(anchor instanceof HTMLAnchorElement) ||
-            anchor.target ||
-            anchor.hasAttribute('download') ||
-            anchor.origin !== window.location.origin
-        ) {
-            return;
-        }
-        event.preventDefault();
-        router.visit(anchor.pathname + anchor.search + anchor.hash);
-    };
-
-    return (
-        // Klicks bubbeln von den Links der Bausteine hierher; bedienbar bleiben die Links selbst (Tastatur: Enter).
-        <div className={className} onClick={onClick}>
-            {children}
-        </div>
-    );
 }

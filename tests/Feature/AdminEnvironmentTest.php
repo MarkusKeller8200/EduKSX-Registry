@@ -15,7 +15,11 @@ final class AdminEnvironmentTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @var array<string, array{0: mixed, 1: mixed}> vorherige Werte aus $_SERVER und $_ENV */
+    /**
+     * Vorherige Werte aus $_SERVER und $_ENV.
+     *
+     * @var array<string, array{0: mixed, 1: mixed}>
+     */
     private array $previous = [];
 
     /** Wie eine Variable der Umgebung (die Env-Quelle liest $_SERVER und $_ENV); tearDown stellt den alten Stand her. */

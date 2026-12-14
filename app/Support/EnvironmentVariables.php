@@ -13,14 +13,18 @@ use Illuminate\Support\Facades\File;
  * `.env.example` keine hat). Dazu kommen weitere gesetzte Variablen mit den
  * Präfixen der Anwendung; Systemvariablen wie PATH oder HOSTNAME erscheinen nie.
  *
- * Schutz (Auflagen 1160–1169): Geheimnisse verlassen den Server nie, nicht einmal Länge oder Anfang; Zugangsdaten in
- * Adressen werden entfernt; E-Mail-Adressen von Personen nur mit verborgenem lokalem Teil, Funktionsadressen sichtbar;
- * freie Texte mit Personenangaben ganz verborgen.
+ * Schutz (Auflagen 1160–1169): Geheimnisse (auch Benutzernamen und Webhooks) verlassen den Server nie, nicht einmal
+ * Länge oder Anfang; in Adressen Benutzer, Passwort, Werte der Abfrage und Anker verborgen; Variablen mit
+ * Personenangaben ganz verborgen; sonst E-Mail-Adressen nur mit verborgenem lokalem Teil, Funktionsadressen sichtbar.
+ * Neue Variable mit Geheimnis oder Personenbezug? Muster bzw. Listen hier prüfen (Auflage 1168).
  */
 final class EnvironmentVariables
 {
     /** Name deutet auf ein Geheimnis */
-    private const SECRET = '/(^APP_KEY$|^APP_PREVIOUS_KEYS$|PASSWORD|PASSWD|PASSPHRASE|SECRET|TOKEN|PRIVATE|CREDENTIAL|SALT|_DSN$|_KEY$|_KEYS$|_KEY_ID$|API_KEY|_CODE$)/';
+    private const SECRET = '/(^APP_KEY$|^APP_PREVIOUS_KEYS$|PASS|PWD|SECRET|TOKEN|PRIVATE|CREDENTIAL|SALT|WEBHOOK|HMAC|SIGNING|_SIGNATURE$|_AUTH$|_DSN$|_KEY$|_KEYS$|_KEY_ID$|API_KEY|_CODE$|USERNAME|_USER$)/';
+
+    /** Trotz Muster harmlos (Anzeigename, kein Zugang) */
+    private const NOT_SECRET = ['LOG_SLACK_USERNAME'];
 
     /** Weitere gesetzte Variablen nur mit diesen Präfixen */
     private const PREFIXES = '/^(APP|ASSET|AUTH|AWS|BCRYPT|BROADCAST|CACHE|DB|DEEPSIGN|EDUKSX|ESCOLA|FILESYSTEM|GLOSSARY|LOG|MAIL|MEMCACHED|PHP_CLI|POSTMARK|QUEUE|REDIS|REGISTRY|RESEND|SES|SESSION|SLACK|VITE)_/';
@@ -28,8 +32,8 @@ final class EnvironmentVariables
     /** Funktionsadressen: E-Mail-Adresse bleibt sichtbar */
     private const FUNCTION_ADDRESSES = ['MAIL_FROM_ADDRESS', 'REGISTRY_SCHOOL_HEAD_EMAIL', 'REGISTRY_OFFICE_EMAIL', 'REGISTRY_SCHOOL_EMAIL'];
 
-    /** Freier Text mit Personenangaben: ganz verborgen */
-    private const PERSONAL_TEXT = ['REGISTRY_DEMO_CONTACT'];
+    /** Angaben zu Personen (Adressen, Namen): ganz verborgen, auch die Domain */
+    private const PERSONAL = ['REGISTRY_DEMO_CONTACT', 'REGISTRY_DEMO_NOTIFY_TO', 'REGISTRY_TEST_MODE_TESTERS', 'REGISTRY_TEST_MODE_MAIL_TO', 'REGISTRY_SIGNATURE_TEST_RECIPIENT'];
 
     /** Konfigurationsdateien von Laravel und Inertia: Kommentare englisch, nicht als Beschreibung übernehmen */
     private const LARAVEL_CONFIG = ['app', 'auth', 'broadcasting', 'cache', 'database', 'filesystems', 'logging', 'mail', 'queue', 'services', 'session', 'inertia'];
@@ -56,7 +60,7 @@ final class EnvironmentVariables
         'MAIL_USERNAME' => 'Benutzer am SMTP-Server.',
         'MAIL_PASSWORD' => 'Passwort am SMTP-Server.',
         'MAIL_FROM_ADDRESS' => 'Absenderadresse (Funktionsadresse), solange keine geprüfte Verbindung gilt.',
-        'MAIL_FROM_NAME' => 'Absendername.',
+        'MAIL_FROM_NAME' => 'Absendername (nur Funktionsbezeichnung, keine Person).',
         'SESSION_DRIVER' => 'Ablage der Sitzungen.',
         'SESSION_LIFETIME' => 'Sitzungsdauer in Minuten ohne Aktivität.',
         'QUEUE_CONNECTION' => 'Warteschlange für Aufträge im Hintergrund.',
@@ -68,7 +72,7 @@ final class EnvironmentVariables
 
     /**
      * @return list<array{name: string, group: string, state: 'gesetzt'|'leer'|'vorgabe', value: string|null,
-     *     hidden: 'geheim'|'person'|null, default: string|null, example: string|null, description: string|null,
+     *     hidden: 'geheim'|'person'|null, default: string|null, defaultHidden: bool, example: string|null, description: string|null,
      *     sources: list<string>}>
      */
     public static function all(): array
@@ -107,6 +111,7 @@ final class EnvironmentVariables
                 'value' => $value,
                 'hidden' => $hidden,
                 'default' => $entry['default'] === null ? null : self::display($name, $entry['default'])[0],
+                'defaultHidden' => $entry['default'] !== null && $entry['default'] !== '' && self::display($name, $entry['default'])[1] !== null,
                 'example' => $entry['example'] === null || $entry['example'] === '' ? null : self::display($name, $entry['example'])[0],
                 'description' => $entry['description'],
                 'sources' => $entry['sources'],
@@ -123,19 +128,52 @@ final class EnvironmentVariables
      */
     public static function display(string $name, string $value): array
     {
-        if (preg_match(self::SECRET, $name) === 1 || str_starts_with($value, 'base64:')) {
+        if (self::isSecret($name) || str_starts_with($value, 'base64:')) {
             return [null, 'geheim'];
         }
-        if (in_array($name, self::PERSONAL_TEXT, true)) {
+        if (in_array($name, self::PERSONAL, true)) {
             return [null, 'person'];
         }
-        // Zugangsdaten in Adressen (scheme://benutzer:passwort@host)
-        $value = (string) preg_replace('~([a-z][a-z0-9+.\-]*://)[^/@\s]+@~i', '$1•••@', $value);
+        // Adressen: Benutzer, Passwort, Werte der Abfrage und Anker verborgen; nicht lesbare Adresse ganz verborgen
+        $value = (string) preg_replace_callback('~[a-z][a-z0-9+.\-]*://[^\s,;]+~i', fn (array $m): string => self::maskUrl($m[0]), $value);
         if (! in_array($name, self::FUNCTION_ADDRESSES, true)) {
             $value = (string) preg_replace(self::EMAIL, '•••@$2', $value);
         }
 
         return [$value, null];
+    }
+
+    public static function isSecret(string $name): bool
+    {
+        return preg_match(self::SECRET, $name) === 1 && ! in_array($name, self::NOT_SECRET, true);
+    }
+
+    private static function maskUrl(string $url): string
+    {
+        $parts = parse_url($url);
+        if ($parts === false || ! isset($parts['scheme'])) {
+            return '••• (Adresse verborgen)';
+        }
+        $out = $parts['scheme'].'://';
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            $out .= '•••@';
+        }
+        $out .= $parts['host'] ?? '';
+        if (isset($parts['port'])) {
+            $out .= ':'.$parts['port'];
+        }
+        $out .= $parts['path'] ?? '';
+        if (isset($parts['query'])) {
+            $out .= '?'.implode('&', array_map(
+                fn (string $pair): string => explode('=', $pair, 2)[0].'=•••',
+                explode('&', $parts['query']),
+            ));
+        }
+        if (isset($parts['fragment'])) {
+            $out .= '#•••';
+        }
+
+        return $out;
     }
 
     /** Rohwert aus der Umgebung (wie env(), aber ohne Umwandlung von «true»/«null») oder null, wenn nicht gesetzt */
@@ -198,18 +236,24 @@ final class EnvironmentVariables
             }
             $source = 'config/'.$file->getFilename();
             $describe = ! in_array($file->getBasename('.php'), self::LARAVEL_CONFIG, true);
-            $lines = preg_split('/\R/', (string) file_get_contents($file->getPathname())) ?: [];
-            foreach ($lines as $index => $line) {
-                preg_match_all("/env\(\s*'([A-Z][A-Z0-9_]*)'\s*(?:,\s*([^()\n]*?))?\s*\)/", $line, $matches, PREG_SET_ORDER);
-                foreach ($matches as $m) {
-                    $entries[$m[1]] ??= ['default' => null, 'description' => null, 'sources' => []];
-                    $entries[$m[1]]['default'] ??= self::literal($m[2] ?? '');
-                    if ($describe) {
-                        $entries[$m[1]]['description'] ??= self::commentAbove($lines, $index);
-                    }
-                    if (! in_array($source, $entries[$m[1]]['sources'], true)) {
-                        $entries[$m[1]]['sources'][] = $source;
-                    }
+            $content = (string) file_get_contents($file->getPathname());
+            $lines = preg_split('/\R/', $content) ?: [];
+            // Zuerst nur den Namen (auch verschachtelt oder über mehrere Zeilen), dann die Vorgabe, wenn sie ein
+            // einfacher Wert ist
+            preg_match_all("/env\(\s*'([A-Z][A-Z0-9_]*)'/", $content, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+            foreach ($matches as $m) {
+                $name = $m[1][0];
+                $offset = $m[0][1] + strlen($m[0][0]);
+                $default = preg_match("/\G\s*\)/", $content, $_, 0, $offset) === 1 ? null
+                    : (preg_match("/\G\s*,\s*('[^']*'|\"[^\"$]*\"|-?\d+(?:\.\d+)?|true|false|null)\s*\)/i", $content, $d, 0, $offset) === 1 ? self::literal($d[1]) : '(berechnet)');
+                $line = substr_count($content, "\n", 0, $m[0][1]);
+                $entries[$name] ??= ['default' => null, 'description' => null, 'sources' => []];
+                $entries[$name]['default'] ??= $default;
+                if ($describe) {
+                    $entries[$name]['description'] ??= self::commentAbove($lines, $line);
+                }
+                if (! in_array($source, $entries[$name]['sources'], true)) {
+                    $entries[$name]['sources'][] = $source;
                 }
             }
         }

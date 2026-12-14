@@ -61,7 +61,8 @@ final class AdminEnvironmentTest extends TestCase
         $this->get('/admin/entwickler/umgebung')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/einstellungen/umgebung')
             ->has('variables')
-            ->where('environment', 'testing'));
+            ->where('environment', 'testing'))
+            ->assertHeader('Cache-Control', 'no-store, private');
         $this->assertDatabaseHas('security_events', ['action' => 'developer.environment_viewed']);
 
         // Bestätigung älter als die Frist → zuerst zweiter Faktor
@@ -79,6 +80,9 @@ final class AdminEnvironmentTest extends TestCase
             $this->assertContains($name, $names);
         }
         $this->assertNotContains('PATH', $names);
+        // auch verschachtelt bzw. über mehrere Zeilen in config/*.php
+        $this->assertContains('SESSION_COOKIE', $names);
+        $this->assertContains('REGISTRY_EVENTS_SOURCE', $names);
 
         $stufe = $this->row('APP_STUFE');
         $this->assertStringContainsString('Versionsanzeige', (string) $stufe['description']);
@@ -88,22 +92,39 @@ final class AdminEnvironmentTest extends TestCase
 
     public function test_geheimnisse_nie_im_klartext(): void
     {
+        $this->setEnv('APP_KEY', 'base64:ERFUNDENerfundenERFUNDENerfundenERFUNDEN=');
+        $this->setEnv('DB_USERNAME', 'nutzer-erfunden');
+        $this->setEnv('LOG_SLACK_WEBHOOK_URL', 'https://hooks.slack.example/services/T0/B0/webhook-erfunden');
+        $this->setEnv('REGISTRY_ZUSATZ_PASS', 'pass-erfunden');
+        $this->setEnv('REDIS_URL', 'redis://:ab/slash-erfunden@cache.example:6379');
+        $this->setEnv('REGISTRY_ISSUES_URL', 'https://issues.example/neu?token=query-erfunden&art=fehler');
         $this->setEnv('DB_PASSWORD', 'erfunden-geheim-123');
         $this->setEnv('DEEPSIGN_WEBHOOK_SECRET', 'whsec-erfunden');
         $this->setEnv('ESCOLA_CONNECTOR_API_KEY', 'key-erfunden');
         $this->setEnv('REGISTRY_DEMO_CODE', 'demo-code-erfunden');
         $this->setEnv('REGISTRY_EVENTS_TARGET_URL', 'https://nutzer:pw-erfunden@connect.example/hook');
 
-        foreach (['DB_PASSWORD', 'DEEPSIGN_WEBHOOK_SECRET', 'ESCOLA_CONNECTOR_API_KEY', 'REGISTRY_DEMO_CODE', 'APP_KEY'] as $name) {
+        foreach (['DB_PASSWORD', 'DB_USERNAME', 'DEEPSIGN_WEBHOOK_SECRET', 'ESCOLA_CONNECTOR_API_KEY', 'REGISTRY_DEMO_CODE', 'APP_KEY', 'LOG_SLACK_WEBHOOK_URL', 'REGISTRY_ZUSATZ_PASS'] as $name) {
             $row = $this->row($name);
             $this->assertNull($row['value'], $name);
             $this->assertSame('geheim', $row['hidden'], $name);
         }
         $this->assertSame('https://•••@connect.example/hook', $this->row('REGISTRY_EVENTS_TARGET_URL')['value']);
+        $this->assertSame('••• (Adresse verborgen)', $this->row('REDIS_URL')['value']);
+        $this->assertSame('https://issues.example/neu?token=•••&art=•••', $this->row('REGISTRY_ISSUES_URL')['value']);
 
         $this->signIn('admin');
         $json = json_encode($this->get('/admin/entwickler/umgebung')->viewData('page'));
-        foreach (['erfunden-geheim-123', 'whsec-erfunden', 'key-erfunden', 'demo-code-erfunden', 'pw-erfunden', 'nutzer:', (string) config('app.key')] as $secret) {
+        $secrets = ['erfunden-geheim-123', 'whsec-erfunden', 'key-erfunden', 'demo-code-erfunden', 'pw-erfunden', 'nutzer:', 'ERFUNDENerfunden',
+            'nutzer-erfunden', 'webhook-erfunden', 'pass-erfunden', 'slash-erfunden', ':ab/', 'query-erfunden', (string) config('app.key')];
+        // Schlüssel aus phpunit.xml bzw. der CI-Umgebung
+        foreach (['REGISTRY_SPECIAL_NEEDS_KEY', 'REGISTRY_SPECIAL_DETAILS_KEY'] as $name) {
+            $value = $_SERVER[$name] ?? $_ENV[$name] ?? getenv($name);
+            if (is_string($value) && $value !== '') {
+                $secrets[] = $value;
+            }
+        }
+        foreach ($secrets as $secret) {
             $this->assertStringNotContainsString($secret, (string) $json);
         }
     }
@@ -114,7 +135,11 @@ final class AdminEnvironmentTest extends TestCase
         $this->setEnv('REGISTRY_OFFICE_EMAIL', 'sekretariat@schule.example');
         $this->setEnv('REGISTRY_DEMO_CONTACT', 'Anna Muster, Beispielweg 1');
 
-        $this->assertSame('•••@schule.example,•••@schule.example', $this->row('REGISTRY_TEST_MODE_TESTERS')['value']);
+        $this->setEnv('REGISTRY_ESCOLA_FOLDER_ERFUNDEN', 'Kontakt ben.beispiel@schule.example');
+
+        $this->assertNull($this->row('REGISTRY_TEST_MODE_TESTERS')['value']);
+        $this->assertSame('person', $this->row('REGISTRY_TEST_MODE_TESTERS')['hidden']);
+        $this->assertSame('Kontakt •••@schule.example', $this->row('REGISTRY_ESCOLA_FOLDER_ERFUNDEN')['value']);
         $this->assertSame('sekretariat@schule.example', $this->row('REGISTRY_OFFICE_EMAIL')['value']);
         $this->assertNull($this->row('REGISTRY_DEMO_CONTACT')['value']);
         $this->assertSame('person', $this->row('REGISTRY_DEMO_CONTACT')['hidden']);

@@ -28,7 +28,7 @@ export default function SettingsTabs() {
     const path = page.url.split('?')[0];
 
     return (
-        <nav aria-label="Einstellungen, System und Entwickler">
+        <nav aria-label="Einstellungen, System, Entwickler und Umgebungsvariablen">
             <ul className="flex gap-1 border-b border-border text-sm">
                 {TABS.filter((tab) => can?.[tab.recht] === true).map((tab) => {
                     const current = path === tab.href;

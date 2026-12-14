@@ -13,7 +13,7 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
-import { Fragment, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PageBand, SectionNote, TablePanel } from '@/components/page-layout';
 import SettingsTabs from '@/components/settings-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
@@ -27,6 +27,7 @@ type Variable = {
     value: string | null;
     hidden: 'geheim' | 'person' | null;
     default: string | null;
+    defaultHidden: boolean;
     example: string | null;
     description: string | null;
     sources: string[];
@@ -124,9 +125,9 @@ export default function EnvironmentPage({
                     </>
                 }
             >
-                Werte der Server-Umgebung dieser Instanz. Passwörter, Schlüssel
-                und Tokens werden nie angezeigt, Adressen von Personen nur mit
-                verborgenem Namen. Diese Seite gibt es in der Produktion nicht.
+                Werte der Server-Umgebung dieser Instanz. Passwörter, Schlüssel,
+                Tokens und Zugangsnamen werden nie angezeigt, ebenso Angaben zu
+                Personen. Diese Seite gibt es in der Produktion nicht.
             </PageBand>
             <SettingsTabs />
             <SectionNote>
@@ -173,76 +174,80 @@ export default function EnvironmentPage({
                             <TableHead>Beschreibung</TableHead>
                         </TableRow>
                     </TableHeader>
-                    <TableBody>
-                        {groups.count === 0 && (
+                    {groups.count === 0 && (
+                        <TableBody>
                             <TableEmpty colSpan={5}>
                                 Keine Variable passt zur Suche.
                             </TableEmpty>
-                        )}
-                        {groups.entries.map(([group, rows]) => (
-                            <Fragment key={group}>
-                                <TableRow className="bg-muted/60 hover:bg-muted/60">
-                                    <TableHead
-                                        scope="colgroup"
-                                        colSpan={5}
-                                        className="font-semibold"
-                                    >
-                                        {group}_
-                                    </TableHead>
-                                </TableRow>
-                                {rows.map((v) => (
-                                    <TableRow key={v.name}>
-                                        <TableCell className="align-top whitespace-nowrap">
-                                            <code className="font-mono text-sm font-medium">
-                                                {v.name}
+                        </TableBody>
+                    )}
+                    {groups.entries.map(([group, rows]) => (
+                        <TableBody key={group}>
+                            <TableRow className="bg-muted/60 hover:bg-muted/60">
+                                <TableHead
+                                    scope="rowgroup"
+                                    colSpan={5}
+                                    className="font-semibold"
+                                >
+                                    {group}_
+                                </TableHead>
+                            </TableRow>
+                            {rows.map((v) => (
+                                <TableRow key={v.name}>
+                                    <TableCell className="align-top whitespace-nowrap">
+                                        <code className="font-mono text-sm font-medium">
+                                            {v.name}
+                                        </code>
+                                    </TableCell>
+                                    <TableCell className="max-w-96 align-top">
+                                        <Value variable={v} />
+                                    </TableCell>
+                                    <TableCell className="align-top whitespace-nowrap">
+                                        {v.state === 'gesetzt' ? (
+                                            <Badge>gesetzt</Badge>
+                                        ) : (
+                                            <span className="text-muted-foreground">
+                                                {STATE_LABEL[v.state]}
+                                            </span>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="max-w-64 align-top">
+                                        {v.defaultHidden ? (
+                                            <span className="text-muted-foreground italic">
+                                                verborgen
+                                            </span>
+                                        ) : v.default === null ? (
+                                            <span className="text-muted-foreground">
+                                                –
+                                            </span>
+                                        ) : (
+                                            <code className="font-mono text-sm wrap-anywhere">
+                                                {v.default === ''
+                                                    ? '(leer)'
+                                                    : v.default}
                                             </code>
-                                        </TableCell>
-                                        <TableCell className="max-w-96 align-top">
-                                            <Value variable={v} />
-                                        </TableCell>
-                                        <TableCell className="align-top whitespace-nowrap">
-                                            {v.state === 'gesetzt' ? (
-                                                <Badge>gesetzt</Badge>
-                                            ) : (
-                                                <span className="text-muted-foreground">
-                                                    {STATE_LABEL[v.state]}
-                                                </span>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="max-w-64 align-top">
-                                            {v.default === null ? (
-                                                <span className="text-muted-foreground">
-                                                    –
-                                                </span>
-                                            ) : (
-                                                <code className="font-mono text-sm wrap-anywhere">
-                                                    {v.default === ''
-                                                        ? '(leer)'
-                                                        : v.default}
-                                                </code>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="min-w-64 align-top text-sm">
-                                            {v.description && (
-                                                <p>{v.description}</p>
-                                            )}
-                                            {v.example !== null && (
-                                                <p className="text-muted-foreground">
-                                                    Beispiel:{' '}
-                                                    <code className="wrap-anywhere">
-                                                        {v.example}
-                                                    </code>
-                                                </p>
-                                            )}
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="min-w-64 align-top text-sm">
+                                        {v.description && (
+                                            <p>{v.description}</p>
+                                        )}
+                                        {v.example !== null && (
                                             <p className="text-muted-foreground">
-                                                {v.sources.join(', ')}
+                                                Beispiel:{' '}
+                                                <code className="wrap-anywhere">
+                                                    {v.example}
+                                                </code>
                                             </p>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </Fragment>
-                        ))}
-                    </TableBody>
+                                        )}
+                                        <p className="text-muted-foreground">
+                                            {v.sources.join(', ')}
+                                        </p>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    ))}
                 </Table>
             </TablePanel>
         </AdministrationLayout>

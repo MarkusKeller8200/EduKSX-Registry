@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Umgebungsvariablen unter Administration › Einstellungen (#311): neue Seite `/admin/entwickler/umgebung` mit allen
+  bekannten Variablen aus `.env.example` und `config/*.php`: Wert, Herkunft (gesetzt, leer, nicht gesetzt), Vorgabe im
+  Code, Beschreibung und Quelle, Suche und Filter. Passwörter, Schlüssel, Tokens, Zugangsnamen und Angaben zu Personen
+  bleiben verborgen, in Adressen auch Benutzer, Passwort und Abfragewerte. Nur Rolle admin mit frischem zweitem Faktor,
+  nie in Produktion; jeder Aufruf im Sicherheitsprotokoll.
 - Pfad (Breadcrumbs) auf den Seiten ohne Seitenleiste (#302). Info-Seiten zeigen über dem Titel z. B.
   «Start › Info › Eltern», Hilfe und Rechtliches «Start › Hilfe», die Demo «Start › Demo › Postfach»; so findet man
   ohne Zurück-Knopf des Browsers zurück. Lehrpersonen- und Elternzugang zeigen den Pfad nach der Anmeldung zusätzlich

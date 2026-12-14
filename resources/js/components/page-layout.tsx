@@ -94,8 +94,8 @@ export function PageSection({
     id?: string;
     className?: string;
     /**
-     * Ohne linke Spalte (Vorschlag 14.12.2026): Nummer und Titel als Überschrift über dem Inhalt, Erklärung und
-     * Hinweise darunter, der Inhalt nutzt die volle Breite.
+     * Ohne linke Spalte (Vorschlag 14.12.2026): Nummer und Titel als Überschrift über dem Inhalt, Nummer oben links;
+     * Erklärung und Hinweise darunter linksbündig, der Inhalt nutzt die volle Breite.
      */
     stacked?: boolean;
 }) {
@@ -113,12 +113,13 @@ export function PageSection({
             >
                 <h2
                     id={headingId}
-                    className="flex items-center gap-3 text-lg font-semibold"
+                    className="flex items-start gap-3 text-lg font-semibold"
                 >
                     {number !== undefined ? (
+                        // Nummer immer oben links, auch wenn der Titel umbricht
                         <span
                             aria-hidden
-                            className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground"
+                            className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground"
                         >
                             {number}
                         </span>
@@ -126,12 +127,7 @@ export function PageSection({
                     {title}
                 </h2>
                 {description ? (
-                    <div
-                        className={cn(
-                            'flex max-w-4xl flex-col gap-2 text-sm text-muted-foreground',
-                            number !== undefined && 'sm:pl-9',
-                        )}
-                    >
+                    <div className="flex max-w-4xl flex-col gap-2 text-sm text-muted-foreground">
                         {description}
                     </div>
                 ) : null}

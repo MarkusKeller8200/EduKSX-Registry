@@ -96,7 +96,7 @@ export default function MailTemplateEdit({
 
     return (
         <AdministrationLayout>
-            <Head title={`Administration – Vorlage ${template.label}`} />
+            <Head title={`Vorlage «${template.label}»`} />
             <PageBand
                 title={template.label}
                 back={{ href: '/admin/mail/vorlagen', label: 'Vorlagen' }}

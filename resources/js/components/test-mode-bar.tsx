@@ -123,7 +123,7 @@ export function DemoBar() {
 }
 
 function TestModeSection({ align }: { align: string }) {
-    const { testMode } = usePage<SharedProps>().props;
+    const { testMode, demo } = usePage<SharedProps>().props;
     const personId = useId();
     const classId = useId();
     const [person, setPerson] = useState('');
@@ -134,6 +134,8 @@ function TestModeSection({ align }: { align: string }) {
         return null;
     }
     const isDemo = testMode.demo === true;
+    // Geführter Rundgang (AD27): die Karte wechselt Rolle und Sicht selbst, die Wahlfelder wären nur Ablenkung
+    const touring = isDemo && Boolean(demo?.tour);
     const current = testMode.persona
         ? `${testMode.persona.name} (${testMode.persona.role})`
         : `${testMode.tester} (eigenes Konto)`;
@@ -160,7 +162,8 @@ function TestModeSection({ align }: { align: string }) {
                         .
                     </span>
                 </p>
-                {testMode.personas.length > 0 ? (
+                {touring ? <p>Rolle und Sicht wechselt der Rundgang.</p> : null}
+                {!touring && testMode.personas.length > 0 ? (
                     <form
                         className="flex items-center gap-2"
                         onSubmit={(e) => {
@@ -215,7 +218,7 @@ function TestModeSection({ align }: { align: string }) {
                         />
                     </form>
                 ) : null}
-                {testMode.classes.length > 0 ? (
+                {!touring && testMode.classes.length > 0 ? (
                     <form
                         className="flex items-center gap-2"
                         onSubmit={(e) => {

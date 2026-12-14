@@ -207,6 +207,17 @@ Markus im Issue. Code: `app/Demo/`, `DemoController`, `EnsureDemoMode`/`EnsureNo
 Seiten `resources/js/pages/demo/`. Offen vor Inbetriebnahme: Einrichtung bei Infomaniak nach DEPLOY.md «Demo-Instanz»,
 Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12 Monate für die Meldungen bestätigen.
 
+## Start nächster Chat (Nachtrag 2026-12-14, Kontakt und Anschrift #314)
+
+- Einstellungen: Rubrik «Kontakt und Anschrift Sekundarschule» (Schlüssel `school.*` unverändert) ist die einzige
+  Quelle für Kontakt und Anschrift (Formular, Mails, Hilfe, Rechtliches, Info-Seiten). `REGISTRY_CONTACT` entfällt.
+  **Bestehende Instanzen:** Wer nur `REGISTRY_CONTACT` gesetzt hatte und weder `REGISTRY_SCHOOL_*` noch Einstellungen
+  pflegt, zeigt nach dem Update die Vorgaben der Sek Bülach; vor dem Deploy prüfen.
+- Platzhalter `RegistrySettings::contactPlaceholders()` (`{schule}`, `{kontakt}`, `{kontaktstelle}`, `{strasse}`,
+  `{plz_ort}`, `{adresse}`, `{telefon}`, `{email_schule}`, `{website}`) nutzt auch die Mailvorlagen (#315).
+- Rubrik «Stufenübertritt» (früher «Neue Einschulung»): Tage als TT.MM., gespeichert weiter MM-TT.
+- Auflagen 1160–1163 belegt (1163 ZU PRÜFEN mit #45).
+
 ## Start nächster Chat (Übergabe 2026-12-14, Lehrpersonen-Menü 0.5.0)
 
 - Lehrpersonen-Menü nach Plan `klp-menue-plan.md` (L1–L8, Entscheide F1–F6 von Markus 14.12.2026): alles umgesetzt

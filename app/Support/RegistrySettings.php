@@ -139,6 +139,8 @@ final class RegistrySettings
         ]);
         // Kontakt und Anschrift (#314): Formularkopf, Hilfe › Kontakt, Rechtliches › Impressum, Info-Seiten, Leitfaden,
         // Fristhinweise und Mails («Bei Fragen …», Platzhalter der Einladung). Nur Funktionsangaben, keine Personen.
+        // Hinweis «öffentlich und auffindbar» in jedem Feld (Auflage 1160).
+        $public = ' Erscheint öffentlich (Hilfe, Rechtliches, Info-Seiten, in Produktion auch in Suchmaschinen) und in allen Mails: nur Funktionsangaben, keine Namen, persönlichen Nummern oder Adressen von Personen.';
         $school = [
             'school.name' => ['Name der Schule', 'Überall, wo die Schule genannt wird: Formular, Mails, Hilfe, Impressum und Info-Seiten.', 'text'],
             'school.office' => ['Kontaktstelle', 'Z. B. «Schulverwaltung»; steht vor dem Namen der Schule im Kontakt und als erste Zeile im Formularkopf. Funktion, keine Namen von Personen.', 'text'],
@@ -150,7 +152,7 @@ final class RegistrySettings
         ];
         foreach ($school as $key => [$label, $hint, $type]) {
             $settings->define($key, [
-                'type' => $type, 'label' => $label, 'max' => 100, 'group' => self::GROUP_SCHOOL, 'hint' => $hint,
+                'type' => $type, 'label' => $label, 'max' => 100, 'group' => self::GROUP_SCHOOL, 'hint' => $hint.$public,
                 'default' => fn (): string => (string) config('registry.school.'.self::SCHOOL[$key]),
             ]);
         }

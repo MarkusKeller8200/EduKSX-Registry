@@ -955,7 +955,7 @@ Echtbetrieb (#45): 671 (Auflagen 260/269 erweitern), 688, 690, 691.
   `secondary_teacher` und `school_head` erweitert; `OnsiteSignatures::withSecondTalk` bestimmt die Dokumente.
   **Bestand:** Vor Ort vollständig unterschriebene Formulare mit ZE2 gelten nach dem Update als unvollständig (SL und
   Sek-LP fehlen); ohne Echtbetrieb unkritisch.
-- **L6 Hilfetexte und Link (#218):** Einstellung `school.guide_url` (Gruppe «Sekundarschule (Formular)», höchstens 300
+- **L6 Hilfetexte und Link (#218):** Einstellung `school.guide_url` (Gruppe «Übertrittsformular», bis #314 «Sekundarschule (Formular)», höchstens 300
   Zeichen, nur https, `RegistrySettings::guideUrl`). Link in `components/teacher-guide.tsx` (`/uebertritt/leitfaden`,
   `/info/lehrpersonen/details`) mit `rel="noopener noreferrer"` und `referrerPolicy`. Den Referrer regelt das
   Meta-Element in `app.blade.php` für `/info/lehrpersonen/details`, weil die Kopfzeile Core global setzt.

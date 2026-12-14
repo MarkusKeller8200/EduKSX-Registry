@@ -256,5 +256,5 @@ Datenbank (Plan nach Prüfung `database-designer`, EMPFOHLEN):
   Server über `REGISTRY_INSTANCE` (Projektname, Volume, Traefik-Router; Vorgabe `registry` für dev) und eigenen
   Deploy-Schlüssel mit `REGISTRY_TARGET`; das Skript prüft, dass Instanz und Ordner übereinstimmen. Mails nennen den
   Namen der Schule aus den Einstellungen. Auflage 331 umgesetzt, 339 Vorlage umgesetzt (Rechtsgrundlage und DSFA je
-  Schule ZU PRÜFEN). Offen: Vorgaben «Sekundarschule (Formular)» sind die Angaben der Sek Bülach, bis die Schule sie
+  Schule ZU PRÜFEN). Offen: Vorgaben «Kontakt und Anschrift Sekundarschule» (bis #314 «Sekundarschule (Formular)») sind die Angaben der Sek Bülach, bis die Schule sie
   ändert (Prüfliste der Anleitung); Ausrollen weiterer Schulen nicht über den Workflow **deploy**.

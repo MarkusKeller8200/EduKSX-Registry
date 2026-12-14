@@ -1,3 +1,8 @@
+import { cn } from '@eduksx/ui';
+import { FOCUS_RING } from '@/lib/focus';
+
+const link = cn('underline underline-offset-2', FOCUS_RING);
+
 /**
  * Kontakt und Anschrift der Sekundarschule (#314): ein Baustein für Hilfe, Rechtliches (Impressum), Info-Seiten und
  * Leitfaden. Die Angaben kommen aus Administration › Einstellungen › «Kontakt und Anschrift Sekundarschule»
@@ -28,8 +33,8 @@ export default function SchoolAddress({ school }: { school: SchoolContact }) {
     return (
         <address className="not-italic">
             <strong>{school.name}</strong>
-            {lines.map((line) => (
-                <span key={line}>
+            {lines.map((line, index) => (
+                <span key={index}>
                     <br />
                     {line}
                 </span>
@@ -40,7 +45,7 @@ export default function SchoolAddress({ school }: { school: SchoolContact }) {
                     Telefon:{' '}
                     <a
                         href={`tel:${school.phone.replace(/[^\d+]/g, '')}`}
-                        className="underline"
+                        className={link}
                     >
                         {school.phone}
                     </a>
@@ -50,7 +55,7 @@ export default function SchoolAddress({ school }: { school: SchoolContact }) {
                 <>
                     <br />
                     E-Mail:{' '}
-                    <a href={`mailto:${school.email}`} className="underline">
+                    <a href={`mailto:${school.email}`} className={link}>
                         {school.email}
                     </a>
                 </>
@@ -63,7 +68,7 @@ export default function SchoolAddress({ school }: { school: SchoolContact }) {
                         href={websiteHref(school.website)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline"
+                        className={link}
                     >
                         {school.website}
                         <span className="sr-only"> (öffnet in neuem Tab)</span>

@@ -100,7 +100,7 @@ export default function AdminOverview({
                 }
             />
 
-            <PageSection stacked number={1} title="Aktuelle Einschulung" columns={1}>
+            <PageSection number={1} title="Aktuelle Einschulung" columns={1}>
                 {round === null ? (
                     <Alert variant="info">
                         Es gibt noch keine Einschulung.{' '}
@@ -132,7 +132,7 @@ export default function AdminOverview({
             </PageSection>
 
             {round !== null ? (
-                <PageSection stacked
+                <PageSection
                     number={2}
                     title="Klassen und Kinder"
                     panel={false}
@@ -194,7 +194,7 @@ export default function AdminOverview({
             ) : null}
 
             {counts !== null ? (
-                <PageSection stacked
+                <PageSection
                     number={3}
                     title="Zu beachten in dieser Einschulung"
                     columns={1}
@@ -217,7 +217,7 @@ export default function AdminOverview({
             ) : null}
 
             {system !== null ? (
-                <PageSection stacked number={4} title="Systemzustand" columns={1}>
+                <PageSection number={4} title="Systemzustand" columns={1}>
                     {system.status !== 'ok' ? (
                         <Alert variant="warning">
                             Der Systemzustand ist{' '}

@@ -12,9 +12,12 @@ import type { SharedProps } from '@/types/shared';
  */
 export default function AuthLayout({
     title,
+    homeLink = true,
     children,
 }: {
     title: string;
+    /** Link «Zur Startseite»; aus, wo ein Verlassen Daten verliert (Wiederherstellungscodes, 2FA-Einrichtung) */
+    homeLink?: boolean;
     children: ReactNode;
 }) {
     const { flash } = usePage<SharedProps>().props;
@@ -23,17 +26,19 @@ export default function AuthLayout({
         <div className="flex min-h-screen flex-col">
             <DemoBar />
             <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-6">
-                <p>
-                    <Link
-                        href="/"
-                        className={cn(
-                            'rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline',
-                            FOCUS_RING,
-                        )}
-                    >
-                        ‹ Zur Startseite
-                    </Link>
-                </p>
+                {homeLink ? (
+                    <p>
+                        <Link
+                            href="/"
+                            className={cn(
+                                'rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline',
+                                FOCUS_RING,
+                            )}
+                        >
+                            <span aria-hidden="true">‹</span> Zur Startseite
+                        </Link>
+                    </p>
+                ) : null}
                 <p>
                     <BrandWordmark brand="education" suffix="Registry" />
                 </p>

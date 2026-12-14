@@ -8,6 +8,21 @@ import type { TrailItem } from '@/components/page-trail';
 const START: TrailItem = { label: 'Start', href: '/' };
 const INFO: TrailItem = { label: 'Info', href: '/info' };
 
+/** Kurze Beschriftungen der Info-Seiten; die langen Seitentitel stehen im h1. */
+const INFO_LABELS: Record<string, string> = {
+    '/info/eltern': 'Eltern',
+    '/info/lehrpersonen': 'Lehrpersonen',
+    '/info/lehrpersonen/details': 'Leitfaden',
+    '/info/primarschulverwaltung': 'Primarschulverwaltung',
+    '/info/verwaltung': 'Verwaltung',
+    '/info/schritte': 'Schritte',
+};
+
+/** Seitentitel ohne Anhang des Bereichs (« – Übertritt», « – Zugang Übertritt»). */
+function short(title: string): string {
+    return title.replace(/ – .*$/, '').trim();
+}
+
 /** Info-Seiten, Hilfe, Rechtliches und Demo (InfoLayout): Start › Info › … › Seite */
 export function infoTrail(path: string, title: string): TrailItem[] {
     if (path === '/info') {
@@ -18,11 +33,11 @@ export function infoTrail(path: string, title: string): TrailItem[] {
             START,
             INFO,
             { label: 'Lehrpersonen', href: '/info/lehrpersonen' },
-            { label: title },
+            { label: INFO_LABELS[path] },
         ];
     }
     if (path.startsWith('/info/')) {
-        return [START, INFO, { label: title }];
+        return [START, INFO, { label: INFO_LABELS[path] ?? title }];
     }
     if (path === '/demo') {
         return [START, { label: 'Demo' }];
@@ -70,14 +85,19 @@ export function transitionTrail(
     const student = /^\/uebertritt\/kinder\/([^/]+)(\/.*)?$/.exec(path);
     if (student) {
         if (!student[2]) {
-            return [root, overview, { label: title || 'Formular' }];
+            return [root, overview, { label: 'Formular' }];
         }
 
         return [
             root,
             overview,
             { label: 'Formular', href: `/uebertritt/kinder/${student[1]}` },
-            { label: title },
+            {
+                label:
+                    student[2] === '/rueckseite'
+                        ? 'Rückseite'
+                        : short(title) || 'Seite',
+            },
         ];
     }
     const parent = nav.find((item) => path.startsWith(`${item.href}/`));
@@ -101,5 +121,5 @@ export function parentTrail(
     const root: TrailItem = { label: 'Elternzugang', href: nav[0]?.href };
     const entry = nav.find((item) => item.href === path);
 
-    return [root, { label: entry?.label ?? title }];
+    return [root, { label: entry?.label ?? (short(title) || 'Seite') }];
 }

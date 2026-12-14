@@ -8,11 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
-- Pfad (Breadcrumbs) auf allen Seiten (#302). Info-Seiten, Hilfe, Rechtliches und Demo zeigen über dem Titel
-  «Start › Info › Seite», damit man ohne Zurück-Knopf des Browsers zurückfindet; Lehrpersonen- und Elternzugang nach
-  der Anmeldung zusätzlich zur Menüleiste (z. B. «Übertritt › Übersicht › Formular › Rückseite»). Anmeldeseiten haben
-  statt eines Pfads den Link «Zur Startseite». Auf dem Handy nur erster und letzter Eintrag. Gemeinsamer Baustein
-  `components/page-trail.tsx`, Pfade in `lib/page-trail.ts`.
+- Pfad (Breadcrumbs) auf den Seiten ohne Seitenleiste (#302). Info-Seiten zeigen über dem Titel z. B.
+  «Start › Info › Eltern», Hilfe und Rechtliches «Start › Hilfe», die Demo «Start › Demo › Postfach»; so findet man
+  ohne Zurück-Knopf des Browsers zurück. Lehrpersonen- und Elternzugang zeigen den Pfad nach der Anmeldung zusätzlich
+  zur Menüleiste (z. B. «Übertritt › Übersicht › Formular › Rückseite»); Einstiegs- und Code-Seiten bleiben ohne.
+  Anmeldeseiten haben statt eines Pfads den Link «Zur Startseite» (nicht bei Wiederherstellungscodes und
+  2FA-Einrichtung). Auf dem Handy nur erster und letzter Eintrag. Baustein `components/page-trail.tsx`, Pfade in
+  `lib/page-trail.ts`.
 - Lehrpersonen-Menü mit Zuteilung und Terminfenster (#287–#290, Plan L1–L4, Auflagen 1100–1106, 1140–1143). Das Menü
   der Klassenlehrperson hat neu die Punkte Übersicht, Zuteilung, Terminfenster, Elterninfo, Gespräche planen und
   Leitfaden. «Zuteilung» (`/uebertritt/zuteilung`): Tabelle aller Kinder der eigenen Klasse mit einer Spalte je

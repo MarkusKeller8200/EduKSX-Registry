@@ -11,7 +11,7 @@ export default function RecoveryCodes({
     next: string;
 }) {
     return (
-        <AuthLayout title="Wiederherstellungscodes">
+        <AuthLayout title="Wiederherstellungscodes" homeLink={false}>
             <Head title="Wiederherstellungscodes" />
             <Alert variant="warning" title="Nur jetzt sichtbar">
                 Bitte ausdrucken oder im Passwort-Manager speichern. Jeder Code

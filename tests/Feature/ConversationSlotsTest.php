@@ -90,7 +90,10 @@ final class ConversationSlotsTest extends TestCase
         $this->delete('/uebertritt/gespraeche/fenster/'.$slot->id)->assertSessionHasNoErrors();
         $this->assertSame(3, ConversationSlot::query()->count());
 
-        $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page
+        // Seite «Terminfenster» (#289): Kalender und Liste, Anzahl Kinder der Klasse für den Zähler
+        $this->get('/uebertritt/terminfenster')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('uebertritt/terminfenster')
+            ->where('children', $this->student->transitionClass->students()->entering()->count())
             ->has('slots.items', 3)
             ->where('slots.items.0.released', true)
             ->where('slots.items.0.booked_by', null));
@@ -152,8 +155,9 @@ final class ConversationSlotsTest extends TestCase
 
         $this->flushSession();
         $this->signInTeacher();
+        $this->get('/uebertritt/terminfenster')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('slots.items.0.booked_by', 'Zoë Bärtschi'));
         $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('slots.items.0.booked_by', 'Zoë Bärtschi')
             ->where('students.0.booked_online', true));
     }
 
@@ -245,7 +249,7 @@ final class ConversationSlotsTest extends TestCase
         $appointment = ConversationAppointment::query()->sole();
         $this->delete('/uebertritt/gespraeche/'.$this->student->id, ['lock_version' => $appointment->lock_version])->assertSessionHasNoErrors();
         $this->assertSame(0, ConversationSlotBooking::query()->count());
-        $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page->where('slots.items.0.booked_by', null));
+        $this->get('/uebertritt/terminfenster')->assertInertia(fn (AssertableInertia $page) => $page->where('slots.items.0.booked_by', null));
     }
 
     public function test_schalter_aus_404(): void
@@ -256,7 +260,8 @@ final class ConversationSlotsTest extends TestCase
         $this->post('/uebertritt/gespraeche/fenster', ['date' => now()->addDays(5)->toDateString(), 'time' => '14:00', 'duration' => 20, 'count' => 1])->assertNotFound();
         $this->post('/uebertritt/gespraeche/fenster/freigeben')->assertNotFound();
         $this->delete('/uebertritt/gespraeche/fenster/'.$slot->id)->assertNotFound();
-        $this->get('/uebertritt/gespraeche')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('slots', null));
+        $this->get('/uebertritt/terminfenster')->assertNotFound();
+        $this->get('/uebertritt/gespraeche')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->missing('slots'));
         $this->get('/eltern/termin')->assertNotFound();
         $this->post('/eltern/termin', ['slot' => $slot->id])->assertNotFound();
         $this->delete('/eltern/termin')->assertNotFound();

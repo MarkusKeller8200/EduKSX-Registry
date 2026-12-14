@@ -72,16 +72,31 @@ export default function TransitionLayout({
     );
 }
 
-/** Menü der Klassenlehrperson: jede Eingabeseite des Zugangs über einen Menüpunkt (Wunsch Markus 11.12.2026). */
+/**
+ * Hauptmenü der Klassenlehrperson in der Reihenfolge der Arbeit (#287, Wunsch Markus 14.12.2026): jede Eingabeseite des
+ * Zugangs über einen Menüpunkt. Das Gespräch je Kind öffnet sich aus «Übersicht» bzw. «Gespräche planen» (Schritte im
+ * Formular des Kindes). Terminfenster und Elterninfo nur mit eingeschaltetem Elternzugang (`parentAccess`).
+ */
 const TRANSITION_NAV = [
     {
         href: '/uebertritt/klasse',
-        label: 'Meine Klasse',
+        label: 'Übersicht',
         also: '/uebertritt/kinder',
     },
-    { href: '/uebertritt/gespraeche', label: 'Gespräche', also: null },
-    // Elternzugang (#224): nur mit eingeschaltetem Elternzugang (gemeinsame Angabe `parentAccess`)
-    { href: '/uebertritt/eltern', label: 'Eltern', also: null, parents: true },
+    { href: '/uebertritt/zuteilung', label: 'Zuteilung', also: null },
+    {
+        href: '/uebertritt/terminfenster',
+        label: 'Terminfenster',
+        also: null,
+        parents: true,
+    },
+    {
+        href: '/uebertritt/eltern',
+        label: 'Elterninfo',
+        also: null,
+        parents: true,
+    },
+    { href: '/uebertritt/gespraeche', label: 'Gespräche planen', also: null },
     { href: '/uebertritt/leitfaden', label: 'Leitfaden', also: null },
 ];
 

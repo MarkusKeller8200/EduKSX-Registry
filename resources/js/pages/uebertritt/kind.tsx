@@ -118,6 +118,8 @@ type Props = Omit<FormData, 'remarks'> & {
     remarks: FormData['remarks'] | null;
     /** Datum des Vermerks «Mit den Eltern geprüft» (Y-m-d, Europe/Zurich), sonst null */
     data_checked_on: string | null;
+    /** Provisorische Zuteilung der Klasse (#288, Auflage 1104): nur Angebot zum Übernehmen; null ohne Vorschlag */
+    ze1_proposal: { division: string; levels: Record<string, string> } | null;
     /** Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer, Stufen */
     school_model: { divisions: Option[]; subjects: Option[]; levels: Option[] };
     /**
@@ -653,7 +655,7 @@ export default function TransitionStudentForm(props: Props) {
                 title={`${form.data.personal.given_name} ${form.data.personal.family_name}`}
                 back={{
                     href: '/uebertritt/klasse',
-                    label: 'Zurück zur Klassenliste',
+                    label: 'Zurück zur Übersicht',
                 }}
                 badges={
                     <>
@@ -984,6 +986,59 @@ export default function TransitionStudentForm(props: Props) {
                             <AppointmentHint
                                 appointment={props.conversation_appointment}
                             />
+                            {props.ze1_proposal && !readOnly ? (
+                                <Alert
+                                    variant="info"
+                                    title="Provisorische Zuteilung"
+                                >
+                                    <p>
+                                        Ihre provisorische Zuteilung:{' '}
+                                        {[
+                                            props.ze1_proposal.division
+                                                ? `Abteilung ${props.ze1_proposal.division}`
+                                                : null,
+                                            ...props.school_model.subjects
+                                                .filter(
+                                                    (s) =>
+                                                        props.ze1_proposal
+                                                            ?.levels[s.value],
+                                                )
+                                                .map(
+                                                    (s) =>
+                                                        `${s.label} ${props.ze1_proposal?.levels[s.value]}`,
+                                                ),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(', ')}
+                                        . Massgebend ist, was Sie hier im
+                                        Gespräch festhalten.
+                                    </p>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="mt-2"
+                                        onClick={() => {
+                                            const p = props.ze1_proposal;
+                                            if (!p) {
+                                                return;
+                                            }
+                                            if (p.division) {
+                                                set(
+                                                    'ze1',
+                                                    'division',
+                                                    p.division,
+                                                );
+                                            }
+                                            set('ze1', 'levels', {
+                                                ...ze1.d.levels,
+                                                ...p.levels,
+                                            });
+                                        }}
+                                    >
+                                        In den ZE1 übernehmen
+                                    </Button>
+                                </Alert>
+                            ) : null}
                             <p className="text-sm">
                                 Gestützt auf die Gesamtbeurteilung, welche die
                                 schulischen Leistungen in allen Fächern, das

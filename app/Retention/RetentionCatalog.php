@@ -32,7 +32,7 @@ final class RetentionCatalog
         return [
             'personal' => [
                 'label' => 'Personalien, AHV-Nummer, Erziehungsberechtigte, weitere und besondere Angaben (K2, K3, K5)',
-                'tables' => ['transition_students', 'transition_guardians', 'transition_student_details', 'parent_accesses', 'parent_report_items', 'parent_preliminary_responses'],
+                'tables' => ['transition_students', 'transition_guardians', 'transition_student_details', 'parent_accesses', 'parent_report_items', 'parent_preliminary_responses', 'provisional_placements'],
                 'retention' => 'Stichtag + 6 Monate',
                 'status' => 'vorschlag',
                 'source' => 'A3, Story 22-3',

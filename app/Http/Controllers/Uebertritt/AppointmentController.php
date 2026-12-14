@@ -6,9 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\ConversationAppointment;
 use App\Models\TransitionStudent;
 use App\Transition\Access\TransitionSession;
-use App\Transition\Deadline;
-use App\Transition\Parents\Access\ParentAccessService;
-use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\ConversationAppointments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,11 +45,6 @@ class AppointmentController extends Controller
                     'booked_online' => $appointment?->booking !== null,
                 ] + self::appointmentProps($appointment);
             })->values()->all(),
-            // Zeitfenster für Eltern (#227 E4): null, solange der Elternzugang aus ist
-            'slots' => ParentAccessService::enabled() ? [
-                'items' => ConversationSlots::forClass($class),
-                'locked' => $class->round->isClosed() || Deadline::passed(Deadline::forClass($class)),
-            ] : null,
         ]);
     }
 

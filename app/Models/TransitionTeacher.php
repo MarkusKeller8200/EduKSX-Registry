@@ -24,6 +24,7 @@ use Illuminate\Support\Str;
  * @property string $given_name
  * @property string|null $phone
  * @property string|null $note dienstliche Notiz der Primar (#180), verschlüsselt, nie in Ausgaben des Modells
+ * @property string|null $calendar_feed_url Kalender-Abo der KLP (#290), geheim, verschlüsselt, nie in Ausgaben
  * @property string $email
  * @property string $email_normalized
  * @property string|null $platform_id
@@ -40,7 +41,7 @@ class TransitionTeacher extends Model
     protected $fillable = ['transition_round_id', 'sending_municipality_id', 'family_name', 'given_name', 'phone', 'email', 'note'];
 
     /** @var list<string> Notiz nie in Ausgaben des Modells, API oder Exporten (Auflage 505) */
-    protected $hidden = ['note'];
+    protected $hidden = ['note', 'calendar_feed_url'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0];
@@ -60,7 +61,7 @@ class TransitionTeacher extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['lock_version' => 'integer', 'note' => 'encrypted'];
+        return ['lock_version' => 'integer', 'note' => 'encrypted', 'calendar_feed_url' => 'encrypted'];
     }
 
     /** @return BelongsTo<TransitionRound, $this> */

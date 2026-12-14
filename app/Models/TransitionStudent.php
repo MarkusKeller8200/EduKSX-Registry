@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\Bista;
+use App\Transition\Provisional\ProvisionalPlacements;
 use Database\Factories\TransitionStudentFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -103,6 +104,12 @@ class TransitionStudent extends Model
             }
             // BISTA-Ampel bei jedem Schreiben neu (Variante A)
             $student->bista_missing_mask = Bista::forStudent($student);
+        });
+        // Provisorische Zuteilung der früheren KLP (#288): beim Wechsel der Klasse gelöscht, die neue KLP sieht sie nicht
+        static::updated(function (TransitionStudent $student): void {
+            if ($student->wasChanged('transition_class_id')) {
+                ProvisionalPlacements::forgetStudent($student);
+            }
         });
     }
 

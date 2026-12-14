@@ -272,6 +272,13 @@ final class Purposes
                 'retention' => 'mit dem Termin (Absage, Löschen durch die KLP, «nicht eintretend» U31) bzw. mit dem Fenster',
                 'proposal' => true,
             ],
+            // Provisorische Zuteilung der Klassenlehrperson (#288, Paket L2, Auflage 1100)
+            'provisional_placements' => [
+                'purpose' => 'Vorschlag der Klassenlehrperson für Abteilung und Stufen vor dem Zuteilungsgespräch, zur Vorbereitung des Gesprächs; wird im Schritt ZE1 nur zur Übernahme angeboten (ein ZE1 entsteht erst, wenn die KLP übernimmt und speichert), ohne Rechtswirkung (massgebend ist der ZE1); nie bei der Verwaltung, in Export, Statistik, PDF oder Escola (#288)',
+                'legal_basis' => self::LEGAL_BASIS.' (wie ZE1, ZU PRÜFEN mit Auflagen 310, 326, 1100)',
+                'retention' => 'bis der ZE1 mit Abteilung gespeichert ist; sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung; mit Kind und Einschulung; spätestens Stichtag + 6 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
+                'proposal' => true,
+            ],
             // Vorinformation der Eltern vor dem Gespräch (#228, Paket E5, Auflage 743)
             'parent_preliminary_responses' => [
                 'purpose' => 'Vorinformation einer erziehungsberechtigten Person vor dem Zuteilungsgespräch («einverstanden» bzw. «im Gespräch besprechen»), damit sich die Klassenlehrperson vorbereiten kann (#228); ohne Rechtswirkung, nie in Druck, Export, PDF oder Escola',

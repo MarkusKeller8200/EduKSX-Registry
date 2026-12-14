@@ -22,6 +22,7 @@ use App\Models\ParentPreliminaryResponse;
 use App\Models\ParentReportItem;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
+use App\Models\ProvisionalPlacement;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondTalkPlan;
 use App\Models\SecondTalkRequest;
@@ -170,7 +171,7 @@ final class SubjectAccessReport
     /** @var list<string> Kategorien, die bei «nicht eintretend» sofort gelöscht werden (U31) */
     private const DELETED_ON_NOT_ENTERING = ['personal', 'details', 'ahv', 'special_details', 'guardians', 'special_needs',
         'appointment', 'second_talk', 'second_talk_request', 'hearing', 'parent_mail', 'signatures', 'onsite_signatures',
-        'signed_documents', 'scans', 'wishes', 'class_assignment', 'parent_access', 'parent_reports', 'preliminary'];
+        'signed_documents', 'scans', 'wishes', 'class_assignment', 'parent_access', 'parent_reports', 'preliminary', 'provisional'];
 
     /**
      * Kategorie der Auskunft → Kategorie des Lösch-Jobs (RetentionCatalog), mit Rekurs-Sperre ja/nein (wie die
@@ -189,6 +190,7 @@ final class SubjectAccessReport
         'parent_access' => ['personal', true],
         'parent_reports' => ['personal', true],
         'preliminary' => ['personal', true],
+        'provisional' => ['personal', true],
         // K4: kein Rekurs-Halt (U14, Auflage 902); ein beim Signaturdienst zurückgestellter Auftrag erscheint unter «signatures»
         'special_needs' => ['special_needs', false],
         'appointment' => ['round_work', true],
@@ -797,6 +799,15 @@ final class SubjectAccessReport
 
             return $entries;
         });
+
+        // Provisorische Zuteilung der Klassenlehrperson (#288, Auflage 1106), solange sie besteht
+        $categories[] = $this->category('provisional', 'Provisorische Zuteilung der Klassenlehrperson', 'provisional_placements', 'placement_decisions.read_sensitive', fn (): array => ProvisionalPlacement::query()
+            ->where('transition_student_id', $s->id)->get()
+            ->map(fn (ProvisionalPlacement $p): array => $this->fields([
+                'Abteilung' => $p->division ?? '–',
+                'Stufen' => SchoolModel::describe($p->levels) ?: '–',
+                'Erfasst am' => self::date($p->created_at),
+            ]))->all());
 
         $learner = $s->learner_id !== null ? Learner::query()->find($s->learner_id) : null;
         $this->learnerId = $learner?->id;

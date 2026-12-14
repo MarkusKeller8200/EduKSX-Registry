@@ -40,6 +40,8 @@ final class ConversationSlots
 
     public const PAST = 'Bitte einen Zeitpunkt in der Zukunft wählen.';
 
+    public const OVERLAP = 'Das Fenster überschneidet sich mit einem anderen Fenster der Klasse.';
+
     /** Höchstzahl Fenster je Serie */
     public const MAX_SERIES = 30;
 
@@ -56,6 +58,8 @@ final class ConversationSlots
         }
         try {
             DB::transaction(function () use ($class, $first, $duration, $count, $place): void {
+                // Kalender mit Drag & Drop (#289): keine Überschneidung mit bestehenden Fenstern der Klasse
+                self::assertNoOverlap($class->id, $first, $first->copy()->addMinutes($duration * $count), null);
                 for ($i = 0; $i < $count; $i++) {
                     $slot = new ConversationSlot;
                     $slot->forceFill([
@@ -104,6 +108,7 @@ final class ConversationSlots
                 $fresh = ConversationSlot::query()->whereKey($slot->id)->lockForUpdate()->firstOrFail();
                 $fresh->assertLockVersion($version);
                 self::assertFree($fresh);
+                self::assertNoOverlap($fresh->transition_class_id, $startsAt, $startsAt->copy()->addMinutes($duration), $fresh->id);
                 $fresh->forceFill(['starts_at' => $startsAt, 'duration_minutes' => $duration, 'place' => $place])->save();
             });
         } catch (StaleModel) {
@@ -127,6 +132,25 @@ final class ConversationSlots
             $fresh->delete();
         });
         SecurityLog::record('conversation_slot.deleted', Organization::id(), ['slot_id' => $slot->id, 'class_id' => $slot->transition_class_id]);
+    }
+
+    /**
+     * Keine Überschneidung mit anderen Fenstern der Klasse (#289); Fenster grenzen aneinander, ohne sich zu überschneiden.
+     *
+     * @throws ValidationException
+     */
+    private static function assertNoOverlap(string $classId, Carbon $from, Carbon $until, ?string $except): void
+    {
+        $candidates = ConversationSlot::query()->where('transition_class_id', $classId)
+            ->when($except !== null, fn (Builder $q) => $q->whereKeyNot($except))
+            ->where('starts_at', '<', $until)
+            ->where('starts_at', '>', $from->copy()->subMinutes(240))
+            ->lockForUpdate()->get();
+        foreach ($candidates as $slot) {
+            if ($slot->starts_at->copy()->addMinutes($slot->duration_minutes)->greaterThan($from)) {
+                throw ValidationException::withMessages(['date' => self::OVERLAP]);
+            }
+        }
     }
 
     /**

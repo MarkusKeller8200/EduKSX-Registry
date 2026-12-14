@@ -105,7 +105,7 @@ final class ParentPreinformationTest extends TestCase
 
     public function test_ze1_nur_ueber_eloquent_geschrieben(): void
     {
-        // Wächter (Auflage 743): Die Vorinformation löscht PlacementDecision::saved. Schreibt Code die Erklärung der
+        // Wächter (Auflagen 743, 1103): Vorinformation und provisorische Zuteilung löscht PlacementDecision::saved. Schreibt Code die Erklärung der
         // Eltern am Modell vorbei (Query-Builder), bliebe sie stehen – darum hier verboten.
         $offending = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path())) as $file) {

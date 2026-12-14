@@ -18,7 +18,7 @@ export default function TransitionGuide({
                 title="Leitfaden zum Übertritt"
                 back={{
                     href: '/uebertritt/klasse',
-                    label: 'Zurück zur Klasse',
+                    label: 'Zurück zur Übersicht',
                 }}
             />
             <TeacherGuide school={school} guideUrl={guideUrl} />

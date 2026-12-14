@@ -157,6 +157,8 @@ final class RegistryDataClasses
                 'email_normalized' => self::P,
                 // dienstliche Notiz der Primar (#180): verschlüsselt, in der Historie nur «geändert» (Auflage 511)
                 'note' => self::S,
+                // Kalender-Abo der KLP (#290, Auflage 1142): geheime Adresse, verschlüsselt, Historie ohne Wert
+                'calendar_feed_url' => self::X,
                 'platform_id' => self::I,
                 'lock_version' => self::I,
             ],
@@ -639,6 +641,15 @@ final class RegistryDataClasses
                 'transition_student_id' => self::I,
                 'parent_access_id' => self::I,
                 'response' => self::S,
+                'lock_version' => self::I,
+            ],
+            // Provisorische Zuteilung der KLP (#288, Paket L2, Auflage 1101): Abteilung und Stufen verschlüsselt (S, Historie
+            // nur «changed»)
+            'provisional_placements' => $standard + [
+                'transition_round_id' => self::I,
+                'transition_student_id' => self::I,
+                'division' => self::S,
+                'levels' => self::S,
                 'lock_version' => self::I,
             ],
             // Meldungen der Eltern (#225, Paket E2): gemeldeter Wert verschlüsselt (S, Historie nur «changed»), Ziel und Feld

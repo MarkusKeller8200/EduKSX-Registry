@@ -71,7 +71,7 @@ const INVITATION_LABEL: Record<Student['invitation']['state'], string> = {
 };
 
 /**
- * Elternzugang der eigenen Klasse (#224 E1, Menüpunkt «Eltern»): je Kind und erziehungsberechtigte Person der Stand
+ * Elternzugang der eigenen Klasse (#224 E1, Menüpunkt «Elterninfo»): je Kind und erziehungsberechtigte Person der Stand
  * und die Aktionen. Ablauf: Adresse bestätigen lassen, Brief mit Code drucken, Zugang (Link) senden. Ohne bestätigte
  * Adresse gibt es nur einen Brief ohne Code (kein Online-Zugang). Abschnitt 2: Einladungen zum Gespräch (#226 E3)
  * je Kind oder für die Klasse (Vorschau mit Anzahl E-Mails und Briefe) und Sammelbrief der Klasse.
@@ -144,9 +144,9 @@ export default function TransitionParents({
 
     return (
         <TransitionLayout signedIn>
-            <Head title="Eltern – Übertritt" />
+            <Head title="Elterninfo – Übertritt" />
             <PageBand
-                title="Eltern"
+                title="Elterninfo"
                 badges={
                     <>
                         <Badge variant="outline">

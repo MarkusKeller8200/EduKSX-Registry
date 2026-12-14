@@ -535,14 +535,34 @@ export function extraSections(can: Can): SitemapSection[] {
             },
             {
                 path: '/uebertritt/klasse',
-                label: 'Meine Klasse',
+                label: 'Übersicht (Klassenliste)',
+                reach: 'menu',
+            },
+            {
+                path: '/uebertritt/zuteilung',
+                label: 'Zuteilung (provisorisch)',
+                reach: 'menu',
+            },
+            {
+                path: '/uebertritt/terminfenster',
+                label: 'Terminfenster (nur mit Elternzugang)',
+                reach: 'menu',
+            },
+            {
+                path: '/uebertritt/eltern',
+                label: 'Elterninfo (nur mit Elternzugang)',
+                reach: 'menu',
+            },
+            {
+                path: '/uebertritt/gespraeche',
+                label: 'Gespräche planen',
                 reach: 'menu',
             },
             {
                 path: '/uebertritt/kinder/{student}',
-                label: 'Kind (Formular, Zuteilungsentscheid 1, Unterschrift vor Ort)',
+                label: 'Gespräch je Kind (Daten prüfen, Gespräch, ZE1, Abschluss)',
                 reach: 'link',
-                via: 'Meine Klasse › Kind',
+                via: 'Übersicht › Kind',
             },
             {
                 path: '/uebertritt/kinder/{student}/rueckseite',
@@ -551,18 +571,8 @@ export function extraSections(can: Can): SitemapSection[] {
                 via: 'Kind › Rückseite',
             },
             {
-                path: '/uebertritt/gespraeche',
-                label: 'Gespräche',
-                reach: 'menu',
-            },
-            {
                 path: '/uebertritt/leitfaden',
                 label: 'Leitfaden',
-                reach: 'menu',
-            },
-            {
-                path: '/uebertritt/eltern',
-                label: 'Eltern (nur mit Elternzugang)',
                 reach: 'menu',
             },
         ];

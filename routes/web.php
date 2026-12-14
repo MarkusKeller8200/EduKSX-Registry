@@ -28,10 +28,12 @@ use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TestModeController;
 use App\Http\Controllers\Uebertritt\AccessController;
 use App\Http\Controllers\Uebertritt\AppointmentController;
+use App\Http\Controllers\Uebertritt\CalendarFeedController;
 use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\OnsiteSignatureController;
 use App\Http\Controllers\Uebertritt\ParentAccessController as TransitionParentAccessController;
 use App\Http\Controllers\Uebertritt\ParentMailController;
+use App\Http\Controllers\Uebertritt\ProvisionalPlacementController;
 use App\Http\Controllers\Uebertritt\SecondTalkAppointmentController;
 use App\Http\Controllers\Uebertritt\SecondTalkRequestController as UebertrittSecondTalkRequestController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
@@ -688,10 +690,20 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/klasse', [ClassController::class, 'index'])->name('uebertritt.class');
         Route::post('/klasse/abschliessen', [ClassController::class, 'submit'])->name('uebertritt.class.submit');
         // Gespräche planen (#198, Z3): Termin des Zuteilungsgesprächs je Kind der eigenen Klasse, kein Versand an Eltern
+        // Provisorische Zuteilung der Klasse (#288, Paket L2)
+        Route::get('/zuteilung', [ProvisionalPlacementController::class, 'index'])->name('uebertritt.placements');
+        Route::put('/zuteilung/{student}', [ProvisionalPlacementController::class, 'update'])->whereUuid('student')->middleware('throttle:120,1')->name('uebertritt.placements.update');
         Route::get('/gespraeche', [AppointmentController::class, 'index'])->name('uebertritt.appointments');
         Route::put('/gespraeche/{student}', [AppointmentController::class, 'update'])->name('uebertritt.appointments.update');
         Route::delete('/gespraeche/{student}', [AppointmentController::class, 'destroy'])->name('uebertritt.appointments.destroy');
         // Zeitfenster für Eltern (#227 E4): nur mit eingeschaltetem Elternzugang (sonst 404), nur eigene Klasse
+        Route::get('/terminfenster', [SlotController::class, 'index'])->middleware(EnsureParentAccessEnabled::class)->name('uebertritt.slots');
+        // Kalender-Abo der KLP (#290, Auflage 1142): nur belegte Zeiten, nichts gespeichert
+        Route::middleware([EnsureParentAccessEnabled::class, 'throttle:20,1'])->prefix('terminfenster/kalender')->group(function (): void {
+            Route::put('/', [CalendarFeedController::class, 'update'])->name('uebertritt.calendar-feed.update');
+            Route::delete('/', [CalendarFeedController::class, 'destroy'])->name('uebertritt.calendar-feed.destroy');
+            Route::get('/belegt', [CalendarFeedController::class, 'show'])->name('uebertritt.calendar-feed.show');
+        });
         Route::middleware([EnsureParentAccessEnabled::class, 'throttle:60,1'])->prefix('gespraeche/fenster')->group(function (): void {
             Route::post('/', [SlotController::class, 'store'])->name('uebertritt.slots.store');
             Route::post('/freigeben', [SlotController::class, 'release'])->name('uebertritt.slots.release');

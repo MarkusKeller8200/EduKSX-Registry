@@ -191,6 +191,15 @@ Markus im Issue. Code: `app/Demo/`, `DemoController`, `EnsureDemoMode`/`EnsureNo
 Seiten `resources/js/pages/demo/`. Offen vor Inbetriebnahme: Einrichtung bei Infomaniak nach DEPLOY.md «Demo-Instanz»,
 Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12 Monate für die Meldungen bestätigen.
 
+## Start nächster Chat (Übergabe 2026-12-14, Lehrpersonen-Menü 0.5.0)
+
+- Lehrpersonen-Menü nach Plan `klp-menue-plan.md` (L1–L8, Entscheide F1–F6 von Markus 14.12.2026): PR A = L1–L4
+  (#287–#290) umgesetzt; PR B = L5 Elterninfo, L6 Gespräche planen mit ICS (mit Ort, F5), L8 Eltern sehen das
+  Provisorium nur mit Systemschalter UND Freigabe der KLP (F1); PR C = L7 Gesprächsschritte mit SoPäd Ja/Nein.
+- F2: Outlook-Abo nur belegt/frei über den Server (1142); Google erst nach Klärung (1143). F6: Elternzugang bleibt
+  konfigurierbar (`REGISTRY_PARENT_ACCESS`), auf DEV/TEST zum Testen einschalten.
+- Belegte Nummern: Auflagen 1100–1149 (vergeben bis 1143, 1145, 1149), Migrationen `2026_12_18_01xxxx`.
+
 ## Start nächster Chat (Übergabe 2026-12-12, Release 0.4.0)
 
 - 0.4.0 ist veröffentlicht, alle Issues des Meilensteins sind geschlossen (Auftrag Markus 12.12.2026). Nächste Version

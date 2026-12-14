@@ -8,6 +8,18 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Lehrpersonen-Menü mit Zuteilung und Terminfenster (#287–#290, Plan L1–L4, Auflagen 1100–1106, 1140–1143). Das Menü
+  der Klassenlehrperson hat neu die Punkte Übersicht, Zuteilung, Terminfenster, Elterninfo, Gespräche planen und
+  Leitfaden. «Zuteilung» (`/uebertritt/zuteilung`): Tabelle aller Kinder der eigenen Klasse mit einer Spalte je
+  Abteilung und einer Auswahl je Niveaufach (aus dem Modell der Sekundarschule), speichert sofort; die provisorische
+  Zuteilung (`provisional_placements`, verschlüsselt) wird im Gespräch im Schritt ZE1 nur angeboten («In den ZE1
+  übernehmen») und gelöscht, sobald der ZE1 mit Abteilung erfasst ist, bei «nicht eintretend», Klassenwechsel und
+  Abschluss der Einschulung. «Terminfenster» (`/uebertritt/terminfenster`, nur mit Elternzugang): Wochenkalender mit
+  Fensterlänge, neuen Fenstern per Ziehen oder Klick (15-Minuten-Raster), Verschieben freier Fenster, Liste mit Anzahl
+  und Warnung, wenn weniger Fenster als Kinder; Überschneidungen werden abgewiesen. Belegte Zeiten aus dem
+  Outlook-Kalender per Abo über den Server (nur belegt/frei, Anbieter aus `REGISTRY_CALENDAR_FEED_HOSTS`, Adresse
+  verschlüsselt) oder als .ics-Datei, die nur im Browser gelesen wird. Migrationen `2026_12_18_010100`, `010200`.
+
 - Auskunft nach § 20 IDG für Personen nur aus der Schullaufbahn (#267, Entscheid U64, Auflagen 1012–1019). Neuer
   Abschnitt «Auskunft nach § 20 IDG» auf der Seite der Person (nur mit der Zusatzrolle «Auskunft») und Seite
   `/verwaltung/schullaufbahn/<Person>/auskunft` mit Download als PDF oder JSON: Angaben zur Person (Name, Vorname,

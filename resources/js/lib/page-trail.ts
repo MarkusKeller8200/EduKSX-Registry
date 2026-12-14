@@ -47,7 +47,7 @@ export function infoTrail(path: string, title: string): TrailItem[] {
             START,
             { label: 'Demo', href: '/demo' },
             { label: 'Postfach', href: '/demo/postfach' },
-            { label: title },
+            { label: 'Mail' },
         ];
     }
     if (path.startsWith('/demo/')) {
@@ -94,9 +94,8 @@ export function transitionTrail(
             { label: 'Formular', href: `/uebertritt/kinder/${student[1]}` },
             {
                 label:
-                    student[2] === '/rueckseite'
-                        ? 'Rückseite'
-                        : short(title) || 'Seite',
+                    // fest, nie aus dem Titel: kein Kindername im Pfad (privacy-reviewer, IDG § 8)
+                    student[2] === '/rueckseite' ? 'Rückseite' : 'Seite',
             },
         ];
     }

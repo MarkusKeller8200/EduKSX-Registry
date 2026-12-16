@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Transition\Parents\Info;
+
+use App\Support\RegistrySettings;
+use App\Transition\Form\OverlayPdf;
+use TCPDF;
+
+/**
+ * Elterninformation zur Unterschrift (#330, U74, Auflage 1242): ein Text für die Info-Seite /info/eltern (Abschnitt
+ * «Unterschrift») und die druckbare Kurzinformation (PDF), die die Lehrperson im Gespräch abgeben kann. Einfache
+ * Sprache, ohne Ortsnamen und ohne Personendaten: Name und Kontakt der Schule kommen aus den Einstellungen (#314),
+ * Metadaten fest (kein Autor). Die Frist steht in der Einladung, nicht hier (eine Seite für alle Einschulungen).
+ */
+class SignatureInfo
+{
+    public const FILENAME = 'unterschrift-zuteilungsentscheid.pdf';
+
+    public const TITLE = 'Unterschrift beim Übertritt';
+
+    public const LEAD = 'Nach dem Übertrittsgespräch unterschreiben Sie den Zuteilungsentscheid. Damit bestätigen Sie die Zuteilung Ihres Kindes in die Sekundarschule.';
+
+    /**
+     * Abschnitte: Titel, Absätze und Aufzählung (beides optional).
+     *
+     * @var list<array{title: string, paragraphs: list<string>, items: list<string>}>
+     */
+    public const SECTIONS = [
+        [
+            'title' => 'Drei Wege zur Unterschrift',
+            'paragraphs' => ['Die Klassenlehrperson sagt Ihnen, welcher Weg für Sie passt:'],
+            'items' => [
+                'Vor Ort: Sie unterschreiben direkt im Gespräch auf dem Gerät der Lehrperson.',
+                'Digital mit Deepsign: Sie erhalten eine E-Mail mit einem Link. Sie öffnen den Link und unterschreiben am Computer oder am Handy.',
+                'Auf Papier: Sie unterschreiben einen Ausdruck. Ein Code auf dem Blatt ordnet es Ihrem Kind zu.',
+            ],
+        ],
+        [
+            'title' => 'Zusätzlich immer auf Papier',
+            'paragraphs' => ['Zurzeit unterschreiben Sie in jedem Fall auch einen Ausdruck auf Papier. Die Klassenlehrperson gibt Ihnen das Blatt und leitet es an die Sekundarschule weiter.'],
+            'items' => [],
+        ],
+        [
+            'title' => 'Die E-Mail von Deepsign',
+            'paragraphs' => [
+                'Deepsign ist ein Dienst für digitale Unterschriften. Die Sekundarschule nutzt ihn für den Übertritt. Die E-Mail kommt darum von Deepsign und nicht direkt von der Schule. Sie nennt die Sekundarschule und das Dokument, das Sie unterschreiben.',
+                'Erwarten Sie keine solche E-Mail oder sind Sie unsicher, öffnen Sie den Link nicht und fragen Sie die Klassenlehrperson.',
+            ],
+            'items' => [],
+        ],
+        [
+            'title' => 'Bis wann?',
+            'paragraphs' => ['Die Frist steht in der E-Mail und in der Mitteilung der Schule. Bitte unterschreiben Sie rechtzeitig. Sind Sie zu zweit eingeladen, unterschreibt jede Person selbst.'],
+            'items' => [],
+        ],
+        [
+            'title' => 'Wenn etwas nicht klappt',
+            'paragraphs' => ['Melden Sie sich bei der Klassenlehrperson, zum Beispiel wenn:'],
+            'items' => [
+                'Sie keine E-Mail erhalten haben (bitte auch im Spam-Ordner nachsehen).',
+                'der Link nicht mehr gilt oder sich nicht öffnen lässt.',
+                'Ihre E-Mail-Adresse falsch ist.',
+            ],
+        ],
+    ];
+
+    /** Schluss vor dem Kontakt */
+    public const CONTACT = 'Bei Fragen zum Ablauf hilft Ihnen die Sekundarschule weiter:';
+
+    /** Kurzinformation als PDF, ohne Personendaten. */
+    public function bytes(): string
+    {
+        $pdf = new TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
+        $pdf->setPrintHeader(false);
+        $pdf->setPrintFooter(false);
+        $pdf->SetMargins(25, 20, 25);
+        $pdf->SetAutoPageBreak(true, 20);
+        $pdf->setCellPaddings(0, 0, 0, 0);
+        $pdf->setCellHeightRatio(1.3);
+        // feste Metadaten ohne Namen (Auflage 1242)
+        $pdf->SetCreator('EduKSX-Registry');
+        $pdf->SetAuthor('');
+        $pdf->SetTitle(self::TITLE);
+        $pdf->AddPage();
+
+        $school = RegistrySettings::schoolContact();
+        $y = 20.0;
+        if ($school['name'] !== '') {
+            $y = $this->text($pdf, $y, $school['name'], 9, '', 4);
+        }
+        $y = $this->text($pdf, $y + 4, self::TITLE, 18, 'B', 5);
+        $y = $this->text($pdf, $y, self::LEAD, 11, '', 5);
+        foreach (self::SECTIONS as $section) {
+            $y = $this->text($pdf, $y, $section['title'], 12, 'B', 1.5);
+            foreach ($section['paragraphs'] as $paragraph) {
+                $y = $this->text($pdf, $y, $paragraph, 10.5, '', 2);
+            }
+            foreach ($section['items'] as $item) {
+                $y = $this->text($pdf, $y, '•  '.$item, 10.5, '', 1.5);
+            }
+            $y += 3;
+        }
+
+        $lines = array_values(array_filter([
+            $school['name'], $school['office'], $school['street'], $school['locality'], $school['phone'], $school['email'], $school['website'],
+        ], fn (string $line): bool => $line !== ''));
+        if ($lines !== []) {
+            $y = $this->text($pdf, $y, self::CONTACT, 10.5, '', 1.5);
+            $this->text($pdf, $y, implode("\n", $lines), 10.5, '', 0);
+        }
+
+        return $pdf->Output('', 'S');
+    }
+
+    /**
+     * Texte für die Info-Seite.
+     *
+     * @return array{title: string, lead: string, sections: list<array{title: string, paragraphs: list<string>, items: list<string>}>, contact: string}
+     */
+    public static function props(): array
+    {
+        return ['title' => self::TITLE, 'lead' => self::LEAD, 'sections' => self::SECTIONS, 'contact' => self::CONTACT];
+    }
+
+    private function text(TCPDF $pdf, float $y, string $text, float $size, string $style, float $gap): float
+    {
+        $pdf->SetFont(OverlayPdf::FONT, $style, $size);
+        $pdf->MultiCell(160, 0, $text, 0, 'L', false, 1, 25, $y, true);
+
+        return $pdf->GetY() + $gap;
+    }
+}

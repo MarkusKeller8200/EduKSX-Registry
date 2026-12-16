@@ -76,7 +76,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_students' => [
-                'purpose' => self::TRANSITION.'; Personalien nach Formular Sek Bülach (U12, U13); Gemeinde und BISTA-Ampel auch ohne Klasse (#159 Teil B)',
+                'purpose' => self::TRANSITION.'; Personalien nach Formular Sek Bülach (U12, U13); Gemeinde und BISTA-Ampel auch ohne Klasse (#159 Teil B); Resultat nach dem Abschluss (Gymiprüfung, Sportschule, Privatschule) nur, damit das Kind nicht eingeteilt wird (#324, Auflagen 1231–1233; Zweck «nicht bestanden» ZU PRÜFEN)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'K1 übernommener Kinder: Löschvorschlag nach der Übernahme in die Schullaufbahn (R9, Knopf); K1 nicht übernommener Kinder (auch «nicht eintretend») Stichtag + 6 Monate, nur ohne Zuteilungsentscheid (sonst zurückgestellt bis Archivpflicht entschieden, U59); K2/K3 Stichtag + 6 Monate; Rekurs-Sperre; Löschjob registry:loeschfristen (#22, täglich); K2–K4 sofort bei Nicht-Eintritt; Stichtag = Beginn des Sek-Schuljahrs (Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
@@ -88,13 +88,13 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_guardians' => [
-                'purpose' => 'Erziehungsberechtigte und Kontakte (Formular Sek Bülach)',
+                'purpose' => 'Erziehungsberechtigte und Kontakte (Formular Sek Bülach); Vermerk «keine Zustellung» nur als Zeitpunkt, ohne Grund (#327, Auflage 1235)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Stichtag + 6 Monate (Beginn des Sek-Schuljahrs), Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); sofort bei Nicht-Eintritt',
                 'proposal' => true,
             ],
             'transition_forms' => [
-                'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602)',
+                'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602); Anmeldung Sportschule (#324, U67)',
                 'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
                 'retention' => 'Rückseite (K4), «erforderlich», Papierbestätigung und Grund des Wiederöffnens (reopen_reason_category, #86) am 31.10. des ersten Sek-Jahres (U14; Löschjob registry:loeschfristen (#22, täglich)); Prüfstand (reviewed_at/by) Stichtag + 30 Tage (Vorschlag – Bestätigung Markus vor Echtbetrieb); übrige Angaben mit dem Kind; Rückseite, Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
@@ -130,7 +130,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'placement_decisions' => [
-                'purpose' => 'Zuteilungsentscheid 1 und 2 nach VSA-Vorlage; Stufe 3: Überweisung, Entscheid und Eröffnung der Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38), ohne Anhörung, Begründung und Akten; Abteilungswunsch der Eltern beim ZE1 «nicht einverstanden» nur zur Vorbereitung des zweiten Gesprächs (#214, U50, Auflage 675)',
+                'purpose' => 'Zuteilungsentscheid 1 und 2 nach VSA-Vorlage; Stufe 3: Überweisung, Entscheid und Eröffnung der Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38), ohne Anhörung, Begründung und Akten; Abteilungswunsch der Eltern beim ZE1 «nicht einverstanden» nur zur Vorbereitung des zweiten Gesprächs (#214, U50, Auflage 675); Aktennotiz zum Zweitgespräch (Zuteilungsentscheid 2, höchstens 1000 Zeichen, verschlüsselt, nicht für die Eltern; #325, Auflage 1234, Archivpflicht ZU PRÜFEN)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'nach Archivpflicht (ZU PRÜFEN, R9); Löschfristen (#22) schliessen Stufe 3 und Rekurs ein; Gesprächsbemerkung, Adressen ZE2 und Abteilungswunsch der Eltern sofort bei «nicht eintretend» (#67, U31, Auflage 673); Abteilungswunsch geleert, sobald die Eltern einverstanden sind; Löschjob registry:loeschfristen (#22, täglich) zählt Kinder mit Entscheid nur (zurückgestellt, Archivpflicht A4 ZU PRÜFEN)',
                 'proposal' => true,

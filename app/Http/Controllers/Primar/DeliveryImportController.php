@@ -37,7 +37,7 @@ class DeliveryImportController extends ImportController
             'round' => ['id' => $round->id, 'name' => $round->name, 'closed' => false],
             'municipalities' => [],
             'fixedMunicipality' => $this->municipalityName($request),
-            'urls' => ['store' => route('primar.import.store', $round, false), 'back' => route('primar.index', [], false)],
+            'urls' => ['store' => route('primar.import.store', $round, false), 'back' => route('primar.index', [], false), 'template' => route('primar.list-template', [], false)],
             'layout' => 'primary',
             'maxKilobytes' => (int) config('registry.import.max_kilobytes', 2048),
             'maxRows' => (int) config('registry.import.max_rows', 2000),

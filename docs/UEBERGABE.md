@@ -9,6 +9,21 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-16: Rückmeldung Leitung Verwaltung zu den Übertrittsunterlagen (#324–#330)
+
+- Auftrag Markus 16.12.2026: planen, umsetzen, mergen, DEV und TEST aktualisieren. Plan
+  `/mnt/project-files/plan/rueckmeldung-uebertritt-plan.md`, Entscheide U65–U74 (Vorschläge, KONZEPT-UEBERTRITT),
+  Datenschutz «mit Auflagen» 1220–1243 (Register § 8).
+- Neu: Resultat nach dem Abschluss und «nicht einzuteilen» (#324), Sportschule im Formular, Aktennotiz ZE2 (#325),
+  Frist und Erinnerung Unterschriften (#326), Prüfliste Elternadressen, «keine Zustellung», Excel-Vorlage (#327),
+  Begriffe und Abschnitt «Begriffe» auf /info (#328), sechs weitere Termine, Einstellung «Ferien der Schule» mit
+  Warnung und Terminliste zum Drucken (#329), Abschnitt «Unterschrift» und PDF auf /info/eltern (#330).
+- Offen für Markus: 1232 Zweck «nicht bestanden», 1234 Archivpflicht/DSFA der Aktennotiz, 1237 Rechtsgrundlage beide
+  Elternteile (Quelle Leitung Verwaltung), 1243 Löschfrist Papier-Originale. Position des Felds «Sportschule» im
+  Formular-PDF optisch prüfen.
+- Belegte Nummern: Auflagen bis **1246** (Block 1220–1269), Migrationen bis `2026_12_20_010600`, Entscheide bis **U74**.
+  Die Migration `010600` erweitert den CHECK von `email_dispatches` (Tests mit Rückbau nehmen sie zuerst zurück).
+
 ## Nachtrag 2026-12-14: Adressen und Domains in der Oberfläche (#320)
 
 - Wunsch Markus: Domains der Klassenlehrpersonen je Schulgemeinde (Verwaltung › Schulen, Spalte

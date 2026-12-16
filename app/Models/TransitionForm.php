@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property string $transition_student_id
  * @property bool $is_registered_gymnasium
  * @property bool $is_registered_private_school
+ * @property bool $is_registered_sport_school Anmeldung Sportschule (#324, U67)
  * @property string|null $remarks
  * @property string|null $remarks_signed_place
  * @property Carbon|null $remarks_signed_on
@@ -63,7 +64,7 @@ class TransitionForm extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'transition_student_id', 'is_registered_gymnasium', 'is_registered_private_school', 'remarks',
+        'transition_student_id', 'is_registered_gymnasium', 'is_registered_private_school', 'is_registered_sport_school', 'remarks',
         'remarks_signed_place', 'remarks_signed_on', 'disadvantage_compensation', 'disadvantage_compensation_note',
         'special_attention', 'special_attention_note', 'special_needs_teacher_signed_on',
         'parents_confirmed_completeness_on', 'records_access_status', 'records_access_acknowledged_on',
@@ -71,7 +72,7 @@ class TransitionForm extends Model
     ];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['is_registered_gymnasium' => false, 'is_registered_private_school' => false, 'special_needs_required' => false, 'lock_version' => 0];
+    protected $attributes = ['is_registered_gymnasium' => false, 'is_registered_private_school' => false, 'is_registered_sport_school' => false, 'special_needs_required' => false, 'lock_version' => 0];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -79,6 +80,7 @@ class TransitionForm extends Model
         return [
             'is_registered_gymnasium' => 'boolean',
             'is_registered_private_school' => 'boolean',
+            'is_registered_sport_school' => 'boolean',
             'remarks' => 'encrypted',
             'remarks_signed_on' => 'date',
             'disadvantage_compensation' => SpecialNeedsEncrypted::class.':bool',

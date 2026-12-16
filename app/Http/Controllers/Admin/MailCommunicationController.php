@@ -47,6 +47,7 @@ class MailCommunicationController extends Controller
         'access_link' => 'Zugang',
         'one_time_code' => 'Einmalcode',
         'reminder' => 'Erinnerung',
+        'signature_reminder' => 'Erinnerung Unterschriften',
         'second_talk_notice' => 'Zweites Gespräch',
         'hearing_invitation' => 'Gesprächstermin Übertritt',
         'decision_pdf_parents' => 'Dokument an Eltern',

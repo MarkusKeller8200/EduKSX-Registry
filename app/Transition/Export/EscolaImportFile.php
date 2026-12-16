@@ -145,7 +145,8 @@ final class EscolaImportFile
         $today = now()->format('d.m.Y');
         $entries = [];
         foreach (self::students($round) as $student) {
-            $placement = $student->not_entering_at === null ? EffectivePlacement::of($student) : null;
+            // Eintritt an eine andere Schule (#324, Auflage 1233) wie «nicht eintretend»
+            $placement = ! $student->isNotPlaced() ? EffectivePlacement::of($student) : null;
             if ($placement === null) {
                 continue;
             }

@@ -124,6 +124,13 @@ final class RegistryDataClasses
                 // Abschlussvermerk der Klasseneinteilung (#31, F8, Auflage 531)
                 'placement_completed_at' => self::I,
                 'placement_completed_by_id' => self::I,
+                // weitere Termine (#329) und Frist Unterschriften (#326): nur Termine
+                'template_sent_on' => self::I,
+                'data_delivery_due_on' => self::I,
+                'links_sent_on' => self::I,
+                'signatures_due_on' => self::I,
+                'attachments_due_on' => self::I,
+                'decision_letters_on' => self::I,
             ],
             'sending_municipalities' => $standard + [
                 'name' => self::I,
@@ -211,6 +218,10 @@ final class RegistryDataClasses
                 'career_transferred_at' => self::I,
                 // «nicht eintretend» (#67, U31): ohne Grund; Historie nur «changed» (Auflagen 93, 194)
                 'not_entering_at' => self::P,
+                // Resultat nach dem Abschluss (#324, Auflage 1231): Historie ohne Wert
+                'exit_outcome' => self::S,
+                'exit_outcome_at' => self::I,
+                'exit_outcome_by_id' => self::S,
             ],
             // weitere Angaben der Gemeindeliste (#159 Teil B, Übernahme in Escola): Historie nur «changed»
             'transition_student_details' => $standard + [
@@ -234,11 +245,14 @@ final class RegistryDataClasses
                 'details' => self::P,
                 'platform_id' => self::I,
                 'lock_version' => self::I,
+                // Vermerk «keine Zustellung» (#327, Auflage 1235): ohne Grund, Historie ohne Wert
+                'no_delivery_at' => self::S,
             ],
             'transition_forms' => $standard + [
                 'transition_student_id' => self::I,
                 'is_registered_gymnasium' => self::S,
                 'is_registered_private_school' => self::S,
+                'is_registered_sport_school' => self::S,
                 'remarks' => self::S,
                 'remarks_signed_place' => self::P,
                 'remarks_signed_on' => self::P,
@@ -345,6 +359,8 @@ final class RegistryDataClasses
                 'conversation_held_on' => self::S,
                 'conversation_place' => self::P,
                 'conversation_remark' => self::S,
+                // Aktennotiz zum Zweitgespräch (#325, Auflage 1234)
+                'file_note' => self::S,
                 'parent_consent' => self::S,
                 'parents_declared_on' => self::S,
                 'parents_declared_place' => self::P,

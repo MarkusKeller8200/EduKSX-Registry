@@ -7,6 +7,7 @@ use App\Models\SecondaryClassAssignment;
 use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Transition\ExitOutcome;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\SchoolModel;
 use Illuminate\Database\Eloquent\Collection;
@@ -23,16 +24,33 @@ use Illuminate\Database\Eloquent\Collection;
 final class ClassAssignmentOverview
 {
     /**
-     * Eintretende Kinder der Einschulung mit Einteilung und Zuteilung.
+     * Eintretende Kinder der Einschulung mit Einteilung und Zuteilung, ohne Kinder mit Eintritt an eine andere Schule
+     * (#324, «nicht einzuteilen»).
      *
      * @param  array<int|string, mixed>  $with  weitere Beziehungen (auch mit Einschränkung: Name → Closure)
      * @return Collection<int, TransitionStudent>
      */
     public static function students(TransitionRound $round, array $with = []): Collection
     {
-        return TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
+        return TransitionStudent::query()->where('transition_round_id', $round->id)->placeable()
             ->with(['classAssignment', 'placementDecisions', 'form', ...$with])
             ->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
+    }
+
+    /**
+     * Kinder «nicht einzuteilen» (#324, U66): eintretend, aber mit Resultat «Eintritt Gymnasium, Sportschule oder
+     * Privatschule». Nur Name und Klasse, nie das Resultat (Auflage 1233).
+     *
+     * @return list<array{id: string, family_name: string, given_name: string, primary_class: string}>
+     */
+    public static function notPlaced(TransitionRound $round): array
+    {
+        return array_values(TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
+            ->whereIn('exit_outcome', ExitOutcome::leavingValues())->with('transitionClass')
+            ->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get()
+            ->map(fn (TransitionStudent $s): array => [
+                'id' => $s->id, 'family_name' => $s->family_name, 'given_name' => $s->given_name, 'primary_class' => $s->className(),
+            ])->all());
     }
 
     /**

@@ -151,7 +151,7 @@ export default function TransitionFlow() {
                     title="Gesamtbeurteilung Primarschule"
                 />
                 <Connector from={76} to={110} />
-                <Box y={110} tone="step" title="Zuteilungsempfehlung" />
+                <Box y={110} tone="step" title="Übertrittsempfehlung" />
                 <Connector from={166} to={200} />
                 <Box y={200} tone="step" title="1. Übertrittsgespräch" />
                 <Connector from={256} to={290} />
@@ -195,7 +195,7 @@ export default function TransitionFlow() {
                 Ablauf als Text:
                 <ol>
                     <li>Gesamtbeurteilung der Primarschule.</li>
-                    <li>Zuteilungsempfehlung der Primarlehrperson.</li>
+                    <li>Übertrittsempfehlung der Primarlehrperson.</li>
                     <li>
                         Erstes Übertrittsgespräch. Bei Einigkeit folgt direkt
                         der Zuteilungsentscheid.

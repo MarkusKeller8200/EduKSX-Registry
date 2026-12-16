@@ -114,6 +114,8 @@ class ClassAssignmentController extends Controller
             'round' => $this->roundProps($round),
             'students' => $rows,
             'counts' => $counts,
+            // Eintritt an eine andere Schule (#324): nur Namen, nie das Resultat (Auflage 1233)
+            'not_placed' => ClassAssignmentOverview::notPlaced($round),
             'houses' => $this->houseOptions($houses),
             'divisions' => SchoolModel::fromRound($round)->divisionValues(),
             'show_wishes' => true,

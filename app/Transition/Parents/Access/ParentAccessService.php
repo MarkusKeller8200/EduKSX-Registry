@@ -97,7 +97,8 @@ final class ParentAccessService
      */
     public static function status(?ParentAccess $access, TransitionGuardian $guardian): array
     {
-        $hasEmail = self::validEmail($guardian->email);
+        // Vermerk «keine Zustellung» (#327, Auflage 1236) wie ohne Adresse: kein Versand angeboten
+        $hasEmail = self::validEmail($guardian->email) && $guardian->no_delivery_at === null;
         $confirmed = $access !== null && self::confirmed($access, $guardian);
         $pending = $access !== null && ! $confirmed && $access->confirm_token_hash !== null
             && $access->confirm_expires_at !== null && $access->confirm_expires_at->isFuture();
@@ -196,6 +197,10 @@ final class ParentAccessService
     {
         $student = $guardian->student;
         $this->assertWritable($student);
+        // Vermerk «keine Zustellung» (#327, Auflagen 1236, 1244): weder Link noch Brief mit Code
+        if ($guardian->no_delivery_at !== null) {
+            throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «keine Zustellung» vermerkt.']);
+        }
         $access = $this->accessFor($guardian, $known);
         if ($access->no_access_at !== null) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «kein Elternzugang» vermerkt.']);
@@ -236,6 +241,10 @@ final class ParentAccessService
     {
         $student = $guardian->student;
         $this->assertWritable($student);
+        // Vermerk «keine Zustellung» (#327, Auflagen 1236, 1244): weder Link noch Brief mit Code
+        if ($guardian->no_delivery_at !== null) {
+            throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «keine Zustellung» vermerkt.']);
+        }
         $access = $this->accessFor($guardian, $known);
         if ($access->no_access_at !== null) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «kein Elternzugang» vermerkt.']);

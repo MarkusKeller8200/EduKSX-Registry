@@ -40,6 +40,10 @@ final class EmailConfirmations
         if (! ParentAccessService::validEmail($guardian->email)) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist keine gültige E-Mail-Adresse erfasst.']);
         }
+        // Vermerk «keine Zustellung» (#327, Auflage 1236)
+        if ($guardian->no_delivery_at !== null) {
+            throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «keine Zustellung» vermerkt.']);
+        }
         $access = $this->accesses->accessFor($guardian);
         if ($access->no_access_at !== null) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «kein Elternzugang» vermerkt.']);

@@ -3,6 +3,7 @@
 namespace App\Transition\Process;
 
 use App\Models\TransitionRound;
+use App\Support\SchoolHolidays;
 use Illuminate\Support\Carbon;
 
 /**
@@ -18,17 +19,38 @@ final class RoundSchedule
 {
     /** neue Termine (U28), Spalte → Bezeichnung in der Oberfläche */
     public const FIELDS = [
+        // Vorbereitung (#329, U73)
+        'template_sent_on' => 'Excel-Vorlage an die Primarschulverwaltungen',
+        'data_delivery_due_on' => 'Datenlieferung der Primarschulen bis',
         'info_event_on' => 'Infoveranstaltung Eltern',
+        'links_sent_on' => 'Linkversand an die Klassenlehrpersonen',
         'preliminary_talk_due_on' => 'Gespräch voraussichtliche Zuteilung bis',
-        'assessment_due_on' => 'Gesamtbeurteilung und Empfehlung bis',
+        // Begriff vereinheitlicht (#328, U72): Übertrittsempfehlung ist kein Entscheid
+        'assessment_due_on' => 'Übertrittsempfehlung (Gesamtbeurteilung) bis',
         'second_talk_report_due_on' => 'Meldung Gespräche ohne Einigung bis',
         'second_talks_from_on' => 'Zweitgespräche ab',
+        // Frist der Unterschriften (#326, U69): Erinnerung an die Klassenlehrpersonen davor
+        'signatures_due_on' => 'Unterschriften der Eltern bis',
         'board_meeting_on' => 'Promotionssitzung der Schulpflege',
+        'attachments_due_on' => 'Abgabe Beilagen bis',
+        'decision_letters_on' => 'Versand Zuteilungsbriefe',
         'effective_on' => 'Wirksam ab',
     ];
 
-    /** Freiwillige Termine des Zeitplans der Zweitgespräche (#213, U49): zählen nicht für «Terminplan vollständig». */
-    public const OPTIONAL = ['second_talk_report_due_on', 'second_talks_from_on'];
+    /**
+     * Freiwillige Termine: Zeitplan der Zweitgespräche (#213, U49) und weitere Termine (#329, #326); zählen nicht für
+     * «Terminplan vollständig».
+     */
+    public const OPTIONAL = ['second_talk_report_due_on', 'second_talks_from_on', 'template_sent_on', 'data_delivery_due_on',
+        'links_sent_on', 'signatures_due_on', 'attachments_due_on', 'decision_letters_on'];
+
+    /** Fristen der Einschulung (Formular «Einschulung bearbeiten»), in der chronologischen Liste mit aufgeführt (#329). */
+    public const DEADLINES = [
+        'placement_requests_due_on' => 'Einteilungsgesuche bis',
+        'submission_due_on' => 'Frist Zuteilungsentscheid 1',
+        'second_submission_due_on' => 'Frist Zuteilungsentscheid 2',
+        'links_valid_until_on' => 'Zugänge gültig bis',
+    ];
 
     /**
      * Erwartete Reihenfolge des Ablaufs (§ 9). Die Frist Einteilungsgesuche fehlt bewusst: sie liegt je nach Jahr vor
@@ -37,7 +59,7 @@ final class RoundSchedule
     private const ORDER = [
         'info_event_on' => 'Infoveranstaltung Eltern',
         'preliminary_talk_due_on' => 'Gespräch voraussichtliche Zuteilung',
-        'assessment_due_on' => 'Gesamtbeurteilung und Empfehlung',
+        'assessment_due_on' => 'Übertrittsempfehlung',
         'submission_due_on' => 'Frist ZE1',
         'second_submission_due_on' => 'Frist ZE2',
         'board_meeting_on' => 'Promotionssitzung der Schulpflege',
@@ -48,7 +70,7 @@ final class RoundSchedule
     private const ORDER_AGREED = [
         'info_event_on' => 'Infoveranstaltung Eltern',
         'preliminary_talk_due_on' => 'Gespräch voraussichtliche Zuteilung',
-        'assessment_due_on' => 'Gesamtbeurteilung und Empfehlung',
+        'assessment_due_on' => 'Übertrittsempfehlung',
         'submission_due_on' => 'Frist ZE1',
         'board_meeting_on' => 'Promotionssitzung der Schulpflege',
         'effective_on' => 'Wirksam ab',
@@ -95,6 +117,48 @@ final class RoundSchedule
             ...self::chainHints($round, self::ORDER_AGREED),
             ...self::chainHints($round, self::ORDER_DISAGREED),
         ]));
+    }
+
+    /**
+     * Alle gesetzten Termine und Fristen chronologisch (#329, U73) mit Warnung, wenn ein Termin in die Ferien der Schule
+     * oder auf ein Wochenende fällt (nie blockierend). Gleicher Tag: Reihenfolge wie in FIELDS.
+     *
+     * @return list<array{key: string, label: string, date: string, warning: string|null}>
+     */
+    public static function chronological(TransitionRound $round): array
+    {
+        $periods = SchoolHolidays::periods();
+        $entries = [];
+        $position = 0;
+        foreach ([...self::FIELDS, ...self::DEADLINES] as $field => $label) {
+            $value = $round->getAttribute($field);
+            $position++;
+            if (! $value instanceof Carbon) {
+                continue;
+            }
+            $entries[] = ['key' => $field, 'label' => $label, 'date' => $value->toDateString(),
+                'warning' => SchoolHolidays::warning($value, $periods), 'position' => $position];
+        }
+        usort($entries, fn (array $a, array $b): int => [$a['date'], $a['position']] <=> [$b['date'], $b['position']]);
+
+        return array_map(fn (array $e): array => ['key' => $e['key'], 'label' => $e['label'], 'date' => $e['date'], 'warning' => $e['warning']], $entries);
+    }
+
+    /**
+     * Warnungen «Ferien oder Wochenende» als Sätze (Meldung nach dem Speichern).
+     *
+     * @return list<string>
+     */
+    public static function warnings(TransitionRound $round): array
+    {
+        $warnings = [];
+        foreach (self::chronological($round) as $entry) {
+            if ($entry['warning'] !== null) {
+                $warnings[] = '«'.$entry['label'].'» ('.Carbon::parse($entry['date'])->format('d.m.Y').') '.$entry['warning'].'.';
+            }
+        }
+
+        return $warnings;
     }
 
     /** Ist ein Termin des Zeitplans für Gespräche ohne Einigung gesetzt (#213)? */

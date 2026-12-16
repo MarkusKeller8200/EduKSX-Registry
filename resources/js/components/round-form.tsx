@@ -124,12 +124,18 @@ export function RoundFields({
 
 /** Terminplan nach Handreichung VSA (#66, U28): nur Termine, Reihenfolge als Hinweis (nicht blockierend). */
 export type ScheduleFormData = {
+    template_sent_on: string;
+    data_delivery_due_on: string;
     info_event_on: string;
+    links_sent_on: string;
     preliminary_talk_due_on: string;
     assessment_due_on: string;
     second_talk_report_due_on: string;
     second_talks_from_on: string;
+    signatures_due_on: string;
     board_meeting_on: string;
+    attachments_due_on: string;
+    decision_letters_on: string;
     effective_on: string;
 };
 
@@ -139,9 +145,24 @@ export const SCHEDULE_FIELDS: {
     hint: string;
 }[] = [
     {
+        key: 'template_sent_on',
+        label: 'Excel-Vorlage an die Primarschulverwaltungen',
+        hint: 'optional; Link zur Plattform mit der Vorlage, z. B. Mitte Januar',
+    },
+    {
+        key: 'data_delivery_due_on',
+        label: 'Datenlieferung der Primarschulen bis',
+        hint: 'optional; Liste im Portal hochgeladen, z. B. Ende Januar',
+    },
+    {
         key: 'info_event_on',
         label: 'Infoveranstaltung Eltern',
         hint: '6. Klasse, 1. Quartal',
+    },
+    {
+        key: 'links_sent_on',
+        label: 'Linkversand an die Klassenlehrpersonen',
+        hint: 'optional; persönliche Links für die Formulare',
     },
     {
         key: 'preliminary_talk_due_on',
@@ -150,8 +171,8 @@ export const SCHEDULE_FIELDS: {
     },
     {
         key: 'assessment_due_on',
-        label: 'Gesamtbeurteilung und Empfehlung bis',
-        hint: 'Mitte März',
+        label: 'Übertrittsempfehlung (Gesamtbeurteilung) bis',
+        hint: 'schriftliche Übertrittsempfehlung der Klassenlehrperson, kein Entscheid; nicht in die Ferien legen',
     },
     {
         key: 'second_talk_report_due_on',
@@ -164,9 +185,24 @@ export const SCHEDULE_FIELDS: {
         hint: 'optional; dann darf die Frist ZE2 vor der Frist ZE1 liegen',
     },
     {
+        key: 'signatures_due_on',
+        label: 'Unterschriften der Eltern bis',
+        hint: 'optional; vorher erhalten die Klassenlehrpersonen eine Erinnerung mit der Zahl der fehlenden Unterschriften',
+    },
+    {
         key: 'board_meeting_on',
         label: 'Promotionssitzung der Schulpflege',
         hint: 'Mai/Juni, Entscheide bei Uneinigkeit',
+    },
+    {
+        key: 'attachments_due_on',
+        label: 'Abgabe Beilagen bis',
+        hint: 'optional; Beilagen der Sek-Lehrpersonen zu den Zuteilungsbriefen',
+    },
+    {
+        key: 'decision_letters_on',
+        label: 'Versand Zuteilungsbriefe',
+        hint: 'optional',
     },
     {
         key: 'effective_on',

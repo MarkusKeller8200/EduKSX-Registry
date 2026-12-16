@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * Erziehungsberechtigte Person eines Kindes (höchstens zwei, Position 1 oder 2; K2, read_personal). E-Mail und Mobile
@@ -28,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $mobile_phone
  * @property array<string, string>|null $details weitere Angaben der Gemeindeliste (#159 Teil B)
  * @property string|null $platform_id
+ * @property Carbon|null $no_delivery_at Vermerk «keine Zustellung» (#327, U70, Auflage 1235), ohne Grund
  * @property int $lock_version
  */
 class TransitionGuardian extends Model
@@ -57,7 +59,17 @@ class TransitionGuardian extends Model
             // weitere Angaben der Gemeindeliste (#159 Teil B): Adresse, Telefone, sorge-/korrespondenzberechtigt
             'details' => 'encrypted:array',
             'lock_version' => 'integer',
+            'no_delivery_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Erhält Mitteilungen der Registry (#327, Auflage 1236): mit E-Mail und ohne Vermerk «keine Zustellung». Gilt für
+     * alle Versandwege an Eltern (Deepsign, Elternzugang, Zuteilungsentscheid, Zweitgespräch).
+     */
+    public function receivesMail(): bool
+    {
+        return $this->no_delivery_at === null && trim((string) $this->email) !== '';
     }
 
     /** @return BelongsTo<TransitionStudent, $this> */

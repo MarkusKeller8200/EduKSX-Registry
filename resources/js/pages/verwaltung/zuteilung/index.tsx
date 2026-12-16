@@ -39,6 +39,8 @@ export default function AllocationOverview({
     rounds,
     steps,
     planned_talks: plannedTalks,
+    signatures = null,
+    can_remind: canRemind = false,
 }: {
     round: {
         id: string;
@@ -50,6 +52,19 @@ export default function AllocationOverview({
     steps: Step[];
     /** Gespräche planen (#198): nur die Anzahl geplanter Zuteilungsgespräche, ohne Namen und Termine */
     planned_talks: number | null;
+    /** fehlende Unterschriften der Eltern je Klasse (#326): nur Zahlen */
+    signatures?: {
+        due_on: string | null;
+        missing: number;
+        classes: {
+            id: string;
+            name: string;
+            school: string;
+            missing: number;
+            total: number;
+        }[];
+    } | null;
+    can_remind?: boolean;
 }) {
     const [chosen, setChosen] = useState(round?.id ?? '');
 
@@ -211,6 +226,97 @@ export default function AllocationOverview({
                     ))}
                 </ol>
             </PageSection>
+            {signatures !== null ? (
+                <PageSection
+                    id="signatures-heading"
+                    title="Unterschriften der Eltern"
+                    description={
+                        signatures.due_on
+                            ? `Frist: ${formatDate(signatures.due_on)}. Gezählt werden digitale Unterschriften, Unterschriften vor Ort und bestätigte Papierblätter (ohne Rückseite). Vor der Frist erhalten die Klassenlehrpersonen eine Erinnerung mit der Zahl der fehlenden Unterschriften.`
+                            : 'Noch keine Frist «Unterschriften der Eltern bis» im Terminplan der Einschulung. Ohne Frist geht keine Erinnerung.'
+                    }
+                    columns={1}
+                >
+                    {signatures.classes.length === 0 ? (
+                        <p className="text-sm">Noch keine Klassen.</p>
+                    ) : (
+                        <table className="w-full text-left text-sm">
+                            <caption className="sr-only">
+                                Fehlende Unterschriften je Klasse
+                            </caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col" className="py-1 pr-4">
+                                        Schulhaus
+                                    </th>
+                                    <th scope="col" className="py-1 pr-4">
+                                        Klasse
+                                    </th>
+                                    <th scope="col" className="py-1 pr-4">
+                                        Ohne Unterschrift
+                                    </th>
+                                    <th scope="col" className="py-1">
+                                        Kinder
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {signatures.classes.map((c) => (
+                                    <tr key={c.id} className="border-t">
+                                        <td className="py-1 pr-4">
+                                            {c.school}
+                                        </td>
+                                        <td className="py-1 pr-4">
+                                            <Link
+                                                href={`/verwaltung/klassen/${c.id}`}
+                                                className="underline underline-offset-4"
+                                            >
+                                                {c.name}
+                                            </Link>
+                                        </td>
+                                        <td className="py-1 pr-4">
+                                            {c.missing > 0 ? (
+                                                <strong>{c.missing}</strong>
+                                            ) : (
+                                                'alle unterschrieben'
+                                            )}
+                                        </td>
+                                        <td className="py-1">{c.total}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+                    <Alert variant="info" title="Eltern unterschreiben nicht">
+                        Sind die Eltern mit dem Zuteilungsentscheid 1 nicht mehr
+                        einverstanden oder unterschreiben sie nicht, gilt das
+                        Verfahren bei Uneinigkeit: Die Klassenlehrperson meldet
+                        das Kind für ein Zweitgespräch, danach folgt der
+                        Zuteilungsentscheid 2; ohne Einigung entscheidet die
+                        Schulpflege. Bis zur Klärung der Rechtslage lässt die
+                        Klassenlehrperson immer zusätzlich den Papierausdruck
+                        unterschreiben.
+                    </Alert>
+                    {canRemind &&
+                    signatures.due_on &&
+                    signatures.missing > 0 ? (
+                        <div>
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    router.post(
+                                        `/verwaltung/einschulungen/${round.id}/erinnerungen-unterschriften`,
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                            >
+                                Jetzt an fehlende Unterschriften erinnern
+                            </Button>
+                        </div>
+                    ) : null}
+                </PageSection>
+            ) : null}
         </AdminLayout>
     );
 }

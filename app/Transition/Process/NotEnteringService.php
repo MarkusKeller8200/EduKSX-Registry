@@ -67,7 +67,9 @@ final class NotEnteringService
     ];
 
     /** Spalten der Zuteilungsentscheide: Gesprächsbemerkung, Adressen für die Unterschrift ZE2 (Auflage 190). */
-    public const DECISION_COLUMNS = ['conversation_remark', 'school_head_email', 'secondary_teacher_email', 'parent_division'];
+    public const DECISION_COLUMNS = ['conversation_remark', 'school_head_email', 'secondary_teacher_email', 'parent_division',
+        // Aktennotiz zum Zweitgespräch (#325, Auflage 1234)
+        'file_note'];
 
     public function __construct(
         private readonly SignatureWorkflow $signatures,
@@ -190,6 +192,8 @@ final class NotEnteringService
                 $form->forceFill(array_fill_keys([...self::FORM_COLUMNS, ...TransitionForm::SPECIAL_NEEDS_COLUMNS], null) + [
                     'is_registered_gymnasium' => false,
                     'is_registered_private_school' => false,
+                    // Sportschule (#324, U67, Auflage 1230) wie Gymnasium/Privatschule
+                    'is_registered_sport_school' => false,
                     // Zusatzformular «erforderlich» ist K4 (Z7, #202, Auflage 632)
                     'special_needs_required' => false,
                 ])->save();
@@ -198,7 +202,8 @@ final class NotEnteringService
                 $decision->forceFill(array_fill_keys(self::DECISION_COLUMNS, null))->save();
             }
 
-            $fresh->forceFill(array_fill_keys(self::STUDENT_COLUMNS, null) + [
+            // Resultat nach dem Abschluss (#324, Auflage 1230): Zweck entfallen, sonst faktisch der Grund (wie Auflage 203)
+            $fresh->forceFill(array_fill_keys([...self::STUDENT_COLUMNS, ...ExitOutcomes::COLUMNS], null) + [
                 'not_entering_at' => $fresh->not_entering_at ?? now(),
             ])->save();
             // Zuordnung zu Escola nur, wenn dort nichts mehr liegt (sonst nach dem Entfernen über die Liste)

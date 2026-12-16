@@ -143,6 +143,8 @@ class FormPdf
             'social_security_number' => $withSocialSecurityNumber ? $student->social_security_number : null,
             'gymnasium' => (bool) $student->form?->is_registered_gymnasium,
             'private_school' => (bool) $student->form?->is_registered_private_school,
+            // Sportschule (#324, U67): die Vorlage hat kein Kästchen, darum als Text zwischen Gymnasium und Privatschule
+            'sport_school' => $student->form?->is_registered_sport_school ? 'X Sportschule' : null,
             'school_class_teachers' => implode(' / ', array_filter([
                 $student->schoolName(),
                 $student->transitionClass?->name,

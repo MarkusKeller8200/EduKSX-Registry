@@ -10,7 +10,8 @@ type Props = {
     municipalities: { id: string; name: string }[];
     /** Primar-Verwaltung (#111): Gemeinde fest, keine Auswahl */
     fixedMunicipality: string | null;
-    urls: { store: string; back: string };
+    /** template: Excel-Vorlage der Liste (#327) */
+    urls: { store: string; back: string; template?: string };
     layout: ImportLayout;
     maxKilobytes: number;
     maxRows: number;
@@ -113,6 +114,21 @@ export default function ImportCreate({
                             Schulhaus, Klasse und Klassenlehrperson sind
                             freiwillig; Kinder ohne Klasse werden danach von
                             Hand einer Klasse zugeteilt.
+                            {urls.template ? (
+                                <>
+                                    {' '}
+                                    Am einfachsten mit der{' '}
+                                    <a
+                                        href={urls.template}
+                                        className="underline underline-offset-4"
+                                    >
+                                        Excel-Vorlage
+                                    </a>
+                                    : Sie enthält alle Spalten mit den
+                                    E-Mail-Adressen beider
+                                    Erziehungsberechtigten.
+                                </>
+                            ) : null}
                         </p>
                     }
                 >

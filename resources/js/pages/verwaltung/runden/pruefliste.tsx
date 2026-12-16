@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Alert,
     Badge,
@@ -42,6 +42,14 @@ type Municipality = {
         issue: string;
     }[];
     duplicates: { key: string; subject: string; hint: string }[];
+    /** Elternadressen (#327): Zahl der Kinder; Namen nur mit read_personal, nie Adressen */
+    parent_address_count?: number;
+    parent_address_issues?: {
+        id: string;
+        name: string;
+        class: string;
+        issues: string[];
+    }[];
 };
 
 type Bulk = {
@@ -302,6 +310,54 @@ export default function ClassReviewList({
                                                 <TableCell>{d.hint}</TableCell>
                                             </TableRow>
                                         ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                            <Table
+                                scrollLabel={`E-Mail-Adressen der Eltern, ${m.name}`}
+                            >
+                                <TableCaption>
+                                    E-Mail-Adressen der Eltern (Mitteilungen an
+                                    beide Elternteile)
+                                </TableCaption>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Kind</TableHead>
+                                        <TableHead>Klasse</TableHead>
+                                        <TableHead>Hinweis</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {(m.parent_address_count ?? 0) === 0 ? (
+                                        <TableEmpty colSpan={3}>
+                                            Keine.
+                                        </TableEmpty>
+                                    ) : (m.parent_address_issues ?? [])
+                                          .length === 0 ? (
+                                        <TableEmpty colSpan={3}>
+                                            {`Anzahl Kinder mit fehlender, ungültiger oder gleicher Adresse: ${m.parent_address_count} (Namen nur mit Recht «Erweiterte Personalien lesen»).`}
+                                        </TableEmpty>
+                                    ) : (
+                                        (m.parent_address_issues ?? []).map(
+                                            (p) => (
+                                                <TableRow key={p.id}>
+                                                    <TableCell>
+                                                        <Link
+                                                            href={`/verwaltung/kinder/${p.id}`}
+                                                            className="underline underline-offset-4"
+                                                        >
+                                                            {p.name}
+                                                        </Link>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {p.class}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {p.issues.join('; ')}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ),
+                                        )
                                     )}
                                 </TableBody>
                             </Table>

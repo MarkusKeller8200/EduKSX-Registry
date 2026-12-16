@@ -46,6 +46,8 @@ final class StudentView
                     'first_name' => $g->first_name,
                     'email' => $g->email,
                     'mobile_phone' => $g->mobile_phone,
+                    // Vermerk «keine Zustellung» (#327, U70), ohne Grund
+                    'no_delivery' => $g->no_delivery_at !== null,
                 ])->values()->all(),
             ];
         }

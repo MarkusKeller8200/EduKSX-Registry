@@ -141,7 +141,7 @@ final class SitemapTest extends TestCase
                 continue;
             }
             $uri = $route->uri() === '/' ? '/' : '/'.$route->uri();
-            if (in_array($uri, self::NOT_PAGES, true) || preg_match('/\.(pdf|csv)$/', $uri) === 1) {
+            if (in_array($uri, self::NOT_PAGES, true) || preg_match('/\.(pdf|csv|xlsx)$/', $uri) === 1) {
                 continue;
             }
             if (! str_contains($source, "'".$uri."'") && ! str_contains($source, '`'.$uri.'`')) {

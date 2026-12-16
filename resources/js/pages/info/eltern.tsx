@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
+import { cn } from '@eduksx/ui';
 import LegalBasis from '@/components/legal-basis';
 import SchoolAddress, { type SchoolContact } from '@/components/school-address';
 import TransitionFlow from '@/components/transition-flow';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
+import { FOCUS_RING } from '@/lib/focus';
 
 const bullets = 'list-disc space-y-1 pl-6';
+
+const link = cn('underline underline-offset-2', FOCUS_RING);
 
 /** Schritte des Übertritts aus Sicht der Eltern; Text von Markus (Chat 08.12.2026), möglichst wörtlich übernommen. */
 const STEPS: { title: string; period: string; body: ReactNode }[] = [
@@ -58,15 +62,18 @@ const STEPS: { title: string; period: string; body: ReactNode }[] = [
         body: (
             <>
                 <p>
-                    Die Klassenlehrperson empfiehlt eine Abteilung für Ihr Kind.
+                    Die Klassenlehrperson gibt Ihnen eine schriftliche
+                    Übertrittsempfehlung für Ihr Kind. Sie ist noch kein
+                    Entscheid.
                 </p>
                 <p>
-                    Sie besprechen diese Empfehlung gemeinsam mit der Lehrperson
-                    und Ihrem Kind.
+                    Sie besprechen diese Übertrittsempfehlung gemeinsam mit der
+                    Lehrperson und Ihrem Kind.
                 </p>
                 <p>
                     Wenn alle Beteiligten einverstanden sind, wird die Zuteilung
-                    festgehalten. Sie erhalten eine schriftliche Mitteilung.
+                    im Zuteilungsentscheid 1 festgehalten. Sie erhalten eine
+                    schriftliche Mitteilung.
                 </p>
                 <p>
                     Wenn Sie nicht einverstanden sind, findet ein weiteres
@@ -102,10 +109,10 @@ const STEPS: { title: string; period: string; body: ReactNode }[] = [
                     zu finden.
                 </p>
                 <p>
-                    Wenn Sie sich einigen, wird die Zuteilung schriftlich
-                    festgehalten. Alle Beteiligten unterschreiben. Können Sie
-                    nicht sofort unterschreiben, ist das auch später auf Papier
-                    möglich.
+                    Wenn Sie sich einigen, wird die Zuteilung im
+                    Zuteilungsentscheid 2 schriftlich festgehalten. Alle
+                    Beteiligten unterschreiben. Können Sie nicht sofort
+                    unterschreiben, ist das auch später auf Papier möglich.
                 </p>
                 <p>
                     Wenn weiterhin keine Einigung möglich ist, werden die
@@ -181,11 +188,33 @@ const STEPS: { title: string; period: string; body: ReactNode }[] = [
     },
 ];
 
+type SignatureSection = {
+    title: string;
+    paragraphs: string[];
+    items: string[];
+};
+
+/** Texte aus App\Transition\Parents\Info\SignatureInfo (#330), dieselben wie im PDF */
+type SignatureInfo = {
+    title: string;
+    lead: string;
+    sections: SignatureSection[];
+    contact: string;
+};
+
 /**
  * Info-Seite für Eltern (#152): öffentlich, ohne Personendaten, ohne Orts- und Schulnamen im Code. Text von Markus, dazu
  * Ablaufdiagramm und rechtliche Grundlagen; Kontakt der Schule aus den Einstellungen (#314).
  */
-export default function InfoEltern({ school }: { school: SchoolContact }) {
+export default function InfoEltern({
+    school,
+    signature,
+    signaturePdf,
+}: {
+    school: SchoolContact;
+    signature: SignatureInfo;
+    signaturePdf: string;
+}) {
     return (
         <InfoLayout
             title="Von der Primarschule in die Sekundarschule"
@@ -298,6 +327,37 @@ export default function InfoEltern({ school }: { school: SchoolContact }) {
                     </li>
                     <li>Beachten Sie die angegebenen Termine und Fristen.</li>
                 </ul>
+            </InfoSection>
+
+            <InfoSection id="unterschrift" title="Unterschrift">
+                <p>{signature.lead}</p>
+                {signature.sections.map((section) => (
+                    <div key={section.title} className="flex flex-col gap-2">
+                        <h3 className="font-semibold">{section.title}</h3>
+                        {section.paragraphs.map((paragraph) => (
+                            <p key={paragraph}>{paragraph}</p>
+                        ))}
+                        {section.items.length > 0 && (
+                            <ul className={bullets}>
+                                {section.items.map((item) => (
+                                    <li key={item}>{item}</li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                ))}
+                <p>{signature.contact}</p>
+                <SchoolAddress school={school} />
+                <p>
+                    <a
+                        href={signaturePdf}
+                        className={link}
+                        target="_blank"
+                        rel="noopener"
+                    >
+                        Kurzinformation zur Unterschrift (PDF, zum Drucken)
+                    </a>
+                </p>
             </InfoSection>
 
             <InfoSection id="recht" title="Rechtliche Grundlagen">

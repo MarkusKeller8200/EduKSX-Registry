@@ -144,7 +144,8 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         if ($access->revoked_at !== null || $access->no_access_at !== null || ! ParentAccessService::studentOpen($access->student)) {
             return 'revoked';
         }
-        if (! ParentAccessService::validEmail($access->guardian->email)) {
+        // Vermerk «keine Zustellung» (#327, Auflage 1236): keine Mail an diese Person, auch nicht bereits eingereihte
+        if (! ParentAccessService::validEmail($access->guardian->email) || $access->guardian->no_delivery_at !== null) {
             return 'address';
         }
         if ($this->type === self::APPOINTMENT) {

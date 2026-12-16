@@ -386,7 +386,7 @@ export default function InfoVerwaltung() {
                         ],
                         [
                             'Klassenlehrperson Primarschule',
-                            'Gesamtbeurteilung, Zuteilungsempfehlung und Elterngespräche',
+                            'Gesamtbeurteilung, Übertrittsempfehlung und Elterngespräche',
                         ],
                         [
                             'Schulleitung Primarschule',

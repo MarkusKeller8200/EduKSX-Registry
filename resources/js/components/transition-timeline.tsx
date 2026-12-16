@@ -18,7 +18,7 @@ const STEPS: { title: string; period: string; text: string }[] = [
     {
         title: 'Erstes Übertrittsgespräch',
         period: 'Bis Ende März',
-        text: 'Zuteilungsempfehlung der Primarlehrperson und gemeinsamer Entscheid bei Einigkeit.',
+        text: 'Übertrittsempfehlung der Primarlehrperson und gemeinsamer Entscheid bei Einigkeit.',
     },
     {
         title: 'Zweites Übertrittsgespräch bei Uneinigkeit',

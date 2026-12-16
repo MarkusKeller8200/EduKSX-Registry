@@ -89,8 +89,9 @@ const STEPS: { title: string; period: string; body: ReactNode }[] = [
             <>
                 <p>
                     Die Klassenlehrperson erstellt aufgrund einer
-                    Gesamtbeurteilung eine Empfehlung zur Zuteilung in die
-                    Sekundarschule. Die Empfehlung wird mit den Eltern und
+                    Gesamtbeurteilung eine schriftliche Übertrittsempfehlung zur
+                    Zuteilung in die Sekundarschule. Die Übertrittsempfehlung
+                    ist noch kein Entscheid und wird mit den Eltern und
                     Erziehungsberechtigten sowie der Schülerin oder dem Schüler
                     besprochen.
                 </p>

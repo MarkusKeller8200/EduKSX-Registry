@@ -111,7 +111,8 @@ export default function CareerTakeover({ rounds }: { rounds: RoundRow[] }) {
                                             {round.not_entering > 0 ? (
                                                 <span className="block text-xs text-muted-foreground">
                                                     {round.not_entering} nicht
-                                                    eintretend
+                                                    eintretend bzw. nicht
+                                                    einzuteilen
                                                 </span>
                                             ) : null}
                                         </TableCell>

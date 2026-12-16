@@ -245,7 +245,7 @@ export default function TeacherGuide({
                             'Leistungsentwicklung nachvollziehbar dokumentieren;',
                             'Rückmeldungen weiterer Lehrpersonen einholen, sofern erforderlich;',
                             'Individuelle Stärken und Herausforderungen erfassen;',
-                            'Zuteilungsempfehlung vorbereiten und begründen;',
+                            'Übertrittsempfehlung vorbereiten und begründen;',
                             'Besonderen Unterstützungsbedarf berücksichtigen;',
                             'Erforderliche Formulare vorbereiten;',
                             'Bei Bedarf eine Übersetzung organisieren.',
@@ -258,7 +258,7 @@ export default function TeacherGuide({
                             'Ziel und Ablauf des Gesprächs erläutern;',
                             'Stärken der Schülerin oder des Schülers aufzeigen;',
                             'Schulische Leistungen und Entwicklung besprechen;',
-                            'Zuteilungsempfehlung nachvollziehbar erläutern;',
+                            'Übertrittsempfehlung nachvollziehbar erläutern;',
                             'Sichtweise der Schülerin oder des Schülers berücksichtigen;',
                             'Anliegen der Eltern aufnehmen;',
                             'Offene Fragen klären;',
@@ -294,7 +294,7 @@ export default function TeacherGuide({
                 <Bullets
                     items={[
                         'Pädagogische Gesamtbeurteilung;',
-                        'Begründung der Zuteilungsempfehlung;',
+                        'Begründung der Übertrittsempfehlung;',
                         'Dokumentation des ersten Übertrittsgesprächs;',
                         'Anliegen und Argumente der Eltern;',
                         'Relevante Leistungsnachweise;',
@@ -323,7 +323,7 @@ export default function TeacherGuide({
                         rows={[
                             [
                                 'Klassenlehrperson',
-                                'Führt den Fall und moderiert: begrüsst, stellt die Sicht der Primarschule und die Empfehlung dar, fasst am Schluss zusammen.',
+                                'Führt den Fall und moderiert: begrüsst, stellt die Sicht der Primarschule und die Übertrittsempfehlung dar, fasst am Schluss zusammen.',
                             ],
                             [
                                 'Schulleitung der Primarschule',
@@ -518,7 +518,7 @@ export default function TeacherGuide({
                             'Während der 6. Primarklasse',
                         ],
                         ['Standortgespräche', 'Bis Mitte Februar'],
-                        ['Zuteilungsempfehlung', 'Bis Mitte März'],
+                        ['Übertrittsempfehlung', 'Bis Mitte März'],
                         ['Erste Übertrittsgespräche', 'Bis Ende März'],
                         ['Zweite Übertrittsgespräche', 'April'],
                         ['Ordentliche Zuteilungsentscheide', 'Bis 30. April'],

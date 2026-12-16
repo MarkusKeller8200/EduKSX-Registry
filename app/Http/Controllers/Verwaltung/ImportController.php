@@ -44,7 +44,7 @@ class ImportController extends Controller
     {
         return Inertia::render('verwaltung/import/create', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'closed' => $round->status === RoundStatus::Closed],
-            'urls' => ['store' => route('verwaltung.import.store', $round, false), 'back' => route('verwaltung.runden.show', $round, false)],
+            'urls' => ['store' => route('verwaltung.import.store', $round, false), 'back' => route('verwaltung.runden.show', $round, false), 'template' => route('verwaltung.list-template', [], false)],
             'layout' => 'admin',
             'fixedMunicipality' => null,
             // archivierte Gemeinden (Administration › Primarschulgemeinden, #44) nicht mehr zur Wahl

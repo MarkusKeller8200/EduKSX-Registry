@@ -44,6 +44,8 @@ return [
         'ze1_division_c' => ['type' => 'check', 'x' => 115, 'y' => 101.2, 'size' => 3],
         'gymnasium' => ['type' => 'check', 'x' => 75, 'y' => 106.9, 'size' => 3],
         'private_school' => ['type' => 'check', 'x' => 115, 'y' => 106.9, 'size' => 3],
+        // Sportschule (#324, U67): kein Kästchen in der Vorlage, Text in der freien Spalte zwischen Gymnasium und Privatschule
+        'sport_school' => ['type' => 'text', 'x' => 90, 'y' => 106.3, 'w' => 22, 'h' => 4.2],
         'ze1_place_date' => ['type' => 'text', 'x' => 40.2, 'y' => 119.1, 'w' => 47, 'h' => 4.2],
         'school_class_teachers' => ['type' => 'text', 'x' => 92.6, 'y' => 126.4, 'w' => 98.8, 'h' => 4.2],
         // Elterngespräch

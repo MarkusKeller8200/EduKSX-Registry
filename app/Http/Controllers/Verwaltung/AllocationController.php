@@ -3,15 +3,18 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
+use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Transition\Assistant\Assistant;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Process\ConversationAppointments;
+use App\Transition\Reminders;
 use App\Transition\RoundStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -68,7 +71,7 @@ class AllocationController extends Controller
         'elternmeldungen' => 'elternmeldungen',
     ];
 
-    public function index(Request $request, Assistant $assistant): Response|RedirectResponse
+    public function index(Request $request, Assistant $assistant, Reminders $reminders): Response|RedirectResponse
     {
         $user = $request->user();
         if (! $user instanceof User) {
@@ -114,7 +117,32 @@ class AllocationController extends Controller
             'steps' => $steps,
             // Gespräche planen (#198): nur die Zahl geplanter Zuteilungsgespräche, keine Namen, keine Termine
             'planned_talks' => $round === null ? null : ConversationAppointments::plannedCount($round),
+            // fehlende Unterschriften der Eltern je Klasse (#326, U69): nur Zahlen, keine Namen
+            'signatures' => $round === null ? null : $this->signatureProps($round, $reminders),
+            'can_remind' => Gate::forUser($user)->allows('invitations.write'),
         ]);
+    }
+
+    /**
+     * Fehlende Unterschriften je Klasse (#326): Frist, Klasse, Schulhaus, Gemeinde, Zahlen.
+     *
+     * @return array{due_on: string|null, classes: list<array{id: string, name: string, school: string, missing: int, total: int}>, missing: int}
+     */
+    private function signatureProps(TransitionRound $round, Reminders $reminders): array
+    {
+        $counts = $reminders->missingSignatures($round);
+        $classes = TransitionClass::query()->whereIn('id', array_keys($counts))->with('school')->orderBy('name')->get();
+        $rows = [];
+        foreach ($classes as $class) {
+            $rows[] = ['id' => $class->id, 'name' => $class->name, 'school' => $class->school->name] + $counts[$class->id];
+        }
+        usort($rows, fn (array $a, array $b): int => [$a['school'], $a['name']] <=> [$b['school'], $b['name']]);
+
+        return [
+            'due_on' => $round->signatures_due_on?->toDateString(),
+            'classes' => $rows,
+            'missing' => array_sum(array_column($rows, 'missing')),
+        ];
     }
 
     /** Feste Menüadresse (z. B. /verwaltung/zuteilung/ze2) → Seite der laufenden Einschulung. */

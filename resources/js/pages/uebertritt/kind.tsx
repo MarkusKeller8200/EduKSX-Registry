@@ -75,6 +75,8 @@ type Decision = {
     conversation_held_on: string;
     conversation_place: string;
     conversation_remark: string;
+    /** Aktennotiz zum Zweitgespräch (#325), nur ZE2 */
+    file_note?: string;
     parent_consent: string;
     parents_declared_place: string;
     parents_declared_on: string;
@@ -97,6 +99,7 @@ type FormData = {
         /** nur mit dem Formular der Sekundarschule (#124, M6) */
         is_registered_gymnasium?: boolean;
         is_registered_private_school?: boolean;
+        is_registered_sport_school?: boolean;
     };
     ze2: Decision & {
         secondary_teacher_name: string;
@@ -509,6 +512,7 @@ export default function TransitionStudentForm(props: Props) {
                 const {
                     is_registered_gymnasium: _gymnasium,
                     is_registered_private_school: _privateSchool,
+                    is_registered_sport_school: _sportSchool,
                     ...ze1
                 } = data.ze1;
 
@@ -1171,6 +1175,22 @@ export default function TransitionStudentForm(props: Props) {
                                             )
                                         }
                                     />
+                                    <Checkbox
+                                        label="Sportschule"
+                                        checked={
+                                            form.data.ze1
+                                                .is_registered_sport_school ??
+                                            false
+                                        }
+                                        disabled={readOnly}
+                                        onChange={(e) =>
+                                            set(
+                                                'ze1',
+                                                'is_registered_sport_school',
+                                                e.target.checked,
+                                            )
+                                        }
+                                    />
                                 </fieldset>
                             ) : null}
                             <div className="grid gap-4 sm:grid-cols-2">
@@ -1487,6 +1507,21 @@ export default function TransitionStudentForm(props: Props) {
                                 {ze2.field('decided_place', 'Ort')}
                                 {ze2.field('decided_on', 'Datum', 'date')}
                             </div>
+                            <Field
+                                label="Aktennotiz zum Zweitgespräch"
+                                hint="Höchstens 1000 Zeichen. Nur den Sachverhalt festhalten: Teilnehmende, Standpunkte, Ergebnis. Keine Gesundheitsangaben, keine Diagnosen, keine Angaben zu Familienkonflikten. Die Notiz liegt der Sekundarschule bei einem Entscheid der Schulpflege vor; die Eltern sehen sie nicht."
+                                error={errors['ze2.file_note']}
+                            >
+                                <Textarea
+                                    maxLength={1000}
+                                    rows={6}
+                                    disabled={readOnly}
+                                    value={ze2.d.file_note ?? ''}
+                                    onChange={(e) =>
+                                        set('ze2', 'file_note', e.target.value)
+                                    }
+                                />
+                            </Field>
                         </StepPart>
                         <div className="flex flex-wrap gap-2">
                             <a

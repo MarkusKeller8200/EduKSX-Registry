@@ -51,8 +51,8 @@ final class TransitionTakeover
             ->with(['placementDecisions', 'form', 'transitionClass.school'])->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
 
         foreach ($students as $student) {
-            // «nicht eintretend» (#67, U31): nicht in die Schullaufbahn übernehmen
-            if ($student->not_entering_at !== null) {
+            // «nicht eintretend» (#67, U31) bzw. Eintritt an eine andere Schule (#324, Auflage 1233): nicht übernehmen
+            if ($student->isNotPlaced()) {
                 $counts['not_entering']++;
 
                 continue;
@@ -71,7 +71,7 @@ final class TransitionTakeover
             DB::transaction(function () use ($student, $placement, $entryDate, $userId, &$counts): void {
                 // gleichzeitige Übernahme derselben Einschulung: Kind sperren und erneut prüfen
                 $fresh = TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->first();
-                if ($fresh === null || $fresh->career_transferred_at !== null || $fresh->not_entering_at !== null) {
+                if ($fresh === null || $fresh->career_transferred_at !== null || $fresh->isNotPlaced()) {
                     $counts['already']++;
 
                     return;
@@ -252,8 +252,8 @@ final class TransitionTakeover
     public static function summary(TransitionRound $round): array
     {
         $all = TransitionStudent::query()->where('transition_round_id', $round->id)->with(['placementDecisions', 'form'])->get();
-        // «nicht eintretend» (#67) als eigene Zahl
-        $students = $all->whereNull('not_entering_at');
+        // «nicht eintretend» (#67) bzw. andere Schule (#324) als eigene Zahl
+        $students = $all->reject(fn (TransitionStudent $s): bool => $s->isNotPlaced());
         $transferred = $students->whereNotNull('career_transferred_at')->count();
         $open = $students->filter(fn (TransitionStudent $s): bool => $s->career_transferred_at === null && self::division($s) !== null)->count();
 

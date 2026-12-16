@@ -35,7 +35,7 @@ final class PlacementExport
         $rows = [];
         foreach (self::students($round) as $student) {
             // «nicht eintretend» (#67) hat keine massgebende Abteilung
-            $placement = $student->not_entering_at === null ? EffectivePlacement::of($student) : null;
+            $placement = ! $student->isNotPlaced() ? EffectivePlacement::of($student) : null;
             if ($placement === null) {
                 continue;
             }
@@ -70,7 +70,7 @@ final class PlacementExport
     {
         $counts = ['exportable' => 0, 'not_entering' => 0, 'without_placement' => 0];
         foreach (self::students($round) as $student) {
-            if ($student->not_entering_at !== null) {
+            if ($student->isNotPlaced()) {
                 $counts['not_entering']++;
             } elseif (EffectivePlacement::of($student) === null) {
                 $counts['without_placement']++;

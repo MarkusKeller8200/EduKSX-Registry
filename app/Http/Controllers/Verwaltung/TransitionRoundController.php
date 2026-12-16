@@ -133,6 +133,8 @@ class TransitionRoundController extends Controller
                 // Terminplan nach Handreichung VSA (#66, U28) mit Hinweisen zur Reihenfolge (nicht blockierend)
                 'schedule' => RoundSchedule::dates($round),
                 'schedule_hints' => RoundSchedule::hints($round),
+                // alle Termine chronologisch mit Warnung Ferien/Wochenende (#329, U73)
+                'schedule_list' => RoundSchedule::chronological($round),
                 'delivery_default_due' => MunicipalityDeliveries::defaultDue($round)->toDateString(),
             ],
             'municipalities' => $municipalities,
@@ -244,6 +246,22 @@ class TransitionRoundController extends Controller
         return back()->with('status', $sent > 0
             ? 'Erinnerung an '.$sent.' Lehrperson(en) versendet.'
             : 'Keine Erinnerung versendet: keine offenen Formulare, kein gültiger Link, Frist abgelaufen oder heute schon erinnert.');
+    }
+
+    /** Sofort an fehlende Unterschriften der Eltern erinnern (#326, U69): nur bis «Unterschriften der Eltern bis». */
+    public function remindSignatures(TransitionRound $round, Reminders $reminders): RedirectResponse
+    {
+        if ($round->status !== RoundStatus::Open) {
+            throw ValidationException::withMessages(['reminder' => 'Erinnerungen gehen nur bei offener Einschulung.']);
+        }
+        if ($round->signatures_due_on === null) {
+            throw ValidationException::withMessages(['reminder' => 'Bitte zuerst im Terminplan «Unterschriften der Eltern bis» setzen.']);
+        }
+        $sent = $reminders->sendSignaturesNow($round);
+
+        return back()->with('status', $sent > 0
+            ? 'Erinnerung an fehlende Unterschriften an '.$sent.' Lehrperson(en) versendet.'
+            : 'Keine Erinnerung versendet: keine fehlenden Unterschriften, kein gültiger Link, Frist abgelaufen oder heute schon erinnert.');
     }
 
     /** Kinder ohne abgeschlossenes Formular (nur Zahl, kein Inhalt). */

@@ -230,6 +230,10 @@ final class ClassAssignmentService
             if ($student->not_entering_at !== null) {
                 throw ValidationException::withMessages(['student_ids' => 'Ein gewähltes Kind tritt nicht in die Sekundarschule ein. Bitte die Seite neu laden.']);
             }
+            // Eintritt an eine andere Schule (#324, U66): nicht einzuteilen
+            if ($student->isNotPlaced()) {
+                throw ValidationException::withMessages(['student_ids' => 'Ein gewähltes Kind ist «nicht einzuteilen» (Eintritt an eine andere Schule). Bitte die Seite neu laden.']);
+            }
             if ($requirePlacement && EffectivePlacement::of($student) === null) {
                 throw ValidationException::withMessages(['student_ids' => 'Ein gewähltes Kind hat noch keine massgebende Zuteilung und lässt sich nicht einteilen.']);
             }

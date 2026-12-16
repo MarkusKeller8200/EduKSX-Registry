@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-16: Rückmeldung Leitung Verwaltung (#324–#330): Resultat nach dem Abschluss mit «nicht einzuteilen», Sportschule, Aktennotiz ZE2, Frist und Erinnerung Unterschriften, Prüfliste Elternadressen und «keine Zustellung», Excel-Vorlage der Liste, Begriffe, weitere Termine mit Ferienwarnung und Terminliste, Elterninformation zur Unterschrift (Seite und PDF). Auflagen 1220–1246, Entscheide U65–U74.
+
 > 2026-12-14: Adressen und Domains in der Oberfläche (#320): E-Mail-Domains der Lehrpersonen je Gemeinde, Rubrik «Adressen und Domains» unter Einstellungen, 13 Umgebungsvariablen entfernt (Migration übernimmt Werte), Testmail an jede Adresse ohne Umleitung im Testmodus. Auflagen 1210–1214.
 
 > 2026-12-14: Entscheide Markus zu #256, #259, #267: Sekretariat darf Personen der Schullaufbahn löschen (`learners.delete`, Auflage 970); Archivierung in der Schulverwaltungsanwendung statt in der Registry, Häkchen «Daten in die Schulverwaltungsanwendung übernommen» (977 erledigt); keine Schwärzung der Kopien (1007 erledigt); zuständige Stelle für die Auskunft ist die Schulverwaltung der Sekundarschule (940 Stelle, 1014; Frist 30 Tage bleibt Vorschlag); 1019 zurückgestellt. Keine Migration.

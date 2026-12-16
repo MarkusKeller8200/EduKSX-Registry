@@ -81,6 +81,13 @@ type Props = {
     };
     students: Row[];
     counts: Counts;
+    /** Eintritt an eine andere Schule (#324): nur Namen, nie das Resultat */
+    not_placed?: {
+        id: string;
+        family_name: string;
+        given_name: string;
+        primary_class: string;
+    }[];
     houses: HouseOption[];
     divisions: string[];
     show_wishes: boolean;
@@ -208,6 +215,7 @@ export default function ClassAssignment({
     round,
     students,
     counts,
+    not_placed = [],
     houses,
     divisions,
     show_wishes,
@@ -411,6 +419,26 @@ export default function ClassAssignment({
                         ? ` Zuteilung noch offen: ${kinder(counts.placement_open)} (erscheinen hier, sobald die Zuteilung massgebend ist).`
                         : ''}
                 </p>
+                {not_placed.length > 0 ? (
+                    <details className="mt-2 text-sm">
+                        <summary className="cursor-pointer">
+                            {`Nicht einzuteilen (Eintritt an eine andere Schule): ${kinder(not_placed.length)}`}
+                        </summary>
+                        <ul className="mt-1 list-disc pl-5">
+                            {not_placed.map((s) => (
+                                <li key={s.id}>
+                                    <Link
+                                        href={`/verwaltung/kinder/${s.id}`}
+                                        className="underline underline-offset-4"
+                                    >
+                                        {`${s.family_name} ${s.given_name}`}
+                                    </Link>
+                                    {` (${s.primary_class})`}
+                                </li>
+                            ))}
+                        </ul>
+                    </details>
+                ) : null}
             </PageBand>
 
             {houses.length === 0 ? (

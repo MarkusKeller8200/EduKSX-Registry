@@ -102,14 +102,14 @@ const STEPS: Step[] = [
         parts: [
             {
                 number: '3.1',
-                title: 'Provisorischer Zuteilungsvorschlag',
+                title: 'Übertrittsempfehlung',
                 roles: ['primar-lp'],
                 tasks: [
                     'Gesamtbeurteilung erfassen',
                     'Fachleistungen erfassen',
                     'Überfachliche Kompetenzen beurteilen',
                     'Standortgespräch dokumentieren',
-                    'Provisorischen Zuteilungsvorschlag erstellen',
+                    'Schriftliche Übertrittsempfehlung erstellen (kein Entscheid)',
                 ],
                 registry: 'Lehrpersonen: Zuteilung',
             },

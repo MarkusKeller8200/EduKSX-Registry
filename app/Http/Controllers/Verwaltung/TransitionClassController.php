@@ -20,6 +20,7 @@ use App\Support\Organization;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Deadline;
+use App\Transition\ExitOutcome;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormReopener;
 use App\Transition\Form\ReviewState;
@@ -27,6 +28,7 @@ use App\Transition\Process\AppealOutcome;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\ConversationMode;
 use App\Transition\Process\EffectivePlacement;
+use App\Transition\Process\ExitOutcomes;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\StudentStage;
@@ -337,6 +339,8 @@ class TransitionClassController extends Controller
                 'by_correspondence' => $d->conversation_mode === ConversationMode::Correspondence->value,
                 // «Papier liegt vor» über Papier zuordnen (Entscheid 11.12.2026)
                 'paper_received_on' => $d->signed_form_received_on?->toDateString(),
+                // Aktennotiz zum Zweitgespräch (#325, Auflage 1234): nur read_sensitive, im Leseprotokoll oben
+                'file_note' => $d->stage === 2 ? $d->file_note : null,
             ])->values()->all();
         }
 
@@ -352,6 +356,10 @@ class TransitionClassController extends Controller
             // nur auf dem Formular der Sekundarschule (#124, M6, Auflage 328)
             'gymnasium' => $decisions !== null && $schoolForm ? (bool) $student->form->is_registered_gymnasium : null,
             'private_school' => $decisions !== null && $schoolForm ? (bool) $student->form->is_registered_private_school : null,
+            'sport_school' => $decisions !== null && $schoolForm ? (bool) $student->form->is_registered_sport_school : null,
+            // Resultat nach dem Abschluss (#324, U65, Auflage 1233): Wert nur mit transition_rounds.write oder read_sensitive
+            'exit_outcome' => ExitOutcomes::props($user, $student),
+            'exit_outcomes' => ExitOutcome::options(),
             'school_form' => $schoolForm,
             // Rückseite K4 der Einschulung (#124, M6, Entscheid B), nur wenn für das Kind erforderlich und nur mit dem Recht
             // für die Rückseite (Z7, #202, Auflage 632)

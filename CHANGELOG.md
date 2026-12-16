@@ -6,8 +6,27 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Resultat nach dem Abschluss (#324): Die Schulverwaltung erfasst auf der Seite des Kindes «Gymiprüfung bestanden»,
+  «nicht bestanden», «Eintritt Sportschule» oder «Eintritt Privatschule», ohne das Formular wieder zu öffnen. Kinder
+  mit Eintritt an eine andere Schule sind «nicht einzuteilen» (Klasseneinteilung, Erinnerungen). Neu im Formular die
+  Option «Sportschule».
+- Aktennotiz zum Zweitgespräch (#325) im Schritt Zuteilungsentscheid 2, verschlüsselt, nur für Lehrperson und
+  Verwaltung mit Recht.
+- Frist «Unterschriften der Eltern bis» mit Erinnerung an die Klassenlehrpersonen (#326), automatisch vor der Frist
+  und von Hand unter Zuteilung › «Unterschriften der Eltern»; nur mit der Zahl der Kinder, ohne Namen.
+- Beide Erziehungsberechtigten (#327): Prüfliste zeigt fehlende, ungültige oder gleiche Elternadressen; Vermerk
+  «keine Zustellung» je Person; Excel-Vorlage der Liste der 6. Klassen zum Herunterladen (Primar und Sek).
+- Weitere Termine im Terminplan (#329): Excel-Vorlage an Primar, Datenlieferung, Linkversand, Unterschriften, Beilagen,
+  Zuteilungsbriefe. Einstellung «Ferien der Schule» mit Warnung bei Ferien oder Wochenende, Terminliste zum Drucken.
+- Elterninformation zur Unterschrift (#330): Abschnitt «Unterschrift» auf /info/eltern und Kurzinformation als PDF.
+- Abschnitt «Begriffe» auf /info (#328).
+
 ### Geändert
 
+- Begriffe (#328): «Übertrittsempfehlung» statt «Empfehlung», «Zuteilungsempfehlung» und «provisorischer
+  Zuteilungsvorschlag»; «Einschulung» bleibt.
 - Adressen und Domains in der Oberfläche (#320): Die erlaubten E-Mail-Domains der Klassenlehrpersonen stehen je
   Primarschulgemeinde unter Verwaltung › Schulen («E-Mail-Domains der Lehrpersonen», zusätzlich zur Domain der Gemeinde
   und ihrer Funktions-E-Mail). Erlaubte Domains der Schule, Domains der Sek-Lehrpersonen und die Funktionsadressen der

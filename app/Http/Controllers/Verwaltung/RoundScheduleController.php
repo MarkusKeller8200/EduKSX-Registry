@@ -37,9 +37,11 @@ class RoundScheduleController extends Controller
             throw ValidationException::withMessages(['lock_version' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
         }
         $hints = RoundSchedule::hints($round);
+        // Ferien oder Wochenende (#329, U73): nur Hinweis, gespeichert wird trotzdem
+        $warnings = RoundSchedule::warnings($round);
 
-        return back()->with('status', $hints === []
-            ? 'Terminplan gespeichert.'
-            : 'Terminplan gespeichert. Bitte Reihenfolge prüfen: '.implode(' ', $hints));
+        return back()->with('status', trim('Terminplan gespeichert.'
+            .($hints === [] ? '' : ' Bitte Reihenfolge prüfen: '.implode(' ', $hints))
+            .($warnings === [] ? '' : ' Bitte prüfen: '.implode(' ', $warnings))));
     }
 }

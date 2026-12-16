@@ -40,6 +40,7 @@ use App\Retention\RetentionCatalog;
 use App\Retention\RetentionDates;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
+use App\Transition\ExitOutcome;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Import\ImportFields;
 use App\Transition\MeasureType;
@@ -449,6 +450,10 @@ final class SubjectAccessReport
         $sensitive = $this->can('placement_decisions.read_sensitive');
         $personal = $this->can('transition_students.read_personal');
         $k4 = $this->can('transition_students.read_special_needs');
+        // Resultat nach dem Abschluss auch ohne Zuteilungsentscheid im Leseprotokoll (Auflage 1245)
+        if ($sensitive && $s->exit_outcome !== null) {
+            $this->reads['placement'] = true;
+        }
 
         $categories = [];
         $categories[] = $this->category('master', 'Stammdaten (K1)', 'transition_students', null, fn (): array => [[
@@ -463,6 +468,9 @@ final class SubjectAccessReport
                 'Stand' => StudentStage::of($s, $sensitive)->label(),
                 'Personalien geprüft am' => self::date($s->personal_data_reviewed_at),
                 'Nicht eintretend seit' => self::date($s->not_entering_at),
+                // Resultat nach dem Abschluss (#324, Auflage 1233): Wert nur mit read_sensitive
+                'Resultat nach dem Abschluss' => $sensitive ? $s->exitOutcome()?->label() : (($s->exitOutcome()?->leaves() ?? false) ? ExitOutcome::NOT_PLACED_LABEL : null),
+                'Resultat erfasst am' => $sensitive ? self::date($s->exit_outcome_at) : null,
                 'In die Schullaufbahn übernommen am' => self::date($s->career_transferred_at),
             ]),
         ]]);
@@ -520,6 +528,7 @@ final class SubjectAccessReport
             return $this->nonEmpty([$this->fields([
                 'Angemeldet für das Gymnasium' => $f->is_registered_gymnasium ? 'ja' : null,
                 'Angemeldet für eine Privatschule' => $f->is_registered_private_school ? 'ja' : null,
+                'Angemeldet für eine Sportschule' => $f->is_registered_sport_school ? 'ja' : null,
                 'Bemerkungen' => $this->free($f->remarks),
                 'Bemerkungen unterschrieben in' => $f->remarks_signed_place,
                 'Bemerkungen unterschrieben am' => self::date($f->remarks_signed_on),
@@ -580,6 +589,8 @@ final class SubjectAccessReport
                     'Gespräch in' => $d->conversation_place,
                     'Korrespondenzweg' => $d->conversation_mode !== null ? ConversationMode::tryFrom($d->conversation_mode)?->label() : null,
                     'Bemerkung zum Gespräch' => $this->free($d->conversation_remark),
+                    // Aktennotiz zum Zweitgespräch (#325, Auflage 1234): nur als «Freitext vorhanden» (Auflage 951)
+                    'Aktennotiz zum Zweitgespräch' => $this->free($d->file_note),
                     'Erklärung der Eltern' => match ($d->parent_consent) {
                         ParentConsent::Agreed->value => 'einverstanden', ParentConsent::Disagreed->value => 'nicht einverstanden', default => null,
                     },

@@ -26,9 +26,9 @@ const STEPS: { title: string; when: string; text: string }[] = [
         text: 'Sie besprechen den Stand mit den Eltern und dem Kind.',
     },
     {
-        title: 'Zuteilungsempfehlung',
+        title: 'Übertrittsempfehlung',
         when: 'Bis Mitte März',
-        text: 'Sie formulieren eine begründete Empfehlung für Abteilung und Anforderungsstufen.',
+        text: 'Sie formulieren eine begründete Übertrittsempfehlung für Abteilung und Anforderungsstufen.',
     },
     {
         title: 'Erstes Übertrittsgespräch',

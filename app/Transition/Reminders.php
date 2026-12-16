@@ -4,11 +4,13 @@ namespace App\Transition;
 
 use App\Jobs\SendTransitionMail;
 use App\Mail\ReminderMail;
+use App\Mail\SignatureReminderMail;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Transition\Assistant\TeacherChecklist;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -84,6 +86,85 @@ final class Reminders
         return $deadlines->first();
     }
 
+    /**
+     * Erinnerung an fehlende Unterschriften der Eltern (#326, U69, Auflagen 1239, 1240), automatisch: ab
+     * `reminder_days_before` Tagen vor «Unterschriften der Eltern bis», höchstens einmal je Frist, Klasse und Lehrperson.
+     * Gibt die Anzahl versandter Erinnerungen zurück.
+     */
+    public function sendSignaturesDue(TransitionRound $round, ?Carbon $now = null): int
+    {
+        $now ??= now();
+        $due = $round->signatures_due_on;
+        if ($round->status !== RoundStatus::Open || $round->reminder_days_before === null || $due === null || $now->greaterThan($due->copy()->endOfDay())) {
+            return 0;
+        }
+        $windowStart = $due->copy()->subDays($round->reminder_days_before)->startOfDay();
+        if ($now->lessThan($windowStart)) {
+            return 0;
+        }
+
+        return $this->remindSignatures($round, null, $windowStart);
+    }
+
+    /** Sofort an fehlende Unterschriften erinnern (Verwaltung), höchstens einmal am selben Tag je Klasse und Lehrperson. */
+    public function sendSignaturesNow(TransitionRound $round, ?TransitionClass $only = null, ?Carbon $now = null): int
+    {
+        $now ??= now();
+        $due = $round->signatures_due_on;
+        if ($round->status !== RoundStatus::Open || $due === null || $now->greaterThan($due->copy()->endOfDay())) {
+            return 0;
+        }
+
+        return $this->remindSignatures($round, $only, $now->copy()->startOfDay());
+    }
+
+    /**
+     * Fehlende Unterschriften je Klasse (#326): eingeteilte Kinder (nicht «nicht eintretend», nicht «nicht einzuteilen»)
+     * ohne alle nötigen Unterschriften ausser der Rückseite, digital, vor Ort oder auf Papier (TeacherChecklist::signed,
+     * Auflage 1240). Nur Zahlen, keine Namen.
+     *
+     * @return array<string, array{missing: int, total: int}> Klasse → Zahlen
+     */
+    public function missingSignatures(TransitionRound $round): array
+    {
+        $counts = [];
+        foreach ($this->signatureClasses($round) as $class) {
+            $counts[$class->id] = ['missing' => $this->missingCount($class), 'total' => $class->students->count()];
+        }
+
+        return $counts;
+    }
+
+    private function remindSignatures(TransitionRound $round, ?TransitionClass $only, Carbon $since): int
+    {
+        $sent = 0;
+        foreach ($this->signatureClasses($round, $only) as $class) {
+            $missing = $this->missingCount($class);
+            if ($missing > 0) {
+                $sent += $this->remind($class, $round->signatures_due_on ?? now(), $since, $missing);
+            }
+        }
+
+        return $sent;
+    }
+
+    private function missingCount(TransitionClass $class): int
+    {
+        return $class->students->reject(fn (TransitionStudent $s): bool => TeacherChecklist::signed($s))->count();
+    }
+
+    /** @return iterable<TransitionClass> Klassen mit den eingeteilten Kindern und allem für die Unterschrift */
+    private function signatureClasses(TransitionRound $round, ?TransitionClass $only = null): iterable
+    {
+        $query = TransitionClass::query()->where('transition_round_id', $round->id)
+            ->with(['school', 'students' => fn ($q) => $q->placeable()->with(['form', 'placementDecisions', 'signatureRequests', 'onsiteSignatures', 'round'])]);
+        if ($only !== null) {
+            $query->whereKey($only->id);
+        }
+
+        return $query->orderBy('name')->get()->each(fn (TransitionClass $c) => $c->setRelation('round', $round));
+    }
+
     /** @return iterable<TransitionClass> */
     private function classes(TransitionRound $round, ?TransitionClass $only = null): iterable
     {
@@ -96,16 +177,20 @@ final class Reminders
         return $query->orderBy('name')->get()->each(fn (TransitionClass $c) => $c->setRelation('round', $round));
     }
 
-    /** Erinnerung an jede Lehrperson der Klasse mit gültigem Link, sofern seit `$since` keine an sie ging. */
-    private function remind(TransitionClass $class, Carbon $deadline, Carbon $since): int
+    /**
+     * Erinnerung an jede Lehrperson der Klasse mit gültigem Link, sofern seit `$since` keine derselben Art an sie ging.
+     * Mit `$missing` die Erinnerung an fehlende Unterschriften (#326), sonst an offene Formulare.
+     */
+    private function remind(TransitionClass $class, Carbon $deadline, Carbon $since, ?int $missing = null): int
     {
+        $type = $missing === null ? 'reminder' : 'signature_reminder';
         $links = AccessLink::query()->where('transition_class_id', $class->id)
             ->whereNull('revoked_at')->whereNull('locked_at')->where('expires_at', '>', now())
             ->with('teacher')->get();
         $sent = 0;
         foreach ($links as $link) {
             // gleiche Klasse und Lehrperson, auch über einen früheren Link (neu senden)
-            $already = EmailDispatch::query()->where('message_type', 'reminder')->where('created_at', '>=', $since)
+            $already = EmailDispatch::query()->where('message_type', $type)->where('created_at', '>=', $since)
                 ->whereIn('access_link_id', AccessLink::query()->where('transition_class_id', $class->id)
                     ->where('transition_teacher_id', $link->transition_teacher_id)->select('id'))
                 ->exists();
@@ -113,21 +198,21 @@ final class Reminders
                 continue;
             }
             $teacher = $link->teacher;
-            DB::transaction(function () use ($class, $link, $teacher, $deadline): void {
+            DB::transaction(function () use ($class, $link, $teacher, $deadline, $type, $missing): void {
                 $dispatch = EmailDispatch::query()->create([
                     'transition_round_id' => $class->transition_round_id,
                     'access_link_id' => $link->id,
-                    'message_type' => 'reminder',
+                    'message_type' => $type,
                     'recipient_email' => $teacher->email,
                     'status' => 'queued',
                 ]);
-                SendTransitionMail::dispatch($dispatch->id, $dispatch->organization_id, (new ReminderMail(
-                    trim($teacher->given_name.' '.$teacher->family_name),
-                    $class->name,
-                    $class->school->name,
-                    $deadline->format('d.m.Y'),
-                    ($link->sent_at ?? $link->created_at ?? now())->format('d.m.Y'),
-                ))->signedBy($class->sending_municipality_id))->afterCommit();
+                $name = trim($teacher->given_name.' '.$teacher->family_name);
+                $invitedOn = ($link->sent_at ?? $link->created_at ?? now())->format('d.m.Y');
+                // fehlende Unterschriften (#326): nur die Zahl, keine Namen von Kindern (Auflage 1239)
+                $mail = $missing === null
+                    ? new ReminderMail($name, $class->name, $class->school->name, $deadline->format('d.m.Y'), $invitedOn)
+                    : new SignatureReminderMail($name, $class->name, $class->school->name, $deadline->format('d.m.Y'), $missing, $invitedOn);
+                SendTransitionMail::dispatch($dispatch->id, $dispatch->organization_id, $mail->signedBy($class->sending_municipality_id))->afterCommit();
             });
             $sent++;
         }

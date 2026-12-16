@@ -55,6 +55,13 @@ type Round = {
     closed_at: string | null;
     schedule: Record<keyof ScheduleFormData, string | null>;
     schedule_hints: string[];
+    /** alle Termine chronologisch mit Warnung Ferien/Wochenende (#329) */
+    schedule_list?: {
+        key: string;
+        label: string;
+        date: string;
+        warning: string | null;
+    }[];
     delivery_default_due: string;
 };
 
@@ -157,16 +164,16 @@ export default function RoundShow({
     const [scheduling, setScheduling] = useState(false);
     // Terminplan (#66, U28): eigenes Formular, Reihenfolge nur als Hinweis
     const schedule = useForm<ScheduleFormData & { lock_version: number }>({
-        info_event_on: round.schedule.info_event_on ?? '',
-        preliminary_talk_due_on: round.schedule.preliminary_talk_due_on ?? '',
-        assessment_due_on: round.schedule.assessment_due_on ?? '',
-        second_talk_report_due_on:
-            round.schedule.second_talk_report_due_on ?? '',
-        second_talks_from_on: round.schedule.second_talks_from_on ?? '',
-        board_meeting_on: round.schedule.board_meeting_on ?? '',
-        effective_on: round.schedule.effective_on ?? '',
+        ...(Object.fromEntries(
+            SCHEDULE_FIELDS.map((field) => [
+                field.key,
+                round.schedule[field.key] ?? '',
+            ]),
+        ) as ScheduleFormData),
         lock_version: round.lock_version,
     });
+    const scheduleList = round.schedule_list ?? [];
+    const scheduleWarnings = scheduleList.filter((e) => e.warning !== null);
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const form = useForm<
         RoundFormData & { status: string; lock_version: number }
@@ -380,14 +387,66 @@ export default function RoundShow({
                         </p>
                     </Alert>
                 ) : null}
-                <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-                    {SCHEDULE_FIELDS.map((field) => (
-                        <div key={field.key} className="contents">
-                            <dt className="font-medium">{field.label}</dt>
-                            <dd>{formatDate(round.schedule[field.key])}</dd>
-                        </div>
-                    ))}
-                </dl>
+                {scheduleWarnings.length > 0 ? (
+                    <Alert
+                        variant="warning"
+                        title="Termine in den Ferien oder am Wochenende"
+                    >
+                        <ul className="list-disc pl-5">
+                            {scheduleWarnings.map((e) => (
+                                <li key={e.key}>
+                                    {`«${e.label}» (${formatDate(e.date)}) ${e.warning}.`}
+                                </li>
+                            ))}
+                        </ul>
+                        <p className="mt-1">
+                            Die Ferien pflegt die Administration unter
+                            Einstellungen › Stufenübertritt.
+                        </p>
+                    </Alert>
+                ) : null}
+                {scheduleList.length === 0 ? (
+                    <p className="text-sm">Noch keine Termine erfasst.</p>
+                ) : (
+                    <table className="w-full text-left text-sm">
+                        <caption className="sr-only">
+                            Termine chronologisch
+                        </caption>
+                        <thead>
+                            <tr>
+                                <th scope="col" className="py-1 pr-4">
+                                    Datum
+                                </th>
+                                <th scope="col" className="py-1 pr-4">
+                                    Termin
+                                </th>
+                                <th scope="col" className="py-1">
+                                    Hinweis
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {scheduleList.map((e) => (
+                                <tr key={e.key} className="border-t">
+                                    <td className="py-1 pr-4 whitespace-nowrap">
+                                        {formatDate(e.date)}
+                                    </td>
+                                    <td className="py-1 pr-4">{e.label}</td>
+                                    <td className="py-1">
+                                        {e.warning
+                                            ? `Achtung: ${e.warning}`
+                                            : ''}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
+                <div className="print:hidden">
+                    <Button variant="outline" onClick={() => window.print()}>
+                        Terminliste drucken
+                    </Button>
+                </div>
             </PageSection>
 
             <MunicipalityDeliveries
@@ -487,9 +546,9 @@ export default function RoundShow({
                             Für den Import in Escola. Die Datei enthält{' '}
                             {kinder(exportCounts.exportable)} der Einschulung «
                             {round.name}» mit massgebender Abteilung. Nicht
-                            enthalten: Kinder «nicht eintretend» (
-                            {exportCounts.not_entering}) und Kinder ohne
-                            massgebende Abteilung (
+                            enthalten: Kinder «nicht eintretend» oder «nicht
+                            einzuteilen» ({exportCounts.not_entering}) und
+                            Kinder ohne massgebende Abteilung (
                             {exportCounts.without_placement}).
                         </p>
                     )}

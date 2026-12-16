@@ -26,6 +26,90 @@ import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
+type ExitOutcomeProps = {
+    value: string | null;
+    label: string | null;
+    recorded_at: string | null;
+    recorded_by: string | null;
+    editable: boolean;
+    not_placed: boolean;
+};
+
+/**
+ * Resultat nach dem Abschluss (#324, U65/U66): Gymiprüfung, Sportschule, Privatschule. Erfasst die Sek-Verwaltung nach
+ * Meldung der Lehrperson; das Formular bleibt abgeschlossen, die Unterschriften bleiben gültig. Ohne Recht nur
+ * «nicht einzuteilen» (Auflage 1233).
+ */
+function ExitOutcomeSection({
+    studentId,
+    outcome,
+    options,
+}: {
+    studentId: string;
+    outcome: ExitOutcomeProps;
+    options: Option[];
+}) {
+    const form = useForm<{ exit_outcome: string }>({
+        exit_outcome: outcome.value ?? '',
+    });
+
+    return (
+        <PageSection
+            id="exit-outcome-heading"
+            title="Resultat nach dem Abschluss"
+            description="Gymiprüfung, Sportschule oder Privatschule, sobald die Lehrperson das Resultat meldet. Das Formular muss dafür nicht wieder geöffnet werden; die Unterschriften der Eltern bleiben gültig."
+            columns={1}
+        >
+            {outcome.label !== null ? (
+                <p>
+                    <Badge variant="outline">{outcome.label}</Badge>
+                    {outcome.recorded_at !== null
+                        ? ` Erfasst am ${formatDate(outcome.recorded_at)}${outcome.recorded_by ? ` von ${outcome.recorded_by}` : ''}.`
+                        : null}
+                </p>
+            ) : null}
+            {outcome.not_placed ? (
+                <p className="text-sm">
+                    Das Kind wird nicht eingeteilt. Steht der Eintritt an die
+                    andere Schule fest, bitte das Kind als «nicht eintretend»
+                    markieren; erst dann werden die erweiterten Angaben
+                    gelöscht.
+                </p>
+            ) : null}
+            {outcome.editable ? (
+                <form
+                    className="flex flex-wrap items-end gap-3"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        form.put(`/verwaltung/kinder/${studentId}/resultat`, {
+                            preserveScroll: true,
+                        });
+                    }}
+                >
+                    <Field label="Resultat" error={form.errors.exit_outcome}>
+                        <NativeSelect
+                            value={form.data.exit_outcome}
+                            onChange={(e) =>
+                                form.setData('exit_outcome', e.target.value)
+                            }
+                        >
+                            <option value="">Kein Resultat</option>
+                            {options.map((o) => (
+                                <option key={o.value} value={o.value}>
+                                    {o.label}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                    <Button type="submit" disabled={form.processing}>
+                        Resultat speichern
+                    </Button>
+                </form>
+            ) : null}
+        </PageSection>
+    );
+}
+
 type Guardian = {
     position: number;
     relationship: string;
@@ -33,6 +117,8 @@ type Guardian = {
     first_name: string | null;
     email: string | null;
     mobile_phone: string | null;
+    /** Vermerk «keine Zustellung» (#327) */
+    no_delivery?: boolean;
 };
 
 type StudentView = {
@@ -82,6 +168,8 @@ type Props = {
               conversation_held_on: string | null;
               by_correspondence: boolean;
               paper_received_on: string | null;
+              /** Aktennotiz zum Zweitgespräch (#325), nur ZE2 */
+              file_note?: string | null;
           }[]
         | null;
     /** Prozess nach VSA (#66), nur mit Recht «Zuteilung lesen» nach dem Abschluss */
@@ -90,6 +178,7 @@ type Props = {
     placement: string | null;
     gymnasium: boolean | null;
     private_school: boolean | null;
+    sport_school?: boolean | null;
     /** Formular der Sekundarschule (#124, M6); ohne: kein Gymnasium/Privatschule und kein PDF Formular */
     school_form: boolean;
     /** Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B); ohne: keine Rückseite und keine Papierbestätigung */
@@ -135,6 +224,9 @@ type Props = {
         special_needs: boolean;
     };
     not_entering: NotEntering;
+    /** Resultat nach dem Abschluss (#324): Wert nur mit Recht, sonst nur «nicht einzuteilen» */
+    exit_outcome?: ExitOutcomeProps | null;
+    exit_outcomes?: Option[];
     /** Einteilungswünsche (#115): null ohne Recht «Wünsche erfassen» */
     wishes: Wish[] | null;
     wish_kinds: Option[];
@@ -226,6 +318,77 @@ const CONSENT: Record<string, string> = {
 };
 
 /** Kind im Detail nach Kategorie (K1–K4, StudentView); Rückseite erst nach Abschluss und Bestätigung. */
+/**
+ * Vermerk «keine Zustellung» je erziehungsberechtigte Person (#327, U70): mit Nachfrage vor dem Setzen, Fehler (z. B.
+ * abgeschlossene Einschulung) direkt beim Knopf, Beschriftung mit dem Namen der Person (WCAG 2.4.6).
+ */
+function NoDeliveryToggle({
+    studentId,
+    position,
+    name,
+    active,
+}: {
+    studentId: string;
+    position: number;
+    name: string;
+    active: boolean;
+}) {
+    const [confirming, setConfirming] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const submit = () =>
+        router.put(
+            `/verwaltung/kinder/${studentId}/eltern/${position}/zustellung`,
+            { no_delivery: !active },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setConfirming(false);
+                    setError(null);
+                },
+                onError: (errors) => {
+                    setConfirming(false);
+                    setError(
+                        Object.values(errors)[0] ??
+                            'Der Vermerk liess sich nicht speichern.',
+                    );
+                },
+            },
+        );
+
+    return (
+        <>
+            <Button
+                variant="ghost"
+                size="sm"
+                className="ml-2"
+                aria-label={
+                    active
+                        ? `«Keine Zustellung» aufheben für ${name}`
+                        : `Keine Zustellung vermerken für ${name}`
+                }
+                onClick={() => (active ? submit() : setConfirming(true))}
+            >
+                {active
+                    ? '«Keine Zustellung» aufheben'
+                    : 'Keine Zustellung vermerken'}
+            </Button>
+            {error ? (
+                <span role="alert" className="block text-sm text-destructive">
+                    {error}
+                </span>
+            ) : null}
+            <AlertDialog
+                open={confirming}
+                onOpenChange={setConfirming}
+                title="Keine Zustellung vermerken?"
+                description={`${name} erhält danach keine Mitteilungen der Registry mehr (Deepsign, Elternzugang, Zuteilungsentscheid, Zweitgespräch). Bitte keinen Grund notieren.`}
+                confirmLabel="Vermerken"
+                onConfirm={submit}
+            />
+        </>
+    );
+}
+
 export default function AdminStudentShow(props: Props) {
     const { auth, errors } = usePage<
         SharedProps & { errors: Record<string, string> }
@@ -458,6 +621,24 @@ export default function AdminStudentShow(props: Props) {
                                         {g.first_name} {g.last_name} ·{' '}
                                         {g.email ?? '–'} ·{' '}
                                         {g.mobile_phone ?? '–'}
+                                        {g.no_delivery ? (
+                                            <>
+                                                {' '}
+                                                <Badge variant="outline">
+                                                    keine Zustellung
+                                                </Badge>
+                                            </>
+                                        ) : null}
+                                        {auth?.can[
+                                            'transition_rounds.write'
+                                        ] === true && !props.round_closed ? (
+                                            <NoDeliveryToggle
+                                                studentId={student.id}
+                                                position={g.position}
+                                                name={`${g.first_name ?? ''} ${g.last_name}`.trim()}
+                                                active={g.no_delivery === true}
+                                            />
+                                        ) : null}
                                     </dd>
                                 </div>
                             ))}
@@ -496,6 +677,14 @@ export default function AdminStudentShow(props: Props) {
                                       {d.paper_received_on
                                           ? `, auf Papier unterschrieben (bestätigt am ${formatDate(d.paper_received_on)})`
                                           : ''}
+                                      {d.file_note ? (
+                                          <span className="mt-1 block whitespace-pre-line">
+                                              <span className="font-medium">
+                                                  Aktennotiz:
+                                              </span>{' '}
+                                              {d.file_note}
+                                          </span>
+                                      ) : null}
                                   </dd>
                               </div>
                           ))
@@ -547,6 +736,7 @@ export default function AdminStudentShow(props: Props) {
                                     props.private_school
                                         ? 'Privatschule'
                                         : null,
+                                    props.sport_school ? 'Sportschule' : null,
                                 ]
                                     .filter(Boolean)
                                     .join(', ') || '–'}
@@ -999,6 +1189,13 @@ export default function AdminStudentShow(props: Props) {
                 </PageSection>
             ) : null}
 
+            {props.exit_outcome ? (
+                <ExitOutcomeSection
+                    studentId={student.id}
+                    outcome={props.exit_outcome}
+                    options={props.exit_outcomes ?? []}
+                />
+            ) : null}
             {props.not_entering.can_mark ? (
                 <PageSection
                     id="not-entering-heading"

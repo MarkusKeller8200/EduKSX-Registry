@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\Bista;
+use App\Transition\ExitOutcome;
 use App\Transition\Provisional\ProvisionalPlacements;
 use Database\Factories\TransitionStudentFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -47,6 +48,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $learner_id Person der Schullaufbahn nach der Übernahme (#81)
  * @property Carbon|null $career_transferred_at
  * @property Carbon|null $not_entering_at tritt nicht in die Sekundarschule ein (#67, U31), ohne Grund
+ * @property string|null $exit_outcome Resultat nach dem Abschluss (#324, U66), Wert von ExitOutcome
+ * @property Carbon|null $exit_outcome_at
+ * @property string|null $exit_outcome_by_id
  * @property int $lock_version
  * @property int|null $escola_student_id
  * @property Carbon|null $escola_link_confirmed_at
@@ -131,6 +135,7 @@ class TransitionStudent extends Model
             'escola_link_confirmed_at' => 'datetime',
             'career_transferred_at' => 'datetime',
             'not_entering_at' => 'datetime',
+            'exit_outcome_at' => 'datetime',
             'bista_missing_mask' => 'integer',
         ];
     }
@@ -150,6 +155,31 @@ class TransitionStudent extends Model
     public function scopeNotEntering(Builder $query): void
     {
         $query->whereNotNull($query->qualifyColumn('not_entering_at'));
+    }
+
+    /**
+     * Kinder, die eingeteilt werden (#324, U66): eintretend und ohne Resultat «Eintritt Gymnasium, Sportschule oder
+     * Privatschule». Für Klasseneinteilung, Zuteilung und Erinnerungen an fehlende Unterschriften.
+     *
+     * @param  Builder<TransitionStudent>  $query
+     */
+    public function scopePlaceable(Builder $query): void
+    {
+        $column = $query->qualifyColumn('exit_outcome');
+        $query->whereNull($query->qualifyColumn('not_entering_at'))
+            ->where(fn (Builder $q) => $q->whereNull($column)->orWhereNotIn($column, ExitOutcome::leavingValues()));
+    }
+
+    /** Resultat nach dem Abschluss (#324), null ohne bzw. bei unbekanntem Wert. */
+    public function exitOutcome(): ?ExitOutcome
+    {
+        return $this->exit_outcome === null ? null : ExitOutcome::tryFrom($this->exit_outcome);
+    }
+
+    /** Nicht einzuteilen (#324, U66): «nicht eintretend» oder Eintritt an eine andere Schule. */
+    public function isNotPlaced(): bool
+    {
+        return $this->not_entering_at !== null || ($this->exitOutcome()?->leaves() ?? false);
     }
 
     public function isNotEntering(): bool

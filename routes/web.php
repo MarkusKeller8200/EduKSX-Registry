@@ -21,6 +21,7 @@ use App\Http\Controllers\Eltern\BookingController as ParentBookingController;
 use App\Http\Controllers\Eltern\DetailsController as ParentDetailsController;
 use App\Http\Controllers\Eltern\OverviewController as ParentOverviewController;
 use App\Http\Controllers\Eltern\ResponseController as ParentResponseController;
+use App\Http\Controllers\ListTemplateController;
 use App\Http\Controllers\Primar\ClassesController as PrimaryClassesController;
 use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
@@ -58,7 +59,9 @@ use App\Http\Controllers\Verwaltung\DeliveryController;
 use App\Http\Controllers\Verwaltung\EscolaBatchController;
 use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\EscolaImportFileController;
+use App\Http\Controllers\Verwaltung\ExitOutcomeController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
+use App\Http\Controllers\Verwaltung\GuardianDeliveryController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\PaperCodeController;
@@ -86,6 +89,7 @@ use App\Http\Middleware\MailConnectionAudit;
 use App\Http\Middleware\TransitionHeaders;
 use App\Support\RegistrySettings;
 use App\Support\SearchIndex;
+use App\Transition\Parents\Info\SignatureInfo;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\File;
@@ -125,7 +129,17 @@ Route::get('/rechtliches', fn () => Inertia::render('rechtliches', [
 // ohne Orts- oder Schulnamen im Code (Kontakt aus den Einstellungen, #314); die Seite der Schulverwaltung Sekundarschule nur angemeldet (unten).
 Route::get('/info', fn () => Inertia::render('info/index'))->name('info');
 // Kontaktblock aus «Kontakt und Anschrift Sekundarschule» (#314, Wunsch Markus: überall, wo es Sinn macht)
-Route::get('/info/eltern', fn () => Inertia::render('info/eltern', ['school' => RegistrySettings::schoolContact()]))->name('info.eltern');
+Route::get('/info/eltern', fn () => Inertia::render('info/eltern', [
+    'school' => RegistrySettings::schoolContact(),
+    // Abschnitt «Unterschrift» und Kurzinformation als PDF (#330, Auflage 1242): ohne Personendaten
+    'signature' => SignatureInfo::props(),
+    'signaturePdf' => route('info.eltern.signature-pdf'),
+]))->name('info.eltern');
+Route::get('/info/eltern/unterschrift.pdf', fn () => response((new SignatureInfo)->bytes(), 200, [
+    'Content-Type' => 'application/pdf',
+    'Content-Disposition' => 'inline; filename="'.SignatureInfo::FILENAME.'"',
+    'X-Content-Type-Options' => 'nosniff',
+]))->middleware('throttle:30,1')->name('info.eltern.signature-pdf');
 Route::get('/info/lehrpersonen', fn () => Inertia::render('info/lehrpersonen', ['school' => RegistrySettings::schoolContact()]))->name('info.lehrpersonen');
 Route::get('/info/schritte', fn () => Inertia::render('info/schritte'))->name('info.schritte');
 // Kontakt aus den Angaben der Schule (Einstellungen bzw. REGISTRY_SCHOOL_*), nie fest im Code; nur Funktionsangaben
@@ -230,6 +244,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Feste Menüadressen (Kinder, Klassen, Liste) auf den Lieferauftrag der eigenen Gemeinde mit der nächsten Frist
         Route::get('/aktuell/{part}', [PrimaryHomeController::class, 'go'])->whereIn('part', ['kinder', 'klassen', 'liste'])->name('go');
         Route::get('/einschulungen/{round}/liste', [DeliveryImportController::class, 'createDelivery'])->whereUuid('round')->name('import.create');
+        // Excel-Vorlage der Liste (#327, U71)
+        Route::get('/vorlage-liste.xlsx', ListTemplateController::class)->name('list-template');
         Route::post('/einschulungen/{round}/liste', [DeliveryImportController::class, 'storeDelivery'])->whereUuid('round')->middleware('throttle:20,1')->name('import.store');
         Route::get('/importe/{run}/zuordnung', [DeliveryImportController::class, 'mapping'])->whereUuid('run')->name('import.mapping');
         Route::post('/importe/{run}/zuordnung', [DeliveryImportController::class, 'saveMapping'])->whereUuid('run')->name('import.mapping.save');
@@ -321,6 +337,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
 
         Route::middleware('can:imports.write')->group(function (): void {
             Route::get('/einschulungen/{round}/import', [ImportController::class, 'create'])->name('import.create');
+            // Excel-Vorlage der Liste (#327, U71)
+            Route::get('/vorlage-liste.xlsx', ListTemplateController::class)->name('list-template');
             Route::post('/einschulungen/{round}/import', [ImportController::class, 'store'])->name('import.store');
             Route::get('/importe/{run}/zuordnung', [ImportController::class, 'mapping'])->name('import.mapping');
             Route::post('/importe/{run}/zuordnung', [ImportController::class, 'saveMapping'])->name('import.mapping.save');
@@ -366,12 +384,19 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             // Erinnerungen (G2, #20)
             Route::post('/klassen/{class}/erinnerung', [TransitionClassController::class, 'remind'])->middleware('throttle:20,1')->name('klassen.remind');
             Route::post('/einschulungen/{round}/erinnerungen', [TransitionRoundController::class, 'remind'])->middleware('throttle:10,1')->name('runden.remind');
+            // fehlende Unterschriften der Eltern (#326, U69)
+            Route::post('/einschulungen/{round}/erinnerungen-unterschriften', [TransitionRoundController::class, 'remindSignatures'])->middleware('throttle:10,1')->name('runden.remind-signatures');
         });
         // E-Mail-Adresse der Klassenlehrperson ändern (C3, #18): nur transition_rounds.admin (#85, Auflage 137)
         Route::put('/lehrpersonen/{teacher}/email', [TransitionClassController::class, 'changeEmail'])->middleware('can:transition_rounds.admin')->name('lehrpersonen.email');
         // Frist der Klasse verlängern (H1, #21), Formular wieder öffnen (D4, #19)
         Route::post('/klassen/{class}/frist', [TransitionClassController::class, 'extendDeadline'])->middleware('can:transition_rounds.write')->name('klassen.deadline');
         Route::post('/kinder/{student}/wieder-oeffnen', [TransitionClassController::class, 'reopen'])->middleware('can:transition_rounds.write')->name('kinder.reopen');
+        // Vermerk «keine Zustellung» je erziehungsberechtigte Person (#327, U70)
+        Route::put('/kinder/{student}/eltern/{position}/zustellung', [GuardianDeliveryController::class, 'update'])->whereUuid('student')->whereIn('position', ['1', '2'])
+            ->middleware(['can:transition_rounds.write', 'can:transition_students.read_personal'])->name('kinder.no-delivery');
+        // Resultat nach dem Abschluss (#324, U65): Gymiprüfung, Sportschule, Privatschule
+        Route::put('/kinder/{student}/resultat', [ExitOutcomeController::class, 'update'])->whereUuid('student')->middleware('can:transition_rounds.write')->name('kinder.exit-outcome');
         Route::get('/kinder/{student}', [TransitionClassController::class, 'student'])->middleware('can:placement_decisions.read')->name('kinder.show');
         // Auskunft nach § 20 IDG (#23, U60, Auflagen 930, 949): Zusatzrolle «Auskunft», frischer zweiter Faktor, throttle
         Route::middleware(['can:subject_access.export', 'two-factor.fresh'])->group(function (): void {

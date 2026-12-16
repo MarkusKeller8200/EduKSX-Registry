@@ -40,6 +40,12 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $second_talks_from_on Terminplan: Zweitgespräche ab (#213)
  * @property Carbon|null $board_meeting_on Terminplan: Promotionssitzung der Schulpflege
  * @property Carbon|null $effective_on Terminplan: wirksam ab
+ * @property Carbon|null $template_sent_on Terminplan (#329): Excel-Vorlage an die Primarschulverwaltungen
+ * @property Carbon|null $data_delivery_due_on Terminplan (#329): Datenlieferung Primar bis
+ * @property Carbon|null $links_sent_on Terminplan (#329): Linkversand an die Klassenlehrpersonen
+ * @property Carbon|null $signatures_due_on Frist Unterschriften der Eltern (#326, U69)
+ * @property Carbon|null $attachments_due_on Terminplan (#329): Abgabe Beilagen bis
+ * @property Carbon|null $decision_letters_on Terminplan (#329): Versand Zuteilungsbriefe
  * @property Carbon|null $career_transferred_at erste Übernahme in die Schullaufbahn (#81)
  * @property Carbon|null $placement_completed_at Abschlussvermerk der Klasseneinteilung (#31, F8)
  * @property string|null $placement_completed_by_id
@@ -58,6 +64,8 @@ class TransitionRound extends Model
     protected $fillable = ['name', 'school_year_start', 'submission_due_on', 'second_submission_due_on', 'links_valid_until_on', 'placement_requests_due_on', 'reminder_days_before', 'status',
         'info_event_on', 'preliminary_talk_due_on', 'assessment_due_on', 'board_meeting_on', 'effective_on',
         'second_talk_report_due_on', 'second_talks_from_on',
+        // weitere Termine (#329) und Frist Unterschriften (#326)
+        'template_sent_on', 'data_delivery_due_on', 'links_sent_on', 'signatures_due_on', 'attachments_due_on', 'decision_letters_on',
         // Sek-Modell der Einschulung (#124, M4): Kopie der Vorgabe beim Anlegen
         'divisions', 'level_subjects', 'levels', 'school_form', 'special_needs_page'];
 
@@ -87,6 +95,12 @@ class TransitionRound extends Model
             'second_talks_from_on' => 'date',
             'board_meeting_on' => 'date',
             'effective_on' => 'date',
+            'template_sent_on' => 'date',
+            'data_delivery_due_on' => 'date',
+            'links_sent_on' => 'date',
+            'signatures_due_on' => 'date',
+            'attachments_due_on' => 'date',
+            'decision_letters_on' => 'date',
             'lock_version' => 'integer',
         ];
     }

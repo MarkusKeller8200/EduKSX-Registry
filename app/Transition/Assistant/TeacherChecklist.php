@@ -49,8 +49,9 @@ final class TeacherChecklist
      * Alle nötigen Dokumente ausser der Rückseite (Auflage 248) unterschrieben: Formular bzw. Zuteilungsentscheid 1 und,
      * ohne Formular der Sekundarschule bei Nichteinigung, der Zuteilungsentscheid 2 als eigenes Dokument (#124). Digital
      * (Deepsign), auf Papier bestätigt (Papier zuordnen, Entscheid 11.12.2026) oder vor Ort unterschrieben (#201, U44).
+     * Auch für die Erinnerung an fehlende Unterschriften (#326, Auflage 1240).
      */
-    private static function signed(TransitionStudent $student): bool
+    public static function signed(TransitionStudent $student): bool
     {
         $kinds = array_diff(SignatureWorkflow::kinds($student), [SignatureRequest::KIND_SPECIAL_NEEDS]);
         foreach ($kinds as $kind) {

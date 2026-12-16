@@ -132,6 +132,7 @@ class StudentController extends Controller
             ] + ($model->schoolForm ? [
                 'is_registered_gymnasium' => (bool) $form?->is_registered_gymnasium,
                 'is_registered_private_school' => (bool) $form?->is_registered_private_school,
+                'is_registered_sport_school' => (bool) $form?->is_registered_sport_school,
             ] : []),
             // provisorische Zuteilung der Klasse (#288): Angebot «Übernehmen» im Schritt ZE1
             'ze1_proposal' => self::proposal($student, $first),
@@ -461,6 +462,8 @@ class StudentController extends Controller
             // nur auf dem Formular der Sekundarschule (#124, M6)
             'ze1.is_registered_gymnasium' => $model->schoolForm ? ['boolean'] : ['prohibited'],
             'ze1.is_registered_private_school' => $model->schoolForm ? ['boolean'] : ['prohibited'],
+            // Sportschule (#324, U67)
+            'ze1.is_registered_sport_school' => $model->schoolForm ? ['boolean'] : ['prohibited'],
             // Abteilungswunsch der Eltern (#214): nur Abteilung, keine Begründung; geleert ausser bei «nicht einverstanden»
             'ze1.parent_division' => ['nullable', Rule::in($model->divisionValues()), function (string $attribute, mixed $value, \Closure $fail): void {
                 if ($value !== null && $value === request()->input('ze1.division')) {
@@ -473,6 +476,8 @@ class StudentController extends Controller
             // ZE2 über Deepsign (E3): Adressen für die Einladung zur Unterschrift
             'ze2.secondary_teacher_email' => ['nullable', 'email', 'max:254'],
             'ze2.school_head_email' => ['nullable', 'email', 'max:254'],
+            // Aktennotiz zum Zweitgespräch (#325, U68, Auflage 1234): höchstens 1000 Zeichen
+            'ze2.file_note' => ['nullable', 'string', 'max:1000'],
         ] + ($model->schoolForm ? [
             'remarks' => ['nullable', 'array'],
             'remarks.remarks' => ['nullable', 'string', 'max:500'],
@@ -524,6 +529,8 @@ class StudentController extends Controller
             'conversation_held_on' => $decision?->conversation_held_on?->toDateString() ?? '',
             'conversation_place' => $decision->conversation_place ?? '',
             'conversation_remark' => $decision->conversation_remark ?? '',
+            // nur am ZE2 gespeichert (#325); die KLP sieht sie nur über ihren gültigen Link der eigenen Klasse
+            'file_note' => $decision?->stage === 2 ? ($decision->file_note ?? '') : '',
             'parent_consent' => $decision->parent_consent ?? '',
             'parents_declared_place' => $decision->parents_declared_place ?? '',
             'parents_declared_on' => $decision?->parents_declared_on?->toDateString() ?? '',

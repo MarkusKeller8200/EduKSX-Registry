@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Assistant\MunicipalityReviewService;
+use App\Transition\Parents\ParentAddressCheck;
 use App\Transition\RoundLock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,9 @@ class ClassReviewController extends Controller
         $names = $municipalities->pluck('name', 'id');
 
         $canInvite = Gate::forUser($user)->allows('invitations.write');
+        // Elternadressen (#327, Auflagen 1223, 1238): Namen der Kinder nur mit read_personal, sonst nur die Zahl
+        $parentNames = Gate::forUser($user)->allows('transition_students.read_personal');
+        $parentIssues = ParentAddressCheck::byMunicipality($round);
         $closed = $round->isClosed();
         $pending = $canInvite && ! $closed ? $invitations->pending($round) : null;
 
@@ -61,7 +65,8 @@ class ClassReviewController extends Controller
             'can_review' => $canInvite && ! $closed,
             // Namen und Adressen der Lehrpersonen nur mit invitations.write (Datenschutzprüfung P1), sonst Klassen
             'with_addresses' => $canInvite,
-            'municipalities' => $municipalities->map(function (SendingMunicipality $m) use ($overview, $byMunicipality, $byAddress, $names, $canInvite): array {
+            'with_parent_names' => $parentNames,
+            'municipalities' => $municipalities->map(function (SendingMunicipality $m) use ($overview, $byMunicipality, $byAddress, $names, $canInvite, $parentIssues, $parentNames): array {
                 /** @var Collection<int, TransitionClass> $list */
                 $list = $byMunicipality->get($m->id, collect());
                 $teachers = $list->flatMap(fn (TransitionClass $c) => $c->teachers)->unique('id')->values();
@@ -81,6 +86,9 @@ class ClassReviewController extends Controller
                     'teachers_count' => $teachers->count(),
                     // Kinder ohne Klasse (#159 Teil B): «geprüft» erst ohne solche Kinder (Entscheid 5)
                     'unassigned_count' => $review['unassigned'],
+                    // Elternadressen (#327): nie Adressen, ohne read_personal nur die Zahl
+                    'parent_address_count' => count($parentIssues[$m->id] ?? []),
+                    'parent_address_issues' => $parentNames ? ($parentIssues[$m->id] ?? []) : [],
                     'review' => [
                         'reviewed_at' => $review['reviewed_at']?->toIso8601String(),
                         'reviewer' => $review['reviewer'],

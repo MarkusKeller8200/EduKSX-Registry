@@ -154,6 +154,12 @@ final class RegistrySettings
         $settings->define('rounds.links_valid_until', $day(
             'Zugänge gültig bis', '06-15', 'Tag im Jahr des Schulbeginns (TT.MM.).',
         ));
+        // Ferien der Schule (#329, U73): Warnung im Terminplan, wenn ein Termin in die Ferien fällt
+        $settings->define(SchoolHolidays::SETTING, [
+            'type' => 'text', 'label' => 'Ferien der Schule', 'max' => 2000, 'default' => '', 'group' => self::GROUP_ROUND,
+            'pattern' => SchoolHolidays::PATTERN, 'pattern_hint' => 'Je Zeile «Name TT.MM.JJJJ–TT.MM.JJJJ», z. B. «Sportferien 15.02.2027–26.02.2027».',
+            'hint' => 'Je Zeile ein Ferienabschnitt, z. B. «Sportferien 15.02.2027–26.02.2027». Fällt ein Termin des Terminplans in die Ferien oder auf ein Wochenende, zeigt die Einschulung eine Warnung (gespeichert wird trotzdem). Leer = nur Wochenenden.',
+        ]);
         $settings->define('reminders.default_days_before', [
             'type' => 'int', 'label' => 'Erinnerung vor der Frist', 'unit' => 'Tage', 'min' => 0, 'max' => 30,
             'default' => fn (): int => (int) config('registry.reminders.default_days_before', 5),
@@ -451,7 +457,7 @@ final class RegistrySettings
     /** Mehrzeilige Felder (Textfeld statt Eingabezeile). */
     public static function multiline(string $key): bool
     {
-        return $key === self::INVITATION_TEXT;
+        return $key === self::INVITATION_TEXT || $key === SchoolHolidays::SETTING;
     }
 
     /**

@@ -132,6 +132,8 @@ final class TransitionFormService
                 }
                 $values = array_intersect_key($guardian, array_flip(['relationship_type', 'last_name', 'first_name', 'email', 'mobile_phone']));
                 if ($existing !== null) {
+                    // Vermerk «keine Zustellung» bleibt auch bei geändertem Namen (sicherer Fall: lieber keine Mail als
+                    // eine Mail trotz Kontaktverbot); aufheben nur die Verwaltung (#327, Review)
                     $existing->fill($values)->save();
                 } else {
                     TransitionGuardian::query()->create($values + ['transition_student_id' => $student->id, 'position' => $position]);
@@ -142,7 +144,7 @@ final class TransitionFormService
             if (SchoolModel::schoolFormFor($student)) {
                 /** @var array<string, mixed> $ze1 */
                 $ze1 = (array) ($data['ze1'] ?? []);
-                $form->fill(array_intersect_key($ze1, array_flip(['is_registered_gymnasium', 'is_registered_private_school'])));
+                $form->fill(array_intersect_key($ze1, array_flip(['is_registered_gymnasium', 'is_registered_private_school', 'is_registered_sport_school'])));
                 /** @var array<string, mixed> $remarks */
                 $remarks = (array) ($data['remarks'] ?? []);
                 $form->fill(array_intersect_key($remarks, array_flip(['remarks', 'remarks_signed_place', 'remarks_signed_on'])));
@@ -185,7 +187,7 @@ final class TransitionFormService
             $first->save();
 
             if ($first->parent_consent === ParentConsent::Disagreed->value) {
-                $this->decision($student, 2)->fill(array_intersect_key($ze2, array_flip([...$fields, 'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email'])))->save();
+                $this->decision($student, 2)->fill(array_intersect_key($ze2, array_flip([...$fields, 'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email', 'file_note'])))->save();
             } else {
                 // ZE2 nur nach «nicht einverstanden» im ZE1
                 PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->get()->each->delete();

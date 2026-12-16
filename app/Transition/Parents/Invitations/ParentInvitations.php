@@ -35,6 +35,8 @@ final class ParentInvitations
     public static function mailable(?ParentAccess $access, TransitionGuardian $guardian): bool
     {
         return $access !== null
+            // Vermerk «keine Zustellung» (#327, Auflage 1236)
+            && $guardian->no_delivery_at === null
             && $access->no_access_at === null
             && $access->locked_at === null
             && $access->revoked_at === null
@@ -44,7 +46,8 @@ final class ParentInvitations
     /** Braucht diese Person einen Brief ohne Code (keine bestätigte Adresse, kein Vermerk)? */
     public static function needsLetter(?ParentAccess $access, TransitionGuardian $guardian): bool
     {
-        return $access?->no_access_at === null && ! ($access !== null && ParentAccessService::confirmed($access, $guardian));
+        // «keine Zustellung» (#327): auch kein Brief über die Klassenlehrperson
+        return $guardian->no_delivery_at === null && $access?->no_access_at === null && ! ($access !== null && ParentAccessService::confirmed($access, $guardian));
     }
 
     /**

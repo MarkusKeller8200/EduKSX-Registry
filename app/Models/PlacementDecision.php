@@ -34,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $parents_declared_place
  * @property Carbon|null $conversation_held_on
  * @property string|null $conversation_remark
+ * @property string|null $file_note Aktennotiz zum Zweitgespräch (#325, U68), verschlüsselt, höchstens 1000 Zeichen
  * @property string|null $parent_consent
  * @property Carbon|null $parents_declared_on
  * @property Carbon|null $decided_on
@@ -63,7 +64,7 @@ class PlacementDecision extends Model
     /** @var list<string> */
     protected $fillable = [
         'transition_student_id', 'stage', 'status', 'division', 'levels', 'decided_place', 'conversation_held_on', 'conversation_place',
-        'conversation_remark', 'parent_consent', 'parents_declared_on', 'parents_declared_place', 'decided_on',
+        'conversation_remark', 'file_note', 'parent_consent', 'parents_declared_on', 'parents_declared_place', 'decided_on',
         'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email', 'conversation_mode',
         'parent_division',
     ];
@@ -90,6 +91,7 @@ class PlacementDecision extends Model
             'levels' => 'encrypted:array',
             'conversation_held_on' => 'date',
             'conversation_remark' => 'encrypted',
+            'file_note' => 'encrypted',
             'parent_consent' => 'encrypted',
             'parents_declared_on' => 'date',
             'decided_on' => 'date',

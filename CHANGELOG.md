@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Docker-Image signiert (#332): Der Workflow `image` signiert jedes Image mit cosign (ohne Schlüssel) und hängt einen
+  Herkunftsnachweis an; Prüfbefehle in `DEPLOY.md` › «Signatur prüfen».
+
 - Resultat nach dem Abschluss (#324): Die Schulverwaltung erfasst auf der Seite des Kindes «Gymiprüfung bestanden»,
   «nicht bestanden», «Eintritt Sportschule» oder «Eintritt Privatschule», ohne das Formular wieder zu öffnen. Kinder
   mit Eintritt an eine andere Schule sind «nicht einzuteilen» (Klasseneinteilung, Erinnerungen). Neu im Formular die

@@ -125,6 +125,9 @@ Fristen nach der Bestätigung durch Markus.
 - KI-Dienste: Werden Personendaten an KI-Dienste übermittelt? Wenn ja, mit welcher Rechtsgrundlage und welchem Vertrag
   (Auftragsbearbeitung, Datenstandort, keine Nutzung zum Training)?
 - Verträge und Auftragsbearbeitungen sind festgehalten (Ablageort).
+- Sigstore (Fulcio/Rekor, öffentlich, Ausland; #332): erhält beim Bau des Images nur Build-Metadaten (Repository,
+  Workflow, Branch, Commit), keine Personendaten; Einträge unlöschbar. Signaturprüfung beim Ausrollen ausstehend
+  (MarKusSX-Operation).
 
 ## 5. Backups und Wiederherstellung
 

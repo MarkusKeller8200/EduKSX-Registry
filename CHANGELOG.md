@@ -25,6 +25,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- Sicherheitsupdates der Abhängigkeiten: guzzlehttp/guzzle 8.8.0 und Symfony 8.2.2 (neue Hinweise in
+  `composer audit` vom 16.12.2026).
 - Begriffe (#328): «Übertrittsempfehlung» statt «Empfehlung», «Zuteilungsempfehlung» und «provisorischer
   Zuteilungsvorschlag»; «Einschulung» bleibt.
 - Adressen und Domains in der Oberfläche (#320): Die erlaubten E-Mail-Domains der Klassenlehrpersonen stehen je

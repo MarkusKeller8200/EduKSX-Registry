@@ -9,6 +9,19 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-17 (8): GitHub-Blueprint 0.13.0 (#362)
+
+| Punkt | Status |
+| --- | --- |
+| Blueprint 0.11.0 → 0.13.0 per Workflow «Blueprint aktualisieren», PR #362 (Squash e7280c9); alter PR #323 (0.11.1) geschlossen | Erledigt |
+| Konflikte zusammengeführt: PR-Vorlage (Punkt Architekturkonzept), Skill `doku-nachfuehren` (Abschluss), neue Abschnitte in `docs/GITHUB-ABLAUF.md` | Erledigt |
+| Entscheid Markus: Pages-Seite «Repository-Einstellungen» bleibt an (`[pages] einstellungen = true`, öffentlich) | Erledigt |
+| Entscheid Markus: `[test_ausrollen]` an (komodo.markussx.ch, Stacks `eduksx-test-registry`, `eduksx-test-registry-schulung`); `test-freigeben` ruft `test-ausrollen.yml` auf statt des eigenen Schritts | Erledigt |
+| Variablen `KOMODO_URL`, `KOMODO_BRANCH` der Umgebung «test» im Browser gesetzt: `BLUEPRINT_ADMIN_TOKEN` darf keine Umgebungs-Variablen schreiben (403 in «Einstellungen anwenden») | Erledigt |
+| Erster Lauf von `test-freigeben` mit dem neuen Aufruf `test-ausrollen` noch nicht beobachtet | Offen |
+| Konformität 41/41; Hinweis: `ci.yml` und `image.yml` ohne Schritt `ci_plan.py nur-doku` (reine Doku startet alle Tests) | Offen |
+| Von Hand: nur Punkte «nach Bedarf» (Social Preview, Board, Codespaces, Archiv, Interaction limits) | Erledigt |
+
 ## Nachtrag 2026-12-17 (7): Offene Issues der Architekturbewertung
 
 - Markus hat am 17.12.2026 die offenen Issues mit Label `architekturbewertung` freigegeben und erlaubt, fertige PRs

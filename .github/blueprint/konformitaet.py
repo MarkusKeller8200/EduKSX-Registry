@@ -668,6 +668,40 @@ def check_doku_plan(cfg: dict, files, pflicht: list[str]) -> dict:
     return _result("Blueprint", regel, BESTANDEN, ", ".join(eigene))
 
 
+def jobs_ohne_timeout(text: str) -> list[str]:
+    """Job-IDs ohne «timeout-minutes» auf Job-Ebene (#194); Aufrufe wiederverwendbarer Workflows («uses:») zählen nicht."""
+    m = re.search(r"(?m)^jobs:[ \t]*\n", text)
+    if not m:
+        return []
+    ende = re.search(r"(?m)^\S", text[m.end():])
+    block = text[m.end():m.end() + ende.start()] if ende else text[m.end():]
+    ohne = []
+    for job in re.finditer(r"(?m)^  ([\w-]+):[ \t]*(?:#.*)?\n((?:(?:   .*)?\n|[ \t]*#.*\n)*)", block):
+        koerper = job.group(2)
+        if re.search(r"(?m)^    (timeout-minutes|uses)\s*:", koerper):
+            continue
+        ohne.append(job.group(1))
+    return ohne
+
+
+def check_timeout(files) -> dict:
+    """Hinweis (#194): Jobs ohne Zeitlimit laufen bis zu 6 Stunden, wenn ein Schritt hängt. Nur ein Hinweis."""
+    regel = "Jobs mit Zeitlimit (timeout-minutes)"
+    funde, anzahl = [], 0
+    for name in files.listdir(".github/workflows"):
+        if not name.endswith((".yml", ".yaml")):
+            continue
+        anzahl += 1
+        funde += [f"{name}: {j}" for j in jobs_ohne_timeout(files.read(f".github/workflows/{name}") or "")]
+    if not anzahl:
+        return _result("Blueprint", regel, NA, "")
+    if funde:
+        return _result("Blueprint", regel, NA, "Hinweis: ohne timeout-minutes " + ", ".join(funde[:6])
+                       + (" …" if len(funde) > 6 else "") + " – GitHub bricht erst nach 6 Stunden ab "
+                       "(docs/GITHUB-ABLAUF.md)")
+    return _result("Blueprint", regel, BESTANDEN, "")
+
+
 REFERENZ_UNTERSTUETZT = ("issue-status.yml", "issue-milestone.yml", "milestone-admin.yml", "branch-aufraeumen.yml",
                          "aufraeumen.yml", "fremdkomponenten.yml", "konformitaet.yml", "einstellungen.yml",
                          "paket-releases.yml", "codeql-erweitert.yml", "release.yml")   # wie apply.REFERENZ_WORKFLOWS
@@ -746,6 +780,7 @@ def check_blueprint(cfg: dict | None, files, public: bool, blueprint_version: st
                            ("paths-ignore in " + ", ".join(ignore) + " – fehlt der Lauf, blockiert die Pflichtprüfung den "
                             "Merge; Doku-Änderungen im Job überspringen (docs/GITHUB-ABLAUF.md §6, #63)") if ignore else ""))
     out.append(check_doku_plan(cfg, files, pflicht))
+    out.append(check_timeout(files))
     out.append(check_referenz(cfg, files, stand))
     pin = cfg.get("actions", {}).get("sha_pinning", "auto")
     needed = public if pin == "auto" else bool(pin)

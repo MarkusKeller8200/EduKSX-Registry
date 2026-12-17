@@ -14,6 +14,8 @@ services:
     db:
         image: postgres:18
         restart: unless-stopped
+        # Fehlermeldungen ohne DETAIL-Zeile: sonst stehen bei verletzten Eindeutigkeiten Feldwerte im Protokoll (Auflage 1258)
+        command: ['postgres', '-c', 'log_error_verbosity=terse']
         logging:
             driver: json-file
             options:

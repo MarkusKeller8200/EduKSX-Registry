@@ -237,10 +237,13 @@ curl -fsSL https://raw.githubusercontent.com/MarkusKeller8200/EduKSX-Registry/ma
   -o /tmp/registry-deploy.sh
 less /tmp/registry-deploy.sh
 install -m 755 -o root -g root /tmp/registry-deploy.sh /usr/local/bin/registry-deploy
-# 2. Passwort der Datenbank: eigenes je Instanz, nur in .env (Rechte 600)
+# 2. Passwort der Datenbank: eigenes je Instanz, nur in .env (Rechte 600); eine leere Zeile der Vorlage ersetzen
+sed -i '/^DB_PASSWORD=/d' .env
 printf 'DB_PASSWORD=%s\n' "$(openssl rand -base64 36 | tr -d '/+=\n')" >> .env
-# 3. Compose-Zusatz einschalten
-sed -i 's/^COMPOSE_FILE=.*/COMPOSE_FILE=compose.yaml:compose.traefik.yaml:compose.postgres.yaml/' .env
+# 3. Compose-Zusatz einschalten (hängt an die bestehende Liste an; fehlt die Zeile, mit Traefik anlegen)
+grep -q 'compose.postgres.yaml' .env || { grep -q '^COMPOSE_FILE=' .env \
+  && sed -i '/^COMPOSE_FILE=/ s/$/:compose.postgres.yaml/' .env \
+  || echo 'COMPOSE_FILE=compose.yaml:compose.traefik.yaml:compose.postgres.yaml' >> .env; }
 ```
 
 Danach wie gewohnt ausrollen (Workflow **deploy** bzw. `registry-deploy dateien` und `ausrollen`). Der Container `app`
@@ -258,10 +261,12 @@ Die Daten liegen danach in zwei Volumes: bisher `…_registry-storage` (SQLite-D
 nicht.
 
 - **dev und test (nur erfundene Daten):** neu aufbauen. PostgreSQL einschalten wie oben, die Instanz startet leer;
-  Konten und Testdaten neu anlegen. Die alte SQLite-Datei bleibt im Volume liegen und wird nach dem Abgleich von Hand
-  gelöscht (`storage/app/database/registry.sqlite` samt `storage/app/backups/vor-update-*.sqlite`).
+  Konten und Testdaten neu anlegen. Die alte SQLite-Datei bleibt im Volume liegen und wird nach dem Abgleich,
+  spätestens nach 30 Tagen, von Hand gelöscht (`storage/app/database/registry.sqlite` samt
+  `storage/app/backups/vor-update-*.sqlite`; Auflage 1257).
 - **Zurück auf SQLite:** `compose.postgres.yaml` wieder aus `COMPOSE_FILE` nehmen und ausrollen; die SQLite-Datei ist
-  unverändert. Das Volume `…_registry-db` erst löschen, wenn es sicher nicht mehr gebraucht wird.
+  unverändert. Solange das Volume `…_registry-db` besteht, verweigert `registry-deploy` das Ausrollen ohne den
+  Compose-Zusatz; es also zuerst von Hand löschen (`docker volume rm`), spätestens nach 30 Tagen.
 - **Bestehende Daten übernehmen:** dafür gibt es noch kein Werkzeug. Die Migrationen unterscheiden sich je Treiber,
   ein blosses Einspielen eines SQLite-Abzugs ist deshalb nicht vorgesehen. Produktive Instanzen starten direkt auf
   PostgreSQL; ob ein Befehl zum Kopieren gebaut wird, ist offen.
@@ -269,8 +274,12 @@ nicht.
 ### Sicherung und Wiederherstellung
 
 - **Vor jedem Update** legt `registry-deploy ausrollen` einen Abzug (`pg_dump -Fc`) nach
-  `/docker/<instanz>/sicherung-vor-update/` (Rechte 700, letzte 10). Schlägt er fehl, wird nicht ausgerollt. Die
-  Dateien sind nicht verschlüsselt und ersetzen die Sicherung des Betriebs nicht.
+  `/docker/<instanz>/sicherung-vor-update/` (Rechte 700, höchstens 10 und höchstens 30 Tage alt; ältere entfernt das
+  nächste Ausrollen). Schlägt er fehl, wird nicht ausgerollt; eine gestoppte Datenbank wird dafür gestartet. Die
+  Dateien sind nicht verschlüsselt, ersetzen die Sicherung des Betriebs nicht und gehören nie in die Sicherung
+  ausserhalb des Servers (Auflagen 1255, 1256). Wird länger als 30 Tage nicht ausgerollt, den Ordner von Hand leeren.
+- **Zurück auf das vorherige Image:** Scheitert die Prüfung nach dem Update, startet `registry-deploy` das alte
+  Image. Bereits angewandte Migrationen bleiben; die Datenbank wird nicht automatisch zurückgespielt.
 - **Tägliche Sicherung** je Instanz, verschlüsselt und ausserhalb des Servers: `docs/BETRIEB-SCHULE.md` § 6.
 - **Wiederherstellen** (nur auf einer getrennten, leeren Instanz üben, nie auf dev):
 

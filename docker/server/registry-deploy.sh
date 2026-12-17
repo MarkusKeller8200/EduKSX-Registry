@@ -51,24 +51,37 @@ setze() {
     printf '%s=%s\n' "$1" "$2" >> .env
 }
 
-# Sicherung vor dem Update bei PostgreSQL (#333): pg_dump im Datenbank-Container (dort passt die Version sicher),
-# abgelegt im Ordner der Instanz, nur für root bzw. deploy lesbar. Die Datei ist nicht verschlüsselt und ersetzt die
-# Sicherung des Betriebs nicht (docs/BETRIEB-SCHULE.md § 6). Läuft die Datenbank noch nicht (erstes Ausrollen),
-# gibt es nichts zu sichern.
+# Sicherung vor dem Update bei PostgreSQL (#333, Auflagen 1255, 1256): pg_dump im Datenbank-Container (dort passt die
+# Version sicher), abgelegt im Ordner der Instanz, nur für den Benutzer lesbar. Die Datei ist nicht verschlüsselt,
+# bleibt höchstens 30 Tage (und höchstens 10 Stück) und ersetzt die Sicherung des Betriebs nicht
+# (docs/BETRIEB-SCHULE.md § 6). Ist «db» eingerichtet, aber gestoppt, wird sie zuerst gestartet: ohne Abzug kein
+# Ausrollen. Besteht das Volume der Datenbank, fehlt aber compose.postgres.yaml in COMPOSE_FILE, bricht das Skript ab,
+# damit die Instanz nicht still auf SQLite zurückfällt (Auflage 1257).
 sichern() {
-    if ! docker compose ps --status running --services 2>/dev/null | grep -qx db; then
+    if ! docker compose config --services 2>/dev/null | grep -qx db; then
+        if docker volume inspect "${instanz}_registry-db" > /dev/null 2>&1; then
+            echo "Volume ${instanz}_registry-db besteht, aber compose.postgres.yaml fehlt in COMPOSE_FILE – nicht ausgerollt" >&2
+            return 1
+        fi
         return 0
+    fi
+    if ! docker compose up -d --wait db > /dev/null 2>&1; then
+        echo "Datenbank startet nicht – nicht ausgerollt" >&2
+        return 1
     fi
     name="$(sed -n 's/^DB_DATABASE=//p' .env | tail -n 1)"
     benutzer="$(sed -n 's/^DB_USERNAME=//p' .env | tail -n 1)"
     ordner="$TARGET/sicherung-vor-update"
     install -d -m 700 "$ordner"
+    # Reste eines abgebrochenen Laufs und Abzüge älter als 30 Tage entfernen
+    find "$ordner" -maxdepth 1 -type f \( -name '*.teil' -o -name 'vor-update-*.dump' -mtime +30 \) -delete
     datei="$ordner/vor-update-$(date -u +%Y%m%dT%H%M%SZ).dump"
-    if ! (umask 077 && docker compose exec -T db pg_dump -Fc -U "${benutzer:-registry}" "${name:-registry}" > "$datei") || [ ! -s "$datei" ]; then
-        rm -f "$datei"
+    if ! (umask 077 && docker compose exec -T db pg_dump -Fc -U "${benutzer:-registry}" "${name:-registry}" < /dev/null > "$datei.teil") || [ ! -s "$datei.teil" ]; then
+        rm -f "$datei.teil"
         echo "Sicherung vor dem Update fehlgeschlagen – nicht ausgerollt" >&2
         return 1
     fi
+    mv "$datei.teil" "$datei"
     # nur die letzten 10 behalten
     set +f
     # shellcheck disable=SC2012

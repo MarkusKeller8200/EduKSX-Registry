@@ -68,7 +68,8 @@ const DIALOG: Record<
 };
 
 /**
- * Elternzugänge einer Einschulung (#224 E1c, O7): Stand je Zugang; Entsperren nur hier, Widerrufen auch hier. Recht
+ * Elternzugänge einer Einschulung (#224 E1c, O7): Stand je Zugang; Entsperren und Entfernen des Vermerks
+ * «kein Elternzugang» nur hier, Widerrufen auch hier. Recht
  * parent_access.write (Sekretariat, Administration), Aktionen verlangen einen frischen zweiten Faktor (Server). Keine
  * Adressen.
  */

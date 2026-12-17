@@ -33,6 +33,19 @@ final class OrganizationScopeTest extends TestCase
         OutboxEvent::class => 'Versand über alle Schulen durch den Outbox-Befehl; die Organisation steht im Ereignis',
     ];
 
+    /**
+     * Einzige Stellen, die alle Organisationen lesen dürfen (acrossOrganizations), je mit Begründung.
+     *
+     * @var array<string, string>
+     */
+    private const ACROSS = [
+        'Console/Commands/PruneImportStagingCommand.php' => 'Aufräumen nach Frist über alle Schulen',
+        'Console/Commands/PruneRoleRequestsCommand.php' => 'Aufräumen nach Frist über alle Schulen',
+        'Http/Controllers/Webhooks/DeepsignWebhookController.php' => 'Suche über das geheime Webhook-Token; die Organisation geht erst daraus hervor',
+        'Mail/Templates/MailSignatures.php' => 'Nachschlagen der Gemeinde über die ID aus dem bereits gefilterten Datensatz der Mail; nur die Signatur wird gelesen. Soll auf inOrganization() wechseln, sobald die Mail die Organisation mitgibt',
+        'Models/Concerns/BelongsToOrganization.php' => 'Definition',
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -58,6 +71,21 @@ final class OrganizationScopeTest extends TestCase
         }
 
         $this->assertSame([], $found, 'Filter der Organisation nur über inOrganization() oder acrossOrganizations() aufheben.');
+    }
+
+    public function test_alle_organisationen_nur_an_den_benannten_stellen(): void
+    {
+        $found = [];
+        foreach (Finder::create()->files()->in(app_path())->name('*.php') as $file) {
+            if (str_contains($file->getContents(), 'acrossOrganizations(')) {
+                $found[] = str_replace('\\', '/', $file->getRelativePathname());
+            }
+        }
+        sort($found);
+        $allowed = array_keys(self::ACROSS);
+        sort($allowed);
+
+        $this->assertSame($allowed, $found, 'acrossOrganizations() nur an den Stellen aus ACROSS; neue Stellen dort begründen.');
     }
 
     public function test_jedes_modell_mit_organisation_traegt_den_filter(): void

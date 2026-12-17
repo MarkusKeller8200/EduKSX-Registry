@@ -1025,6 +1025,7 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1244 | «Keine Zustellung» auch beim Zugangslink (`mailLink`) und beim Brief mit Code (`issueCode`) früh abweisen; Tests je Versandweg (Schlussprüfung) | `ParentAccessService`; Test `test_keine_zustellung_in_allen_versandwegen` | umgesetzt (#327) |
 | 1245 | Auskunft: Lesen des Resultats nach dem Abschluss auch ohne Zuteilungsentscheid im Leseprotokoll (`placement`) | `SubjectAccessReport::studentCategories` | umgesetzt (#324) |
 | 1246 | Meldung beim Vermerk «keine Zustellung» weist auf «kein Elternzugang» hin, wenn ein bestätigter Zugang besteht; Anleitung der Excel-Vorlage «ohne Angabe von Gründen»; Vermerk bleibt bei geändertem Namen (sicherer Fall), aufheben nur die Verwaltung | `GuardianDeliveryController`, `ListTemplate`, `TransitionFormService` | umgesetzt (#327) |
+| 1247 | Telefon des Kindes im Elternzugang bei abweichender Adresse: Haushaltsbezug prüfen (mit 739) | `Eltern\DetailsController` (Telefon heute für jede berechtigte Person sichtbar) | OFFEN – vor Einschalten (#343) |
 
 ## Entscheide
 

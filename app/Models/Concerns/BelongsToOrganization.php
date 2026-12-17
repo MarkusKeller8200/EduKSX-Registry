@@ -41,7 +41,8 @@ trait BelongsToOrganization
 
     /**
      * Alle Organisationen: nur für Systemläufe ohne Bezug zu einer Schule (Aufräumen nach Frist) und für die Suche nach
-     * einem geheimen, eindeutigen Merkmal, aus dem die Organisation erst hervorgeht (Webhook-Token).
+     * einem geheimen, eindeutigen Merkmal, aus dem die Organisation erst hervorgeht (Webhook-Token). Jede Stelle steht
+     * mit Begründung in OrganizationScopeTest::ACROSS; neue Stellen brauchen dort einen Eintrag.
      *
      * @param  Builder<static>  $query
      */

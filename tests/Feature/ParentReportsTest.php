@@ -6,9 +6,11 @@ use App\Http\Controllers\Eltern\DetailsController;
 use App\Models\ParentAccess;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
+use App\Models\TransitionStudent;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\NotEnteringService;
 use Illuminate\Database\Events\QueryExecuted;
@@ -79,7 +81,9 @@ final class ParentReportsTest extends TestCase
         $response = $this->get('/eltern/angaben')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('address_hidden', true)->where('child.street_address', null)->where('child.postal_code', null)
             ->where('child.locality', null)->where('child.family_name', 'Bärtschi'));
-        $json = (string) json_encode($this->assertParentProps($response, DetailsController::PROPS), JSON_UNESCAPED_UNICODE);
+        $props = $this->assertParentProps($response, DetailsController::PROPS);
+        $json = (string) json_encode($props, JSON_UNESCAPED_UNICODE);
+        $this->assertSame([], $props['reports'], 'Offene Meldung zur Adresse erscheint nicht mehr');
         foreach (['Musterweg', 'Testdorf'] as $value) {
             $this->assertStringNotContainsString($value, $json, $value);
         }
@@ -87,6 +91,13 @@ final class ParentReportsTest extends TestCase
             $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => $field, 'value' => 'x'])->assertNotFound();
         }
         $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe'])->assertSessionHasNoErrors();
+
+        // Schreibweisen: «Str.» und «Strasse», ß, PLZ als Zahl gelten als gleich; andere PLZ nicht
+        $guardian = (new TransitionGuardian)->forceFill(['details' => ['street_address' => 'Bahnhofstr. 5', 'postal_code' => 9999]]);
+        $child = (new TransitionStudent)->forceFill(['street_address' => 'Bahnhofstraße 5', 'postal_code' => '9999']);
+        $this->assertTrue(ChildAddress::visibleTo($guardian, $child));
+        $child->forceFill(['postal_code' => '9998']);
+        $this->assertFalse(ChildAddress::visibleTo($guardian, $child));
 
         // ohne Adresse in der Gemeindeliste: ebenfalls verborgen
         $this->mother->forceFill(['details' => null])->save();

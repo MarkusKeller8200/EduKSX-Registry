@@ -130,9 +130,10 @@ return [
             // Klasseneinteilung (#31, Entscheid F2, Auflagen 520–522): nur admin und school_head; Seiten und Schreibrouten
             // verlangen zusätzlich placement_decisions.read_sensitive. «sensitive»: nicht für Super-Admin (verrät die Abteilung)
             'class_assignments.write' => ['scope_action' => 'write', 'label' => 'Sek-Schulhäuser und Sek-Klassen erfassen, Kinder einteilen und die Einteilung abschliessen', 'sensitive' => true],
-            // Elternzugang (#224 E1c, O7, Auflage 742): Stand der Elternzugänge sehen, entsperren und widerrufen; nur
+            // Elternzugang (#224 E1c, O7, Auflage 742): Stand der Elternzugänge sehen, entsperren, widerrufen und den Vermerk
+            // «kein Elternzugang» entfernen (Auflage 755); nur
             // Sekretariat und Administration (nicht editor), Aktionen mit frischem zweitem Faktor (Route)
-            'parent_access.write' => ['scope_action' => 'write', 'label' => 'Elternzugänge einsehen, entsperren und widerrufen'],
+            'parent_access.write' => ['scope_action' => 'write', 'label' => 'Elternzugänge einsehen, entsperren und widerrufen, Vermerk «kein Elternzugang» entfernen'],
             // Meldungen der Eltern (#225 E2, Entscheid F3, Auflage 742): Korrekturen der Personalien übernehmen oder
             // verwerfen; nur Sekretariat und Administration (nicht editor)
             'parent_reports.write' => ['scope_action' => 'write', 'label' => 'Meldungen der Eltern zu den Personalien übernehmen oder verwerfen'],

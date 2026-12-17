@@ -54,7 +54,9 @@ class DetailsController extends Controller
             ],
             'other_person' => ['recorded' => $other],
             'confirmed_on' => $access->personal_data_confirmed_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
-            'reports' => ParentReports::forParent($access),
+            // offene Meldungen zur Adresse des Kindes nie an eine Person, die die Adresse nicht sieht (Auflage 751)
+            'reports' => array_values(array_filter(ParentReports::forParent($access), fn (array $report): bool => $address
+                || $report['target'] !== ParentReports::STUDENT || ! in_array($report['field'], ChildAddress::FIELDS, true))),
             'can_report_second' => ! $other && ParentReports::canReportSecond($student),
             'fields' => ['student' => ParentReports::STUDENT_FIELDS, 'guardian' => ParentReports::GUARDIAN_FIELDS],
             'relationships' => array_map(fn (RelationshipType $type): array => ['value' => $type->value, 'label' => $type->label()], RelationshipType::cases()),

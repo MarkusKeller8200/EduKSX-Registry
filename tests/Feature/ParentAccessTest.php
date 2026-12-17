@@ -396,6 +396,11 @@ final class ParentAccessTest extends TestCase
         $this->post('/verwaltung/elternzugaenge/'.$access->id.'/vermerk-entfernen')->assertForbidden();
         $this->flushSession();
         $this->signIn('secretariat');
+        $this->travel(11)->minutes();
+        $this->post('/verwaltung/elternzugaenge/'.$access->id.'/vermerk-entfernen')->assertRedirect('/bestaetigen');
+        $this->assertNotNull($access->refresh()->no_access_at);
+        $this->flushSession();
+        $this->signIn('secretariat');
         $this->post('/verwaltung/elternzugaenge/'.$access->id.'/vermerk-entfernen')->assertRedirect()->assertSessionHasNoErrors();
         $this->assertNull($access->refresh()->no_access_at);
         $this->assertSame(1, DB::table('security_events')->where('action', 'parent_access.no_access_removed')->count());

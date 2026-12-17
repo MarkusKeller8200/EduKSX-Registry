@@ -373,6 +373,7 @@ final class TransitionFormTest extends TestCase
     /** #350, Auflage 755: Die KLP entfernt keine Person mit Vermerk «kein Elternzugang» (der Vermerk fiele mit ihr weg). */
     public function test_person_mit_vermerk_kein_elternzugang_nicht_entfernbar(): void
     {
+        $this->signInTeacher();
         $url = '/uebertritt/kinder/'.$this->student->id;
         $this->put($url, $this->payload())->assertSessionHasNoErrors();
         $guardian = TransitionGuardian::query()->where('transition_student_id', $this->student->id)->where('position', 1)->sole();

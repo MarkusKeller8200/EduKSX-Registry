@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Transition;
+
+use App\Career\TransitionTakeover;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Retention\Holds;
+use App\Support\Features;
+use App\Support\Organization;
+use Carbon\CarbonImmutable;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+/**
+ * Übertrittsdaten einer Einschulung von Hand löschen, wenn die Schullaufbahn ruht (#363, Auflage 1251): Ohne Übernahme
+ * fehlt der Löschvorschlag nach R9, und der Lösch-Job stellt Kinder mit Zuteilungsentscheid zurück (Archivpflicht offen,
+ * #255). Vorgeschlagen ab Beginn des Sek-Schuljahrs + 30 Tage, wie nach der Übernahme. Zurückgestellt bleiben Kinder mit
+ * Rekurs-Sperre und mit einem Dokument, das beim Signaturdienst noch nicht gelöscht ist (wie Auflagen 91 und 222).
+ * Nur bei abgeschlossener Einschulung. Je Kind eine Transaktion mit Zeilensperre, die Sperren werden darin erneut
+ * geprüft (wie der Lösch-Job, `StudentCategory::process`); das Sicherheitsereignis entsteht auch bei einem Abbruch.
+ * Der Knopf löscht auch Kinder, die der Lösch-Job wegen offener Archivpflicht zurückstellt (Auflagen 904, 919):
+ * deshalb die Bestätigung, dass die Daten in der Schulverwaltungsanwendung liegen (Auflage 1253, wie 977).
+ * Die Frist selbst bleibt Vorschlag; entschieden wird sie mit #22 und #255.
+ */
+final class RoundDataDeletion
+{
+    /** Nur bei ruhender Schullaufbahn: sonst gilt der Weg über die Übernahme. */
+    public static function offered(): bool
+    {
+        return ! Features::career();
+    }
+
+    public static function proposedOn(TransitionRound $round): Carbon
+    {
+        return TransitionTakeover::schoolYearBegin($round)->addDays(TransitionTakeover::DELETE_AFTER_DAYS);
+    }
+
+    public static function due(TransitionRound $round): bool
+    {
+        return $round->isClosed() && ! now('Europe/Zurich')->lt(self::proposedOn($round));
+    }
+
+    public static function count(TransitionRound $round): int
+    {
+        return TransitionStudent::query()->where('transition_round_id', $round->id)->count();
+    }
+
+    /**
+     * Kaskade wie beim Löschvorschlag nach der Übernahme: Formular, Eltern, Rückseite, Entscheide, Unterschriften mit
+     * signierten Dokumenten.
+     *
+     * @return array{deleted: int, appeal: int, remote: int, failed: int}
+     */
+    public static function delete(TransitionRound $round): array
+    {
+        if (! self::offered() || ! self::due($round)) {
+            throw new \LogicException('Der Löschvorschlag gilt nicht.');
+        }
+        $asOf = CarbonImmutable::now();
+        $counts = ['deleted' => 0, 'appeal' => 0, 'remote' => 0, 'failed' => 0];
+        try {
+            $ids = TransitionStudent::query()->where('transition_round_id', $round->id)->orderBy('id')->pluck('id')->all();
+            foreach ($ids as $id) {
+                try {
+                    $result = DB::transaction(function () use ($id, $asOf): ?string {
+                        /** @var TransitionStudent|null $student */
+                        $student = TransitionStudent::query()->whereKey($id)->lockForUpdate()->first();
+                        if ($student === null) {
+                            return null;
+                        }
+                        if (Holds::appealPending($student->id, $asOf)) {
+                            return 'appeal';
+                        }
+                        if (Holds::remotePending($student->id)) {
+                            return 'remote';
+                        }
+                        $student->delete();
+
+                        return 'deleted';
+                    });
+                    if ($result !== null) {
+                        $counts[$result]++;
+                    }
+                } catch (Throwable) {
+                    // nie die Meldung: QueryException enthält Parameter (Auflage 916)
+                    $counts['failed']++;
+                }
+            }
+        } finally {
+            // nur Zahlen, keine Namen; auch bei einem Abbruch
+            SecurityLog::record('transition_students.round_data_deleted', Organization::id(), ['transition_round_id' => $round->id] + $counts);
+        }
+
+        return $counts;
+    }
+}

@@ -78,7 +78,7 @@ final class Purposes
             'transition_students' => [
                 'purpose' => self::TRANSITION.'; Personalien nach Formular Sek Bülach (U12, U13); Gemeinde und BISTA-Ampel auch ohne Klasse (#159 Teil B); Resultat nach dem Abschluss (Gymiprüfung, Sportschule, Privatschule) nur, damit das Kind nicht eingeteilt wird (#324, Auflagen 1231–1233; Zweck «nicht bestanden» ZU PRÜFEN)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'K1 übernommener Kinder: Löschvorschlag nach der Übernahme in die Schullaufbahn (R9, Knopf; ruht die Schullaufbahn, ist die Frist offen, Auflage 1251); K1 nicht übernommener Kinder (auch «nicht eintretend») Stichtag + 6 Monate, nur ohne Zuteilungsentscheid (sonst zurückgestellt bis Archivpflicht entschieden, U59); K2/K3 Stichtag + 6 Monate; Rekurs-Sperre; Löschjob registry:loeschfristen (#22, täglich); K2–K4 sofort bei Nicht-Eintritt; Stichtag = Beginn des Sek-Schuljahrs (Vorschlag – Bestätigung Markus vor Echtbetrieb)',
+                'retention' => 'K1 übernommener Kinder: Löschvorschlag nach der Übernahme in die Schullaufbahn (R9, Knopf; ruht die Schullaufbahn, löscht die Verwaltung von Hand auf der Seite der Einschulung, frühestens Stichtag + 30 Tage, #363, Auflage 1251); K1 nicht übernommener Kinder (auch «nicht eintretend») Stichtag + 6 Monate, nur ohne Zuteilungsentscheid (sonst zurückgestellt bis Archivpflicht entschieden, U59); K2/K3 Stichtag + 6 Monate; Rekurs-Sperre; Löschjob registry:loeschfristen (#22, täglich); K2–K4 sofort bei Nicht-Eintritt; Stichtag = Beginn des Sek-Schuljahrs (Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
             ],
             'transition_student_details' => [

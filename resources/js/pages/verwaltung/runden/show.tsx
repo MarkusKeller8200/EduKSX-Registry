@@ -4,6 +4,7 @@ import {
     Badge,
     AlertDialog,
     Button,
+    Checkbox,
     buttonClasses,
     Dialog,
     Field,
@@ -132,6 +133,7 @@ export default function RoundShow({
     imports,
     export: exportCounts,
     escola_file: escolaFile,
+    data_deletion: dataDeletion,
     next_step: nextStep,
 }: {
     round: Round;
@@ -139,6 +141,11 @@ export default function RoundShow({
     imports: ImportRun[];
     export: ExportCounts | null;
     escola_file: EscolaFile | null;
+    data_deletion: {
+        proposed_on: string;
+        due: boolean;
+        count: number;
+    } | null;
     next_step: string | null;
 }) {
     const { auth, features } = usePage<SharedProps>().props;
@@ -162,6 +169,9 @@ export default function RoundShow({
     const closed = round.status === 'closed';
     const [editing, setEditing] = useState(false);
     const [closing, setClosing] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [archived, setArchived] = useState(false);
+    const [archiveError, setArchiveError] = useState<string | null>(null);
     const [reminding, setReminding] = useState(false);
     const [scheduling, setScheduling] = useState(false);
     // Terminplan (#66, U28): eigenes Formular, Reihenfolge nur als Hinweis
@@ -322,9 +332,17 @@ export default function RoundShow({
                     Klassenlehrpersonen gelten nicht mehr.
                 </Alert>
             ) : null}
-            {errors.close || errors.reminder ? (
+            {errors.close ||
+            errors.reminder ||
+            errors.round ||
+            errors.archived ||
+            errors.confirm ? (
                 <Alert variant="destructive" announce>
-                    {errors.close ?? errors.reminder}
+                    {errors.close ??
+                        errors.reminder ??
+                        errors.round ??
+                        errors.archived ??
+                        errors.confirm}
                 </Alert>
             ) : null}
             <PageSection
@@ -601,6 +619,53 @@ export default function RoundShow({
                 </PageSection>
             ) : null}
 
+            {dataDeletion !== null ? (
+                <PageSection
+                    title="Übertrittsdaten löschen"
+                    columns={1}
+                    description={
+                        <SectionNote>
+                            Die Schullaufbahn wird nicht über die Registry
+                            geführt. Die Übertrittsdaten dieser Einschulung
+                            werden deshalb hier von Hand gelöscht: nach dem
+                            Abschluss der Einschulung, frühestens 30 Tage nach
+                            Beginn des Sek-Schuljahrs.
+                        </SectionNote>
+                    }
+                >
+                    {dataDeletion.count === 0 ? (
+                        <p>Zu dieser Einschulung sind keine Kinder erfasst.</p>
+                    ) : dataDeletion.due ? (
+                        <>
+                            <p>
+                                {dataDeletion.count === 1
+                                    ? '1 Kind ist'
+                                    : `${dataDeletion.count} Kinder sind`}{' '}
+                                zum Löschen vorgeschlagen. Kinder mit laufendem
+                                Rekurs bleiben.
+                            </p>
+                            <div>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        setArchived(false);
+                                        setArchiveError(null);
+                                        setDeleting(true);
+                                    }}
+                                >
+                                    Übertrittsdaten löschen
+                                </Button>
+                            </div>
+                        </>
+                    ) : (
+                        <p>
+                            Zum Löschen vorgeschlagen ab{' '}
+                            {formatDate(dataDeletion.proposed_on)}.
+                        </p>
+                    )}
+                </PageSection>
+            ) : null}
+
             {escolaFile !== null ? (
                 <PageSection
                     title="Importdateien für CMI und Escola (CSV)"
@@ -767,6 +832,51 @@ export default function RoundShow({
                     />
                 </div>
             </Dialog>
+            <AlertDialog
+                open={deleting}
+                onOpenChange={setDeleting}
+                title="Übertrittsdaten löschen?"
+                description="Das lässt sich nicht rückgängig machen."
+                confirmLabel="Endgültig löschen"
+                tone="destructive"
+                onConfirm={() => {
+                    if (!archived) {
+                        setArchiveError(
+                            'Bitte bestätigen, dass die Daten übernommen sind.',
+                        );
+                        return;
+                    }
+                    router.delete(
+                        `/verwaltung/einschulungen/${round.id}/uebertrittsdaten`,
+                        { data: { confirm: true, archived: true } },
+                    );
+                    setDeleting(false);
+                }}
+            >
+                <div className="flex flex-col gap-3 text-sm">
+                    <p>
+                        Gelöscht werden alle Kinder dieser Einschulung mit
+                        Formular, Eltern, Rückseite, Zuteilungsentscheiden und
+                        Unterschriften.
+                    </p>
+                    <p>
+                        Es bleiben Kinder mit laufendem Rekurs und Kinder, deren
+                        Dokument beim Signaturdienst noch nicht gelöscht ist.
+                        Ist ein Auskunftsbegehren hängig, bitte zuerst die
+                        Auskunft erteilen.
+                    </p>
+                    <Checkbox
+                        id="uebertrittsdaten-archiviert"
+                        label="Ich bestätige: Die Daten und Zuteilungsentscheide sind in die Schulverwaltungsanwendung übernommen; dort werden sie archiviert."
+                        checked={archived}
+                        error={archiveError ?? undefined}
+                        onChange={(e) => {
+                            setArchived(e.target.checked);
+                            setArchiveError(null);
+                        }}
+                    />
+                </div>
+            </AlertDialog>
             <AlertDialog
                 open={closing}
                 onOpenChange={setClosing}

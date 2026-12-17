@@ -9,6 +9,15 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-17 (7): Offene Issues der Architekturbewertung
+
+- Markus hat am 17.12.2026 die offenen Issues mit Label `architekturbewertung` freigegeben und erlaubt, fertige PRs
+  dazu nach grüner CI und Review zu mergen. Reihenfolge in der Registry: #350, #344, #345, #346, #347, danach #343, #333.
+- #350: Der Vermerk «kein Elternzugang» hängt am Zugang und dieser an der Person (FK mit Kaskade). Wer Personen neu
+  anlegt oder löscht, muss den Vermerk vorher prüfen: `Primar\StudentsController::saveGuardians` und `destroy` sperren
+  das. Import legt Personen nur einmal an, das Formular der Sek ändert am Ort. Der gesperrte Versuch wird nicht
+  protokolliert (Hinweis des `privacy-reviewer`, bewusst offen gelassen).
+
 ## Nachtrag 2026-12-17 (6): Endtest im Browser (#341)
 
 - Workflow `endtest` mit `scripts/endtest.mjs`: folgt dem geführten Rundgang der Demo (`App\Demo\DemoTour`). Ein neuer

@@ -8,6 +8,7 @@ use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
+use App\Models\ParentAccess;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
@@ -445,6 +446,55 @@ final class PrimaryManualEntryTest extends TestCase
 
         // veralteter Stand: Meldung statt Überschreiben
         $this->put($this->url('/kinder/'.$student->id), $this->child(['lock_version' => 0]))->assertSessionHasErrors('delivery');
+    }
+
+    /** #350, Auflage 755: Eine Person mit Vermerk «kein Elternzugang» bleibt, wie sie ist; aufheben kann ihn nur die Sek. */
+    public function test_person_mit_vermerk_kein_elternzugang_ist_fuer_die_primar_gesperrt(): void
+    {
+        $this->post($this->url('/kinder'), $this->child(['guardians' => [
+            ['relationship' => 'mother', 'last_name' => 'Sonnenberg', 'first_name' => 'Eva'],
+            ['relationship' => 'father', 'last_name' => 'Sonnenberg', 'first_name' => 'Max'],
+        ]]))->assertSessionHasNoErrors();
+        $student = TransitionStudent::query()->sole();
+        $eva = TransitionGuardian::query()->where('first_name', 'Eva')->sole();
+        $access = new ParentAccess;
+        $access->forceFill(['transition_student_id' => $student->id, 'transition_guardian_id' => $eva->id, 'no_access_at' => now()])->save();
+        $eva = ['relationship' => 'mother', 'last_name' => 'Sonnenberg', 'first_name' => 'Eva'];
+        $max = ['relationship' => 'father', 'last_name' => 'Sonnenberg', 'first_name' => 'Max'];
+        $put = fn (array $guardians) => $this->put($this->url('/kinder/'.$student->id), $this->child([
+            'lock_version' => $student->refresh()->lock_version, 'guardians' => $guardians,
+        ]));
+
+        // gesperrt: Name ändern, ersetzen, entfernen (die andere rückt auf), Positionen tauschen, alle entfernen
+        foreach ([
+            [['last_name' => 'Sonnenberg-Talweg'] + $eva, $max],
+            [['first_name' => 'Anna'] + $eva, $max],
+            [$max],
+            [$max, $eva],
+            [$max, ['relationship' => 'mother', 'last_name' => 'Talweg', 'first_name' => 'Anna']],
+            [],
+        ] as $guardians) {
+            $put($guardians)->assertSessionHasErrors(['student' => StudentsController::GUARDIAN_LOCKED]);
+        }
+        $this->assertNotNull($access->refresh()->no_access_at);
+        $this->assertSame(['Eva', 'Max'], $student->guardians()->orderBy('position')->pluck('first_name')->all());
+        // die Meldung verrät den Vermerk nicht
+        $this->assertStringNotContainsString('Elternzugang', StudentsController::GUARDIAN_LOCKED);
+
+        // erlaubt: Kontaktangaben derselben Person, die zweite Person ändern oder entfernen
+        $put([['email' => 'eva.neu@familie.example'] + $eva, ['first_name' => 'Moritz'] + $max])->assertSessionHasNoErrors();
+        $put([['email' => 'eva.neu@familie.example'] + $eva])->assertSessionHasNoErrors();
+        $this->assertSame($access->id, ParentAccess::query()->whereNotNull('no_access_at')->sole()->id);
+        $this->assertSame('eva.neu@familie.example', $access->guardian->refresh()->email);
+
+        // auch das Kind löscht dann nur die Sek
+        $this->delete($this->url('/kinder/'.$student->id))->assertSessionHasErrors(['student' => StudentsController::STUDENT_LOCKED]);
+        $this->assertNotNull($access->refresh()->no_access_at);
+
+        // ohne Vermerk ist alles wieder möglich
+        $access->forceFill(['no_access_at' => null])->save();
+        $put([$max])->assertSessionHasNoErrors();
+        $this->assertSame(['Max'], $student->guardians()->pluck('first_name')->all());
     }
 
     public function test_kind_loeschen_nur_vor_beginn(): void

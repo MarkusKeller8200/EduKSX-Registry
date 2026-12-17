@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Primar;
 
 use App\Http\Controllers\Controller;
 use App\Models\MunicipalityDelivery;
+use App\Models\ParentAccess;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
 use App\Models\TransitionGuardian;
@@ -48,6 +49,14 @@ use Inertia\Response;
 class StudentsController extends Controller
 {
     public const CLASS_LOCKED = 'Die Klasse ändert die Sekundarschule, weil die Einladung schon versendet ist.';
+
+    /**
+     * Person mit Vermerk «kein Elternzugang» (#350, Auflage 755): Name, Position und Entfernen sind für die Primar
+     * gesperrt. Die Meldung nennt den Vermerk bewusst nicht (die Primar sieht ihn sonst nirgends).
+     */
+    public const GUARDIAN_LOCKED = 'Diese erziehungsberechtigte Person kann nur die Schulverwaltung der Sekundarschule ändern oder entfernen. E-Mail-Adresse und Mobilnummer lassen sich hier weiterhin anpassen.';
+
+    public const STUDENT_LOCKED = 'Dieses Kind kann nur die Schulverwaltung der Sekundarschule löschen.';
 
     public function __construct(private readonly ManualEntry $entry) {}
 
@@ -320,6 +329,10 @@ class StudentsController extends Controller
         $target = ManualEntry::students($delivery)->whereKey($student)->firstOrFail();
         $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target): void {
             $fresh = ManualEntry::students($delivery)->whereKey($target->id)->lockForUpdate()->firstOrFail();
+            // mit dem Kind fiele der Vermerk «kein Elternzugang» weg (#350): nur die Sek löscht dann
+            if (ParentAccess::query()->where('transition_student_id', $fresh->id)->whereNotNull('no_access_at')->lockForUpdate()->exists()) {
+                throw ValidationException::withMessages(['student' => self::STUDENT_LOCKED]);
+            }
             if (! self::deletable($fresh)) {
                 throw ValidationException::withMessages(['student' => 'Dieses Kind lässt sich nicht löschen: Es stammt aus der hochgeladenen Liste oder die Arbeit am Übertritt hat schon begonnen.']);
             }
@@ -423,6 +436,10 @@ class StudentsController extends Controller
      * die weiteren Angaben aus der Liste bleiben; eine andere Person ersetzt die bisherige: zuerst löschen, dann anlegen
      * (Eindeutigkeit Kind + Position). Gibt zurück, ob sich etwas geändert hat.
      *
+     * Vermerk «kein Elternzugang» (Auflage 755, #350): Der Zugang hängt an der Person und fiele beim Neuanlegen oder
+     * Löschen mit ihr weg. Trägt eine Person den Vermerk, muss sie darum mit gleichem Namen an ihrer Position bleiben;
+     * alles andere ist gesperrt. Aufheben kann den Vermerk nur die Schulverwaltung der Sekundarschule.
+     *
      * @param  array<int, array<string, string|null>>  $guardians
      */
     private function saveGuardians(TransitionStudent $student, array $guardians): bool
@@ -433,6 +450,17 @@ class StudentsController extends Controller
         $byPosition = [];
         foreach (array_values($guardians) as $index => $values) {
             $byPosition[$index + 1] = $values;
+        }
+        $same = fn (TransitionGuardian $guardian, ?array $values): bool => $values !== null
+            && mb_strtolower($guardian->last_name) === mb_strtolower((string) $values['last_name'])
+            && mb_strtolower((string) $guardian->first_name) === mb_strtolower((string) $values['first_name']);
+        $marked = ParentAccess::query()->whereIn('transition_guardian_id', $existing->pluck('id'))
+            ->whereNotNull('no_access_at')->lockForUpdate()->pluck('transition_guardian_id')->all();
+        foreach ($existing as $position => $guardian) {
+            if (in_array($guardian->id, $marked, true) && ! $same($guardian, $byPosition[$position] ?? null)) {
+                // Schlüssel «student»: die Seite zeigt ihn als Meldung über dem Formular
+                throw ValidationException::withMessages(['student' => self::GUARDIAN_LOCKED]);
+            }
         }
         foreach ([1, 2] as $position) {
             /** @var TransitionGuardian|null $current */
@@ -453,8 +481,7 @@ class StudentsController extends Controller
                 'email' => $values['email'],
                 'mobile_phone' => $values['mobile_phone'],
             ];
-            if ($current !== null && mb_strtolower($current->last_name) === mb_strtolower((string) $values['last_name'])
-                && mb_strtolower((string) $current->first_name) === mb_strtolower((string) $values['first_name'])) {
+            if ($current !== null && $same($current, $values)) {
                 $current->fill($attributes);
                 if ($current->isDirty()) {
                     $current->save();

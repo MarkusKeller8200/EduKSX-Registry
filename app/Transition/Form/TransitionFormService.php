@@ -5,6 +5,7 @@ namespace App\Transition\Form;
 use App\Models\DocumentCode;
 use App\Models\OnsiteSignature;
 use App\Models\PaperScan;
+use App\Models\ParentAccess;
 use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
@@ -40,6 +41,9 @@ use InvalidArgumentException;
  */
 final class TransitionFormService
 {
+    /** Person mit Vermerk «kein Elternzugang» entfernt nur die Schulverwaltung (#350, Auflage 755) */
+    public const NO_ACCESS_GUARDIAN = 'Bei dieser erziehungsberechtigten Person ist «kein Elternzugang» vermerkt. Entfernen kann sie nur die Schulverwaltung der Sekundarschule.';
+
     public const REOPEN_BOARD = 'Die Schulpflege ist mit diesem Kind befasst. Das Formular lässt sich deshalb nicht mehr wieder öffnen.';
 
     /** Rückfrage vor dem Ausschalten des Zusatzformulars mit vorhandenen Angaben (Z7, #202). */
@@ -126,6 +130,10 @@ final class TransitionFormService
                 $guardian = $data['guardians'][$position] ?? null;
                 $existing = TransitionGuardian::query()->where('transition_student_id', $student->id)->where('position', $position)->first();
                 if (! is_array($guardian) || trim((string) ($guardian['last_name'] ?? '')) === '') {
+                    // mit der Person fiele der Vermerk «kein Elternzugang» weg (#350, Auflage 755): nur die Verwaltung
+                    if ($existing !== null && ParentAccess::query()->where('transition_guardian_id', $existing->id)->whereNotNull('no_access_at')->lockForUpdate()->exists()) {
+                        throw ValidationException::withMessages(['guardians' => self::NO_ACCESS_GUARDIAN]);
+                    }
                     $existing?->delete();
 
                     continue;

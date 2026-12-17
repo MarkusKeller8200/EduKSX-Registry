@@ -34,8 +34,42 @@ type Access = ParentAccessStatus & {
     revoked: boolean;
 };
 
+/** Rückfrage je Aktion; den Vermerk «kein Elternzugang» entfernt nur die Verwaltung (Auflage 755). */
+const DIALOG: Record<
+    'unlock' | 'revoke' | 'allow',
+    {
+        title: string;
+        confirm: string;
+        action: string;
+        text: (person: string) => string;
+    }
+> = {
+    unlock: {
+        title: 'Zugang entsperren?',
+        confirm: 'Entsperren',
+        action: 'entsperren',
+        text: (person) =>
+            `${person} kann sich danach wieder mit Link und Code anmelden. Die Fehlversuche beginnen bei 0.`,
+    },
+    revoke: {
+        title: 'Zugang widerrufen?',
+        confirm: 'Widerrufen',
+        action: 'widerrufen',
+        text: (person) =>
+            `Link und Code von ${person} gelten danach nicht mehr. Eine laufende Anmeldung endet sofort.`,
+    },
+    allow: {
+        title: 'Vermerk entfernen?',
+        confirm: 'Vermerk entfernen',
+        action: 'vermerk-entfernen',
+        text: (person) =>
+            `${person} kann danach wieder einen Elternzugang erhalten. Bitte vorher klären, ob der Grund für den Vermerk weggefallen ist.`,
+    },
+};
+
 /**
- * Elternzugänge einer Einschulung (#224 E1c, O7): Stand je Zugang; Entsperren nur hier, Widerrufen auch hier. Recht
+ * Elternzugänge einer Einschulung (#224 E1c, O7): Stand je Zugang; Entsperren und Entfernen des Vermerks
+ * «kein Elternzugang» nur hier, Widerrufen auch hier. Recht
  * parent_access.write (Sekretariat, Administration), Aktionen verlangen einen frischen zweiten Faktor (Server). Keine
  * Adressen.
  */
@@ -48,7 +82,7 @@ export default function ParentAccesses({
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [pending, setPending] = useState<{
-        kind: 'unlock' | 'revoke';
+        kind: 'unlock' | 'revoke' | 'allow';
         access: Access;
     } | null>(null);
     const locked = accesses.filter((a) => a.locked).length;
@@ -156,6 +190,21 @@ export default function ParentAccesses({
                                                         Entsperren
                                                     </Button>
                                                 ) : null}
+                                                {a.no_access ? (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`Vermerk «kein Elternzugang» für ${a.person} entfernen`}
+                                                        onClick={() =>
+                                                            setPending({
+                                                                kind: 'allow',
+                                                                access: a,
+                                                            })
+                                                        }
+                                                    >
+                                                        Vermerk entfernen
+                                                    </Button>
+                                                ) : null}
                                                 {a.link_active || a.has_code ? (
                                                     <Button
                                                         variant="outline"
@@ -183,24 +232,18 @@ export default function ParentAccesses({
             <AlertDialog
                 open={pending !== null}
                 onOpenChange={(open) => (open ? null : setPending(null))}
-                title={
-                    pending?.kind === 'unlock'
-                        ? 'Zugang entsperren?'
-                        : 'Zugang widerrufen?'
-                }
+                title={pending ? DIALOG[pending.kind].title : ''}
                 description={
-                    pending?.kind === 'unlock'
-                        ? `${pending.access.person} kann sich danach wieder mit Link und Code anmelden. Die Fehlversuche beginnen bei 0.`
-                        : `Link und Code von ${pending?.access.person ?? ''} gelten danach nicht mehr. Eine laufende Anmeldung endet sofort.`
+                    pending
+                        ? DIALOG[pending.kind].text(pending.access.person)
+                        : ''
                 }
-                confirmLabel={
-                    pending?.kind === 'unlock' ? 'Entsperren' : 'Widerrufen'
-                }
-                tone={pending?.kind === 'unlock' ? 'default' : 'destructive'}
+                confirmLabel={pending ? DIALOG[pending.kind].confirm : ''}
+                tone={pending?.kind === 'revoke' ? 'destructive' : 'default'}
                 onConfirm={() => {
                     if (pending) {
                         router.post(
-                            `/verwaltung/elternzugaenge/${pending.access.id}/${pending.kind === 'unlock' ? 'entsperren' : 'widerrufen'}`,
+                            `/verwaltung/elternzugaenge/${pending.access.id}/${DIALOG[pending.kind].action}`,
                             {},
                             { preserveScroll: true },
                         );

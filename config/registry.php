@@ -32,8 +32,15 @@ return [
     | Rückseite nicht verfügbar. Trägt Projektverantwortliche:r je Umgebung ein.
     */
     'special_needs_key' => (string) env('REGISTRY_SPECIAL_NEEDS_KEY', ''),
+    // Vorgänger-Schlüssel der Rückseite für den Schlüsselwechsel (#340), kommagetrennt; nur zum Lesen
+    'special_needs_previous_keys' => array_values(array_filter(array_map('trim', explode(',', (string) env('REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS', ''))))),
+    // Schlüssel für Prüfwerte (HMAC), getrennt von der Verschlüsselung (#340, App\Support\HashKey). Leer = wie bisher
+    // APP_KEY bzw. K4-Schlüssel. Vor einem Schlüsselwechsel auf den bisherigen Wert setzen.
+    'hash_key' => trim((string) env('REGISTRY_HASH_KEY', '')),
+    'special_needs_hash_key' => trim((string) env('REGISTRY_SPECIAL_NEEDS_HASH_KEY', '')),
     // besondere Angaben der Gemeindeliste (K5, #159 Teil B): eigener Schlüssel, ungleich APP_KEY und K4-Schlüssel
     'special_details_key' => (string) env('REGISTRY_SPECIAL_DETAILS_KEY', ''),
+    'special_details_previous_keys' => array_values(array_filter(array_map('trim', explode(',', (string) env('REGISTRY_SPECIAL_DETAILS_PREVIOUS_KEYS', ''))))),
 
     /*
     | Zugang der Primar-Klassenlehrperson (U2, Konzept §3, Auflagen 4, 5, 7, 36): Link mit Token im URL-Fragment,

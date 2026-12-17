@@ -75,7 +75,8 @@ Nicht ändern: `APP_KEY` bleibt leer, `REGISTRY_TENANTS` leer, `REGISTRY_TEST_MO
   `<instanz>_registry-storage`). **Nie aus einer anderen Instanz kopieren**, nie ein Volume einer anderen Instanz
   einbinden oder kopieren. Ohne diesen Schlüssel sind die verschlüsselten Felder nicht mehr lesbar – er gehört in die
   Sicherung (§ 6), getrennt von den Daten aufbewahrt. Ein Wechsel von `APP_KEY` (bzw. `REGISTRY_SPECIAL_NEEDS_KEY`)
-  macht auch die Dokumentcodes auf bereits gedruckten Blättern ungültig («Papier zuordnen», #199): danach neu drucken.
+  läuft nach `DEPLOY.md` «Schlüssel wechseln» (#340): Wer die Schritte einhält, behält die Dokumentcodes auf bereits
+  gedruckten Blättern («Papier zuordnen», #199). Ohne diese Schritte werden sie ungültig: danach neu drucken.
 - **Datenbank:** SQLite im eigenen Volume (`storage/app/database/registry.sqlite`), entsteht beim ersten Start leer;
   die Migrationen laufen automatisch. Keine Datenbank einer anderen Schule einspielen, auch keine Sicherung von dev.
 
@@ -114,7 +115,9 @@ das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **für sich**:
 - **eigener Ordner je Instanz** (z. B. `/srv/sicherung/<instanz>`), nie gemeinsam mit einer anderen Schule;
 - **konsistent** über `sqlite3 .backup`;
 - **Schlüssel getrennt von den Daten** (Auflage 344): `storage/app/.app_key` und `REGISTRY_SPECIAL_NEEDS_KEY` (bzw. die
-  Datei aus `REGISTRY_SPECIAL_NEEDS_KEY_FILE`) einmalig bzw. nach jedem Wechsel an einem **anderen Ort** sichern als die
+  Datei aus `REGISTRY_SPECIAL_NEEDS_KEY_FILE`), `REGISTRY_SPECIAL_DETAILS_KEY` sowie nach einem Schlüsselwechsel
+  `REGISTRY_HASH_KEY`, `REGISTRY_SPECIAL_NEEDS_HASH_KEY` und die Vorgänger einmalig bzw. nach jedem Wechsel an einem
+  **anderen Ort** sichern als die
   Datenbank (z. B. Passwortsafe der Betreiberin), nie im selben Ordner oder Archiv wie die Sicherungen der Daten;
 - **verschlüsselt**, mit einem Schlüssel, der nicht auf dem Server liegt (z. B. öffentlicher Schlüssel von `age`);
   unverschlüsselt entsteht nur die kurzlebige Kopie im Volume, die das Skript in jedem Fall wieder löscht (Auflage 343);

@@ -9,6 +9,29 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-17 (5): Schlüsselwechsel (#340)
+
+- Entscheid Markus: alle drei Schritte. Umgesetzt sind Schritt 1 (`App\Support\HashKey`, eigener Schlüssel für
+  Prüfwerte) und Schritt 2 (Vorgänger-Schlüssel für Rückseite und besondere Angaben). Neue Prüfwerte immer über
+  `HashKey` bilden, nie direkt mit `config('app.key')` (Test `KeyRotationTest`).
+- Offen: Schritt 3, Befehl `registry:schluessel-wechseln` mit Probelauf, der alle verschlüsselten Felder neu schreibt
+  (Cast `encrypted`, die beiden eigenen Casts, `SignedDocument`, `PaperScan`, `OnsiteSignature`), dazu ein Test mit der
+  Liste aller verschlüsselten Felder und der Durchlauf auf test. Plan im Issue.
+
+## Nachtrag 2026-12-17 (4): Elternzugang (#343)
+
+- Entscheid Markus: Der Elternzugang wird im Januar eingeschaltet. Umgesetzt sind die Auflagen 751 (Adresse des
+  Kindes nur bei gleicher Adresse) und 755 (Vermerk entfernt nur die Verwaltung).
+- Vor dem Einschalten weiterhin offen, bei Schule und Datenschutzberatung: 732, 733, 739, 1114, 1132 (und 731).
+- Achtung: Ohne Adresse der erziehungsberechtigten Person in der Gemeindeliste bleibt die Adresse des Kindes
+  verborgen. Liefern die Gemeinden diese Spalten nicht, sieht sie niemand.
+
+## Nachtrag 2026-12-17 (3): Mandanten-Filter (#338)
+
+- Ausserhalb der laufenden Organisation gibt es nur noch `inOrganization()` und `acrossOrganizations()`
+  (`BelongsToOrganization`). Neuer Code nutzt nie `withoutGlobalScope`; `OrganizationScopeTest` schlägt sonst fehl.
+- Trägt ein neues Modell `organization_id` ohne den Filter, gehört es mit Begründung in die Liste im Test.
+
 ## Nachtrag 2026-12-17 (2): Inventar vor dem Echtbetrieb (#336)
 
 - Markus: Das Modul muss im Januar live gehen und wird vorher entschlackt, gemeinsam geplant.

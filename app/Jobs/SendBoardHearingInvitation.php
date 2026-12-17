@@ -100,8 +100,7 @@ final class SendBoardHearingInvitation implements ShouldQueue
     private function hearing(): ?BoardHearing
     {
         /** @var BoardHearing|null $hearing */
-        $hearing = BoardHearing::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $this->organizationId)->find($this->hearingId);
+        $hearing = BoardHearing::query()->inOrganization($this->organizationId)->find($this->hearingId);
 
         return $hearing;
     }
@@ -109,8 +108,7 @@ final class SendBoardHearingInvitation implements ShouldQueue
     private function student(BoardHearing $hearing): ?TransitionStudent
     {
         /** @var TransitionStudent|null $student */
-        $student = TransitionStudent::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $this->organizationId)->with(['placementDecisions', 'transitionClass.school'])
+        $student = TransitionStudent::query()->inOrganization($this->organizationId)->with(['placementDecisions', 'transitionClass.school'])
             ->find($hearing->transition_student_id);
 
         return $student;

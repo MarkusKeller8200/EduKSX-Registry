@@ -15,8 +15,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Elternzugänge einer Einschulung für die Verwaltung (#224 E1c, O7): Stand je Zugang, Entsperren (nur die Verwaltung)
- * und Widerrufen. Recht parent_access.write (Sekretariat, Administration; Auflage 742), Aktionen mit frischem zweitem
+ * Elternzugänge einer Einschulung für die Verwaltung (#224 E1c, O7): Stand je Zugang, Entsperren (nur die Verwaltung),
+ * Widerrufen und Entfernen des Vermerks «kein Elternzugang» (nur die Verwaltung, Auflage 755). Recht parent_access.write (Sekretariat, Administration; Auflage 742), Aktionen mit frischem zweitem
  * Faktor (Route). Need-to-know: Klasse, Name des Kindes und der Person, Stand – keine Adresse, keine Hashes.
  */
 class ParentAccessController extends Controller
@@ -55,6 +55,14 @@ class ParentAccessController extends Controller
         $accesses->revoke($access, self::actor($request));
 
         return back()->with('status', 'Zugang widerrufen. Link und Code gelten nicht mehr.');
+    }
+
+    /** Vermerk «kein Elternzugang» entfernen: nur die Verwaltung, nicht die Klassenlehrperson (Auflage 755, #343). */
+    public function allowAccess(Request $request, ParentAccess $access, ParentAccessService $accesses): RedirectResponse
+    {
+        $accesses->setNoAccess($access->guardian, false, self::actor($request));
+
+        return back()->with('status', 'Vermerk «kein Elternzugang» entfernt.');
     }
 
     /** Angemeldete Person der Verwaltung als Handelnde in Protokoll und Historie (wie ParentReportController::user()). */

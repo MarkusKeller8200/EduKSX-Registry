@@ -32,8 +32,7 @@ final class PollSignatureRequest implements ShouldQueue
 
     public function handle(SignatureWorkflow $workflow): void
     {
-        $request = SignatureRequest::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $this->organizationId)->find($this->requestId);
+        $request = SignatureRequest::query()->inOrganization($this->organizationId)->find($this->requestId);
         if ($request === null) {
             return;
         }

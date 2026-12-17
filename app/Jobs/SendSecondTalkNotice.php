@@ -49,8 +49,7 @@ final class SendSecondTalkNotice implements ShouldQueue
 
     public function handle(): void
     {
-        $plan = SecondTalkPlan::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $this->organizationId)->find($this->planId);
+        $plan = SecondTalkPlan::query()->inOrganization($this->organizationId)->find($this->planId);
         if ($plan === null) {
             return;   // inzwischen gelöscht (nicht eintretend, Einschulung gelöscht)
         }
@@ -97,7 +96,7 @@ final class SendSecondTalkNotice implements ShouldQueue
         Mail::to($email)->send($mail);
         if ($this->recipient === self::SECONDARY) {
             // ohne Modell-Ereignisse: kein neuer Stand (lock_version) und keine Historie für diesen Vermerk
-            SecondTalkPlan::query()->withoutGlobalScope('organization')->whereKey($plan->id)
+            SecondTalkPlan::query()->inOrganization($this->organizationId)->whereKey($plan->id)
                 ->toBase()->update(['secondary_notified_at' => now()]);
         }
         $this->protocol($student, $email, 'sent', mailer: MailRouting::currentMailer($mail));
@@ -106,8 +105,7 @@ final class SendSecondTalkNotice implements ShouldQueue
     /** Nach dem letzten Fehlversuch: Eintrag «failed» im Versandprotokoll, sofern die Adresse noch zulässig ist. */
     public function failed(?Throwable $exception): void
     {
-        $plan = SecondTalkPlan::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $this->organizationId)->find($this->planId);
+        $plan = SecondTalkPlan::query()->inOrganization($this->organizationId)->find($this->planId);
         $student = $plan !== null ? $this->student($plan) : null;
         $email = $plan !== null && $student !== null ? $this->address($plan, $student) : null;
         if ($student === null || $email === null) {
@@ -119,8 +117,7 @@ final class SendSecondTalkNotice implements ShouldQueue
     private function student(SecondTalkPlan $plan): ?TransitionStudent
     {
         /** @var TransitionStudent|null $student */
-        $student = TransitionStudent::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $this->organizationId)->with(['placementDecisions', 'transitionClass.school', 'transitionClass.teachers'])
+        $student = TransitionStudent::query()->inOrganization($this->organizationId)->with(['placementDecisions', 'transitionClass.school', 'transitionClass.teachers'])
             ->find($plan->transition_student_id);
 
         return $student;

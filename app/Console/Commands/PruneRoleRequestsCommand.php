@@ -20,7 +20,7 @@ class PruneRoleRequestsCommand extends Command
     {
         $limit = now()->subDays(max(1, (int) config('registry.accounts.role_request_retention_days', 365)));
 
-        $deleted = RoleRequest::query()->withoutGlobalScope('organization')
+        $deleted = RoleRequest::query()->acrossOrganizations()
             ->where('status', '<>', 'pending')
             ->where('decided_at', '<', $limit)
             ->delete();

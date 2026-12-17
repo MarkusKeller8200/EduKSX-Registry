@@ -7,6 +7,7 @@ use App\Mail\OneTimeCodeMail;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\OneTimeCode;
+use App\Support\HashKey;
 use App\Support\Organization;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
@@ -108,6 +109,6 @@ final class OneTimeCodes
 
     public static function hash(AccessLink $link, string $code): string
     {
-        return hash_hmac('sha256', $link->id.'|'.$code, (string) config('app.key'));
+        return hash_hmac('sha256', $link->id.'|'.$code, HashKey::get());
     }
 }

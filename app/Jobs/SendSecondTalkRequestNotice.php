@@ -62,9 +62,8 @@ final class SendSecondTalkRequestNotice implements ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
-        $request = SecondTalkRequest::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $this->organizationId)->find($this->requestId);
-        $user = User::query()->withoutGlobalScope('organization')->find($this->userId);
+        $request = SecondTalkRequest::query()->inOrganization($this->organizationId)->find($this->requestId);
+        $user = User::query()->inOrganization($this->organizationId)->find($this->userId);
         if ($request === null || $user === null) {
             return;
         }

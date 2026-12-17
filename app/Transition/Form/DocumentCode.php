@@ -2,6 +2,8 @@
 
 namespace App\Transition\Form;
 
+use App\Support\HashKey;
+
 /**
  * Dokumentcode auf dem Blatt (#199, Paket Z5 aus #189, Entscheid D3, Auflagen 614, 617): elf zufällige Zeichen im
  * Crockford-Zeichensatz (Ziffern und Grossbuchstaben ohne I, L, O, U; 55 Bit aus random_bytes) und ein Prüfzeichen
@@ -84,6 +86,6 @@ final class DocumentCode
      */
     public static function hash(string $code): string
     {
-        return hash_hmac('sha256', 'document-code|'.$code, (string) config('app.key'));
+        return hash_hmac('sha256', 'document-code|'.$code, HashKey::get());
     }
 }

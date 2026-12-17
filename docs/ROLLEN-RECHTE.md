@@ -19,7 +19,7 @@
 | `invitations.write` | Zugänge der Klassenlehrpersonen versenden, widerrufen und entsperren, Erinnerungen senden | `registry:invitations.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `learners.delete` | Ausgetretene Personen der Schullaufbahn nach Ablauf der Frist löschen (mit Ereignissen, Klassen und Massnahmen) | `registry:learners.write` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `organizations.write` | Primarschulgemeinden pflegen | `registry:organizations.write` | privileged |  | ✓ | ✓ |  |  | ✓ |  |  |  | ✓ |
-| `parent_access.write` | Elternzugänge einsehen, entsperren und widerrufen | `registry:parent_access.write` | normal |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
+| `parent_access.write` | Elternzugänge einsehen, entsperren und widerrufen, Vermerk «kein Elternzugang» entfernen | `registry:parent_access.write` | normal |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `parent_reports.write` | Meldungen der Eltern zu den Personalien übernehmen oder verwerfen | `registry:parent_reports.write` | normal |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `placement_decisions.board_write` | Überweisung und Entscheid der Schulpflege erfassen | `registry:placement_decisions.write` | privileged |  |  | ✓ | ✓ |  |  |  |  |  | ✓ |
 | `placement_decisions.read` | Stand der Zuteilungsentscheide lesen | `registry:placement_decisions.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ |

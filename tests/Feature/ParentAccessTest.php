@@ -387,7 +387,7 @@ final class ParentAccessTest extends TestCase
         $this->assertFalse(Schema::hasColumn('parent_accesses', 'no_access_reason'));
 
         // Entfernen kann die KLP nicht (Auflage 755): keine Route
-        $this->delete('/uebertritt/eltern/'.$this->mother->id.'/kein-zugang')->assertStatus(405);
+        $this->delete('/uebertritt/eltern/'.$this->mother->id.'/kein-zugang')->assertNotFound();
         $this->assertNotNull($access->refresh()->no_access_at);
 
         // nur die Verwaltung, mit frischem zweitem Faktor

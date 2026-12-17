@@ -330,7 +330,7 @@ class StudentsController extends Controller
         $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target): void {
             $fresh = ManualEntry::students($delivery)->whereKey($target->id)->lockForUpdate()->firstOrFail();
             // mit dem Kind fiele der Vermerk «kein Elternzugang» weg (#350): nur die Sek löscht dann
-            if (ParentAccess::query()->where('transition_student_id', $fresh->id)->whereNotNull('no_access_at')->exists()) {
+            if (ParentAccess::query()->where('transition_student_id', $fresh->id)->whereNotNull('no_access_at')->lockForUpdate()->exists()) {
                 throw ValidationException::withMessages(['student' => self::STUDENT_LOCKED]);
             }
             if (! self::deletable($fresh)) {
@@ -455,7 +455,7 @@ class StudentsController extends Controller
             && mb_strtolower($guardian->last_name) === mb_strtolower((string) $values['last_name'])
             && mb_strtolower((string) $guardian->first_name) === mb_strtolower((string) $values['first_name']);
         $marked = ParentAccess::query()->whereIn('transition_guardian_id', $existing->pluck('id'))
-            ->whereNotNull('no_access_at')->pluck('transition_guardian_id')->all();
+            ->whereNotNull('no_access_at')->lockForUpdate()->pluck('transition_guardian_id')->all();
         foreach ($existing as $position => $guardian) {
             if (in_array($guardian->id, $marked, true) && ! $same($guardian, $byPosition[$position] ?? null)) {
                 // Schlüssel «student»: die Seite zeigt ihn als Meldung über dem Formular

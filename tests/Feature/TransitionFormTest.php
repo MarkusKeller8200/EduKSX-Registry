@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ParentAccess;
 use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
@@ -367,5 +368,30 @@ final class TransitionFormTest extends TestCase
         $this->assertArrayNotHasKey('mother', $without);
         $this->assertNull($without['social_security_number']);
         $this->assertSame('Bärtschi', $without['family_name']);
+    }
+
+    /** #350, Auflage 755: Die KLP entfernt keine Person mit Vermerk «kein Elternzugang» (der Vermerk fiele mit ihr weg). */
+    public function test_person_mit_vermerk_kein_elternzugang_nicht_entfernbar(): void
+    {
+        $url = '/uebertritt/kinder/'.$this->student->id;
+        $this->put($url, $this->payload())->assertSessionHasNoErrors();
+        $guardian = TransitionGuardian::query()->where('transition_student_id', $this->student->id)->where('position', 1)->sole();
+        $access = new ParentAccess;
+        $access->forceFill(['transition_student_id' => $this->student->id, 'transition_guardian_id' => $guardian->id, 'no_access_at' => now()])->save();
+
+        $empty = ['guardians' => ['1' => ['relationship_type' => '', 'last_name' => '', 'first_name' => '', 'email' => '', 'mobile_phone' => '']]];
+        $this->put($url, $this->payload([], [], $empty))->assertSessionHasErrors(['guardians' => TransitionFormService::NO_ACCESS_GUARDIAN]);
+        $this->assertNotNull($access->refresh()->no_access_at);
+        $this->assertTrue($guardian->refresh()->exists);
+
+        // Name am Ort ändern bleibt möglich, der Vermerk bleibt
+        $this->put($url, $this->payload([], [], ['guardians' => ['1' => ['last_name' => 'Bärtschi-Muster']]]))->assertSessionHasNoErrors();
+        $this->assertSame('Bärtschi-Muster', $guardian->refresh()->last_name);
+        $this->assertNotNull($access->refresh()->no_access_at);
+
+        // ohne Vermerk lässt sich die Person entfernen
+        $access->forceFill(['no_access_at' => null])->save();
+        $this->put($url, $this->payload([], [], $empty))->assertSessionHasNoErrors();
+        $this->assertSame(0, TransitionGuardian::query()->where('transition_student_id', $this->student->id)->count());
     }
 }

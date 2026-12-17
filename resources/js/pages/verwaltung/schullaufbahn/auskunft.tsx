@@ -61,6 +61,9 @@ export default function LearnerSubjectAccess({
     old = {},
 }: Props) {
     const errors = (usePage().props.errors ?? {}) as Errors;
+    const features = usePage<{
+        features?: Record<string, boolean> | null;
+    }>().props.features;
     const [requester, setRequester] = useState<string | null>(
         old.requester ?? null,
     );
@@ -85,10 +88,17 @@ export default function LearnerSubjectAccess({
             <Head title="Auskunft nach § 20 IDG – Schullaufbahn" />
             <PageBand
                 title="Auskunft nach § 20 IDG – Schullaufbahn"
-                back={{
-                    href: `/verwaltung/schullaufbahn/${learner.id}`,
-                    label: `Zurück zu ${learner.name}`,
-                }}
+                back={
+                    features?.career === true
+                        ? {
+                              href: `/verwaltung/schullaufbahn/${learner.id}`,
+                              label: `Zurück zu ${learner.name}`,
+                          }
+                        : {
+                              href: '/verwaltung',
+                              label: 'Zurück zur Verwaltung',
+                          }
+                }
                 actions={
                     <Button type="submit" form="auskunft-schullaufbahn">
                         Datei herunterladen

@@ -62,7 +62,7 @@ final class OnsiteSignatures
     public const LIST_COLUMNS = ['id', 'organization_id', 'transition_student_id', 'document', 'signer_role', 'signed_at', 'lock_version'];
 
     /** Hinweis zur Rechtswirkung (Auflage 610) */
-    public const LEGAL_NOTE = 'Die Unterschrift vor Ort ersetzt bis zur Klärung der Rechtswirkung nicht das unterschriebene Blatt bzw. die Unterschrift mit Deepsign.';
+    public const LEGAL_NOTE = 'Die Unterschrift vor Ort ersetzt das unterschriebene Blatt nicht: Die Unterschrift auf Papier gilt in jedem Fall.';
 
     /** Information für die Eltern (Auflage 611) */
     public const PARENT_INFO = 'Die Unterschrift wird nur gespeichert, um sie in dieses Dokument zu setzen. Sie liegt verschlüsselt bei der Sekundarschule und wird gelöscht, sobald das Formular wieder geöffnet wird, das Kind nicht in die Sekundarschule eintritt oder die Übertrittsdaten gelöscht werden.';
@@ -74,7 +74,7 @@ final class OnsiteSignatures
 
     public const COMPLETE = 'Dieses Dokument ist vor Ort unterschrieben. Änderungen sind nur über die Verwaltung (Wiederöffnen) möglich.';
 
-    public const ALREADY_SIGNED = 'Dieses Dokument ist bereits mit Deepsign oder auf Papier unterschrieben.';
+    public const ALREADY_SIGNED = 'Dieses Dokument ist bereits auf einem anderen Weg unterschrieben.';
 
     public const STALE = 'Die Unterschrift wurde inzwischen geändert. Bitte die Seite neu laden.';
 

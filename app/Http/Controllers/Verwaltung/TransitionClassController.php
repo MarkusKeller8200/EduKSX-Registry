@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
+use App\Support\Features;
 use App\Support\Organization;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\TeacherEmailDomains;
@@ -430,7 +431,7 @@ class TransitionClassController extends Controller
     private function classAssignmentProps(User $user, TransitionStudent $student): ?array
     {
         $gate = Gate::forUser($user);
-        if ($student->not_entering_at !== null || ! $gate->allows('class_assignments.write') || ! $gate->allows('placement_decisions.read_sensitive')) {
+        if (! Features::classAssignment() || $student->not_entering_at !== null || ! $gate->allows('class_assignments.write') || ! $gate->allows('placement_decisions.read_sensitive')) {
             return null;
         }
         $assignment = $student->classAssignment()->with(['house', 'secondaryClass'])->first();

@@ -51,7 +51,7 @@ const FEATURES: { title: string; text: string }[] = [
     },
     {
         title: 'Formulare',
-        text: 'Übertrittsformular der Sekundarschule sowie die VSA-Formulare ZE1 und ZE2: vorausgefüllt, online geprüft, als PDF erzeugt und digital unterschrieben.',
+        text: 'Übertrittsformular der Sekundarschule sowie die VSA-Formulare ZE1 und ZE2: vorausgefüllt, online geprüft, als PDF erzeugt und auf Papier oder, wenn die Schule es anbietet, digital unterschrieben.',
     },
     {
         title: 'Einschulungen',
@@ -164,7 +164,7 @@ export default function Start({
                             <ul className="flex max-w-prose flex-col gap-1 text-sm text-muted-foreground">
                                 <li>
                                     Formulare vorausgefüllt, online geprüft und
-                                    digital unterschrieben
+                                    auf Papier oder digital unterschrieben
                                 </li>
                                 <li>
                                     Primarschulen, Klassenlehrpersonen und

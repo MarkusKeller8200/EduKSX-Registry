@@ -82,11 +82,13 @@ use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
+use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureParentAccessEnabled;
 use App\Http\Middleware\EnsureParentSession;
 use App\Http\Middleware\EnsureTransitionAccess;
 use App\Http\Middleware\MailConnectionAudit;
 use App\Http\Middleware\TransitionHeaders;
+use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Support\SearchIndex;
 use App\Transition\Parents\Info\SignatureInfo;
@@ -414,7 +416,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // signierte PDFs mit Recht und Leseprotokoll
         Route::middleware('can:placement_decisions.read')->group(function (): void {
             Route::post('/kinder/{student}/unterschrift/{kind}/zurueckziehen', [SignatureController::class, 'withdraw'])->whereIn('kind', array_keys(SignatureController::KINDS))->name('kinder.signature.withdraw');
-            Route::post('/kinder/{student}/unterschrift/{kind}/erneut-senden', [SignatureController::class, 'resend'])->whereIn('kind', array_keys(SignatureController::KINDS))->name('kinder.signature.resend');
+            Route::post('/kinder/{student}/unterschrift/{kind}/erneut-senden', [SignatureController::class, 'resend'])->middleware(EnsureFeatureEnabled::class.':'.Features::DEEPSIGN)->whereIn('kind', array_keys(SignatureController::KINDS))->name('kinder.signature.resend');
         });
         Route::get('/kinder/{student}/unterschrift/signiert-formular.pdf', [SignatureController::class, 'form'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.signature.form');
         Route::get('/kinder/{student}/unterschrift/signiert-zuteilungsentscheid-2.pdf', [SignatureController::class, 'secondDecision'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.signature.second-decision');
@@ -429,8 +431,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         | Escola (#17, Entscheid E4): signierte Dokumente ins Escola-Dossier übertragen – nur mit Recht und frischem
         | zweitem Faktor; Escola-Anmeldung höchstens 15 Minuten (Auflage 156). Suche und Probelauf als POST (keine Namen
         | in Adresszeile und Zugriffsprotokoll); GET auf diese Adressen führt zur Seite des Kindes zurück.
+        | Ruht in der Januar-Fassung (#346): Schalter aus = 404; die CSV-Dateien für CMI und Escola bleiben.
         */
-        Route::prefix('escola')->name('escola.')->middleware(['can:escola_transfers.write', 'two-factor.fresh', 'throttle:escola'])->group(function (): void {
+        Route::prefix('escola')->name('escola.')->middleware([EnsureFeatureEnabled::class.':'.Features::ESCOLA_TRANSFER, 'can:escola_transfers.write', 'two-factor.fresh', 'throttle:escola'])->group(function (): void {
             Route::get('/', [EscolaController::class, 'index'])->name('index');
             Route::post('/anmelden', [EscolaController::class, 'login'])->middleware('throttle:escola-login')->name('login');
             Route::post('/methode', [EscolaController::class, 'method'])->middleware('throttle:escola-login')->name('method');
@@ -448,26 +451,27 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/einschulungen/{round}/sammellauf', [EscolaBatchController::class, 'show'])->whereUuid('round')->name('batch.show');
         });
         // Abmelden bei Escola beendet nur und schreibt nichts: ohne frischen zweiten Faktor (Auflage 278)
-        Route::prefix('escola')->name('escola.')->middleware(['can:escola_transfers.write', 'throttle:escola'])->group(function (): void {
+        Route::prefix('escola')->name('escola.')->middleware([EnsureFeatureEnabled::class.':'.Features::ESCOLA_TRANSFER, 'can:escola_transfers.write', 'throttle:escola'])->group(function (): void {
             Route::post('/abmelden', [EscolaController::class, 'logout'])->name('logout');
         });
+        // Schullaufbahn ruht in der Januar-Fassung (#345): Schalter aus = 404. Die Auskunft (oben) bleibt erreichbar.
         // Löschvorschlag der Schullaufbahn (#256, R9): eigenes Recht; Löschen einer Person mit frischem zweitem Faktor
-        Route::middleware(['can:learners.delete', 'can:career_events.read'])->group(function (): void {
+        Route::middleware([EnsureFeatureEnabled::class.':'.Features::CAREER, 'can:learners.delete', 'can:career_events.read'])->group(function (): void {
             Route::get('/schullaufbahn/loeschvorschlag', [CareerDeletionController::class, 'index'])->name('schullaufbahn.loeschvorschlag');
             Route::delete('/schullaufbahn/{learner}', [CareerDeletionController::class, 'destroy'])
                 ->middleware(['two-factor.fresh', 'throttle:20,1'])->whereUuid('learner')->name('schullaufbahn.destroy');
         });
         // Schullaufbahn (#32): Lernende und Ereignisse; Abteilung und Bemerkung nur mit career_events.read_sensitive
-        Route::get('/schullaufbahn', [CareerController::class, 'index'])->middleware('can:career_events.read')->name('schullaufbahn.index');
-        Route::get('/schullaufbahn/{learner}', [CareerController::class, 'show'])->middleware('can:career_events.read')->whereUuid('learner')->name('schullaufbahn.show');
-        Route::middleware('can:career_events.write')->group(function (): void {
+        Route::get('/schullaufbahn', [CareerController::class, 'index'])->middleware([EnsureFeatureEnabled::class.':'.Features::CAREER, 'can:career_events.read'])->name('schullaufbahn.index');
+        Route::get('/schullaufbahn/{learner}', [CareerController::class, 'show'])->middleware([EnsureFeatureEnabled::class.':'.Features::CAREER, 'can:career_events.read'])->whereUuid('learner')->name('schullaufbahn.show');
+        Route::middleware([EnsureFeatureEnabled::class.':'.Features::CAREER, 'can:career_events.write'])->group(function (): void {
             Route::post('/schullaufbahn', [CareerController::class, 'store'])->name('schullaufbahn.store');
             Route::put('/schullaufbahn/{learner}', [CareerController::class, 'update'])->whereUuid('learner')->name('schullaufbahn.update');
             Route::post('/schullaufbahn/{learner}/ereignisse', [CareerController::class, 'storeEvent'])->whereUuid('learner')->name('schullaufbahn.events.store');
             Route::put('/schullaufbahn/{learner}/ereignisse/{event}', [CareerController::class, 'updateEvent'])->whereUuid(['learner', 'event'])->name('schullaufbahn.events.update');
         });
         Route::delete('/schullaufbahn/{learner}/ereignisse/{event}', [CareerController::class, 'destroyEvent'])
-            ->middleware('can:career_events.admin')->whereUuid(['learner', 'event'])->name('schullaufbahn.events.destroy');
+            ->middleware([EnsureFeatureEnabled::class.':'.Features::CAREER, 'can:career_events.admin'])->whereUuid(['learner', 'event'])->name('schullaufbahn.events.destroy');
 
         /*
         | Prozess nach VSA (#66, U28–U30, U38): Terminplan je Einschulung; Schulpflege der Sekundarstufe und Rekurs nur mit
@@ -488,13 +492,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::post('/kinder/{student}/nicht-eintretend', [NotEnteringController::class, 'store'])
             ->middleware(['can:transition_students.mark_not_entering', 'two-factor.fresh'])->name('kinder.not-entering');
         // Übernahme aus der Einschulung (#81) und Löschvorschlag der Übertrittsdaten (R9)
-        Route::middleware(['can:transition_rounds.admin', 'can:career_events.write'])->group(function (): void {
+        Route::middleware([EnsureFeatureEnabled::class.':'.Features::CAREER, 'can:transition_rounds.admin', 'can:career_events.write'])->group(function (): void {
             Route::get('/schullaufbahn/uebernahme', [CareerTakeoverController::class, 'index'])->name('schullaufbahn.uebernahme');
             Route::post('/schullaufbahn/uebernahme/{round}', [CareerTakeoverController::class, 'store'])->whereUuid('round')->name('schullaufbahn.uebernahme.store');
             Route::delete('/schullaufbahn/uebernahme/{round}/uebertrittsdaten', [CareerTakeoverController::class, 'destroy'])->whereUuid('round')->name('schullaufbahn.uebernahme.destroy');
         });
         // Sonderpädagogische Massnahmen (#83): nur Schulleitung und SHP
-        Route::middleware('can:career_measures.write')->group(function (): void {
+        Route::middleware([EnsureFeatureEnabled::class.':'.Features::CAREER, 'can:career_measures.write'])->group(function (): void {
             Route::post('/schullaufbahn/{learner}/massnahmen', [CareerMeasureController::class, 'store'])->whereUuid('learner')->name('schullaufbahn.measures.store');
             Route::put('/schullaufbahn/{learner}/massnahmen/{measure}', [CareerMeasureController::class, 'update'])->whereUuid(['learner', 'measure'])->name('schullaufbahn.measures.update');
             Route::delete('/schullaufbahn/{learner}/massnahmen/{measure}', [CareerMeasureController::class, 'destroy'])->whereUuid(['learner', 'measure'])->name('schullaufbahn.measures.destroy');
@@ -505,7 +509,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         | frischer zweiter Faktor wie Escola (Beenden ohne, siehe unten), eigene Grenze (escola-batch); Sitzung je Anfrage
         | gesperrt (block), damit sich Schritte nicht überholen.
         */
-        Route::prefix('escola')->name('escola.batch.')->middleware(['can:escola_transfers.write', 'two-factor.fresh', 'throttle:escola-batch'])->group(function (): void {
+        Route::prefix('escola')->name('escola.batch.')->middleware([EnsureFeatureEnabled::class.':'.Features::ESCOLA_TRANSFER, 'can:escola_transfers.write', 'two-factor.fresh', 'throttle:escola-batch'])->group(function (): void {
             Route::post('/einschulungen/{round}/sammellauf', [EscolaBatchController::class, 'start'])->whereUuid('round')->block(10, 60)->name('start');
             Route::post('/sammellauf/{batch}/kinder/{student}/probelauf', [EscolaBatchController::class, 'dryRun'])->whereUuid(['batch', 'student'])->block(10, 60)->name('dry-run');
             Route::post('/sammellauf/{batch}/freigeben', [EscolaBatchController::class, 'confirm'])->whereUuid('batch')->block(10, 60)->name('confirm');
@@ -513,7 +517,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         });
         // Beenden des Laufs (Abmelden bei Escola, Sperre frei) auch ohne frischen zweiten Faktor (Auflage 278): Recht,
         // CSRF und Bindung an die Kennung des Laufs in der Sitzung bleiben
-        Route::prefix('escola')->name('escola.batch.')->middleware(['can:escola_transfers.write', 'throttle:escola-batch'])->group(function (): void {
+        Route::prefix('escola')->name('escola.batch.')->middleware([EnsureFeatureEnabled::class.':'.Features::ESCOLA_TRANSFER, 'can:escola_transfers.write', 'throttle:escola-batch'])->group(function (): void {
             Route::post('/sammellauf/{batch}/beenden', [EscolaBatchController::class, 'end'])->whereUuid('batch')->block(10, 60)->name('end');
         });
         // Export der eingeteilten Lernenden als CSV (#116, Auflagen 274–276): eigenes Recht, Lesen der Zuteilung, frischer zweiter Faktor
@@ -623,16 +627,19 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/einschulungen/{round}/sek-klassen/uebernehmen', [SecondarySchoolController::class, 'copyFromPrevious'])->whereUuid('round')->name('sek-klassen.copy');
                 Route::put('/sek-klassen/{class}', [SecondarySchoolController::class, 'updateClass'])->whereUuid('class')->name('sek-klassen.update');
                 Route::delete('/sek-klassen/{class}', [SecondarySchoolController::class, 'destroyClass'])->whereUuid('class')->name('sek-klassen.destroy');
-                Route::post('/einschulungen/{round}/klasseneinteilung', [ClassAssignmentController::class, 'assign'])->whereUuid('round')->name('klasseneinteilung.assign');
-                Route::post('/einschulungen/{round}/klasseneinteilung/entfernen', [ClassAssignmentController::class, 'remove'])->whereUuid('round')->name('klasseneinteilung.remove');
-                Route::post('/einschulungen/{round}/klasseneinteilung/abschliessen', [ClassAssignmentController::class, 'complete'])->whereUuid('round')->name('klasseneinteilung.complete');
+                Route::post('/einschulungen/{round}/klasseneinteilung', [ClassAssignmentController::class, 'assign'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.assign');
+                Route::post('/einschulungen/{round}/klasseneinteilung/entfernen', [ClassAssignmentController::class, 'remove'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.remove');
+                Route::post('/einschulungen/{round}/klasseneinteilung/abschliessen', [ClassAssignmentController::class, 'complete'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.complete');
             });
             Route::get('/einschulungen/{round}/schulhaus-regeln', [SecondaryHouseRuleController::class, 'index'])->whereUuid('round')->name('schulhaus-regeln.index');
-            Route::get('/einschulungen/{round}/klasseneinteilung', [ClassAssignmentController::class, 'index'])->whereUuid('round')->name('klasseneinteilung.index');
-            Route::get('/sek-klassen/{class}/liste', [ClassAssignmentController::class, 'classList'])->whereUuid('class')->name('klasseneinteilung.class_list');
+            // Kinder einteilen und Klassenliste ruhen in der Januar-Fassung (#344): Schalter aus = 404
+            Route::middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->group(function (): void {
+                Route::get('/einschulungen/{round}/klasseneinteilung', [ClassAssignmentController::class, 'index'])->whereUuid('round')->name('klasseneinteilung.index');
+                Route::get('/sek-klassen/{class}/liste', [ClassAssignmentController::class, 'classList'])->whereUuid('class')->name('klasseneinteilung.class_list');
+            });
         });
         Route::get('/einschulungen/{round}/klasseneinteilung/uebersicht', [ClassAssignmentController::class, 'overview'])->whereUuid('round')
-            ->middleware('can:transition_rounds.read')->name('klasseneinteilung.overview');
+            ->middleware([EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT, 'can:transition_rounds.read'])->name('klasseneinteilung.overview');
     });
 
     /*
@@ -778,10 +785,10 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/kinder/{student}/formular.pdf', [StudentController::class, 'pdf'])->name('uebertritt.student.pdf');
         Route::get('/kinder/{student}/zuteilungsentscheid-{stage}.pdf', [StudentController::class, 'placementDecisionPdf'])->whereIn('stage', ['1', '2'])->name('uebertritt.student.placement-decision-pdf');
         // Versand zur digitalen Unterschrift nach dem Abschluss (#16, Entscheid E2)
-        Route::post('/kinder/{student}/unterschrift', [TransitionSignatureController::class, 'store'])->middleware('throttle:10,1')->name('uebertritt.student.signature');
+        Route::post('/kinder/{student}/unterschrift', [TransitionSignatureController::class, 'store'])->middleware([EnsureFeatureEnabled::class.':'.Features::DEEPSIGN, 'throttle:10,1'])->name('uebertritt.student.signature');
         // Unterschrift vor Ort (#201, Z4, U44): nach dem Abschluss, Bild oder eingetippter Name je Person und Dokument
-        Route::post('/kinder/{student}/unterschrift-vor-ort', [OnsiteSignatureController::class, 'store'])->middleware('throttle:30,1')->name('uebertritt.student.onsite');
-        Route::get('/kinder/{student}/unterschrift-vor-ort/code', [OnsiteSignatureController::class, 'code'])->name('uebertritt.student.onsite.code');
+        Route::post('/kinder/{student}/unterschrift-vor-ort', [OnsiteSignatureController::class, 'store'])->middleware([EnsureFeatureEnabled::class.':'.Features::ONSITE_SIGNATURE, 'throttle:30,1'])->name('uebertritt.student.onsite');
+        Route::get('/kinder/{student}/unterschrift-vor-ort/code', [OnsiteSignatureController::class, 'code'])->middleware(EnsureFeatureEnabled::class.':'.Features::ONSITE_SIGNATURE)->name('uebertritt.student.onsite.code');
         // Zuteilungswünsche der Eltern im Gespräch (#204, Z9): nur Kinder der eigenen Klasse
         Route::post('/kinder/{student}/wuensche', [TransitionWishController::class, 'store'])->middleware('throttle:60,1')->name('uebertritt.student.wishes.store');
         Route::delete('/kinder/{student}/wuensche/{wish}', [TransitionWishController::class, 'destroy'])->whereUuid('wish')->middleware('throttle:60,1')->name('uebertritt.student.wishes.destroy');

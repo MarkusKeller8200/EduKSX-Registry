@@ -141,7 +141,9 @@ export default function RoundShow({
     escola_file: EscolaFile | null;
     next_step: string | null;
 }) {
-    const { auth } = usePage<SharedProps>().props;
+    const { auth, features } = usePage<SharedProps>().props;
+    // Klasseneinteilung ruht in der Januar-Fassung (#344): keine Schaltfläche, Dateien ohne Schulhaus und Klasse
+    const classAssignment = features?.class_assignment === true;
     const canWrite = auth?.can['transition_rounds.write'] === true;
     const canAdmin = auth?.can['transition_rounds.admin'] === true;
     const canImport = auth?.can['imports.write'] === true;
@@ -257,18 +259,22 @@ export default function RoundShow({
                                 Rekurse und Wünsche
                             </Link>
                         ) : null}
-                        <Link
-                            href={
-                                canClassAssignment
-                                    ? `/verwaltung/einschulungen/${round.id}/klasseneinteilung`
-                                    : `/verwaltung/einschulungen/${round.id}/klasseneinteilung/uebersicht`
-                            }
-                            className={buttonClasses({ variant: 'outline' })}
-                        >
-                            {canClassAssignment
-                                ? 'Klasseneinteilung'
-                                : 'Übersicht Klasseneinteilung'}
-                        </Link>
+                        {classAssignment ? (
+                            <Link
+                                href={
+                                    canClassAssignment
+                                        ? `/verwaltung/einschulungen/${round.id}/klasseneinteilung`
+                                        : `/verwaltung/einschulungen/${round.id}/klasseneinteilung/uebersicht`
+                                }
+                                className={buttonClasses({
+                                    variant: 'outline',
+                                })}
+                            >
+                                {canClassAssignment
+                                    ? 'Klasseneinteilung'
+                                    : 'Übersicht Klasseneinteilung'}
+                            </Link>
+                        ) : null}
                         {canRemind && round.status === 'open' ? (
                             <Button
                                 variant="outline"
@@ -602,8 +608,11 @@ export default function RoundShow({
                     description={
                         <SectionNote>
                             Alle Angaben der Gemeindelisten der eintretenden
-                            Kinder mit massgebender Abteilung, mit Sek-Schulhaus
-                            und Sek-Klasse, zum Einlesen in CMI oder Escola.
+                            Kinder mit massgebender Abteilung, zum Einlesen in
+                            CMI oder Escola.{' '}
+                            {classAssignment
+                                ? 'Mit Sek-Schulhaus und Sek-Klasse.'
+                                : 'Die Spalten für Sek-Schulhaus und Sek-Klasse bleiben leer, weil die Klasseneinteilung nicht über die Registry läuft.'}{' '}
                             Enthält auch AHV-Nummer und besondere Angaben
                             (Konfession, ISR, Gesundheit, Ernährung). Die letzte
                             Spalte ist die Registry-ID (eindeutige Kennung des

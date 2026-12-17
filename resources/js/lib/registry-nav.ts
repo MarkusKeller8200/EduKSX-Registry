@@ -72,12 +72,16 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
  * auch die Route verlangt (routes/web.php); geprüft wird das Recht, nie der Rollenname. Farben nur aus Tokens.
  */
 type Can = Record<string, boolean> | undefined;
+/** Ruhende Bereiche (App\Support\Features): fehlt die Angabe, gilt der Bereich als aus. */
+type Features = Record<string, boolean> | null | undefined;
 
 const has = (can: Can, ...rechte: string[]): boolean =>
     rechte.every((recht) => can?.[recht] === true);
 
 /** Seitenleiste der Verwaltung Sek und der Administration: ein Modul, ein Menü. */
-export function sekNav(can: Can): NavGroup[] {
+export function sekNav(can: Can, features?: Features): NavGroup[] {
+    // Klasseneinteilung ruht in der Januar-Fassung (#344): Schulhäuser, Klassen und Regel bleiben
+    const classAssignment = features?.class_assignment === true;
     const groups: NavGroup[] = [];
 
     const transition = (
@@ -274,35 +278,38 @@ export function sekNav(can: Can): NavGroup[] {
                 href: '/verwaltung/einschulung/schulhaus-regeln',
                 icon: icon(ArrowRightLeft),
             },
-            has(
-                can,
-                'transition_rounds.read',
-                'class_assignments.write',
-                'placement_decisions.read_sensitive',
-            ) && {
-                id: 'klasseneinteilung',
-                label: 'Kinder einteilen',
-                href: '/verwaltung/einschulung/klasseneinteilung',
-                icon: icon(Grid3x3),
-            },
-            has(can, 'transition_rounds.read') && {
-                id: 'einteilung-stand',
-                label: 'Stand der Einteilung',
-                href: '/verwaltung/einschulung/einteilung-stand',
-                icon: icon(LayoutList),
-            },
+            classAssignment &&
+                has(
+                    can,
+                    'transition_rounds.read',
+                    'class_assignments.write',
+                    'placement_decisions.read_sensitive',
+                ) && {
+                    id: 'klasseneinteilung',
+                    label: 'Kinder einteilen',
+                    href: '/verwaltung/einschulung/klasseneinteilung',
+                    icon: icon(Grid3x3),
+                },
+            classAssignment &&
+                has(can, 'transition_rounds.read') && {
+                    id: 'einteilung-stand',
+                    label: 'Stand der Einteilung',
+                    href: '/verwaltung/einschulung/einteilung-stand',
+                    icon: icon(LayoutList),
+                },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);
     if (assignment.length > 0) {
         groups.push({
             id: 'klasseneinteilung-gruppe',
-            label: 'Klasseneinteilung',
+            label: classAssignment
+                ? 'Klasseneinteilung'
+                : 'Schulhäuser und Klassen',
             icon: icon(Grid3x3),
             color: 'var(--chart-5)',
             items: assignment,
         });
     }
-
     if (has(can, 'career_events.read')) {
         const career: NavLink[] = [
             {

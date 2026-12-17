@@ -28,6 +28,8 @@ export type SharedProps = {
         /** Demo-Modus (#162): Banner heisst «Demo», ohne «Zurück zu mir» */
         demo?: boolean;
     } | null;
+    /** Ruhende Bereiche (#344, App\Support\Features): Stand der Schalter, nur angemeldet */
+    features?: Record<string, boolean> | null;
     /** Elternzugang eingeschaltet (#224): nur im Zugang der KLP, sonst fehlt die Angabe (Menüpunkte «Terminfenster», «Elterninfo») */
     parentAccess?: boolean;
     /** Demo-Modus (#162): nur auf der Demo-Instanz */

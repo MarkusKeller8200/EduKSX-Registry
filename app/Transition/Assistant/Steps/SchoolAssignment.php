@@ -2,6 +2,7 @@
 
 namespace App\Transition\Assistant\Steps;
 
+use App\Support\Features;
 use App\Transition\Assistant\BaseStep;
 use App\Transition\Assistant\RoundSnapshot;
 use App\Transition\Assistant\StepState;
@@ -35,6 +36,12 @@ final class SchoolAssignment extends BaseStep
     public function office(): string
     {
         return 'Verwaltung Sek';
+    }
+
+    /** Ruht die Klasseneinteilung (#344), fehlt der Schritt im Ablauf; sonst bliebe er für immer «läuft». */
+    public function visible(RoundSnapshot $snapshot): bool
+    {
+        return Features::classAssignment();
     }
 
     public function state(RoundSnapshot $snapshot): StepState

@@ -68,8 +68,8 @@ export function OnsiteSignatures({
             <p className="text-sm">
                 Im Gespräch unterschreiben die Erziehungsberechtigten und Sie
                 direkt auf diesem Gerät, mit Maus, Stift oder Finger. Wer nicht
-                zeichnen kann, tippt den Namen ein und bestätigt ihn. Der Weg
-                über Deepsign oder Papier bleibt möglich.
+                zeichnen kann, tippt den Namen ein und bestätigt ihn. Die
+                Unterschrift auf Papier gilt in jedem Fall.
             </p>
             <Alert
                 variant="info"
@@ -122,7 +122,7 @@ function DocumentBlock({
     } else if (doc.signed_elsewhere) {
         body = (
             <p className="text-sm">
-                Bereits mit Deepsign oder auf Papier unterschrieben.
+                Bereits auf einem anderen Weg unterschrieben.
             </p>
         );
     } else if (doc.needs_completion) {

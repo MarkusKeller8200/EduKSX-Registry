@@ -42,7 +42,7 @@ final class ListTemplate
         'A_Beziehung' => 'Mutter, Vater oder andere',
         'A_Name' => 'erziehungsberechtigte Person 1',
         'A_Vorname' => 'erziehungsberechtigte Person 1',
-        'A_E-Mail' => 'E-Mail der Person 1 (für Mitteilungen und digitale Unterschrift)',
+        'A_E-Mail' => 'E-Mail der Person 1 (für Mitteilungen der Schule)',
         'A_Mobile' => 'freiwillig',
         'B_Beziehung' => 'Mutter, Vater oder andere',
         'B_Name' => 'erziehungsberechtigte Person 2',

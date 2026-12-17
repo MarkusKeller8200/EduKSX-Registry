@@ -93,6 +93,23 @@ gilt der Entscheid.
 | 7 | Schullaufbahn | Kommt aus der Januar-Fassung. | Eigenes Issue; dabei prüfen, was die Auskunft nach § 20 IDG aus der Schullaufbahn bezieht. |
 | 8 | Was im Januar nicht gebraucht wird | Je Bereich entscheiden (abschalten oder eigener Zweig). | Jedes Folge-Issue nennt den Weg für seinen Bereich. |
 
+**Gewählter Weg je Bereich (Entscheid 8, umgesetzt mit #344, #345, #346):** Schalter mit Vorgabe aus statt eigener
+Zweig (`App\Support\Features`). Der Code bleibt auf `main`, die Tests laufen mit eingeschalteten Bereichen weiter, und
+die Wiederaufnahme ist eine Variable in der Server-Umgebung.
+
+| Bereich | Schalter | Aus heisst | Bleibt |
+|---|---|---|---|
+| Klasseneinteilung Sek (#344) | `REGISTRY_CLASS_ASSIGNMENT` | Kinder einteilen, Stand der Einteilung und Klassenlisten 404; kein Schritt 11 im Ablauf | Schulhäuser, Schulleitungen, Klassen, Regel Schulhäuser (Zweitgespräche und Wünsche brauchen sie); CSV-Dateien sofort, Klassenspalten leer |
+| Schullaufbahn (#345) | `REGISTRY_CAREER` | Übersicht, Person, Übernahme, Massnahmen, Löschvorschlag 404; kein Menüpunkt | Auskunft nach § 20 IDG (Kind und Person der Schullaufbahn) liest die Tabellen weiter |
+| Direkte Übertragung an Escola (#346) | `REGISTRY_ESCOLA_TRANSFER` | Escola-Übersicht und Sammellauf 404; kein Menüpunkt | CSV «Für CMI» und «Für Escola»; Protokoll der Übertragungen für Auskunft und Löschfristen |
+
+Unterschrift (Entscheid 1, #347): Papier mit Dokumentcode und Scan gilt immer und lässt sich nicht abschalten. Deepsign
+(`REGISTRY_SIGNATURE_DEEPSIGN`) und das Unterschriftsfeld vor Ort (`REGISTRY_SIGNATURE_ONSITE`) sind Optionen über
+denselben Mechanismus, einzeln einstellbar, Vorgabe aus.
+
+Folge für die Löschfristen: Ohne Übernahme in die Schullaufbahn entfällt auch deren Schaltfläche «Übertrittsdaten
+löschen». Kinder mit Zuteilungsentscheid bleiben damit bis zum Entscheid über die Fristen (#22, #255) bestehen.
+
 Nicht gefragt und darum weiterhin offen: Mandanten (mehrere Schulen in einer Instanz), der Weg bei den
 Zweitgesprächen, Statistik, Outbox, Excel-Import und der Entscheid als PDF per Mail an Eltern. Hier gilt bis auf Weiteres der Vorschlag aus den Tabellen.
 

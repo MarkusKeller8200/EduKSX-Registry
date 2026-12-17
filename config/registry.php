@@ -431,6 +431,23 @@ return [
         'mail_to' => (string) env('REGISTRY_TEST_MODE_MAIL_TO', ''),
     ],
 
+    /*
+    | Ruhende Bereiche (Inventar Dezember 2026, Abschnitt 6; App\Support\Features): Vorgabe AUS. Aus heisst: Adressen
+    | 404, kein Menüpunkt, kein Schritt im Ablauf; Daten bleiben. Die Demo schaltet alle Bereiche ein (Entscheid 6).
+    |
+    | - class_assignment (#344): Kinder in Klassen der Sek einteilen, Stand der Einteilung, Klassenlisten
+    | - career (#345): Schullaufbahn mit Übernahme, Massnahmen und Löschvorschlag
+    | - escola_transfer (#346): direkte Übertragung ins Escola-Dossier und Sammellauf (die CSV-Dateien bleiben)
+    */
+    'features' => [
+        'class_assignment' => (bool) env('REGISTRY_CLASS_ASSIGNMENT', false),
+        'career' => (bool) env('REGISTRY_CAREER', false),
+        'escola_transfer' => (bool) env('REGISTRY_ESCOLA_TRANSFER', false),
+        // Wege der Unterschrift neben dem Papier, das immer gilt (#347): Deepsign und Unterschriftsfeld vor Ort
+        'deepsign' => (bool) env('REGISTRY_SIGNATURE_DEEPSIGN', false),
+        'onsite_signature' => (bool) env('REGISTRY_SIGNATURE_ONSITE', false),
+    ],
+
     // Demo-Modus (#162, KONZEPT-ADMIN AD25): eigene Demo-Instanz für interessierte Schulen. Nur in der Umgebung «demo»
     // (bzw. local/testing) auf dem Demo-Host; in Produktion startet die Anwendung mit gesetztem Schalter nicht.
     'demo' => [

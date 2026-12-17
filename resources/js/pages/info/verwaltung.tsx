@@ -147,7 +147,7 @@ const STEPS: Step[] = [
         ],
         result: 'Übersicht aller vereinbarten und noch offenen Zuteilungen.',
         registry:
-            'Formulare (Übertrittsformular, ZE1) kommen digital unterschrieben an und werden in der Verwaltung geprüft.',
+            'Formulare (Übertrittsformular, ZE1) kommen unterschrieben an (auf Papier mit Dokumentcode oder, wo eingeschaltet, digital) und werden in der Verwaltung geprüft.',
     },
     {
         title: 'Strittige Übertrittsfälle bearbeiten',

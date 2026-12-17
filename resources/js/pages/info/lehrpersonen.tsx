@@ -107,7 +107,8 @@ export default function InfoLehrpersonen({
                     Ihre Klasse. Nach dem Öffnen erhalten Sie einen Code per
                     E-Mail. Ein eigenes Konto brauchen Sie nicht. Die Formulare
                     sind vorausgefüllt, Sie ergänzen sie im Gespräch und lassen
-                    sie digital unterschreiben.
+                    sie unterschreiben: immer auf dem Ausdruck, je nach
+                    Einstellung der Schule zusätzlich digital.
                 </p>
             </InfoSection>
 

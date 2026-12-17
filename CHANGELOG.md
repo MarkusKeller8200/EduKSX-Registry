@@ -78,6 +78,20 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Januar-Fassung: drei Bereiche ruhen (#344, #345, #346):** Klasseneinteilung der Sek (Kinder einteilen, Stand der
+  Einteilung, Klassenlisten), Schullaufbahn und die direkte Übertragung ins Escola-Dossier samt Sammellauf sind neu über
+  Schalter abgeschaltet (`REGISTRY_CLASS_ASSIGNMENT`, `REGISTRY_CAREER`, `REGISTRY_ESCOLA_TRANSFER`, Vorgabe aus):
+  Adressen 404, kein Menüpunkt, kein Schritt im Ablauf. Nichts wird gelöscht; Auskunft und Löschfristen lesen die Daten
+  weiter. Schulhäuser, Schulleitungen, Klassen und die Regel Schulhäuser bleiben. Die Demo schaltet alle Bereiche ein.
+  **Bestehende Instanzen:** Wer einen der Bereiche braucht, setzt die Variable vor dem Update auf `true`.
+- **Unterschrift: Papier ist der Regelweg (#347):** Die Unterschrift auf Papier mit Dokumentcode und Scan gilt immer.
+  Deepsign und das Unterschriftsfeld vor Ort sind neu Optionen, einzeln einstellbar und in der Vorgabe aus
+  (`REGISTRY_SIGNATURE_DEEPSIGN`, `REGISTRY_SIGNATURE_ONSITE`). Ausgeschaltet erscheint weder der Abschnitt noch ein
+  Hinweis; laufende Deepsign-Aufträge lassen sich weiterhin zurückziehen. Startseite, Hilfe, Info-Seiten und die
+  Elterninformation (Seite und PDF) nennen Papier zuerst. **Bestehende Instanzen:** Wer Deepsign oder die
+  Unterschrift vor Ort nutzt, setzt die Variable vor dem Update auf `true`.
+- **Importdateien für CMI und Escola ohne Klasseneinteilung (#346):** Ruht die Klasseneinteilung, stehen die CSV-Dateien
+  jederzeit bereit; Sek-Schulhaus und Sek-Klasse bleiben leer (Entscheid 17.12.2026).
 - Sicherheitsupdates der Abhängigkeiten: guzzlehttp/guzzle 8.8.0 und Symfony 8.2.2 (neue Hinweise in
   `composer audit` vom 16.12.2026).
 - Begriffe (#328): «Übertrittsempfehlung» statt «Empfehlung», «Zuteilungsempfehlung» und «provisorischer

@@ -109,7 +109,7 @@ class RotateKeysCommand extends Command
             $model = new $class;
             $columns = self::DIRECT[$model->getTable()] ?? [];
             foreach ($model->getCasts() as $column => $cast) {
-                $name = is_string($cast) ? explode(':', $cast)[0] : '';
+                $name = explode(':', $cast)[0];
                 $key = match (true) {
                     $name === 'encrypted' => 'app',
                     $name === SpecialNeedsEncrypted::class => 'special_needs',
@@ -136,7 +136,7 @@ class RotateKeysCommand extends Command
      */
     private function rewrite(string $table, string $key, array $columns, bool $dry): array
     {
-        $counts = array_fill_keys(array_keys($columns), [0, 0, 0]);
+        $values = $stale = $failed = array_fill_keys(array_keys($columns), 0);
         $extra = array_values(array_intersect(['key_ref', 'document'], array_values($columns)));
         $select = array_values(array_unique([$key, ...array_keys($columns), ...$extra]));
         foreach (DB::table($table)->select($select)->orderBy($key)->lazyById(self::CHUNK, $key) as $row) {
@@ -145,18 +145,23 @@ class RotateKeysCommand extends Command
                 if (! is_string($stored) || $stored === '') {
                     continue;
                 }
-                $counts[$column][0]++;
+                $values[$column]++;
                 $fresh = $this->reencrypt($stored, $this->keyFor($ref, $row));
                 if ($fresh === false) {
-                    $counts[$column][2]++;
+                    $failed[$column]++;
                 } elseif ($fresh !== null) {
                     // Nur schreiben, wenn der Wert seit dem Lesen unverändert ist: eine gleichzeitige Eingabe gewinnt
                     // und hängt ohnehin schon am aktuellen Schlüssel
                     if ($dry || DB::table($table)->where($key, $row->{$key})->where($column, $stored)->update([$column => $fresh]) === 1) {
-                        $counts[$column][1]++;
+                        $stale[$column]++;
                     }
                 }
             }
+        }
+
+        $counts = [];
+        foreach (array_keys($columns) as $column) {
+            $counts[$column] = [$values[$column], $stale[$column], $failed[$column]];
         }
 
         return $counts;
@@ -207,7 +212,7 @@ class RotateKeysCommand extends Command
         }
     }
 
-    private function keyFor(string $ref, object $row): string
+    private function keyFor(string $ref, \stdClass $row): string
     {
         return match ($ref) {
             'key_ref' => $row->key_ref === 'special_needs' ? 'special_needs' : 'app',

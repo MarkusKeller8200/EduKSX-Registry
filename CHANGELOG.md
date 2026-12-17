@@ -26,6 +26,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   (`REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS`, `REGISTRY_SPECIAL_DETAILS_PREVIOUS_KEYS`). Ohne neue Angaben ändert sich
   nichts. Vorgänger und Prüfwert-Schlüssel werden gegen die übrigen Schlüssel geprüft. Ablauf samt Notfallweg in
   `DEPLOY.md` «Schlüssel wechseln»; der Befehl zum Neuschreiben folgt.
+- **Schlüsselwechsel abgesichert (#340, Auflagen 1260–1263):** `registry:schluessel-wechseln` bricht ab, auch im
+  Probelauf, wenn ein Vorgänger-Schlüssel gesetzt, der zugehörige Prüfwert-Schlüssel (`REGISTRY_HASH_KEY`,
+  `REGISTRY_SPECIAL_NEEDS_HASH_KEY`) aber leer ist: Sonst wären alle Codes schon entwertet. Ein Lauf mit nicht lesbaren
+  Werten steht neu ebenfalls im Sicherheitsprotokoll (`keys.rewritten`, nur Anzahlen). `DEPLOY.md`: Warteschlange und
+  Escola-Sitzungen vor dem Wechsel leeren, kein Debug-Modus.
+- **Elternzugang, strenge CSP (#343, Auflage 734):** Die Elternseiten (`/eltern…`) erlauben Skripte nur noch von der
+  eigenen Adresse und das Inline-Skript der Seite mit Nonce (`script-src`, `script-src-attr 'none'`).
+- **Elternzugang, Telefon des Kindes (#343, Auflage 1247):** Die Telefonnummer des Kindes erscheint wie die Adresse nur
+  für Erziehungsberechtigte mit gleicher Adresse und lässt sich nur von ihnen korrigieren.
 - **`guzzlehttp/guzzle` 8.8.1 (#349):** behebt die am 17.12.2026 gemeldete Lücke (GHSA-jxpx-53gf-mvvw);
   `composer audit` ist wieder grün.
 - **Elternzugang, Adresse des Kindes (#343, Auflage 751):** Die Adresse des Kindes erscheint nur noch für
@@ -38,6 +47,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Filter durch die genannte Organisation, `acrossOrganizations()` ist den Systemläufen vorbehalten. Alle 28 Stellen
   sind umgestellt; zwei davon filtern neu ausdrücklich auf die Organisation des Auftrags. Der Test
   `OrganizationScopeTest` verbietet das direkte Aufheben des Filters und prüft jedes Modell mit `organization_id`.
+
+### Tests
+
+- **Endtest mit Eingaben (#367, #343):** Der Endtest im Browser füllt in der Sicht der Klassenlehrperson ein Formular
+  aus und schliesst es ab, schliesst als Administration die Klasseneinteilung ab, ruft mit frischem zweitem Faktor beide
+  Importdateien ab (CMI 103, Escola 65 Spalten) und prüft deren Spalten. Ein fremder Elternlink mit erfundenem Code
+  zeigt keine Daten, die Elternseiten tragen die strenge CSP. Er läuft weiter nur vor einer Version und von Hand.
 
 ### Doku
 

@@ -10,7 +10,8 @@
 // Escola und prüft ihre Spalten. Elternzugang (#343): Ein fremder Link mit erfundenem Code zeigt keine Daten. Keine
 // echten Daten, nichts verlässt den Runner.
 //
-// Aufruf: node scripts/endtest.mjs [Basisadresse]  (Vorgabe http://127.0.0.1:8000)
+// Aufruf: node scripts/endtest.mjs [Basisadresse]  (Vorgabe http://127.0.0.1:8000). Der Lauf schliesst Formular und
+// Klasseneinteilung echt ab: vor jedem weiteren Lauf `php artisan registry:demo-zuruecksetzen --force` (im Workflow so).
 // Braucht `playwright` (im Workflow mit `npm install --no-save` geholt, keine Abhängigkeit).
 import { chromium } from 'playwright';
 
@@ -43,6 +44,7 @@ const page = await context.newPage();
 const problems = [];
 let where = 'Start';
 let formsCompleted = 0;
+let formTried = false;
 let csvFiles = 0;
 
 // Fehler im Browser und Antworten mit Serverfehler gelten für den Schritt, in dem sie auftreten
@@ -102,7 +104,7 @@ const CHOICES = [
 /** Fehlermeldungen des Formulars für den Befund (nur Meldungstexte, keine Eingaben; Daten sind erfunden) */
 async function formErrors() {
     const texts = await page
-        .locator('[role=alert], [id$="-error"], .text-destructive')
+        .locator('[role=alert], [id$="-error"]')
         .allTextContents()
         .catch(() => []);
     const list = [...new Set(texts.map((t) => t.replace(/\s+/g, ' ').trim()))]
@@ -334,7 +336,8 @@ async function checkCsvFiles() {
             .filter((line) => line !== '');
         const width = (line) => parseCsvLine(line).length;
         const header = parseCsvLine(lines[0] ?? '');
-        const expected = Number(/\((\d+) Spalten\)/.exec(file.label)?.[1]);
+        // Spaltenzahl fest (EscolaImportFile: CMI 102 + Registry-ID, Escola 64 + Registry-ID), nicht aus der Beschriftung
+        const expected = file.label.startsWith('Für CMI') ? 103 : 65;
         if (header.length !== expected) {
             problems.push(
                 `${where}: ${header.length} Spalten statt ${expected}`,
@@ -391,16 +394,24 @@ async function completeClassAssignment(round) {
             return;
         }
         await target.selectOption(value);
-        await bulk
-            .getByRole('button', { name: 'Zuteilen', exact: true })
-            .click();
+        await Promise.all([
+            page.waitForResponse(
+                (r) =>
+                    r.request().method() === 'POST' &&
+                    new URL(r.url()).pathname.endsWith('/klasseneinteilung'),
+            ),
+            bulk.getByRole('button', { name: 'Zuteilen', exact: true }).click(),
+        ]);
         await page.waitForLoadState('networkidle');
-        await page.waitForTimeout(500);
     }
     await page.goto(path, { waitUntil: 'networkidle' });
     const start = page.getByRole('button', { name: 'Einteilung abschliessen' });
     if ((await start.count()) === 0) {
         return; // schon abgeschlossen
+    }
+    if (!(await start.isEnabled())) {
+        problems.push(`${where}: «Einteilung abschliessen» ist gesperrt`);
+        return;
     }
     await start.click();
     const dialog = page.getByRole('alertdialog');
@@ -444,7 +455,17 @@ async function checkParentAccess() {
     const token = Array.from({ length: 40 }, () =>
         Math.floor(Math.random() * 16).toString(16),
     ).join('');
-    await page.goto(`${BASE}/eltern#t=${token}`, { waitUntil: 'networkidle' });
+    const start = await page.goto(`${BASE}/eltern#t=${token}`, {
+        waitUntil: 'networkidle',
+    });
+    // strenge CSP der Elternseiten (Auflage 734)
+    if (
+        !/script-src 'self' 'nonce-/.test(
+            start?.headers()['content-security-policy'] ?? '',
+        )
+    ) {
+        problems.push(`${where}: keine strenge CSP mit script-src`);
+    }
     await page.waitForURL((url) => url.pathname === '/eltern/code', {
         timeout: 15_000,
     });
@@ -549,10 +570,8 @@ for (let guard = 0; guard < MAX_STEPS; guard++) {
     for (const href of examples.slice(0, MAX_EXAMPLES)) {
         const label = `${where}, Beispiel ${href.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, '…')}`;
         // Eingaben (#367): das erste Kind mit Entwurf in der Sicht der KLP ausfüllen und abschliessen
-        if (
-            formsCompleted === 0 &&
-            /^\/uebertritt\/kinder\/[0-9a-f-]{36}$/.test(href)
-        ) {
+        if (!formTried && /^\/uebertritt\/kinder\/[0-9a-f-]{36}$/.test(href)) {
+            formTried = true;
             await completeForm(`${label}, Formular ausfüllen`, href);
             continue;
         }

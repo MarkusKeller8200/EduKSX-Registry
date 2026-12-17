@@ -43,7 +43,8 @@ class DetailsController extends Controller
                 'street_address' => $address ? $student->street_address : null,
                 'postal_code' => $address ? $student->postal_code : null,
                 'locality' => $address ? $student->locality : null,
-                'phone' => $student->phone,
+                // Telefon des Haushalts wie die Adresse (Auflage 1247)
+                'phone' => $address ? $student->phone : null,
             ],
             'person' => [
                 'last_name' => $guardian->last_name,
@@ -54,7 +55,7 @@ class DetailsController extends Controller
             ],
             'other_person' => ['recorded' => $other],
             'confirmed_on' => $access->personal_data_confirmed_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
-            // offene Meldungen zur Adresse des Kindes nie an eine Person, die die Adresse nicht sieht (Auflage 751)
+            // offene Meldungen zu Adresse und Telefon des Kindes nie an eine Person, die sie nicht sieht (Auflagen 751, 1247)
             'reports' => array_values(array_filter(ParentReports::forParent($access), fn (array $report): bool => $address
                 || $report['target'] !== ParentReports::STUDENT || ! in_array($report['field'], ChildAddress::FIELDS, true))),
             'can_report_second' => ! $other && ParentReports::canReportSecond($student),
@@ -80,7 +81,7 @@ class DetailsController extends Controller
             'value' => ['nullable', 'string', 'max:300'],
         ]);
         $access = ParentSession::access($request);
-        // Adresse des Kindes: Korrektur nur, wenn die Person sie auch sieht (Auflage 751)
+        // Adresse und Telefon des Kindes: Korrektur nur, wenn die Person sie auch sieht (Auflagen 751, 1247)
         if ($data['target'] === ParentReports::STUDENT && in_array($data['field'], ChildAddress::FIELDS, true)
             && ! ChildAddress::visibleTo($access->guardian, $access->student)) {
             abort(404);

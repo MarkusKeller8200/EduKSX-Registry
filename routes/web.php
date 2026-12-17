@@ -88,6 +88,7 @@ use App\Http\Middleware\EnsureParentAccessEnabled;
 use App\Http\Middleware\EnsureParentSession;
 use App\Http\Middleware\EnsureTransitionAccess;
 use App\Http\Middleware\MailConnectionAudit;
+use App\Http\Middleware\ParentContentSecurityPolicy;
 use App\Http\Middleware\TransitionHeaders;
 use App\Support\Features;
 use App\Support\RegistrySettings;
@@ -836,7 +837,7 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
 | Historie verschlüsselt. Eigene Grenze «parent-access» je IP und für die ganze Instanz. Seiten mit Sitzung tragen keine
 | Kind-ID in der Adresse (Kind und Zugang aus ParentSession).
 */
-Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, EncryptHistoryMiddleware::class])->prefix('eltern')->group(function (): void {
+Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, ParentContentSecurityPolicy::class, EncryptHistoryMiddleware::class])->prefix('eltern')->group(function (): void {
     Route::get('/', [ParentLoginController::class, 'start'])->name('eltern.start');
     Route::post('/', [ParentLoginController::class, 'link'])->middleware('throttle:parent-access')->name('eltern.link');
     Route::get('/adresse', [ParentLoginController::class, 'address'])->name('eltern.address');

@@ -219,6 +219,21 @@ final class ParentAccessTest extends TestCase
 
     // ── E1b Anmelden ─────────────────────────────────────────────────────────────────────────────────────────────────
 
+    public function test_elternseiten_mit_strenger_csp(): void
+    {
+        // Auflage 734: script-src mit Nonce nur auf den Elternseiten, die Vorgaben von eduksx/core bleiben
+        $response = $this->get('/eltern')->assertOk();
+        $policy = (string) $response->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("object-src 'none'", $policy);
+        $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-([A-Za-z0-9+\\/=_-]+)'/", $policy);
+        preg_match("/'nonce-([^']+)'/", $policy, $match);
+        $this->assertStringContainsString('nonce="'.$match[1].'"', (string) $response->getContent());
+        $this->assertStringContainsString("script-src-attr 'none'", $policy);
+
+        // andere Seiten unverändert
+        $this->assertStringNotContainsString('script-src', (string) $this->get('/info')->headers->get('Content-Security-Policy'));
+    }
+
     public function test_ablauf_link_und_code_oeffnen_den_zugang(): void
     {
         ['token' => $token, 'code' => $code] = $this->prepare();

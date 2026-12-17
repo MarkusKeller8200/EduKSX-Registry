@@ -9,6 +9,7 @@ use App\Escola\ConnectorsEscolaClient;
 use App\Escola\EscolaAllowlist;
 use App\Escola\EscolaClient;
 use App\Escola\FakeEscolaClient;
+use App\Http\Middleware\ParentContentSecurityPolicy;
 use App\Models\User;
 use App\Signature\ConnectorsSignatureService;
 use App\Signature\FakeSignatureService;
@@ -24,6 +25,7 @@ use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Cache\RateLimiter as CacheRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Queue\Events\JobExceptionOccurred;
@@ -106,6 +108,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Strenge CSP der Elternseiten (Auflage 734): nach eduksx/core SecurityHeaders anhängen
+        Event::listen(RequestHandled::class, fn (RequestHandled $event) => ParentContentSecurityPolicy::apply($event->request, $event->response));
         // Mandant je Job (KONZEPT-MANDANTEN, #123, Auflage 304): beim Einreihen in den Payload, vor der Ausführung
         // setzen – vor dem Laden der Modelle (SerializesModels), damit der globale Scope den richtigen Mandanten filtert
         if (Organization::multiTenant()) {

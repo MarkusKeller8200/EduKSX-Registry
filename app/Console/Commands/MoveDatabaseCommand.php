@@ -19,8 +19,10 @@ use Throwable;
  *
  * Die Quelle wird nur gelesen. Im Ziel läuft alles in einer Transaktion: Tabellen leeren, Zeilen einfügen, Zähler der
  * Folgen setzen, Anzahlen vergleichen; scheitert etwas, bleibt das Ziel unverändert. Fremdschlüssel werden für die
- * Dauer des Laufs nicht geprüft (`session_replication_role`, braucht den Besitzer der Datenbank als Superuser, wie im
- * Dienst `db` von compose.postgres.yaml); die Daten stammen aus einer Datenbank, die sie bereits einhielt.
+ * Dauer des Laufs nicht geprüft (`session_replication_role`); die Daten stammen aus einer Datenbank, die sie bereits
+ * einhielt. Das braucht einen Superuser (Dienst `db` von compose.postgres.yaml) oder für eine eigene Rolle das Recht
+ * `SET ON PARAMETER session_replication_role` (#379). Schon die Prüfung, also auch der Probelauf, meldet ein fehlendes
+ * Recht, bevor etwas geschrieben wird.
  * Verschlüsselte Werte werden unverändert kopiert, die Schlüssel bleiben dieselben. Ausgegeben und protokolliert
  * werden nur Tabellennamen und Anzahlen, nie Inhalte.
  */
@@ -59,6 +61,7 @@ class MoveDatabaseCommand extends Command
 
         try {
             $tables = $this->plan($source, $target);
+            $this->checkPrivilege($target);
         } catch (MoveDatabaseAborted $e) {
             $this->error($e->getMessage());
 
@@ -166,6 +169,22 @@ class MoveDatabaseCommand extends Command
         ksort($plan);
 
         return $plan;
+    }
+
+    /**
+     * Darf der Benutzer der Datenbank `session_replication_role` setzen? Geprüft vor jedem Schreiben, auch im Probelauf
+     * (#379). Superuser dürfen es immer; eine eigene Rolle braucht ab PostgreSQL 15 das Recht `SET ON PARAMETER`.
+     */
+    private function checkPrivilege(Connection $target): void
+    {
+        $row = $target->selectOne(
+            "SELECT r.rolsuper OR has_parameter_privilege(current_user, 'session_replication_role', 'SET') AS darf, current_user AS rolle FROM pg_roles r WHERE r.rolname = current_user",
+        );
+        if ($row === null || ! (bool) $row->darf) {
+            $role = $row === null ? '<rolle>' : (string) $row->rolle;
+
+            throw new MoveDatabaseAborted("Der Benutzer der Datenbank darf die Prüfung der Fremdschlüssel nicht aussetzen (Recht session_replication_role fehlt). Als postgres befristet geben: GRANT SET ON PARAMETER session_replication_role TO {$role}; nach dem Umzug wieder entziehen (DEPLOY.md, «Umzug von SQLite»).");
+        }
     }
 
     /**

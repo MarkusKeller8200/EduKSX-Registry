@@ -9,6 +9,19 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-17 (9): test läuft auf PostgreSQL (#333, #368, #340)
+
+| Punkt | Status |
+| --- | --- |
+| `registry-test.eduksx.ch` läuft mit PostgreSQL 18 (Stack in MarKusSX-Operation #203, Rolle `registry` ohne Superuser-Rechte) | Erledigt |
+| Umzug von SQLite mit `registry:datenbank-umziehen` auf test, Anzahlen wie im Probelauf | Erledigt |
+| Kontrolle `registry:schluessel-wechseln --probelauf` nach dem Umzug: 0 neu zu schreiben, 0 nicht lesbar (auf test gibt es erst wenige verschlüsselte Werte) | Erledigt |
+| Wiederherstellung auf einen Zeitpunkt auf test bestanden; ein Zeitpunkt nach dem Umzug ist noch nicht geprüft | Im Test |
+| Umzug braucht `session_replication_role`: Recht befristet geben (`DEPLOY.md`); der Probelauf prüft es seit #379 (PR #383) | Im Test |
+| Alte SQLite-Datei auf test innert 30 Tagen löschen (Auflage 1257): am 18.12.2026 gelöscht, `pitr testen` nach dem Umzug bestanden (MarKusSX-Operation #203) | Erledigt |
+| Testlisten in #333, #368, #340 abhaken (nur nach Entscheid Projektverantwortliche:r) | Offen |
+| dev, Schulung, Demo und Kundeninstanzen laufen weiter mit SQLite | Offen |
+
 ## Nachtrag 2026-12-17 (8): GitHub-Blueprint 0.13.0 (#362)
 
 | Punkt | Status |
@@ -44,8 +57,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
   Seite der Einschulung (`RoundDataDeletion`, PR #364). Frist und Archivpflicht offen (#22, #255; Auflagen 1251, 1253,
   1254).
 - #333: PostgreSQL im Betrieb über `docker/compose.postgres.yaml`; Abzug vor dem Update in `registry-deploy` (auf dem
-  Server neu installieren). Offen: Durchlauf auf test (Markus am Server),
-  Wiederherstellung auf einen Zeitpunkt (MarKusSX-Operation). Hier gab es kein Docker: Start, Healthcheck und
+  Server neu installieren). Durchlauf auf test und Wiederherstellung auf einen Zeitpunkt: siehe Nachtrag (9). Hier gab es kein Docker: Start, Healthcheck und
   `pg_dump`/`pg_restore` sind zur Laufzeit ungeprüft. Auflagen 1255–1258.
 - #368: Umzug bestehender Daten mit `php artisan registry:datenbank-umziehen <sqlite-datei>` (Entscheid Markus
   17.12.2026: Kopierbefehl bauen). Test läuft nur im PostgreSQL-Lauf der CI; ein Durchlauf mit einer echten Instanz
@@ -71,7 +83,8 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 - Schritt 3 umgesetzt: Befehl `registry:schluessel-wechseln` mit `--probelauf` (`RotateKeysCommand`). Die Felder kommen
   aus den Casts der Modelle; Spalten ausserhalb der Casts stehen in `RotateKeysCommand::DIRECT`. Wer neu ausserhalb
   eines Casts verschlüsselt, trägt die Spalte dort ein (Test `KeyRotationCommandTest` schlägt sonst an).
-- Offen: Durchlauf auf test nach `DEPLOY.md` «Schlüssel wechseln»; erst danach Issue 340 abhaken.
+- Durchlauf auf test nach `DEPLOY.md` «Schlüssel wechseln» ist am 17.12.2026 erfolgt (Variante «Schlüssel im Volume»);
+  offen ist nur das Abhaken von Issue 340.
 
 ## Nachtrag 2026-12-17 (4): Elternzugang (#343)
 

@@ -49,7 +49,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
   `pg_dump`/`pg_restore` sind zur Laufzeit ungeprüft. Auflagen 1255–1258.
 - #368: Umzug bestehender Daten mit `php artisan registry:datenbank-umziehen <sqlite-datei>` (Entscheid Markus
   17.12.2026: Kopierbefehl bauen). Test läuft nur im PostgreSQL-Lauf der CI; ein Durchlauf mit einer echten Instanz
-  auf test steht aus. Ablauf in `DEPLOY.md` «Umzug von SQLite».
+  auf test steht aus. Ablauf in `DEPLOY.md` «Umzug von SQLite». Auflagen 1259–1262.
 
 ## Nachtrag 2026-12-17 (6): Endtest im Browser (#341)
 

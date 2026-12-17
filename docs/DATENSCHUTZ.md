@@ -1038,6 +1038,10 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1256 | Ohne Abzug kein Ausrollen, auch bei gestoppter Datenbank; nach jeder Wiederherstellung sofort die Löschfristen anwenden (920) | `registry-deploy.sh`, `DEPLOY.md` | umgesetzt (#333); OFFEN – Durchlauf auf test |
 | 1257 | Betrieb mit Personendaten nur auf PostgreSQL; kein stiller Rückfall auf SQLite (Abbruch, wenn das Volume der Datenbank besteht und der Compose-Zusatz fehlt); alte SQLite-Datei samt Kopien bzw. nicht mehr gebrauchtes Volume innert 30 Tagen löschen | `registry-deploy.sh`, `DEPLOY.md` «Umzug von SQLite» | umgesetzt (#333); Löschen von Hand OFFEN – beim Umzug |
 | 1258 | Protokoll der Datenbank ohne Feldwerte (`log_error_verbosity=terse`); `DB_PASSWORD` je Instanz, getrennt von den Sicherungen (mit 344); in der Oberfläche maskiert | `docker/compose.postgres.yaml`, `EnvironmentVariables` | umgesetzt (#333) |
+| 1259 | Umzugsbefehl gibt nie Meldungen der Datenbank aus, nur eigene Texte, Tabellenname und Fehlercode; Ausgabe und `database.moved` nur Tabellennamen und Anzahlen | `MoveDatabaseCommand`, `MoveDatabaseAborted`, `MoveDatabaseCommandTest` | umgesetzt (#368) |
+| 1260 | `--ersetzen` nur mit Abzug des Ziels und ausdrücklicher Bestätigung; kein stilles Leeren von Sicherheitsprotokoll und Löschregister | `MoveDatabaseCommand`, `DEPLOY.md` «Umzug von SQLite» | Bestätigung umgesetzt (#368); Abzug von Hand OFFEN – beim Umzug |
+| 1261 | Nach dem Umzug sofort die Löschfristen anwenden (mit 920, 1256) | `DEPLOY.md` «Umzug von SQLite» | OFFEN – beim Umzug |
+| 1262 | SQLite-Datei samt `-wal`/`-shm`, `vor-update-*.sqlite` und Kopien ausserhalb des Servers innert 30 Tagen löschen, Löschung mit Datum vermerken (ergänzt 1257) | `DEPLOY.md` «Umzug von SQLite» | OFFEN – beim Umzug |
 
 ## Entscheide
 

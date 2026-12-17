@@ -2,13 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Exceptions\MoveDatabaseAborted;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PDO;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -58,8 +59,13 @@ class MoveDatabaseCommand extends Command
 
         try {
             $tables = $this->plan($source, $target);
-        } catch (RuntimeException $e) {
+        } catch (MoveDatabaseAborted $e) {
             $this->error($e->getMessage());
+
+            return self::FAILURE;
+        } catch (Throwable $e) {
+            // nie die Meldung der Datenbank (Auflage 1259)
+            $this->error('Prüfung abgebrochen ('.class_basename($e).').');
 
             return self::FAILURE;
         }
@@ -71,6 +77,15 @@ class MoveDatabaseCommand extends Command
             return self::FAILURE;
         }
 
+        if (! $dry && $this->option('ersetzen')) {
+            $this->warn('--ersetzen leert im Ziel alle Tabellen, auch Sicherheitsprotokoll und Löschregister, und ersetzt sie durch die Quelle. Vorher einen Abzug des Ziels ziehen (DEPLOY.md, Auflage 1260).');
+            if (! $this->confirm('Abzug des Ziels vorhanden, Ziel jetzt ersetzen?', false)) {
+                $this->error('Nicht bestätigt, nichts geschrieben.');
+
+                return self::FAILURE;
+            }
+        }
+
         $counts = [];
         foreach (array_keys($tables) as $table) {
             $counts[$table] = (int) $source->table($table)->count();
@@ -79,8 +94,8 @@ class MoveDatabaseCommand extends Command
             try {
                 $target->transaction(fn () => $this->copy($source, $target, $tables, $counts));
             } catch (Throwable $e) {
-                // nie die Meldung der Datenbank: sie kann Werte enthalten (wie Auflage 916)
-                $this->error('Umzug abgebrochen, das Ziel ist unverändert ('.class_basename($e).($e instanceof RuntimeException ? ': '.$e->getMessage() : '').').');
+                // nie die Meldung der Datenbank: sie kann Werte enthalten (Auflagen 916, 1259)
+                $this->error('Umzug abgebrochen, das Ziel ist unverändert ('.($e instanceof MoveDatabaseAborted ? $e->getMessage() : class_basename($e)).').');
 
                 return self::FAILURE;
             }
@@ -92,7 +107,7 @@ class MoveDatabaseCommand extends Command
         $total = array_sum($counts);
         $this->info($dry
             ? "Probelauf: {$total} Zeilen in ".count($counts).' Tabellen würden kopiert. Nichts geschrieben.'
-            : "{$total} Zeilen in ".count($counts).' Tabellen kopiert. Danach neu anmelden; die SQLite-Datei nach dem Abgleich löschen (DEPLOY.md).');
+            : "{$total} Zeilen in ".count($counts).' Tabellen kopiert. Jetzt Löschfristen anwenden (registry:loeschfristen), neu anmelden und die SQLite-Datei nach dem Abgleich löschen (DEPLOY.md).');
 
         return self::SUCCESS;
     }
@@ -121,7 +136,7 @@ class MoveDatabaseCommand extends Command
     {
         $names = fn (Connection $c): array => $c->table('migrations')->orderBy('migration')->pluck('migration')->all();
         if (! $source->getSchemaBuilder()->hasTable('migrations') || $names($source) !== $names($target)) {
-            throw new RuntimeException('Quelle und Ziel stehen nicht auf demselben Stand der Migrationen. Beide Instanzen zuerst auf dieselbe Version bringen.');
+            throw new MoveDatabaseAborted('Quelle und Ziel stehen nicht auf demselben Stand der Migrationen. Beide Instanzen zuerst auf dieselbe Version bringen.');
         }
 
         $plan = [];
@@ -131,7 +146,7 @@ class MoveDatabaseCommand extends Command
                 continue;
             }
             if (! $target->getSchemaBuilder()->hasTable($name)) {
-                throw new RuntimeException("Tabelle «{$name}» fehlt im Ziel.");
+                throw new MoveDatabaseAborted("Tabelle «{$name}» fehlt im Ziel.");
             }
             $targetColumns = [];
             foreach ($target->getSchemaBuilder()->getColumns($name) as $column) {
@@ -140,12 +155,12 @@ class MoveDatabaseCommand extends Command
             $columns = array_map(fn (array $c): string => (string) $c['name'], $source->getSchemaBuilder()->getColumns($name));
             $missing = array_values(array_diff($columns, array_keys($targetColumns)));
             if ($missing !== []) {
-                throw new RuntimeException("Tabelle «{$name}»: Spalten fehlen im Ziel (".implode(', ', $missing).').');
+                throw new MoveDatabaseAborted("Tabelle «{$name}»: Spalten fehlen im Ziel (".implode(', ', $missing).').');
             }
             $plan[$name] = [
                 'columns' => $columns,
                 'booleans' => array_values(array_filter($columns, fn (string $c): bool => strtolower((string) $targetColumns[$c]['type_name']) === 'bool')),
-                'serials' => array_values(array_filter($columns, fn (string $c): bool => ($targetColumns[$c]['auto_increment'] ?? false) === true)),
+                'serials' => array_values(array_filter($columns, fn (string $c): bool => (bool) $targetColumns[$c]['auto_increment'])),
             ];
         }
         ksort($plan);
@@ -163,38 +178,56 @@ class MoveDatabaseCommand extends Command
         try {
             $target->statement("SET LOCAL session_replication_role = 'replica'");
         } catch (Throwable) {
-            throw new RuntimeException('Der Benutzer der Datenbank darf die Prüfung der Fremdschlüssel nicht aussetzen (Superuser nötig)');
+            throw new MoveDatabaseAborted('Der Benutzer der Datenbank darf die Prüfung der Fremdschlüssel nicht aussetzen (Superuser nötig)');
         }
-        $target->statement('TRUNCATE TABLE '.implode(', ', array_map(fn (string $t): string => $grammar->wrapTable($t), array_keys($tables))).' RESTART IDENTITY CASCADE');
+        // flüchtige Tabellen des Ziels (Sitzungen, Zwischenspeicher) mitleeren: sie passen nicht mehr zu den Daten
+        $volatile = array_values(array_filter(array_diff(self::SKIP, ['migrations']), fn (string $t): bool => $target->getSchemaBuilder()->hasTable($t)));
+        $target->statement('TRUNCATE TABLE '.implode(', ', array_map(fn (string $t): string => $grammar->wrapTable($t), [...array_keys($tables), ...$volatile])).' RESTART IDENTITY CASCADE');
 
         foreach ($tables as $table => $spec) {
-            $batch = [];
-            foreach ($source->table($table)->cursor() as $row) {
-                $values = (array) $row;
-                foreach ($spec['booleans'] as $column) {
-                    if ($values[$column] !== null) {
-                        $values[$column] = ((int) $values[$column]) === 1 ? 'true' : 'false';
-                    }
-                }
-                $batch[] = $values;
-                if (count($batch) >= self::BATCH) {
-                    $target->table($table)->insert($batch);
-                    $batch = [];
+            try {
+                $this->copyTable($source, $target, $table, $spec, $counts[$table]);
+            } catch (MoveDatabaseAborted $e) {
+                throw $e;
+            } catch (Throwable $e) {
+                // Tabelle und Fehlercode genügen für die Suche; die Meldung selbst kann Werte enthalten
+                $code = $e instanceof QueryException ? ', SQLSTATE '.preg_replace('/[^0-9A-Za-z]/', '', (string) $e->getCode()) : '';
+
+                throw new MoveDatabaseAborted("Tabelle «{$table}»: ".class_basename($e).$code);
+            }
+        }
+    }
+
+    /** @param  array{columns: list<string>, booleans: list<string>, serials: list<string>}  $spec */
+    private function copyTable(Connection $source, Connection $target, string $table, array $spec, int $expected): void
+    {
+        $grammar = $target->getQueryGrammar();
+        $batch = [];
+        foreach ($source->table($table)->cursor() as $row) {
+            $values = (array) $row;
+            foreach ($spec['booleans'] as $column) {
+                if ($values[$column] !== null) {
+                    $values[$column] = ((int) $values[$column]) === 1 ? 'true' : 'false';
                 }
             }
-            if ($batch !== []) {
+            $batch[] = $values;
+            if (count($batch) >= self::BATCH) {
                 $target->table($table)->insert($batch);
+                $batch = [];
             }
-            foreach ($spec['serials'] as $column) {
-                $wrapped = $grammar->wrap($column);
-                $target->statement(
-                    'SELECT setval(pg_get_serial_sequence(?, ?), COALESCE(MAX('.$wrapped.'), 1), MAX('.$wrapped.') IS NOT NULL) FROM '.$grammar->wrapTable($table),
-                    [$table, $column],
-                );
-            }
-            if ((int) $target->table($table)->count() !== $counts[$table]) {
-                throw new RuntimeException("Anzahl in «{$table}» stimmt nicht");
-            }
+        }
+        if ($batch !== []) {
+            $target->table($table)->insert($batch);
+        }
+        foreach ($spec['serials'] as $column) {
+            $wrapped = $grammar->wrap($column);
+            $target->statement(
+                'SELECT setval(pg_get_serial_sequence(?, ?), COALESCE(MAX('.$wrapped.'), 1), MAX('.$wrapped.') IS NOT NULL) FROM '.$grammar->wrapTable($table),
+                [$table, $column],
+            );
+        }
+        if ((int) $target->table($table)->count() !== $expected) {
+            throw new MoveDatabaseAborted("Anzahl in «{$table}» stimmt nicht");
         }
     }
 }

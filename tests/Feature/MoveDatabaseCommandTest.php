@@ -27,7 +27,7 @@ final class MoveDatabaseCommandTest extends TestCase
         if (DB::getDriverName() !== 'pgsql') {
             return;
         }
-        $this->file = (string) tempnam(sys_get_temp_dir(), 'umzug').'.sqlite';
+        $this->file = sys_get_temp_dir().'/umzug-'.bin2hex(random_bytes(8)).'.sqlite';
         touch($this->file);
         config(['database.connections.'.self::SOURCE => [
             'driver' => 'sqlite', 'database' => $this->file, 'prefix' => '', 'foreign_key_constraints' => true,
@@ -54,7 +54,7 @@ final class MoveDatabaseCommandTest extends TestCase
             ->expectsOutputToContain('nicht PostgreSQL')->assertFailed();
     }
 
-    public function test_kopiert_alle_tabellen_mit_wahrheitswerten_und_verschluesselten_feldern(): void
+    public function test_kopiert_alle_tabellen_und_laesst_die_zeilen_unveraendert(): void
     {
         if (DB::getDriverName() !== 'pgsql') {
             $this->markTestSkipped('nur auf PostgreSQL');
@@ -63,6 +63,7 @@ final class MoveDatabaseCommandTest extends TestCase
         $student = TransitionStudent::factory()->connection(self::SOURCE)->create(['family_name' => 'Erfundenkind', 'given_name' => 'Anna']);
         $sourceUsers = (int) DB::connection(self::SOURCE)->table('users')->count();
         $sourceStudents = (int) DB::connection(self::SOURCE)->table('transition_students')->count();
+        $sourceRow = (array) DB::connection(self::SOURCE)->table('users')->where('id', $user->id)->first();
         DB::purge(self::SOURCE);
 
         // Probelauf schreibt nichts
@@ -70,7 +71,13 @@ final class MoveDatabaseCommandTest extends TestCase
             ->expectsOutputToContain('Nichts geschrieben')->assertSuccessful();
         $this->assertFalse(User::query()->whereKey($user->id)->exists());
 
-        $this->artisan('registry:datenbank-umziehen', ['quelle' => $this->file, '--ersetzen' => true])->assertSuccessful();
+        // ohne Bestätigung ersetzt --ersetzen nichts
+        $this->artisan('registry:datenbank-umziehen', ['quelle' => $this->file, '--ersetzen' => true])
+            ->expectsConfirmation('Abzug des Ziels vorhanden, Ziel jetzt ersetzen?', 'no')->assertFailed();
+        $this->assertFalse(User::query()->whereKey($user->id)->exists());
+
+        $this->artisan('registry:datenbank-umziehen', ['quelle' => $this->file, '--ersetzen' => true])
+            ->expectsConfirmation('Abzug des Ziels vorhanden, Ziel jetzt ersetzen?', 'yes')->assertSuccessful();
 
         $this->assertSame($sourceUsers, User::query()->count());
         $this->assertSame($sourceStudents, TransitionStudent::query()->withoutGlobalScopes()->count());
@@ -80,11 +87,49 @@ final class MoveDatabaseCommandTest extends TestCase
         $moved = TransitionStudent::query()->withoutGlobalScopes()->findOrFail($student->id);
         $this->assertSame('Erfundenkind', $moved->family_name);
         $this->assertSame('Anna', $moved->given_name);
+        // Rohwerte: Wahrheitswerte kommen als solche an, verschlüsselte Werte (Laravel-Umschlag) unverändert
+        $targetRow = (array) DB::table('users')->where('id', $user->id)->first();
+        foreach ($sourceRow as $column => $value) {
+            if (is_bool($targetRow[$column])) {
+                $this->assertSame((bool) $value, $targetRow[$column], $column);
+            } elseif (is_string($value) && str_starts_with($value, 'eyJ')) {
+                $this->assertSame($value, $targetRow[$column], $column);
+            }
+        }
         $event = DB::table('security_events')->where('action', 'database.moved')->first();
         $this->assertNotNull($event);
         $this->assertStringNotContainsString('Erfundenkind', (string) json_encode($event));
-        // Folgen stehen hinter dem höchsten Wert: ein weiterer Eintrag im Sicherheitsprotokoll gelingt
-        $this->assertGreaterThan(0, DB::table('security_events')->max('id'));
+    }
+
+    public function test_bestehende_konten_im_ziel_sperren_den_umzug_ohne_ersetzen(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('nur auf PostgreSQL');
+        }
+        $existing = User::factory()->create();
+        DB::purge(self::SOURCE);
+
+        $this->artisan('registry:datenbank-umziehen', ['quelle' => $this->file])
+            ->expectsOutputToContain('bereits Konten')->assertFailed();
+        $this->assertTrue(User::query()->whereKey($existing->id)->exists());
+    }
+
+    public function test_fehler_beim_einfuegen_laesst_das_ziel_leer_und_nennt_keine_werte(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('nur auf PostgreSQL');
+        }
+        $user = User::factory()->connection(self::SOURCE)->create();
+        // SQLite nimmt ein Nullbyte an, PostgreSQL weist es ab
+        DB::connection(self::SOURCE)->table('users')->where('id', $user->id)->update(['email' => "geheimwert\0@schule.example"]);
+        DB::purge(self::SOURCE);
+
+        $this->artisan('registry:datenbank-umziehen', ['quelle' => $this->file])
+            ->expectsOutputToContain('Tabelle «users»')
+            ->doesntExpectOutputToContain('geheimwert')
+            ->assertFailed();
+        $this->assertSame(0, User::query()->count());
+        $this->assertFalse(DB::table('security_events')->where('action', 'database.moved')->exists());
     }
 
     public function test_anderer_stand_der_migrationen_wird_abgewiesen(): void

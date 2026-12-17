@@ -274,22 +274,33 @@ nicht.
 ```bash
 cd /docker/<instanz>
 # 1. PostgreSQL einschalten wie oben und ausrollen; die Instanz startet leer und migriert selbst.
-# 2. Schreibende Dienste anhalten, damit während des Kopierens nichts dazukommt:
+# 2. Wartungsmodus ein und schreibende Dienste anhalten, damit während des Kopierens nichts dazukommt:
+docker compose exec -T app php artisan down
 docker compose stop worker scheduler
 # 3. Probelauf: prüft Migrationsstand und Tabellen und zählt, schreibt nichts.
 docker compose exec -T app php artisan registry:datenbank-umziehen storage/app/database/registry.sqlite --probelauf
-# 4. Kopieren (--ersetzen nur, wenn im Ziel schon Konten stehen; es leert alle Tabellen im Ziel).
+# 4. Kopieren. Das Ziel wird dabei vollständig durch die Quelle ersetzt.
 docker compose exec -T app php artisan registry:datenbank-umziehen storage/app/database/registry.sqlite
+# 5. Löschfristen sofort anwenden (Auflagen 920, 1261), Dienste starten, Wartungsmodus aus:
+docker compose exec -T app php artisan registry:loeschfristen
 docker compose up -d
+docker compose exec -T app php artisan up
 ```
 
-  Der Befehl verlangt denselben Migrationsstand in Quelle und Ziel (also dasselbe Image wie zuletzt unter SQLite),
-  öffnet die SQLite-Datei nur lesend, kopiert in einer einzigen Transaktion und vergleicht am Ende die Zeilenzahl je
-  Tabelle; bei einem Fehler bleibt das Ziel unverändert. Nicht kopiert werden Sitzungen und Zwischenspeicher: alle
-  melden sich danach neu an. `APP_KEY` und die übrigen Schlüssel bleiben gleich, sonst sind verschlüsselte Felder
-  nicht lesbar. Ausgegeben und protokolliert (`database.moved`) werden nur Tabellennamen und Anzahlen. Danach
-  Stichproben in der Oberfläche; die SQLite-Datei samt `storage/app/backups/vor-update-*.sqlite` spätestens nach 30
-  Tagen von Hand löschen (Auflage 1257).
+  - Der Befehl verlangt denselben Migrationsstand in Quelle und Ziel (also dasselbe Image wie zuletzt unter SQLite),
+    öffnet die SQLite-Datei nur lesend, kopiert in einer einzigen Transaktion und vergleicht am Ende die Zeilenzahl je
+    Tabelle; bei einem Fehler bleibt das Ziel unverändert. Die Meldung nennt dann nur Tabelle und Fehlercode
+    (Auflage 1259).
+  - **Alles, was im Ziel seit dem leeren Start entstand, geht verloren** (auch Sicherheitsprotokoll und Einstellungen).
+    Stehen im Ziel schon Konten, bricht der Befehl ab. `--ersetzen` hebt das auf: vorher einen Abzug des Ziels ziehen
+    (`docker compose exec -T db pg_dump -Fc -U registry registry > <abzug>.dump`) und den Befehl ohne `-T` starten, er
+    fragt nach (Auflage 1260). Im Ziel bereits Gelöschtes käme sonst aus der Quelle zurück.
+  - Sitzungen und Zwischenspeicher werden nicht kopiert und im Ziel geleert: alle melden sich danach neu an.
+    `APP_KEY` und die übrigen Schlüssel bleiben gleich, sonst sind verschlüsselte Felder nicht lesbar.
+  - Ausgegeben und protokolliert (`database.moved`) werden nur Tabellennamen und Anzahlen.
+  - Danach Stichproben in der Oberfläche. **Innert 30 Tagen** die SQLite-Datei samt `registry.sqlite-wal`,
+    `registry.sqlite-shm` und `storage/app/backups/vor-update-*.sqlite` von Hand löschen, ebenso Kopien ausserhalb des
+    Servers, und das Datum der Löschung im Betriebsjournal vermerken (Auflagen 1257, 1262).
 
 ### Sicherung und Wiederherstellung
 

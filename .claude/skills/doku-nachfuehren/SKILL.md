@@ -12,6 +12,8 @@ description: Regeln für README, Doku, CHANGELOG und die Übergabe-Dokumente von
 - **README und `docs/`:** nachführen, wenn sich Bedienung, Einrichtung oder Betrieb ändert.
 - **Übergabe:** `docs/UEBERGABE.md` und `docs/PROJEKTSTAND.md` nachführen, neueste Einträge oben, Älteres ins
   Archiv, falls das Projekt eines führt.
+- **Abschluss:** Ist in einem Chat oder Thread alles erledigt, zuerst die Übergabe nachführen (Stand, offene Punkte,
+  Entscheide), dann den Chat bzw. Thread schliessen. Bleibt etwas offen, bleibt er offen.
 
 ## Stil
 

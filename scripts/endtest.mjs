@@ -7,7 +7,8 @@
 // Browser, und ihre vorbereiteten Beispiele (z. B. das Formular eines Kindes) lassen sich öffnen. Dazu kommen die
 // öffentlichen Seiten. Eingaben (#367): Im Schritt der Klassenlehrperson füllt der Test das Formular eines Kindes mit
 // Entwurf aus und schliesst es ab; nach dem Rundgang erzeugt er als Administration die Importdateien für CMI und
-// Escola und prüft ihre Spalten. Keine echten Daten, nichts verlässt den Runner.
+// Escola und prüft ihre Spalten. Elternzugang (#343): Ein fremder Link mit erfundenem Code zeigt keine Daten. Keine
+// echten Daten, nichts verlässt den Runner.
 //
 // Aufruf: node scripts/endtest.mjs [Basisadresse]  (Vorgabe http://127.0.0.1:8000)
 // Braucht `playwright` (im Workflow mit `npm install --no-save` geholt, keine Abhängigkeit).
@@ -396,6 +397,58 @@ async function completeClassAssignment(round) {
     }
 }
 
+/** Code im Format des Briefs mit gültigem Prüfzeichen (wie App\Transition\Parents\Access\ParentCode), aber erfunden */
+function fakeParentCode() {
+    const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+    let body = '';
+    for (let i = 0; i < 10; i++) {
+        body += alphabet[Math.floor(Math.random() * 32)];
+    }
+    let sum = 0;
+    for (let i = 0; i < body.length; i++) {
+        sum += (i + 1) * alphabet.indexOf(body[i]);
+    }
+    const code = body + alphabet[sum % 31];
+    return `${code.slice(0, 5)}-${code.slice(5, 10)}-${code.slice(10)}`;
+}
+
+/**
+ * Elternzugang (#343): Ein fremder Link mit einem erfundenen Code meldet nur «hat nicht geklappt» und zeigt keine
+ * Daten; ohne Anmeldung führt die Übersicht nicht zu Angaben eines Kindes. Den echten Code gibt es nur auf dem Brief.
+ */
+async function checkParentAccess() {
+    where = 'Elternzugang mit fremdem Link';
+    const token = Array.from({ length: 40 }, () =>
+        Math.floor(Math.random() * 16).toString(16),
+    ).join('');
+    await page.goto(`${BASE}/eltern#t=${token}`, { waitUntil: 'networkidle' });
+    await page.waitForURL((url) => url.pathname === '/eltern/code', {
+        timeout: 15_000,
+    });
+    await expectPage(where);
+    await page.getByLabel('Code vom Brief').fill(fakeParentCode());
+    await page.getByRole('button', { name: 'Anmelden' }).click();
+    await page.waitForLoadState('networkidle');
+    const refused = await page
+        .getByText('Das hat nicht geklappt', { exact: false })
+        .first()
+        .waitFor({ timeout: 15_000 })
+        .then(() => true)
+        .catch(() => false);
+    if (
+        !refused ||
+        !['/eltern', '/eltern/code'].includes(new URL(page.url()).pathname)
+    ) {
+        problems.push(
+            `${where}: keine Ablehnung (${new URL(page.url()).pathname})`,
+        );
+    }
+    await page.goto(`${BASE}/eltern/uebersicht`, { waitUntil: 'networkidle' });
+    if (new URL(page.url()).pathname === '/eltern/uebersicht') {
+        problems.push(`${where}: Übersicht ohne Anmeldung erreichbar`);
+    }
+}
+
 /** Eine Zeile einer CSV-Datei mit «;» und Anführungszeichen (wie CsvDownload, Zeilenumbrüche in Zellen gibt es nicht) */
 function parseCsvLine(line) {
     const cells = [];
@@ -529,6 +582,7 @@ if ((await end.count()) === 0) {
 }
 
 await checkCsvFiles();
+await checkParentAccess();
 if (formsCompleted === 0) {
     problems.push(
         'Kein Formular ausgefüllt und abgeschlossen (Beispiel «Entwurf» fehlt).',

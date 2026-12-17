@@ -6,9 +6,11 @@ use App\Http\Controllers\Eltern\DetailsController;
 use App\Models\ParentAccess;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
+use App\Models\TransitionStudent;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\NotEnteringService;
 use Illuminate\Database\Events\QueryExecuted;
@@ -39,6 +41,8 @@ final class ParentReportsTest extends TestCase
         $this->createClassWithStudents();
         $this->student->forceFill(['street_address' => 'Musterweg 1', 'postal_code' => '9999', 'locality' => 'Testdorf', 'phone' => '+41 44 000 00 00'])->save();
         $this->createGuardians();
+        // Mutter wohnt beim Kind (gleiche Adresse, andere Schreibweise); Vater ohne Adresse in der Gemeindeliste
+        $this->mother->forceFill(['details' => ['street_address' => 'Musterweg  1', 'postal_code' => '9999']])->save();
     }
 
     private function access(?TransitionGuardian $guardian = null): ParentAccess
@@ -63,6 +67,41 @@ final class ParentReportsTest extends TestCase
         foreach ([$ahv, 'social_security', '6a', 'Vaterteil', 'Emil', 'emil.vaterteil', '+41 79 000 00 02', 'Léa', 'Fremdklasse', 'Klara', 'division', $this->student->id, $this->class->id, $this->father->id] as $value) {
             $this->assertStringNotContainsString($value, $json, $value);
         }
+    }
+
+    public function test_adresse_des_kindes_nur_bei_gleicher_adresse(): void
+    {
+        $this->signInParent();
+        $this->get('/eltern/angaben')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('address_hidden', false)->where('child.postal_code', '9999')->where('child.locality', 'Testdorf'));
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'street_address', 'value' => 'Musterweg 2'])->assertSessionHasNoErrors();
+
+        // Adresse der Mutter weicht ab: nichts von der Adresse des Kindes, keine Korrektur der Adresse
+        $this->mother->forceFill(['details' => ['street_address' => 'Anderweg 7', 'postal_code' => '9999']])->save();
+        $response = $this->get('/eltern/angaben')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('address_hidden', true)->where('child.street_address', null)->where('child.postal_code', null)
+            ->where('child.locality', null)->where('child.family_name', 'Bärtschi'));
+        $props = $this->assertParentProps($response, DetailsController::PROPS);
+        $json = (string) json_encode($props, JSON_UNESCAPED_UNICODE);
+        $this->assertSame([], $props['reports'], 'Offene Meldung zur Adresse erscheint nicht mehr');
+        foreach (['Musterweg', 'Testdorf'] as $value) {
+            $this->assertStringNotContainsString($value, $json, $value);
+        }
+        foreach (['street_address', 'postal_code', 'locality'] as $field) {
+            $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => $field, 'value' => 'x'])->assertNotFound();
+        }
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe'])->assertSessionHasNoErrors();
+
+        // Schreibweisen: «Str.» und «Strasse», ß, PLZ als Zahl gelten als gleich; andere PLZ nicht
+        $guardian = (new TransitionGuardian)->forceFill(['details' => ['street_address' => 'Bahnhofstr. 5', 'postal_code' => 9999]]);
+        $child = (new TransitionStudent)->forceFill(['street_address' => 'Bahnhofstraße 5', 'postal_code' => '9999']);
+        $this->assertTrue(ChildAddress::visibleTo($guardian, $child));
+        $child->forceFill(['postal_code' => '9998']);
+        $this->assertFalse(ChildAddress::visibleTo($guardian, $child));
+
+        // ohne Adresse in der Gemeindeliste: ebenfalls verborgen
+        $this->mother->forceFill(['details' => null])->save();
+        $this->get('/eltern/angaben')->assertInertia(fn (AssertableInertia $page) => $page->where('address_hidden', true)->where('child.street_address', null));
     }
 
     public function test_schalter_aus_und_ohne_sitzung(): void

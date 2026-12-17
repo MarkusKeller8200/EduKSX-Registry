@@ -272,14 +272,6 @@ export default function TransitionParents({
                                                                 guardian: g,
                                                             })
                                                         }
-                                                        onAllow={() =>
-                                                            router.delete(
-                                                                `/uebertritt/eltern/${g.id}/kein-zugang`,
-                                                                {
-                                                                    preserveScroll: true,
-                                                                },
-                                                            )
-                                                        }
                                                     />
                                                 </TableCell>
                                             </TableRow>
@@ -592,7 +584,6 @@ function Actions({
     onSend,
     onLetter,
     onAsk,
-    onAllow,
 }: {
     guardian: Guardian;
     busy: boolean;
@@ -600,18 +591,13 @@ function Actions({
     onSend: () => void;
     onLetter: () => void;
     onAsk: (kind: 'new_code' | 'revoke' | 'no_access') => void;
-    onAllow: () => void;
 }) {
     if (g.no_access) {
+        // Entfernen kann nur die Schulverwaltung (Auflage 755)
         return (
-            <Button
-                variant="outline"
-                size="sm"
-                aria-label={`Vermerk «kein Elternzugang» für ${g.name} entfernen`}
-                onClick={onAllow}
-            >
-                Vermerk entfernen
-            </Button>
+            <p className="text-sm text-muted-foreground">
+                Den Vermerk entfernt die Schulverwaltung.
+            </p>
         );
     }
     const canRevoke = g.link_active || g.has_code;

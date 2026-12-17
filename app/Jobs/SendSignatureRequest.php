@@ -34,8 +34,7 @@ final class SendSignatureRequest implements ShouldQueue
 
     public function handle(SignatureWorkflow $workflow): void
     {
-        $request = SignatureRequest::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $this->organizationId)->find($this->requestId);
+        $request = SignatureRequest::query()->inOrganization($this->organizationId)->find($this->requestId);
         if ($request === null) {
             return;
         }
@@ -53,8 +52,7 @@ final class SendSignatureRequest implements ShouldQueue
      */
     public function failed(?Throwable $exception): void
     {
-        SignatureRequest::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $this->organizationId)->whereKey($this->requestId)->whereIn('status', ['prepared', 'sending'])
+        SignatureRequest::query()->inOrganization($this->organizationId)->whereKey($this->requestId)->whereIn('status', ['prepared', 'sending'])
             ->update(['status' => 'failed', 'failure_code' => 'internal_error', 'lock_version' => DB::raw('lock_version + 1'), 'updated_at' => now()]);
     }
 }

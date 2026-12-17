@@ -39,7 +39,7 @@ class DeepsignWebhookController extends Controller
         if (! hash_equals(hash_hmac('sha256', $body, $secret), $signature)) {
             return response('', 204);
         }
-        $signatureRequest = SignatureRequest::query()->withoutGlobalScope('organization')
+        $signatureRequest = SignatureRequest::query()->acrossOrganizations()
             ->where('webhook_token_hash', hash('sha256', $token))
             ->whereIn('status', ['sent', 'partially_signed', 'completed'])
             ->first(['id', 'organization_id']);

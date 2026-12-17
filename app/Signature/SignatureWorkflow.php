@@ -287,8 +287,7 @@ final class SignatureWorkflow
      */
     public function send(SignatureRequest $request): void
     {
-        $claimed = SignatureRequest::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $request->organization_id)->whereKey($request->id)->where('status', 'prepared')
+        $claimed = SignatureRequest::query()->inOrganization($request->organization_id)->whereKey($request->id)->where('status', 'prepared')
             ->update(['status' => 'sending', 'lock_version' => DB::raw('lock_version + 1'), 'updated_at' => now()]);
         if ($claimed === 0) {
             return;   // inzwischen zurückgezogen oder schon versendet
@@ -400,8 +399,7 @@ final class SignatureWorkflow
                 return;
             }
         }
-        SignatureRequest::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $request->organization_id)->whereKey($request->id)->whereNull('provider_document_id')
+        SignatureRequest::query()->inOrganization($request->organization_id)->whereKey($request->id)->whereNull('provider_document_id')
             ->update(['provider_document_id' => $documentId, 'next_poll_at' => now(), 'lock_version' => DB::raw('lock_version + 1'), 'updated_at' => now()]);
     }
 
@@ -494,8 +492,7 @@ final class SignatureWorkflow
         try {
             // Paralleles Abholen (Webhook und Abgleich): Auftrag sperren, Stand und vorhandenes PDF erneut prüfen
             $stored = DB::transaction(function () use ($request, $bytes): bool {
-                $locked = SignatureRequest::query()->withoutGlobalScope('organization')
-                    ->where('organization_id', $request->organization_id)->whereKey($request->id)->lockForUpdate()->first();
+                $locked = SignatureRequest::query()->inOrganization($request->organization_id)->whereKey($request->id)->lockForUpdate()->first();
                 if ($locked === null || $locked->status !== 'completed'
                     || SignedDocument::query()->where('signature_request_id', $request->id)->exists()) {
                     return false;

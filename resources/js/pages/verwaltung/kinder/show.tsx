@@ -381,7 +381,7 @@ function NoDeliveryToggle({
                 open={confirming}
                 onOpenChange={setConfirming}
                 title="Keine Zustellung vermerken?"
-                description={`${name} erhält danach keine Mitteilungen der Registry mehr (Deepsign, Elternzugang, Zuteilungsentscheid, Zweitgespräch). Bitte keinen Grund notieren.`}
+                description={`${name} erhält danach keine Mitteilungen der Registry mehr (digitale Unterschrift, Elternzugang, Zuteilungsentscheid, Zweitgespräch). Bitte keinen Grund notieren.`}
                 confirmLabel="Vermerken"
                 onConfirm={submit}
             />

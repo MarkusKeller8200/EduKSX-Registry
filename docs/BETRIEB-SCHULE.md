@@ -70,7 +70,9 @@ Nicht ändern: `APP_KEY` bleibt leer, `REGISTRY_TENANTS` leer, `REGISTRY_TEST_MO
 745, 746, 750, 751, 755, 286–288, 558 und 654 einschalten, Auflage 730; Betrieb siehe § 8a). Ruhende Bereiche der
 Januar-Fassung bleiben aus: `REGISTRY_CLASS_ASSIGNMENT`, `REGISTRY_CAREER`, `REGISTRY_ESCOLA_TRANSFER` (`false`; Inventar
 vom Dezember 2026, Abschnitt 6). Unterschrift: Papier gilt immer; `REGISTRY_SIGNATURE_DEEPSIGN` und
-`REGISTRY_SIGNATURE_ONSITE` nur auf `true` setzen, wenn die Schule den Weg anbietet (#347).
+`REGISTRY_SIGNATURE_ONSITE` nur auf `true` setzen, wenn die Schule den Weg anbietet (#347). Vor dem Einschalten eines
+dieser fünf Schalter gelten die Auflagen des Bereichs (`docs/DATENSCHUTZ.md` § 8, Auflage 1249); offen vor dem
+Echtbetrieb sind zudem 1250 (Abruf der Importdateien), 1251 (Löschfrist ohne Übernahme) und 1252 (Einstieg Auskunft).
 
 ## 4. Eigener Schlüssel, eigene Datenbank
 

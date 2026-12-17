@@ -74,7 +74,7 @@ final class OnsiteSignatures
 
     public const COMPLETE = 'Dieses Dokument ist vor Ort unterschrieben. Änderungen sind nur über die Verwaltung (Wiederöffnen) möglich.';
 
-    public const ALREADY_SIGNED = 'Dieses Dokument ist bereits mit Deepsign oder auf Papier unterschrieben.';
+    public const ALREADY_SIGNED = 'Dieses Dokument ist bereits auf einem anderen Weg unterschrieben.';
 
     public const STALE = 'Die Unterschrift wurde inzwischen geändert. Bitte die Seite neu laden.';
 

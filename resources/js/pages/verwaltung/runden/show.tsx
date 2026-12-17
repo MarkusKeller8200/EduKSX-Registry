@@ -612,7 +612,7 @@ export default function RoundShow({
                             CMI oder Escola.{' '}
                             {classAssignment
                                 ? 'Mit Sek-Schulhaus und Sek-Klasse.'
-                                : 'Die Spalten für Sek-Schulhaus und Sek-Klasse bleiben leer, weil die Klasseneinteilung nicht über die Registry läuft.'}
+                                : 'Die Spalten für Sek-Schulhaus und Sek-Klasse bleiben leer, weil die Klasseneinteilung nicht über die Registry läuft.'}{' '}
                             Enthält auch AHV-Nummer und besondere Angaben
                             (Konfession, ISR, Gesundheit, Ernährung). Die letzte
                             Spalte ist die Registry-ID (eindeutige Kennung des

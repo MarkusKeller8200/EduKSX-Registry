@@ -323,7 +323,10 @@ export default function SecondaryClasses({
     class_name_hint,
     head_candidates,
 }: Props) {
-    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const { errors, features } = usePage<{
+        errors: Record<string, string>;
+        features?: Record<string, boolean> | null;
+    }>().props;
     const [houseDialog, setHouseDialog] = useState<House | 'new' | null>(null);
     const [headsDialog, setHeadsDialog] = useState<House | null>(null);
     const [classDialog, setClassDialog] = useState<{
@@ -354,12 +357,16 @@ export default function SecondaryClasses({
                 }
                 actions={
                     <>
-                        <Link
-                            href={`/verwaltung/einschulungen/${round.id}/klasseneinteilung`}
-                            className={buttonClasses({ variant: 'outline' })}
-                        >
-                            Zur Klasseneinteilung
-                        </Link>
+                        {features?.class_assignment === true ? (
+                            <Link
+                                href={`/verwaltung/einschulungen/${round.id}/klasseneinteilung`}
+                                className={buttonClasses({
+                                    variant: 'outline',
+                                })}
+                            >
+                                Zur Klasseneinteilung
+                            </Link>
+                        ) : null}
                         {previous_round ? (
                             <Button
                                 variant="outline"

@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     Badge,
@@ -42,6 +42,9 @@ type Props = {
  * schlägt bei Kindern ohne Einteilung das Sek-Schulhaus vor; gespeichert wird nur, was die Verwaltung dort wählt.
  */
 export default function SchoolHouseRules({ round, schools, houses }: Props) {
+    const { features } = usePage<{
+        features?: Record<string, boolean> | null;
+    }>().props;
     const closed = round.status === 'closed';
     const form = useForm<{ rules: Record<string, string> }>({
         rules: Object.fromEntries(schools.map((s) => [s.id, s.house_id ?? ''])),
@@ -70,12 +73,16 @@ export default function SchoolHouseRules({ round, schools, houses }: Props) {
                 }
                 actions={
                     <>
-                        <Link
-                            href={`/verwaltung/einschulungen/${round.id}/klasseneinteilung`}
-                            className={buttonClasses({ variant: 'outline' })}
-                        >
-                            Zur Klasseneinteilung
-                        </Link>
+                        {features?.class_assignment === true ? (
+                            <Link
+                                href={`/verwaltung/einschulungen/${round.id}/klasseneinteilung`}
+                                className={buttonClasses({
+                                    variant: 'outline',
+                                })}
+                            >
+                                Zur Klasseneinteilung
+                            </Link>
+                        ) : null}
                         {!closed ? (
                             <Button
                                 loading={form.processing}

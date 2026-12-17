@@ -66,7 +66,7 @@ final class EscolaImport extends BaseStep
     public function note(RoundSnapshot $snapshot): string
     {
         if (! Features::escolaTransfer()) {
-            return 'Übergabe an CMI und Escola über die Importdateien (CSV) auf der Seite der Einschulung.';
+            return 'Übergabe an CMI und Escola über die Importdateien (CSV) auf der Seite der Einschulung. Die Registry führt nicht nach, ob die Dateien eingelesen sind; der Schritt bleibt deshalb «offen».';
         }
 
         return $snapshot->can('escola_transfers.write')

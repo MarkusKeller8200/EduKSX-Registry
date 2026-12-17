@@ -264,8 +264,9 @@ final class EscolaImportFile
             // Schule: Sek aus der Klasseneinteilung, Primar als Herkunft
             'municipality' => $student->municipality->name,
             'primary_school' => $student->schoolName(),
-            'secondary_house' => $student->classAssignment?->house->name ?? '',
-            'secondary_class' => $student->classAssignment?->secondaryClass->name ?? '',
+            // ruht die Klasseneinteilung (#344), bleiben beide Spalten leer, auch bei früheren Einteilungen
+            'secondary_house' => Features::classAssignment() ? ($student->classAssignment?->house->name ?? '') : '',
+            'secondary_class' => Features::classAssignment() ? ($student->classAssignment?->secondaryClass->name ?? '') : '',
             'division' => $division,
             'curriculum' => $s('curriculum'),
             'curriculum_status' => $s('curriculum_status'),

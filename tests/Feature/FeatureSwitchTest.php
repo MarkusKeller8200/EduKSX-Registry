@@ -9,7 +9,9 @@ use App\Models\SecondaryClassAssignment;
 use App\Models\User;
 use App\Support\Features;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\ClassAssignmentFixtures;
 use Tests\TestCase;
@@ -33,14 +35,14 @@ final class FeatureSwitchTest extends TestCase
     public function test_vorgabe_im_betrieb_ist_aus_und_die_demo_schaltet_ein(): void
     {
         $config = (string) file_get_contents(config_path('registry.php'));
-        foreach (['class_assignment' => 'REGISTRY_CLASS_ASSIGNMENT', 'career' => 'REGISTRY_CAREER', 'escola_transfer' => 'REGISTRY_ESCOLA_TRANSFER'] as $feature => $variable) {
+        foreach (['class_assignment' => 'REGISTRY_CLASS_ASSIGNMENT', 'career' => 'REGISTRY_CAREER', 'escola_transfer' => 'REGISTRY_ESCOLA_TRANSFER', 'deepsign' => 'REGISTRY_SIGNATURE_DEEPSIGN', 'onsite_signature' => 'REGISTRY_SIGNATURE_ONSITE'] as $feature => $variable) {
             $this->assertStringContainsString("'".$feature."' => (bool) env('".$variable."', false)", $config);
             config(['registry.features.'.$feature => false]);
             $this->assertFalse(Features::enabled($feature));
         }
-        $this->assertSame(['class_assignment' => false, 'career' => false, 'escola_transfer' => false], Features::all());
+        $this->assertSame(['class_assignment' => false, 'career' => false, 'escola_transfer' => false, 'deepsign' => false, 'onsite_signature' => false], Features::all());
         DemoMode::applyConfig();
-        $this->assertSame(['class_assignment' => true, 'career' => true, 'escola_transfer' => true], Features::all());
+        $this->assertSame(['class_assignment' => true, 'career' => true, 'escola_transfer' => true, 'deepsign' => true, 'onsite_signature' => true], Features::all());
         // unbekannter Bereich gilt als aus
         $this->assertFalse(Features::enabled('gibt_es_nicht'));
     }
@@ -96,6 +98,18 @@ final class FeatureSwitchTest extends TestCase
         $url = '/verwaltung/einschulungen/'.$this->round->id;
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', ['available' => false])->where('features.class_assignment', true));
         $this->get($url.'/export/escola-import.csv')->assertStatus(409);
+
+        // eine frühere Einteilung bleibt in der Datenbank, erscheint aber nicht mehr in der Datei
+        DB::table('secondary_class_assignments')->insert([
+            'id' => (string) Str::uuid7(),
+            'organization_id' => $this->kids['Anna']->organization_id,
+            'transition_round_id' => $this->round->id,
+            'transition_student_id' => $this->kids['Anna']->id,
+            'secondary_school_house_id' => $this->houseA->id,
+            'secondary_class_id' => $this->class1a->id,
+            'assigned_at' => now(),
+            'lock_version' => 0,
+        ]);
 
         config(['registry.features.class_assignment' => false]);
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', ['available' => true])->where('features.class_assignment', false));

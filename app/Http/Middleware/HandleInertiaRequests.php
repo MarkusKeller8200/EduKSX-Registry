@@ -55,9 +55,10 @@ class HandleInertiaRequests extends Middleware
             'appearance' => fn (): array => Appearance::current(),
             // Seitenleiste (#165, EDX-UI:menue): nur angemeldet; öffentliche Seiten nennen die Schule nicht
             'shell' => fn (): ?array => $user instanceof User ? $this->shell($user) : null,
-            // Ruhende Bereiche und Optionen (#344, #347): Stand der Schalter für Menü und Schaltflächen; nur angemeldet
-            // und im Zugang der Klassenlehrperson
-            'features' => fn (): ?array => $user instanceof User || $request->is('uebertritt', 'uebertritt/*') ? Features::all() : null,
+            // Ruhende Bereiche und Optionen (#344, #347): Stand der Schalter für Menü und Schaltflächen. Nur angemeldet
+            // und unter `/uebertritt` (Zugang der Klassenlehrperson samt Anmeldeseite); im Elternzugang fehlt die Angabe
+            // ganz. Keine Personendaten.
+            ...($user instanceof User || $request->is('uebertritt', 'uebertritt/*') ? ['features' => Features::all()] : []),
             // Menüpunkt «Eltern» der Klassenlehrperson (#224): nur mit eingeschaltetem Elternzugang, sonst fehlt die
             // Angabe ganz (Auflage 730)
             ...(ParentAccessService::enabled() && $request->is('uebertritt', 'uebertritt/*') ? ['parentAccess' => true] : []),

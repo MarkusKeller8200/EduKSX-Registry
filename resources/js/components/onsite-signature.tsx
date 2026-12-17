@@ -122,7 +122,7 @@ function DocumentBlock({
     } else if (doc.signed_elsewhere) {
         body = (
             <p className="text-sm">
-                Bereits mit Deepsign oder auf Papier unterschrieben.
+                Bereits auf einem anderen Weg unterschrieben.
             </p>
         );
     } else if (doc.needs_completion) {

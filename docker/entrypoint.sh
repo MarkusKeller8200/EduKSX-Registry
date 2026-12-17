@@ -87,6 +87,27 @@ else
     schluessel REGISTRY_SPECIAL_DETAILS_KEY storage/app/.special_details_key ja
 fi
 
+# Schlüsselwechsel (#340, DEPLOY.md «Schlüssel wechseln»): Prüfwert- und Vorgänger-Schlüssel dürfen wie APP_KEY im
+# Volume liegen, damit der Wechsel ohne Zugriff auf den Stack-Ordner geht (Entscheid Markus 17.12.2026). Werden nie
+# erzeugt und nicht abgewartet; die Umgebung hat Vorrang. Dateien mit Rechten 600, nur für den Wechsel angelegt.
+schluessel_datei() {
+    eval "wert=\${$1:-}"
+    [ -n "$wert" ] && return 0
+    if [ -s "$2" ] && [ -r "$2" ]; then
+        export "$1=$(tr -d ' \r\n' < "$2")"
+    fi
+}
+# Nur ausserhalb von production (Auflage 1276): dort gehören alle Schlüssel in die Umgebung bzw. ein Secret.
+for paar in REGISTRY_HASH_KEY:.hash_key REGISTRY_SPECIAL_NEEDS_HASH_KEY:.special_needs_hash_key \
+    APP_PREVIOUS_KEYS:.app_previous_keys REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS:.special_needs_previous_keys \
+    REGISTRY_SPECIAL_DETAILS_PREVIOUS_KEYS:.special_details_previous_keys; do
+    if [ "${APP_ENV:-production}" = "production" ]; then
+        [ -e "storage/app/${paar#*:}" ] && echo "[registry] storage/app/${paar#*:} wird in production nicht gelesen (${paar%%:*} als Secret setzen)." >&2
+    else
+        schluessel_datei "${paar%%:*}" "storage/app/${paar#*:}"
+    fi
+done
+
 # Rolle des Containers: «web» (Standard) sichert und migriert; «worker»/«scheduler» nur Konfiguration
 if [ "$ROLE" != "web" ]; then
     php artisan optimize --no-ansi

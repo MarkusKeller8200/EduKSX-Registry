@@ -265,7 +265,7 @@ Sie können Auskunft über die bearbeiteten Daten verlangen und unrichtige Angab
 Wenden Sie sich an die Schulverwaltung der Sekundarschule Bülach.» (Stelle: Entscheid Markus 14.12.2026, Auflage 940;
 Redaktionshinweis: vor der Veröffentlichung die Adresse aus dem Kopf des Übertrittsformulars ergänzen)
 
-## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–929, 930–956, 957, 960–966, 970–979, 980–989 und 1000–1275 (mit Lücken)
+## 8. Register der Datenschutz-Auflagen 82–346, 400–401, 410–466, 470–479, 500–516, 520–542, 550–559, 600–655, 660–663, 670–691, 700–729, 730–755, 770–779, 780–790, 800–803, 820–836, 850–859, 900–929, 930–956, 957, 960–966, 970–979, 980–989 und 1000–1276 (mit Lücken)
 
 **Status:** je Zeile. Quelle: Planprüfung privacy-reviewer «Administration, Ansichten, Prozess VSA, Formulare exakt»
 vom 2026-12-05, Urteil «mit Auflagen». Auflagen 1–51 stehen in [KONZEPT-UEBERTRITT.md](KONZEPT-UEBERTRITT.md) § 6, 52–81
@@ -1048,6 +1048,7 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1273 | Lauf in Produktion ohne Debug-Modus und mit `zend.exception_ignore_args=On` (keine Klartexte in Stacktraces) | `DEPLOY.md` «Schlüssel wechseln» | umgesetzt (Anleitung); OFFEN – Betrieb prüfen |
 | 1274 | Durchlauf auf test nur mit erfundenen Daten; Anzahlen nicht ins öffentliche Issue, dort nur «0 offen / 0 nicht lesbar». Gezählt wird über alle Schulen statt je Organisation (bewusste Abweichung vom Plan, gleichwertig für die Datensparsamkeit) | #340 | OFFEN – Markus beim Durchlauf |
 | 1275 | Auskunft an einen Elternteil mit Vermerk «kein Elternzugang»: Vermerk nicht ungeprüft ausgeben; interner Hinweis «Einschränkung nach § 23 IDG prüfen» | `SubjectAccessReport::accessFields`, `guardianCategories` | OFFEN – vor Einschalten (#343) |
+| 1276 | Schlüssel im Volume (#340): Prüfwert- und Vorgänger-Schlüssel nur ausserhalb von production aus `storage/app/` lesen; in production nur Umgebung/Secret, vorhandene Datei nur melden | `docker/entrypoint.sh` (`schluessel_datei`), DEPLOY.md «Schlüssel im Volume» | umgesetzt |
 
 ## Entscheide
 

@@ -49,6 +49,10 @@ page.on('response', (response) => {
     // Seiten und Abfragen der Anwendung (auch Inertia-Wechsel ohne ganzes Neuladen): jeder Fehlerstatus ist ein Befund.
     // 409 ist bei Inertia der Hinweis auf ein ganzes Neuladen und kein Fehler.
     const kind = response.request().resourceType();
+    // /version.json schreibt erst der Container beim Start (docker/entrypoint.sh); ohne Container fehlt die Datei
+    if (url.pathname === '/version.json') {
+        return;
+    }
     if (
         url.origin === ORIGIN &&
         ['document', 'xhr', 'fetch'].includes(kind) &&

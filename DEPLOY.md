@@ -157,8 +157,8 @@ nicht; das ist ein eigener Schritt im Betrieb (MarKusSX-Operation).
 
 ## Schlüssel wechseln (#340)
 
-Stand 17.12.2026: Der Ablauf ist vollständig gebaut, aber noch auf keiner Umgebung durchgespielt. Für Umgebungen mit
-Schlüsseln im Volume siehe «Schlüssel im Volume» unten.
+Stand 17.12.2026: Auf test einmal vollständig durchgespielt (Variante «Schlüssel im Volume» unten): Wechsel, Kontrolle
+0, Vorgänger entfernt, Kontrolle ohne Vorgänger 0, nichts unlesbar. In Produktion noch nie gelaufen.
 
 Drei Schlüssel verschlüsseln Daten: `APP_KEY`, `REGISTRY_SPECIAL_NEEDS_KEY` (Rückseite) und
 `REGISTRY_SPECIAL_DETAILS_KEY` (besondere Angaben). Davon getrennt sind die Schlüssel für **Prüfwerte** (Einmalcodes,

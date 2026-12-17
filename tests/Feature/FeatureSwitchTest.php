@@ -111,12 +111,15 @@ final class FeatureSwitchTest extends TestCase
             'lock_version' => 0,
         ]);
 
+        // eindeutiger Name: Primarschulen der Testdaten können zufällig «Schulhaus Ahorn …» heissen
+        $this->houseA->forceFill(['name' => 'Sekhaus Pruefwert'])->save();
+
         config(['registry.features.class_assignment' => false]);
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', ['available' => true])->where('features.class_assignment', false));
         foreach (['escola', 'cmi'] as $format) {
             $content = (string) $this->get($url.'/export/'.$format.'-import.csv')->assertOk()->streamedContent();
             $this->assertStringContainsString('Erfundenkind', $content);
-            $this->assertStringNotContainsString('Schulhaus Ahorn', $content);
+            $this->assertStringNotContainsString('Sekhaus Pruefwert', $content);
         }
     }
 

@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   group: endtest-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false # ein abgebrochener Lauf gälte für «release» als nicht grün
 
 jobs:
   endtest:

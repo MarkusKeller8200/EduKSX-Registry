@@ -14,8 +14,10 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 - Workflow `endtest` mit `scripts/endtest.mjs`: folgt dem geführten Rundgang der Demo (`App\Demo\DemoTour`). Ein neuer
   Hauptablauf gehört deshalb als Schritt in den Rundgang, dann prüft ihn der Endtest von selbst.
 - Läuft nur bei geänderter `VERSION`, bei Änderungen am Endtest und von Hand (Entscheid Markus: kein Oberflächentest bei
-  jedem Push). `release` wartet darauf (`.github/blueprint.toml` → `release_nach`). Soll ein Release an einem späteren
-  Commit entstehen, zuerst `endtest` von Hand auf `main` starten, dann `release`.
+  jedem Push). `release` wartet darauf (`.github/blueprint.toml` → `release_nach`). Achtung: `release` sucht den
+  Lauf von `endtest` für genau den Commit, an dem das Release entsteht. Folgt auf den Commit mit der neuen `VERSION` noch
+  einer (z. B. eine Formatkorrektur), gibt es dort keinen Lauf und kein Release: dann `endtest` von Hand auf `main`
+  starten und danach `release`.
 - Geprüft wird, dass jede Seite ohne Fehler steht. Eingaben (z. B. ein Formular ausfüllen und abschliessen) spielt der
   Endtest noch nicht durch; das wäre der nächste Ausbau.
 

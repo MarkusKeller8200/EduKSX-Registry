@@ -12,6 +12,7 @@
 import { chromium } from 'playwright';
 
 const BASE = (process.argv[2] ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
+const ORIGIN = new URL(BASE).origin;
 const PUBLIC = [
     '/',
     '/info',
@@ -25,6 +26,8 @@ const PUBLIC = [
 const MAX_EXAMPLES = 2;
 /** Obergrenze der Schritte, falls der Rundgang nie endet */
 const MAX_STEPS = 40;
+/** So viele Schritte hat der Rundgang mindestens (ohne Elternzugang 12); weniger heisst, er ist abgebrochen */
+const MIN_STEPS = 12;
 
 const gh = (level, text) =>
     process.env.GITHUB_ACTIONS ? `::${level}::${text}` : `${level}: ${text}`;
@@ -43,19 +46,23 @@ page.on('pageerror', (error) =>
 );
 page.on('response', (response) => {
     const url = new URL(response.url());
-    if (url.origin === new URL(BASE).origin && response.status() >= 500) {
+    // Seiten und Abfragen der Anwendung (auch Inertia-Wechsel ohne ganzes Neuladen): jeder Fehlerstatus ist ein Befund.
+    // 409 ist bei Inertia der Hinweis auf ein ganzes Neuladen und kein Fehler.
+    const kind = response.request().resourceType();
+    if (
+        url.origin === ORIGIN &&
+        ['document', 'xhr', 'fetch'].includes(kind) &&
+        response.status() >= 400 &&
+        response.status() !== 409
+    ) {
         problems.push(
             `${where}: ${url.pathname} antwortet mit ${response.status()}`,
         );
     }
 });
 
-/** Seite steht: kein Fehlerstatus, eine sichtbare Hauptüberschrift */
-async function expectPage(label, response) {
-    if (response && response.status() >= 400) {
-        problems.push(`${label}: Seite antwortet mit ${response.status()}`);
-        return;
-    }
+/** Seite steht: eine sichtbare Hauptüberschrift, keine Fehlerseite (den Status prüft die Überwachung oben) */
+async function expectPage(label) {
     await page.waitForLoadState('networkidle');
     const heading = page.locator('h1').first();
     if (!(await heading.isVisible().catch(() => false))) {
@@ -65,7 +72,7 @@ async function expectPage(label, response) {
         return;
     }
     const text = ((await heading.textContent()) ?? '').trim();
-    if (/^(4\d\d|5\d\d)\b/.test(text)) {
+    if (/^(4\d\d|5\d\d)\b/.test(text) || text === 'Seite nicht gefunden') {
         problems.push(
             `${label}: Fehlerseite «${text}» auf ${new URL(page.url()).pathname}`,
         );
@@ -103,7 +110,7 @@ for (let guard = 0; guard < MAX_STEPS; guard++) {
     ).trim();
     where = `${position.replace('Geführter Rundgang · ', '')} «${title}»`;
     const stepPath = new URL(page.url()).pathname;
-    await expectPage(where, null);
+    await expectPage(where);
 
     // vorbereitete Beispiele des Schritts öffnen (ohne Downloads), danach zurück auf die Seite des Schritts
     const examples = await card
@@ -177,4 +184,4 @@ for (const problem of problems) {
 console.log(
     `${PUBLIC.length} öffentliche Seiten und ${steps.length} Schritte des Rundgangs durchgespielt, ${problems.length} Befunde.`,
 );
-process.exit(problems.length > 0 || steps.length < 5 ? 1 : 0);
+process.exit(problems.length > 0 || steps.length < MIN_STEPS ? 1 : 0);

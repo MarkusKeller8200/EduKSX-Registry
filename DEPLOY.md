@@ -183,7 +183,14 @@ Rückseite.
    Schlüssel zurück: alle verschlüsselten Felder, Scans, signierte PDF, Unterschriften vor Ort, die Zugangsdaten der
    Mail-Verbindungen, die Geheimnisse des zweiten Faktors und geheime Einstellungen. Er gibt nur Anzahlen aus, ändert
    weder Inhalt noch Zeitstempel und darf wiederholt werden. Danach nochmals mit `--probelauf`: erwartet ist 0. Meldet
-   er «nicht lesbar», fehlt ein Vorgänger-Schlüssel; dann nichts entfernen. Zuerst auf test durchspielen.
+   er «nicht lesbar», fehlt ein Vorgänger-Schlüssel; dann nichts entfernen. Eine geheime Einstellung, die schon vorher
+   mit einem fremden Schlüssel gespeichert war, gilt ebenfalls als nicht lesbar: in der Administration neu setzen.
+   Zuerst auf test durchspielen. Für den Lauf:
+   - direkt davor nochmals sichern;
+   - Wartungsmodus einschalten (`php artisan down`) und Worker und Scheduler anhalten, danach wieder starten;
+   - der Befehl läuft nicht in einer Transaktion: nach einem Abbruch einfach erneut starten;
+   - der Lauf steht mit Anzahlen im Sicherheitsprotokoll (`keys.rewritten`); die Anzahlen gehören nicht in ein
+     öffentliches Issue.
 5. **Vorgänger entfernen**, sobald Schritt 4 ohne Rest durchgelaufen ist. Die neuen Werte in die Schlüsselsicherung
    aufnehmen (`docs/BETRIEB-SCHULE.md` § 6).
 

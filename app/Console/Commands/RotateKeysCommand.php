@@ -6,6 +6,7 @@ use App\Casts\SpecialDetailsEncrypted;
 use App\Casts\SpecialNeedsEncrypted;
 use App\Models\OnsiteSignature;
 use EduKSX\Core\Mail\MailConnection;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +22,7 @@ use Symfony\Component\Finder\Finder;
  *
  * Gearbeitet wird auf den gespeicherten Werten (entschlüsseln, verschlüsseln, zurückschreiben) und direkt auf den
  * Tabellen: über alle Schulen, auch für gelöscht markierte Zeilen, ohne Historie, ohne Zeitstempel und ohne
- * Ereignisse, denn der Inhalt ändert sich nicht. Ausgegeben werden nur Tabellen, Felder und Anzahlen, nie Inhalte.
+ * Ereignisse, denn der Inhalt ändert sich nicht. Der Lauf steht mit Anzahlen im Sicherheitsprotokoll. Ausgegeben werden nur Tabellen, Felder und Anzahlen, nie Inhalte.
  * Der Befehl darf beliebig oft laufen; was schon am aktuellen Schlüssel hängt, bleibt unberührt.
  */
 class RotateKeysCommand extends Command
@@ -51,6 +52,8 @@ class RotateKeysCommand extends Command
     public function handle(): int
     {
         $dry = (bool) $this->option('probelauf');
+        // Die Instanz des Befehls lebt über mehrere Aufrufe: Schlüssel bei jedem Lauf neu lesen
+        $this->encrypters = [];
         $rows = [];
         $unreadable = 0;
         foreach (self::fields() as $table => $spec) {
@@ -75,6 +78,10 @@ class RotateKeysCommand extends Command
             $this->error("{$unreadable} Werte sind mit keinem der gesetzten Schlüssel lesbar. Vorgänger-Schlüssel prüfen; sie bleiben, bis das geklärt ist.");
 
             return self::FAILURE;
+        }
+        if (! $dry) {
+            // Über alle Schulen, daher ohne Mandant; nur Anzahlen, keine Inhalte
+            SecurityLog::record('keys.rewritten', null, ['values' => $total, 'columns' => count($rows)]);
         }
         $this->info($dry
             ? "Probelauf: {$total} Werte hängen noch an einem Vorgänger-Schlüssel. Nichts geschrieben."
@@ -133,7 +140,6 @@ class RotateKeysCommand extends Command
         $extra = array_values(array_intersect(['key_ref', 'document'], array_values($columns)));
         $select = array_values(array_unique([$key, ...array_keys($columns), ...$extra]));
         foreach (DB::table($table)->select($select)->orderBy($key)->lazyById(self::CHUNK, $key) as $row) {
-            $update = [];
             foreach ($columns as $column => $ref) {
                 $stored = $row->{$column};
                 if (! is_string($stored) || $stored === '') {
@@ -144,12 +150,12 @@ class RotateKeysCommand extends Command
                 if ($fresh === false) {
                     $counts[$column][2]++;
                 } elseif ($fresh !== null) {
-                    $counts[$column][1]++;
-                    $update[$column] = $fresh;
+                    // Nur schreiben, wenn der Wert seit dem Lesen unverändert ist: eine gleichzeitige Eingabe gewinnt
+                    // und hängt ohnehin schon am aktuellen Schlüssel
+                    if ($dry || DB::table($table)->where($key, $row->{$key})->where($column, $stored)->update([$column => $fresh]) === 1) {
+                        $counts[$column][1]++;
+                    }
                 }
-            }
-            if (! $dry && $update !== []) {
-                DB::table($table)->where($key, $row->{$key})->update($update);
             }
         }
 
@@ -175,9 +181,8 @@ class RotateKeysCommand extends Command
             if ($fresh === false) {
                 $counts[2]++;
             } elseif ($fresh !== null) {
-                $counts[1]++;
-                if (! $dry) {
-                    DB::table($table)->where('key', $row->key)->update(['value' => json_encode($fresh)]);
+                if ($dry || DB::table($table)->where('key', $row->key)->where('value', $row->value)->update(['value' => json_encode($fresh)]) === 1) {
+                    $counts[1]++;
                 }
             }
         }

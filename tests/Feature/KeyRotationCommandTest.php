@@ -6,6 +6,7 @@ use App\Console\Commands\RotateKeysCommand;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -48,6 +49,7 @@ final class KeyRotationCommandTest extends TestCase
         $this->assertSame($before, $this->stored($user, $measure));
 
         $this->artisan('registry:schluessel-wechseln')->assertSuccessful();
+        $this->assertSame(1, DB::table(SecurityLog::table())->where('action', 'keys.rewritten')->count());
         $after = $this->stored($user, $measure);
         foreach ($before as $name => $value) {
             $this->assertNotSame($value, $after[$name], $name.' wurde nicht neu geschrieben');

@@ -188,9 +188,16 @@ Rückseite.
    Zuerst auf test durchspielen. Für den Lauf:
    - direkt davor nochmals sichern;
    - Wartungsmodus einschalten (`php artisan down`) und Worker und Scheduler anhalten, danach wieder starten;
+   - **schon vor Schritt 3** die Warteschlange leer laufen lassen und `failed_jobs` prüfen (`php artisan queue:failed`):
+     Mail-Aufträge sind mit dem `APP_KEY` verschlüsselt und lassen sich nach dem Wechsel nicht mehr lesen. Laufende
+     Escola-Sitzungen beenden; sie liegen verschlüsselt in Sitzung und Cache (Auflage 1262);
+   - in Produktion ohne Debug-Modus (`APP_DEBUG=false`) und mit `zend.exception_ignore_args=On`, damit ein Fehler keine
+     Klartexte in einen Stacktrace schreibt (Auflage 1263);
+   - der Befehl bricht ab, wenn ein Vorgänger gesetzt, der zugehörige Prüfwert-Schlüssel aber leer ist (Schritt 2
+     vergessen, Auflage 1261);
    - der Befehl läuft nicht in einer Transaktion: nach einem Abbruch einfach erneut starten;
-   - der Lauf steht mit Anzahlen im Sicherheitsprotokoll (`keys.rewritten`); die Anzahlen gehören nicht in ein
-     öffentliches Issue.
+   - der Lauf steht mit Anzahlen im Sicherheitsprotokoll (`keys.rewritten`, auch ein unvollständiger Lauf, Auflage 1260);
+     die Anzahlen gehören nicht in ein öffentliches Issue.
 5. **Vorgänger entfernen**, sobald Schritt 4 ohne Rest durchgelaufen ist. Die neuen Werte in die Schlüsselsicherung
    aufnehmen (`docs/BETRIEB-SCHULE.md` § 6).
 

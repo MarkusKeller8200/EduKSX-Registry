@@ -33,6 +33,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Doku
 
+- **OpenAPI-Vertrag als Entwurf gekennzeichnet (#337):** `openapi/registry-v1.json` trägt `x-registry-status: draft` und
+  nennt den Stand in der Beschreibung; das README ebenso. Ein Test hält die Kennzeichnung, solange keine Operation als
+  API freigeschaltet ist.
 - `CLAUDE.md` mit Abschnitt «Arbeitsweise»: Grundsätze (Konzepte, Datenschutz, Bedienbarkeit, Geschwindigkeit,
   Wartbarkeit), Tokenkosten, Fragen und Entscheide als Kachel mit Empfehlung und «Eigener Text»
   (my-github-blueprint #176).

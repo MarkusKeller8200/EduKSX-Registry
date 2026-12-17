@@ -166,20 +166,43 @@ Elterncodes, Dokumentcodes auf Papier, Abgleich von E-Mail-Adressen, Kalender-Ab
 Stand der Rückseite `REGISTRY_SPECIAL_NEEDS_HASH_KEY`. Sind sie leer, gelten wie bisher `APP_KEY` bzw. der Schlüssel der
 Rückseite.
 
-1. **Sicherung** erstellen und prüfen.
+### Geplanter Wechsel
+
+1. **Sicherung** erstellen und prüfen. Die bisherigen Schlüssel bleiben getrennt von den Daten aufbewahrt, bis die
+   letzte Sicherung abgelaufen ist, die noch mit ihnen verschlüsselt wurde; danach werden sie vernichtet.
 2. **Prüfwerte festhalten**, damit kein Code und kein gedrucktes Formular entwertet wird: `REGISTRY_HASH_KEY` auf den
    bisherigen `APP_KEY` setzen (ganze Zeichenfolge samt `base64:`), `REGISTRY_SPECIAL_NEEDS_HASH_KEY` auf den
    bisherigen `REGISTRY_SPECIAL_NEEDS_KEY`. Diese beiden Werte bleiben danach unverändert.
 3. **Neuen Schlüssel setzen, bisherigen als Vorgänger:** `APP_KEY` neu, bisheriger Wert in `APP_PREVIOUS_KEYS`;
    `REGISTRY_SPECIAL_NEEDS_KEY` neu, bisheriger Wert in `REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS`; gleich für
-   `REGISTRY_SPECIAL_DETAILS_KEY` und `REGISTRY_SPECIAL_DETAILS_PREVIOUS_KEYS`. Neu starten. Alte Werte bleiben lesbar,
-   neue werden mit dem neuen Schlüssel geschrieben.
+   `REGISTRY_SPECIAL_DETAILS_KEY` und `REGISTRY_SPECIAL_DETAILS_PREVIOUS_KEYS`. Erzeugt der Container den `APP_KEY`
+   selbst (`storage/app/.app_key` im Volume), wird der neue Wert dort oder in der Umgebung gesetzt; sonst startet der
+   Container weiter mit dem alten. **Web, Worker und Scheduler gemeinsam neu starten**, damit nie zwei Stände
+   nebeneinander laufen. Alte Werte bleiben lesbar, neue werden mit dem neuen Schlüssel geschrieben.
 4. **Neu schreiben** (folgt): Befehl mit Probelauf, der jedes verschlüsselte Feld mit dem neuen Schlüssel zurückschreibt.
-5. **Vorgänger entfernen**, sobald Schritt 4 ohne Rest durchgelaufen ist.
+   Bis dahin hängen alle bestehenden Werte, auch die Geheimnisse des zweiten Faktors und die Zugangsdaten der
+   Mail-Verbindungen, weiter am Vorgänger.
+5. **Vorgänger entfernen**, sobald Schritt 4 ohne Rest durchgelaufen ist. Die neuen Werte in die Schlüsselsicherung
+   aufnehmen (`docs/BETRIEB-SCHULE.md` § 6).
 
 Angemeldete Personen müssen sich nach einem Wechsel des `APP_KEY` unter Umständen neu anmelden; offene Links zum
-Zurücksetzen des Passworts verfallen. Ein Wechsel von `REGISTRY_HASH_KEY` selbst entwertet alle Codes und Ausdrucke und
-ist nur als Notfallweg gedacht.
+Zurücksetzen des Passworts verfallen.
+
+Nach einem geplanten Wechsel bleibt der frühere `APP_KEY` als `REGISTRY_HASH_KEY` und der frühere Schlüssel der
+Rückseite als `REGISTRY_SPECIAL_NEEDS_HASH_KEY` auf dem Server. Sie verschlüsseln nichts mehr, sobald Schritt 5 erledigt
+ist, schützen aber weiter die Prüfwerte.
+
+### Wechsel nach einem Vorfall
+
+Ist ein Schlüssel in fremde Hände gelangt oder besteht der Verdacht, genügt der geplante Ablauf nicht: Wer den alten
+Schlüssel kennt, kann die Prüfwerte nachrechnen und ältere Sicherungen lesen. Dann zusätzlich:
+
+- `REGISTRY_HASH_KEY` und `REGISTRY_SPECIAL_NEEDS_HASH_KEY` auf **neue, eigene** Werte setzen (nicht auf den alten
+  Schlüssel). Das entwertet alle offenen Einmalcodes, Elterncodes, Kalender-Abos und die Dokumentcodes auf bereits
+  gedruckten Blättern: Formulare neu drucken, Zugänge neu versenden.
+- Schritt 4 sofort ausführen und die Vorgänger entfernen.
+- Sicherungen, die mit dem alten Schlüssel lesbar sind, nach der Aufbewahrungsregel vorzeitig vernichten oder gesondert
+  schützen. Den Vorfall nach `SECURITY.md` melden.
 
 ## Suchmaschinen (#238)
 

@@ -2,6 +2,7 @@
 
 namespace App\Casts;
 
+use App\Support\KeyMaterial;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Encryption\Encrypter;
@@ -62,11 +63,20 @@ final class SpecialNeedsEncrypted implements CastsAttributes
             if ($key === Crypt::getKey()) {
                 throw new RuntimeException('REGISTRY_SPECIAL_NEEDS_KEY muss sich vom APP_KEY unterscheiden.');
             }
+            // Vorgänger dürfen weder ein APP_KEY (auch kein früherer) noch ein Schlüssel der anderen Verschlüsselung sein
+            $foreign = [
+                ...KeyMaterial::appKeys(),
+                ...KeyMaterial::all([config('registry.special_details_key')]),
+                ...KeyMaterial::all((array) config('registry.special_details_previous_keys', [])),
+            ];
             $older = [];
             foreach ($previous as $entry) {
-                $bytes = str_starts_with($entry, 'base64:') ? base64_decode(substr($entry, 7), true) : $entry;
-                if (! is_string($bytes) || ! Encrypter::supported($bytes, 'AES-256-CBC')) {
+                $bytes = KeyMaterial::bytes($entry);
+                if ($bytes === null || ! Encrypter::supported($bytes, 'AES-256-CBC')) {
                     throw new RuntimeException('REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS enthält einen ungültigen Schlüssel (32 Byte, base64:…).');
+                }
+                if (in_array($bytes, $foreign, true)) {
+                    throw new RuntimeException('REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS enthält einen Schlüssel, der schon anderswo verwendet wird.');
                 }
                 $older[] = $bytes;
             }

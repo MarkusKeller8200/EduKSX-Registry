@@ -36,8 +36,8 @@ return [
     'special_needs_previous_keys' => array_values(array_filter(array_map('trim', explode(',', (string) env('REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS', ''))))),
     // Schlüssel für Prüfwerte (HMAC), getrennt von der Verschlüsselung (#340, App\Support\HashKey). Leer = wie bisher
     // APP_KEY bzw. K4-Schlüssel. Vor einem Schlüsselwechsel auf den bisherigen Wert setzen.
-    'hash_key' => (string) env('REGISTRY_HASH_KEY', ''),
-    'special_needs_hash_key' => (string) env('REGISTRY_SPECIAL_NEEDS_HASH_KEY', ''),
+    'hash_key' => trim((string) env('REGISTRY_HASH_KEY', '')),
+    'special_needs_hash_key' => trim((string) env('REGISTRY_SPECIAL_NEEDS_HASH_KEY', '')),
     // besondere Angaben der Gemeindeliste (K5, #159 Teil B): eigener Schlüssel, ungleich APP_KEY und K4-Schlüssel
     'special_details_key' => (string) env('REGISTRY_SPECIAL_DETAILS_KEY', ''),
     'special_details_previous_keys' => array_values(array_filter(array_map('trim', explode(',', (string) env('REGISTRY_SPECIAL_DETAILS_PREVIOUS_KEYS', ''))))),

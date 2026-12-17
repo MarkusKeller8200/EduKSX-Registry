@@ -43,17 +43,26 @@ final class HashKey
             return SpecialNeedsEncrypted::encrypter()->getKey();
         }
         self::assertLength($own, 'REGISTRY_SPECIAL_NEEDS_HASH_KEY');
-        if ($own === (string) config('registry.hash_key', '') || $own === (string) config('app.key')) {
-            throw new RuntimeException('REGISTRY_SPECIAL_NEEDS_HASH_KEY muss sich vom APP_KEY und vom REGISTRY_HASH_KEY unterscheiden.');
+        // «base64:…» wie beim K4-Schlüssel als Bytes, damit der bisherige Wert unverändert weiter gilt
+        $bytes = KeyMaterial::bytes($own);
+        if ($bytes === null) {
+            throw new RuntimeException('REGISTRY_SPECIAL_NEEDS_HASH_KEY ist ungültig (base64:… lässt sich nicht lesen).');
+        }
+        $others = [
+            ...KeyMaterial::appKeys(),
+            ...KeyMaterial::all([config('registry.hash_key'), config('registry.special_details_key')]),
+            ...KeyMaterial::all((array) config('registry.special_details_previous_keys', [])),
+        ];
+        if (in_array($bytes, $others, true)) {
+            throw new RuntimeException(
+                'REGISTRY_SPECIAL_NEEDS_HASH_KEY muss sich vom APP_KEY (auch von früheren), vom REGISTRY_HASH_KEY und vom Schlüssel der besonderen Angaben unterscheiden.'
+            );
         }
 
-        // «base64:…» wie beim K4-Schlüssel als Bytes, damit der bisherige Wert unverändert weiter gilt
-        $bytes = str_starts_with($own, 'base64:') ? base64_decode(substr($own, 7), true) : $own;
-
-        return is_string($bytes) && $bytes !== '' ? $bytes : $own;
+        return $bytes;
     }
 
-    private static function assertLength(string $key, string $name): void
+    private static function assertLength(#[\SensitiveParameter] string $key, string $name): void
     {
         if (strlen($key) < self::MIN_LENGTH) {
             throw new RuntimeException($name.' ist zu kurz (mindestens '.self::MIN_LENGTH.' Zeichen).');

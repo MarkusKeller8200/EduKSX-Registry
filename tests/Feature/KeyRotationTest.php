@@ -74,6 +74,15 @@ final class KeyRotationTest extends TestCase
 
         // der Schlüssel für den Stand der Rückseite darf nicht der allgemeine sein
         config(['registry.hash_key' => '', 'registry.special_needs_hash_key' => (string) config('app.key')]);
+        try {
+            HashKey::specialNeeds();
+            $this->fail('APP_KEY als Schlüssel für den Stand der Rückseite angenommen');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('unterscheiden', $e->getMessage());
+        }
+
+        // «base64:…» muss lesbar sein
+        config(['registry.special_needs_hash_key' => 'base64:'.str_repeat('!', 40)]);
         $this->expectException(RuntimeException::class);
         HashKey::specialNeeds();
     }
@@ -109,6 +118,15 @@ final class KeyRotationTest extends TestCase
                 $this->fail($name.': ungültiger Vorgänger-Schlüssel angenommen');
             } catch (RuntimeException $e) {
                 $this->assertStringContainsString('PREVIOUS_KEYS', $e->getMessage());
+            }
+
+            // ein Vorgänger darf nicht der APP_KEY sein
+            config(["registry.{$name}_previous_keys" => [(string) config('app.key')]]);
+            try {
+                $cast::encrypter();
+                $this->fail($name.': APP_KEY als Vorgänger-Schlüssel angenommen');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('anderswo', $e->getMessage());
             }
             config(["registry.{$name}_key" => $old, "registry.{$name}_previous_keys" => []]);
         }

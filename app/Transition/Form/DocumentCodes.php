@@ -85,8 +85,8 @@ final class DocumentCodes
 
     /**
      * Stand der Einträge als HMAC (ohne Angaben der Schule und ohne rechteabhängige Einträge). Schlüssel: für die
-     * Rückseite der K4-Schlüssel (REGISTRY_SPECIAL_NEEDS_KEY), sonst APP_KEY, je über App\Support\HashKey (#340) – sonst liessen sich die wenigen
-     * Kombinationen der K4-Häkchen mit DB und APP_KEY durchrechnen (U14: Rückseite nur mit eigenem Schlüssel).
+     * Rückseite der K4-Schlüssel (REGISTRY_SPECIAL_NEEDS_KEY), sonst APP_KEY, je über
+     * App\Support\HashKey (#340) – sonst liessen sich die wenigen Kombinationen der K4-Häkchen mit DB und APP_KEY durchrechnen (U14: Rückseite nur mit eigenem Schlüssel).
      *
      * @param  array<string, string|bool|null>  $values
      */

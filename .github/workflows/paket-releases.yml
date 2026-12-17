@@ -3,6 +3,7 @@ name: Pakete aus Releases
 # GitHub-Blueprint: Pakete, die das Projekt als Datei aus einem GitHub-Release bezieht (tgz-Adresse in package.json),
 # erkennt Dependabot nicht. Täglich das neueste Release prüfen und eine neuere Version als Pull Request
 # «<Paket> X.Y.Z übernehmen» vorschlagen – mit den CHANGELOG-Einträgen seit der eigenen Version, «Übernahme nötig» oben.
+# Seit #188 auch für Pakete der Liste, die über npm bezogen werden ("^1.2.3"); Dependabot lässt sie dann aus.
 # Pakete: [paket_releases] pakete in .github/blueprint.toml. Token: Secret BLUEPRINT_ADMIN_TOKEN mit «Contents» und
 # «Pull requests» (Read and write), dann laufen die Prüfungen im PR; ohne Secret kein PR, nur
 # ein Hinweis (der GITHUB_TOKEN darf keine PRs anlegen, siehe advanced.py). Im Blueprint selbst passiert nichts.

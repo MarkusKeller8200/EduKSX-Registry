@@ -44,9 +44,12 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
   Seite der Einschulung (`RoundDataDeletion`, PR #364). Frist und Archivpflicht offen (#22, #255; Auflagen 1251, 1253,
   1254).
 - #333: PostgreSQL im Betrieb über `docker/compose.postgres.yaml`; Abzug vor dem Update in `registry-deploy` (auf dem
-  Server neu installieren). Offen: Durchlauf auf test (Markus am Server), Entscheid zum Umzug bestehender Daten,
+  Server neu installieren). Offen: Durchlauf auf test (Markus am Server),
   Wiederherstellung auf einen Zeitpunkt (MarKusSX-Operation). Hier gab es kein Docker: Start, Healthcheck und
   `pg_dump`/`pg_restore` sind zur Laufzeit ungeprüft. Auflagen 1255–1258.
+- #368: Umzug bestehender Daten mit `php artisan registry:datenbank-umziehen <sqlite-datei>` (Entscheid Markus
+  17.12.2026: Kopierbefehl bauen). Test läuft nur im PostgreSQL-Lauf der CI; ein Durchlauf mit einer echten Instanz
+  auf test steht aus. Ablauf in `DEPLOY.md` «Umzug von SQLite». Auflagen 1259–1262.
 
 ## Nachtrag 2026-12-17 (6): Endtest im Browser (#341)
 

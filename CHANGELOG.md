@@ -62,6 +62,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- **Umzug von SQLite nach PostgreSQL (#368):** `php artisan registry:datenbank-umziehen <sqlite-datei>` kopiert alle
+  Tabellen einer bestehenden Instanz in die laufende PostgreSQL-Datenbank: gleicher Migrationsstand verlangt, Quelle
+  nur lesend, eine Transaktion, Zeilenzahl je Tabelle verglichen. `--probelauf` zählt nur, `--ersetzen` leert ein
+  schon befülltes Ziel und fragt vorher nach. Sitzungen und Zwischenspeicher bleiben zurück. Ausgegeben werden nur
+  Tabellen, Anzahlen und bei einem Abbruch der Fehlercode. Ablauf in `DEPLOY.md` «Umzug von SQLite»; Auflagen
+  1259–1262.
 - **PostgreSQL 18 im Betrieb (#333, Architektur #184):** `docker/compose.postgres.yaml` ergänzt die Instanz um den
   Dienst `db` mit eigenem Volume, ohne Port nach aussen. `registry-deploy ausrollen` legt vor jedem Update einen
   Abzug nach `sicherung-vor-update` (letzte 10) und rollt ohne ihn nicht aus. `DEPLOY.md` «PostgreSQL im Betrieb»

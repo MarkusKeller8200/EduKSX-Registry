@@ -223,7 +223,7 @@ Entwicklung, die Demo und Selbst-Hosting. Die Datenbank läuft als Dienst `db` d
 | --- | --- |
 | Compose-Zusatz, Sicherung vor dem Update im erzwungenen Befehl, Anleitung | Im Test |
 | Instanz auf test läuft mit PostgreSQL 18 | Offen – braucht Markus am Server |
-| Umzug bestehender Daten von SQLite | Offen – Entscheid Markus (siehe unten) |
+| Umzug bestehender Daten von SQLite | Im Test – Befehl `registry:datenbank-umziehen` (#368), Durchlauf auf test offen |
 | Wiederherstellung auf einen Zeitpunkt | Offen – mit MarKusSX-Operation |
 
 ### Einschalten (neue oder leere Instanz)
@@ -267,9 +267,40 @@ nicht.
 - **Zurück auf SQLite:** `compose.postgres.yaml` wieder aus `COMPOSE_FILE` nehmen und ausrollen; die SQLite-Datei ist
   unverändert. Solange das Volume `…_registry-db` besteht, verweigert `registry-deploy` das Ausrollen ohne den
   Compose-Zusatz; es also zuerst von Hand löschen (`docker volume rm`), spätestens nach 30 Tagen.
-- **Bestehende Daten übernehmen:** dafür gibt es noch kein Werkzeug. Die Migrationen unterscheiden sich je Treiber,
-  ein blosses Einspielen eines SQLite-Abzugs ist deshalb nicht vorgesehen. Produktive Instanzen starten direkt auf
-  PostgreSQL; ob ein Befehl zum Kopieren gebaut wird, ist offen.
+- **Bestehende Daten übernehmen (#368):** `php artisan registry:datenbank-umziehen <sqlite-datei>` kopiert alle
+  Tabellen aus der SQLite-Datei in die laufende PostgreSQL-Datenbank. Ein blosses Einspielen eines SQLite-Abzugs geht
+  nicht, weil sich die Migrationen je Treiber unterscheiden. Ablauf:
+
+```bash
+cd /docker/<instanz>
+# 1. PostgreSQL einschalten wie oben und ausrollen; die Instanz startet leer und migriert selbst.
+# 2. Wartungsmodus ein und schreibende Dienste anhalten, damit während des Kopierens nichts dazukommt:
+docker compose exec -T app php artisan down
+docker compose stop worker scheduler
+# 3. Probelauf: prüft Migrationsstand und Tabellen und zählt, schreibt nichts.
+docker compose exec -T app php artisan registry:datenbank-umziehen storage/app/database/registry.sqlite --probelauf
+# 4. Kopieren. Das Ziel wird dabei vollständig durch die Quelle ersetzt.
+docker compose exec -T app php artisan registry:datenbank-umziehen storage/app/database/registry.sqlite
+# 5. Löschfristen sofort anwenden (Auflagen 920, 1261), Dienste starten, Wartungsmodus aus:
+docker compose exec -T app php artisan registry:loeschfristen
+docker compose up -d
+docker compose exec -T app php artisan up
+```
+
+  - Der Befehl verlangt denselben Migrationsstand in Quelle und Ziel (also dasselbe Image wie zuletzt unter SQLite),
+    öffnet die SQLite-Datei nur lesend, kopiert in einer einzigen Transaktion und vergleicht am Ende die Zeilenzahl je
+    Tabelle; bei einem Fehler bleibt das Ziel unverändert. Die Meldung nennt dann nur Tabelle und Fehlercode
+    (Auflage 1259).
+  - **Alles, was im Ziel seit dem leeren Start entstand, geht verloren** (auch Sicherheitsprotokoll und Einstellungen).
+    Stehen im Ziel schon Konten, bricht der Befehl ab. `--ersetzen` hebt das auf: vorher einen Abzug des Ziels ziehen
+    (`docker compose exec -T db pg_dump -Fc -U registry registry > <abzug>.dump`) und den Befehl ohne `-T` starten, er
+    fragt nach (Auflage 1260). Im Ziel bereits Gelöschtes käme sonst aus der Quelle zurück.
+  - Sitzungen und Zwischenspeicher werden nicht kopiert und im Ziel geleert: alle melden sich danach neu an.
+    `APP_KEY` und die übrigen Schlüssel bleiben gleich, sonst sind verschlüsselte Felder nicht lesbar.
+  - Ausgegeben und protokolliert (`database.moved`) werden nur Tabellennamen und Anzahlen.
+  - Danach Stichproben in der Oberfläche. **Innert 30 Tagen** die SQLite-Datei samt `registry.sqlite-wal`,
+    `registry.sqlite-shm` und `storage/app/backups/vor-update-*.sqlite` von Hand löschen, ebenso Kopien ausserhalb des
+    Servers, und das Datum der Löschung im Betriebsjournal vermerken (Auflagen 1257, 1262).
 
 ### Sicherung und Wiederherstellung
 

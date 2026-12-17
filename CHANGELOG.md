@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Doku
 
+- `CLAUDE.md` mit Abschnitt «Arbeitsweise»: Grundsätze (Konzepte, Datenschutz, Bedienbarkeit, Geschwindigkeit,
+  Wartbarkeit), Tokenkosten, Fragen und Entscheide als Kachel mit Empfehlung und «Eigener Text»
+  (my-github-blueprint #176).
 - Inventar vor dem Echtbetrieb (#336): `docs/INVENTAR-2026-12.md` listet die gebauten Bereiche mit Umfang und einem
   Vorschlag (Kern, Schalter, Später, Entscheid) als Grundlage für den Entschlackungsplan. Kein Code geändert.
   Abschnitt 6 hält die acht Entscheide von Markus vom 17.12.2026 fest (unter anderem: Papierunterschrift gilt immer,

@@ -30,7 +30,8 @@ final class MoveDatabaseCommandTest extends TestCase
         $this->file = sys_get_temp_dir().'/umzug-'.bin2hex(random_bytes(8)).'.sqlite';
         touch($this->file);
         config(['database.connections.'.self::SOURCE => [
-            'driver' => 'sqlite', 'database' => $this->file, 'prefix' => '', 'foreign_key_constraints' => true,
+            // ohne Fremdschlüsselprüfung: die Fabriken legen verknüpfte Zeilen auf der Standardverbindung an
+            'driver' => 'sqlite', 'database' => $this->file, 'prefix' => '', 'foreign_key_constraints' => false,
         ]]);
         Artisan::call('migrate', ['--database' => self::SOURCE, '--force' => true]);
     }
@@ -120,8 +121,8 @@ final class MoveDatabaseCommandTest extends TestCase
             $this->markTestSkipped('nur auf PostgreSQL');
         }
         $user = User::factory()->connection(self::SOURCE)->create();
-        // SQLite nimmt ein Nullbyte an, PostgreSQL weist es ab
-        DB::connection(self::SOURCE)->table('users')->where('id', $user->id)->update(['email' => "geheimwert\0@schule.example"]);
+        // SQLite nimmt Text in einer Zeitspalte an, PostgreSQL weist ihn ab
+        DB::connection(self::SOURCE)->table('users')->where('id', $user->id)->update(['created_at' => 'geheimwert-kein-datum']);
         DB::purge(self::SOURCE);
 
         $this->artisan('registry:datenbank-umziehen', ['quelle' => $this->file])

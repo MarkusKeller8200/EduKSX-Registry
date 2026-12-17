@@ -2,8 +2,8 @@
 
 Stand 17.12.2026, Issue #336. Grundlage für den Entschlackungsplan, den Markus und Claude gemeinsam festlegen.
 
-**Was das ist:** eine Liste der gebauten Bereiche mit Umfang und einem Vorschlag. **Was es nicht ist:** ein Entscheid.
-Die Spalte «Vorschlag» ist eine Einschätzung aus Code und Dokumentation; was die Fassung für den Januar wirklich
+**Was das ist:** eine Liste der gebauten Bereiche mit Umfang und einem Vorschlag. **Was es nicht ist:** ein Entscheid;
+das gilt für die Abschnitte 1 bis 5, die Entscheide von Markus stehen in Abschnitt 6. Die Spalte «Vorschlag» ist eine Einschätzung aus Code und Dokumentation; was die Fassung für den Januar wirklich
 braucht, entscheidet Markus. Entfernt wird nichts ohne Rückfrage und eigenes Issue.
 
 Umfang gemessen am Stand `main` vom 17.12.2026: rund 56 000 Zeilen PHP, 55 Modelle, 109 Migrationen, 83 Controller-Dateien,
@@ -70,6 +70,9 @@ das grob 10 000 bis 12 000 Zeilen PHP von 56 000, dazu rund 15 Seiten und 10 Bef
 entfallen offene Auflagen aus dem Datenschutz, die nur an diesen Bereichen hängen (Elternzugang, Unterschrift vor
 Ort, Demo), und die abschliessende Prüfung vor dem Echtbetrieb (#45) wird kleiner.
 
+Nach den Entscheiden in Abschnitt 6 bleiben Elternzugang und Demo; die Auflagen dazu fallen also nicht weg, und die
+Zahlen oben werden entsprechend kleiner.
+
 «Aus der Januar-Fassung nehmen» heisst nicht löschen. Zwei Wege sind möglich: der Code bleibt und ist fest
 abgeschaltet (schnell, aber er wird weiter mitgepflegt und mitgeprüft), oder er wandert auf einen eigenen Zweig und
 kommt später zurück (sauberer, kostet einmal Aufwand). Das ist je Bereich zu entscheiden.
@@ -81,17 +84,17 @@ gilt der Entscheid.
 
 | Nr. | Frage | Entscheid | Folge |
 |---|---|---|---|
-| 1 | Unterschrift: Hauptweg im Januar | Die Unterschrift auf Papier gilt immer. Das Unterschriftsfeld in der Anwendung ist optional. Deepsign bleibt eine konfigurierbare Option ohne Priorität. | Papier mit Dokumentcode und Scan ist Kern. Die offene Frage zur Rechtswirkung der Unterschrift vor Ort blockiert den Januar nicht, weil Papier immer gilt. Deepsign wird nicht weiter ausgebaut. |
+| 1 | Unterschrift: Hauptweg im Januar | Die Unterschrift auf Papier gilt immer. Das Unterschriftsfeld in der Anwendung ist optional. Deepsign bleibt eine konfigurierbare Option ohne Priorität. | Papier mit Dokumentcode und Scan ist Kern. Einschätzung von Claude, vom `privacy-reviewer` zu bestätigen: Die offene Frage zur Rechtswirkung der Unterschrift vor Ort (#45) wiegt weniger schwer, weil Papier immer gilt. Deepsign hat keine Priorität. |
 | 2 | Escola und CMI: genügen die CSV-Dateien? | Ja, nur CSV. | Direkte Übertragung ins Escola-Dossier und Sammellauf folgen später. |
 | 3 | Elternzugang im Januar | Wird eingeschaltet (abweichend vom Vorschlag «Später»). | Der Elternzugang zählt zum Kern. Seine Auflagen aus dem Datenschutz und seine Härtung gehören in die Arbeiten vor dem Echtbetrieb; die Buchung von Gesprächen durch Eltern ebenfalls. Ob der Entscheid als PDF per Mail (`REGISTRY_PARENT_DECISION_MAIL`) dazugehört, ist damit nicht entschieden. |
 | 4 | Wer lädt die Gemeindelisten hoch? | Die Primarschulverwaltungen selbst; bei technischen Problemen die Sek. | Die Schulverwaltung Primar (`Primar/*`) ist Kern, der Import durch die Sek bleibt als Ersatzweg. |
 | 5 | Klasseneinteilung über die Registry | Nein, später. | Die Klasseneinteilung Sek zählt im Januar nicht zum Kern. |
-| 6 | Demo-Modus | Bleibt, wie er ist. | Kein eigenes Image, kein Zurückstellen. Für #339 bleibt zu zeigen, dass Demo und Testmodus in Produktion fest aus sind. |
+| 6 | Demo-Modus | Bleibt, wie er ist. | Kein eigenes Image, kein Zurückstellen; der Vorschlag in Abschnitt 3 ist damit überholt. Für #339 bleibt zu zeigen, dass Demo und Testmodus in Produktion fest aus sind. |
 | 7 | Schullaufbahn | Kommt aus der Januar-Fassung. | Eigenes Issue; dabei prüfen, was die Auskunft nach § 20 IDG aus der Schullaufbahn bezieht. |
 | 8 | Was im Januar nicht gebraucht wird | Je Bereich entscheiden (abschalten oder eigener Zweig). | Jedes Folge-Issue nennt den Weg für seinen Bereich. |
 
 Nicht gefragt und darum weiterhin offen: Mandanten (mehrere Schulen in einer Instanz), der Weg bei den
-Zweitgesprächen, Statistik, Outbox und Excel-Import. Hier gilt bis auf Weiteres der Vorschlag aus den Tabellen.
+Zweitgesprächen, Statistik, Outbox, Excel-Import und der Entscheid als PDF per Mail an Eltern. Hier gilt bis auf Weiteres der Vorschlag aus den Tabellen.
 
 ## 7. Nächste Schritte
 

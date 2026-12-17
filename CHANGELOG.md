@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **SitemapTest kennt `/metrics` (#381):** Die Route `GET /metrics` aus `eduksx/core` ab 0.9.0 (Core #161) ist keine
+  Seite und steht in den Ausnahmen des Tests. Mit Core 0.8.0 ohne Wirkung; der Test bleibt mit dem nächsten Core grün.
+
 - **Doku PostgreSQL (#333, #368):** `DEPLOY.md` hält den Stand auf test fest (PostgreSQL 18 seit 17.12.2026, Umzug von
   SQLite durchgespielt) und beschreibt den Umzug mit einer Rolle ohne Superuser-Rechte (Recht
   `session_replication_role` befristet geben, #379).

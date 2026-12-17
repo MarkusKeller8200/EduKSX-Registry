@@ -33,6 +33,8 @@ final class SitemapTest extends TestCase
     private const NOT_PAGES = [
         // Technik und Steckbrief; Suchmaschinen (S5/S6)
         '/robots.txt', '/sitemap.xml', '/.well-known/eduksx-module.json', '/up', '/health', '/openapi/registry-v1.json', '/storage/{path}',
+        // Kennzahlen aus eduksx/core ab 0.9.0 (Core #161), keine Seite (#381)
+        '/metrics',
         '/_inertia/devtools/entries', '/_inertia/devtools/entries/{id}',
         // unbekannte Adresse: Seite «Seite nicht gefunden» (#308)
         '/{fallbackPlaceholder}',

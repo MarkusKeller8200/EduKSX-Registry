@@ -8,6 +8,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **`guzzlehttp/guzzle` 8.8.1 (#349):** behebt die am 17.12.2026 gemeldete Lücke (GHSA-jxpx-53gf-mvvw); `composer audit` ist wieder grün.
+
 - **Elternzugang, Adresse des Kindes (#343, Auflage 751):** Die Adresse des Kindes erscheint nur noch für
   Erziehungsberechtigte, deren eigene Adresse aus der Gemeindeliste (Strasse und PLZ) mit jener des Kindes
   übereinstimmt. Alle anderen sehen sie nicht und können sie nicht korrigieren.

@@ -6,6 +6,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Doku
+
+- Inventar vor dem Echtbetrieb (#336): `docs/INVENTAR-2026-12.md` listet die gebauten Bereiche mit Umfang und einem
+  Vorschlag (Kern, Schalter, Später, Entscheid) als Grundlage für den Entschlackungsplan. Kein Code geändert.
+
 ### Behoben
 - **Tests unabhängig vom Tagesdatum (#335):** Die Testdaten setzen «Zugänge gültig bis» und die Termine im
   Terminplan-Test auf einen Werktag; vorher schlugen zwei Tests fehl, sobald das berechnete Datum auf ein Wochenende fiel.

@@ -100,6 +100,9 @@
 
 ## Offen bzw. geplant
 
+- Entschlackung vor dem Echtbetrieb (Meilenstein, #336–#341, #333): Inventar in `docs/INVENTAR-2026-12.md`, wartet auf
+  die Entscheide von Markus; danach Härtung, PostgreSQL und Endtest.
+
 - Zuteilung (#189, 0.4.0): Z6 (#205) PR folgt; Beta-Test aller Pakete durch Markus am Ende (`_3 Beta-Test`).
   Bestätigung U47 (Markus). Vor dem Echtbetrieb (#45): 610/613 Rechtswirkung Unterschrift vor Ort und DSFA,
   Lockerung Auflage 523, Löschfristen 628/644/649, Escola-Restableitung 632, Rollenschnitt 650, 651 Deepsign-Mail,

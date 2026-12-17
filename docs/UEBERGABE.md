@@ -9,6 +9,16 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-17 (2): Inventar vor dem Echtbetrieb (#336)
+
+- Markus: Das Modul muss im Januar live gehen und wird vorher entschlackt, gemeinsam geplant.
+- `docs/INVENTAR-2026-12.md` ist der erste Schritt: Bereiche, Umfang und Vorschlag. Die acht Fragen hat Markus am
+  17.12.2026 entschieden (Abschnitt 6): Papierunterschrift gilt immer, nur CSV für Escola und CMI, Elternzugang wird
+  eingeschaltet, Primarschulverwaltungen laden selbst hoch, Klasseneinteilung und Schullaufbahn später, Demo bleibt.
+  Nichts entfernt. Meilenstein «Entschlackung vor dem Echtbetrieb» (#333, #336–#341).
+- Nächster Schritt: Folge-Issues je Bereich (Abschnitt 7), der Elternzugang braucht den `privacy-reviewer`.
+- Entfernt wird nur nach Rückfrage und mit eigenem Issue je Bereich.
+
 ## Nachtrag 2026-12-17: Image signiert (#332)
 
 - Workflow `image` signiert jedes Image mit cosign und hängt einen Herkunftsnachweis an; Prüfbefehle in `DEPLOY.md` ›

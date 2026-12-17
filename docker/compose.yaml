@@ -1,4 +1,4 @@
-# EduKSX-Registry auf einem Server (SQLite im Volume). Nur erfundene Testdaten in Entwicklung und Test (DB B12).
+# EduKSX-Registry auf einem Server (SQLite im Volume; im Betrieb mit compose.postgres.yaml auf PostgreSQL 18, #333). Nur erfundene Testdaten in Entwicklung und Test (DB B12).
 # Fertiges Image:   docker compose up -d  (REGISTRY_IMAGE in .env, Vorgabe :main)
 # Lokal gebaut:     docker build -t eduksx-registry:local .  und  REGISTRY_IMAGE=eduksx-registry:local
 # Hinter Traefik (dev auf Hostinger): COMPOSE_FILE=compose.yaml:compose.traefik.yaml in .env (DEPLOY.md)

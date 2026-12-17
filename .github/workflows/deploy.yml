@@ -57,7 +57,7 @@ jobs:
           printf 'Host vps\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n' "$HOST" "$VPS_USER" > ~/.ssh/config
 
       - name: compose-Dateien übertragen
-        run: tar -C docker -cf - compose.yaml compose.traefik.yaml | ssh vps "registry-deploy dateien"
+        run: tar -C docker -cf - compose.yaml compose.traefik.yaml compose.postgres.yaml | ssh vps "registry-deploy dateien"
 
       - name: Ausrollen
         run: |

@@ -1,0 +1,53 @@
+# PostgreSQL 18 für den Betrieb (#333, Architektur #184): Module mit Personendaten laufen im Betrieb auf PostgreSQL.
+# Zusatz zu compose.yaml; SQLite bleibt die Vorgabe für lokale Entwicklung, Demo und Selbst-Hosting.
+# Einschalten: COMPOSE_FILE=compose.yaml:compose.traefik.yaml:compose.postgres.yaml und DB_PASSWORD in .env
+# (DEPLOY.md «PostgreSQL im Betrieb»). Die Datenbank ist nur im Netz der Instanz erreichbar, kein Port nach aussen.
+# Eigenes Volume je Instanz (<instanz>_registry-db); ab PostgreSQL 18 liegt es unter /var/lib/postgresql.
+x-db-env: &db-env
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: '5432'
+    DB_DATABASE: ${DB_DATABASE:-registry}
+    DB_USERNAME: ${DB_USERNAME:-registry}
+
+services:
+    db:
+        image: postgres:18
+        restart: unless-stopped
+        logging:
+            driver: json-file
+            options:
+                max-size: 10m
+                max-file: '3'
+        environment:
+            POSTGRES_DB: ${DB_DATABASE:-registry}
+            POSTGRES_USER: ${DB_USERNAME:-registry}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD in .env setzen (DEPLOY.md, PostgreSQL im Betrieb)}
+        volumes:
+            - registry-db:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+            interval: 10s
+            timeout: 5s
+            retries: 12
+
+    app:
+        depends_on:
+            db:
+                condition: service_healthy
+        environment: *db-env
+
+    worker:
+        depends_on:
+            db:
+                condition: service_healthy
+        environment: *db-env
+
+    scheduler:
+        depends_on:
+            db:
+                condition: service_healthy
+        environment: *db-env
+
+volumes:
+    registry-db:

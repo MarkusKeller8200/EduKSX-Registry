@@ -14,7 +14,9 @@
 #
 # Befehle (über SSH_ORIGINAL_COMMAND bzw. als Argumente):
 #   dateien                      compose-Dateien als tar von stdin übernehmen (nur compose*.yaml)
-#   ausrollen <image> <adresse>  Image holen, starten, /up prüfen; sonst zurück auf das vorherige Image
+#   ausrollen <image> <adresse>  Image holen, starten, /up prüfen; sonst zurück auf das vorherige Image.
+#                                Mit PostgreSQL (compose.postgres.yaml, #333) vorher eine Sicherung nach
+#                                <ordner>/sicherung-vor-update (letzte 10); schlägt sie fehl, wird nicht ausgerollt.
 #   status | logs                Zustand bzw. die letzten Zeilen des App-Protokolls
 set -eu
 set -f
@@ -49,6 +51,32 @@ setze() {
     printf '%s=%s\n' "$1" "$2" >> .env
 }
 
+# Sicherung vor dem Update bei PostgreSQL (#333): pg_dump im Datenbank-Container (dort passt die Version sicher),
+# abgelegt im Ordner der Instanz, nur für root bzw. deploy lesbar. Die Datei ist nicht verschlüsselt und ersetzt die
+# Sicherung des Betriebs nicht (docs/BETRIEB-SCHULE.md § 6). Läuft die Datenbank noch nicht (erstes Ausrollen),
+# gibt es nichts zu sichern.
+sichern() {
+    if ! docker compose ps --status running --services 2>/dev/null | grep -qx db; then
+        return 0
+    fi
+    name="$(sed -n 's/^DB_DATABASE=//p' .env | tail -n 1)"
+    benutzer="$(sed -n 's/^DB_USERNAME=//p' .env | tail -n 1)"
+    ordner="$TARGET/sicherung-vor-update"
+    install -d -m 700 "$ordner"
+    datei="$ordner/vor-update-$(date -u +%Y%m%dT%H%M%SZ).dump"
+    if ! (umask 077 && docker compose exec -T db pg_dump -Fc -U "${benutzer:-registry}" "${name:-registry}" > "$datei") || [ ! -s "$datei" ]; then
+        rm -f "$datei"
+        echo "Sicherung vor dem Update fehlgeschlagen – nicht ausgerollt" >&2
+        return 1
+    fi
+    # nur die letzten 10 behalten
+    set +f
+    # shellcheck disable=SC2012
+    ls -1t "$ordner"/vor-update-*.dump 2>/dev/null | tail -n +11 | xargs -r rm -f
+    set -f
+    echo "Sicherung vor dem Update: $(basename "$datei")"
+}
+
 pruefen() {
     i=0
     while [ "$i" -lt 36 ]; do
@@ -66,7 +94,7 @@ case "${1:-}" in
         tmp="$(mktemp -d)"
         trap 'rm -rf "$tmp"' EXIT
         tar -x -C "$tmp" -f - --no-same-owner
-        for f in compose.yaml compose.traefik.yaml compose.caddy.yaml; do
+        for f in compose.yaml compose.traefik.yaml compose.caddy.yaml compose.postgres.yaml; do
             if [ -f "$tmp/$f" ]; then
                 install -m 644 "$tmp/$f" "$TARGET/$f"
             fi
@@ -97,6 +125,10 @@ case "${1:-}" in
         sed -i '/^REGISTRY_BUILD/d' .env
         if ! docker compose pull --quiet; then
             echo "Image nicht ladbar: $image – ist das Paket öffentlich (DEPLOY.md, «Fertiges Image»)?" >&2
+            setze REGISTRY_IMAGE "${alt:-$image}"
+            exit 1
+        fi
+        if ! sichern; then
             setze REGISTRY_IMAGE "${alt:-$image}"
             exit 1
         fi

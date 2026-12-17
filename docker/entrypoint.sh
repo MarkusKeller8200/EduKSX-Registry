@@ -94,7 +94,9 @@ if [ "$ROLE" != "web" ]; then
 fi
 
 if [ "${DB_CONNECTION:-sqlite}" = "pgsql" ]; then
-    # PostgreSQL: warten, bis die Datenbank Verbindungen annimmt (höchstens 2 Minuten)
+    # PostgreSQL: warten, bis die Datenbank Verbindungen annimmt (höchstens 2 Minuten). Die Sicherung vor dem Update
+    # macht hier der erzwungene Befehl des Servers (docker/server/registry-deploy.sh, #333): Das Image bringt kein
+    # pg_dump mit, und im Datenbank-Container passt die Version sicher.
     i=0
     until php -r '
         $dsn = sprintf("pgsql:host=%s;port=%s;dbname=%s", getenv("DB_HOST") ?: "127.0.0.1", getenv("DB_PORT") ?: "5432", getenv("DB_DATABASE") ?: "registry");

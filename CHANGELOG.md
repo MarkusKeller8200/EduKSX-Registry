@@ -73,6 +73,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   nur CSV für Escola und CMI, Elternzugang wird eingeschaltet, Klasseneinteilung und Schullaufbahn später).
 
 ### Behoben
+
+- **Demo: parallele Anfragen (#367):** Die Datenbank der Spielwiese wartet bei gleichzeitigen Anfragen (Doppelklick,
+  Seitenwechsel während des Speicherns) bis 5 Sekunden statt mit «database is locked» abzubrechen.
 - **Tests unabhängig vom Tagesdatum (#335):** Die Testdaten setzen «Zugänge gültig bis» und die Termine im
   Terminplan-Test auf einen Werktag; vorher schlugen zwei Tests fehl, sobald das berechnete Datum auf ein Wochenende fiel.
 

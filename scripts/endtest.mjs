@@ -394,10 +394,11 @@ async function completeClassAssignment(round) {
             return;
         }
         await target.selectOption(value);
+        // fertig, wenn die Seite nach dem Speichern neu geladen ist (GET nach der Weiterleitung)
         await Promise.all([
             page.waitForResponse(
                 (r) =>
-                    r.request().method() === 'POST' &&
+                    r.request().method() === 'GET' &&
                     new URL(r.url()).pathname.endsWith('/klasseneinteilung'),
             ),
             bulk.getByRole('button', { name: 'Zuteilen', exact: true }).click(),

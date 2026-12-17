@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **`@eduksx/ui` kommt von npm (EduKSX-UI #223):** `package.json` bezieht das Paket neu aus der öffentlichen npm-Registry
+  (`^0.13.0`) statt über die Adresse am GitHub-Release. Der Inhalt ist derselbe (gleiche Prüfsumme in
+  `package-lock.json`); neue Versionen meldet Dependabot.
 - **`eduksx/core` kommt von Packagist (EduKSX-Core #166):** `composer.json` bezieht das Paket nicht mehr über eine Git-Quelle;
   der Eintrag `repositories` entfällt, `composer.lock` ist nachgeführt. Version unverändert (0.8.0).
 

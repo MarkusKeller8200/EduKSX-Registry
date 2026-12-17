@@ -58,7 +58,7 @@ final class RoundDataDeletionTest extends TestCase
         $this->signIn('admin');
         $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page
             ->where('data_deletion', ['proposed_on' => '2027-08-31', 'due' => false, 'count' => 1]));
-        $this->delete($this->url().'/uebertrittsdaten', ['confirm' => true])->assertSessionHasErrors('round');
+        $this->delete($this->url().'/uebertrittsdaten', ['confirm' => true, 'archived' => true])->assertSessionHasErrors('round');
         $this->assertTrue(TransitionStudent::query()->whereKey($student->id)->exists());
 
         $this->travelTo('2027-08-31 12:00:00');
@@ -66,9 +66,11 @@ final class RoundDataDeletionTest extends TestCase
         $this->signIn('admin');
         $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('data_deletion.due', true));
         $this->delete($this->url().'/uebertrittsdaten')->assertSessionHasErrors('confirm');
+        // ohne Archiv-Vermerk (Auflage 1253) wird nichts gelöscht
+        $this->delete($this->url().'/uebertrittsdaten', ['confirm' => true])->assertSessionHasErrors('archived');
         $this->assertTrue(TransitionStudent::query()->whereKey($student->id)->exists());
 
-        $this->delete($this->url().'/uebertrittsdaten', ['confirm' => true])
+        $this->delete($this->url().'/uebertrittsdaten', ['confirm' => true, 'archived' => true])
             ->assertRedirect($this->url())
             ->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'gelöscht: 1'));
         $this->assertFalse(TransitionStudent::query()->whereKey($student->id)->exists());
@@ -94,7 +96,7 @@ final class RoundDataDeletionTest extends TestCase
 
         $this->travelTo('2027-09-15 12:00:00');
         $this->signIn('admin');
-        $this->delete($this->url().'/uebertrittsdaten', ['confirm' => true])
+        $this->delete($this->url().'/uebertrittsdaten', ['confirm' => true, 'archived' => true])
             ->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'gelöscht: 1')
                 && str_contains($s, 'Zurückgestellt 1: Rekurs') && str_contains($s, 'Zurückgestellt 1: Dokument'));
         $this->assertFalse(TransitionStudent::query()->whereKey($free->id)->exists());
@@ -109,13 +111,24 @@ final class RoundDataDeletionTest extends TestCase
 
         $this->signIn('reader');
         $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('data_deletion', null));
-        $this->delete($this->url().'/uebertrittsdaten', ['confirm' => true])->assertForbidden();
+        $this->delete($this->url().'/uebertrittsdaten', ['confirm' => true, 'archived' => true])->assertForbidden();
 
         config(['registry.features.career' => true]);
         $this->flushSession();
         $this->signIn('admin');
         $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('data_deletion', null));
-        $this->delete($this->url().'/uebertrittsdaten', ['confirm' => true])->assertNotFound();
+        $this->delete($this->url().'/uebertrittsdaten', ['confirm' => true, 'archived' => true])->assertNotFound();
+        $this->assertTrue(TransitionStudent::query()->whereKey($student->id)->exists());
+    }
+
+    public function test_nicht_abgeschlossene_einschulung_wird_nicht_geloescht(): void
+    {
+        $student = $this->child('Anna');
+        $this->round->forceFill(['status' => 'open', 'closed_at' => null])->save();
+        $this->travelTo('2027-09-15 12:00:00');
+        $this->signIn('admin');
+        $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('data_deletion.due', false));
+        $this->delete($this->url().'/uebertrittsdaten', ['confirm' => true, 'archived' => true])->assertSessionHasErrors('round');
         $this->assertTrue(TransitionStudent::query()->whereKey($student->id)->exists());
     }
 }

@@ -24,11 +24,11 @@ use App\Transition\Parents\Info\ClassParentInfos;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Parents\Slots\ConversationSlots;
-use App\Transition\RoundDataDeletion;
 use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\Provisional\ProvisionalPlacements;
 use App\Transition\Reminders;
+use App\Transition\RoundDataDeletion;
 use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
 use App\Transition\SchoolModel;
@@ -148,7 +148,8 @@ class TransitionRoundController extends Controller
             'escola_file' => Gate::allows('transition_students.export') && Gate::allows('placement_decisions.read_sensitive') && Gate::allows('transition_students.read_personal')
                 ? ['available' => EscolaImportFile::available($round)]
                 : null,
-            // Löschvorschlag ohne Schullaufbahn (#363, Auflage 1251): nur Datum und Zahl, nur mit «Einschulungen verwalten»
+            // Löschvorschlag ohne Schullaufbahn (#363, Auflage 1251): nur Datum und Zahl, nur mit «Einschulungen verwalten»; fällig erst
+            // bei abgeschlossener Einschulung
             'data_deletion' => RoundDataDeletion::offered() && Gate::allows('transition_rounds.admin')
                 ? [
                     'proposed_on' => RoundDataDeletion::proposedOn($round)->toDateString(),
@@ -156,6 +157,7 @@ class TransitionRoundController extends Controller
                     'count' => RoundDataDeletion::count($round),
                 ]
                 : null,
+            // Assistent (#110): «Nächster Schritt: …» (nur die Bezeichnung)
             'next_step' => $user instanceof User ? $assistant->next($assistant->snapshot($round, $user)) : null,
         ]);
     }

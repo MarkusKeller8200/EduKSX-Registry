@@ -40,7 +40,11 @@ type Props = {
     };
     relationships: { value: string; label: string }[];
     session: ParentSessionTime;
+    address_hidden: boolean;
 };
+
+/** Adresse des Kindes: nur bei gleicher Adresse der Person (Auflage 751) */
+const ADDRESS_FIELDS = ['street_address', 'postal_code', 'locality'];
 
 const STATUS: Record<Report['status'], string> = {
     open: 'eingegangen, die Schule prüft',
@@ -64,6 +68,7 @@ export default function ParentDetails({
     fields,
     relationships,
     session,
+    address_hidden: addressHidden,
 }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [editing, setEditing] = useState<{
@@ -120,43 +125,52 @@ export default function ParentDetails({
 
     const rows = (target: Target, values: Record<string, string | null>) => (
         <dl className="flex flex-col divide-y divide-border">
-            {Object.entries(fields[target]).map(([field, label]) => {
-                const raw = values[field];
-                const shown =
-                    field === 'born_on' ? formatDate(raw) : (raw ?? '');
-                const pending = openReport(target, field);
+            {Object.entries(fields[target])
+                .filter(
+                    ([field]) =>
+                        !(
+                            target === 'student' &&
+                            addressHidden &&
+                            ADDRESS_FIELDS.includes(field)
+                        ),
+                )
+                .map(([field, label]) => {
+                    const raw = values[field];
+                    const shown =
+                        field === 'born_on' ? formatDate(raw) : (raw ?? '');
+                    const pending = openReport(target, field);
 
-                return (
-                    <div
-                        key={field}
-                        className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                        <div className="flex flex-col">
-                            <dt className="text-sm text-muted-foreground">
-                                {label}
-                            </dt>
-                            <dd className="font-medium">
-                                {shown !== '' ? shown : '–'}
-                            </dd>
-                            {pending ? (
-                                <dd className="text-sm">
-                                    Korrektur gemeldet: {pending.value}
-                                </dd>
-                            ) : null}
-                        </div>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            aria-label={`Korrektur melden: ${label}`}
-                            onClick={() =>
-                                startCorrection(target, field, label)
-                            }
+                    return (
+                        <div
+                            key={field}
+                            className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"
                         >
-                            Korrektur melden
-                        </Button>
-                    </div>
-                );
-            })}
+                            <div className="flex flex-col">
+                                <dt className="text-sm text-muted-foreground">
+                                    {label}
+                                </dt>
+                                <dd className="font-medium">
+                                    {shown !== '' ? shown : '–'}
+                                </dd>
+                                {pending ? (
+                                    <dd className="text-sm">
+                                        Korrektur gemeldet: {pending.value}
+                                    </dd>
+                                ) : null}
+                            </div>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                aria-label={`Korrektur melden: ${label}`}
+                                onClick={() =>
+                                    startCorrection(target, field, label)
+                                }
+                            >
+                                Korrektur melden
+                            </Button>
+                        </div>
+                    );
+                })}
         </dl>
     );
 
@@ -199,6 +213,12 @@ export default function ParentDetails({
                 description={<p>Angaben zu Ihrem Kind.</p>}
             >
                 {rows('student', child)}
+                {addressHidden ? (
+                    <p className="text-sm text-muted-foreground">
+                        Die Adresse Ihres Kindes wird hier nicht angezeigt. Bei
+                        Fragen wenden Sie sich an die Klassenlehrperson.
+                    </p>
+                ) : null}
             </PageSection>
             <PageSection
                 number={2}

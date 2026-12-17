@@ -573,6 +573,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::middleware(['two-factor.fresh', 'throttle:30,1'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/entsperren', [ParentAccessController::class, 'unlock'])->whereUuid('access')->name('parent_accesses.unlock');
                 Route::post('/elternzugaenge/{access}/widerrufen', [ParentAccessController::class, 'revoke'])->whereUuid('access')->name('parent_accesses.revoke');
+                // Vermerk «kein Elternzugang» entfernen: nur die Verwaltung (Auflage 755, #343)
+                Route::post('/elternzugaenge/{access}/vermerk-entfernen', [ParentAccessController::class, 'allowAccess'])->whereUuid('access')->name('parent_accesses.allow');
             });
         });
         /*
@@ -799,7 +801,6 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
                 Route::post('/{guardian}/brief', [TransitionParentAccessController::class, 'letter'])->whereUuid('guardian')->name('uebertritt.parents.letter');
                 Route::post('/{guardian}/widerruf', [TransitionParentAccessController::class, 'revoke'])->whereUuid('guardian')->name('uebertritt.parents.revoke');
                 Route::post('/{guardian}/kein-zugang', [TransitionParentAccessController::class, 'noAccess'])->whereUuid('guardian')->name('uebertritt.parents.no-access');
-                Route::delete('/{guardian}/kein-zugang', [TransitionParentAccessController::class, 'allowAccess'])->whereUuid('guardian')->name('uebertritt.parents.allow-access');
                 // Einladungen zum Gespräch (#226 E3): je Kind, ganze Klasse, Sammelbrief der Klasse
                 Route::post('/kinder/{student}/einladen', [TransitionParentAccessController::class, 'invite'])->whereUuid('student')->name('uebertritt.parents.invite');
                 Route::post('/einladen', [TransitionParentAccessController::class, 'inviteAll'])->middleware('throttle:5,1')->name('uebertritt.parents.invite-all');

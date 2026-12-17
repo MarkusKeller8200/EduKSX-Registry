@@ -218,14 +218,6 @@ class ParentAccessController extends Controller
         return back()->with('status', 'Vermerkt: kein Elternzugang für diese Person.');
     }
 
-    public function allowAccess(Request $request, TransitionGuardian $guardian, ParentAccessService $accesses): RedirectResponse
-    {
-        $this->authorizeGuardian($request, $guardian);
-        $accesses->setNoAccess($guardian, false, $this->actor($request));
-
-        return back()->with('status', 'Vermerk «kein Elternzugang» entfernt.');
-    }
-
     /** Nur Personen von Kindern der eigenen Klasse, eintretend (BOLA); sonst 404. */
     private function authorizeGuardian(Request $request, TransitionGuardian $guardian): void
     {

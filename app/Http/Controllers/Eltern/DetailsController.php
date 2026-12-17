@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Eltern;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionGuardian;
 use App\Transition\Parents\Access\ParentSession;
+use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\RelationshipType;
 use Illuminate\Http\RedirectResponse;
@@ -17,12 +18,13 @@ use Inertia\Response;
  * Angaben im Elternzugang (#225, Paket E2): Personalien des Kindes und die eigenen Angaben der angemeldeten Person,
  * ohne AHV-Nummer, Rückseite, besondere Angaben und Abteilung (Auflage 737); von der anderen Person nur «erfasst
  * ja/nein» (Auflage 738). «Angaben stimmen» speichert nur den Zeitpunkt; Korrekturen und eine zweite Person gehen als
- * Meldung an das Sekretariat (ParentReports). Kind und Zugang nur aus der Sitzung.
+ * Meldung an das Sekretariat (ParentReports). Kind und Zugang nur aus der Sitzung. Die Adresse des Kindes erscheint nur
+ * bei gleicher Adresse der Person (Auflage 751, ChildAddress).
  */
 class DetailsController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['child', 'person', 'other_person', 'confirmed_on', 'reports', 'can_report_second', 'fields', 'relationships', 'session'];
+    public const PROPS = ['child', 'person', 'other_person', 'confirmed_on', 'reports', 'can_report_second', 'fields', 'relationships', 'session', 'address_hidden'];
 
     public function show(Request $request): Response
     {
@@ -31,15 +33,16 @@ class DetailsController extends Controller
         $guardian = $access->guardian;
         $other = TransitionGuardian::query()->where('transition_student_id', $student->id)
             ->where('id', '!=', $guardian->id)->exists();
+        $address = ChildAddress::visibleTo($guardian, $student);
 
         return Inertia::render('eltern/angaben', [
             'child' => [
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
                 'born_on' => $student->born_on->toDateString(),
-                'street_address' => $student->street_address,
-                'postal_code' => $student->postal_code,
-                'locality' => $student->locality,
+                'street_address' => $address ? $student->street_address : null,
+                'postal_code' => $address ? $student->postal_code : null,
+                'locality' => $address ? $student->locality : null,
                 'phone' => $student->phone,
             ],
             'person' => [
@@ -56,6 +59,7 @@ class DetailsController extends Controller
             'fields' => ['student' => ParentReports::STUDENT_FIELDS, 'guardian' => ParentReports::GUARDIAN_FIELDS],
             'relationships' => array_map(fn (RelationshipType $type): array => ['value' => $type->value, 'label' => $type->label()], RelationshipType::cases()),
             'session' => ParentSession::remaining($request),
+            'address_hidden' => ! $address,
         ]);
     }
 
@@ -73,7 +77,13 @@ class DetailsController extends Controller
             'field' => ['required', 'string', 'max:40'],
             'value' => ['nullable', 'string', 'max:300'],
         ]);
-        $reports->report(ParentSession::access($request), $data['target'], $data['field'], (string) ($data['value'] ?? ''));
+        $access = ParentSession::access($request);
+        // Adresse des Kindes: Korrektur nur, wenn die Person sie auch sieht (Auflage 751)
+        if ($data['target'] === ParentReports::STUDENT && in_array($data['field'], ChildAddress::FIELDS, true)
+            && ! ChildAddress::visibleTo($access->guardian, $access->student)) {
+            abort(404);
+        }
+        $reports->report($access, $data['target'], $data['field'], (string) ($data['value'] ?? ''));
 
         return back()->with('status', 'Ihre Korrektur ist eingegangen. Die Schule prüft sie.');
     }

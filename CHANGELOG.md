@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **Elternzugang, Adresse des Kindes (#343, Auflage 751):** Die Adresse des Kindes erscheint nur noch für
+  Erziehungsberechtigte, deren eigene Adresse aus der Gemeindeliste (Strasse und PLZ) mit jener des Kindes
+  übereinstimmt. Alle anderen sehen sie nicht und können sie nicht korrigieren.
+- **Elternzugang, Vermerk «kein Elternzugang» (#343, Auflage 755):** Den Vermerk entfernt nur noch die
+  Schulverwaltung (Seite «Elternzugänge», frischer zweiter Faktor). Die Klassenlehrperson kann ihn weiterhin setzen.
+
 - **Zugriffe ausserhalb der laufenden Organisation nur über benannte Wege (#338):** `inOrganization()` ersetzt den
   Filter durch die genannte Organisation, `acrossOrganizations()` ist den Systemläufen vorbehalten. Alle 28 Stellen
   sind umgestellt; zwei davon filtern neu ausdrücklich auf die Organisation des Auftrags. Der Test

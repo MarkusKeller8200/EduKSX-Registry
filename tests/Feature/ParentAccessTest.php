@@ -386,8 +386,22 @@ final class ParentAccessTest extends TestCase
         // kein Grund gespeichert: keine Spalte dafür
         $this->assertFalse(Schema::hasColumn('parent_accesses', 'no_access_reason'));
 
-        $this->delete('/uebertritt/eltern/'.$this->mother->id.'/kein-zugang')->assertRedirect()->assertSessionHasNoErrors();
+        // Entfernen kann die KLP nicht (Auflage 755): keine Route
+        $this->delete('/uebertritt/eltern/'.$this->mother->id.'/kein-zugang')->assertStatus(405);
+        $this->assertNotNull($access->refresh()->no_access_at);
+
+        // nur die Verwaltung, mit frischem zweitem Faktor
+        $this->flushSession();
+        $this->signIn('reader');
+        $this->post('/verwaltung/elternzugaenge/'.$access->id.'/vermerk-entfernen')->assertForbidden();
+        $this->flushSession();
+        $this->signIn('secretariat');
+        $this->post('/verwaltung/elternzugaenge/'.$access->id.'/vermerk-entfernen')->assertRedirect()->assertSessionHasNoErrors();
         $this->assertNull($access->refresh()->no_access_at);
+        $this->assertSame(1, DB::table('security_events')->where('action', 'parent_access.no_access_removed')->count());
+
+        $this->flushSession();
+        $this->signInTeacher();
         $this->post('/uebertritt/eltern/'.$this->mother->id.'/bestaetigung')->assertSessionHasNoErrors();
         Mail::assertSent(ParentConfirmMail::class);
     }
@@ -398,7 +412,6 @@ final class ParentAccessTest extends TestCase
         foreach (['bestaetigung', 'zugang', 'brief', 'widerruf', 'kein-zugang'] as $action) {
             $this->post('/uebertritt/eltern/'.$this->foreignGuardian->id.'/'.$action)->assertNotFound();
         }
-        $this->delete('/uebertritt/eltern/'.$this->foreignGuardian->id.'/kein-zugang')->assertNotFound();
         $this->assertSame(0, ParentAccess::query()->count());
 
         // Elternseiten tragen keine Kind-ID: eine Adresse mit fremder ID gibt es nicht

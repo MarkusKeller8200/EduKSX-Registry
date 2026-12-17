@@ -5,7 +5,9 @@
 // der Demo (App\Demo\DemoTour): Jeder Schritt öffnet die Seite des Ablaufs in der Rolle, die ihn im Alltag ausführt.
 // Geprüft wird je Schritt: Die Seite antwortet ohne Fehler, zeigt eine Hauptüberschrift, wirft keinen Fehler im
 // Browser, und ihre vorbereiteten Beispiele (z. B. das Formular eines Kindes) lassen sich öffnen. Dazu kommen die
-// öffentlichen Seiten. Keine echten Daten, nichts verlässt den Runner.
+// öffentlichen Seiten. Eingaben (#367): Im Schritt der Klassenlehrperson füllt der Test das Formular eines Kindes mit
+// Entwurf aus und schliesst es ab; nach dem Rundgang erzeugt er als Administration die Importdateien für CMI und
+// Escola und prüft ihre Spalten. Keine echten Daten, nichts verlässt den Runner.
 //
 // Aufruf: node scripts/endtest.mjs [Basisadresse]  (Vorgabe http://127.0.0.1:8000)
 // Braucht `playwright` (im Workflow mit `npm install --no-save` geholt, keine Abhängigkeit).
@@ -39,6 +41,8 @@ const context = await browser.newContext({
 const page = await context.newPage();
 const problems = [];
 let where = 'Start';
+let formsCompleted = 0;
+let csvFiles = 0;
 
 // Fehler im Browser und Antworten mit Serverfehler gelten für den Schritt, in dem sie auftreten
 page.on('pageerror', (error) =>
@@ -81,6 +85,261 @@ async function expectPage(label) {
             `${label}: Fehlerseite «${text}» auf ${new URL(page.url()).pathname}`,
         );
     }
+}
+
+/** Heutiges Datum für Datumsfelder (JJJJ-MM-TT) */
+const TODAY = new Date().toISOString().slice(0, 10);
+/** Optionsgruppen, die der Test beim Formular ausfüllt, wenn noch nichts gewählt ist; Wert = gewählte Option */
+const CHOICES = [
+    [/^Anforderungsstufe /, null],
+    [/^Abteilung$/, null],
+    [/^Art des Elterngesprächs$/, 'Im Gespräch'],
+    [/^Erklärung der Eltern$/, 'Die Eltern sind einverstanden.'],
+    [/^Hat das Kind sonderpädagogische Massnahmen/, 'Nein'],
+];
+
+/**
+ * Formular eines Kindes mit Entwurf ausfüllen und abschliessen (#367): Schritt für Schritt nur die Pflichtangaben, die
+ * noch fehlen (Personalien bestätigt, Stufen, Gesprächsdatum, Erklärung «einverstanden»), dann speichern und
+ * abschliessen. Erwartet die Meldung «Formular abgeschlossen» und danach keine Eingabe mehr.
+ */
+async function completeForm(label, href) {
+    await page.goto(BASE + href, { waitUntil: 'networkidle' });
+    await expectPage(label);
+    const button = (name) => page.getByRole('button', { name, exact: true });
+    for (let guard = 0; guard < 10; guard++) {
+        // Personalien bestätigen
+        for (const box of await page
+            .getByRole('checkbox', { name: /geprüft/ })
+            .all()) {
+            if ((await box.isVisible()) && !(await box.isChecked())) {
+                await box.check();
+            }
+        }
+        // Optionsgruppen ohne Wahl
+        for (const group of await page.locator('fieldset').all()) {
+            if (!(await group.isVisible())) {
+                continue;
+            }
+            const legend = (
+                (await group.locator('legend').first().textContent()) ?? ''
+            ).trim();
+            const rule = CHOICES.find(([pattern]) => pattern.test(legend));
+            const radios = group.getByRole('radio');
+            if (
+                !rule ||
+                (await radios.count()) === 0 ||
+                (await group.locator('input[type=radio]:checked').count()) > 0
+            ) {
+                continue;
+            }
+            await (
+                rule[1]
+                    ? group.getByRole('radio', { name: rule[1], exact: true })
+                    : radios.first()
+            ).check();
+        }
+        // leere Datumsfelder
+        for (const input of await page.locator('input[type=date]').all()) {
+            if (
+                (await input.isVisible()) &&
+                (await input.isEnabled()) &&
+                (await input.inputValue()) === ''
+            ) {
+                await input.fill(TODAY);
+            }
+        }
+        if ((await button('Abschliessen').count()) > 0) {
+            break;
+        }
+        if ((await button('Weiter').count()) === 0) {
+            problems.push(`${label}: weder «Weiter» noch «Abschliessen»`);
+            return;
+        }
+        const before = page.url();
+        await button('Weiter').click();
+        await page.waitForLoadState('networkidle');
+        if (page.url() === before) {
+            const error = await page
+                .locator('[role=alert], .text-destructive')
+                .first()
+                .textContent()
+                .catch(() => null);
+            problems.push(
+                `${label}: «Weiter» bleibt auf dem Schritt${error ? ` (${error.trim()})` : ''}`,
+            );
+            return;
+        }
+    }
+    await button('Entwurf speichern').click();
+    await page.waitForLoadState('networkidle');
+    await button('Abschliessen').click();
+    await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Abschliessen', exact: true })
+        .click();
+    await page.waitForLoadState('networkidle');
+    const done = await page
+        .getByText('Formular abgeschlossen', { exact: false })
+        .first()
+        .isVisible()
+        .catch(() => false);
+    if (!done || (await button('Abschliessen').count()) > 0) {
+        const error = await page
+            .locator('[role=alert]')
+            .allTextContents()
+            .catch(() => []);
+        problems.push(
+            `${label}: Formular nicht abgeschlossen${error.length ? ` (${error.join(' / ').replace(/\s+/g, ' ').slice(0, 300)})` : ''}`,
+        );
+        return;
+    }
+    formsCompleted++;
+}
+/**
+ * Importdateien für CMI und Escola (#367, #346): als Administration mit frischem zweitem Faktor (Code aus dem Banner der
+ * Demo) beide CSV-Dateien abrufen und prüfen: Kopfzeile mit der Zahl Spalten aus der Beschriftung, letzte Spalte
+ * «Registry-ID», mindestens eine Zeile, jede Zeile gleich breit.
+ */
+async function checkCsvFiles() {
+    where = 'CSV-Dateien, Rolle Administration';
+    const select = page.getByLabel('Rolle', { exact: true });
+    const value = await select
+        .locator('option')
+        .evaluateAll(
+            (options) =>
+                options.find((o) =>
+                    (o.textContent?.trim() ?? '').startsWith(
+                        'Test Administration –',
+                    ),
+                )?.value ?? '',
+        )
+        .catch(() => '');
+    if (value === '') {
+        problems.push(`${where}: Rolle «Test Administration» nicht wählbar`);
+        return;
+    }
+    await select.selectOption(value);
+    await page.getByRole('button', { name: 'Wechseln', exact: true }).click();
+    await page.waitForLoadState('networkidle');
+
+    where = 'CSV-Dateien, Einschulung';
+    await page.goto(`${BASE}/verwaltung/einschulung/ablauf`, {
+        waitUntil: 'networkidle',
+    });
+    const round = /\/einschulungen\/([0-9a-f-]{36})/.exec(page.url())?.[1];
+    if (!round) {
+        problems.push(`${where}: keine laufende Einschulung gefunden`);
+        return;
+    }
+    await page.goto(`${BASE}/verwaltung/einschulungen/${round}`, {
+        waitUntil: 'networkidle',
+    });
+    await expectPage(where);
+    const files = await page
+        .locator('a[href$="-import.csv"]')
+        .evaluateAll((links) =>
+            links.map((a) => ({
+                href: a.getAttribute('href') ?? '',
+                label: a.textContent?.trim() ?? '',
+            })),
+        );
+    for (const name of ['Für CMI', 'Für Escola']) {
+        if (!files.some((f) => f.label.startsWith(name))) {
+            problems.push(`${where}: Knopf «${name}» fehlt`);
+        }
+    }
+
+    // frischer zweiter Faktor: Code aus dem Banner
+    where = 'CSV-Dateien, Bestätigung';
+    await page.goto(`${BASE}/admin/bestaetigen`, { waitUntil: 'networkidle' });
+    const code = (
+        (await page
+            .locator('p', { hasText: 'Bestätigungscode:' })
+            .locator('span.font-mono')
+            .first()
+            .textContent()
+            .catch(() => '')) ?? ''
+    ).replace(/\s+/g, '');
+    if (code === '') {
+        problems.push(`${where}: kein Bestätigungscode im Banner`);
+        return;
+    }
+    await page.getByLabel('Code').fill(code);
+    await page.getByRole('button', { name: 'Bestätigen' }).click();
+    await page.waitForLoadState('networkidle');
+
+    for (const file of files) {
+        where = `CSV-Datei «${file.label}»`;
+        const response = await page.request.get(BASE + file.href, {
+            maxRedirects: 0,
+        });
+        if (response.status() !== 200) {
+            problems.push(`${where}: Antwort ${response.status()} statt 200`);
+            continue;
+        }
+        if (!/text\/csv/.test(response.headers()['content-type'] ?? '')) {
+            problems.push(`${where}: keine CSV-Datei`);
+            continue;
+        }
+        const lines = (await response.text())
+            .replace(/^\uFEFF/, '')
+            .split(/\r?\n/)
+            .filter((line) => line !== '');
+        const width = (line) => parseCsvLine(line).length;
+        const header = parseCsvLine(lines[0] ?? '');
+        const expected = Number(/\((\d+) Spalten\)/.exec(file.label)?.[1]);
+        if (header.length !== expected) {
+            problems.push(
+                `${where}: ${header.length} Spalten statt ${expected}`,
+            );
+        }
+        if (header.at(-1) !== 'Registry-ID') {
+            problems.push(`${where}: letzte Spalte ist nicht «Registry-ID»`);
+        }
+        if (lines.length < 2) {
+            problems.push(`${where}: keine Zeile mit Lernenden`);
+        }
+        const uneven = lines.slice(1).filter((l) => width(l) !== header.length);
+        if (uneven.length > 0) {
+            problems.push(
+                `${where}: ${uneven.length} Zeilen mit anderer Spaltenzahl`,
+            );
+        }
+        csvFiles++;
+        console.log(
+            `✓ ${file.label}: ${header.length} Spalten, ${lines.length - 1} Zeilen`,
+        );
+    }
+}
+
+/** Eine Zeile einer CSV-Datei mit «;» und Anführungszeichen (wie CsvDownload, Zeilenumbrüche in Zellen gibt es nicht) */
+function parseCsvLine(line) {
+    const cells = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (quoted) {
+            if (c === '"' && line[i + 1] === '"') {
+                cell += '"';
+                i++;
+            } else if (c === '"') {
+                quoted = false;
+            } else {
+                cell += c;
+            }
+        } else if (c === '"') {
+            quoted = true;
+        } else if (c === ';') {
+            cells.push(cell);
+            cell = '';
+        } else {
+            cell += c;
+        }
+    }
+    cells.push(cell);
+    return cells;
 }
 
 for (const path of PUBLIC) {
@@ -130,6 +389,14 @@ for (let guard = 0; guard < MAX_STEPS; guard++) {
         );
     for (const href of examples.slice(0, MAX_EXAMPLES)) {
         const label = `${where}, Beispiel ${href.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, '…')}`;
+        // Eingaben (#367): das erste Kind mit Entwurf in der Sicht der KLP ausfüllen und abschliessen
+        if (
+            formsCompleted === 0 &&
+            /^\/uebertritt\/kinder\/[0-9a-f-]{36}$/.test(href)
+        ) {
+            await completeForm(`${label}, Formular ausfüllen`, href);
+            continue;
+        }
         await expectPage(
             label,
             await page.goto(BASE + href, { waitUntil: 'networkidle' }),
@@ -177,6 +444,16 @@ if ((await end.count()) === 0) {
             ),
         );
 }
+
+await checkCsvFiles();
+if (formsCompleted === 0) {
+    problems.push(
+        'Kein Formular ausgefüllt und abgeschlossen (Beispiel «Entwurf» fehlt).',
+    );
+}
+if (csvFiles < 2) {
+    problems.push(`Nur ${csvFiles} von 2 CSV-Dateien geprüft.`);
+}
 await browser.close();
 
 for (const step of steps) {
@@ -186,6 +463,6 @@ for (const problem of problems) {
     console.log(gh('error', problem));
 }
 console.log(
-    `${PUBLIC.length} öffentliche Seiten und ${steps.length} Schritte des Rundgangs durchgespielt, ${problems.length} Befunde.`,
+    `${PUBLIC.length} öffentliche Seiten, ${steps.length} Schritte des Rundgangs, ${formsCompleted} Formular abgeschlossen, ${csvFiles} CSV-Dateien geprüft, ${problems.length} Befunde.`,
 );
 process.exit(problems.length > 0 || steps.length < MIN_STEPS ? 1 : 0);

@@ -75,6 +75,21 @@ final class OpenApiContractTest extends TestCase
         $this->assertCount(62, self::plannedOperations());
     }
 
+    public function test_vertrag_ist_als_entwurf_gekennzeichnet_solange_nichts_freigeschaltet_ist(): void
+    {
+        $spec = self::spec();
+        $operations = 0;
+        foreach (self::operations($spec) as $ignored) {
+            $operations++;
+        }
+
+        // #337: Solange jede Operation nur geplant ist, ist der Vertrag ein Entwurf und sagt das auch. Mit der ersten
+        // freigeschalteten Operation fällt die Kennzeichnung weg (Beschreibung und README anpassen).
+        $draft = count(self::plannedOperations()) === $operations;
+        $this->assertSame($draft ? 'draft' : null, $spec['info']['x-registry-status'] ?? null);
+        $this->assertSame($draft, str_starts_with((string) $spec['info']['description'], '**Entwurf'));
+    }
+
     public function test_planned_operations_have_no_api_route(): void
     {
         // Wird eine Operation als API umgesetzt, gehört sie aus dem Ausnahmeregister (status nicht mehr «planned»)

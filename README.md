@@ -27,7 +27,7 @@ Nur erfundene Testdaten verwenden – das Modul bearbeitet besonders schützensw
 | `/` | Startseite |
 | `/up`, `/health` | Lebenszeichen und Bereitschaft (Plattform S5) |
 | `/.well-known/eduksx-module.json` | Steckbrief des Moduls |
-| `/api/v1/…` | API, beschrieben in `openapi/registry-v1.json` |
+| `/api/v1/…` | API, geplant: `openapi/registry-v1.json` ist ein Entwurf, noch ist keine Operation freigeschaltet (#337) |
 | `/anmelden` | Anmeldung der Verwaltung (lokal mit TOTP, nur mit `EDUKSX_AUTH_LOCAL=true`) |
 | `/verwaltung/runden` | Übertritt: Runden, Import, Klassen, Zugänge und Stand |
 | `/admin` | Administration: Übersicht (nur Zahlen), Benutzer, Primarschulgemeinden, Einstellungen (mit E-Mail-Versand), System, Statistik; Servicekonten folgen |

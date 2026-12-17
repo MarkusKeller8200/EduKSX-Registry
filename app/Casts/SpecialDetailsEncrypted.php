@@ -66,7 +66,10 @@ final class SpecialDetailsEncrypted implements CastsAttributes
         if ($configured === '') {
             throw new RuntimeException('REGISTRY_SPECIAL_DETAILS_KEY fehlt: besondere Angaben der Gemeindeliste nicht verfügbar.');
         }
-        if (self::$encrypter === null || self::$loadedKey !== $configured) {
+        // Vorgänger-Schlüssel (#340): nur zum Lesen, bis registry:schluessel-wechseln alles neu geschrieben hat
+        $previous = array_values(array_filter((array) config('registry.special_details_previous_keys', []), 'is_string'));
+        $loaded = $configured.'|'.implode(',', $previous);
+        if (self::$encrypter === null || self::$loadedKey !== $loaded) {
             $key = str_starts_with($configured, 'base64:') ? base64_decode(substr($configured, 7), true) : $configured;
             if (! is_string($key) || ! Encrypter::supported($key, 'AES-256-CBC')) {
                 throw new RuntimeException('REGISTRY_SPECIAL_DETAILS_KEY ist ungültig (32 Byte, base64:…).');
@@ -78,8 +81,16 @@ final class SpecialDetailsEncrypted implements CastsAttributes
             if ($needs !== '' && $configured === $needs) {
                 throw new RuntimeException('REGISTRY_SPECIAL_DETAILS_KEY muss sich vom REGISTRY_SPECIAL_NEEDS_KEY unterscheiden.');
             }
-            self::$encrypter = new Encrypter($key, 'AES-256-CBC');
-            self::$loadedKey = $configured;
+            $older = [];
+            foreach ($previous as $entry) {
+                $bytes = str_starts_with($entry, 'base64:') ? base64_decode(substr($entry, 7), true) : $entry;
+                if (! is_string($bytes) || ! Encrypter::supported($bytes, 'AES-256-CBC')) {
+                    throw new RuntimeException('REGISTRY_SPECIAL_DETAILS_PREVIOUS_KEYS enthält einen ungültigen Schlüssel (32 Byte, base64:…).');
+                }
+                $older[] = $bytes;
+            }
+            self::$encrypter = (new Encrypter($key, 'AES-256-CBC'))->previousKeys($older);
+            self::$loadedKey = $loaded;
         }
 
         return self::$encrypter;

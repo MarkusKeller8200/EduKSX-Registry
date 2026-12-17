@@ -8,6 +8,7 @@ use App\Models\ParentAccess;
 use App\Models\TransitionClass;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Support\HashKey;
 use App\Support\Organization;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Invitations\ParentInvitations;
@@ -113,13 +114,13 @@ final class AppointmentConfirmations
     /** HMAC über Zeit und Ort: erkennt geänderte Zeit und geänderten Ort, ohne den Ort zu speichern. */
     public static function key(ConversationAppointment $appointment): string
     {
-        return hash_hmac('sha256', $appointment->scheduled_at->copy()->setTimezone('UTC')->toIso8601String().'|'.trim((string) $appointment->place), (string) config('app.key'));
+        return hash_hmac('sha256', $appointment->scheduled_at->copy()->setTimezone('UTC')->toIso8601String().'|'.trim((string) $appointment->place), HashKey::get());
     }
 
     /** Gleichbleibende UID je Zugang, ohne IDs (HMAC), damit eine neue Bestätigung den Kalendereintrag ersetzt. */
     public static function uid(ParentAccess $access): string
     {
-        return substr(hash_hmac('sha256', 'ics|'.$access->id, (string) config('app.key')), 0, 32);
+        return substr(hash_hmac('sha256', 'ics|'.$access->id, HashKey::get()), 0, 32);
     }
 
     /** SEQUENCE der Kalenderdatei: Sekunden seit 2026, steigt mit jeder Bestätigung. */

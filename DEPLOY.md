@@ -155,6 +155,32 @@ Inhalte und keine Personendaten. Die Einträge sind dauerhaft und lassen sich ni
 Personennamen in Branch-Namen. Images von vor #332 sind nicht signiert. Geprüft wird die Signatur auf den Servern noch
 nicht; das ist ein eigener Schritt im Betrieb (MarKusSX-Operation).
 
+## Schlüssel wechseln (#340)
+
+Stand 17.12.2026: Die Voraussetzungen sind gebaut, der Befehl zum Neuschreiben der verschlüsselten Felder folgt als
+nächster Schritt. Bis dahin gilt der Ablauf nur bis Schritt 3.
+
+Drei Schlüssel verschlüsseln Daten: `APP_KEY`, `REGISTRY_SPECIAL_NEEDS_KEY` (Rückseite) und
+`REGISTRY_SPECIAL_DETAILS_KEY` (besondere Angaben). Davon getrennt sind die Schlüssel für **Prüfwerte** (Einmalcodes,
+Elterncodes, Dokumentcodes auf Papier, Abgleich von E-Mail-Adressen, Kalender-Abo): `REGISTRY_HASH_KEY` und für den
+Stand der Rückseite `REGISTRY_SPECIAL_NEEDS_HASH_KEY`. Sind sie leer, gelten wie bisher `APP_KEY` bzw. der Schlüssel der
+Rückseite.
+
+1. **Sicherung** erstellen und prüfen.
+2. **Prüfwerte festhalten**, damit kein Code und kein gedrucktes Formular entwertet wird: `REGISTRY_HASH_KEY` auf den
+   bisherigen `APP_KEY` setzen (ganze Zeichenfolge samt `base64:`), `REGISTRY_SPECIAL_NEEDS_HASH_KEY` auf den
+   bisherigen `REGISTRY_SPECIAL_NEEDS_KEY`. Diese beiden Werte bleiben danach unverändert.
+3. **Neuen Schlüssel setzen, bisherigen als Vorgänger:** `APP_KEY` neu, bisheriger Wert in `APP_PREVIOUS_KEYS`;
+   `REGISTRY_SPECIAL_NEEDS_KEY` neu, bisheriger Wert in `REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS`; gleich für
+   `REGISTRY_SPECIAL_DETAILS_KEY` und `REGISTRY_SPECIAL_DETAILS_PREVIOUS_KEYS`. Neu starten. Alte Werte bleiben lesbar,
+   neue werden mit dem neuen Schlüssel geschrieben.
+4. **Neu schreiben** (folgt): Befehl mit Probelauf, der jedes verschlüsselte Feld mit dem neuen Schlüssel zurückschreibt.
+5. **Vorgänger entfernen**, sobald Schritt 4 ohne Rest durchgelaufen ist.
+
+Angemeldete Personen müssen sich nach einem Wechsel des `APP_KEY` unter Umständen neu anmelden; offene Links zum
+Zurücksetzen des Passworts verfallen. Ein Wechsel von `REGISTRY_HASH_KEY` selbst entwertet alle Codes und Ausdrucke und
+ist nur als Notfallweg gedacht.
+
 ## Suchmaschinen (#238)
 
 Nur mit `APP_ENV=production` (und ohne Demo) sind Startseite, Info-Seiten, Hilfe und Rechtliches für Suchmaschinen

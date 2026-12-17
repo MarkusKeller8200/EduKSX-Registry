@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Support\HashKey;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -60,7 +61,7 @@ class SecondTalkTeacher extends Model
     /** HMAC der Adresse für die Eindeutigkeit (Auflage 682), kleingeschrieben und ohne Leerraum. */
     public static function emailHash(string $email): string
     {
-        return hash_hmac('sha256', 'second-talk-teacher|'.mb_strtolower(trim($email)), (string) config('app.key'));
+        return hash_hmac('sha256', 'second-talk-teacher|'.mb_strtolower(trim($email)), HashKey::get());
     }
 
     /** @return BelongsTo<TransitionRound, $this> */

@@ -8,6 +8,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **Schlüsselwechsel vorbereitet (#340, Schritte 1 und 2):** Prüfwerte (Einmalcodes, Elterncodes, Dokumentcodes,
+  Abgleich von E-Mail-Adressen, Kalender-Abo) hängen neu an einem eigenen Schlüssel (`REGISTRY_HASH_KEY`,
+  `REGISTRY_SPECIAL_NEEDS_HASH_KEY`; leer = wie bisher). Rückseite und besondere Angaben lesen mit Vorgänger-Schlüsseln
+  (`REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS`, `REGISTRY_SPECIAL_DETAILS_PREVIOUS_KEYS`). Ohne neue Angaben ändert sich
+  nichts. Ablauf in `DEPLOY.md` «Schlüssel wechseln»; der Befehl zum Neuschreiben folgt.
+
+### Sicherheit
+
 - **`guzzlehttp/guzzle` 8.8.1 (#349):** behebt die am 17.12.2026 gemeldete Lücke (GHSA-jxpx-53gf-mvvw); `composer audit` ist wieder grün.
 
 - **Elternzugang, Adresse des Kindes (#343, Auflage 751):** Die Adresse des Kindes erscheint nur noch für

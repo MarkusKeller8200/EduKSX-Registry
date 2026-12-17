@@ -2,9 +2,9 @@
 
 namespace App\Transition\Form;
 
-use App\Casts\SpecialNeedsEncrypted;
 use App\Models\DocumentCode as DocumentCodeModel;
 use App\Models\TransitionStudent;
+use App\Support\HashKey;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -85,7 +85,7 @@ final class DocumentCodes
 
     /**
      * Stand der Einträge als HMAC (ohne Angaben der Schule und ohne rechteabhängige Einträge). Schlüssel: für die
-     * Rückseite der K4-Schlüssel (REGISTRY_SPECIAL_NEEDS_KEY), sonst APP_KEY – sonst liessen sich die wenigen
+     * Rückseite der K4-Schlüssel (REGISTRY_SPECIAL_NEEDS_KEY), sonst APP_KEY, je über App\Support\HashKey (#340) – sonst liessen sich die wenigen
      * Kombinationen der K4-Häkchen mit DB und APP_KEY durchrechnen (U14: Rückseite nur mit eigenem Schlüssel).
      *
      * @param  array<string, string|bool|null>  $values
@@ -101,7 +101,7 @@ final class DocumentCodes
         $relevant = array_filter($relevant, fn (mixed $value): bool => $value !== null && $value !== false && $value !== '');
         ksort($relevant);
 
-        $key = $document === 'rueckseite' ? SpecialNeedsEncrypted::encrypter()->getKey() : (string) config('app.key');
+        $key = $document === 'rueckseite' ? HashKey::specialNeeds() : HashKey::get();
 
         return hash_hmac('sha256', 'document-state|'.$document.'|'.json_encode($relevant, JSON_THROW_ON_ERROR), $key);
     }

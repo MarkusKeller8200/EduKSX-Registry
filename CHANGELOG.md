@@ -6,7 +6,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Behoben
+- **Tests unabhängig vom Tagesdatum (#335):** Die Testdaten setzen «Zugänge gültig bis» und die Termine im
+  Terminplan-Test auf einen Werktag; vorher schlugen zwei Tests fehl, sobald das berechnete Datum auf ein Wochenende fiel.
+
 ### Hinzugefügt
+
+- Docker-Image signiert (#332): Der Workflow `image` signiert jedes Image mit cosign (ohne Schlüssel) und hängt einen
+  Herkunftsnachweis an; Prüfbefehle in `DEPLOY.md` › «Signatur prüfen».
 
 - Resultat nach dem Abschluss (#324): Die Schulverwaltung erfasst auf der Seite des Kindes «Gymiprüfung bestanden»,
   «nicht bestanden», «Eintritt Sportschule» oder «Eintritt Privatschule», ohne das Formular wieder zu öffnen. Kinder

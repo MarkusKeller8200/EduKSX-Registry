@@ -111,8 +111,8 @@ final class TransitionProcessTest extends TestCase
         $this->signIn('editor');
         $this->put('/verwaltung/einschulungen/'.$this->round->id.'/terminplan', [
             'lock_version' => $this->round->lock_version,
-            'info_event_on' => now()->subMonths(3)->toDateString(),
-            'board_meeting_on' => now()->addMonths(3)->toDateString(),
+            'info_event_on' => now()->subMonths(3)->subDay()->nextWeekday()->toDateString(),   // Werktag (#335)
+            'board_meeting_on' => now()->addMonths(3)->subDay()->nextWeekday()->toDateString(),
         ])->assertSessionHasNoErrors()->assertSessionHas('status', 'Terminplan gespeichert.');
     }
 

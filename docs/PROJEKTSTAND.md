@@ -6,7 +6,7 @@
 > Demo für Interessierte (#240), Sitemap (#238), Testmail mit Fehlergrund (#143), AHV-Prüfung aus Core (#161),
 > Seitenstil D überall (#245). Rückfragen zum CMI/Escola-Export in #247. Seit 0.4.0 (Echtbetrieb): Lösch-Job
 > `registry:loeschfristen` (#22, PR #254, Fristen als Vorschlag), Auskunft nach § 20 IDG (#23, PR #263), Abklärung
-> Vorabkontrolle (#8). Älteres: PROJEKTSTAND-ARCHIV.md.
+> Vorabkontrolle (#8), Image mit cosign signiert (#332, Prüfung auf den Servern offen). Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 

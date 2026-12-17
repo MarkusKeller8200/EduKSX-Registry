@@ -34,8 +34,9 @@ trait TransitionFixtures
     {
         $this->round = TransitionRound::factory()->open()->create([
             'school_year_start' => (int) now()->year + 1,
-            'submission_due_on' => now()->addMonths(2)->toDateString(),
-            'links_valid_until_on' => now()->addMonths(4)->toDateString(),
+            'submission_due_on' => now()->addMonths(2)->subDay()->nextWeekday()->toDateString(),
+            // immer ein Werktag: sonst hängt der Wochenend-Hinweis des Terminplans vom Tagesdatum ab (#335)
+            'links_valid_until_on' => now()->addMonths(4)->subDay()->nextWeekday()->toDateString(),
         ]);
         $this->class = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'name' => '6a']);
         $this->teacher = TransitionTeacher::factory()->create([

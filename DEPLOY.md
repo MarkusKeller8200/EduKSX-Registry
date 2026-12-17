@@ -133,6 +133,28 @@ Abweichend von Core erscheint bei «stabil» auch kein Commit im Tooltip (der St
 (kleinster offener Release-Meilenstein, Build-Nummer) und gibt sie als Build-Argument `APP_VERSION` mit. Die Stacks
 auf eduksx-test-01 und in Produktion setzen `APP_STUFE` im Repo MarKusSX-Operation.
 
+## Signatur prüfen (#332)
+
+Der Workflow `image` signiert jedes Image mit cosign (ohne Schlüssel, über GitHub OIDC) und hängt einen
+Herkunftsnachweis an. Signatur und Nachweis gehören zum Digest; `:test` (Workflow `test-freigeben`) zeigt auf
+denselben Digest und ist damit ebenfalls signiert. Den Digest nennt die Zusammenfassung des Workflow-Laufs.
+
+```bash
+cosign verify ghcr.io/markuskeller8200/eduksx-registry@sha256:<digest> \
+  --certificate-identity 'https://github.com/MarkusKeller8200/EduKSX-Registry/.github/workflows/image.yml@refs/heads/main' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+gh attestation verify oci://ghcr.io/markuskeller8200/eduksx-registry@sha256:<digest> --repo MarkusKeller8200/EduKSX-Registry
+```
+
+Die Identität ist bewusst eng gefasst: nur der Workflow `image` auf `main`. Images von einem anderen Branch (von Hand
+gebaut, nur für dev) bestehen diese Prüfung nicht. Für die Prüfung eine aktuelle cosign-Version verwenden; signiert
+wird mit der Version aus `cosign-installer` v4.
+
+Die Signatur steht im öffentlichen Sigstore-Protokoll (Rekor) mit Repository, Workflow, Branch und Commit – keine
+Inhalte und keine Personendaten. Die Einträge sind dauerhaft und lassen sich nicht löschen; deshalb keine
+Personennamen in Branch-Namen. Images von vor #332 sind nicht signiert. Geprüft wird die Signatur auf den Servern noch
+nicht; das ist ein eigener Schritt im Betrieb (MarKusSX-Operation).
+
 ## Suchmaschinen (#238)
 
 Nur mit `APP_ENV=production` (und ohne Demo) sind Startseite, Info-Seiten, Hilfe und Rechtliches für Suchmaschinen

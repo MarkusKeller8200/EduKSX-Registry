@@ -9,6 +9,12 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-17: Image signiert (#332)
+
+- Workflow `image` signiert jedes Image mit cosign und hängt einen Herkunftsnachweis an; Prüfbefehle in `DEPLOY.md` ›
+  «Signatur prüfen». Privacy-Review: unbedenklich (Sigstore erhält nur Build-Metadaten, `docs/DATENSCHUTZ.md` § 4).
+- **Offen:** Ein echter Lauf steht aus (erst nach dem Merge auf `main`); die Server prüfen die Signatur noch nicht.
+
 ## Nachtrag 2026-12-16: Rückmeldung Leitung Verwaltung zu den Übertrittsunterlagen (#324–#330)
 
 - Auftrag Markus 16.12.2026: planen, umsetzen, mergen, DEV und TEST aktualisieren. Plan

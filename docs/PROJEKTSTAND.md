@@ -100,8 +100,8 @@
 
 ## Offen bzw. geplant
 
-- Entschlackung vor dem Echtbetrieb (Meilenstein, #336–#341, #333): Inventar in `docs/INVENTAR-2026-12.md`, wartet auf
-  die Entscheide von Markus; danach Härtung, PostgreSQL und Endtest.
+- Entschlackung vor dem Echtbetrieb (Meilenstein, #336–#341, #333): Inventar in `docs/INVENTAR-2026-12.md`, die acht
+  Fragen sind entschieden (Abschnitt 6); es folgen die Issues je Bereich, dann Härtung, PostgreSQL und Endtest.
 
 - Zuteilung (#189, 0.4.0): Z6 (#205) PR folgt; Beta-Test aller Pakete durch Markus am Ende (`_3 Beta-Test`).
   Bestätigung U47 (Markus). Vor dem Echtbetrieb (#45): 610/613 Rechtswirkung Unterschrift vor Ort und DSFA,

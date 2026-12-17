@@ -74,20 +74,29 @@ Ort, Demo), und die abschliessende Prüfung vor dem Echtbetrieb (#45) wird klein
 abgeschaltet (schnell, aber er wird weiter mitgepflegt und mitgeprüft), oder er wandert auf einen eigenen Zweig und
 kommt später zurück (sauberer, kostet einmal Aufwand). Das ist je Bereich zu entscheiden.
 
-## 6. Fragen an Markus
+## 6. Entscheide von Markus (17.12.2026)
 
-1. Unterschrift: Welcher Weg gilt im Januar als Hauptweg, welcher als Ersatz?
-2. Escola und CMI: Genügen im Januar die CSV-Dateien?
-3. Elternzugang: Bleibt er im Januar aus?
-4. Laden die Primarschulgemeinden im Januar selbst hoch, oder importiert die Sek?
-5. Läuft die Klasseneinteilung im Januar schon über die Registry?
-6. Demo: eigenes Image oder zurückstellen?
-7. Schullaufbahn: behalten und ruhen lassen?
-8. Abgeschaltetes: im Code lassen oder auf einen eigenen Zweig?
+Die Fragen aus der ersten Fassung sind beantwortet. Wo ein Entscheid vom Vorschlag in den Tabellen oben abweicht,
+gilt der Entscheid.
+
+| Nr. | Frage | Entscheid | Folge |
+|---|---|---|---|
+| 1 | Unterschrift: Hauptweg im Januar | Die Unterschrift auf Papier gilt immer. Das Unterschriftsfeld in der Anwendung ist optional. Deepsign bleibt eine konfigurierbare Option ohne Priorität. | Papier mit Dokumentcode und Scan ist Kern. Die offene Frage zur Rechtswirkung der Unterschrift vor Ort blockiert den Januar nicht, weil Papier immer gilt. Deepsign wird nicht weiter ausgebaut. |
+| 2 | Escola und CMI: genügen die CSV-Dateien? | Ja, nur CSV. | Direkte Übertragung ins Escola-Dossier und Sammellauf folgen später. |
+| 3 | Elternzugang im Januar | Wird eingeschaltet (abweichend vom Vorschlag «Später»). | Der Elternzugang zählt zum Kern. Seine Auflagen aus dem Datenschutz und seine Härtung gehören in die Arbeiten vor dem Echtbetrieb; die Buchung von Gesprächen durch Eltern ebenfalls. Ob der Entscheid als PDF per Mail (`REGISTRY_PARENT_DECISION_MAIL`) dazugehört, ist damit nicht entschieden. |
+| 4 | Wer lädt die Gemeindelisten hoch? | Die Primarschulverwaltungen selbst; bei technischen Problemen die Sek. | Die Schulverwaltung Primar (`Primar/*`) ist Kern, der Import durch die Sek bleibt als Ersatzweg. |
+| 5 | Klasseneinteilung über die Registry | Nein, später. | Die Klasseneinteilung Sek zählt im Januar nicht zum Kern. |
+| 6 | Demo-Modus | Bleibt, wie er ist. | Kein eigenes Image, kein Zurückstellen. Für #339 bleibt zu zeigen, dass Demo und Testmodus in Produktion fest aus sind. |
+| 7 | Schullaufbahn | Kommt aus der Januar-Fassung. | Eigenes Issue; dabei prüfen, was die Auskunft nach § 20 IDG aus der Schullaufbahn bezieht. |
+| 8 | Was im Januar nicht gebraucht wird | Je Bereich entscheiden (abschalten oder eigener Zweig). | Jedes Folge-Issue nennt den Weg für seinen Bereich. |
+
+Nicht gefragt und darum weiterhin offen: Mandanten (mehrere Schulen in einer Instanz), der Weg bei den
+Zweitgesprächen, Statistik, Outbox und Excel-Import. Hier gilt bis auf Weiteres der Vorschlag aus den Tabellen.
 
 ## 7. Nächste Schritte
 
-1. Markus beantwortet die Fragen (im Dokument oder im Issue #336).
-2. Je Entscheid «Später» oder «entfällt» ein eigenes Issue mit Testliste; `privacy-reviewer` prüft, welche Auflagen
-   damit wegfallen.
+1. Je Bereich, der aus der Januar-Fassung kommt oder ruht (Klasseneinteilung, Schullaufbahn, direkte Übertragung an
+   Escola), ein eigenes Issue mit Testliste und dem gewählten Weg; `privacy-reviewer` prüft, welche Auflagen damit
+   wegfallen.
+2. Elternzugang: Auflagen und Härtung als eigenes Issue vor dem Echtbetrieb, mit Prüfung durch den `privacy-reviewer`.
 3. Danach die Härtung (#338, #339, #340), die Datenbank (#333) und der Endtest (#341).

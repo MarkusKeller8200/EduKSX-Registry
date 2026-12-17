@@ -6,6 +6,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Sicherheit
+
+- **Zugriffe ausserhalb der laufenden Organisation nur über benannte Wege (#338):** `inOrganization()` ersetzt den
+  Filter durch die genannte Organisation, `acrossOrganizations()` ist den Systemläufen vorbehalten. Alle 28 Stellen
+  sind umgestellt; zwei davon filtern neu ausdrücklich auf die Organisation des Auftrags. Der Test
+  `OrganizationScopeTest` verbietet das direkte Aufheben des Filters und prüft jedes Modell mit `organization_id`.
+
 ### Doku
 
 - Inventar vor dem Echtbetrieb (#336): `docs/INVENTAR-2026-12.md` listet die gebauten Bereiche mit Umfang und einem

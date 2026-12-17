@@ -21,13 +21,13 @@ class PruneImportStagingCommand extends Command
     {
         $limit = now()->subHours((int) config('registry.import.staging_hours', 24));
 
-        $rows = ImportRow::query()->withoutGlobalScope('organization')->where('created_at', '<', $limit)->delete();
-        $runs = ImportRun::query()->withoutGlobalScope('organization')
+        $rows = ImportRow::query()->acrossOrganizations()->where('created_at', '<', $limit)->delete();
+        $runs = ImportRun::query()->acrossOrganizations()
             ->whereIn('status', [ImportStatus::Mapping->value, ImportStatus::Preview->value])
             ->where('created_at', '<', $limit)
             ->get();
         foreach ($runs as $run) {
-            $run->rows()->withoutGlobalScope('organization')->delete();
+            $run->rows()->acrossOrganizations()->delete();
             $run->forceFill(['status' => ImportStatus::Discarded, 'discarded_at' => now()])->save();
         }
 

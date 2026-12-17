@@ -82,14 +82,12 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
 
     public function handle(): void
     {
-        $dispatch = EmailDispatch::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $this->organizationId)->find($this->dispatchId);
+        $dispatch = EmailDispatch::query()->inOrganization($this->organizationId)->find($this->dispatchId);
         if ($dispatch === null) {
             return;
         }
         /** @var ParentAccess|null $access */
-        $access = ParentAccess::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $this->organizationId)->with(['guardian', 'student.round', 'student.conversationAppointment'])
+        $access = ParentAccess::query()->inOrganization($this->organizationId)->with(['guardian', 'student.round', 'student.conversationAppointment'])
             ->find($this->accessId);
         $reason = $this->skipReason($access);
         if ($reason !== null || $access === null) {
@@ -127,8 +125,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
-        EmailDispatch::query()->withoutGlobalScope('organization')
-            ->where('organization_id', $this->organizationId)->whereKey($this->dispatchId)
+        EmailDispatch::query()->inOrganization($this->organizationId)->whereKey($this->dispatchId)
             ->update(['status' => 'failed', 'error_code' => $exception !== null ? Str::limit(class_basename($exception), 60, '') : 'unknown']);
     }
 

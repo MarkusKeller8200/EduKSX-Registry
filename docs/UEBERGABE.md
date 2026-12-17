@@ -9,6 +9,12 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-17 (3): Mandanten-Filter (#338)
+
+- Ausserhalb der laufenden Organisation gibt es nur noch `inOrganization()` und `acrossOrganizations()`
+  (`BelongsToOrganization`). Neuer Code nutzt nie `withoutGlobalScope`; `OrganizationScopeTest` schlägt sonst fehl.
+- Trägt ein neues Modell `organization_id` ohne den Filter, gehört es mit Begründung in die Liste im Test.
+
 ## Nachtrag 2026-12-17 (2): Inventar vor dem Echtbetrieb (#336)
 
 - Markus: Das Modul muss im Januar live gehen und wird vorher entschlackt, gemeinsam geplant.

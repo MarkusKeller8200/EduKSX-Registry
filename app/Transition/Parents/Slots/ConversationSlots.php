@@ -209,7 +209,7 @@ final class ConversationSlots
     {
         $query = self::free($class instanceof TransitionClass ? $class->id : $class);
         if ($organizationId !== null) {
-            $query->withoutGlobalScope('organization')->where('organization_id', $organizationId);
+            $query->inOrganization($organizationId);
         }
 
         return $query->count();

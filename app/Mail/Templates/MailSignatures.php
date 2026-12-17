@@ -26,7 +26,7 @@ final class MailSignatures
         if (is_string($municipality)) {
             try {
                 // ID stammt aus dem Datensatz der Mail (gleiche Organisation); in Aufträgen ohne Kontext der Organisation
-                $municipality = SendingMunicipality::query()->withoutGlobalScope('organization')->find($municipality);
+                $municipality = SendingMunicipality::query()->acrossOrganizations()->find($municipality);
             } catch (Throwable) {
                 return null;   // ohne Gemeinde: Signatur der Sek
             }

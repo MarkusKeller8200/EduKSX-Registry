@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **Vermerk «kein Elternzugang» bleibt bei geänderten Personalien (#350, Auflage 755):** Ändert die Schulverwaltung
+  Primar den Namen einer erziehungsberechtigten Person oder rückt die Person auf eine andere Position, geht der Vermerk
+  mit seinem ursprünglichen Zeitpunkt auf die neu angelegte Person über (Protokoll `parent_access.no_access_kept`).
+  Eine Person mit Vermerk ersatzlos zu entfernen ist gesperrt; aufheben kann den Vermerk weiterhin nur die
+  Schulverwaltung der Sekundarschule.
 - **Schlüsselwechsel, Befehl zum Neuschreiben (#340, Schritt 3):** `php artisan registry:schluessel-wechseln` schreibt
   jeden verschlüsselten Wert, der noch an einem Vorgänger-Schlüssel hängt, mit dem aktuellen Schlüssel zurück;
   `--probelauf` zählt nur. Erfasst sind alle verschlüsselten Felder, Scans, signierte PDF, Unterschriften vor Ort,

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Primar;
 
 use App\Http\Controllers\Controller;
 use App\Models\MunicipalityDelivery;
+use App\Models\ParentAccess;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
 use App\Models\TransitionGuardian;
@@ -19,6 +20,7 @@ use App\Transition\Import\ImportFields;
 use App\Transition\Manual\ManualEntry;
 use App\Transition\Manual\StudentInput;
 use App\Transition\NameKey;
+use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\RelationshipType;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\SocialSecurityNumber;
@@ -49,7 +51,10 @@ class StudentsController extends Controller
 {
     public const CLASS_LOCKED = 'Die Klasse ändert die Sekundarschule, weil die Einladung schon versendet ist.';
 
-    public function __construct(private readonly ManualEntry $entry) {}
+    /** Person mit Vermerk «kein Elternzugang» lässt sich nicht ersatzlos entfernen (#350, Auflage 755) */
+    public const NO_ACCESS_LOCKED = 'Bei dieser Person ist «kein Elternzugang» vermerkt. Entfernen kann sie nur die Schulverwaltung der Sekundarschule, nachdem sie den Vermerk aufgehoben hat.';
+
+    public function __construct(private readonly ManualEntry $entry, private readonly ParentAccessService $parentAccess) {}
 
     public function index(Request $request, TransitionRound $round): Response
     {
@@ -423,6 +428,11 @@ class StudentsController extends Controller
      * die weiteren Angaben aus der Liste bleiben; eine andere Person ersetzt die bisherige: zuerst löschen, dann anlegen
      * (Eindeutigkeit Kind + Position). Gibt zurück, ob sich etwas geändert hat.
      *
+     * Vermerk «kein Elternzugang» (Auflage 755, #350): Der Zugang hängt an der Person und fiele beim Neuanlegen weg.
+     * Der Vermerk geht darum auf die neu angelegte Person über (gleicher Name an anderer Position oder geänderter Name
+     * an derselben Position); eine Person mit Vermerk ersatzlos zu entfernen ist gesperrt. Aufheben kann den Vermerk
+     * nur die Schulverwaltung der Sekundarschule (`parent_access.write`).
+     *
      * @param  array<int, array<string, string|null>>  $guardians
      */
     private function saveGuardians(TransitionStudent $student, array $guardians): bool
@@ -433,6 +443,25 @@ class StudentsController extends Controller
         $byPosition = [];
         foreach (array_values($guardians) as $index => $values) {
             $byPosition[$index + 1] = $values;
+        }
+        $name = fn (?string $last, ?string $first): string => mb_strtolower(trim((string) $last))."\n".mb_strtolower(trim((string) $first));
+        // Vermerke der bisherigen Personen: je Person und je Name (für das Aufrücken von Position 2 auf 1)
+        $marked = ParentAccess::query()->whereIn('transition_guardian_id', $existing->pluck('id'))
+            ->whereNotNull('no_access_at')->get()->keyBy('transition_guardian_id');
+        $markedByName = [];
+        $existingNames = [];
+        foreach ($existing as $guardian) {
+            $existingNames[] = $name($guardian->last_name, $guardian->first_name);
+            if ($marked->has($guardian->id)) {
+                $markedByName[$name($guardian->last_name, $guardian->first_name)] = $marked->get($guardian->id)->no_access_at;
+            }
+        }
+        $newNames = array_map(fn (array $values): string => $name($values['last_name'] ?? null, $values['first_name'] ?? null), $byPosition);
+        foreach ($existing as $position => $guardian) {
+            // ersatzlos entfernt: Position bleibt leer und der Name kommt in der Eingabe nicht mehr vor
+            if ($marked->has($guardian->id) && ! isset($byPosition[$position]) && ! in_array($name($guardian->last_name, $guardian->first_name), $newNames, true)) {
+                throw ValidationException::withMessages(['guardians' => self::NO_ACCESS_LOCKED]);
+            }
         }
         foreach ([1, 2] as $position) {
             /** @var TransitionGuardian|null $current */
@@ -463,10 +492,19 @@ class StudentsController extends Controller
 
                 continue;
             }
+            $key = $name($values['last_name'], $values['first_name']);
+            // derselbe Name an anderer Position behält seinen Vermerk; ein neuer Name übernimmt den der ersetzten Person
+            $since = $markedByName[$key]
+                ?? ($current !== null && ! in_array($key, $existingNames, true)
+                    && ! in_array($name($current->last_name, $current->first_name), $newNames, true)
+                    ? $marked->get($current->id)?->no_access_at : null);
             if ($current !== null) {
                 $current->delete();
             }
-            TransitionGuardian::query()->create($attributes + ['transition_student_id' => $student->id, 'position' => $position]);
+            $created = TransitionGuardian::query()->create($attributes + ['transition_student_id' => $student->id, 'position' => $position]);
+            if ($since !== null) {
+                $this->parentAccess->keepNoAccess($created, $since);
+            }
             $changed = true;
         }
 

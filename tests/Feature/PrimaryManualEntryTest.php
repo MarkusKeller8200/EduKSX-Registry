@@ -8,6 +8,7 @@ use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
+use App\Models\ParentAccess;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
@@ -445,6 +446,50 @@ final class PrimaryManualEntryTest extends TestCase
 
         // veralteter Stand: Meldung statt Überschreiben
         $this->put($this->url('/kinder/'.$student->id), $this->child(['lock_version' => 0]))->assertSessionHasErrors('delivery');
+    }
+
+    /** #350, Auflage 755: Der Vermerk «kein Elternzugang» überlebt das Neuanlegen der Person; aufheben kann ihn nur die Sek. */
+    public function test_vermerk_kein_elternzugang_bleibt_bei_geaenderten_personalien(): void
+    {
+        $this->post($this->url('/kinder'), $this->child())->assertSessionHasNoErrors();
+        $student = TransitionStudent::query()->sole();
+        $eva = TransitionGuardian::query()->sole();
+        $since = now()->subDays(3)->startOfSecond();
+        $access = new ParentAccess;
+        $access->forceFill(['transition_student_id' => $student->id, 'transition_guardian_id' => $eva->id, 'no_access_at' => $since])->save();
+        $put = fn (array $guardians) => $this->put($this->url('/kinder/'.$student->id), $this->child([
+            'lock_version' => $student->refresh()->lock_version, 'guardians' => $guardians,
+        ]));
+        $marked = fn (): array => ParentAccess::query()->whereNotNull('no_access_at')->get()
+            ->map(fn (ParentAccess $a): string => $a->guardian->first_name.' '.$a->guardian->last_name)->all();
+
+        // Name geändert: Person wird neu angelegt, der Vermerk geht mit dem ursprünglichen Zeitpunkt über
+        $put([['relationship' => 'mother', 'last_name' => 'Sonnenberg-Talweg', 'first_name' => 'Eva']])->assertSessionHasNoErrors();
+        $this->assertSame(['Eva Sonnenberg-Talweg'], $marked());
+        $this->assertTrue($since->equalTo(ParentAccess::query()->sole()->no_access_at));
+        $this->assertSame(1, DB::table('security_events')->where('action', 'parent_access.no_access_kept')->count());
+
+        // andere Person an Position 1, die bisherige rückt auf Position 2: Vermerk bleibt bei ihr, die neue hat keinen
+        $put([
+            ['relationship' => 'father', 'last_name' => 'Sonnenberg', 'first_name' => 'Max'],
+            ['relationship' => 'mother', 'last_name' => 'Sonnenberg-Talweg', 'first_name' => 'Eva'],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(['Eva Sonnenberg-Talweg'], $marked());
+        $this->assertSame([2], ParentAccess::query()->get()->map(fn (ParentAccess $a): int => $a->guardian->position)->all());
+
+        // erste Person entfernt, die mit Vermerk rückt auf: Vermerk bleibt
+        $put([['relationship' => 'mother', 'last_name' => 'Sonnenberg-Talweg', 'first_name' => 'Eva']])->assertSessionHasNoErrors();
+        $this->assertSame(['Eva Sonnenberg-Talweg'], $marked());
+
+        // ersatzlos entfernen ist gesperrt
+        $put([])->assertSessionHasErrors(['guardians' => StudentsController::NO_ACCESS_LOCKED]);
+        $this->assertSame(['Eva Sonnenberg-Talweg'], $marked());
+        $this->assertSame(1, TransitionGuardian::query()->count());
+
+        // ohne Vermerk bleibt das Entfernen möglich
+        ParentAccess::query()->sole()->forceFill(['no_access_at' => null])->save();
+        $put([])->assertSessionHasNoErrors();
+        $this->assertSame(0, TransitionGuardian::query()->count());
     }
 
     public function test_kind_loeschen_nur_vor_beginn(): void

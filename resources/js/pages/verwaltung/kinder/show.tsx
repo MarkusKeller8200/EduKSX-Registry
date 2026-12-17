@@ -390,9 +390,11 @@ function NoDeliveryToggle({
 }
 
 export default function AdminStudentShow(props: Props) {
-    const { auth, errors } = usePage<
+    const { auth, errors, features } = usePage<
         SharedProps & { errors: Record<string, string> }
     >().props;
+    // Deepsign ist eine Option (#347): ohne sie kein «erneut senden»; zurückziehen bleibt
+    const deepsign = features?.deepsign === true;
     const { student } = props;
     // «nicht eintretend» (#67): nichts mehr bearbeiten, versenden oder herunterladen
     const notEntering = props.not_entering.at !== null;
@@ -1059,7 +1061,8 @@ export default function AdminStudentShow(props: Props) {
                                             {sig.label}: zurückziehen
                                         </Button>
                                     ) : null}
-                                    {canManage(kind) &&
+                                    {deepsign &&
+                                    canManage(kind) &&
                                     !sig.stored &&
                                     !props.round_closed ? (
                                         <Button

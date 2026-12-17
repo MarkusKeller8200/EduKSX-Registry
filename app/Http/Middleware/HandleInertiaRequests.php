@@ -9,6 +9,7 @@ use App\Models\TransitionClass;
 use App\Models\User;
 use App\Support\Appearance;
 use App\Support\AppVersion;
+use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Parents\Access\ParentAccessService;
@@ -54,6 +55,9 @@ class HandleInertiaRequests extends Middleware
             'appearance' => fn (): array => Appearance::current(),
             // Seitenleiste (#165, EDX-UI:menue): nur angemeldet; öffentliche Seiten nennen die Schule nicht
             'shell' => fn (): ?array => $user instanceof User ? $this->shell($user) : null,
+            // Ruhende Bereiche und Optionen (#344, #347): Stand der Schalter für Menü und Schaltflächen; nur angemeldet
+            // und im Zugang der Klassenlehrperson
+            'features' => fn (): ?array => $user instanceof User || $request->is('uebertritt', 'uebertritt/*') ? Features::all() : null,
             // Menüpunkt «Eltern» der Klassenlehrperson (#224): nur mit eingeschaltetem Elternzugang, sonst fehlt die
             // Angabe ganz (Auflage 730)
             ...(ParentAccessService::enabled() && $request->is('uebertritt', 'uebertritt/*') ? ['parentAccess' => true] : []),
@@ -129,7 +133,8 @@ class HandleInertiaRequests extends Middleware
             $can['parent_reports.write'] = false;
         }
 
-        return $can;
+        // Ruhende Bereiche (#345, #346): kein Menüpunkt; das Gate bleibt (Auskunft)
+        return Features::hide($can);
     }
 
     /**

@@ -232,7 +232,7 @@ export default function AllocationOverview({
                     title="Unterschriften der Eltern"
                     description={
                         signatures.due_on
-                            ? `Frist: ${formatDate(signatures.due_on)}. Gezählt werden digitale Unterschriften, Unterschriften vor Ort und bestätigte Papierblätter (ohne Rückseite). Vor der Frist erhalten die Klassenlehrpersonen eine Erinnerung mit der Zahl der fehlenden Unterschriften.`
+                            ? `Frist: ${formatDate(signatures.due_on)}. Gezählt werden bestätigte Papierblätter (ohne Rückseite) und, wo eingeschaltet, Unterschriften vor Ort und digitale Unterschriften. Vor der Frist erhalten die Klassenlehrpersonen eine Erinnerung mit der Zahl der fehlenden Unterschriften.`
                             : 'Noch keine Frist «Unterschriften der Eltern bis» im Terminplan der Einschulung. Ohne Frist geht keine Erinnerung.'
                     }
                     columns={1}

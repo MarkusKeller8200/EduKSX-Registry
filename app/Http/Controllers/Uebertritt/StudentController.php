@@ -12,6 +12,7 @@ use App\Models\TransitionStudent;
 use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
+use App\Support\Features;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Deadline;
 use App\Transition\Form\DocumentCodes;
@@ -301,7 +302,8 @@ class StudentController extends Controller
         $schoolForm = SchoolModel::schoolFormFor($student);
 
         return [
-            'available' => $submitted,
+            // Deepsign ist eine Option (#347): aus = kein Abschnitt «Digitale Unterschrift»
+            'available' => $submitted && Features::deepsign(),
             'test_mode' => ! app()->environment('production'),
             'documents' => array_map(fn (string $kind): array => [
                 'kind' => $kind,
@@ -333,7 +335,8 @@ class StudentController extends Controller
     private function onsiteProps(Request $request, TransitionStudent $student): array
     {
         $deadline = Deadline::forStudent($student);
-        $available = $student->form?->submitted_at !== null && ! Deadline::passed($deadline);
+        // Unterschriftsfeld vor Ort ist eine Option (#347): aus = kein Abschnitt
+        $available = Features::onsiteSignature() && $student->form?->submitted_at !== null && ! Deadline::passed($deadline);
         $rows = OnsiteSignatures::of($student, true);
         $teacher = TransitionSession::link($request)->teacher;
         $specialNeedsAllowed = TransitionSession::specialNeedsAllowed($request);

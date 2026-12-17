@@ -5,6 +5,7 @@ namespace App\Transition\Export;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Support\Features;
 use App\Support\SchoolYear;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\RelationshipType;
@@ -128,10 +129,13 @@ final class EscolaImportFile
         return [...($format === 'cmi' ? self::CMI_COLUMNS : self::ESCOLA_COLUMNS), ...self::ID_COLUMNS];
     }
 
-    /** Export nur nach Abschluss der Klasseneinteilung (#31, F8). */
+    /**
+     * Export nur nach Abschluss der Klasseneinteilung (#31, F8). Ruht die Klasseneinteilung (#344), stehen die Dateien
+     * jederzeit bereit; Schulhaus und Klasse der Sek bleiben dann leer (Entscheid Markus vom 17.12.2026).
+     */
     public static function available(TransitionRound $round): bool
     {
-        return $round->placement_completed_at !== null;
+        return ! Features::classAssignment() || $round->placement_completed_at !== null;
     }
 
     /**

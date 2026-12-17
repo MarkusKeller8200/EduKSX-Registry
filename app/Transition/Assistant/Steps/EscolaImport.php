@@ -3,6 +3,7 @@
 namespace App\Transition\Assistant\Steps;
 
 use App\Escola\EscolaRoundProgress;
+use App\Support\Features;
 use App\Transition\Assistant\BaseStep;
 use App\Transition\Assistant\RoundSnapshot;
 use App\Transition\Assistant\StepState;
@@ -36,6 +37,10 @@ final class EscolaImport extends BaseStep
 
     public function state(RoundSnapshot $snapshot): StepState
     {
+        // direkte Übertragung ruht (#346): Die Übergabe per CSV wird nicht gezählt, der Schritt bleibt «offen»
+        if (! Features::escolaTransfer()) {
+            return StepState::Open;
+        }
         $progress = self::progressOf($snapshot);
 
         return $progress->total === 0 ? StepState::Open : self::fromCounts($progress->transferred, $progress->total);
@@ -43,12 +48,13 @@ final class EscolaImport extends BaseStep
 
     public function progress(RoundSnapshot $snapshot): string
     {
-        return self::progressOf($snapshot)->label();
+        return Features::escolaTransfer() ? self::progressOf($snapshot)->label() : 'Importdateien für CMI und Escola (CSV)';
     }
 
     public function link(RoundSnapshot $snapshot): ?array
     {
-        if ($snapshot->can('escola_transfers.write')) {
+        // direkte Übertragung ruht (#346): dann führt der Schritt zu den CSV-Dateien
+        if (Features::escolaTransfer() && $snapshot->can('escola_transfers.write')) {
             return ['href' => '/verwaltung/escola/einschulungen/'.$snapshot->round->id.'/sammellauf', 'label' => 'Sammellauf Escola'];
         }
 
@@ -59,6 +65,10 @@ final class EscolaImport extends BaseStep
 
     public function note(RoundSnapshot $snapshot): string
     {
+        if (! Features::escolaTransfer()) {
+            return 'Übergabe an CMI und Escola über die Importdateien (CSV) auf der Seite der Einschulung.';
+        }
+
         return $snapshot->can('escola_transfers.write')
             ? 'Export der eingeteilten Lernenden (CSV) auf der Seite der Einschulung; CMI folgt, sobald das Format feststeht.'
             : 'Durch die Administration.';

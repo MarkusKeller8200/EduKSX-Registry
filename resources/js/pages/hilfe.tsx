@@ -89,9 +89,11 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                         abschliessen». Danach ist es nur noch lesbar.
                     </li>
                     <li>
-                        Wählen Sie danach beim Kind «Zur Unterschrift senden».
-                        Die Einladungen zur digitalen Unterschrift kommen per
-                        E-Mail von Deepsign.
+                        Drucken Sie danach das Dokument aus und lassen Sie es
+                        unterschreiben; die Unterschrift auf Papier gilt immer.
+                        Bietet die Schule die digitale Unterschrift an, wählen
+                        Sie beim Kind «Zur Unterschrift senden»; die Einladungen
+                        kommen dann per E-Mail von Deepsign.
                     </li>
                     <li>
                         Sind alle Formulare abgeschlossen, wählen Sie bis zur

@@ -239,7 +239,7 @@ final class TransitionFeedbackTest extends TestCase
         $this->withoutVite()->get('/info/eltern')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('info/eltern')
             ->where('signature.title', SignatureInfo::TITLE)
-            ->has('signature.sections', count(SignatureInfo::SECTIONS))
+            ->has('signature.sections', count(SignatureInfo::sections()))
             ->where('signaturePdf', route('info.eltern.signature-pdf')));
 
         $response = $this->get('/info/eltern/unterschrift.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');

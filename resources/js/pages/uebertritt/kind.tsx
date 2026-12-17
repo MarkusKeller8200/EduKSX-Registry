@@ -406,7 +406,12 @@ export default function TransitionStudentForm(props: Props) {
     const [discardAsk, setDiscardAsk] = useState(false);
     const [discard, setDiscard] = useState(false);
     // Fehler vom Abschliessen (router.post) stehen in den Seiten-Props, nicht im Formular
-    const page = usePage<{ errors: Record<string, string | undefined> }>();
+    const page = usePage<{
+        errors: Record<string, string | undefined>;
+        features?: Record<string, boolean> | null;
+    }>();
+    // Deepsign ist eine Option (#347): ohne sie kein Hinweis darauf
+    const deepsign = page.props.features?.deepsign === true;
     const pageErrors = page.props.errors;
     const errors: Record<string, string | undefined> = {
         ...pageErrors,
@@ -1429,7 +1434,11 @@ export default function TransitionStudentForm(props: Props) {
                                 </Field>
                                 <Field
                                     label="E-Mail Lehrperson Sekundarschule"
-                                    hint="Für die digitale Unterschrift des ZE2."
+                                    hint={
+                                        deepsign
+                                            ? 'Für die digitale Unterschrift des ZE2.'
+                                            : undefined
+                                    }
                                     error={
                                         errors['ze2.secondary_teacher_email']
                                     }
@@ -1454,7 +1463,11 @@ export default function TransitionStudentForm(props: Props) {
                                 </Field>
                                 <Field
                                     label="E-Mail Schulleitung Primarschule"
-                                    hint="Für die digitale Unterschrift des ZE2."
+                                    hint={
+                                        deepsign
+                                            ? 'Für die digitale Unterschrift des ZE2.'
+                                            : undefined
+                                    }
                                     error={errors['ze2.school_head_email']}
                                 >
                                     <Input
@@ -1543,8 +1556,10 @@ export default function TransitionStudentForm(props: Props) {
                         <p className="text-sm">
                             Die Rückseite füllen Sie auf einer eigenen Seite
                             aus; sie wird von Ihnen und den Eltern
-                            unterschrieben. Für die digitale Unterschrift lädt
-                            Deepsign per Link ein.
+                            unterschrieben.
+                            {deepsign
+                                ? ' Für die digitale Unterschrift lädt Deepsign per Link ein.'
+                                : ' Unterschrieben wird auf dem Ausdruck.'}
                         </p>
                         {readOnly ? (
                             specialNeedsRequired ? (

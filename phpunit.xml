@@ -30,6 +30,12 @@
         <env name="REGISTRY_SIGNATURE_TEST_RECIPIENT" value="signatur-test@schule.example"/>
         <env name="DEEPSIGN_WEBHOOK_SECRET" value="nur-fuer-tests-webhook-geheimnis"/>
         <!-- Escola (#17): nur Fake-Treiber, Allowlist auf Testobjekte (Auflagen 150, 166) -->
+        <!-- Ruhende Bereiche: in den Tests an, damit ihr Code geprüft bleibt; «aus» prüft FeatureSwitchTest -->
+        <env name="REGISTRY_CLASS_ASSIGNMENT" value="true"/>
+        <env name="REGISTRY_CAREER" value="true"/>
+        <env name="REGISTRY_ESCOLA_TRANSFER" value="true"/>
+        <env name="REGISTRY_SIGNATURE_DEEPSIGN" value="true"/>
+        <env name="REGISTRY_SIGNATURE_ONSITE" value="true"/>
         <env name="REGISTRY_ESCOLA_DRIVER" value="fake"/>
         <env name="REGISTRY_ESCOLA_WRITE_ALLOWLIST" value="649,650,120,3"/>
         <env name="ESCOLA_FOLDER_TRANSITION" value="Übertritt"/>

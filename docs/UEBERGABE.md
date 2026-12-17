@@ -15,8 +15,17 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
   dazu nach grüner CI und Review zu mergen. Reihenfolge in der Registry: #350, #344, #345, #346, #347, danach #343, #333.
 - #350: Der Vermerk «kein Elternzugang» hängt am Zugang und dieser an der Person (FK mit Kaskade). Wer Personen neu
   anlegt oder löscht, muss den Vermerk vorher prüfen: `Primar\StudentsController::saveGuardians` und `destroy` sperren
-  das. Import legt Personen nur einmal an, das Formular der Sek ändert am Ort. Der gesperrte Versuch wird nicht
+  das. Import legt Personen nur einmal an; das Formular der KLP ändert am Ort und sperrt das Entfernen
+  (`TransitionFormService::save`). Der gesperrte Versuch wird nicht
   protokolliert (Hinweis des `privacy-reviewer`, bewusst offen gelassen).
+- #344, #345, #346: ruhende Bereiche über `App\Support\Features` und `EnsureFeatureEnabled` (Vorgabe aus, Demo und
+  Tests an). Neuer ruhender Bereich: Konstante und Schalter in `config/registry.php` → `features`, Routen mit der
+  Middleware, bei Bedarf `HIDDEN_ABILITIES` (nur für die Oberfläche; das Gate bleibt, sonst wird die Auskunft
+  unvollständig), `DemoMode::applyConfig`, `phpunit.xml`, Test in `FeatureSwitchTest`.
+- #347: Papier gilt immer; Deepsign und Unterschrift vor Ort sind Optionen über denselben Mechanismus (`deepsign`,
+  `onsite_signature`). Texte für Eltern kommen aus `SignatureInfo::sections()` und richten sich nach den Schaltern.
+- Offen dazu: Info-Seiten und Hilfe beschreiben Klasseneinteilung, Schullaufbahn und Sammellauf weiterhin (nur Text);
+  die CSV-Dateien sind noch nicht Teil des Endtests (der Endtest folgt dem Rundgang der Demo, dort sind die Bereiche an).
 
 ## Nachtrag 2026-12-17 (6): Endtest im Browser (#341)
 

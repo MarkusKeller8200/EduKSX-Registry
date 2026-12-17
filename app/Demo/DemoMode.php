@@ -102,6 +102,12 @@ final class DemoMode
         config([
             'registry.signature.driver' => 'fake',
             'registry.escola.driver' => 'fake',
+            // Demo bleibt, wie sie ist (Entscheid 6 im Inventar vom Dezember 2026): alle ruhenden Bereiche an
+            'registry.features.class_assignment' => true,
+            'registry.features.career' => true,
+            'registry.features.escola_transfer' => true,
+            'registry.features.deepsign' => true,
+            'registry.features.onsite_signature' => true,
             'outbox.target_url' => '',
             'eduksx.mail.environment' => true,
             'queue.default' => 'sync',

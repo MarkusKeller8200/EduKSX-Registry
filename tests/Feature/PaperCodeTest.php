@@ -8,11 +8,13 @@ use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Signature\PaperConfirmation;
+use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\Form\DocumentCode;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\OverlayPdf;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\Parents\Info\SignatureInfo;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\ReopenReason;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -355,5 +357,68 @@ final class PaperCodeTest extends TestCase
 
         $this->signIn('editor');
         $this->post(self::URL, ['code' => $code])->assertSessionHasErrors(['code' => PaperCodeController::UNKNOWN]);
+    }
+
+    /**
+     * #347: Papier gilt immer. Mit ausgeschaltetem Deepsign und ohne Unterschriftsfeld lässt sich ein Kind allein mit
+     * Papier und Dokumentcode abschliessen; nichts im Ablauf verlangt eine digitale Unterschrift, kein Hinweis darauf.
+     */
+    public function test_allein_mit_papier_ohne_deepsign_und_ohne_unterschriftsfeld(): void
+    {
+        config(['registry.features.deepsign' => false, 'registry.features.onsite_signature' => false]);
+        $student = $this->prepared();
+        PlacementDecision::query()->where('transition_student_id', $student->id)->update(['submitted_at' => now(), 'status' => 'submitted']);
+        $this->assertFalse(TeacherChecklist::signed($student->refresh()->load('signatureRequests')));
+
+        // Klassenlehrperson: weder Abschnitt «Digitale Unterschrift» noch Unterschriftsfeld, Adressen 404
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$student->id;
+        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('signature.available', false)
+            ->where('onsite.available', false)
+            ->where('features.deepsign', false)
+            ->where('features.onsite_signature', false));
+        $this->post($url.'/unterschrift', [])->assertNotFound();
+        $this->post($url.'/unterschrift-vor-ort', [])->assertNotFound();
+        $this->get($url.'/unterschrift-vor-ort/code')->assertNotFound();
+        $this->flushSession();
+
+        // Verwaltung: Ausdruck mit Dokumentcode, Papier zuordnen und bestätigen
+        $pdf = app(FormPdf::class);
+        $pdf->formBytes($student, true);
+        $pdf->placementDecisionBytes($student, 2);
+        $this->signIn('admin');
+        $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/formular/erneut-senden')->assertNotFound();
+        foreach (DocumentCodeModel::query()->whereIn('document', ['formular', 'ze2'])->pluck('code') as $code) {
+            $this->post(self::URL, ['code' => $code])->assertSessionHasNoErrors();
+            $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasNoErrors();
+        }
+        $this->assertTrue(TeacherChecklist::signed($student->refresh()->load('signatureRequests')));
+        $this->assertSame(0, DB::table('signature_requests')->count());
+
+        // Elterninformation ohne Deepsign und ohne Unterschrift vor Ort
+        $info = json_encode(SignatureInfo::sections(), JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('Deepsign', (string) $info);
+        $this->assertStringNotContainsString('Vor Ort', (string) $info);
+        $this->assertStringContainsString('Papier', (string) $info);
+    }
+
+    /** #347: Die Optionen sind einzeln einstellbar. */
+    public function test_deepsign_und_unterschriftsfeld_einzeln_einstellbar(): void
+    {
+        $student = $this->prepared();
+        $url = '/uebertritt/kinder/'.$student->id;
+        foreach ([[true, false], [false, true]] as [$deepsign, $onsite]) {
+            config(['registry.features.deepsign' => $deepsign, 'registry.features.onsite_signature' => $onsite]);
+            $this->signInTeacher();
+            $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('signature.available', $deepsign)
+                ->where('onsite.available', fn ($available): bool => $onsite ? is_bool($available) : $available === false));
+            $info = (string) json_encode(SignatureInfo::sections(), JSON_UNESCAPED_UNICODE);
+            $this->assertSame($deepsign, str_contains($info, 'Deepsign'));
+            $this->assertSame($onsite, str_contains($info, 'Vor Ort'));
+            $this->assertStringContainsString('immer auf Papier', $info);
+            $this->flushSession();
+        }
     }
 }

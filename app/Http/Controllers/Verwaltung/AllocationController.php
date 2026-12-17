@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Support\Features;
 use App\Transition\Assistant\Assistant;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Process\ConversationAppointments;
@@ -162,6 +163,9 @@ class AllocationController extends Controller
     {
         $target = self::ROUND_TARGETS[$part] ?? null;
         abort_if(in_array($part, ['elternzugaenge', 'elternmeldungen'], true) && ! ParentAccessService::enabled(), 404);
+        // ruhender Bereich (#344): keine Weiterleitung auf eine Adresse, die es nicht gibt
+        abort_if(in_array($part, ['klasseneinteilung', 'einteilung-stand'], true) && ! Features::classAssignment(), 404);
+        abort_if($part === 'escola-sammellauf' && ! Features::escolaTransfer(), 404);
         $round = $this->current($request, $this->runningRounds());
         if ($target === null || $round === null) {
             return redirect('/verwaltung/einschulungen');

@@ -2,6 +2,7 @@
 
 namespace App\Transition\Parents\Info;
 
+use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Transition\Form\OverlayPdf;
 use TCPDF;
@@ -21,39 +22,58 @@ class SignatureInfo
     public const LEAD = 'Nach dem Übertrittsgespräch unterschreiben Sie den Zuteilungsentscheid. Damit bestätigen Sie die Zuteilung Ihres Kindes in die Sekundarschule.';
 
     /**
-     * Abschnitte: Titel, Absätze und Aufzählung (beides optional).
+     * Abschnitte: Titel, Absätze und Aufzählung (beides optional). Die Unterschrift auf Papier gilt immer und steht
+     * zuerst; Unterschrift vor Ort und Deepsign erscheinen nur, wenn die Schule sie eingeschaltet hat (#347).
      *
-     * @var list<array{title: string, paragraphs: list<string>, items: list<string>}>
+     * @return list<array{title: string, paragraphs: list<string>, items: list<string>}>
      */
-    public const SECTIONS = [
-        [
-            'title' => 'Drei Wege zur Unterschrift',
-            'paragraphs' => ['Die Klassenlehrperson sagt Ihnen, welcher Weg für Sie passt:'],
-            'items' => [
-                'Vor Ort: Sie unterschreiben direkt im Gespräch auf dem Gerät der Lehrperson.',
-                'Digital mit Deepsign: Sie erhalten eine E-Mail mit einem Link. Sie öffnen den Link und unterschreiben am Computer oder am Handy.',
-                'Auf Papier: Sie unterschreiben einen Ausdruck. Ein Code auf dem Blatt ordnet es Ihrem Kind zu.',
-            ],
-        ],
-        [
-            'title' => 'Zusätzlich immer auf Papier',
-            'paragraphs' => ['Zurzeit unterschreiben Sie in jedem Fall auch einen Ausdruck auf Papier. Die Klassenlehrperson gibt Ihnen das Blatt und leitet es an die Sekundarschule weiter.'],
-            'items' => [],
-        ],
-        [
-            'title' => 'Die E-Mail von Deepsign',
-            'paragraphs' => [
-                'Deepsign ist ein Dienst für digitale Unterschriften. Die Sekundarschule nutzt ihn für den Übertritt. Die E-Mail kommt darum von Deepsign und nicht direkt von der Schule. Sie nennt die Sekundarschule und das Dokument, das Sie unterschreiben.',
-                'Erwarten Sie keine solche E-Mail oder sind Sie unsicher, öffnen Sie den Link nicht und fragen Sie die Klassenlehrperson.',
-            ],
-            'items' => [],
-        ],
-        [
+    public static function sections(): array
+    {
+        $onsite = Features::onsiteSignature();
+        $deepsign = Features::deepsign();
+        $paper = 'Auf Papier: Sie unterschreiben einen Ausdruck. Ein Code auf dem Blatt ordnet es Ihrem Kind zu.';
+        $sections = [];
+        if ($onsite || $deepsign) {
+            $sections[] = [
+                'title' => 'So unterschreiben Sie',
+                'paragraphs' => ['Sie unterschreiben immer auf Papier. Die Klassenlehrperson sagt Ihnen, ob zusätzlich ein weiterer Weg für Sie passt:'],
+                'items' => array_values(array_filter([
+                    $paper,
+                    $onsite ? 'Vor Ort: Sie unterschreiben direkt im Gespräch auf dem Gerät der Lehrperson.' : null,
+                    $deepsign ? 'Digital mit Deepsign: Sie erhalten eine E-Mail mit einem Link. Sie öffnen den Link und unterschreiben am Computer oder am Handy.' : null,
+                ])),
+            ];
+            $sections[] = [
+                'title' => 'Die Unterschrift auf Papier gilt immer',
+                'paragraphs' => ['Sie unterschreiben in jedem Fall einen Ausdruck auf Papier. Die Klassenlehrperson gibt Ihnen das Blatt und leitet es an die Sekundarschule weiter.'],
+                'items' => [],
+            ];
+        } else {
+            $sections[] = [
+                'title' => 'So unterschreiben Sie',
+                'paragraphs' => [
+                    'Sie unterschreiben einen Ausdruck auf Papier. Ein Code auf dem Blatt ordnet es Ihrem Kind zu.',
+                    'Die Klassenlehrperson gibt Ihnen das Blatt und leitet es an die Sekundarschule weiter.',
+                ],
+                'items' => [],
+            ];
+        }
+        if ($deepsign) {
+            $sections[] = [
+                'title' => 'Die E-Mail von Deepsign',
+                'paragraphs' => [
+                    'Deepsign ist ein Dienst für digitale Unterschriften. Die Sekundarschule nutzt ihn für den Übertritt. Die E-Mail kommt darum von Deepsign und nicht direkt von der Schule. Sie nennt die Sekundarschule und das Dokument, das Sie unterschreiben.',
+                    'Erwarten Sie keine solche E-Mail oder sind Sie unsicher, öffnen Sie den Link nicht und fragen Sie die Klassenlehrperson.',
+                ],
+                'items' => [],
+            ];
+        }
+        $sections[] = [
             'title' => 'Bis wann?',
-            'paragraphs' => ['Die Frist steht in der E-Mail und in der Mitteilung der Schule. Bitte unterschreiben Sie rechtzeitig. Sind Sie zu zweit eingeladen, unterschreibt jede Person selbst.'],
+            'paragraphs' => [($deepsign ? 'Die Frist steht in der E-Mail und in der Mitteilung der Schule.' : 'Die Frist steht in der Mitteilung der Schule.').' Bitte unterschreiben Sie rechtzeitig. Sind Sie zu zweit eingeladen, unterschreibt jede Person selbst.'],
             'items' => [],
-        ],
-        [
+        ];
+        $sections[] = $deepsign ? [
             'title' => 'Wenn etwas nicht klappt',
             'paragraphs' => ['Melden Sie sich bei der Klassenlehrperson, zum Beispiel wenn:'],
             'items' => [
@@ -61,8 +81,14 @@ class SignatureInfo
                 'der Link nicht mehr gilt oder sich nicht öffnen lässt.',
                 'Ihre E-Mail-Adresse falsch ist.',
             ],
-        ],
-    ];
+        ] : [
+            'title' => 'Wenn etwas nicht klappt',
+            'paragraphs' => ['Melden Sie sich bei der Klassenlehrperson, zum Beispiel wenn Sie das Blatt nicht erhalten oder verloren haben.'],
+            'items' => [],
+        ];
+
+        return $sections;
+    }
 
     /** Schluss vor dem Kontakt */
     public const CONTACT = 'Bei Fragen zum Ablauf hilft Ihnen die Sekundarschule weiter:';
@@ -90,7 +116,7 @@ class SignatureInfo
         }
         $y = $this->text($pdf, $y + 4, self::TITLE, 18, 'B', 5);
         $y = $this->text($pdf, $y, self::LEAD, 11, '', 5);
-        foreach (self::SECTIONS as $section) {
+        foreach (self::sections() as $section) {
             $y = $this->text($pdf, $y, $section['title'], 12, 'B', 1.5);
             foreach ($section['paragraphs'] as $paragraph) {
                 $y = $this->text($pdf, $y, $paragraph, 10.5, '', 2);
@@ -119,7 +145,7 @@ class SignatureInfo
      */
     public static function props(): array
     {
-        return ['title' => self::TITLE, 'lead' => self::LEAD, 'sections' => self::SECTIONS, 'contact' => self::CONTACT];
+        return ['title' => self::TITLE, 'lead' => self::LEAD, 'sections' => self::sections(), 'contact' => self::CONTACT];
     }
 
     private function text(TCPDF $pdf, float $y, string $text, float $size, string $style, float $gap): float

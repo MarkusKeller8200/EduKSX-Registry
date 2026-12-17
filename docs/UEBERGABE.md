@@ -14,9 +14,10 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 - Entscheid Markus: alle drei Schritte. Umgesetzt sind Schritt 1 (`App\Support\HashKey`, eigener Schlüssel für
   Prüfwerte) und Schritt 2 (Vorgänger-Schlüssel für Rückseite und besondere Angaben). Neue Prüfwerte immer über
   `HashKey` bilden, nie direkt mit `config('app.key')` (Test `KeyRotationTest`).
-- Offen: Schritt 3, Befehl `registry:schluessel-wechseln` mit Probelauf, der alle verschlüsselten Felder neu schreibt
-  (Cast `encrypted`, die beiden eigenen Casts, `SignedDocument`, `PaperScan`, `OnsiteSignature`), dazu ein Test mit der
-  Liste aller verschlüsselten Felder und der Durchlauf auf test. Plan im Issue.
+- Schritt 3 umgesetzt: Befehl `registry:schluessel-wechseln` mit `--probelauf` (`RotateKeysCommand`). Die Felder kommen
+  aus den Casts der Modelle; Spalten ausserhalb der Casts stehen in `RotateKeysCommand::DIRECT`. Wer neu ausserhalb
+  eines Casts verschlüsselt, trägt die Spalte dort ein (Test `KeyRotationCommandTest` schlägt sonst an).
+- Offen: Durchlauf auf test nach `DEPLOY.md` «Schlüssel wechseln»; erst danach Issue 340 abhaken.
 
 ## Nachtrag 2026-12-17 (4): Elternzugang (#343)
 

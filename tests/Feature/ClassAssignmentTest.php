@@ -335,7 +335,8 @@ final class ClassAssignmentTest extends TestCase
         $step = $this->step();
         $this->assertSame('6 Kinder mit Klasse, 0 nur mit Schulhaus', $step['progress']);
         $this->assertSame('done', $step['state']);
-        $this->assertStringNotContainsString('8', $step['progress'].$step['note']);
+        // ohne Datum: der Hinweis nennt den Tag des Abschlusses, und der kann eine 8 enthalten (z. B. 18.12.)
+        $this->assertStringNotContainsString('8', $step['progress'].preg_replace('/\d{1,2}\.\d{1,2}\.\d{4}/', '', $step['note']));
         $this->assertStringNotContainsString('ohne Klasse', $step['progress']);
 
         // Link auf der Seite der Einschulung nur mit Recht (über auth.can in der Oberfläche)

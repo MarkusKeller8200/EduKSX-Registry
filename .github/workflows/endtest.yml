@@ -1,0 +1,86 @@
+name: endtest
+
+# Endtest der Hauptabläufe im Browser (#341): folgt dem geführten Rundgang der Demo durch alle Schritte des Übertritts,
+# in der Rolle des jeweiligen Schritts, mit erfundenen Zufallsdaten. Bewusst nicht bei jedem Push (Entscheid Markus
+# 17.12.2026: Oberflächentests nur als Endtest, die Läufe für Entwicklung und Test bleiben schnell), sondern:
+# - wenn eine Version freigegeben wird (Push mit geänderter Datei VERSION) – «release» wartet auf diesen Lauf
+#   (.github/blueprint.toml → release_nach);
+# - wenn sich der Endtest selbst ändert;
+# - von Hand: Run workflow (z. B. vor einer Beta oder wenn ein Release an einem späteren Commit entstehen soll).
+on:
+  push:
+    paths:
+      - VERSION
+      - scripts/endtest.mjs
+      - .github/workflows/endtest.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: endtest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  endtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      APP_ENV: local
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8000
+      REGISTRY_DEMO: 'true'
+      GLOSSARY_EMBED_ENABLED: 'false'
+      PHP_CLI_SERVER_WORKERS: '4'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
+      - name: Node 26
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Zwischenspeicher Composer und npm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/composer
+            ~/.npm
+          key: deps-${{ runner.os }}-${{ hashFiles('composer.lock', 'package-lock.json') }}
+          restore-keys: |
+            deps-${{ runner.os }}-
+
+      - name: Anwendung einrichten
+        run: composer setup
+
+      - name: Demo mit Zufallsdaten
+        run: php artisan registry:demo-zuruecksetzen --force --seed=341
+
+      - name: Server starten
+        run: |
+          nohup php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:8000/ && exit 0; sleep 1; done
+          cat storage/logs/serve.log; exit 1
+
+      - name: Playwright
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.66.0
+          npx playwright install --with-deps chromium
+
+      - name: Hauptabläufe durchspielen
+        run: node scripts/endtest.mjs http://127.0.0.1:8000
+
+      - name: Serverprotokoll bei Fehler
+        if: ${{ failure() }}
+        run: tail -n 200 storage/logs/serve.log storage/logs/*.log || true

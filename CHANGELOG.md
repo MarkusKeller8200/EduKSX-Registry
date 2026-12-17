@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Umzug prüft das Recht vorab (#379):** `registry:datenbank-umziehen` prüft schon in der Prüfung, also auch mit
+  `--probelauf`, ob der Benutzer der Datenbank `session_replication_role` setzen darf (Superuser oder
+  `SET ON PARAMETER`). Fehlt das Recht, bricht der Befehl vor jedem Schreiben ab und nennt den nötigen `GRANT`.
+
 - **SitemapTest kennt `/metrics` (#381):** Die Route `GET /metrics` aus `eduksx/core` ab 0.9.0 (Core #161) ist keine
   Seite und steht in den Ausnahmen des Tests. Mit Core 0.8.0 ohne Wirkung; der Test bleibt mit dem nächsten Core grün.
 

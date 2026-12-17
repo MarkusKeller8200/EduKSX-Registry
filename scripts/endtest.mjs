@@ -106,7 +106,9 @@ const CHOICES = [
 async function completeForm(label, href) {
     await page.goto(BASE + href, { waitUntil: 'networkidle' });
     await expectPage(label);
-    const button = (name) => page.getByRole('button', { name, exact: true });
+    // Knöpfe der Leiste unten am Formular (die Karte des Rundgangs hat auch «Weiter»)
+    const bar = page.locator('div.sticky.bottom-0');
+    const button = (name) => bar.getByRole('button', { name, exact: true });
     for (let guard = 0; guard < 10; guard++) {
         // Personalien bestätigen
         for (const box of await page

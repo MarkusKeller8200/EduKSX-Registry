@@ -267,7 +267,7 @@ async function checkCsvFiles() {
         problems.push(`${where}: kein Bestätigungscode im Banner`);
         return;
     }
-    await page.getByLabel('Code').fill(code);
+    await page.locator('input[autocomplete="one-time-code"]').fill(code);
     await page.getByRole('button', { name: 'Bestätigen' }).click();
     await page.waitForLoadState('networkidle');
 

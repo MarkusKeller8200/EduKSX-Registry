@@ -13,6 +13,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- Schlüsselwechsel auch mit Schlüsseln im Volume: Prüfwert- und Vorgänger-Schlüssel liest der Container aus
+  `storage/app/` (`.hash_key`, `.app_previous_keys` …), wenn die Umgebung sie nicht setzt; so lässt sich der Wechsel
+  auf test ohne Zugriff auf den Stack-Ordner durchspielen; nur ausserhalb von production (#340, Auflage 1276).
+
 - **Übertrittsdaten ohne Schullaufbahn von Hand löschen (#363, Auflage 1251):** Ruht die Schullaufbahn, zeigt die
   Seite der Einschulung den Löschvorschlag: ab 30 Tagen nach Beginn des Sek-Schuljahrs, nur mit «Einschulungen
   verwalten», frischem zweitem Faktor und Bestätigung. Kinder mit laufendem Rekurs oder mit einem Dokument beim

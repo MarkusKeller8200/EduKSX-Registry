@@ -157,7 +157,8 @@ nicht; das ist ein eigener Schritt im Betrieb (MarKusSX-Operation).
 
 ## Schlüssel wechseln (#340)
 
-Stand 17.12.2026: Der Ablauf ist vollständig gebaut, aber noch auf keiner Umgebung durchgespielt.
+Stand 17.12.2026: Auf test einmal vollständig durchgespielt (Variante «Schlüssel im Volume» unten): Wechsel, Kontrolle
+0, Vorgänger entfernt, Kontrolle ohne Vorgänger 0, nichts unlesbar. In Produktion noch nie gelaufen.
 
 Drei Schlüssel verschlüsseln Daten: `APP_KEY`, `REGISTRY_SPECIAL_NEEDS_KEY` (Rückseite) und
 `REGISTRY_SPECIAL_DETAILS_KEY` (besondere Angaben). Davon getrennt sind die Schlüssel für **Prüfwerte** (Einmalcodes,
@@ -207,6 +208,31 @@ Zurücksetzen des Passworts verfallen.
 Nach einem geplanten Wechsel bleibt der frühere `APP_KEY` als `REGISTRY_HASH_KEY` und der frühere Schlüssel der
 Rückseite als `REGISTRY_SPECIAL_NEEDS_HASH_KEY` auf dem Server. Sie verschlüsseln nichts mehr, sobald Schritt 5 erledigt
 ist, schützen aber weiter die Prüfwerte.
+
+### Schlüssel im Volume (test, Schulung, Demo)
+
+Wo der Container seine Schlüssel selbst im Volume erzeugt und der Stack-Ordner schreibgeschützt ist (eduksx-test-01),
+liegen auch die Werte für den Wechsel als Datei im Volume, je eine Zeile, Rechte 600 (Entscheid 17.12.2026). Der Start
+liest sie nur ausserhalb von `APP_ENV=production` und nur, wenn die gleichnamige Variable in der Umgebung leer ist;
+erzeugt werden sie nie. In production meldet der Start eine solche Datei nur (Auflage 1276). Anlegen im App-Container
+als `www-data` mit `umask 077`, z. B. `docker compose exec -u www-data app sh -c 'umask 077; cp storage/app/.app_key
+storage/app/.hash_key'`.
+
+| Datei in `storage/app/` | Variable |
+| --- | --- |
+| `.hash_key` | `REGISTRY_HASH_KEY` (bleibt nach dem Wechsel) |
+| `.special_needs_hash_key` | `REGISTRY_SPECIAL_NEEDS_HASH_KEY` (bleibt nach dem Wechsel) |
+| `.app_previous_keys` | `APP_PREVIOUS_KEYS` (nur bis Schritt 5) |
+| `.special_needs_previous_keys` | `REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS` (nur bis Schritt 5) |
+| `.special_details_previous_keys` | `REGISTRY_SPECIAL_DETAILS_PREVIOUS_KEYS` (nur bis Schritt 5) |
+
+Ablauf wie oben, nur im App-Container (`docker compose exec app …`): Schritt 2 schreibt den bisherigen Inhalt von
+`.app_key` nach `.hash_key` und von `.special_needs_key` nach `.special_needs_hash_key`; Schritt 3 legt die bisherigen
+Werte in die `…previous_keys`-Dateien und schreibt neue Werte in `.app_key`, `.special_needs_key` und
+`.special_details_key`; Schritt 5 löscht die `…previous_keys`-Dateien und startet die Container neu. Die Prüfwert-
+Schlüssel liegen damit wie der `APP_KEY` in derselben Sicherung wie die Daten – für erfundene Daten in Ordnung, in
+Produktion gehören alle Schlüssel in die Umgebung bzw. ein Secret. Sicherungen des Volumes aus der Zeit des Wechsels
+enthalten auch die Vorgänger-Schlüssel; das Verfahren nicht auf Produktion übertragen.
 
 ### Wechsel nach einem Vorfall
 

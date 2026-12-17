@@ -28,7 +28,7 @@
 
 > 2026-12-13: Zusatzrolle «Auskunft» in der Benutzerverwaltung (#261 Teil A, Branch `claude/auskunft-rolle-1797161301`, PR folgt): Vier-Augen-Antrag mit Geschäftsnummer auf der Kontoseite (Hauptrolle bleibt, gesetzt wird nur `subject_access_at`), Bestätigung wie jeder Rollenantrag durch eine zweite berechtigte Person (auch Administration), Entzug dort ohne zweite Person; auch zur Hauptrolle `admin` (Entscheid Projektverantwortliche:r 13.12.2026, Auflagen 925/926 aufgehoben), nicht für Testpersonen, «Alle Rollen» und Primar-Verwaltung; Mitteilung an Person und Schulleitung auf jedem Weg; Filter «Auskunft» der Benutzerliste; Befehl `registry:auskunft-rolle` nur noch Notweg, mit `--auftrag` auch beim Entziehen. Migration `2026_12_17_030100`, Auflagen 925–929. Teil B: #267.
 
-> 2026-12-17: PostgreSQL im Betrieb (#333): Compose-Zusatz `docker/compose.postgres.yaml`, Abzug vor dem Update in `registry-deploy`, Anleitung in `DEPLOY.md`. Offen: Durchlauf auf test (Markus am Server), Entscheid zum Umzug bestehender Daten, Wiederherstellung auf einen Zeitpunkt (MarKusSX-Operation).
+> 2026-12-17: PostgreSQL im Betrieb (#333): Compose-Zusatz `docker/compose.postgres.yaml`, Abzug vor dem Update in `registry-deploy`, Anleitung in `DEPLOY.md`. Umzug bestehender Daten mit `registry:datenbank-umziehen` (#368). Offen: Durchlauf auf test (Markus am Server), Wiederherstellung auf einen Zeitpunkt (MarKusSX-Operation).
 
 > 2026-12-17: Übertrittsdaten ohne Schullaufbahn von Hand löschen (#363, PR #364, Entscheid Markus): Löschvorschlag auf der Seite der Einschulung bei ruhender Schullaufbahn (`RoundDataDeletion`), nur abgeschlossene Einschulung, ab Stichtag + 30 Tage, mit Archiv-Vermerk. Auflagen 1251, 1253, 1254; Frist und Archivpflicht offen (#22, #255).
 

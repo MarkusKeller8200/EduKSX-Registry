@@ -483,7 +483,7 @@ final class PrimaryManualEntryTest extends TestCase
 
         // erlaubt: Kontaktangaben derselben Person, die zweite Person ändern oder entfernen
         $put([['email' => 'eva.neu@familie.example'] + $eva, ['first_name' => 'Moritz'] + $max])->assertSessionHasNoErrors();
-        $put([$eva])->assertSessionHasNoErrors();
+        $put([['email' => 'eva.neu@familie.example'] + $eva])->assertSessionHasNoErrors();
         $this->assertSame($access->id, ParentAccess::query()->whereNotNull('no_access_at')->sole()->id);
         $this->assertSame('eva.neu@familie.example', $access->guardian->refresh()->email);
 

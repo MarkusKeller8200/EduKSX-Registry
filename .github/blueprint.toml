@@ -277,6 +277,20 @@ umgebungen = ["entwicklung", "test", "produktion"]
 # X.Y.Z-beta.N, Pre-Release) und «stabil» (finale Version X.Y.Z)
 kanaele = ["entwicklung", "beta", "stabil"]
 
+[container]
+# Container-Images (#166): Workflow container.yml baut je Modul ein Image, pusht es nach ghcr.io, signiert es mit cosign
+# (ohne Schlüssel, über OIDC) und hängt einen Herkunftsnachweis an; Pull Requests bauen nur und prüfen, dass das Image
+# nicht als root läuft. Ein Image je Modul bleibt das Konzept; gemeinsam ist das Basis-Image.
+# Vorbereitet (Entscheid 17.12.2026): bleibt aus, bis ein Basis-Image gebaut ist; heute baut und signiert image.yml.
+aktiv = false
+# Dieses Repository baut das gemeinsame Basis-Image: apply.py legt docker/basis/ an (Dockerfile mit eigenem Benutzer
+# «app», Healthcheck, Entrypoint für web, worker, scheduler) → ghcr.io/<owner>/<repo>-basis. Andere Projekte bauen mit
+# «FROM ghcr.io/<owner>/<repo>-basis@sha256:…» darauf auf und setzen nur WEB_BEFEHL, WORKER_BEFEHL, SCHEDULER_BEFEHL.
+basis = false
+# Module, z. B. [{ name = "web", dockerfile = "Dockerfile", kontext = "." }] → ghcr.io/<owner>/<repo>-web
+images = [{ name = "web", dockerfile = "Dockerfile", kontext = "." }]
+signieren = true                  # cosign-Signatur und Herkunftsnachweis bei jedem Push (nicht bei Pull Requests)
+
 [konformitaet]
 # Workflow «Konformität prüfen»: monatlich die Pflichtregeln prüfen (About, Dokumente, Issues/Meilensteine,
 # Versionierung, Umgebungen, KI-Übergabe) und Abweichungen in einem Issue sammeln. Vom Blueprint aus:

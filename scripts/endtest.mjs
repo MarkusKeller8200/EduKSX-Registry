@@ -98,6 +98,18 @@ const CHOICES = [
     [/^Hat das Kind sonderpädagogische Massnahmen/, 'Nein'],
 ];
 
+/** Fehlermeldungen des Formulars für den Befund (nur Meldungstexte, keine Eingaben; Daten sind erfunden) */
+async function formErrors() {
+    const texts = await page
+        .locator('[role=alert], [id$="-error"], .text-destructive')
+        .allTextContents()
+        .catch(() => []);
+    const list = [...new Set(texts.map((t) => t.replace(/\s+/g, ' ').trim()))]
+        .filter(Boolean)
+        .join(' / ');
+    return list ? ` (${list.slice(0, 400)})` : '';
+}
+
 /**
  * Formular eines Kindes mit Entwurf ausfüllen und abschliessen (#367): Schritt für Schritt nur die Pflichtangaben, die
  * noch fehlen (Personalien bestätigt, Stufen, Gesprächsdatum, Erklärung «einverstanden»), dann speichern und
@@ -110,6 +122,10 @@ async function completeForm(label, href) {
     const bar = page.locator('div.sticky.bottom-0');
     const button = (name) => bar.getByRole('button', { name, exact: true });
     for (let guard = 0; guard < 10; guard++) {
+        // letzter Schritt: alles Nötige ist mit «Weiter» gespeichert (abgeschlossen wird der gespeicherte Stand)
+        if ((await button('Abschliessen').count()) > 0) {
+            break;
+        }
         // Personalien bestätigen
         for (const box of await page
             .getByRole('checkbox', { name: /geprüft/ })
@@ -151,48 +167,43 @@ async function completeForm(label, href) {
                 await input.fill(TODAY);
             }
         }
-        if ((await button('Abschliessen').count()) > 0) {
-            break;
-        }
         if ((await button('Weiter').count()) === 0) {
             problems.push(`${label}: weder «Weiter» noch «Abschliessen»`);
             return;
         }
-        const before = page.url();
+        const before = await page.evaluate(() => window.location.hash);
         await button('Weiter').click();
+        // gespeichert und weiter, wenn das Fragment den nächsten Schritt nennt
+        const moved = await page
+            .waitForFunction((hash) => window.location.hash !== hash, before, {
+                timeout: 15_000,
+            })
+            .then(() => true)
+            .catch(() => false);
         await page.waitForLoadState('networkidle');
-        if (page.url() === before) {
-            const error = await page
-                .locator('[role=alert], .text-destructive')
-                .first()
-                .textContent()
-                .catch(() => null);
+        if (!moved) {
             problems.push(
-                `${label}: «Weiter» bleibt auf dem Schritt${error ? ` (${error.trim()})` : ''}`,
+                `${label}: «Weiter» bleibt auf ${before || 'dem ersten Schritt'}${await formErrors()}`,
             );
             return;
         }
     }
-    await button('Entwurf speichern').click();
-    await page.waitForLoadState('networkidle');
     await button('Abschliessen').click();
-    await page
-        .getByRole('alertdialog')
+    const dialog = page.getByRole('alertdialog');
+    await dialog
         .getByRole('button', { name: 'Abschliessen', exact: true })
         .click();
+    await dialog.waitFor({ state: 'hidden', timeout: 30_000 }).catch(() => {});
     await page.waitForLoadState('networkidle');
     const done = await page
         .getByText('Formular abgeschlossen', { exact: false })
         .first()
-        .isVisible()
+        .waitFor({ timeout: 15_000 })
+        .then(() => true)
         .catch(() => false);
     if (!done || (await button('Abschliessen').count()) > 0) {
-        const error = await page
-            .locator('[role=alert]')
-            .allTextContents()
-            .catch(() => []);
         problems.push(
-            `${label}: Formular nicht abgeschlossen${error.length ? ` (${error.join(' / ').replace(/\s+/g, ' ').slice(0, 300)})` : ''}`,
+            `${label}: Formular nicht abgeschlossen${await formErrors()}`,
         );
         return;
     }
@@ -222,7 +233,11 @@ async function checkCsvFiles() {
         return;
     }
     await select.selectOption(value);
-    await page.getByRole('button', { name: 'Wechseln', exact: true }).click();
+    // Der Wechsel erneuert die Sitzung: erst weiter, wenn die Antwort mit dem neuen Cookie da ist
+    await Promise.all([
+        page.waitForResponse((r) => r.url().includes('/testmodus/person/')),
+        page.getByRole('button', { name: 'Wechseln', exact: true }).click(),
+    ]);
     await page.waitForLoadState('networkidle');
 
     where = 'CSV-Dateien, Einschulung';
@@ -231,9 +246,14 @@ async function checkCsvFiles() {
     });
     const round = /\/einschulungen\/([0-9a-f-]{36})/.exec(page.url())?.[1];
     if (!round) {
-        problems.push(`${where}: keine laufende Einschulung gefunden`);
+        problems.push(
+            `${where}: keine laufende Einschulung gefunden (${new URL(page.url()).pathname})`,
+        );
         return;
     }
+    // In der Demo ist die Klasseneinteilung an (Entscheid 6 im Inventar): die Dateien gibt es erst nach ihrem Abschluss
+    await completeClassAssignment(round);
+    where = 'CSV-Dateien, Einschulung';
     await page.goto(`${BASE}/verwaltung/einschulungen/${round}`, {
         waitUntil: 'networkidle',
     });
@@ -312,6 +332,67 @@ async function checkCsvFiles() {
         console.log(
             `✓ ${file.label}: ${header.length} Spalten, ${lines.length - 1} Zeilen`,
         );
+    }
+}
+
+/**
+ * Klasseneinteilung abschliessen (Eingabe als Administration): alle Kinder ohne Klasse gesammelt der ersten Klasse der
+ * Sek zuteilen, dann «Einteilung abschliessen». Ist die Einteilung schon abgeschlossen oder ruht sie, nichts tun.
+ */
+async function completeClassAssignment(round) {
+    where = 'Klasseneinteilung abschliessen';
+    const path = `${BASE}/verwaltung/einschulungen/${round}/klasseneinteilung`;
+    for (const state of ['unassigned', 'house_only']) {
+        await page.goto(`${path}?state=${state}`, { waitUntil: 'networkidle' });
+        if (new URL(page.url()).pathname !== new URL(path).pathname) {
+            return; // Klasseneinteilung ruht
+        }
+        const all = page.getByRole('checkbox', {
+            name: 'Alle angezeigten Kinder auswählen',
+        });
+        if ((await all.count()) === 0 || !(await all.isEnabled())) {
+            continue;
+        }
+        await all.check();
+        const bulk = page.getByRole('region', { name: 'Sammelauswahl' });
+        const target = bulk.getByLabel('Zuteilen zu …');
+        const value = await target
+            .locator('option')
+            .evaluateAll(
+                (options) =>
+                    options.find((o) => o.value.startsWith('c:'))?.value ?? '',
+            );
+        if (value === '') {
+            problems.push(`${where}: keine Klasse der Sek zum Zuteilen`);
+            return;
+        }
+        await target.selectOption(value);
+        await bulk
+            .getByRole('button', { name: 'Zuteilen', exact: true })
+            .click();
+        await page.waitForLoadState('networkidle');
+        await page.waitForTimeout(500);
+    }
+    await page.goto(path, { waitUntil: 'networkidle' });
+    const start = page.getByRole('button', { name: 'Einteilung abschliessen' });
+    if ((await start.count()) === 0) {
+        return; // schon abgeschlossen
+    }
+    await start.click();
+    const dialog = page.getByRole('alertdialog');
+    await dialog
+        .getByRole('button', { name: 'Abschliessen', exact: true })
+        .click();
+    await dialog.waitFor({ state: 'hidden', timeout: 30_000 }).catch(() => {});
+    await page.waitForLoadState('networkidle');
+    const done = await page
+        .getByText('Einteilung abgeschlossen am', { exact: false })
+        .first()
+        .waitFor({ timeout: 15_000 })
+        .then(() => true)
+        .catch(() => false);
+    if (!done) {
+        problems.push(`${where}: nicht abgeschlossen${await formErrors()}`);
     }
 }
 

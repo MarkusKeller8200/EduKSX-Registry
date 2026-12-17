@@ -33,7 +33,7 @@ final class SitemapTest extends TestCase
     private const NOT_PAGES = [
         // Technik und Steckbrief; Suchmaschinen (S5/S6)
         '/robots.txt', '/sitemap.xml', '/.well-known/eduksx-module.json', '/up', '/health', '/openapi/registry-v1.json', '/storage/{path}',
-        // Kennzahlen aus eduksx/core ab 0.9.0 (Core #161), keine Seite (#381)
+        // Kennzahlen aus eduksx/core ab 0.9.0 (Core #161), keine Seite (#381); siehe CORE_ROUTES
         '/metrics',
         '/_inertia/devtools/entries', '/_inertia/devtools/entries/{id}',
         // unbekannte Adresse: Seite «Seite nicht gefunden» (#308)
@@ -49,6 +49,9 @@ final class SitemapTest extends TestCase
         '/verwaltung/vorlagen/{template}', '/uebertritt/vorlagen/{template}', '/demo/beispieldateien/{file}',
         '/demo/postfach/{mail}/anhang/{index}', '/uebertritt/terminfenster/kalender/belegt',
     ];
+
+    /** Ausnahmen für Routen aus eduksx/core, die erst eine neuere Core-Version mitbringt (#381); fehlen sie, ist das kein veralteter Eintrag */
+    private const CORE_ROUTES = ['/metrics'];
 
     /** Menüpunkte, die noch folgen (`ready: false`), ohne Route */
     private const PLANNED = ['/admin/servicekonten'];
@@ -210,7 +213,7 @@ final class SitemapTest extends TestCase
         // Ausnahmen, die es nicht mehr gibt, aus der Liste entfernen (Demo-Routen fehlen ohne Demo-Modus)
         $stale = array_values(array_filter(
             self::NOT_PAGES,
-            fn (string $uri): bool => ! in_array($uri, $uris, true) && ! str_starts_with($uri, '/demo/') && ! str_starts_with($uri, '/_inertia/'),
+            fn (string $uri): bool => ! in_array($uri, $uris, true) && ! in_array($uri, self::CORE_ROUTES, true) && ! str_starts_with($uri, '/demo/') && ! str_starts_with($uri, '/_inertia/'),
         ));
 
         $this->assertSame([], $stale);

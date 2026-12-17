@@ -47,6 +47,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- **Endtest der Hauptabläufe im Browser (#341):** Der Workflow `endtest` spielt mit `scripts/endtest.mjs` den geführten
+  Rundgang der Demo durch (alle Schritte des Übertritts in der jeweiligen Rolle, samt Elternzugang und vorbereiteten
+  Beispielen) und prüft die öffentlichen Seiten. Er läuft nur, wenn eine Version freigegeben wird (geänderte Datei
+  `VERSION`), bei Änderungen am Endtest und von Hand; `release` wartet auf ihn. Die Läufe bei jedem Push bleiben gleich.
 - Docker-Image signiert (#332): Der Workflow `image` signiert jedes Image mit cosign (ohne Schlüssel) und hängt einen
   Herkunftsnachweis an; Prüfbefehle in `DEPLOY.md` › «Signatur prüfen».
 

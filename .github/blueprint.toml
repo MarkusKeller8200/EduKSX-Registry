@@ -145,7 +145,7 @@ release_titel = "{kurz} {version}"
 # Workflows (Namen), die für den Release-Commit grün sein müssen, z. B. ["pruefungen"] oder ["pruefungen", "installer"].
 # Leer = Release ohne Prüfung – das ist nur mit Begründung in «ohne_pruefung» eine gewollte Ausnahme; sonst warnen
 # release.py und apply.py (start.py trägt «pruefungen» ein).
-release_nach = ["ci"]
+release_nach = ["ci", "endtest"]  # endtest: Hauptabläufe im Browser (#341), läuft beim Push mit geänderter VERSION
 ohne_pruefung = ""                # Begründung für ein Release ohne Prüfung, z. B. "reines Doku-Repository"
 # Workflows (Name oder Datei), die nach einem neuen Release starten sollen, z. B. ["paket"] für ein npm-Paket am
 # Release. Sie brauchen «workflow_dispatch» mit der Eingabe «tag» (z. B. v0.2.0). Nötig, weil ein Release, das

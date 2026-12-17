@@ -31,6 +31,7 @@ jobs:
       APP_DEBUG: 'false'
       APP_URL: http://127.0.0.1:8000
       REGISTRY_DEMO: 'true'
+      REGISTRY_PARENT_ACCESS: 'true' # Elternzugang gehört zur Januar-Fassung (Entscheid Markus 17.12.2026)
       GLOSSARY_EMBED_ENABLED: 'false'
       PHP_CLI_SERVER_WORKERS: '4'
     steps:

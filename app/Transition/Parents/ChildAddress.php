@@ -6,14 +6,15 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 
 /**
- * Adresse des Kindes im Elternzugang (Auflage 751, #343): sichtbar und korrigierbar nur für eine erziehungsberechtigte
- * Person, deren eigene Adresse aus der Gemeindeliste (Strasse und PLZ) mit der Adresse des Kindes übereinstimmt. Fehlt
- * eine der Angaben oder weichen sie ab, bleibt die Adresse verborgen (datenschutzfreundliche Vorgabe).
+ * Adresse und Telefon des Kindes im Elternzugang (Auflagen 751, 1247, #343): sichtbar und korrigierbar nur für eine
+ * erziehungsberechtigte Person, deren eigene Adresse aus der Gemeindeliste (Strasse und PLZ) mit der Adresse des Kindes
+ * übereinstimmt. Fehlt eine der Angaben oder weichen sie ab, bleiben sie verborgen (datenschutzfreundliche Vorgabe):
+ * Auch die Telefonnummer des Haushalts verriete sonst, wo das Kind lebt.
  */
 final class ChildAddress
 {
-    /** Felder des Kindes, die nur bei gleicher Adresse erscheinen */
-    public const FIELDS = ['street_address', 'postal_code', 'locality'];
+    /** Felder des Kindes, die nur bei gleicher Adresse erscheinen (Telefon: Auflage 1247) */
+    public const FIELDS = ['street_address', 'postal_code', 'locality', 'phone'];
 
     public static function visibleTo(TransitionGuardian $guardian, TransitionStudent $student): bool
     {

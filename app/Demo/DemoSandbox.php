@@ -549,6 +549,8 @@ final class DemoSandbox
             'database' => $path,
             'prefix' => '',
             'foreign_key_constraints' => true,
+            // parallele Anfragen derselben Spielwiese (Doppelklick, Inertia) warten statt «database is locked» (#367)
+            'busy_timeout' => 5000,
         ]]);
         DB::purge($name);
         if ($remember && self::$previousDefault === null) {

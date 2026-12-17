@@ -76,18 +76,21 @@ final class ParentReportsTest extends TestCase
             ->where('address_hidden', false)->where('child.postal_code', '9999')->where('child.locality', 'Testdorf'));
         $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'street_address', 'value' => 'Musterweg 2'])->assertSessionHasNoErrors();
 
-        // Adresse der Mutter weicht ab: nichts von der Adresse des Kindes, keine Korrektur der Adresse
+        $this->student->forceFill(['phone' => '099 111 22 33'])->save();
+        $this->get('/eltern/angaben')->assertInertia(fn (AssertableInertia $page) => $page->where('child.phone', '099 111 22 33'));
+
+        // Adresse der Mutter weicht ab: nichts von Adresse und Telefon des Kindes, keine Korrektur (Auflagen 751, 1247)
         $this->mother->forceFill(['details' => ['street_address' => 'Anderweg 7', 'postal_code' => '9999']])->save();
         $response = $this->get('/eltern/angaben')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('address_hidden', true)->where('child.street_address', null)->where('child.postal_code', null)
-            ->where('child.locality', null)->where('child.family_name', 'Bärtschi'));
+            ->where('child.locality', null)->where('child.phone', null)->where('child.family_name', 'Bärtschi'));
         $props = $this->assertParentProps($response, DetailsController::PROPS);
         $json = (string) json_encode($props, JSON_UNESCAPED_UNICODE);
         $this->assertSame([], $props['reports'], 'Offene Meldung zur Adresse erscheint nicht mehr');
-        foreach (['Musterweg', 'Testdorf'] as $value) {
+        foreach (['Musterweg', 'Testdorf', '099 111 22 33'] as $value) {
             $this->assertStringNotContainsString($value, $json, $value);
         }
-        foreach (['street_address', 'postal_code', 'locality'] as $field) {
+        foreach (['street_address', 'postal_code', 'locality', 'phone'] as $field) {
             $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => $field, 'value' => 'x'])->assertNotFound();
         }
         $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe'])->assertSessionHasNoErrors();

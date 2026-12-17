@@ -172,7 +172,10 @@ Rückseite.
 2. **Prüfwerte festhalten**, damit kein Code und kein gedrucktes Formular entwertet wird: `REGISTRY_HASH_KEY` auf den
    bisherigen `APP_KEY` setzen (ganze Zeichenfolge samt `base64:`), `REGISTRY_SPECIAL_NEEDS_HASH_KEY` auf den
    bisherigen `REGISTRY_SPECIAL_NEEDS_KEY`. Diese beiden Werte bleiben danach unverändert.
-3. **Neuen Schlüssel setzen, bisherigen als Vorgänger:** `APP_KEY` neu, bisheriger Wert in `APP_PREVIOUS_KEYS`;
+3. **Vorher leeren:** Warteschlange leer laufen lassen und `failed_jobs` prüfen (`php artisan queue:failed`):
+   Mail-Aufträge sind mit dem `APP_KEY` verschlüsselt und lassen sich nach dem Wechsel nicht mehr lesen. Laufende
+   Escola-Sitzungen beenden; sie liegen verschlüsselt in Sitzung und Cache (Auflage 1272).
+   **Neuen Schlüssel setzen, bisherigen als Vorgänger:** `APP_KEY` neu, bisheriger Wert in `APP_PREVIOUS_KEYS`;
    `REGISTRY_SPECIAL_NEEDS_KEY` neu, bisheriger Wert in `REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS`; gleich für
    `REGISTRY_SPECIAL_DETAILS_KEY` und `REGISTRY_SPECIAL_DETAILS_PREVIOUS_KEYS`. Erzeugt der Container den `APP_KEY`
    selbst (`storage/app/.app_key` im Volume), wird der neue Wert dort oder in der Umgebung gesetzt; sonst startet der
@@ -188,9 +191,13 @@ Rückseite.
    Zuerst auf test durchspielen. Für den Lauf:
    - direkt davor nochmals sichern;
    - Wartungsmodus einschalten (`php artisan down`) und Worker und Scheduler anhalten, danach wieder starten;
+   - in Produktion ohne Debug-Modus (`APP_DEBUG=false`) und mit `zend.exception_ignore_args=On`, damit ein Fehler keine
+     Klartexte in einen Stacktrace schreibt (Auflage 1273);
+   - der Befehl bricht ab, wenn ein Vorgänger gesetzt, der zugehörige Prüfwert-Schlüssel aber leer ist (Schritt 2
+     vergessen, Auflage 1271);
    - der Befehl läuft nicht in einer Transaktion: nach einem Abbruch einfach erneut starten;
-   - der Lauf steht mit Anzahlen im Sicherheitsprotokoll (`keys.rewritten`); die Anzahlen gehören nicht in ein
-     öffentliches Issue.
+   - der Lauf steht mit Anzahlen im Sicherheitsprotokoll (`keys.rewritten`, auch ein unvollständiger Lauf, Auflage 1270);
+     die Anzahlen gehören nicht in ein öffentliches Issue.
 5. **Vorgänger entfernen**, sobald Schritt 4 ohne Rest durchgelaufen ist. Die neuen Werte in die Schlüsselsicherung
    aufnehmen (`docs/BETRIEB-SCHULE.md` § 6).
 

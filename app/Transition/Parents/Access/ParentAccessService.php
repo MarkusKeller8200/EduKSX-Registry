@@ -398,22 +398,6 @@ final class ParentAccessService
         $this->log('parent_access.no_access_set', $access, $actor);
     }
 
-    /**
-     * Vermerk «kein Elternzugang» auf eine neu angelegte Person übertragen (#350, Auflage 755): Wird eine Person wegen
-     * geänderter Personalien neu angelegt, fällt ihr bisheriger Zugang mit der alten Zeile weg; der Vermerk bleibt mit
-     * dem ursprünglichen Zeitpunkt bestehen. Gilt unabhängig vom Schalter, damit ein Vermerk nie still verloren geht.
-     */
-    public function keepNoAccess(TransitionGuardian $guardian, Carbon $since, ?Actor $actor = null): ParentAccess
-    {
-        $access = $this->accessFor($guardian);
-        if ($access->no_access_at === null) {
-            $access->forceFill(['no_access_at' => $since])->save();
-            $this->log('parent_access.no_access_kept', $access, $actor);
-        }
-
-        return $access;
-    }
-
     /** Zugang ganz löschen (z. B. Person entfernt); Sitzungen enden, weil der Zugang fehlt. */
     public function delete(ParentAccess $access, ?Actor $actor = null): void
     {

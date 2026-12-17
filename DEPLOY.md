@@ -254,10 +254,16 @@ Entwicklung, die Demo und Selbst-Hosting. Die Datenbank läuft als Dienst `db` d
 
 | Schritt | Status |
 | --- | --- |
-| Compose-Zusatz, Sicherung vor dem Update im erzwungenen Befehl, Anleitung | Im Test |
-| Instanz auf test läuft mit PostgreSQL 18 | Offen – braucht Markus am Server |
-| Umzug bestehender Daten von SQLite | Im Test – Befehl `registry:datenbank-umziehen` (#368), Durchlauf auf test offen |
-| Wiederherstellung auf einen Zeitpunkt | Offen – mit MarKusSX-Operation |
+| Compose-Zusatz, Sicherung vor dem Update im erzwungenen Befehl, Anleitung | Im Test – auf dev noch nicht eingeschaltet |
+| Instanz auf test läuft mit PostgreSQL 18 | Erledigt – 17.12.2026, Stack `eduksx-test/registry` in MarKusSX-Operation (#203), `/health` meldet `database` und `migrations` als `ok` |
+| Umzug bestehender Daten von SQLite | Erledigt – 17.12.2026 auf test mit `registry:datenbank-umziehen` (#368), Anzahlen wie im Probelauf; Recht für die Rolle ohne Superuser siehe unten (#379) |
+| Wiederherstellung auf einen Zeitpunkt | Im Test – 17.12.2026 auf test bestanden (pgBackRest, Dienst `planer`); Zeitpunkt nach dem Umzug noch nicht geprüft |
+| Alte SQLite-Datei auf test löschen (Auflage 1257) | Offen – bis 16.01.2027 |
+
+Auf **test** (eduksx-test-01) gilt nicht der Ablauf unten mit `registry-deploy`, sondern der Stack in
+MarKusSX-Operation (`stacks/eduksx-test/registry/README.md`): eigenes PostgreSQL-Image mit pgBackRest, Geheimnisse über
+die Secret-Verwaltung, Ausrollen über den Workflow `stacks-ausrollen`. Die Anwendung arbeitet dort mit der Rolle
+`registry` ohne Superuser-Rechte.
 
 ### Einschalten (neue oder leere Instanz)
 
@@ -320,6 +326,12 @@ docker compose up -d
 docker compose exec -T app php artisan up
 ```
 
+  - **Rolle ohne Superuser-Rechte (#379):** Der Befehl setzt beim Kopieren `session_replication_role` und bricht sonst
+    mit «Superuser nötig» ab; der Probelauf prüft das noch nicht. Im Dienst `db` aus `compose.postgres.yaml` ist der
+    Benutzer der Anwendung Superuser, dort entfällt der Schritt. Wo die Anwendung eine eigene Rolle hat (test), gibt
+    der Datenbank-Admin das eine Recht vor Schritt 3 und entzieht es nach Schritt 4 wieder, auch nach einem Abbruch:
+    `GRANT SET ON PARAMETER session_replication_role TO <rolle>` bzw. `REVOKE SET ON PARAMETER … FROM <rolle>`
+    (als `postgres`, ab PostgreSQL 15). So am 17.12.2026 auf test durchgespielt.
   - Der Befehl verlangt denselben Migrationsstand in Quelle und Ziel (also dasselbe Image wie zuletzt unter SQLite),
     öffnet die SQLite-Datei nur lesend, kopiert in einer einzigen Transaktion und vergleicht am Ende die Zeilenzahl je
     Tabelle; bei einem Fehler bleibt das Ziel unverändert. Die Meldung nennt dann nur Tabelle und Fehlercode

@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Doku PostgreSQL (#333, #368):** `DEPLOY.md` hält den Stand auf test fest (PostgreSQL 18 seit 17.12.2026, Umzug von
+  SQLite durchgespielt) und beschreibt den Umzug mit einer Rolle ohne Superuser-Rechte (Recht
+  `session_replication_role` befristet geben, #379).
+
 - **`@eduksx/ui` kommt von npm (EduKSX-UI #223):** `package.json` bezieht das Paket neu aus der öffentlichen npm-Registry
   (`^0.13.0`) statt über die Adresse am GitHub-Release. Der Inhalt ist derselbe (gleiche Prüfsumme in
   `package-lock.json`); neue Versionen schlägt weiter der Workflow «Pakete aus Releases» vor (ab Blueprint 0.14.0,

@@ -1,0 +1,97 @@
+name: test-ausrollen
+
+# GitHub-Blueprint (#155): Test-Stacks in Komodo sofort ausrollen, nachdem ein Test-Image gepusht wurde.
+# Wiederverwendbar – ein eigener Workflow ruft ihn nach dem Push auf:
+#   ausrollen:
+#     needs: image
+#     uses: ./.github/workflows/test-ausrollen.yml
+# Einstellungen in [test_ausrollen] der .github/blueprint.toml; apply.py legt die Umgebung «test» (nur main) mit den
+# Variablen KOMODO_URL und KOMODO_TEST_STACKS an. Das Secret KOMODO_WEBHOOK_SECRET liegt nur in der Umgebung «test»
+# und wird nie ausgegeben. Ohne Secret endet der Job grün mit Hinweis. Nur Stacks mit «-test» im Namen.
+on:
+  workflow_call:
+    inputs:
+      stacks:
+        description: "Stacks (Komma oder Leerzeichen getrennt); leer = Variable KOMODO_TEST_STACKS"
+        type: string
+        required: false
+        default: ""
+
+permissions: {}
+
+jobs:
+  ausrollen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: test
+    permissions: {}
+    steps:
+      - name: Komodo-Webhook der Test-Stacks aufrufen
+        env:
+          KOMODO_URL: ${{ vars.KOMODO_URL }}
+          KOMODO_TEST_STACKS: ${{ inputs.stacks || vars.KOMODO_TEST_STACKS }}
+          KOMODO_BRANCH: ${{ vars.KOMODO_BRANCH || 'main' }}
+          KOMODO_WEBHOOK_SECRET: ${{ secrets.KOMODO_WEBHOOK_SECRET }}
+        run: |
+          python3 - <<'PY'
+          # --- test-ausrollen (nur Python-Standardbibliothek) ---
+          import hashlib, hmac, json, os, re, sys, urllib.error, urllib.request
+
+
+          def stacks_lesen(text):
+              namen = [s for s in re.split(r"[,\s]+", text or "") if s]
+              falsch = [s for s in namen if not re.fullmatch(r"[A-Za-z0-9_.-]+", s) or "-test" not in s.lower()]
+              return namen, falsch
+
+
+          def signatur(secret, body):
+              return "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+
+
+          def ziel(url, stack):
+              return f"{url.rstrip('/')}/listener/github/stack/{stack}/deploy"
+
+
+          def main(env, senden):
+              secret = env.get("KOMODO_WEBHOOK_SECRET", "")
+              if not secret:
+                  print("::notice title=Test ausrollen::Secret KOMODO_WEBHOOK_SECRET fehlt in der Umgebung «test» – nichts ausgerollt.")
+                  return 0
+              print(f"::add-mask::{secret}")
+              url = env.get("KOMODO_URL", "").strip()
+              if not url.startswith("https://"):
+                  print("::error title=Test ausrollen::Variable KOMODO_URL fehlt oder ist nicht https.")
+                  return 1
+              namen, falsch = stacks_lesen(env.get("KOMODO_TEST_STACKS", ""))
+              if falsch:
+                  print(f"::error title=Test ausrollen::Nur Test-Stacks (Name mit «-test»): {', '.join(falsch)}")
+                  return 1
+              if not namen:
+                  print("::notice title=Test ausrollen::Keine Stacks (KOMODO_TEST_STACKS leer).")
+                  return 0
+              body = json.dumps({"ref": f"refs/heads/{env.get('KOMODO_BRANCH') or 'main'}"}).encode()
+              fehler = 0
+              for stack in namen:
+                  status = senden(ziel(url, stack), body, {"Content-Type": "application/json", "X-GitHub-Event": "push",
+                                                           "X-Hub-Signature-256": signatur(secret, body)})
+                  ok = 200 <= status < 300
+                  fehler += not ok
+                  print(f"{'✓' if ok else '✗'} {stack}: HTTP {status}")
+              return 1 if fehler else 0
+
+
+          def senden(adresse, body, kopf):
+              req = urllib.request.Request(adresse, data=body, headers=kopf, method="POST")
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      return r.status
+              except urllib.error.HTTPError as e:
+                  return e.code
+              except (urllib.error.URLError, TimeoutError):
+                  return 0
+
+
+          if __name__ == "__main__":
+              sys.exit(main(dict(os.environ), senden))
+          # --- Ende test-ausrollen ---
+          PY

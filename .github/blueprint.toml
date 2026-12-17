@@ -502,7 +502,7 @@ intervall = "weekly"              # "daily", "weekly" oder "monthly"
 # (uses: ./.github/workflows/test-ausrollen.yml). apply.py legt die Umgebung «test» (nur main) mit den Variablen
 # KOMODO_URL und KOMODO_TEST_STACKS an. Das Secret KOMODO_WEBHOOK_SECRET (Umgebung «test») setzt nur die
 # Eigentümerin bzw. der Eigentümer; fehlt es, endet der Job grün mit Hinweis. Nur Stacks mit «-test» im Namen.
-aktiv = false
-url = ""                          # Adresse von Komodo, z. B. "https://komodo.example.ch" (nur https)
-stacks = []                       # Namen bzw. IDs der Test-Stacks, z. B. ["projekt-test-app"]
+aktiv = true
+url = "https://komodo.markussx.ch" # Adresse von Komodo, z. B. "https://komodo.example.ch" (nur https)
+stacks = ["eduksx-test-registry", "eduksx-test-registry-schulung"] # Namen bzw. IDs der Test-Stacks, z. B. ["projekt-test-app"]
 branch = "main"                   # Branch, den die Stacks in Komodo erwarten (Feld «ref» der Webhook-Nachricht)

@@ -37,6 +37,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Doku
 
+- **GitHub-Blueprint 0.13.0 (#362):** Skill `github-ablauf`, Abschnitt «Arbeitsweise» in `CLAUDE.md`, Seite
+  «Repository-Einstellungen» auf Pages. `test-freigeben` ruft für das sofortige Ausrollen der Test-Stacks neu den
+  Blueprint-Workflow `test-ausrollen` auf (`[test_ausrollen]`); `docs/GITHUB-ABLAUF.md`, PR-Vorlage und Skill
+  `doku-nachfuehren` mit der Vorlage zusammengeführt.
 - **OpenAPI-Vertrag als Entwurf gekennzeichnet (#337):** `openapi/registry-v1.json` trägt `x-registry-status: draft` und
   nennt den Stand in der Beschreibung; das README ebenso. Ein Test hält die Kennzeichnung, solange keine Operation als
   API freigeschaltet ist.

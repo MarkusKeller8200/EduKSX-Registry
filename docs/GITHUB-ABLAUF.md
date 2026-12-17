@@ -29,7 +29,7 @@ Versionsnummer für einen bewusst freigegebenen Stand steht.
 - Der Workflow `issue-milestone.yml` ordnet neue Issues ohne Meilenstein nach ihrem Label der passenden Sammlung zu.
 - Release-Meilensteine heissen z. B. «0.2.0 – Thema». Jede offizielle Version hat einen gleichlautenden
   Meilenstein. Es gibt kein eigenes Planungs-Issue; die Issues im Meilenstein genügen.
-- Meilensteine lassen sich mit Kommentaren `/milestone list|create|close|reopen` auf dem Admin-Issue verwalten
+- Meilensteine lassen sich mit Kommentaren `/milestone list|create|close|reopen|move` auf dem Admin-Issue verwalten
   (`.github/blueprint/MILESTONE-ADMIN.md`).
 
 ## 2. Versionen
@@ -146,6 +146,34 @@ Nur «stabil» kommt ohne Stempel.
   `fetch-depth: 0`, damit die Build-Nummer stimmt.
 - Stempel hell und dunkel mit genügend Kontrast (WCAG AA).
 
+**Zwei Varianten:**
+
+| Variante           | Wann                                                                       | Stufe festgelegt                 |
+| ------------------ | -------------------------------------------------------------------------- | -------------------------------- |
+| Stufe beim Build   | jede Umgebung bekommt einen eigenen Build                                  | `build-info --stufe …` im Build  |
+| Stufe zur Laufzeit | dasselbe Image wird von DEV nach TEST und PROD befördert (nur neu getaggt) | `APP_STUFE` im Stack je Umgebung |
+
+**Stufe zur Laufzeit** (befördertes Image, z. B. `:main` → `:test` auf dasselbe Manifest):
+
+1. Beim Build nur die DEV-Werte: `release.py build-info --laufzeit` gibt `APP_VERSION` (künftige DEV-Version, z. B.
+   `0.5.0-dev.312+20261214.0800`), `APP_VERSION_RELEASE` (Inhalt von `VERSION`) und `APP_COMMIT` aus, alle
+   drei als Build-Argumente. Der Workflow braucht `issues: read` und `GH_TOKEN`, damit die künftige Version aus dem
+   offenen Release-Meilenstein kommt (sonst `planned`).
+2. Je Umgebung setzt der Stack `APP_STUFE`: `dev` auf DEV, `beta` bzw. `rc` auf TEST, `stabil` auf PROD. Fehlt sie,
+   gilt `dev`.
+3. Anzeige zur Laufzeit (Vorgabe: `laufzeit_anzeige` in `release.py`):
+
+   | `APP_STUFE`     | Version                          | Stempel                       |
+   | --------------- | -------------------------------- | ----------------------------- |
+   | `dev` oder leer | `APP_VERSION` ohne Teil nach «+» | «DEV», Commit                 |
+   | `beta` / `rc`   | `APP_VERSION_RELEASE`            | «Beta» / «RC», Commit         |
+   | `stabil`        | `APP_VERSION_RELEASE` (final)    | keiner, Commit nur im Tooltip |
+
+   Steht bei `stabil` eine Vorabversion in `APP_VERSION_RELEASE`, bleibt der Stempel: nie ein Vorab-Stand ohne Stempel.
+
+4. Vor dem Ausrollen nach TEST bzw. PROD prüft `release.py stufe-pruefen --stufe beta|rc|stabil` die Regel «beta/rc
+   nur mit Vorabversion, stabil nur final» (Exit 1, sonst die künftige Anzeige).
+
 **Stand in Registry (OFFEN):** Der Stempel ist noch nicht umgesetzt. Heute übergibt `image.yml` dem Image
 `REGISTRY_BUILD` (Commit), `REGISTRY_BUILD_DATE` und `REGISTRY_BUILD_DESCRIBE` (`git describe`); die Anwendung zeigt
 damit den Developer Release. Die Umstellung auf `release.py build-info` braucht ein eigenes Issue.
@@ -178,11 +206,11 @@ https://github.com/<owner>/<repo>/issues/new?template=feature_request.yml&title=
 
 **Entwicklung, Test und Produktion** (`[betrieb]` in `.github/blueprint.toml`):
 
-| Umgebung | Kurz | Ausrollen von | Zweck |
-| --- | --- | --- | --- |
-| `entwicklung` | DEV | alle Branches | eigene Entwicklung, Versuche; Daten frei erfunden |
-| `test` | TEST | nur `main` | Beta-Test der Issues mit `_3 Beta-Test`; nur Testdaten |
-| `produktion` | PROD | nur `main` und Tags `v*`, nach Freigabe | freigegebene Releases; echte Daten |
+| Umgebung      | Kurz | Ausrollen von                            | Zweck                                                  |
+| ------------- | ---- | ---------------------------------------- | ------------------------------------------------------ |
+| `entwicklung` | DEV  | alle Branches, DEV-Version `X.Y.Z-dev.N` | eigene Entwicklung, Versuche; Daten frei erfunden      |
+| `test`        | TEST | `main` bzw. Vorabversion `vX.Y.Z-beta.N` | Beta-Test der Issues mit `_3 Beta-Test`; nur Testdaten |
+| `produktion`  | PROD | nur finale Tags `vX.Y.Z`, nach Freigabe  | freigegebene Releases; echte Daten; nie Beta oder DEV  |
 
 Jede Umgebung hat eigene Variablen und Secrets (GitHub → Settings → Environments); Zugangsdaten der Produktion gibt es nur dort. Fehler melden nennt die Umgebung, in der sie auftraten.
 
@@ -205,7 +233,7 @@ Pull Requests anlegen, brauchen das Secret `BLUEPRINT_ADMIN_TOKEN`; ohne Secret 
 | Workflow | Was | Schalter |
 | --- | --- | --- |
 | **pruefungen** | Prüfbefehl auf allen Zielsystemen; fehlgeschlagene Tests als Anmerkung (JUnit-XML von pytest, PHPUnit, Jest, Vitest, Maven, Playwright oder Textausgabe). Reine Doku-Änderungen überspringen die Tests, der Job `pruefungen` bleibt grün (Pflichtprüfung, `release_nach`). | `[ci]` |
-| **CodeQL erweitert** | Code Scanning; Funde zusätzlich als Issues (`fehler`, `sicherheit`, `codeql`, `triage`, nächster Patch-Meilenstein). Behobene Funde schliessen ihr Issue. Ersetzt das Standard-Setup. PHP unterstützt CodeQL nicht. | `[codeql]` |
+| **CodeQL erweitert** | Code Scanning; Funde zusätzlich als Issues (`fehler`, `sicherheit`, `codeql`, `triage`, nächster Patch-Meilenstein). Behobene Funde schliessen ihr Issue. Bewusst akzeptierte Funde: Issue als «Nicht geplant» schliessen, dann wird es nicht neu angelegt. Ersetzt das Standard-Setup. PHP unterstützt CodeQL nicht. Reine Doku-Änderungen überspringen die Analyse (der Job `plan` bleibt grün); der wöchentliche Lauf prüft weiter alles. | `[codeql]` |
 | **Fremdkomponenten prüfen** | Monatlich: neue Versionen, Lizenzwechsel, archivierte Repositorys der verwendeten Bibliotheken (pypi, npm, Composer, NuGet, crates, GitHub) als ein Issue zum Abhaken. | `[fremdkomponenten]` |
 | **Konformität prüfen** | Monatlich die Pflichtregeln des Blueprints: About (Beschreibung, Website, Topics), README/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT, Formulare, Labels und Meilensteine, Versionierung, Umgebungen, KI-Übergabe. Abweichungen in einem Issue (Label `blueprint`), das sich schliesst, sobald alles erfüllt ist. | `[konformitaet]` |
 | **Aufräumen** | Wöchentlich alte Workflow-Durchläufe löschen; von Hand erledigte Vorabversionen. | `[aufraeumen]` |
@@ -214,6 +242,44 @@ Pull Requests anlegen, brauchen das Secret `BLUEPRINT_ADMIN_TOKEN`; ohne Secret 
 | **Blueprint aktualisieren** | Montags: neuer Blueprint-Stand als Pull Request mit Release-Notes; im Projekt angepasste Dateien als Konflikt (`.github/blueprint/DATEIEN`, Ausnahmen in `eigene_dateien`). | `[aktualisieren]` |
 | **Pakete aus Releases** | Täglich: Pakete, die als Datei aus einem GitHub-Release kommen (hier `@eduksx/ui`), bei neuer Version als Pull Request mit den CHANGELOG-Einträgen. | `[paket_releases]` |
 | **Renovate** (App, kein Workflow) | Interne Pakete aus eigenen Repositorys (hier `eduksx/core`) über `renovate.json`; Dependabot nimmt sie aus. Die Renovate-App wird von Hand installiert. | `[renovate]` |
+| **test-ausrollen** | Nach `test-freigeben`: Komodo-Webhook der Test-Stacks aufrufen, damit registry-test und die Schulungs-Instanz sofort ausrollen (Variablen `KOMODO_URL`, `KOMODO_TEST_STACKS`; Secret `KOMODO_WEBHOOK_SECRET` nur von Hand). Ohne Secret grün mit Hinweis. | `[test_ausrollen]` |
+
+**Regel – reine Doku-Änderungen:** Ändert ein Pull Request bzw. Push nur Dokumentation (`*.md`, `docs/**`, `LICENSE`,
+`.github/ISSUE_TEMPLATE/**`; anpassbar mit `doku_muster`), laufen weder Tests noch CodeQL-Analyse. Übersprungen wird im
+Job `plan`, nie mit `paths-ignore`: Ein ganz ausbleibender Workflow meldet keinen Status, und eine Pflichtprüfung würde den
+Merge blockieren. Als Pflichtprüfung taugen deshalb `pruefungen` bzw. `plan`, nicht die Analyse-Jobs `CodeQL · …`
+(übersprungen bzw. je nach Sprache verschieden benannt). Schalter: `nur_doku_ueberspringen` in `[ci]` und `[codeql]`.
+Der Pages-Ordner (`[pages] ordner`, z. B. `site/**`) zählt ebenfalls als Doku, solange `doku_muster` leer ist.
+
+**Eigener Test-Workflow** (z. B. `tests.yml` bei `[ci] aktiv = false`): Dieselbe Regel gilt mit einem ersten Job, der
+`ci_plan.py nur-doku` aufruft. Bei reiner Doku ist die Ausgabe `nur_doku` gleich `true`, die Tests werden übersprungen
+und der Grund steht in der Zusammenfassung. Ein übersprungener Job zählt für die Pflichtprüfung als erfolgreich.
+Zeitplan und «Run workflow» prüfen immer alles. Fehlt der Schritt, meldet «Konformität prüfen» einen Hinweis.
+
+```yaml
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      nur_doku: ${{ steps.doku.outputs.nur_doku }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: doku
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/blueprint/ci_plan.py nur-doku
+
+  tests:
+    needs: plan
+    if: ${{ needs.plan.outputs.nur_doku != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "eigene Tests"
+```
 
 **Desktop und Web** (`projekt.art`):
 
@@ -227,11 +293,14 @@ Pull Requests anlegen, brauchen das Secret `BLUEPRINT_ADMIN_TOKEN`; ohne Secret 
 
 **Fremdkomponenten:** Die Liste (Standard `docs/third-party.json`) entsteht beim Anwenden aus den Paketdateien bzw.
 mit `python3 .github/blueprint/third_party.py --erfassen`. Danach je Eintrag Verwendung, Lizenz und Link ergänzen –
-die Liste eignet sich auch als Quelle für eine Lizenzübersicht in der Anwendung. Neue Stände aus dem Issue übernimmt
+daraus entsteht die Lizenzübersicht `docs/LIZENZEN.md` (`third_party.py --lizenzen`, mit Feld «vermarkten»: ja, nein,
+prüfen); die monatliche Prüfung meldet, wenn sie veraltet ist. Neue Stände aus dem Issue übernimmt
 `third_party.py --apply datei.json`.
 
 **Übergabe zwischen Chats** (`[agenten]`): `CLAUDE.md` zeigt den Einstieg, `docs/UEBERGABE.md` den Stand für den
 nächsten Chat (offene Issues mit Status, Hinweise, Regeln, Sitzungen, Entscheide), `docs/PROJEKTSTAND.md` den
 tatsächlichen Umsetzungsstand. Beide am Ende jeder Sitzung nachführen; Älteres nach `docs/PROJEKTSTAND-ARCHIV.md`.
+Ist in einem Chat oder Thread (z. B. in einem Claude-Projekt) alles erledigt, führt der Agent die Übergabe nach und
+schliesst den Chat bzw. Thread danach; bleibt etwas offen, bleibt er offen.
 Konzepte entstehen aus `docs/KONZEPT-VORLAGE.md` und kennzeichnen jede Aussage als BESCHLOSSEN, EMPFOHLEN, OFFEN oder
 ZU PRÜFEN.

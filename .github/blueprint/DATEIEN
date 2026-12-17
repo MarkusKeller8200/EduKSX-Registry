@@ -28,3 +28,4 @@ ad7aff226aa9ed08572b0b5e13ff0f9ed586f874286389abbaeafc9411f7560b  ok  .github/wo
 691d1c21a15a6f4dbec6a9946deb5078a8fdaf9883f7efff799722754a017db7  ok  .github/workflows/milestone-admin.yml
 a15cbff5c04fafdfda170cd7e734ceb3e534a0fe6c7c3ebfae4f2b2dcc88de9c  ok  .github/workflows/paket-releases.yml
 ad0f380e351043061f64ddb138fda9f876169d2e7518c078cc8c1ce609a5ea43  ok  .github/workflows/release.yml
+e51608df807b03478368879716ce98d81741e9d67527b7d524cbdc10ed64b26a  ok  .github/workflows/test-ausrollen.yml

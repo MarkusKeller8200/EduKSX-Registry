@@ -275,22 +275,45 @@ async function checkCsvFiles() {
 
     // frischer zweiter Faktor: Code aus dem Banner
     where = 'CSV-Dateien, Bestätigung';
-    await page.goto(`${BASE}/admin/bestaetigen`, { waitUntil: 'networkidle' });
-    const code = (
-        (await page
-            .locator('p', { hasText: 'Bestätigungscode:' })
-            .locator('span.font-mono')
-            .first()
-            .textContent()
-            .catch(() => '')) ?? ''
-    ).replace(/\s+/g, '');
-    if (code === '') {
-        problems.push(`${where}: kein Bestätigungscode im Banner`);
+    // Der Code gilt 30 Sekunden: bei einer Ablehnung mit frischem Code nochmals
+    let confirmed = false;
+    for (let attempt = 0; attempt < 3 && !confirmed; attempt++) {
+        await page.goto(`${BASE}/admin/bestaetigen`, {
+            waitUntil: 'networkidle',
+        });
+        const code = (
+            (await page
+                .locator('p', { hasText: 'Bestätigungscode:' })
+                .locator('span.font-mono')
+                .first()
+                .textContent()
+                .catch(() => '')) ?? ''
+        ).replace(/\s+/g, '');
+        if (code === '') {
+            problems.push(`${where}: kein Bestätigungscode im Banner`);
+            return;
+        }
+        await page.locator('input[autocomplete="one-time-code"]').fill(code);
+        const [response] = await Promise.all([
+            page.waitForResponse(
+                (r) =>
+                    r.url().endsWith('/admin/bestaetigen') &&
+                    r.request().method() === 'POST',
+            ),
+            page.getByRole('button', { name: 'Bestätigen' }).click(),
+        ]);
+        await page.waitForLoadState('networkidle');
+        // angenommen: Weiterleitung weg von der Bestätigung; abgelehnt: zurück auf sie
+        const target = response.headers()['location'] ?? '';
+        confirmed =
+            response.status() < 400 &&
+            target !== '' &&
+            !target.endsWith('/admin/bestaetigen');
+    }
+    if (!confirmed) {
+        problems.push(`${where}: Code nicht angenommen${await formErrors()}`);
         return;
     }
-    await page.locator('input[autocomplete="one-time-code"]').fill(code);
-    await page.getByRole('button', { name: 'Bestätigen' }).click();
-    await page.waitForLoadState('networkidle');
 
     for (const file of files) {
         where = `CSV-Datei «${file.label}»`;

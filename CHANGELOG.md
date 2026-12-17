@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Umzug prüft das Recht vorab (#379):** `registry:datenbank-umziehen` prüft schon in der Prüfung, also auch mit
+  `--probelauf`, ob der Benutzer der Datenbank `session_replication_role` setzen darf (Superuser oder
+  `SET ON PARAMETER`). Fehlt das Recht, bricht der Befehl vor jedem Schreiben ab und nennt den nötigen `GRANT`.
+
 - **Doku PostgreSQL (#333, #368):** `DEPLOY.md` hält den Stand auf test fest (PostgreSQL 18 seit 17.12.2026, Umzug von
   SQLite durchgespielt) und beschreibt den Umzug mit einer Rolle ohne Superuser-Rechte (Recht
   `session_replication_role` befristet geben, #379).

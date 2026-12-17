@@ -17,7 +17,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Umzug von SQLite mit `registry:datenbank-umziehen` auf test, Anzahlen wie im Probelauf | Erledigt |
 | Kontrolle `registry:schluessel-wechseln --probelauf` nach dem Umzug: 0 neu zu schreiben, 0 nicht lesbar (auf test gibt es erst wenige verschlüsselte Werte) | Erledigt |
 | Wiederherstellung auf einen Zeitpunkt auf test bestanden; ein Zeitpunkt nach dem Umzug ist noch nicht geprüft | Im Test |
-| Umzug braucht `session_replication_role`: Recht befristet geben (`DEPLOY.md`), Probelauf prüft es nicht (#379, triage) | Offen |
+| Umzug braucht `session_replication_role`: Recht befristet geben (`DEPLOY.md`); der Probelauf prüft es seit #379 | In Arbeit (PR zu #379) |
 | Alte SQLite-Datei auf test innert 30 Tagen löschen (Auflage 1257) | Offen |
 | Testlisten in #333, #368, #340 abhaken (nur nach Entscheid Projektverantwortliche:r) | Offen |
 | dev, Schulung, Demo und Kundeninstanzen laufen weiter mit SQLite | Offen |

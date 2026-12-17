@@ -327,7 +327,8 @@ docker compose exec -T app php artisan up
 ```
 
   - **Rolle ohne Superuser-Rechte (#379):** Der Befehl setzt beim Kopieren `session_replication_role` und bricht sonst
-    mit «Superuser nötig» ab; der Probelauf prüft das noch nicht. Im Dienst `db` aus `compose.postgres.yaml` ist der
+    ohne dieses Recht ab. Schon der Probelauf prüft das Recht und nennt den fehlenden `GRANT`, bevor etwas geschrieben
+    wird. Im Dienst `db` aus `compose.postgres.yaml` ist der
     Benutzer der Anwendung Superuser, dort entfällt der Schritt. Wo die Anwendung eine eigene Rolle hat (test), gibt
     der Datenbank-Admin das eine Recht vor Schritt 3 und entzieht es nach Schritt 4 wieder, auch nach einem Abbruch:
     `GRANT SET ON PARAMETER session_replication_role TO <rolle>` bzw. `REVOKE SET ON PARAMETER … FROM <rolle>`

@@ -145,4 +145,33 @@ final class MoveDatabaseCommandTest extends TestCase
         $this->artisan('registry:datenbank-umziehen', ['quelle' => $this->file, '--ersetzen' => true])
             ->expectsOutputToContain('Stand der Migrationen')->assertFailed();
     }
+
+    public function test_probelauf_meldet_fehlendes_recht_ohne_zu_schreiben(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('nur auf PostgreSQL');
+        }
+        if (! (bool) DB::selectOne('SELECT rolsuper FROM pg_roles WHERE rolname = current_user')->rolsuper) {
+            $this->markTestSkipped('braucht einen Superuser im Prüflauf, um eine Rolle ohne Recht anzulegen');
+        }
+        User::factory()->connection(self::SOURCE)->create();
+        DB::purge(self::SOURCE);
+        // Rolle ohne Superuser und ohne SET ON PARAMETER; Rollen entstehen in der Transaktion des Tests und verschwinden mit ihr
+        DB::statement('CREATE ROLE umzug_ohne_recht NOLOGIN');
+        DB::statement('GRANT USAGE ON SCHEMA public TO umzug_ohne_recht');
+        DB::statement('GRANT SELECT ON ALL TABLES IN SCHEMA public TO umzug_ohne_recht');
+        DB::statement('SET ROLE umzug_ohne_recht');
+
+        try {
+            foreach ([['--probelauf' => true], []] as $options) {
+                $this->artisan('registry:datenbank-umziehen', ['quelle' => $this->file, ...$options])
+                    ->expectsOutputToContain('session_replication_role')
+                    ->expectsOutputToContain('GRANT SET ON PARAMETER session_replication_role TO umzug_ohne_recht')
+                    ->assertFailed();
+            }
+        } finally {
+            DB::statement('RESET ROLE');
+        }
+        $this->assertSame(0, User::query()->count());
+    }
 }

@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **Übertrittsdaten ohne Schullaufbahn von Hand löschen (#363, Auflage 1251):** Ruht die Schullaufbahn, zeigt die
+  Seite der Einschulung den Löschvorschlag: ab 30 Tagen nach Beginn des Sek-Schuljahrs, nur mit «Einschulungen
+  verwalten», frischem zweitem Faktor und Bestätigung. Kinder mit laufendem Rekurs oder mit einem Dokument beim
+  Signaturdienst bleiben und werden in der Meldung gezählt. Frist und Archivpflicht bleiben offen (#22, #255).
 - **Vermerk «kein Elternzugang» geht nicht mehr verloren (#350, Auflage 755):** Trägt eine erziehungsberechtigte
   Person den Vermerk, kann die Schulverwaltung Primar weder ihren Namen ändern noch sie ersetzen, verschieben oder
   entfernen, und auch das Kind nicht löschen; bisher fiel der Vermerk dabei still weg. E-Mail-Adresse und Mobilnummer

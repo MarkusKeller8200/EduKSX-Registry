@@ -132,6 +132,7 @@ export default function RoundShow({
     imports,
     export: exportCounts,
     escola_file: escolaFile,
+    data_deletion: dataDeletion,
     next_step: nextStep,
 }: {
     round: Round;
@@ -139,6 +140,11 @@ export default function RoundShow({
     imports: ImportRun[];
     export: ExportCounts | null;
     escola_file: EscolaFile | null;
+    data_deletion: {
+        proposed_on: string;
+        due: boolean;
+        count: number;
+    } | null;
     next_step: string | null;
 }) {
     const { auth, features } = usePage<SharedProps>().props;
@@ -162,6 +168,7 @@ export default function RoundShow({
     const closed = round.status === 'closed';
     const [editing, setEditing] = useState(false);
     const [closing, setClosing] = useState(false);
+    const [deleting, setDeleting] = useState(false);
     const [reminding, setReminding] = useState(false);
     const [scheduling, setScheduling] = useState(false);
     // Terminplan (#66, U28): eigenes Formular, Reihenfolge nur als Hinweis
@@ -601,6 +608,47 @@ export default function RoundShow({
                 </PageSection>
             ) : null}
 
+            {dataDeletion !== null ? (
+                <PageSection
+                    title="Übertrittsdaten löschen"
+                    columns={1}
+                    description={
+                        <SectionNote>
+                            Die Schullaufbahn wird nicht über die Registry
+                            geführt. Die Übertrittsdaten dieser Einschulung
+                            werden deshalb hier von Hand gelöscht, frühestens 30
+                            Tage nach Beginn des Sek-Schuljahrs.
+                        </SectionNote>
+                    }
+                >
+                    {dataDeletion.count === 0 ? (
+                        <p>Zu dieser Einschulung sind keine Kinder erfasst.</p>
+                    ) : dataDeletion.due ? (
+                        <>
+                            <p>
+                                {dataDeletion.count === 1
+                                    ? '1 Kind ist'
+                                    : `${dataDeletion.count} Kinder sind`}{' '}
+                                zum Löschen vorgeschlagen.
+                            </p>
+                            <div>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setDeleting(true)}
+                                >
+                                    Übertrittsdaten löschen
+                                </Button>
+                            </div>
+                        </>
+                    ) : (
+                        <p>
+                            Zum Löschen vorgeschlagen ab{' '}
+                            {formatDate(dataDeletion.proposed_on)}.
+                        </p>
+                    )}
+                </PageSection>
+            ) : null}
+
             {escolaFile !== null ? (
                 <PageSection
                     title="Importdateien für CMI und Escola (CSV)"
@@ -767,6 +815,21 @@ export default function RoundShow({
                     />
                 </div>
             </Dialog>
+            <AlertDialog
+                open={deleting}
+                onOpenChange={setDeleting}
+                title="Übertrittsdaten löschen?"
+                description="Gelöscht werden alle Kinder dieser Einschulung mit Formular, Eltern, Rückseite, Zuteilungsentscheiden und Unterschriften. Kinder mit laufendem Rekurs bleiben. Das lässt sich nicht rückgängig machen."
+                confirmLabel="Endgültig löschen"
+                tone="destructive"
+                onConfirm={() => {
+                    router.delete(
+                        `/verwaltung/einschulungen/${round.id}/uebertrittsdaten`,
+                        { data: { confirm: true } },
+                    );
+                    setDeleting(false);
+                }}
+            />
             <AlertDialog
                 open={closing}
                 onOpenChange={setClosing}

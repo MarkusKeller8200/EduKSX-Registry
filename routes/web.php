@@ -71,6 +71,7 @@ use App\Http\Controllers\Verwaltung\ParentReportController;
 use App\Http\Controllers\Verwaltung\PlacementExportController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
+use App\Http\Controllers\Verwaltung\RoundDataDeletionController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
 use App\Http\Controllers\Verwaltung\SecondaryHouseRuleController;
 use App\Http\Controllers\Verwaltung\SecondarySchoolController;
@@ -491,6 +492,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // «nicht eintretend» (#67, U31): löscht K2–K4 endgültig; eigenes Recht, frischer zweiter Faktor, Bestätigung
         Route::post('/kinder/{student}/nicht-eintretend', [NotEnteringController::class, 'store'])
             ->middleware(['can:transition_students.mark_not_entering', 'two-factor.fresh'])->name('kinder.not-entering');
+        // Übertrittsdaten von Hand löschen, wenn die Schullaufbahn ruht (#363, Auflage 1251); sonst 404 (Controller)
+        Route::delete('/einschulungen/{round}/uebertrittsdaten', RoundDataDeletionController::class)->whereUuid('round')
+            ->middleware(['can:transition_rounds.admin', 'two-factor.fresh', 'throttle:10,1'])->name('runden.data-deletion');
         // Übernahme aus der Einschulung (#81) und Löschvorschlag der Übertrittsdaten (R9)
         Route::middleware([EnsureFeatureEnabled::class.':'.Features::CAREER, 'can:transition_rounds.admin', 'can:career_events.write'])->group(function (): void {
             Route::get('/schullaufbahn/uebernahme', [CareerTakeoverController::class, 'index'])->name('schullaufbahn.uebernahme');

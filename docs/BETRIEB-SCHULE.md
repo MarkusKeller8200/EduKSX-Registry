@@ -72,7 +72,7 @@ Januar-Fassung bleiben aus: `REGISTRY_CLASS_ASSIGNMENT`, `REGISTRY_CAREER`, `REG
 vom Dezember 2026, Abschnitt 6). Unterschrift: Papier gilt immer; `REGISTRY_SIGNATURE_DEEPSIGN` und
 `REGISTRY_SIGNATURE_ONSITE` nur auf `true` setzen, wenn die Schule den Weg anbietet (#347). Vor dem Einschalten eines
 dieser fünf Schalter gelten die Auflagen des Bereichs (`docs/DATENSCHUTZ.md` § 8, Auflage 1249); offen vor dem
-Echtbetrieb sind zudem 1250 (Abruf der Importdateien), 1251 (Löschfrist ohne Übernahme) und 1252 (Einstieg Auskunft).
+Echtbetrieb sind zudem 1250 (Abruf der Importdateien), 1251 (Löschfrist ohne Übernahme; bis dahin löscht die Verwaltung von Hand auf der Seite der Einschulung, #363) und 1252 (Einstieg Auskunft).
 
 ## 4. Eigener Schlüssel, eigene Datenbank
 

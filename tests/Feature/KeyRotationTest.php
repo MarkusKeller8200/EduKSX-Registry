@@ -136,7 +136,8 @@ final class KeyRotationTest extends TestCase
     {
         $found = [];
         foreach (Finder::create()->files()->in(app_path())->name('*.php') as $file) {
-            if ($file->getRelativePathname() === 'Support/HashKey.php') {
+            // HashKey bildet die Prüfwerte, KeyMaterial liest den Schlüssel nur zum Vergleichen
+            if (in_array($file->getRelativePathname(), ['Support/HashKey.php', 'Support/KeyMaterial.php'], true)) {
                 continue;
             }
             if (preg_match("/config\\(\\s*['\"]app\\.key['\"]/", $file->getContents()) === 1) {

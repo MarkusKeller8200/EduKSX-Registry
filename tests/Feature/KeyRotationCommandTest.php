@@ -80,7 +80,7 @@ final class KeyRotationCommandTest extends TestCase
         $this->assertSame($stored, DB::table('users')->where('id', $user->id)->value('two_factor_secret'));
         $this->assertNotSame($old, (string) config('app.key'));
 
-        // auch der unvollständige Lauf steht mit Anzahlen im Protokoll (Auflage 1260)
+        // auch der unvollständige Lauf steht mit Anzahlen im Protokoll (Auflage 1270)
         $log = DB::table(SecurityLog::table())->where('action', 'keys.rewritten')->get();
         $this->assertCount(1, $log);
         $details = json_decode((string) $log->first()->details, true);
@@ -94,7 +94,7 @@ final class KeyRotationCommandTest extends TestCase
         $user = User::factory()->create(['two_factor_secret' => 'ERFUNDENESGEHEIMNIS']);
         $stored = DB::table('users')->where('id', $user->id)->value('two_factor_secret');
         $this->switchKeys();
-        // Schritt 2 vergessen: Vorgänger gesetzt, Prüfwert-Schlüssel leer (Auflage 1261)
+        // Schritt 2 vergessen: Vorgänger gesetzt, Prüfwert-Schlüssel leer (Auflage 1271)
         config(['registry.hash_key' => '', 'registry.special_needs_hash_key' => '']);
 
         $this->artisan('registry:schluessel-wechseln', ['--probelauf' => true])

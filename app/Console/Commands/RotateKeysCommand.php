@@ -52,7 +52,7 @@ class RotateKeysCommand extends Command
     public function handle(): int
     {
         $dry = (bool) $this->option('probelauf');
-        // Auflage 1261: Vorgänger gesetzt, Prüfwert-Schlüssel leer = die Codes hängen schon am neuen Schlüssel
+        // Auflage 1271: Vorgänger gesetzt, Prüfwert-Schlüssel leer = die Codes hängen schon am neuen Schlüssel
         $missing = self::missingHashKeys();
         if ($missing !== []) {
             $this->error('Vorgänger-Schlüssel gesetzt, aber '.implode(' und ', $missing).' leer: Einmalcodes, Elterncodes und '
@@ -85,7 +85,7 @@ class RotateKeysCommand extends Command
         $total = array_sum(array_column($rows, 3));
         if (! $dry) {
             // Über alle Schulen, daher ohne Mandant; nur Anzahlen, keine Inhalte. Auch ein Lauf mit nicht lesbaren Werten
-            // steht im Protokoll, denn er hat die lesbaren schon neu geschrieben (Auflage 1260).
+            // steht im Protokoll, denn er hat die lesbaren schon neu geschrieben (Auflage 1270).
             SecurityLog::record('keys.rewritten', null, [
                 'rewritten' => $total,
                 'columns' => count($rows),
@@ -106,7 +106,7 @@ class RotateKeysCommand extends Command
     }
 
     /**
-     * Prüfwert-Schlüssel, die fehlen, obwohl ein Vorgänger der zugehörigen Verschlüsselung gesetzt ist (Auflage 1261):
+     * Prüfwert-Schlüssel, die fehlen, obwohl ein Vorgänger der zugehörigen Verschlüsselung gesetzt ist (Auflage 1271):
      * Dann rechnet HashKey schon mit dem neuen Schlüssel, und alle Codes sind entwertet. Nur Namen, nie Werte.
      *
      * @return list<string>

@@ -40,6 +40,14 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 - Offen dazu: Info-Seiten und Hilfe beschreiben Klasseneinteilung, Schullaufbahn und Sammellauf weiterhin (nur Text);
   die CSV-Dateien sind noch nicht Teil des Endtests (der Endtest folgt dem Rundgang der Demo, dort sind die Bereiche an).
 
+- #363 (neu, Entscheid Markus): Ruht die Schullaufbahn, löscht die Verwaltung die Übertrittsdaten von Hand auf der
+  Seite der Einschulung (`RoundDataDeletion`, PR #364). Frist und Archivpflicht offen (#22, #255; Auflagen 1251, 1253,
+  1254).
+- #333: PostgreSQL im Betrieb über `docker/compose.postgres.yaml`; Abzug vor dem Update in `registry-deploy` (auf dem
+  Server neu installieren). Offen: Durchlauf auf test (Markus am Server), Entscheid zum Umzug bestehender Daten,
+  Wiederherstellung auf einen Zeitpunkt (MarKusSX-Operation). Hier gab es kein Docker: Start, Healthcheck und
+  `pg_dump`/`pg_restore` sind zur Laufzeit ungeprüft. Auflagen 1255–1258.
+
 ## Nachtrag 2026-12-17 (6): Endtest im Browser (#341)
 
 - Workflow `endtest` mit `scripts/endtest.mjs`: folgt dem geführten Rundgang der Demo (`App\Demo\DemoTour`). Ein neuer

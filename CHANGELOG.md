@@ -62,6 +62,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- **PostgreSQL 18 im Betrieb (#333, Architektur #184):** `docker/compose.postgres.yaml` ergänzt die Instanz um den
+  Dienst `db` mit eigenem Volume, ohne Port nach aussen. `registry-deploy ausrollen` legt vor jedem Update einen
+  Abzug nach `sicherung-vor-update` (letzte 10) und rollt ohne ihn nicht aus. `DEPLOY.md` «PostgreSQL im Betrieb»
+  beschreibt Einschalten, Umzug, Sicherung und Wiederherstellen; die Vorlage `docker/schule.env.example` nutzt
+  PostgreSQL. SQLite bleibt für Entwicklung, Demo und Selbst-Hosting. Auf dem Server ist `registry-deploy` einmal
+  neu zu installieren.
 - **Endtest der Hauptabläufe im Browser (#341):** Der Workflow `endtest` spielt mit `scripts/endtest.mjs` den geführten
   Rundgang der Demo durch (alle Schritte des Übertritts in der jeweiligen Rolle, samt Elternzugang und vorbereiteten
   Beispielen) und prüft die öffentlichen Seiten. Er läuft nur, wenn eine Version freigegeben wird (geänderte Datei

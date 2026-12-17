@@ -50,6 +50,19 @@ final class SchoolTemplateTest extends TestCase
         $this->assertSame('fake', $env['REGISTRY_ESCOLA_DRIVER'] ?? null);
     }
 
+    /** #333: Betrieb mit Personendaten auf PostgreSQL; das Passwort trägt die Betreiberin selbst ein. */
+    public function test_vorlage_nutzt_postgresql_mit_leerem_passwort(): void
+    {
+        $env = $this->template();
+
+        $this->assertStringContainsString('compose.postgres.yaml', (string) ($env['COMPOSE_FILE'] ?? ''));
+        $this->assertSame('', $env['DB_PASSWORD'] ?? null);
+        $this->assertArrayNotHasKey('DB_CONNECTION', $env, 'setzt die Compose-Datei');
+        $compose = (string) file_get_contents(base_path('docker/compose.postgres.yaml'));
+        $this->assertStringContainsString('image: postgres:18', $compose);
+        $this->assertStringNotContainsString('ports:', $compose, 'kein Port nach aussen');
+    }
+
     public function test_vorlage_ohne_mail_ins_protokoll(): void
     {
         $env = $this->template();

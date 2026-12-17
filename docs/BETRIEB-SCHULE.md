@@ -82,8 +82,10 @@ Echtbetrieb sind zudem 1250 (Abruf der Importdateien), 1251 (Löschfrist ohne Ü
   Sicherung (§ 6), getrennt von den Daten aufbewahrt. Ein Wechsel von `APP_KEY` (bzw. `REGISTRY_SPECIAL_NEEDS_KEY`)
   läuft nach `DEPLOY.md` «Schlüssel wechseln» (#340): Wer die Schritte einhält, behält die Dokumentcodes auf bereits
   gedruckten Blättern («Papier zuordnen», #199). Ohne diese Schritte werden sie ungültig: danach neu drucken.
-- **Datenbank:** SQLite im eigenen Volume (`storage/app/database/registry.sqlite`), entsteht beim ersten Start leer;
-  die Migrationen laufen automatisch. Keine Datenbank einer anderen Schule einspielen, auch keine Sicherung von dev.
+- **Datenbank:** PostgreSQL 18 als Dienst `db` der Instanz im eigenen Volume `<instanz>_registry-db` (#333,
+  `compose.postgres.yaml`, eigenes `DB_PASSWORD` je Instanz; Einrichten nach `DEPLOY.md` «PostgreSQL im Betrieb»). Sie
+  entsteht beim ersten Start leer; die Migrationen laufen automatisch. Ohne den Compose-Zusatz gilt SQLite im Volume
+  `registry-storage` (nur für Demo und Selbst-Hosting ohne Personendaten im Betrieb). Keine Datenbank einer anderen Schule einspielen, auch keine Sicherung von dev.
 
 ## 5. Erzwungener Befehl und Ausrollen
 
@@ -100,7 +102,7 @@ Ausrollen mit diesem Schlüssel (Image aus der Zusammenfassung des Workflows **i
 `ghcr.io/markuskeller8200/eduksx-registry`):
 
 ```bash
-tar -C docker -cf - compose.yaml compose.traefik.yaml | ssh -i <schluessel> deploy@<server> "registry-deploy dateien"
+tar -C docker -cf - compose.yaml compose.traefik.yaml compose.postgres.yaml | ssh -i <schluessel> deploy@<server> "registry-deploy dateien"
 ssh -i <schluessel> deploy@<server> "registry-deploy ausrollen ghcr.io/markuskeller8200/eduksx-registry:<tag> <adresse>"
 ssh -i <schluessel> deploy@<server> status
 ```
@@ -110,15 +112,17 @@ Der Workflow **deploy** rollt weiterhin nur dev aus. Eine eigene GitHub-Umgebung
 `shred -u /root/<instanz>-deploy-neu`, sobald der Schlüssel an seinem Ort liegt.
 
 Prüfen: `https://<adresse>/up` antwortet; `cd /docker/<instanz> && docker compose ps` zeigt `app`, `worker`, `scheduler`;
-`docker volume ls` zeigt `<instanz>_registry-storage` neben `registry_registry-storage`.
+`docker volume ls` zeigt `<instanz>_registry-storage` neben `registry_registry-storage`, mit PostgreSQL zusätzlich
+`<instanz>_registry-db`.
 
 ## 6. Sicherung
 
-Die Anwendung sichert die SQLite-Datei nur vor jedem Update ins eigene Volume (`storage/app/backups`, letzte 10) –
-das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **für sich**:
+Vor jedem Update entsteht ein Abzug: bei PostgreSQL durch `registry-deploy ausrollen` im Ordner der Instanz
+(`sicherung-vor-update`, letzte 10, #333), bei SQLite durch die Anwendung im eigenen Volume (`storage/app/backups`,
+letzte 10) – das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **für sich**:
 
 - **eigener Ordner je Instanz** (z. B. `/srv/sicherung/<instanz>`), nie gemeinsam mit einer anderen Schule;
-- **konsistent** über `sqlite3 .backup`;
+- **konsistent** über `pg_dump` (PostgreSQL) bzw. `sqlite3 .backup` (SQLite);
 - **Schlüssel getrennt von den Daten** (Auflage 344): `storage/app/.app_key` und `REGISTRY_SPECIAL_NEEDS_KEY` (bzw. die
   Datei aus `REGISTRY_SPECIAL_NEEDS_KEY_FILE`), `REGISTRY_SPECIAL_DETAILS_KEY` sowie nach einem Schlüsselwechsel
   `REGISTRY_HASH_KEY`, `REGISTRY_SPECIAL_NEEDS_HASH_KEY` und die Vorgänger einmalig bzw. nach jedem Wechsel an einem
@@ -149,7 +153,22 @@ docker compose exec -T app cat storage/app/backups/taeglich.sqlite \
   | age -r <oeffentlicher-schluessel> > /srv/sicherung/<instanz>/registry-$(date -u +%Y%m%d).sqlite.age
 ```
 
-`.app_key` und `REGISTRY_SPECIAL_NEEDS_KEY` gehören **nicht** in diesen Ordner (Auflage 344, siehe oben).
+Mit PostgreSQL entfällt die Kopie im Volume; der Abzug geht direkt verschlüsselt auf den Datenträger:
+
+```bash
+#!/bin/sh
+set -eu
+cd /docker/<instanz>
+umask 077
+docker compose exec -T db pg_dump -Fc -U registry registry \
+  | age -r <oeffentlicher-schluessel> > /srv/sicherung/<instanz>/registry-$(date -u +%Y%m%d).dump.age
+```
+
+Dateien der Anwendung (Volume `registry-storage`: Schlüssel getrennt, siehe oben) sind in diesem Abzug nicht enthalten.
+Wiederherstellen: `DEPLOY.md` «PostgreSQL im Betrieb». `sicherung-vor-update` ist unverschlüsselt und gehört nicht in
+die Sicherung ausserhalb des Servers.
+
+`.app_key`, `DB_PASSWORD` und `REGISTRY_SPECIAL_NEEDS_KEY` gehören **nicht** in diesen Ordner (Auflage 344, siehe oben).
 
 Anzeige unter Administration › System (nur Datum, Grösse, Status): `REGISTRY_BACKUP_PATH` auf den Sicherungsordner
 **dieser** Instanz setzen, nur wenn er im Container nur lesbar eingebunden ist; sonst leer lassen.

@@ -213,6 +213,87 @@ Schlüssel kennt, kann die Prüfwerte nachrechnen und ältere Sicherungen lesen.
 - Sicherungen, die mit dem alten Schlüssel lesbar sind, nach der Aufbewahrungsregel vorzeitig vernichten oder gesondert
   schützen. Den Vorfall nach `SECURITY.md` melden.
 
+## PostgreSQL im Betrieb (#333)
+
+Module mit Personendaten laufen im Betrieb auf **PostgreSQL 18** (EduKSX-Architektur #184). SQLite bleibt für lokale
+Entwicklung, die Demo und Selbst-Hosting. Die Datenbank läuft als Dienst `db` der Instanz
+(`docker/compose.postgres.yaml`), mit eigenem Volume `<instanz>_registry-db` und ohne Port nach aussen.
+
+| Schritt | Status |
+| --- | --- |
+| Compose-Zusatz, Sicherung vor dem Update im erzwungenen Befehl, Anleitung | Im Test |
+| Instanz auf test läuft mit PostgreSQL 18 | Offen – braucht Markus am Server |
+| Umzug bestehender Daten von SQLite | Offen – Entscheid Markus (siehe unten) |
+| Wiederherstellung auf einen Zeitpunkt | Offen – mit MarKusSX-Operation |
+
+### Einschalten (neue oder leere Instanz)
+
+Als root auf dem Server, im Ordner der Instanz:
+
+```bash
+cd /docker/<instanz>
+# 1. erzwungenen Befehl aktualisieren (kennt compose.postgres.yaml und sichert vor dem Update)
+curl -fsSL https://raw.githubusercontent.com/MarkusKeller8200/EduKSX-Registry/main/docker/server/registry-deploy.sh \
+  -o /tmp/registry-deploy.sh
+less /tmp/registry-deploy.sh
+install -m 755 -o root -g root /tmp/registry-deploy.sh /usr/local/bin/registry-deploy
+# 2. Passwort der Datenbank: eigenes je Instanz, nur in .env (Rechte 600); eine leere Zeile der Vorlage ersetzen
+sed -i '/^DB_PASSWORD=/d' .env
+printf 'DB_PASSWORD=%s\n' "$(openssl rand -base64 36 | tr -d '/+=\n')" >> .env
+# 3. Compose-Zusatz einschalten (hängt an die bestehende Liste an; fehlt die Zeile, mit Traefik anlegen)
+grep -q 'compose.postgres.yaml' .env || { grep -q '^COMPOSE_FILE=' .env \
+  && sed -i '/^COMPOSE_FILE=/ s/$/:compose.postgres.yaml/' .env \
+  || echo 'COMPOSE_FILE=compose.yaml:compose.traefik.yaml:compose.postgres.yaml' >> .env; }
+```
+
+Danach wie gewohnt ausrollen (Workflow **deploy** bzw. `registry-deploy dateien` und `ausrollen`). Der Container `app`
+wartet auf die Datenbank und führt die Migrationen aus. Prüfen: `docker compose ps` zeigt `db` als «healthy»,
+`https://<adresse>/health` meldet `database` und `migrations` als `ok`, Administration › Entwickler › Umgebung zeigt
+`DB_CONNECTION=pgsql`.
+
+Das Passwort gehört in den Passwortsafe der Betreiberin, getrennt von den Sicherungen. Ein späterer Wechsel braucht
+zusätzlich `ALTER ROLE` in der Datenbank; `POSTGRES_PASSWORD` wirkt nur beim ersten Start des leeren Volumes.
+
+### Umzug von SQLite
+
+Die Daten liegen danach in zwei Volumes: bisher `…_registry-storage` (SQLite-Datei, Schlüssel, Dateien), neu
+`…_registry-db`. Das Volume `registry-storage` bleibt eingebunden; `APP_KEY` und die übrigen Schlüssel ändern sich
+nicht.
+
+- **dev und test (nur erfundene Daten):** neu aufbauen. PostgreSQL einschalten wie oben, die Instanz startet leer;
+  Konten und Testdaten neu anlegen. Die alte SQLite-Datei bleibt im Volume liegen und wird nach dem Abgleich,
+  spätestens nach 30 Tagen, von Hand gelöscht (`storage/app/database/registry.sqlite` samt
+  `storage/app/backups/vor-update-*.sqlite`; Auflage 1257).
+- **Zurück auf SQLite:** `compose.postgres.yaml` wieder aus `COMPOSE_FILE` nehmen und ausrollen; die SQLite-Datei ist
+  unverändert. Solange das Volume `…_registry-db` besteht, verweigert `registry-deploy` das Ausrollen ohne den
+  Compose-Zusatz; es also zuerst von Hand löschen (`docker volume rm`), spätestens nach 30 Tagen.
+- **Bestehende Daten übernehmen:** dafür gibt es noch kein Werkzeug. Die Migrationen unterscheiden sich je Treiber,
+  ein blosses Einspielen eines SQLite-Abzugs ist deshalb nicht vorgesehen. Produktive Instanzen starten direkt auf
+  PostgreSQL; ob ein Befehl zum Kopieren gebaut wird, ist offen.
+
+### Sicherung und Wiederherstellung
+
+- **Vor jedem Update** legt `registry-deploy ausrollen` einen Abzug (`pg_dump -Fc`) nach
+  `/docker/<instanz>/sicherung-vor-update/` (Rechte 700, höchstens 10 und höchstens 30 Tage alt; ältere entfernt das
+  nächste Ausrollen). Schlägt er fehl, wird nicht ausgerollt; eine gestoppte Datenbank wird dafür gestartet. Die
+  Dateien sind nicht verschlüsselt, ersetzen die Sicherung des Betriebs nicht und gehören nie in die Sicherung
+  ausserhalb des Servers (Auflagen 1255, 1256). Wird länger als 30 Tage nicht ausgerollt, den Ordner von Hand leeren.
+- **Zurück auf das vorherige Image:** Scheitert die Prüfung nach dem Update, startet `registry-deploy` das alte
+  Image. Bereits angewandte Migrationen bleiben; die Datenbank wird nicht automatisch zurückgespielt.
+- **Tägliche Sicherung** je Instanz, verschlüsselt und ausserhalb des Servers: `docs/BETRIEB-SCHULE.md` § 6.
+- **Wiederherstellen** (nur auf einer getrennten, leeren Instanz üben, nie auf dev):
+
+```bash
+cd /docker/<instanz>
+docker compose stop app worker scheduler
+docker compose exec -T db pg_restore --clean --if-exists --no-owner -U registry -d registry < <abzug>.dump
+docker compose up -d
+docker compose exec -T app php artisan registry:loeschfristen     # Auflage 920: Löschfristen sofort anwenden
+```
+
+- **Wiederherstellung auf einen Zeitpunkt** (WAL-Archiv) ist hier nicht eingerichtet; sie folgt mit dem Konzept in
+  MarKusSX-Operation und wird dort auf test nachgewiesen.
+
 ## Suchmaschinen (#238)
 
 Nur mit `APP_ENV=production` (und ohne Demo) sind Startseite, Info-Seiten, Hilfe und Rechtliches für Suchmaschinen

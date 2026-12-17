@@ -157,8 +157,7 @@ nicht; das ist ein eigener Schritt im Betrieb (MarKusSX-Operation).
 
 ## Schlüssel wechseln (#340)
 
-Stand 17.12.2026: Die Voraussetzungen sind gebaut, der Befehl zum Neuschreiben der verschlüsselten Felder folgt als
-nächster Schritt. Bis dahin gilt der Ablauf nur bis Schritt 3.
+Stand 17.12.2026: Der Ablauf ist vollständig gebaut, aber noch auf keiner Umgebung durchgespielt.
 
 Drei Schlüssel verschlüsseln Daten: `APP_KEY`, `REGISTRY_SPECIAL_NEEDS_KEY` (Rückseite) und
 `REGISTRY_SPECIAL_DETAILS_KEY` (besondere Angaben). Davon getrennt sind die Schlüssel für **Prüfwerte** (Einmalcodes,
@@ -179,9 +178,19 @@ Rückseite.
    selbst (`storage/app/.app_key` im Volume), wird der neue Wert dort oder in der Umgebung gesetzt; sonst startet der
    Container weiter mit dem alten. **Web, Worker und Scheduler gemeinsam neu starten**, damit nie zwei Stände
    nebeneinander laufen. Alte Werte bleiben lesbar, neue werden mit dem neuen Schlüssel geschrieben.
-4. **Neu schreiben** (folgt): Befehl mit Probelauf, der jedes verschlüsselte Feld mit dem neuen Schlüssel zurückschreibt.
-   Bis dahin hängen alle bestehenden Werte, auch die Geheimnisse des zweiten Faktors und die Zugangsdaten der
-   Mail-Verbindungen, weiter am Vorgänger.
+4. **Neu schreiben:** zuerst `php artisan registry:schluessel-wechseln --probelauf` (zählt je Tabelle und Feld, schreibt
+   nichts), dann ohne `--probelauf`. Der Befehl schreibt jeden Wert, der noch am Vorgänger hängt, mit dem neuen
+   Schlüssel zurück: alle verschlüsselten Felder, Scans, signierte PDF, Unterschriften vor Ort, die Zugangsdaten der
+   Mail-Verbindungen, die Geheimnisse des zweiten Faktors und geheime Einstellungen. Er gibt nur Anzahlen aus, ändert
+   weder Inhalt noch Zeitstempel und darf wiederholt werden. Danach nochmals mit `--probelauf`: erwartet ist 0. Meldet
+   er «nicht lesbar», fehlt ein Vorgänger-Schlüssel; dann nichts entfernen. Eine geheime Einstellung, die schon vorher
+   mit einem fremden Schlüssel gespeichert war, gilt ebenfalls als nicht lesbar: in der Administration neu setzen.
+   Zuerst auf test durchspielen. Für den Lauf:
+   - direkt davor nochmals sichern;
+   - Wartungsmodus einschalten (`php artisan down`) und Worker und Scheduler anhalten, danach wieder starten;
+   - der Befehl läuft nicht in einer Transaktion: nach einem Abbruch einfach erneut starten;
+   - der Lauf steht mit Anzahlen im Sicherheitsprotokoll (`keys.rewritten`); die Anzahlen gehören nicht in ein
+     öffentliches Issue.
 5. **Vorgänger entfernen**, sobald Schritt 4 ohne Rest durchgelaufen ist. Die neuen Werte in die Schlüsselsicherung
    aufnehmen (`docs/BETRIEB-SCHULE.md` § 6).
 

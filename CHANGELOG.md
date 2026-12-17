@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **Schlüsselwechsel, Befehl zum Neuschreiben (#340, Schritt 3):** `php artisan registry:schluessel-wechseln` schreibt
+  jeden verschlüsselten Wert, der noch an einem Vorgänger-Schlüssel hängt, mit dem aktuellen Schlüssel zurück;
+  `--probelauf` zählt nur. Erfasst sind alle verschlüsselten Felder, Scans, signierte PDF, Unterschriften vor Ort,
+  Mail-Verbindungen und geheime Einstellungen. Ausgegeben werden nur Anzahlen.
 - **Schlüsselwechsel vorbereitet (#340, Schritte 1 und 2):** Prüfwerte (Einmalcodes, Elterncodes, Dokumentcodes,
   Abgleich von E-Mail-Adressen, Kalender-Abo) hängen neu an einem eigenen Schlüssel (`REGISTRY_HASH_KEY`,
   `REGISTRY_SPECIAL_NEEDS_HASH_KEY`; leer = wie bisher). Rückseite und besondere Angaben lesen mit Vorgänger-Schlüsseln

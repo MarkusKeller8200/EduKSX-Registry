@@ -6,6 +6,7 @@ use App\Models\SendingSchool;
 use App\Models\TransitionClass;
 use App\Models\TransitionClassTeacher;
 use App\Models\TransitionTeacher;
+use App\Support\HashKey;
 use App\Transition\NameKey;
 
 /**
@@ -271,6 +272,6 @@ final class ImportMatcher
      */
     private static function token(string $type, string $id, string $key): string
     {
-        return $type.':'.$id.':'.substr(hash_hmac('sha256', $key, (string) config('app.key')), 0, 20);
+        return $type.':'.$id.':'.substr(hash_hmac('sha256', $key, HashKey::get()), 0, 20);
     }
 }

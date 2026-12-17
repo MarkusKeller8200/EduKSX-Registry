@@ -2,6 +2,8 @@
 
 namespace App\Transition\Parents\Access;
 
+use App\Support\HashKey;
+
 /**
  * Papiercode des Elternzugangs (#224, E1b): eigener Zugangscode, nicht der Dokumentcode aus Z5 (Auflage 615 «Code ist
  * kein Zugang»). Crockford-Zeichensatz (ohne I, L, O, U), 10 Zeichen Zufall (50 Bit) und ein Prüfzeichen, gedruckt in
@@ -60,6 +62,6 @@ final class ParentCode
     /** HMAC über Zugang und vereinheitlichten Code (App-Schlüssel). */
     public static function hash(string $accessId, string $normalized): string
     {
-        return hash_hmac('sha256', 'parent-code|'.$accessId.'|'.$normalized, (string) config('app.key'));
+        return hash_hmac('sha256', 'parent-code|'.$accessId.'|'.$normalized, HashKey::get());
     }
 }

@@ -8,6 +8,7 @@ use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Support\HashKey;
 use App\Support\Organization;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Data\Actor;
@@ -52,7 +53,7 @@ final class ParentAccessService
     /** HMAC der Adresse (kleingeschrieben, ohne Leerzeichen am Rand) mit dem App-Schlüssel. */
     public static function emailHash(string $email): string
     {
-        return hash_hmac('sha256', 'parent-email|'.mb_strtolower(trim($email)), (string) config('app.key'));
+        return hash_hmac('sha256', 'parent-email|'.mb_strtolower(trim($email)), HashKey::get());
     }
 
     public static function validEmail(?string $email): bool

@@ -2,6 +2,7 @@
 
 namespace App\Casts;
 
+use App\Support\KeyMaterial;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Encryption\Encrypter;
@@ -51,7 +52,10 @@ final class SpecialNeedsEncrypted implements CastsAttributes
         if ($configured === '') {
             throw new RuntimeException('REGISTRY_SPECIAL_NEEDS_KEY fehlt: Rückseite (Sonderpädagogische Massnahmen) nicht verfügbar.');
         }
-        if (self::$encrypter === null || self::$loadedKey !== $configured) {
+        // Vorgänger-Schlüssel (#340): nur zum Lesen, bis registry:schluessel-wechseln alles neu geschrieben hat
+        $previous = array_values(array_filter((array) config('registry.special_needs_previous_keys', []), 'is_string'));
+        $loaded = $configured.'|'.implode(',', $previous);
+        if (self::$encrypter === null || self::$loadedKey !== $loaded) {
             $key = str_starts_with($configured, 'base64:') ? base64_decode(substr($configured, 7), true) : $configured;
             if (! is_string($key) || ! Encrypter::supported($key, 'AES-256-CBC')) {
                 throw new RuntimeException('REGISTRY_SPECIAL_NEEDS_KEY ist ungültig (32 Byte, base64:…).');
@@ -59,8 +63,25 @@ final class SpecialNeedsEncrypted implements CastsAttributes
             if ($key === Crypt::getKey()) {
                 throw new RuntimeException('REGISTRY_SPECIAL_NEEDS_KEY muss sich vom APP_KEY unterscheiden.');
             }
-            self::$encrypter = new Encrypter($key, 'AES-256-CBC');
-            self::$loadedKey = $configured;
+            // Vorgänger dürfen weder ein APP_KEY (auch kein früherer) noch ein Schlüssel der anderen Verschlüsselung sein
+            $foreign = [
+                ...KeyMaterial::appKeys(),
+                ...KeyMaterial::all([config('registry.special_details_key')]),
+                ...KeyMaterial::all((array) config('registry.special_details_previous_keys', [])),
+            ];
+            $older = [];
+            foreach ($previous as $entry) {
+                $bytes = KeyMaterial::bytes($entry);
+                if ($bytes === null || ! Encrypter::supported($bytes, 'AES-256-CBC')) {
+                    throw new RuntimeException('REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS enthält einen ungültigen Schlüssel (32 Byte, base64:…).');
+                }
+                if (in_array($bytes, $foreign, true)) {
+                    throw new RuntimeException('REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS enthält einen Schlüssel, der schon anderswo verwendet wird.');
+                }
+                $older[] = $bytes;
+            }
+            self::$encrypter = (new Encrypter($key, 'AES-256-CBC'))->previousKeys($older);
+            self::$loadedKey = $loaded;
         }
 
         return self::$encrypter;

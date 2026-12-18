@@ -192,7 +192,9 @@ jobs:
 
   deploy-dev:
     needs: image
-    if: github.ref_name == 'main' || inputs.deploy
+    # !cancelled() und Ergebnis von «image» ausdrücklich: Ohne Statusfunktion gilt success() über die ganze Kette, und
+    # der (gewollt) übersprungene Job «ci» würde das Ausrollen mit überspringen (#202).
+    if: ${{ !cancelled() && needs.image.result == 'success' && (github.ref_name == 'main' || inputs.deploy) }}
     uses: ./.github/workflows/deploy.yml
     secrets: inherit
     with:

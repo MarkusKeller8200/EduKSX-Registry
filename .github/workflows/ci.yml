@@ -6,11 +6,18 @@ name: ci
 # paths-ignore, docs/GITHUB-ABLAUF.md §6): «ci» und «postgres» sind Pflichtprüfungen des Rulesets, und ein ganz
 # ausbleibender Lauf würde den Merge blockieren. Bei reinen Doku-Änderungen ([ci] doku_muster, Vorgabe DOC_PATTERNS in
 # .github/blueprint/ci_plan.py) überspringt der Job «aenderungen» die Prüfungen in Pull Requests und auf main;
-# übersprungene Jobs gelten als bestanden. Pushes auf andere Branches (nur der letzte Push wäre bekannt), der Aufruf
-# aus «image» und «Run workflow» prüfen immer alles, ebenso wenn «aenderungen» die Dateien nicht bestimmen kann.
+# übersprungene Jobs gelten als bestanden. Der Aufruf aus «image» und «Run workflow» prüfen immer alles, ebenso wenn
+# «aenderungen» die Dateien nicht bestimmen kann.
+# CI sparsam (Blueprint #201, Pilot my-github-blueprint#202): Push nur auf main, Feature-Branches prüft der Pull
+# Request (vorher lief derselbe Stand zweimal). Ein neuer Push bricht den laufenden PR-Lauf ab, auf main nie.
+# Entwurfs-PRs prüfen nur schnell («ci», die Pflichtprüfung «postgres» bleibt grün, weil übersprungen);
+# beim Wechsel auf «Bereit zur Prüfung» (ready_for_review) laufen PostgreSQL und Barrierefreiheit – vor dem Merge also
+# immer alles.
 on:
   push:
+    branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
   workflow_call: # vom Workflow «image» vor dem Bauen – prüft immer alles
     inputs:
@@ -24,7 +31,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }} # eigener Lauf, wenn «image» die CI aufruft
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Nur Dokumentation geändert? Gleiche Regeln wie der Workflow «pruefungen» des Blueprints (ci_plan.py).
@@ -33,6 +40,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       nur_doku: ${{ steps.p.outputs.nur_doku }}
+      voll: ${{ steps.p.outputs.voll }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,7 +51,7 @@ jobs:
         name: Nur Dokumentation geändert?
         env:
           GH_TOKEN: ${{ github.token }}
-          ALLES: ${{ (inputs.alles || (github.event_name == 'push' && github.ref != 'refs/heads/main')) && 'true' || 'false' }}
+          ALLES: ${{ inputs.alles && 'true' || 'false' }}
         run: |
           python3 - <<'PY'
           import os, sys
@@ -52,9 +60,14 @@ jobs:
           cfg, ev = ci_plan.release.config(), ci_plan.event()
           nur = (os.environ["ALLES"] != "true" and cfg.get("ci", {}).get("nur_doku_ueberspringen", True)
                  and ci_plan.only_docs(ci_plan.changed_files(ev), ci_plan.doc_patterns(cfg, "ci")))
+          entwurf = (os.environ["ALLES"] != "true" and bool((ev.get("pull_request") or {}).get("draft"))
+                     and cfg.get("ci", {}).get("entwurf_schnell", True))
           if nur:
               print("::notice title=ci übersprungen::nur Dokumentation geändert")
-          ci_plan.write_outputs({"nur_doku": "true" if nur else "false"})
+          elif entwurf:
+              print("::notice title=ci eingeschränkt::Entwurf – PostgreSQL und Barrierefreiheit bei «Bereit zur Prüfung»")
+          ci_plan.write_outputs({"nur_doku": "true" if nur else "false",
+                                 "voll": "false" if nur or entwurf else "true"})
           PY
 
   ci:
@@ -113,7 +126,8 @@ jobs:
   # Gleiche Tests gegen PostgreSQL: Migrationen, CHECK-Regeln, Fremdschlüssel und Typen auch dort.
   postgres:
     needs: aenderungen
-    if: ${{ !cancelled() && needs.aenderungen.outputs.nur_doku != 'true' }}
+    # nicht im Entwurf; «!= 'false'»: kann «aenderungen» nichts bestimmen, läuft die Prüfung
+    if: ${{ !cancelled() && needs.aenderungen.outputs.nur_doku != 'true' && needs.aenderungen.outputs.voll != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -176,7 +190,7 @@ jobs:
   # «minor» sind Warnungen. playwright und @axe-core/playwright nur hier (npm install --no-save), keine Abhängigkeit.
   barrierefreiheit:
     needs: aenderungen
-    if: ${{ !cancelled() && needs.aenderungen.outputs.nur_doku != 'true' }}
+    if: ${{ !cancelled() && needs.aenderungen.outputs.nur_doku != 'true' && needs.aenderungen.outputs.voll != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:

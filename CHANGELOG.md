@@ -8,6 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Endtest prüft die Oberfläche (#285, #303, #304, #367):** `scripts/endtest.mjs` misst bei 1920 px Fenster die
+  Seitenbreite je Seitenart (Info-Seiten: «Breit» breiter als «Darstellungsoptimiert», «Voll» wie «Breit»; Seiten mit
+  Eingaben und Tabellen inklusive KLP: «Voll» über die ganze Fläche; «Mobil» höchstens 384 px), die Ausrichtung
+  (neben der Seitenleiste, zentriert, Start- und Info-Seiten, Fusszeile und Menüleiste der KLP bündig, Knöpfe in der
+  Kopfzeile) und die Sitemap unter Administration und im Personenmenü. Läuft wie bisher nur vor einer Version und von
+  Hand.
+
 - **Umzug prüft das Recht vorab (#379):** `registry:datenbank-umziehen` prüft schon in der Prüfung, also auch mit
   `--probelauf`, ob der Benutzer der Datenbank `session_replication_role` setzen darf (Superuser oder
   `SET ON PARAMETER`). Fehlt das Recht, bricht der Befehl vor jedem Schreiben ab und nennt den nötigen `GRANT`.

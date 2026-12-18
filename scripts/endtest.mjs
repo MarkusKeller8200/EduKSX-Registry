@@ -7,8 +7,9 @@
 // Browser, und ihre vorbereiteten Beispiele (z. B. das Formular eines Kindes) lassen sich öffnen. Dazu kommen die
 // öffentlichen Seiten. Eingaben (#367): Im Schritt der Klassenlehrperson füllt der Test das Formular eines Kindes mit
 // Entwurf aus und schliesst es ab; nach dem Rundgang erzeugt er als Administration die Importdateien für CMI und
-// Escola und prüft ihre Spalten. Elternzugang (#343): Ein fremder Link mit erfundenem Code zeigt keine Daten. Keine
-// echten Daten, nichts verlässt den Runner.
+// Escola und prüft ihre Spalten. Elternzugang (#343): Ein fremder Link mit erfundenem Code zeigt keine Daten.
+// Oberfläche (#285, #303, #304): Seitenbreite je Seitenart und Ausrichtung bei 1920 px Fenster, Sitemap unter
+// Administration und im Personenmenü. Keine echten Daten, nichts verlässt den Runner.
 //
 // Aufruf: node scripts/endtest.mjs [Basisadresse]  (Vorgabe http://127.0.0.1:8000). Der Lauf schliesst Formular und
 // Klasseneinteilung echt ab: vor jedem weiteren Lauf `php artisan registry:demo-zuruecksetzen --force` (im Workflow so).
@@ -46,6 +47,8 @@ let where = 'Start';
 let formsCompleted = 0;
 let formTried = false;
 let csvFiles = 0;
+/** laufende Einschulung (aus dem Abruf der CSV-Dateien), für die Prüfung der Oberfläche */
+let currentRound = null;
 
 // Fehler im Browser und Antworten mit Serverfehler gelten für den Schritt, in dem sie auftreten
 page.on('pageerror', (error) =>
@@ -212,28 +215,22 @@ async function completeForm(label, href) {
     }
     formsCompleted++;
 }
-/**
- * Importdateien für CMI und Escola (#367, #346): als Administration mit frischem zweitem Faktor (Code aus dem Banner der
- * Demo) beide CSV-Dateien abrufen und prüfen: Kopfzeile mit der Zahl Spalten aus der Beschriftung, letzte Spalte
- * «Registry-ID», mindestens eine Zeile, jede Zeile gleich breit.
- */
-async function checkCsvFiles() {
-    where = 'CSV-Dateien, Rolle Administration';
+/** Testperson wechseln (Leiste des Testmodus), z. B. «Test Administration»; false, wenn die Rolle fehlt */
+async function switchRole(name) {
     const select = page.getByLabel('Rolle', { exact: true });
     const value = await select
         .locator('option')
         .evaluateAll(
-            (options) =>
+            (options, wanted) =>
                 options.find((o) =>
-                    (o.textContent?.trim() ?? '').startsWith(
-                        'Test Administration –',
-                    ),
+                    (o.textContent?.trim() ?? '').startsWith(`${wanted} –`),
                 )?.value ?? '',
+            name,
         )
         .catch(() => '');
     if (value === '') {
-        problems.push(`${where}: Rolle «Test Administration» nicht wählbar`);
-        return;
+        problems.push(`${where}: Rolle «${name}» nicht wählbar`);
+        return false;
     }
     await select.selectOption(value);
     // Der Wechsel erneuert die Sitzung: erst weiter, wenn die Antwort mit dem neuen Cookie da ist
@@ -242,12 +239,26 @@ async function checkCsvFiles() {
         page.getByRole('button', { name: 'Wechseln', exact: true }).click(),
     ]);
     await page.waitForLoadState('networkidle');
+    return true;
+}
+
+/**
+ * Importdateien für CMI und Escola (#367, #346): als Administration mit frischem zweitem Faktor (Code aus dem Banner der
+ * Demo) beide CSV-Dateien abrufen und prüfen: Kopfzeile mit der Zahl Spalten aus der Beschriftung, letzte Spalte
+ * «Registry-ID», mindestens eine Zeile, jede Zeile gleich breit.
+ */
+async function checkCsvFiles() {
+    where = 'CSV-Dateien, Rolle Administration';
+    if (!(await switchRole('Test Administration'))) {
+        return;
+    }
 
     where = 'CSV-Dateien, Einschulung';
     await page.goto(`${BASE}/verwaltung/einschulung/ablauf`, {
         waitUntil: 'networkidle',
     });
     const round = /\/einschulungen\/([0-9a-f-]{36})/.exec(page.url())?.[1];
+    currentRound = round ?? null;
     if (!round) {
         problems.push(
             `${where}: keine laufende Einschulung gefunden (${new URL(page.url()).pathname})`,
@@ -523,6 +534,407 @@ function parseCsvLine(line) {
     return cells;
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Oberfläche (#285 Ausrichtung, #303 Seitenbreite je Seitenart, #304 Sitemap unter Administration): misst Breite und
+// Lage des Hauptinhalts bei 1920 px Fenster für jede Ansicht. Die Wahl liegt nur im Browser (localStorage).
+// ---------------------------------------------------------------------------------------------------------------------
+const WIDE_VIEWPORT = { width: 1920, height: 1000 };
+const NORMAL_VIEWPORT = { width: 1280, height: 900 };
+/** Toleranz beim Vergleich von Lagen in Pixeln */
+const PX = 2;
+/** «Mobil» nach @eduksx/ui (24rem) */
+const MOBILE_PX = 384;
+let layoutChecks = 0;
+const VIEW_KEYS = [
+    'eduksx:ansicht',
+    'eduksx:ausrichtung',
+    'eduksx:ausrichtung-kopfzeile',
+];
+const near = (a, b) => Math.abs(a - b) <= PX;
+const px = (n) => `${Math.round(n)} px`;
+
+function expectLayout(ok, text) {
+    layoutChecks++;
+    if (!ok) {
+        problems.push(`${where}: ${text}`);
+    }
+}
+
+/** Ansicht, Ausrichtung und Knöpfe in der Kopfzeile setzen; null = Vorgabe */
+async function setView(view, align = null, header = false) {
+    await page.evaluate(
+        ([keys, values]) =>
+            keys.forEach((key, i) =>
+                values[i] === null
+                    ? localStorage.removeItem(key)
+                    : localStorage.setItem(key, values[i]),
+            ),
+        [VIEW_KEYS, [view, align, header ? 'an' : null]],
+    );
+}
+
+/** Lage des Hauptinhalts und seines Rahmens (Fläche neben der Seitenleiste bzw. Fenster) nach dem Laden von path */
+async function measure(path, view, align = null) {
+    await setView(view, align);
+    await page.goto(BASE + path, { waitUntil: 'networkidle' });
+    return page
+        .locator('main')
+        .first()
+        .evaluate((main) => {
+            const r = main.getBoundingClientRect();
+            const f = main.parentElement.getBoundingClientRect();
+            return {
+                left: r.left,
+                right: r.right,
+                width: r.width,
+                frameLeft: f.left,
+                frameWidth: f.width,
+                frameRight: f.right,
+            };
+        });
+}
+
+/** Lage des Inhalts der Fusszeile (das Element mit der Breitenklasse) */
+async function footerBox() {
+    return page
+        .locator('footer')
+        .last()
+        .evaluate((footer) => {
+            const inner =
+                [footer, ...footer.querySelectorAll('*')].find((e) =>
+                    /(^|\s)max-w-/.test(e.getAttribute('class') ?? ''),
+                ) ?? footer;
+            const r = inner.getBoundingClientRect();
+            return { left: r.left, right: r.right };
+        });
+}
+
+async function expectFooterAligned(main) {
+    const footer = await footerBox();
+    expectLayout(
+        near(footer.left, main.left) && near(footer.right, main.right),
+        `Fusszeile (${px(footer.left)}–${px(footer.right)}) nicht bündig zum Inhalt (${px(main.left)}–${px(main.right)})`,
+    );
+}
+
+/** Info-Seite (#303): «Breit» breiter als «Darstellungsoptimiert», «Voll» wie «Breit», «Mobil» schmal */
+async function checkInfoWidths(path) {
+    where = `Seitenbreite ${path}`;
+    const optimized = await measure(path, 'optimized');
+    const wide = await measure(path, 'wide');
+    const full = await measure(path, 'full');
+    const mobile = await measure(path, 'mobile');
+    expectLayout(
+        wide.width > optimized.width + 100,
+        `«Breit» (${px(wide.width)}) nicht breiter als «Darstellungsoptimiert» (${px(optimized.width)})`,
+    );
+    expectLayout(
+        near(full.width, wide.width),
+        `«Voll» (${px(full.width)}) nicht gleich breit wie «Breit» (${px(wide.width)})`,
+    );
+    expectLayout(
+        mobile.width <= MOBILE_PX + PX,
+        `«Mobil» ${px(mobile.width)} statt höchstens ${MOBILE_PX} px`,
+    );
+}
+
+/** Seite mit Eingaben oder Tabellen (#303): «Voll» nutzt die ganze Fläche und ist breiter als «Breit» */
+async function checkWorkWidths(path, label) {
+    where = `Seitenbreite ${label}`;
+    const wide = await measure(path, 'wide');
+    const full = await measure(path, 'full');
+    const mobile = await measure(path, 'mobile');
+    expectLayout(
+        full.width > wide.width + 50 && near(full.width, full.frameWidth),
+        `«Voll» nutzt nicht die ganze Breite (${px(full.width)} von ${px(full.frameWidth)}, «Breit» ${px(wide.width)})`,
+    );
+    expectLayout(
+        mobile.width <= MOBILE_PX + PX,
+        `«Mobil» ${px(mobile.width)} statt höchstens ${MOBILE_PX} px`,
+    );
+}
+
+/** Erste Adresse auf listPath, die zum Muster passt (z. B. Detailseite einer Person) */
+async function firstLink(listPath, pattern) {
+    await page.goto(BASE + listPath, { waitUntil: 'networkidle' });
+    const hrefs = await page
+        .locator('a[href]')
+        .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''));
+    return hrefs.find((h) => pattern.test(h)) ?? null;
+}
+
+/** KLP (#303, #285): im Schritt des Rundgangs, «Voll» über die ganze Breite, Menüleiste bündig zum Inhalt */
+async function checkTransitionLayout(stepPath) {
+    where = `Seitenbreite KLP ${stepPath.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, '…')}`;
+    await page.setViewportSize(WIDE_VIEWPORT);
+    for (const view of ['optimized', 'full']) {
+        const main = await measure(stepPath, view);
+        const bar = await page
+            .locator('nav[aria-label="Menü"] ul')
+            .first()
+            .evaluate((ul) => {
+                const r = ul.getBoundingClientRect();
+                return { left: r.left, right: r.right };
+            })
+            .catch(() => null);
+        expectLayout(
+            bar !== null &&
+                near(bar.left, main.left) &&
+                near(bar.right, main.right),
+            `Menüleiste bei «${view}» nicht bündig zum Inhalt`,
+        );
+        if (view === 'full') {
+            expectLayout(
+                near(main.width, main.frameWidth),
+                `«Voll» nutzt nicht die ganze Breite (${px(main.width)} von ${px(main.frameWidth)})`,
+            );
+        }
+        await expectFooterAligned(main);
+    }
+    await setView(null);
+    await page.setViewportSize(NORMAL_VIEWPORT);
+}
+
+/** Ausrichtung (#285) neben der Seitenleiste, zentriert, bei «Voll», auf Start- und Info-Seiten, Knöpfe in der Kopfzeile */
+async function checkAlignment(sidePath) {
+    where = `Ausrichtung ${sidePath}`;
+    let main = await measure(sidePath, 'optimized');
+    expectLayout(
+        near(main.left, main.frameLeft),
+        `bei «Automatisch» beginnt der Inhalt ${px(main.left - main.frameLeft)} neben der Seitenleiste`,
+    );
+    await expectFooterAligned(main);
+    main = await measure(sidePath, 'optimized', 'center');
+    expectLayout(
+        near(main.left - main.frameLeft, main.frameRight - main.right),
+        `bei «Zentriert» nicht in der Mitte (links ${px(main.left - main.frameLeft)}, rechts ${px(main.frameRight - main.right)})`,
+    );
+    await expectFooterAligned(main);
+    const fullAuto = await measure(sidePath, 'full');
+    const fullCenter = await measure(sidePath, 'full', 'center');
+    expectLayout(
+        near(fullAuto.left, fullCenter.left) &&
+            near(fullAuto.width, fullCenter.width),
+        'bei «Voll» unterscheiden sich «Automatisch» und «Zentriert»',
+    );
+
+    for (const path of ['/', '/info']) {
+        where = `Ausrichtung ${path}`;
+        main = await measure(path, 'optimized');
+        expectLayout(
+            main.left - main.frameLeft > 50 &&
+                near(main.left - main.frameLeft, main.frameRight - main.right),
+            'bei «Automatisch» nicht zentriert',
+        );
+        main = await measure(path, 'optimized', 'start');
+        expectLayout(
+            near(main.left, main.frameLeft),
+            `bei «Links» nicht links (${px(main.left - main.frameLeft)})`,
+        );
+    }
+
+    where = 'Ausrichtung in der Kopfzeile';
+    await setView('optimized', null, true);
+    await page.goto(BASE + sidePath, { waitUntil: 'networkidle' });
+    const group = page.getByRole('group', { name: 'Ausrichtung', exact: true });
+    const buttons = await group
+        .first()
+        .locator('button')
+        .count()
+        .catch(() => 0);
+    expectLayout(buttons === 3, `${buttons} statt 3 Knöpfe neben der Breite`);
+    try {
+        await page
+            .getByRole('button', { name: 'Erscheinungsbild', exact: true })
+            .first()
+            .click();
+        await page
+            .getByRole('button', { name: 'Auf Vorgabe zurücksetzen' })
+            .click();
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(300);
+        expectLayout(
+            (await group.count()) === 0,
+            '«Auf Vorgabe zurücksetzen» blendet die Knöpfe nicht aus',
+        );
+    } catch (error) {
+        expectLayout(
+            false,
+            `Erscheinungsbild nicht bedienbar (${error.message.split('\n')[0]})`,
+        );
+    }
+    await setView(null);
+}
+
+/** Sitemap (#304): als Administration im Menü markiert mit Pfad, Eintrag nur unter Administration; Lesende: Personenmenü */
+async function checkSitemapMenu() {
+    where = 'Administration › Sitemap';
+    await page.goto(`${BASE}/admin/benutzer`, { waitUntil: 'networkidle' });
+    const link = page.locator('[data-slot="side-nav"] a[href="/sitemap"]');
+    if ((await link.count()) === 0) {
+        expectLayout(false, 'kein Menüpunkt «Sitemap»');
+        return;
+    }
+    await link.first().click();
+    await page.waitForURL((url) => url.pathname === '/sitemap');
+    await expectPage(where);
+    expectLayout(
+        (await link.first().getAttribute('aria-current')) === 'page',
+        'Menüpunkt nicht markiert',
+    );
+    const trail = (
+        (await page.locator('nav[aria-label="Pfad"]').first().textContent()) ??
+        ''
+    ).replace(/\s+/g, ' ');
+    expectLayout(
+        trail.includes('Administration') && trail.includes('Sitemap'),
+        `Pfad «${trail.trim()}» statt «Administration › Sitemap»`,
+    );
+    const section = (name) =>
+        page.locator('section[aria-labelledby]').filter({
+            has: page.getByRole('heading', { level: 2, name, exact: true }),
+        });
+    for (const name of ['Administration', 'Info, Hilfe und Rechtliches']) {
+        expectLayout(
+            (await section(name).count()) === 1,
+            `Abschnitt «${name}» fehlt in der Sitemap`,
+        );
+    }
+    expectLayout(
+        (await section('Administration')
+            .getByText('Sitemap', { exact: true })
+            .count()) > 0,
+        'kein Eintrag «Sitemap» im Abschnitt Administration',
+    );
+    expectLayout(
+        (await section('Info, Hilfe und Rechtliches')
+            .getByText('Sitemap', { exact: true })
+            .count()) === 0,
+        'Eintrag «Sitemap» zusätzlich unter «Info, Hilfe und Rechtliches»',
+    );
+
+    where = 'Sitemap im Personenmenü, Rolle Lesen';
+    if (!(await switchRole('Test Lesen'))) {
+        return;
+    }
+    await page.goto(`${BASE}/sitemap`, { waitUntil: 'networkidle' });
+    await expectPage(where);
+    // nur die Seitenleiste zählt (die Sitemap selbst und die Fusszeile verlinken sich auch)
+    expectLayout(
+        (await page
+            .locator('[data-slot="side-nav"] a[href="/sitemap"]')
+            .count()) === 0,
+        'Menüpunkt «Sitemap» in der Seitenleiste ohne Recht auf die Administration',
+    );
+    try {
+        // Auswahl löst einen Seitenwechsel auf /sitemap aus (Inertia), auch von der Sitemap aus
+        await page
+            .locator('[data-slot="side-nav-user"] button')
+            .first()
+            .click();
+        await Promise.all([
+            page.waitForResponse(
+                (r) =>
+                    r.request().method() === 'GET' &&
+                    new URL(r.url()).pathname === '/sitemap',
+                { timeout: 15_000 },
+            ),
+            page.getByRole('menuitem', { name: 'Sitemap' }).click(),
+        ]);
+        await page.waitForLoadState('networkidle');
+        await expectPage(where);
+        layoutChecks++;
+    } catch (error) {
+        expectLayout(
+            false,
+            `Personenmenü › Sitemap geht nicht (${error.message.split('\n')[0]})`,
+        );
+    }
+}
+
+/**
+ * Prüfung der Oberfläche abgesichert ausführen: Ein Abbruch (z. B. fehlende Stelle nach 30 s) wird ein Befund statt
+ * den ganzen Lauf zu beenden; Fenstergrösse und Ansicht gehen danach immer auf die Vorgabe zurück.
+ */
+async function guarded(fn) {
+    try {
+        await fn();
+    } catch (error) {
+        problems.push(
+            `${where}: Prüfung abgebrochen (${error.message.split('\n')[0]})`,
+        );
+    } finally {
+        await page.setViewportSize(NORMAL_VIEWPORT);
+        await setView(null).catch(() => {});
+    }
+}
+
+/** Alle Prüfungen der Oberfläche nach dem Rundgang, als Administration (Rolle aus dem Abruf der CSV-Dateien) */
+async function checkLayout() {
+    await page.setViewportSize(WIDE_VIEWPORT);
+    for (const path of [
+        '/',
+        '/info',
+        '/info/schritte',
+        '/hilfe',
+        '/rechtliches',
+        '/demo',
+    ]) {
+        await checkInfoWidths(path);
+    }
+    where = 'Seitenbreite /eltern/code';
+    const parentCode = await measure('/eltern/code', 'full');
+    expectLayout(
+        parentCode.width <= 1152 + PX,
+        `Code der Eltern bei «Voll» ${px(parentCode.width)} statt schmal`,
+    );
+    const user = await firstLink(
+        '/admin/benutzer',
+        /^\/admin\/benutzer\/[0-9a-f-]{36}$/,
+    );
+    const work = [['/admin/benutzer', 'Admin › Benutzer']];
+    if (user) {
+        work.push([user, 'Admin › Benutzer › Person']);
+    } else {
+        problems.push('Seitenbreite: keine Person unter /admin/benutzer');
+    }
+    if (currentRound) {
+        work.push([
+            `/verwaltung/einschulungen/${currentRound}/import`,
+            'Verwaltung › Import',
+        ]);
+        // Kind: über eine Klasse der Einschulung (Liste der Kinder mit Links auf die Detailseite)
+        const schoolClass = await firstLink(
+            `/verwaltung/einschulungen/${currentRound}/klassen`,
+            /^\/verwaltung\/klassen\/[0-9a-f-]{36}$/,
+        );
+        const child = schoolClass
+            ? await firstLink(
+                  schoolClass,
+                  /^\/verwaltung\/kinder\/[0-9a-f-]{36}$/,
+              )
+            : null;
+        if (child) {
+            work.push([child, 'Verwaltung › Kind']);
+        } else {
+            problems.push(
+                'Seitenbreite: kein Kind in der laufenden Einschulung',
+            );
+        }
+    } else {
+        problems.push(
+            'Seitenbreite: keine laufende Einschulung für Import und Kind',
+        );
+    }
+    for (const [path, label] of work) {
+        await checkWorkWidths(path, label);
+    }
+    await checkAlignment('/admin/benutzer');
+    await page.setViewportSize(NORMAL_VIEWPORT);
+    await checkSitemapMenu();
+    await setView(null);
+}
+
 for (const path of PUBLIC) {
     where = `Öffentliche Seite ${path}`;
     await expectPage(
@@ -543,6 +955,7 @@ const card = page
     .locator('aside[aria-labelledby]')
     .filter({ hasText: 'Geführter Rundgang' });
 const steps = [];
+let klpLayoutChecked = false;
 for (let guard = 0; guard < MAX_STEPS; guard++) {
     await page.waitForLoadState('networkidle');
     await card.waitFor({ state: 'visible', timeout: 15_000 });
@@ -581,7 +994,18 @@ for (let guard = 0; guard < MAX_STEPS; guard++) {
             await page.goto(BASE + href, { waitUntil: 'networkidle' }),
         );
     }
-    if (examples.length > 0) {
+    // Oberfläche der KLP (#303, #285): einmal in einem Schritt mit Menüleiste
+    const klpLayout =
+        !klpLayoutChecked &&
+        stepPath.startsWith('/uebertritt/') &&
+        !['/uebertritt/start', '/uebertritt/code'].includes(stepPath);
+    if (klpLayout) {
+        klpLayoutChecked = true;
+        const stepWhere = where;
+        await guarded(() => checkTransitionLayout(stepPath));
+        where = stepWhere;
+    }
+    if (examples.length > 0 || klpLayout) {
         await page.goto(BASE + stepPath, { waitUntil: 'networkidle' });
         await card.waitFor({ state: 'visible', timeout: 15_000 });
     }
@@ -625,6 +1049,7 @@ if ((await end.count()) === 0) {
 }
 
 await checkCsvFiles();
+await guarded(checkLayout);
 await checkParentAccess();
 if (formsCompleted === 0) {
     problems.push(
@@ -633,6 +1058,11 @@ if (formsCompleted === 0) {
 }
 if (csvFiles < 2) {
     problems.push(`Nur ${csvFiles} von 2 CSV-Dateien geprüft.`);
+}
+if (!klpLayoutChecked) {
+    problems.push(
+        'Oberfläche der KLP nicht geprüft (kein Schritt mit Menüleiste).',
+    );
 }
 await browser.close();
 
@@ -643,6 +1073,6 @@ for (const problem of problems) {
     console.log(gh('error', problem));
 }
 console.log(
-    `${PUBLIC.length} öffentliche Seiten, ${steps.length} Schritte des Rundgangs, ${formsCompleted} Formular abgeschlossen, ${csvFiles} CSV-Dateien geprüft, ${problems.length} Befunde.`,
+    `${PUBLIC.length} öffentliche Seiten, ${steps.length} Schritte des Rundgangs, ${formsCompleted} Formular abgeschlossen, ${csvFiles} CSV-Dateien geprüft, ${layoutChecks} Prüfungen der Oberfläche, ${problems.length} Befunde.`,
 );
 process.exit(problems.length > 0 || steps.length < MIN_STEPS ? 1 : 0);

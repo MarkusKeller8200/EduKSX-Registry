@@ -275,6 +275,35 @@ return [
     ],
 
     /*
+    | Sicherungen über den Baustein von eduksx/core (#389, KONZEPT-DATENSICHERUNG SI8–SI10; KONZEPT-ADMIN AD13,
+    | Auflagen 90, 188): registry zeigt nur die Liste. Die Sicherung macht der Betrieb; die Anwendung liest seinen
+    | Ordner nur (`operation_path`, bisher REGISTRY_BACKUP_PATH). Erstellen, Download und Wiederherstellen bleiben aus;
+    | eine Änderung braucht einen eigenen Entscheid in registry (SI10).
+    | - environments leer: auch der Befehl `eduksx:sicherung` erstellt in registry keine Sicherung (AD13)
+    | - sensitive: registry führt besonders schützenswerte Personendaten (Förderbedarf, Rekurse)
+    | - routes: die Seite des Core bleibt aus; die Liste steht unter Administration › System (Recht system.read)
+    */
+    'backups' => [
+        'features' => ['list' => true, 'create' => false, 'download' => false, 'restore_command' => false],
+        'sensitive' => true,
+        'download_sensitive' => false,
+        'self_hosted' => (bool) env('EDUKSX_SELF_HOSTED', false),
+        'public_key' => null,
+        'path' => env('EDUKSX_BACKUP_PATH'),
+        'work_path' => env('EDUKSX_BACKUP_WORK_PATH'),
+        'operation_path' => env('EDUKSX_BACKUP_OPERATION_PATH', env('REGISTRY_BACKUP_PATH')),
+        'environments' => [],
+        'skip_tables' => ['sessions', 'cache', 'cache_locks'],
+        'retention_days' => 30,
+        'manifest_retention_days' => 365,
+        'max_age_hours' => 26,
+        'list_limit' => 30,
+        'routes' => false,
+        'route_path' => 'admin/sicherungen',
+        'middleware' => null,
+    ],
+
+    /*
     | E-Mail-Versand (#107, #108, Baustein von eduksx/core): Verbindungen unter Administration › Einstellungen. Die
     | Routen legt registry selbst an (routes/web.php, `admin.mail.*`, Recht settings.write, Auflage 280); die Endpunkte
     | von Core bleiben aus (`routes` false, Pfad /admin/mail-connections antwortet 404); `middleware` und

@@ -193,7 +193,7 @@ export default function SystemPage({
                 {!backups.configured ? (
                     <Alert variant="info">
                         Keine Sicherungsablage eingerichtet
-                        (REGISTRY_BACKUP_PATH).
+                        (EDUKSX_BACKUP_OPERATION_PATH).
                     </Alert>
                 ) : !backups.readable ? (
                     <Alert variant="warning">

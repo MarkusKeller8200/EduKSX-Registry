@@ -6,6 +6,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Sicherungen über den Baustein des Core (#389, KONZEPT-DATENSICHERUNG SI8–SI10):** Administration › System liest
+  die Liste aus `EduKSX\Core\Backup\BackupStore` statt selbst aus dem Ordner. Anzeige wie bisher (Datum, Grösse,
+  Status, ohne Dateinamen). Schalter in `config/eduksx.php` › `backups`: nur `list` an; `create`, `download` und
+  `restore_command` aus, `sensitive` an, `environments` leer (auch `eduksx:sicherung` erstellt keine Sicherung), Seite
+  des Core aus. Neue Variable `EDUKSX_BACKUP_OPERATION_PATH`; `REGISTRY_BACKUP_PATH` gilt weiter als Ersatz.
+  Braucht `eduksx/core` 0.9.0; bis zum Release steht `composer.json` auf `dev-main as 0.9.0`.
+
 ## [0.5.0] – 2026-12-18
 
 ### Geändert

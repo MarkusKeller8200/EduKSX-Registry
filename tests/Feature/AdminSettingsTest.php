@@ -7,6 +7,8 @@ use App\Models\EmailDispatch;
 use App\Models\TransitionRound;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
+use EduKSX\Core\Backup\BackupFeatures;
+use EduKSX\Core\Backup\BackupStore;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -144,8 +146,9 @@ final class AdminSettingsTest extends TestCase
         $dir = sys_get_temp_dir().'/registry-backups-'.bin2hex(random_bytes(4));
         mkdir($dir);
         file_put_contents($dir.'/geheim-host-db.sql.gz', 'x');
+        touch($dir.'/geheim-host-db.sql.gz', time() - 3600);
         touch($dir.'/leer.sql.gz');
-        config(['registry.backups.path' => $dir]);
+        config(['eduksx.backups.operation_path' => $dir]);
         $round = TransitionRound::factory()->open()->create();
         EmailDispatch::factory()->create(['transition_round_id' => $round->id, 'recipient_email' => 'klp@schule.example', 'status' => 'sent']);
 
@@ -155,6 +158,8 @@ final class AdminSettingsTest extends TestCase
             ->component('admin/einstellungen/system')
             ->where('backups.configured', true)
             ->has('backups.items', 2)
+            ->where('backups.items.0.status', 'leer')
+            ->where('backups.items.1.status', 'vorhanden')
             ->missing('mails')
             ->where('canWrite', true));
         // Mail-Protokoll unter «Mail - Kommunikation» (#315), Recht system.read
@@ -165,6 +170,42 @@ final class AdminSettingsTest extends TestCase
             ->where('mails.0.mailer', '–'));
         $this->assertStringNotContainsString('geheim-host-db', json_encode($response->viewData('page'), JSON_THROW_ON_ERROR));
         $this->get('/admin/system/sicherungen/1')->assertNotFound();
+
+        array_map('unlink', glob($dir.'/*') ?: []);
+        rmdir($dir);
+    }
+
+    /** #389: Liste über den Baustein des Core; Erstellen, Download und Wiederherstellen bleiben aus (AD13, SI10). */
+    public function test_sicherungen_ueber_core_nur_liste(): void
+    {
+        foreach (['create', 'download', 'restore_command'] as $feature) {
+            $this->assertFalse(BackupFeatures::enabled($feature), $feature);
+        }
+        $this->assertTrue(BackupFeatures::enabled(BackupFeatures::LIST));
+        $this->assertTrue(config('eduksx.backups.sensitive'));
+        $this->assertSame([], config('eduksx.backups.environments'));
+        $this->assertFalse(config('eduksx.backups.routes'));
+
+        // auch der Befehl auf dem Server erstellt in registry keine Sicherung
+        $this->artisan('eduksx:sicherung')->assertFailed();
+        $this->assertSame([], glob(BackupStore::directory().'/*') ?: []);
+
+        // Seite des Core aus; ohne Ordner des Betriebs keine Anzeige
+        config(['eduksx.backups.operation_path' => null]);
+        $this->signIn('admin');
+        $this->get('/admin/sicherungen')->assertNotFound();
+        $this->get('/admin/system')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('backups.configured', false)
+            ->has('backups.items', 0));
+
+        // Liste ausgeschaltet: keine Anzeige, auch mit Ordner
+        $dir = sys_get_temp_dir().'/registry-backups-'.bin2hex(random_bytes(4));
+        mkdir($dir);
+        file_put_contents($dir.'/sicherung.sql.gz', 'x');
+        config(['eduksx.backups.operation_path' => $dir, 'eduksx.backups.features.list' => false]);
+        $this->get('/admin/system')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('backups.configured', false)
+            ->has('backups.items', 0));
 
         array_map('unlink', glob($dir.'/*') ?: []);
         rmdir($dir);

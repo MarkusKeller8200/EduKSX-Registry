@@ -28,11 +28,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # S4 (Blueprint #201, Pilot my-github-blueprint#202): Auf main läuft «ci» schon für denselben Commit. Statt die drei
+  # Prüf-Jobs ein zweites Mal zu rechnen, wartet «ci-abwarten» auf dieses Ergebnis (bricht ab, wenn es nicht grün ist).
+  # Findet es keinen Lauf (z. B. von Hand auf einem anderen Branch), prüft «ci» wie bisher selbst alles.
+  ci-abwarten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+    outputs:
+      selbst: ${{ steps.w.outputs.selbst }}
+    steps:
+      - id: w
+        name: Lauf «ci» für diesen Commit abwarten
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EREIGNIS: ${{ github.event_name }}
+        run: |
+          if [ "$EREIGNIS" != "push" ]; then echo "selbst=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          for i in $(seq 1 240); do
+            lauf=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=1" \
+              --jq '.workflow_runs[0] | select(.) | "\(.status) \(.conclusion) \(.html_url)"')
+            if [ -z "$lauf" ] && [ "$i" -gt 12 ]; then
+              echo "::notice title=ci::kein Lauf für $GITHUB_SHA gefunden – image prüft selbst"
+              echo "selbst=true" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            set -- $lauf
+            if [ "${1:-}" = "completed" ]; then
+              echo "ci: $2 ($3)"
+              [ "$2" = "success" ] && { echo "selbst=false" >> "$GITHUB_OUTPUT"; exit 0; }
+              echo "::error title=ci nicht grün::$3"; exit 1
+            fi
+            sleep 10
+          done
+          echo "::error title=ci::nach 40 Minuten nicht fertig"; exit 1
+
   ci:
+    needs: ci-abwarten
+    if: ${{ needs.ci-abwarten.outputs.selbst == 'true' }}
     uses: ./.github/workflows/ci.yml
 
   image:
-    needs: ci
+    needs: [ci-abwarten, ci]
+    if: ${{ !cancelled() && needs.ci-abwarten.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:

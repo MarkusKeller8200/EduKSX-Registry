@@ -702,6 +702,68 @@ def check_timeout(files) -> dict:
     return _result("Blueprint", regel, BESTANDEN, "")
 
 
+def _on_block(text: str) -> str:
+    """Der «on:»-Block eines Workflows (auch einzeilig «on: [push, pull_request]») als Text."""
+    m = re.search(r"(?m)^['\"]?on['\"]?\s*:(.*)$", text)
+    if not m:
+        return ""
+    if m.group(1).strip() and not m.group(1).strip().startswith("#"):
+        return m.group(1)
+    rest = text[m.end():]
+    ende = re.search(r"(?m)^\S", rest)
+    return rest[:ende.start()] if ende else rest
+
+
+def ci_spar_funde(text: str) -> list[str]:
+    """Sparregeln für CI (#201): S2 Push nur auf main (Branches laufen über den Pull Request) und S1 bei Pull
+    Requests «concurrency» mit cancel-in-progress. → Liste kurzer Befunde."""
+    on = _on_block(text)
+    if not on:
+        return []
+    funde = []
+    if "\n" not in on.strip():   # einzeilig: on: push bzw. on: [push, pull_request]
+        if re.search(r"\bpush\b", on):
+            funde.append("push auf allen Branches")
+    else:
+        push = re.search(r"(?ms)^  push:[ \t]*(?:#.*)?$(.*?)(?=^  \S|\Z)", on)
+        if push:
+            koerper = push.group(1)
+            zweige = re.search(r"(?m)^\s+branches:\s*(.*)$", koerper)
+            if not zweige and not re.search(r"(?m)^\s+tags:", koerper):
+                funde.append("push auf allen Branches")
+            elif zweige:
+                liste = zweige.group(1) + "\n" + "\n".join(re.findall(r"(?m)^\s+-\s*(.+)$", koerper[zweige.end():]))
+                if re.search(r"""(?:^|[\s\[,'"])\*{1,2}(?:$|[\s\],'"])""", liste, re.M):
+                    funde.append("push auf allen Branches")
+    pr = re.search(r"(?ms)^  pull_request:[ \t]*(?:#.*)?$(.*?)(?=^  \S|\Z)", on) if "\n" in on.strip() else None
+    pr_einzeilig = "\n" not in on.strip() and re.search(r"\bpull_request\b", on)
+    if pr or pr_einzeilig:
+        typen = re.search(r"(?m)^\s+types:\s*\[(.*?)\]", pr.group(1)) if pr else None
+        laeuft_bei_push = not typen or "synchronize" in typen.group(1)
+        if laeuft_bei_push and not re.search(r"(?m)^\s*concurrency\s*:", text):
+            funde.append("ohne concurrency")
+    return funde
+
+
+def check_ci_sparen(files) -> dict:
+    """Hinweis (#201): Workflows, die doppelt oder veraltet laufen (Push auf Feature-Branches zusätzlich zum Pull
+    Request; ohne concurrency läuft ein überholter Stand zu Ende). Nur ein Hinweis, nie «nicht bestanden»."""
+    regel = "CI sparsam (Push nur auf main, concurrency)"
+    funde, anzahl = [], 0
+    for name in files.listdir(".github/workflows"):
+        if not name.endswith((".yml", ".yaml")):
+            continue
+        anzahl += 1
+        funde += [f"{name}: {f}" for f in ci_spar_funde(files.read(f".github/workflows/{name}") or "")]
+    if not anzahl:
+        return _result("Blueprint", regel, NA, "")
+    if funde:
+        return _result("Blueprint", regel, NA, "Hinweis: " + ", ".join(funde[:6]) + (" …" if len(funde) > 6 else "")
+                       + " – Branches laufen über den Pull Request, ein neuer Push bricht den alten Lauf ab "
+                       "(docs/GITHUB-ABLAUF.md §6)")
+    return _result("Blueprint", regel, BESTANDEN, "")
+
+
 REFERENZ_UNTERSTUETZT = ("issue-status.yml", "issue-milestone.yml", "milestone-admin.yml", "branch-aufraeumen.yml",
                          "aufraeumen.yml", "fremdkomponenten.yml", "konformitaet.yml", "einstellungen.yml",
                          "paket-releases.yml", "codeql-erweitert.yml", "release.yml")   # wie apply.REFERENZ_WORKFLOWS
@@ -781,6 +843,7 @@ def check_blueprint(cfg: dict | None, files, public: bool, blueprint_version: st
                             "Merge; Doku-Änderungen im Job überspringen (docs/GITHUB-ABLAUF.md §6, #63)") if ignore else ""))
     out.append(check_doku_plan(cfg, files, pflicht))
     out.append(check_timeout(files))
+    out.append(check_ci_sparen(files))
     out.append(check_referenz(cfg, files, stand))
     pin = cfg.get("actions", {}).get("sha_pinning", "auto")
     needed = public if pin == "auto" else bool(pin)

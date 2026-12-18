@@ -903,10 +903,17 @@ async function checkLayout() {
             `/verwaltung/einschulungen/${currentRound}/import`,
             'Verwaltung › Import',
         ]);
-        const child = await firstLink(
-            `/verwaltung/einschulungen/${currentRound}`,
-            /^\/verwaltung\/kinder\/[0-9a-f-]{36}$/,
+        // Kind: über eine Klasse der Einschulung (Liste der Kinder mit Links auf die Detailseite)
+        const schoolClass = await firstLink(
+            `/verwaltung/einschulungen/${currentRound}/klassen`,
+            /^\/verwaltung\/klassen\/[0-9a-f-]{36}$/,
         );
+        const child = schoolClass
+            ? await firstLink(
+                  schoolClass,
+                  /^\/verwaltung\/kinder\/[0-9a-f-]{36}$/,
+              )
+            : null;
         if (child) {
             work.push([child, 'Verwaltung › Kind']);
         } else {

@@ -770,7 +770,7 @@ async function checkAlignment(sidePath) {
 async function checkSitemapMenu() {
     where = 'Administration › Sitemap';
     await page.goto(`${BASE}/admin/benutzer`, { waitUntil: 'networkidle' });
-    const link = page.getByRole('link', { name: 'Sitemap', exact: true });
+    const link = page.locator('[data-slot="side-nav"] a[href="/sitemap"]');
     if ((await link.count()) === 0) {
         expectLayout(false, 'kein Menüpunkt «Sitemap»');
         return;
@@ -794,6 +794,12 @@ async function checkSitemapMenu() {
         page.locator('section[aria-labelledby]').filter({
             has: page.getByRole('heading', { level: 2, name, exact: true }),
         });
+    for (const name of ['Administration', 'Info, Hilfe und Rechtliches']) {
+        expectLayout(
+            (await section(name).count()) === 1,
+            `Abschnitt «${name}» fehlt in der Sitemap`,
+        );
+    }
     expectLayout(
         (await section('Administration')
             .getByText('Sitemap', { exact: true })
@@ -846,6 +852,23 @@ async function checkSitemapMenu() {
     }
 }
 
+/**
+ * Prüfung der Oberfläche abgesichert ausführen: Ein Abbruch (z. B. fehlende Stelle nach 30 s) wird ein Befund statt
+ * den ganzen Lauf zu beenden; Fenstergrösse und Ansicht gehen danach immer auf die Vorgabe zurück.
+ */
+async function guarded(fn) {
+    try {
+        await fn();
+    } catch (error) {
+        problems.push(
+            `${where}: Prüfung abgebrochen (${error.message.split('\n')[0]})`,
+        );
+    } finally {
+        await page.setViewportSize(NORMAL_VIEWPORT);
+        await setView(null).catch(() => {});
+    }
+}
+
 /** Alle Prüfungen der Oberfläche nach dem Rundgang, als Administration (Rolle aus dem Abruf der CSV-Dateien) */
 async function checkLayout() {
     await page.setViewportSize(WIDE_VIEWPORT);
@@ -886,7 +909,15 @@ async function checkLayout() {
         );
         if (child) {
             work.push([child, 'Verwaltung › Kind']);
+        } else {
+            problems.push(
+                'Seitenbreite: kein Kind in der laufenden Einschulung',
+            );
         }
+    } else {
+        problems.push(
+            'Seitenbreite: keine laufende Einschulung für Import und Kind',
+        );
     }
     for (const [path, label] of work) {
         await checkWorkWidths(path, label);
@@ -964,7 +995,7 @@ for (let guard = 0; guard < MAX_STEPS; guard++) {
     if (klpLayout) {
         klpLayoutChecked = true;
         const stepWhere = where;
-        await checkTransitionLayout(stepPath);
+        await guarded(() => checkTransitionLayout(stepPath));
         where = stepWhere;
     }
     if (examples.length > 0 || klpLayout) {
@@ -1011,7 +1042,7 @@ if ((await end.count()) === 0) {
 }
 
 await checkCsvFiles();
-await checkLayout();
+await guarded(checkLayout);
 await checkParentAccess();
 if (formsCompleted === 0) {
     problems.push(

@@ -1049,6 +1049,7 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1274 | Durchlauf auf test nur mit erfundenen Daten; Anzahlen nicht ins öffentliche Issue, dort nur «0 offen / 0 nicht lesbar». Gezählt wird über alle Schulen statt je Organisation (bewusste Abweichung vom Plan, gleichwertig für die Datensparsamkeit) | #340 | OFFEN – Markus beim Durchlauf |
 | 1275 | Auskunft an einen Elternteil mit Vermerk «kein Elternzugang»: Vermerk nicht ungeprüft ausgeben; interner Hinweis «Einschränkung nach § 23 IDG prüfen» | `SubjectAccessReport::accessFields`, `guardianCategories` | OFFEN – vor Einschalten (#343) |
 | 1276 | Schlüssel im Volume (#340): Prüfwert- und Vorgänger-Schlüssel nur ausserhalb von production aus `storage/app/` lesen; in production nur Umgebung/Secret, vorhandene Datei nur melden | `docker/entrypoint.sh` (`schluessel_datei`), DEPLOY.md «Schlüssel im Volume» | umgesetzt |
+| 1277 | Sicherungen über den Baustein des Core (#389): `eduksx/core` auf eine Version oder einen Commit festlegen; bei jedem Core-Update prüfen, ob neue Routen, Befehle oder Schalter (Wiederherstellen, Download) über AD13 hinausgehen. `system.read` ersetzt in registry `backups.read` (SI11), solange nur die Liste besteht | `composer.json`, `config/eduksx.php` › `backups`, AD13 | OFFEN – Core 0.9.0 |
 
 ## Entscheide
 

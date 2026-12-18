@@ -188,6 +188,9 @@ final class AdminSettingsTest extends TestCase
 
         // auch der Befehl auf dem Server erstellt in registry keine Sicherung
         $this->artisan('eduksx:sicherung')->assertFailed();
+        $refused = DB::table('security_events')->where('action', 'backup.created')->latest('id')->value('details');
+        $this->assertNotNull($refused);
+        $this->assertStringContainsString('environment', (string) $refused);
         $this->assertSame([], glob(BackupStore::directory().'/*') ?: []);
 
         // Seite des Core aus; ohne Ordner des Betriebs keine Anzeige

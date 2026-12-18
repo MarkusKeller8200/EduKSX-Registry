@@ -281,7 +281,11 @@ return [
     | eine Änderung braucht einen eigenen Entscheid in registry (SI10).
     | - environments leer: auch der Befehl `eduksx:sicherung` erstellt in registry keine Sicherung (AD13)
     | - sensitive: registry führt besonders schützenswerte Personendaten (Förderbedarf, Rekurse)
-    | - routes: die Seite des Core bleibt aus; die Liste steht unter Administration › System (Recht system.read)
+    | - routes: die Seite des Core bleibt aus; die Liste steht unter Administration › System (Recht system.read statt
+    |   backups.read nach SI11, solange nur die Liste besteht; AD13)
+    | - path, work_path: Ablage des Core, in registry leer; nie auf den Ordner des Betriebs zeigen lassen (der tägliche
+    |   Lauf `eduksx:sicherungen --prune` räumt dort auf)
+    | - operation_path: EDUKSX_BACKUP_OPERATION_PATH, sonst (auch wenn leer gesetzt) REGISTRY_BACKUP_PATH
     */
     'backups' => [
         'features' => ['list' => true, 'create' => false, 'download' => false, 'restore_command' => false],
@@ -291,7 +295,7 @@ return [
         'public_key' => null,
         'path' => env('EDUKSX_BACKUP_PATH'),
         'work_path' => env('EDUKSX_BACKUP_WORK_PATH'),
-        'operation_path' => env('EDUKSX_BACKUP_OPERATION_PATH', env('REGISTRY_BACKUP_PATH')),
+        'operation_path' => env('EDUKSX_BACKUP_OPERATION_PATH') ?: env('REGISTRY_BACKUP_PATH'),
         'environments' => [],
         'skip_tables' => ['sessions', 'cache', 'cache_locks'],
         'retention_days' => 30,

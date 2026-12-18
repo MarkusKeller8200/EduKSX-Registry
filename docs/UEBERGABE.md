@@ -9,6 +9,17 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-18: Sicherungen über den Baustein des Core (#389)
+
+| Punkt | Status |
+| --- | --- |
+| `eduksx/core` auf `^0.9.0` (Release v0.9.0) | Erledigt |
+| Administration › System liest die Liste aus `EduKSX\Core\Backup\BackupStore` (PR #390); Anzeige wie bisher | Im Test |
+| Schalter in `config/eduksx.php` › `backups`: nur `list`; `create`, `download`, `restore_command` aus, `environments` leer, `sensitive` an, Seite des Core aus (AD13, SI10) | Im Test |
+| `EDUKSX_BACKUP_OPERATION_PATH` neu, `REGISTRY_BACKUP_PATH` gilt weiter als Ersatz; Instanzen brauchen keine Änderung | Im Test |
+| Auflage 1277: bei jedem Core-Update prüfen, ob neue Routen, Befehle oder Schalter über AD13 hinausgehen | Offen (Daueraufgabe) |
+| Testliste in #389 abhaken (nur nach Entscheid Projektverantwortliche:r) | Offen |
+
 ## Nachtrag 2026-12-17 (9): test läuft auf PostgreSQL (#333, #368, #340)
 
 | Punkt | Status |

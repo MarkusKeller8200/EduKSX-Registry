@@ -813,21 +813,30 @@ async function checkSitemapMenu() {
     }
     await page.goto(`${BASE}/sitemap`, { waitUntil: 'networkidle' });
     await expectPage(where);
+    // nur die Seitenleiste zählt (die Sitemap selbst und die Fusszeile verlinken sich auch)
     expectLayout(
         (await page
-            .getByRole('link', { name: 'Sitemap', exact: true })
+            .locator('[data-slot="side-nav"] a[href="/sitemap"]')
             .count()) === 0,
-        'Menüpunkt «Sitemap» ohne Recht auf die Administration',
+        'Menüpunkt «Sitemap» in der Seitenleiste ohne Recht auf die Administration',
     );
     try {
+        // Auswahl löst einen Seitenwechsel auf /sitemap aus (Inertia), auch von der Sitemap aus
         await page
-            .getByRole('button', { name: /^Menü für / })
+            .locator('[data-slot="side-nav-user"] button')
             .first()
             .click();
-        await page.getByRole('menuitem', { name: 'Sitemap' }).click();
-        await page.waitForURL((url) => url.pathname === '/sitemap', {
-            timeout: 15_000,
-        });
+        await Promise.all([
+            page.waitForResponse(
+                (r) =>
+                    r.request().method() === 'GET' &&
+                    new URL(r.url()).pathname === '/sitemap',
+                { timeout: 15_000 },
+            ),
+            page.getByRole('menuitem', { name: 'Sitemap' }).click(),
+        ]);
+        await page.waitForLoadState('networkidle');
+        await expectPage(where);
         layoutChecks++;
     } catch (error) {
         expectLayout(
@@ -954,7 +963,9 @@ for (let guard = 0; guard < MAX_STEPS; guard++) {
         !['/uebertritt/start', '/uebertritt/code'].includes(stepPath);
     if (klpLayout) {
         klpLayoutChecked = true;
+        const stepWhere = where;
         await checkTransitionLayout(stepPath);
+        where = stepWhere;
     }
     if (examples.length > 0 || klpLayout) {
         await page.goto(BASE + stepPath, { waitUntil: 'networkidle' });

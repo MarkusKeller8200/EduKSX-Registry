@@ -8,6 +8,9 @@ use App\Retention\RetentionPreview;
 use App\Retention\RetentionRunner;
 use App\Support\Organization;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Backup\BackupEntry;
+use EduKSX\Core\Backup\BackupFeatures;
+use EduKSX\Core\Backup\BackupStore;
 use EduKSX\Core\Module;
 use EduKSX\Core\Platform\Health;
 use EduKSX\Core\Security\SecurityLog;
@@ -26,7 +29,8 @@ use Throwable;
  * `system.write`.
  *
  * - Sicherungen nur als Liste (Datum, Grösse, Status): kein Download, kein Wiederherstellen (AD13, Auflage 90). Die
- *   Sicherung selbst macht der Betrieb; die Registry liest nur die Dateiliste aus REGISTRY_BACKUP_PATH.
+ *   Sicherung selbst macht der Betrieb; die Liste kommt seit #389 aus dem Baustein des Core (`BackupStore`), der den
+ *   Ordner des Betriebs nur liest (`eduksx.backups.operation_path`, bisher REGISTRY_BACKUP_PATH).
  * - Fehlgeschlagene Aufträge nur als Anzahl, nie Payload oder Fehlermeldung (können IDs und Stacktraces enthalten).
  * - Löschfristen – Vorschau (#258): je Einschulung und Kategorie nur Zahlen (fällig, bald fällig, zurückgestellt), wie
  *   `registry:loeschfristen --vorschau`; nie Namen oder Kinder-IDs (Auflage 900), nichts wird gelöscht oder protokolliert; Rekurszahlen nur mit
@@ -34,6 +38,14 @@ use Throwable;
  */
 class SystemController extends Controller
 {
+    /** Zustände des Core ({@see BackupEntry}) in der Sprache der Oberfläche. */
+    private const BACKUP_STATUS = [
+        BackupEntry::PRESENT => 'vorhanden',
+        BackupEntry::EMPTY => 'leer',
+        BackupEntry::SENT => 'versandt',
+        BackupEntry::DELETED => 'gelöscht',
+    ];
+
     public function show(RetentionRunner $runner): Response
     {
         $report = Health::report();
@@ -79,37 +91,29 @@ class SystemController extends Controller
     }
 
     /**
-     * Dateien der Sicherungsablage, neueste zuerst (höchstens 30). Status «leer», wenn die Datei 0 Byte hat.
+     * Liste der Sicherungen über den Baustein des Core (#389, KONZEPT-DATENSICHERUNG SI8), neueste zuerst (höchstens
+     * `eduksx.backups.list_limit`). Nur Datum, Grösse und Status; nie Dateinamen, Pfade oder Kennungen (Auflagen 90,
+     * 188). Ohne Ordner des Betriebs bzw. bei ausgeschalteter Liste: «nicht eingerichtet».
      *
      * @return array{configured: bool, readable: bool, items: list<array{date: string, size: int, status: string}>}
      */
     private function backups(): array
     {
-        $path = (string) config('registry.backups.path', '');
-        if ($path === '') {
+        $directory = BackupStore::operationDirectory();
+        if (! BackupFeatures::enabled(BackupFeatures::LIST) || $directory === null) {
             return ['configured' => false, 'readable' => false, 'items' => []];
         }
-        if (! is_dir($path) || ! is_readable($path)) {
+        if (! is_dir($directory) || ! is_readable($directory)) {
             return ['configured' => true, 'readable' => false, 'items' => []];
         }
 
-        $items = [];
-        foreach (scandir($path) ?: [] as $name) {
-            $file = $path.DIRECTORY_SEPARATOR.$name;
-            if ($name[0] === '.' || ! is_file($file)) {
-                continue;
-            }
-            $size = (int) filesize($file);
-            $items[] = ['time' => (int) filemtime($file), 'size' => $size];
-        }
-        usort($items, fn (array $a, array $b): int => $b['time'] <=> $a['time']);
-        $items = array_map(fn (array $item): array => [
-            'date' => Carbon::createFromTimestamp($item['time'])->toIso8601String(),
-            'size' => $item['size'],
-            'status' => $item['size'] > 0 ? 'vorhanden' : 'leer',
-        ], array_slice($items, 0, 30));
+        $entries = array_slice(BackupStore::entries(), 0, max(1, (int) config('eduksx.backups.list_limit', 30)));
+        $items = array_map(fn (BackupEntry $entry): array => [
+            'date' => Carbon::instance($entry->createdAt)->setTimezone((string) config('app.timezone', 'UTC'))->toIso8601String(),
+            'size' => $entry->size,
+            'status' => self::BACKUP_STATUS[$entry->state] ?? 'unbekannt',
+        ], $entries);
 
-        // Dateinamen werden nicht ausgeliefert (können Hostnamen oder Pfade enthalten)
         return ['configured' => true, 'readable' => true, 'items' => $items];
     }
 }

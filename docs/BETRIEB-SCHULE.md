@@ -170,8 +170,11 @@ die Sicherung ausserhalb des Servers.
 
 `.app_key`, `DB_PASSWORD` und `REGISTRY_SPECIAL_NEEDS_KEY` gehören **nicht** in diesen Ordner (Auflage 344, siehe oben).
 
-Anzeige unter Administration › System (nur Datum, Grösse, Status): `REGISTRY_BACKUP_PATH` auf den Sicherungsordner
-**dieser** Instanz setzen, nur wenn er im Container nur lesbar eingebunden ist; sonst leer lassen.
+Anzeige unter Administration › System (nur Datum, Grösse, Status; Baustein des Core seit #389):
+`EDUKSX_BACKUP_OPERATION_PATH` (bisher `REGISTRY_BACKUP_PATH`, gilt weiter als Ersatz) auf den Sicherungsordner
+**dieser** Instanz setzen, nur wenn er im Container nur lesbar eingebunden ist; sonst leer lassen. Erstellen, Download
+und Wiederherstellen aus der Anwendung bleiben aus, auch `php artisan eduksx:sicherung` erstellt in registry keine
+Sicherung (AD13).
 
 ## 6a. Löschfristen (#22)
 

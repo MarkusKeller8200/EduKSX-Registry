@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.5.0] – 2026-12-18
+
 ### Geändert
 
 - **Endtest prüft die Oberfläche (#285, #303, #304, #367):** `scripts/endtest.mjs` misst bei 1920 px Fenster die

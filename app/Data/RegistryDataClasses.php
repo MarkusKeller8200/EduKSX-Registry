@@ -643,6 +643,11 @@ final class RegistryDataClasses
                 'appointment_mail_at' => self::P,
                 'appointment_mail_for' => self::P,
                 'appointment_mail_key' => self::I,
+                // Einmalcode je Anmeldung (#322, RO21 b): nur Hashes und Ablauf, höchstens 10 Minuten gültig
+                'otp_hash' => self::X,
+                'otp_challenge_hash' => self::X,
+                'otp_expires_at' => self::I,
+                'otp_attempts' => self::I,
                 'lock_version' => self::I,
             ],
             // Gesprächsfenster (#227, Paket E4): ohne Kindbezug intern; die Buchung verbindet Fenster und Termin (I)

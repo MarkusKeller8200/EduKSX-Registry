@@ -67,7 +67,7 @@ final class EmailConfirmations
                 'confirm_token_hash' => $hash,
                 'confirm_expires_at' => now()->addHours((int) config('registry.parents.confirm_hours', 72)),
                 'confirm_sent_at' => now(),
-            ])->save();
+            ] + ($changed ? ParentOneTimeCode::CLEARED : []))->save();
             $dispatch = ParentAccessService::dispatchRecord($student, $email, SendParentMail::EMAIL_CONFIRM);
             SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, SendParentMail::EMAIL_CONFIRM, $token)->afterCommit();
         });

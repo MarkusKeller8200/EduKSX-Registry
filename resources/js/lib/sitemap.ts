@@ -615,6 +615,12 @@ export function extraSections(can: Can): SitemapSection[] {
                 reach: 'flow',
                 via: 'nach dem Einstieg',
             },
+            {
+                path: '/eltern/einmalcode',
+                label: 'Code aus der E-Mail eingeben',
+                reach: 'flow',
+                via: 'nach dem Code vom Brief',
+            },
             { path: '/eltern/uebersicht', label: 'Übersicht', reach: 'menu' },
             { path: '/eltern/angaben', label: 'Angaben', reach: 'menu' },
             { path: '/eltern/termin', label: 'Gesprächstermin', reach: 'menu' },

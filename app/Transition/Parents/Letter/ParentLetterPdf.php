@@ -118,7 +118,7 @@ class ParentLetterPdf
         $y += 16;
         $y = $this->text($pdf, $y, 'Adresse der Seite: '.url('/eltern'), 10, '', 2);
         $y = $this->text($pdf, $y, self::validity($access), 10, '', 2);
-        $y = $this->text($pdf, $y, 'Bitte geben Sie diesen Code nicht weiter. Er gilt nur für Sie und nur zusammen mit dem Link aus der E-Mail. Geht der Brief verloren, erhalten Sie bei der Klassenlehrperson einen neuen Code; dieser Brief gilt dann nicht mehr.', 10, '', 6);
+        $y = $this->text($pdf, $y, 'Danach senden wir Ihnen bei jeder Anmeldung einen kurzen Code per E-Mail; erst mit ihm sind Sie angemeldet. Bitte geben Sie den Code auf diesem Brief nicht weiter. Er gilt nur für Sie und nur zusammen mit dem Link aus der E-Mail. Geht der Brief verloren, erhalten Sie bei der Klassenlehrperson einen neuen Code; dieser Brief gilt dann nicht mehr.', 10, '', 6);
 
         // Information zum Zugang nur im Brief mit Code (Datenschutz-Prüfung, Punkt 3)
         $y = $this->text($pdf, $y, 'Wozu dient der Zugang?', 11, 'B', 1);

@@ -194,7 +194,7 @@ final class MailCommunicationTest extends TestCase
         }
 
         $access = (string) (new ParentAccessMail('Erika', 'https://registry.schule.example/e#t=x', '15.06.2027'))->signedBy($municipality)->content()->with['body'];
-        $this->assertStringContainsString('Der Code steht nie in einer E-Mail.', $access);
+        $this->assertStringContainsString('Der Code vom Brief steht nie in einer E-Mail.', $access);
         $this->assertStringContainsString('Der Link gilt bis 15.06.2027. Er gilt nur für Sie. Bitte leiten Sie diese E-Mail nicht weiter.', $access);
         $this->assertStringEndsWith("Der Link gilt bis 15.06.2027. Er gilt nur für Sie. Bitte leiten Sie diese E-Mail nicht weiter.\n\nFreundliche Grüsse\nSchulverwaltung Primar\nBeispielhausen", $access);
 

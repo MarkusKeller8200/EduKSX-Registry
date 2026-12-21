@@ -269,11 +269,16 @@ Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
   dieselbe Meldung wie bei einem falschen Code. In den ersten Wochen das Sicherheitsprotokoll (`login.failed`,
   Bereich `parents`) und Rückmeldungen der Klassenlehrpersonen beobachten; bei Bedarf die Grenze im Code anpassen
   (Issue).
+- **Einmalcode bei jeder Anmeldung (#322):** Nach Link und Code vom Brief erhalten Eltern einen kurzen Code per
+  E-Mail (gilt 10 Minuten). Kommt er nicht an, zuerst den Spam-Ordner prüfen lassen; ein neuer Code entsteht, wenn die
+  Eltern den Code vom Brief nochmals eingeben (höchstens 1 je Minute und 10 je Tag). Den Code nie am Telefon erfragen.
+  Meldet jemand einen Code, den er nicht angefordert hat, kennt eine fremde Person Link und Brief: Zugang widerrufen,
+  neuen Brief drucken und neuen Link senden.
 - **Sammelbrief der Klasse** (PDF mit allen Codes): ausdrucken, die Datei danach sofort löschen (auch aus
   «Downloads» und dem Papierkorb), nicht ablegen, nicht weiterleiten und nicht auf Netzlaufwerke speichern
   (Auflage 752). Verlorene Briefe ersetzt «Neuer Code»; der alte Brief gilt dann nicht mehr.
 - **Aufräumen:** Täglich um 03:31 leert `registry:elternzugaenge-aufraeumen` abgelaufene Links (Zugangs- und
-  Bestätigungslink); um 03:29 löscht `registry:elternmeldungen-aufraeumen` entschiedene Meldungen nach 30 Tagen. Beide
+  Bestätigungslink) und Einmalcodes; um 03:29 löscht `registry:elternmeldungen-aufraeumen` entschiedene Meldungen nach 30 Tagen. Beide
   laufen mit dem Zeitplan des Containers.
 
 ## 9. Prüfliste «keine Daten von Bülach»

@@ -844,6 +844,8 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, P
     Route::post('/adresse', [ParentLoginController::class, 'confirmAddress'])->middleware('throttle:parent-access')->name('eltern.address.confirm');
     Route::get('/code', [ParentLoginController::class, 'code'])->name('eltern.code');
     Route::post('/code', [ParentLoginController::class, 'verify'])->middleware('throttle:parent-access')->name('eltern.code.verify');
+    Route::get('/einmalcode', [ParentLoginController::class, 'oneTimeCode'])->name('eltern.one-time-code');
+    Route::post('/einmalcode', [ParentLoginController::class, 'redeem'])->middleware('throttle:parent-access')->name('eltern.one-time-code.redeem');
     Route::post('/abmelden', [ParentLoginController::class, 'logout'])->name('eltern.logout');
     Route::get('/abgemeldet', [ParentLoginController::class, 'signedOut'])->name('eltern.signed-out');
 

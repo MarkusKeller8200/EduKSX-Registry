@@ -8,11 +8,13 @@ use App\Mail\ParentAppointmentMail;
 use App\Mail\ParentBookingMail;
 use App\Mail\ParentConfirmMail;
 use App\Mail\ParentInvitationMail;
+use App\Mail\ParentOneTimeCodeMail;
 use App\Models\EmailDispatch;
 use App\Models\ParentAccess;
 use App\Support\MailRouting;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentAccessToken;
+use App\Transition\Parents\Access\ParentOneTimeCode;
 use App\Transition\Parents\Info\ClassParentInfos;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Slots\AppointmentConfirmations;
@@ -41,6 +43,10 @@ use Throwable;
  * solange der Termin dem bestätigten entspricht (sonst «stale»).
  * Buchung (#227 E4, `parent_booking`): ohne Token und Link, nur an eine bestätigte Adresse; `variant` «booked» (Termin
  * frisch aus der Planung, fehlt er inzwischen, wird nichts gesendet) bzw. «cancelled».
+ * Einmalcode (#322, RO21 b, `parent_one_time_code`): `token` trägt nur den Hash der Bestätigung aus Schritt 1, nie
+ * einen Code. Der Auftrag erzeugt den Code erst beim Senden und schreibt dessen HMAC, solange die Bestätigung noch die
+ * aktuelle und nicht abgelaufen ist (sonst «stale»); ein Wiederholungslauf erzeugt einen neuen Code (Auflage 4). Nur an
+ * eine bestätigte Adresse, nicht bei gesperrtem Zugang.
  */
 final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
 {
@@ -56,6 +62,9 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
 
     /** Terminbestätigung mit Kalenderdatei (#292 L6) */
     public const APPOINTMENT = 'parent_appointment';
+
+    /** Einmalcode je Anmeldung (#322, RO21 b) */
+    public const ONE_TIME_CODE = 'parent_one_time_code';
 
     /** Varianten der Buchungsmail */
     public const BOOKED = 'booked';
@@ -96,6 +105,19 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             return;
         }
         $email = trim((string) $access->guardian->email);
+        $code = '';
+        if ($this->type === self::ONE_TIME_CODE) {
+            $code = ParentOneTimeCode::generate();
+            $stored = ParentAccess::query()->whereKey($access->id)
+                ->where('otp_challenge_hash', $this->token)
+                ->where('otp_expires_at', '>', now())
+                ->toBase()->update(['otp_hash' => ParentOneTimeCode::hash($access->id, $code), 'otp_attempts' => 0, 'updated_at' => now()]) === 1;
+            if (! $stored) {
+                $this->skip($dispatch, 'stale');
+
+                return;
+            }
+        }
         $validUntil = $access->link_expires_at?->copy()->setTimezone('Europe/Zurich')->format('d.m.Y') ?? '';
         $mail = match ($this->type) {
             self::EMAIL_CONFIRM => new ParentConfirmMail($access->guardian->first_name, url('/eltern/adresse').'#t='.$this->token, (int) config('registry.parents.confirm_hours', 72)),
@@ -109,6 +131,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             self::APPOINTMENT => new ParentAppointmentMail($access->guardian->first_name, (string) ParentInvitations::appointmentText($access->student, true),
                 AppointmentIcs::build($access->student->conversationAppointment->scheduled_at, AppointmentConfirmations::minutes($access->student), $access->student->conversationAppointment->place,
                     AppointmentConfirmations::uid($access), AppointmentConfirmations::sequence($access))),
+            self::ONE_TIME_CODE => new ParentOneTimeCodeMail($access->guardian->first_name, ParentOneTimeCode::format($code), ParentOneTimeCode::minutes()),
             default => new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
         };
         // Signatur der Schulverwaltung Primar der Gemeinde des Kindes (#315)
@@ -156,6 +179,14 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         }
         if ($this->type === self::BOOKING) {
             if ($this->variant !== self::CANCELLED && $access->student->conversationAppointment === null) {
+                return 'stale';
+            }
+
+            return ParentAccessService::confirmed($access, $access->guardian) ? null : 'address';
+        }
+        if ($this->type === self::ONE_TIME_CODE) {
+            if ($access->locked_at !== null || $access->otp_challenge_hash === null || ! hash_equals($access->otp_challenge_hash, $this->token)
+                || $access->otp_expires_at === null || $access->otp_expires_at->isPast()) {
                 return 'stale';
             }
 

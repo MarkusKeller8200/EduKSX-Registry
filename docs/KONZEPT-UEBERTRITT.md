@@ -98,6 +98,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U73 | Weitere Termine und Ferien (#329) | Neue Termine: Excel-Vorlage an Primar, Datenlieferung bis, Linkversand an KLP, Unterschriften bis, Abgabe Beilagen bis, Versand Zuteilungsbriefe. Einstellung «Ferien der Schule» (Zeilen «Name TT.MM.JJJJ–TT.MM.JJJJ»), Warnung bei Ferien oder Wochenende (nie blockierend), Terminliste chronologisch zum Drucken | Vorschlag; umgesetzt #329 |
 | U74 | Elterninformation Unterschrift (#330) | Abschnitt «Unterschrift» auf /info/eltern und PDF «Unterschrift beim Übertritt» (gleicher Text, ohne Personendaten, Kontakt aus den Einstellungen). Frist nur als Verweis auf Einladung (eine Seite für alle Einschulungen). Hinweis: zusätzlich immer auf Papier (Entscheid Markus 16.12.2026). Auflage 1242 | Vorschlag; umgesetzt #330 |
 | U75 | Unterschrift: Papier als Regelweg (#347, Inventar Dezember 2026, Entscheid 1) | Die Unterschrift auf Papier mit Dokumentcode und Scan gilt immer. Das Unterschriftsfeld vor Ort (U44) und Deepsign (U18) sind Optionen, einzeln einstellbar (`REGISTRY_SIGNATURE_ONSITE`, `REGISTRY_SIGNATURE_DEEPSIGN`), Vorgabe aus. Kein Schritt setzt eine digitale Unterschrift voraus. Die Rechtswirkung der Unterschrift vor Ort (Auflage 610) bleibt ZU PRÜFEN, wiegt aber weniger schwer, weil Papier immer gilt (Einschätzung, vom `privacy-reviewer` zu bestätigen). Ruhen: Klasseneinteilung (#344), Schullaufbahn (#345), direkte Übertragung an Escola (#346) | BESCHLOSSEN 2026-12-17 (Entscheid Markus); umgesetzt #347 |
+| U76 | Elternzugang: Einmalcode je Anmeldung (#322, EduKSX-Architektur RO21 a/b, Core-Rollenkonzept E103) | Der Papiercode vom Brief genügt nie allein. Nach Link und Papiercode (Schritt 1) geht je Anmeldung ein Einmalcode (8 Zeichen, 10 Minuten, einmal) an die bestätigte Adresse derselben Person; erst mit ihm und der Bestätigung aus der Serversitzung beginnt die Sitzung (Schritt 2). Beide Schritte zählen auf dieselbe Sperre. Kein neuer Kontakt: die bestätigte Adresse dient zusätzlich der Zustellung des Einmalcodes (Zweckerweiterung im Register, Auflagen 1278–1282). Eltern ohne E-Mail erhalten weiterhin keinen Online-Zugang; die Übergabe vor Ort (E103 f) folgt erst mit einem Einstieg für sie. Eigene Umsetzung in der Registry; Umstieg auf Core `GuestAccess` mit dem Rest von #322 | BESCHLOSSEN 2026-12-21 (Kachel Markus «Eigener zweiter Schritt jetzt»); umgesetzt mit #322 |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -514,6 +515,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-13: U64 Auskunft für Personen nur aus der Schullaufbahn, beschlossen (Karte), umgesetzt mit #267
 - 2026-12-16: U65–U74 Rückmeldung Leitung Verwaltung zu den Übertrittsunterlagen 2027/28 (#324–#330), Vorschläge, umgesetzt
   (Umsetzungsnotiz unten).
+- 2026-12-21: U76 Einmalcode je Anmeldung im Elternzugang (#322, RO21 b), umgesetzt (Umsetzungsnotizen Elternzugang).
 
 ## Datenschutz-Erweiterung
 
@@ -1017,6 +1019,18 @@ DATENSCHUTZ.md § 8. E2–E5 (#225–#228): siehe «Umsetzungsnotizen Elternfunk
   Widerrufen mit frischem zweitem Faktor, neues Recht `parent_access.write` (Sekretariat, Administration).
 - **Löschen:** Cascade mit Person, Kind und Einschulung; `NotEnteringService` und der Abschluss der Einschulung löschen
   ausdrücklich (Auflage 744).
+- **Einmalcode je Anmeldung (#322, U76, RO21 b):** `POST /eltern/code` prüft Link, bestätigte Adresse (vor dem Code)
+  und Papiercode; Erfolg beginnt keine Sitzung und setzt die Fehlversuche nicht zurück, sondern stellt mit
+  `ParentAccessService::issueOneTimeCode()` eine Bestätigung aus (Klartext nur in der Serversitzung
+  `parents.one_time_challenge`, in `parent_accesses.otp_challenge_hash` nur SHA-256, Ablauf `otp_expires_at`). Den
+  Code (`ParentOneTimeCode`, 8 Zeichen Crockford, HMAC in `otp_hash`) erzeugt erst der Auftrag `SendParentMail`
+  (`parent_one_time_code`) beim Senden, solange die Bestätigung aktuell ist; Mail `ParentOneTimeCodeMail` (Vorlage
+  `eltern-einmalcode`, Betreff ohne Code, ohne Link und Kind). `POST /eltern/einmalcode` verbraucht ihn atomar
+  (`redeemOneTimeCode`), prüft danach Zugang und Adresse und beginnt die Sitzung (neue Sitzungs-ID). Falscher,
+  abgelaufener, verbrauchter Code oder fehlende Bestätigung: dieselbe Meldung, Fehlversuch auf `failed_attempts`; je
+  Code 3 Versuche (`otp_attempts`). Je Zugang 1 Einmalcode je Minute, 10 je Tag. Widerruf, Sperre, neuer Link, neuer
+  Papiercode, Vermerk, andere Adresse und `registry:elternzugaenge-aufraeumen` leeren die Felder. Migration
+  `2026_12_21_010100` beendet laufende Sitzungen.
 - **Offen:** 731 (Nachtrag Nichtziel im Blueprint-Block), 732, 733, 739 (Sorgerecht, mit 755), 745 (Webserver-Logs;
   das Sicherheitsprotokoll von eduksx/core speichert keine IP), 746 (Wortlaut mit der Schule), 750, 751, strenge CSP aus
   734; Bildschirmfotos `registry/elternzugang/`.

@@ -30,6 +30,7 @@ use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use RuntimeException;
+use Tests\Concerns\ParentOneTimeCodes;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -40,7 +41,7 @@ use Tests\TestCase;
  */
 final class ParentAccessTest extends TestCase
 {
-    use RefreshDatabase, TransitionFixtures;
+    use ParentOneTimeCodes, RefreshDatabase, TransitionFixtures;
 
     private const FAILED = 'Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson.';
 
@@ -99,9 +100,11 @@ final class ParentAccessTest extends TestCase
 
     private function login(string $token, string $code): TestResponse
     {
+        $this->clearOneTimeCodeLimits();
         $this->post('/eltern', ['token' => $token])->assertRedirect('/eltern/code');
 
-        return $this->post('/eltern/code', ['code' => $code]);
+        // Schritt 2 (#322): bei Erfolg von Schritt 1 gleich den Einmalcode aus der Mail eingeben
+        return $this->finishParentLogin($this->post('/eltern/code', ['code' => $code]));
     }
 
     /** Anderer gültiger Code (stimmt im Format, passt aber nicht). */
@@ -251,7 +254,10 @@ final class ParentAccessTest extends TestCase
         }
 
         // Kleinschreibung und Leerzeichen sind egal
-        $this->post('/eltern/code', ['code' => strtolower(str_replace('-', ' ', $code))])->assertRedirect('/eltern/uebersicht');
+        $this->post('/eltern/code', ['code' => strtolower(str_replace('-', ' ', $code))])->assertRedirect('/eltern/einmalcode');
+        // ohne Einmalcode keine Sitzung (#322, RO21 b)
+        $this->get('/eltern/uebersicht')->assertRedirect('/eltern/abgemeldet');
+        $this->post('/eltern/einmalcode', ['code' => strtolower($this->lastOneTimeCode())])->assertRedirect('/eltern/uebersicht');
         $this->get('/eltern/uebersicht')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('eltern/uebersicht')
             ->where('child.given_name', 'Zoë')
@@ -553,7 +559,7 @@ final class ParentAccessTest extends TestCase
         foreach (['erika.elternteil', $token, $code, str_replace('-', '', $code), 'Zoë', 'Bärtschi'] as $value) {
             $this->assertStringNotContainsString($value, $all, $value);
         }
-        foreach (['parent_access.confirmation_requested', 'parent_access.email_confirmed', 'parent_access.code_issued', 'parent_access.link_sent', 'login.failed', 'login.succeeded'] as $action) {
+        foreach (['parent_access.confirmation_requested', 'parent_access.email_confirmed', 'parent_access.code_issued', 'parent_access.link_sent', 'parent_access.one_time_code_issued', 'login.failed', 'login.succeeded'] as $action) {
             $this->assertTrue(DB::table('security_events')->where('action', $action)->exists(), $action);
         }
         // Sitzung hält nur den Zugang, nie Token oder Code

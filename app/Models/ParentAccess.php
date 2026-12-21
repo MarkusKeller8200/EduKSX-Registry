@@ -40,6 +40,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $appointment_mail_at Terminbestätigung mit ICS ausgelöst (#292)
  * @property Carbon|null $appointment_mail_for Termin, für den die Bestätigung ausgelöst wurde
  * @property string|null $appointment_mail_key HMAC über Zeit und Ort des bestätigten Termins
+ * @property string|null $otp_hash HMAC des Einmalcodes (#322, RO21 b)
+ * @property string|null $otp_challenge_hash SHA-256 der Bestätigung aus Schritt 1 (Klartext nur in der Serversitzung)
+ * @property Carbon|null $otp_expires_at
+ * @property int $otp_attempts
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -54,10 +58,10 @@ class ParentAccess extends Model
     protected $fillable = [];
 
     /** @var list<string> Hashes nie in Ausgaben des Modells */
-    protected $hidden = ['email_hash', 'confirm_token_hash', 'link_token_hash', 'code_hash'];
+    protected $hidden = ['email_hash', 'confirm_token_hash', 'link_token_hash', 'code_hash', 'otp_hash', 'otp_challenge_hash'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['failed_attempts' => 0, 'session_version' => 0, 'lock_version' => 0];
+    protected $attributes = ['failed_attempts' => 0, 'session_version' => 0, 'otp_attempts' => 0, 'lock_version' => 0];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -80,6 +84,8 @@ class ParentAccess extends Model
             'invited_for' => 'datetime',
             'appointment_mail_at' => 'datetime',
             'appointment_mail_for' => 'datetime',
+            'otp_expires_at' => 'datetime',
+            'otp_attempts' => 'integer',
             'lock_version' => 'integer',
         ];
     }

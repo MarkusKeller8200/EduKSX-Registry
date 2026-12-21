@@ -15,6 +15,10 @@ use Inertia\Inertia;
  * Vor der Anmeldung hält die Sitzung nur den Hash des Link-Tokens (nicht das Token, nicht den Zugang): Die Code-Seite
  * sieht für gültige und ungültige Links gleich aus (Auflage 735).
  *
+ * Zwischen Schritt 1 (Link und Papiercode) und Schritt 2 (Einmalcode, #322) hält die Sitzung die Bestätigung im
+ * Klartext (nur hier, in der Datenbank nur ihr Hash), den Zeitpunkt und die gekürzte Adresse, höchstens so lange, wie der
+ * Einmalcode gilt (Auflage 8).
+ *
  * Für E2–E5: `ParentSession::access($request)` und `ParentSession::student($request)` liefern nach der Middleware
  * EnsureParentSession den Zugang bzw. das Kind; nie eine Kind-ID aus der Adresse verwenden.
  */
@@ -26,10 +30,13 @@ final class ParentSession
 
     public const ATTRIBUTE = 'parent_access';
 
+    public const CHALLENGE = 'parents.one_time_challenge';
+
     /** Link aus dem URL-Fragment merken (nur der Hash, ungeprüft). */
     public static function pending(Request $request, string $token): void
     {
         $request->session()->put(self::PENDING, ParentAccessToken::hash($token));
+        $request->session()->forget(self::CHALLENGE);
     }
 
     public static function pendingHash(Request $request): ?string
@@ -39,11 +46,42 @@ final class ParentSession
         return is_string($hash) && strlen($hash) === 64 ? $hash : null;
     }
 
-    /** Nach Link und Code: neue Sitzungs-ID, Sitzung an den Zugang binden. */
+    /** Nach Schritt 1: Bestätigung für Schritt 2 merken (ersetzt eine frühere). */
+    public static function challenge(Request $request, #[\SensitiveParameter] string $challenge, string $maskedEmail): void
+    {
+        $request->session()->put(self::CHALLENGE, ['challenge' => $challenge, 'at' => now()->getTimestamp(), 'masked' => $maskedEmail]);
+    }
+
+    /**
+     * Gültige Bestätigung aus Schritt 1 oder null (fehlt, abgelaufen oder ohne Link).
+     *
+     * @return array{challenge: string, masked: string}|null
+     */
+    public static function pendingChallenge(Request $request): ?array
+    {
+        $data = $request->session()->get(self::CHALLENGE);
+        if (! is_array($data) || ! is_string($data['challenge'] ?? null) || self::pendingHash($request) === null) {
+            return null;
+        }
+        if (now()->getTimestamp() - (int) ($data['at'] ?? 0) > 60 * ParentOneTimeCode::minutes()) {
+            $request->session()->forget(self::CHALLENGE);
+
+            return null;
+        }
+
+        return ['challenge' => $data['challenge'], 'masked' => (string) ($data['masked'] ?? '')];
+    }
+
+    public static function forgetChallenge(Request $request): void
+    {
+        $request->session()->forget(self::CHALLENGE);
+    }
+
+    /** Nach Link, Papiercode und Einmalcode: neue Sitzungs-ID, Sitzung an den Zugang binden. */
     public static function start(Request $request, ParentAccess $access): void
     {
         $now = now()->getTimestamp();
-        $request->session()->forget(self::PENDING);
+        $request->session()->forget([self::PENDING, self::CHALLENGE]);
         $request->session()->regenerate();
         $request->session()->put(self::KEY, [
             'access_id' => $access->id,
@@ -55,7 +93,7 @@ final class ParentSession
 
     public static function end(Request $request): void
     {
-        $request->session()->forget([self::KEY, self::PENDING]);
+        $request->session()->forget([self::KEY, self::PENDING, self::CHALLENGE]);
         $request->session()->regenerate();
         // Browser-Historie der Elternseiten (verschlüsselt) beim nächsten Seitenaufruf leeren (Auflage 736)
         Inertia::clearHistory();

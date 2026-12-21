@@ -17,6 +17,8 @@ use Illuminate\Testing\TestResponse;
  */
 trait ParentAccessFixtures
 {
+    use ParentOneTimeCodes;
+
     protected TransitionGuardian $mother;
 
     protected TransitionGuardian $father;
@@ -85,9 +87,10 @@ trait ParentAccessFixtures
     protected function loginParent(string $token, string $code): TestResponse
     {
         $this->flushSession();
+        $this->clearOneTimeCodeLimits();
         $this->post('/eltern', ['token' => $token])->assertRedirect('/eltern/code');
 
-        return $this->post('/eltern/code', ['code' => $code])->assertRedirect('/eltern/uebersicht');
+        return $this->finishParentLogin($this->post('/eltern/code', ['code' => $code])->assertRedirect('/eltern/einmalcode'))->assertRedirect('/eltern/uebersicht');
     }
 
     /**

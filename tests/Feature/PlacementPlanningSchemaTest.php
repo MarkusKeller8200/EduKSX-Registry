@@ -185,6 +185,8 @@ final class PlacementPlanningSchemaTest extends TestCase
         $parentAccess = require base_path(self::PARENT_ACCESS_DISPATCH_MIGRATION);
         // Terminbestätigung (#292) baut auf dem CHECK des Elternzugangs auf: zuerst zurück
         // Erinnerung Unterschriften (#326) baut auf der Terminbestätigung auf: zuerst zurück
+        // Einmalcode des Elternzugangs (#322) baut auf der Erinnerung auf: zuerst zurück
+        (require base_path('database/migrations/2026_12_21_010200_add_one_time_code_to_email_dispatches.php'))->down();
         (require base_path('database/migrations/2026_12_20_010600_add_signature_reminder_to_email_dispatches.php'))->down();
         (require base_path('database/migrations/2026_12_18_020400_add_parent_appointment_to_email_dispatches.php'))->down();
         $parentAccess->down();

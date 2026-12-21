@@ -765,12 +765,16 @@ final class ParentAccessTest extends TestCase
         $appointments = require base_path('database/migrations/2026_12_18_020400_add_parent_appointment_to_email_dispatches.php');
         /** @var Migration $signatureReminders */
         $signatureReminders = require base_path('database/migrations/2026_12_20_010600_add_signature_reminder_to_email_dispatches.php');
+        /** @var Migration $oneTimeCodes Einmalcode (#322) baut auf der Erinnerung auf */
+        $oneTimeCodes = require base_path('database/migrations/2026_12_21_010200_add_one_time_code_to_email_dispatches.php');
+        $oneTimeCodes->down();
         $signatureReminders->down();
         $appointments->down();
         $dispatches->down();
         $dispatches->up();
         $appointments->up();
         $signatureReminders->up();
+        $oneTimeCodes->up();
     }
 
     private function spyLetter(): object

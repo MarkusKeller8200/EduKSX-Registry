@@ -253,6 +253,8 @@ return [
     | - idle_minutes / absolute_minutes: Sitzung 15 Minuten Leerlauf, 1 Stunde absolut (F1/O1)
     | - lock_after_failures: Sperre nach 10 Fehlversuchen (Entsperren nur durch die Verwaltung, O7)
     | - mails_per_day: Bestätigungs- und Zugangsmails je Person höchstens 1 je Minute und 5 je Tag
+    | - one_time_code_*: Einmalcode je Anmeldung per Mail (#322, RO21 b): gültig 10 Minuten (höchstens 10, RO21 a),
+    |   je Code 3 Versuche, je Zugang 1 je Minute und 10 je Tag
     */
     'parents' => [
         'enabled' => (bool) env('REGISTRY_PARENT_ACCESS', false),
@@ -263,6 +265,9 @@ return [
         'absolute_minutes' => 60,
         'lock_after_failures' => 10,
         'mails_per_day' => 5,
+        'one_time_code_minutes' => 10,
+        'one_time_code_attempts' => 3,
+        'one_time_codes_per_day' => 10,
         // Gesprächsfenster (#227, O11): Eltern buchen, buchen um oder sagen ab bis so viele Stunden vor dem Termin
         'booking_change_hours' => 48,
     ],

@@ -51,7 +51,13 @@ export function migrateLegacyViewWidth(): void {
  */
 export type PageKind = 'info' | 'arbeit' | 'schmal';
 
-const NARROW = ['auth/', 'uebertritt/start', 'uebertritt/code', 'eltern/code'];
+const NARROW = [
+    'auth/',
+    'uebertritt/start',
+    'uebertritt/code',
+    'eltern/code',
+    'eltern/einmalcode',
+];
 
 const INFO = [
     'start',

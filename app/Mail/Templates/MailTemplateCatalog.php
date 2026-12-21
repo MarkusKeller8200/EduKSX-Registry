@@ -248,6 +248,10 @@ final class MailTemplateCatalog
                 'Ihr Zugang zum Übertritt',
                 "{anrede}\n\nMit diesem persönlichen Link können Sie Angaben zum Übertritt in die Sekundarstufe ansehen:\n{link}\n\n{schutzhinweis}\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
             )),
+            'eltern-einmalcode' => self::entry(MailGroup::ParentAccess, 'Code zur Anmeldung', 'Erziehungsberechtigte', 'Wenn Eltern sich mit Link und Code vom Brief anmelden (zweiter Schritt, Code je Anmeldung).', 'municipality', ['anrede', 'code', 'minuten', 'schutzhinweis'], $one(
+                'Ihre Anmeldung zum Übertritt',
+                "{anrede}\n\nMit diesem Code schliessen Sie die Anmeldung zum Übertritt ab:\n\n{code}\n\n{schutzhinweis}\n\nFreundliche Grüsse\n{signatur}",
+            )),
             'eltern-einladung' => self::entry(MailGroup::ParentAccess, 'Einladung Elterninfo', 'Erziehungsberechtigte', 'Wenn die Klassenlehrperson die Eltern zum Gespräch einlädt. Betreff und Einleitung kann sie je Klasse ändern; diese Vorlage ist die Vorgabe.', 'municipality', ['anrede', 'hinweis_aenderung', 'einladungstext', 'termin_hinweis', 'link', 'hinweis_provisorisch', 'schutzhinweis', 'gueltig_bis'], $one(
                 'Einladung zum Gespräch Übertritt',
                 "{anrede}\n\n{hinweis_aenderung}{einladungstext}\n\n{termin_hinweis}\n\nIm Elternzugang sehen Sie den Ort, können Angaben prüfen und vor dem Gespräch eine Rückmeldung geben:\n{link}{hinweis_provisorisch}\n\n{schutzhinweis}\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",

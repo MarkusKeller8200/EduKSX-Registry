@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Elternzugang: Einmalcode bei jeder Anmeldung (#322, EduKSX-Architektur RO21 b, U76):** Der Code vom Brief
+  genügt nicht mehr allein. Nach Link und Code vom Brief sendet die Registry einen Code mit 8 Zeichen an die
+  bestätigte Adresse (10 Minuten, einmal, an die Sitzung gebunden); erst mit ihm sind Eltern angemeldet (neue Seite
+  `/eltern/einmalcode`). Beide Schritte zählen auf dieselbe Sperre. Neue Mailvorlage «Code zur Anmeldung», Texte in
+  Brief, Code-Seite und Zugangsmail angepasst. Migration `2026_12_21_010100` (Spalten `otp_*` in `parent_accesses`)
+  beendet laufende Sitzungen der Eltern. Auflagen 1278–1283.
 - **Sicherungen über den Baustein des Core (#389, KONZEPT-DATENSICHERUNG SI8–SI10):** Administration › System liest
   die Liste aus `EduKSX\Core\Backup\BackupStore` statt selbst aus dem Ordner. Anzeige wie bisher (Datum, Grösse,
   Status, ohne Dateinamen). Schalter in `config/eduksx.php` › `backups`: nur `list` an; `create`, `download` und

@@ -14,7 +14,8 @@ export default function ParentSignedOut() {
             <PageSection number={1} title="Wieder anmelden" columns={1}>
                 <p>
                     Öffnen Sie den persönlichen Link aus der E-Mail der Schule
-                    und geben Sie den Code vom Brief ein.
+                    und geben Sie den Code vom Brief ein. Danach erhalten Sie
+                    einen kurzen Code per E-Mail.
                 </p>
                 <p className="text-sm text-muted-foreground">
                     Auf einem fremden Gerät schliessen Sie am besten das

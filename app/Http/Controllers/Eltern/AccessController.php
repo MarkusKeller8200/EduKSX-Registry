@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Transition\Parents\Access\EmailConfirmations;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentCode;
+use App\Transition\Parents\Access\ParentOneTimeCode;
 use App\Transition\Parents\Access\ParentSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ use Inertia\Response;
 
 /**
  * Elternzugang ohne Konto (#224 E1a/E1b, Entscheid U55): Adresse bestätigen, Link aus der Mail übernehmen, Code
- * eingeben, abmelden. Tokens stehen nur im URL-Fragment; die Seite übergibt sie per POST und entfernt sie aus der
+ * vom Brief eingeben, danach den Einmalcode aus der Mail (#322, RO21 b), abmelden. Tokens stehen nur im URL-Fragment; die Seite übergibt sie per POST und entfernt sie aus der
  * Adresse (Auflage 734). Die Code-Seite zeigt keine Personendaten und sieht für gültige und ungültige Links gleich
  * aus; alle Fehler beim Anmelden ergeben dieselbe Meldung (Auflage 735). Alle Adressen nur mit eingeschaltetem
  * Elternzugang (Middleware EnsureParentAccessEnabled, sonst 404).
@@ -24,6 +25,9 @@ class AccessController extends Controller
 {
     /** Eine Meldung für alle Fehlerfälle (ui-designer, Auflage 735) */
     public const FAILED = 'Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson.';
+
+    /** Eine Meldung für alle Fehlerfälle in Schritt 2 (#322) */
+    public const ONE_TIME_FAILED = 'Das hat nicht geklappt. Der Code passt nicht oder gilt nicht mehr. Bitte prüfen Sie den Code aus der E-Mail. Sie können auch einen neuen Code anfordern.';
 
     public const CONFIRM_FAILED = 'Das hat nicht geklappt. Der Link gilt nicht mehr. Bitte wenden Sie sich an die Klassenlehrperson.';
 
@@ -85,6 +89,41 @@ class AccessController extends Controller
         $access = $accesses->verify($pending, $code);
         if ($access === null) {
             throw ValidationException::withMessages(['code' => self::FAILED]);
+        }
+        // Schritt 1 bestanden: noch keine Sitzung, erst ein Einmalcode an die bestätigte Adresse (#322, RO21 b)
+        $challenge = $accesses->issueOneTimeCode($access);
+        ParentSession::challenge($request, $challenge, ParentAccessService::maskedAddress(trim((string) $access->guardian->email)));
+
+        return redirect('/eltern/einmalcode');
+    }
+
+    /** Schritt 2: Eingabe des Einmalcodes; ohne gültigen Schritt 1 zurück zur Code-Seite. */
+    public function oneTimeCode(Request $request): Response|RedirectResponse
+    {
+        $pending = ParentSession::pendingChallenge($request);
+        if ($pending === null) {
+            return redirect('/eltern/code');
+        }
+
+        return Inertia::render('eltern/einmalcode', [
+            'maskedEmail' => $pending['masked'],
+            'minutes' => ParentOneTimeCode::minutes(),
+        ]);
+    }
+
+    public function redeem(Request $request, ParentAccessService $accesses): RedirectResponse
+    {
+        $data = $request->validate(['code' => ['required', 'string', 'max:30']], ['code.required' => 'Bitte geben Sie den Code aus der E-Mail ein.']);
+        $code = ParentOneTimeCode::normalize((string) $data['code']);
+        if ($code === null) {
+            // Tippfehler (Länge, Zeichen): zählt nicht als Versuch
+            throw ValidationException::withMessages(['code' => 'Bitte prüfen Sie den Code. Er hat 8 Zeichen, zum Beispiel ABCD EFGH.']);
+        }
+        // ohne Schritt 1 dieselbe Antwort und derselbe Aufwand wie mit falschem Code (Auflage 6)
+        $pending = ParentSession::pendingChallenge($request);
+        $access = $accesses->redeemOneTimeCode(ParentSession::pendingHash($request), $pending['challenge'] ?? null, $code);
+        if ($access === null) {
+            throw ValidationException::withMessages(['code' => self::ONE_TIME_FAILED]);
         }
         ParentSession::start($request, $access);
 

@@ -6,7 +6,8 @@ import { PageBand, PageSection } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 
 /**
- * Einstieg und Code-Eingabe des Elternzugangs (#224 E1b, Auflagen 734, 735): Das Token steht im URL-Fragment (#t=…),
+ * Einstieg und Code-Eingabe des Elternzugangs (#224 E1b, Auflagen 734, 735), Schritt 1 von 2 (#322: danach
+ * Einmalcode per Mail auf `eltern/einmalcode`): Das Token steht im URL-Fragment (#t=…),
  * wird per POST übergeben und sofort aus der Adresse entfernt. Die Seite zeigt nur einen neutralen Titel, das
  * Eingabefeld und Hilfe – keinen Namen, keine Klasse, keine Schule, keinen Ort – und sieht für gültige und ungültige
  * Links gleich aus.
@@ -67,6 +68,8 @@ export default function ParentCode({
                         <p>
                             Den Code finden Sie auf dem Brief der Schule. Er
                             gilt nur zusammen mit dem Link aus Ihrer E-Mail.
+                            Danach senden wir Ihnen einen kurzen Code per
+                            E-Mail.
                         </p>
                     }
                 >
@@ -106,7 +109,7 @@ export default function ParentCode({
                             size="lg"
                             loading={form.processing}
                         >
-                            Anmelden
+                            Weiter
                         </Button>
                     </form>
                 </PageSection>
@@ -127,6 +130,10 @@ export default function ParentCode({
                             Schule.
                         </li>
                         <li>Geben Sie den Code vom Brief der Schule ein.</li>
+                        <li>
+                            Geben Sie den kurzen Code ein, den wir Ihnen dann
+                            per E-Mail senden.
+                        </li>
                     </ol>
                     <p className="text-sm text-muted-foreground">
                         Fehlt die E-Mail oder der Brief, wenden Sie sich bitte

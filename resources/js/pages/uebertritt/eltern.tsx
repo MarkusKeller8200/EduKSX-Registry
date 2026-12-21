@@ -177,9 +177,10 @@ export default function TransitionParents({
                     <>
                         <p>
                             Eltern erhalten einen Zugang ohne Konto: mit dem
-                            Link aus der E-Mail und dem Code auf dem Brief. Je
-                            erziehungsberechtigte Person gibt es einen eigenen
-                            Zugang.
+                            Link aus der E-Mail und dem Code auf dem Brief,
+                            danach bei jeder Anmeldung mit einem kurzen Code per
+                            E-Mail. Je erziehungsberechtigte Person gibt es
+                            einen eigenen Zugang.
                         </p>
                         <ol className="list-decimal pl-5">
                             <li>Bestätigung der E-Mail-Adresse anfordern.</li>

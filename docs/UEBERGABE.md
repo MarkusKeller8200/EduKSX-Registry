@@ -9,6 +9,21 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-21: Einmalcode im Elternzugang (#322, RO21 b)
+
+Entscheid Markus (Kachel 21.12.2026): eigener zweiter Schritt jetzt, Umstieg auf Core `GuestAccess` später mit dem
+Rest von #322. Plan in `docs/plan/plan-322-eltern-einmalcode.md`, Konzept U76, Register 1278–1283.
+
+| Punkt | Status |
+| --- | --- |
+| Schritt 1 (Link + Code vom Brief) beginnt keine Sitzung mehr; Schritt 2 mit Einmalcode per Mail (`/eltern/einmalcode`) | Im Test |
+| Gemeinsame Sperre beider Schritte, Code nie in der Warteschlange, Felder leeren bei Widerruf usw. (Auflagen 1279–1282) | Im Test |
+| Zweckerweiterung der bestätigten Adresse (1278), Rechtsgrundlage mit 732 | Offen |
+| Elternzugang bleibt aus (`REGISTRY_PARENT_ACCESS`), bis 731–733, 739, 745, 746 und 1278 erledigt sind | Offen |
+| Übergabe vor Ort für Eltern ohne E-Mail (Core E103 f): erst mit einem Einstieg für diese Eltern | Offen |
+| Rest von #322 (Rollenmodell, access.schema 2, Elternzugang auf Core `GuestAccess`) | Offen |
+| Testliste #322 abhaken (nur nach Entscheid Projektverantwortliche:r) | Offen |
+
 ## Nachtrag 2026-12-18: Sicherungen über den Baustein des Core (#389)
 
 | Punkt | Status |

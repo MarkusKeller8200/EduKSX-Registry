@@ -43,7 +43,7 @@ final class ParentAccessMail extends Mailable
     /** Fester Hinweis zum Zugangslink (Auflagen 1120, 1202): Code nie per Mail, Gültigkeit, nicht weiterleiten. */
     public static function accessNotice(string $validUntil): string
     {
-        return "Zum Anmelden brauchen Sie zusätzlich den Code vom Brief der Schule. Der Code steht nie in einer E-Mail.\n\n"
+        return "Zum Anmelden brauchen Sie zusätzlich den Code vom Brief der Schule. Danach erhalten Sie bei jeder Anmeldung einen kurzen Code per E-Mail. Der Code vom Brief steht nie in einer E-Mail.\n\n"
             ."Der Link gilt bis {$validUntil}. Er gilt nur für Sie. Bitte leiten Sie diese E-Mail nicht weiter.";
     }
 

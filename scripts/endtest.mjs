@@ -483,7 +483,7 @@ async function checkParentAccess() {
     });
     await expectPage(where);
     await page.getByLabel('Code vom Brief').fill(fakeParentCode());
-    await page.getByRole('button', { name: 'Anmelden' }).click();
+    await page.getByRole('button', { name: 'Weiter' }).click();
     await page.waitForLoadState('networkidle');
     const refused = await page
         .getByText('Das hat nicht geklappt', { exact: false })

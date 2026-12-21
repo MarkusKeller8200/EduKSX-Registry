@@ -84,7 +84,8 @@ export default function ParentOneTimeCode({
                     <Link href="/eltern/code" className="underline">
                         Neuen Code anfordern
                     </Link>{' '}
-                    (Sie geben dazu den Code vom Brief nochmals ein).
+                    (Sie geben dazu den Code vom Brief nochmals ein; ein neuer
+                    Code ist frühestens nach einer Minute möglich).
                 </p>
             </PageSection>
         </ParentLayout>

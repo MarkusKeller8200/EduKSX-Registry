@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\Schema;
 | nur in der Serversitzung), Ablauf und Versuche; keine Adresse, kein Code. Additiv und nullable.
 |
 | Laufende Sitzungen enden mit der Migration (session_version + 1, Auflage 3 des privacy-reviewer, E103 d): Wer sich
-| bisher nur mit Link und Papiercode angemeldet hat, meldet sich neu mit Einmalcode an.
+| bisher nur mit Link und Papiercode angemeldet hat, meldet sich neu mit Einmalcode an. Bewusst ohne Eintrag je Zugang in
+| der Historie (data_changes): eine einmalige technische Umstellung aller Zugänge, festgehalten in dieser Migration und
+| im CHANGELOG; `session_version` ist ein interner Zähler ohne Aussage über Personen.
 */
 return new class extends Migration
 {

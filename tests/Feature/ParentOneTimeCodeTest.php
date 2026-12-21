@@ -141,13 +141,15 @@ final class ParentOneTimeCodeTest extends TestCase
         $this->post('/eltern/einmalcode', ['code' => 'ABC'])->assertSessionHasErrors('code');
         $this->assertSame(5, $this->access()->failed_attempts);
 
-        // bis zur Sperre; danach hilft auch der richtige Ablauf nicht
+        // bis zur Sperre; danach hilft auch der richtige Ablauf nicht (IP-Grenze 10 je Minute: Zeit vorstellen)
+        $this->travel(61)->seconds();
         for ($i = 5; $i < 10; $i++) {
             $this->post('/eltern/einmalcode', ['code' => 'AAAAAAAA']);
         }
         $access = $this->access();
         $this->assertNotNull($access->locked_at);
         $this->assertNull($access->otp_hash);
+        $this->travel(61)->seconds();
         $this->stepOne()->assertSessionHasErrors(['code' => ParentLoginController::FAILED]);
         $this->assertTrue(DB::table('security_events')->where('action', 'login.failed')->pluck('details')->contains(fn ($d): bool => str_contains(str_replace(' ', '', (string) $d), '"step":2')));
     }
@@ -159,6 +161,32 @@ final class ParentOneTimeCodeTest extends TestCase
         $this->stepOne()->assertSessionHasErrors(['code' => ParentLoginController::FAILED]);
         $this->assertSame($sent, Mail::sent(ParentOneTimeCodeMail::class)->count());
         $this->assertSame(1, $this->access()->failed_attempts);
+    }
+
+    public function test_fremde_versuche_ohne_bestaetigung_entwerten_den_code_nicht(): void
+    {
+        $this->stepOne();
+        $code = $this->lastOneTimeCode();
+        $own = session(ParentSession::CHALLENGE);
+        // jemand mit dem Link, aber ohne Sitzung aus Schritt 1
+        $this->flushSession();
+        $this->post('/eltern', ['token' => $this->token]);
+        for ($i = 0; $i < 3; $i++) {
+            $this->post('/eltern/einmalcode', ['code' => 'AAAAAAAA'])->assertSessionHasErrors('code');
+        }
+        $this->assertNotNull($this->access()->otp_hash);
+        $this->assertSame(0, $this->access()->otp_attempts);
+        // die Eltern in ihrer Sitzung kommen weiter an
+        $this->withSession([ParentSession::PENDING => hash('sha256', $this->token), ParentSession::CHALLENGE => $own]);
+        $this->post('/eltern/einmalcode', ['code' => $code])->assertRedirect('/eltern/uebersicht');
+    }
+
+    public function test_keine_zustellung_kein_einmalcode_gleiche_antwort(): void
+    {
+        $this->mother->forceFill(['no_delivery_at' => now()])->save();
+        $this->stepOne()->assertSessionHasErrors(['code' => ParentLoginController::FAILED]);
+        Mail::assertNotSent(ParentOneTimeCodeMail::class);
+        $this->assertNull($this->access()->otp_challenge_hash);
     }
 
     public function test_einmalcode_nie_im_auftrag(): void

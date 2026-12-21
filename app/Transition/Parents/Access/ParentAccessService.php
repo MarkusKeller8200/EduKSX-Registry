@@ -279,7 +279,7 @@ final class ParentAccessService
 
     /**
      * Schritt 1 der Anmeldung (#322, RO21 b): Link (Hash aus der Sitzung) und Papiercode prüfen. Gleiche Antwort und
-     * gleicher Aufwand für unbekannten Link, unbestätigte Adresse, falschen Code, abgelaufenen, gesperrten oder
+     * gleicher Aufwand für unbekannten Link, unbestätigte Adresse oder «keine Zustellung», falschen Code, abgelaufenen, gesperrten oder
      * widerrufenen Zugang (Auflage 735; Adresse vor dem Code geprüft, E103 d). Ein Erfolg beginnt KEINE Sitzung und setzt
      * die Fehlversuche nicht zurück; erst der Einmalcode aus Schritt 2 tut das ({@see redeemOneTimeCode()}, E103 c).
      */
@@ -288,7 +288,8 @@ final class ParentAccessService
         // immer eine Abfrage, auch ohne Link (gleicher Aufwand)
         /** @var ParentAccess|null $access */
         $access = ParentAccess::query()->where('link_token_hash', $linkHash ?? self::NO_HASH)->with(['guardian', 'student.round'])->first();
-        $confirmed = $access !== null && self::confirmed($access, $access->guardian);
+        // «keine Zustellung» (#327) wie eine unbestätigte Adresse: kein Einmalcode, also kein Online-Zugang (Auflage 1283)
+        $confirmed = $access !== null && self::confirmed($access, $access->guardian) && $access->guardian->no_delivery_at === null;
         $given = ParentCode::hash($access->id ?? 'unbekannt', $normalizedCode);
         $expected = $confirmed ? ($access->code_hash ?? self::NO_HASH) : self::NO_HASH;
         $matches = hash_equals($expected, $given);
@@ -312,14 +313,13 @@ final class ParentAccessService
     {
         $minute = 'parent-otp:'.$access->id;
         $day = 'parent-otp-day:'.$access->id;
-        if (RateLimiter::tooManyAttempts($minute, 1)) {
+        // zuerst zählen, dann prüfen: zwei gleichzeitige Anfragen kommen nicht beide durch
+        if (RateLimiter::hit($minute, 60) > 1) {
             throw ValidationException::withMessages(['code' => 'Wir haben Ihnen eben einen Code per E-Mail gesendet. Bitte sehen Sie in Ihrem Postfach nach oder versuchen Sie es in einer Minute nochmals.']);
         }
-        if (RateLimiter::tooManyAttempts($day, max(1, (int) config('registry.parents.one_time_codes_per_day', 10)))) {
+        if (RateLimiter::hit($day, 86400) > max(1, (int) config('registry.parents.one_time_codes_per_day', 10))) {
             throw ValidationException::withMessages(['code' => 'Heute wurden schon zu viele Codes gesendet. Bitte versuchen Sie es morgen wieder oder wenden Sie sich an die Klassenlehrperson.']);
         }
-        RateLimiter::hit($minute, 60);
-        RateLimiter::hit($day, 86400);
 
         ['challenge' => $challenge, 'hash' => $hash] = ParentOneTimeCode::challenge();
         DB::transaction(function () use ($access, $hash): void {
@@ -344,7 +344,7 @@ final class ParentAccessService
      * fehlende oder fremde Bestätigung zählen auf dieselben Fehlversuche wie Schritt 1; nach `one_time_code_attempts`
      * falschen Eingaben gilt der Einmalcode nicht mehr. Eine Antwort für alle Fehlerfälle.
      */
-    public function redeemOneTimeCode(?string $linkHash, ?string $challenge, string $normalizedCode): ?ParentAccess
+    public function redeemOneTimeCode(?string $linkHash, #[\SensitiveParameter] ?string $challenge, #[\SensitiveParameter] string $normalizedCode): ?ParentAccess
     {
         // immer eine Abfrage, auch ohne Link oder Bestätigung (gleicher Aufwand, Auflage 754)
         /** @var ParentAccess|null $access */
@@ -366,11 +366,13 @@ final class ParentAccessService
                 return $access;
             }
         }
-        if ($access !== null && ! $consumed && $access->otp_challenge_hash !== null) {
-            // je Einmalcode nur wenige Versuche, dann zurück zu Schritt 1
-            ParentAccess::query()->whereKey($access->id)->toBase()->increment('otp_attempts');
-            if ((int) ParentAccess::query()->whereKey($access->id)->value('otp_attempts') >= max(1, (int) config('registry.parents.one_time_code_attempts', 3))) {
-                ParentAccess::query()->whereKey($access->id)->toBase()->update(ParentOneTimeCode::CLEARED);
+        if ($access !== null && ! $consumed) {
+            // je Einmalcode nur wenige Versuche, dann zurück zu Schritt 1; nur mit der passenden Bestätigung gezählt, damit
+            // wer allein den Link kennt den laufenden Code der Eltern nicht entwerten kann
+            $mine = ParentAccess::query()->whereKey($access->id)->where('otp_challenge_hash', $challengeHash);
+            if ((clone $mine)->toBase()->increment('otp_attempts') > 0
+                && (int) (clone $mine)->value('otp_attempts') >= max(1, (int) config('registry.parents.one_time_code_attempts', 3))) {
+                (clone $mine)->toBase()->update(ParentOneTimeCode::CLEARED);
             }
         }
         $this->recordFailure($access, 2);

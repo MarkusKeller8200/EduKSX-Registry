@@ -111,7 +111,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             $stored = ParentAccess::query()->whereKey($access->id)
                 ->where('otp_challenge_hash', $this->token)
                 ->where('otp_expires_at', '>', now())
-                ->toBase()->update(['otp_hash' => ParentOneTimeCode::hash($access->id, $code), 'otp_attempts' => 0, 'updated_at' => now()]) === 1;
+                ->toBase()->update(['otp_hash' => ParentOneTimeCode::hash($access->id, $code), 'updated_at' => now()]) === 1;
             if (! $stored) {
                 $this->skip($dispatch, 'stale');
 

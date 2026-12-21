@@ -33,13 +33,13 @@ final class ParentOneTimeCode
     }
 
     /** «ABCD EFGH» zum Lesen in der Mail. */
-    public static function format(string $code): string
+    public static function format(#[\SensitiveParameter] string $code): string
     {
         return substr($code, 0, 4).' '.substr($code, 4);
     }
 
     /** Eingabe vereinheitlichen wie beim Papiercode (Leer- und Bindestriche weg, I/L → 1, O → 0); null bei falscher Form. */
-    public static function normalize(string $input): ?string
+    public static function normalize(#[\SensitiveParameter] string $input): ?string
     {
         $code = strtoupper((string) preg_replace('/[\s\-–]+/u', '', $input));
         $code = strtr($code, ['I' => '1', 'L' => '1', 'O' => '0']);
@@ -48,7 +48,7 @@ final class ParentOneTimeCode
     }
 
     /** HMAC über Zugang und Code (App-Schlüssel); getrennt vom Papiercode durch den Zweck im Text. */
-    public static function hash(string $accessId, string $normalized): string
+    public static function hash(string $accessId, #[\SensitiveParameter] string $normalized): string
     {
         return hash_hmac('sha256', 'parent-otp|'.$accessId.'|'.$normalized, HashKey::get());
     }
@@ -61,7 +61,7 @@ final class ParentOneTimeCode
         return ['challenge' => $challenge, 'hash' => self::challengeHash($challenge)];
     }
 
-    public static function challengeHash(string $challenge): string
+    public static function challengeHash(#[\SensitiveParameter] string $challenge): string
     {
         return hash('sha256', $challenge);
     }

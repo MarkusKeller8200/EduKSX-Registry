@@ -12,7 +12,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 ## Nachtrag 2026-12-21: Einmalcode im Elternzugang (#322, RO21 b)
 
 Entscheid Markus (Kachel 21.12.2026): eigener zweiter Schritt jetzt, Umstieg auf Core `GuestAccess` später mit dem
-Rest von #322. Plan in `docs/plan/plan-322-eltern-einmalcode.md`, Konzept U76, Register 1278–1282.
+Rest von #322. Plan in `docs/plan/plan-322-eltern-einmalcode.md`, Konzept U76, Register 1278–1283.
 
 | Punkt | Status |
 | --- | --- |

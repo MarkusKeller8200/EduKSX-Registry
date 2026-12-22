@@ -227,8 +227,8 @@ werden im Sicherheitsprotokoll festgehalten und der betroffenen Person per E-Mai
 | Mailversand | Einladungen, Codes, Hinweise (U4) | Konto der Sek, Microsoft Graph bzw. Mail-Relay, Datenstandort, US CLOUD Act |
 | EduKSX-Glossary (glossary.eduksx.ch) | Abkürzungen hervorheben (U37) | Betreiberin, Hosting, Aufbewahrung der Webserver-Protokolle, Vertrag § 25 IDV (Auflagen 103–105); Text unten |
 
-**Renovate (Mend.io) entfällt seit 22.12.2026 (#405) – Status: OFFEN**, bis Projektverantwortliche:r der App den Zugriff
-auf dieses Repository entzogen hat. Es waren keine Personendaten betroffen.
+**Renovate (Mend.io) entfällt seit 22.12.2026 (#405) – Status: Erledigt.** Projektverantwortliche:r hat die App am
+22.12.2026 deinstalliert. Es waren keine Personendaten betroffen.
 
 **EduKSX-Glossary (U37) – Status: OFFEN.** Das Script (feste Version mit SRI, `async`; ab 1.2.0 markiert es ohne
 Umbau des Texts und zeigt einen Knopf «Begriffe auf dieser Seite») wird ohne Referrer geladen. Herkunft nur

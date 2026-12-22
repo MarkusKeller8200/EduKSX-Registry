@@ -3,7 +3,7 @@
 Stand: **2026-12-11 (Version 0.3.0, Arbeit an 0.4.0)** – Release 0.3.0, nächste Version 0.4.0 (Meilenstein Nr. 8).
 In Arbeit für 0.4.0: Menü Übertritt neu und Bereich «Zuteilung» (Sammel-Issue #189, Pakete Z0–Z9, siehe Nachtrag
 2026-12-11) sowie Leitfaden Zweitgespräche (#213–#218, siehe Nachtrag 2026-12-11, Leitfaden). Neu in 0.3.0: Klasseneinteilung (#31), Primar-Verwaltung von Hand (#180), Versand nach Mailart (#131),
-Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Updates per Renovate (#173), Wartung (#105,
+Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Updates per Renovate (#173, bis #405), Wartung (#105,
 #172, #2). DEV wird bei jedem Push auf `main` ausgerollt.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
@@ -27,22 +27,24 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Renovate entfernt, Dependabot schlägt `eduksx/core` als eigenen PR ohne Wartezeit vor (Entscheid Markus 22.12.2026) | Im Test |
-| `eduksx/core` 0.10.0 mit Migration `2026_12_19_000100` für `security_events` (nur neue, leere Spalten; die Registry nutzt sie noch nicht), `league/commonmark` 2.11.1 (Sicherheitslücke) (#407) | Im Test |
-| Drei Migrationen zum Sicherheitsprotokoll aus Core 0.9.0 (Auflage 1284, #410): siehe Nachtrag (3) | Im Test |
+| Renovate entfernt, Dependabot schlägt `eduksx/core` als eigenen PR ohne Wartezeit vor (Entscheid Markus 22.12.2026) | Erledigt (22.12.2026) |
+| `eduksx/core` 0.10.0 mit Migration `2026_12_19_000100` für `security_events` (nur neue, leere Spalten; die Registry nutzt sie noch nicht), `league/commonmark` 2.11.1 (Sicherheitslücke) (#407) | Erledigt (auf test geprüft 22.12.2026) |
+| Drei Migrationen zum Sicherheitsprotokoll aus Core 0.9.0 (Auflage 1284, #410): siehe Nachtrag (3) | Erledigt |
+| Umstieg auf Core 0.11.0: Migrationen zum Sicherheitsprotokoll von Hand kopieren, `vendor:publish` legt sie sonst doppelt an (#420, wartet auf Freigabe) | Offen |
 | Vor dem Merge eines Core-PR die Versionshinweise von Core auf Brüche und neue Migrationen prüfen, nie automatisch mergen | Offen (Daueraufgabe) |
-| Renovate-App (laut bisheriger `blueprint.toml` installiert): Zugriff auf dieses Repository entziehen und bestätigen (Projektverantwortliche:r) | Offen |
-| Sofort-Ausrollen auf test (`test-freigeben`) endete mit HTTP 403; behoben im Blueprint 0.16.0-beta.4 (my-github-blueprint #222). Der nächste Lauf muss für beide Stacks HTTP 2xx melden | Im Test |
-| Blueprint 0.16.0-beta.4 übernommen, `docs/GITHUB-ABLAUF.md` mit der Vorlage zusammengeführt und als eigene Datei eingetragen: bei jedem Update von Hand abgleichen | Im Test |
+| Renovate-App (laut bisheriger `blueprint.toml` installiert): Zugriff entzogen, App deinstalliert (Projektverantwortliche:r) | Erledigt (22.12.2026) |
+| Sofort-Ausrollen auf test (`test-freigeben`) endete mit HTTP 403; behoben im Blueprint 0.16.0-beta.4 (my-github-blueprint #222). Lauf vom 22.12.2026: beide Stacks HTTP 200 und auf dem neuen Stand | Erledigt |
+| Blueprint 0.16.0 übernommen (PR #413, #414, #418), `docs/GITHUB-ABLAUF.md` mit der Vorlage zusammengeführt und als eigene Datei eingetragen | Erledigt |
+| `docs/GITHUB-ABLAUF.md` bei jedem Blueprint-Update von Hand abgleichen | Offen (Daueraufgabe) |
 
 ## Nachtrag 2026-12-22: Basis-Images und Blueprint-Abweichungen (#400, #395)
 
 | Punkt | Status |
 | --- | --- |
-| Alle `FROM`-Zeilen im `Dockerfile` mit Digest; `composer` und `node` als eigene Stufen, damit Dependabot sie erkennt | Im Test |
-| Dependabot für `docker` (wöchentlich, Wartezeit 5 Tage). Einen PR für ein Basis-Image vor dem Merge mit `image` von Hand bauen (Branch wählen, «deploy» aus): Im PR baut die CI kein Image | Im Test |
-| Neues Image auf test ausrollen, Image-Scan (MarKusSX-Operation #235) prüfen | Offen |
-| `codeql-erweitert.yml` auf Blueprint 0.15.0 mit CodeQL-Action 4.39.7 | Im Test |
+| Alle `FROM`-Zeilen im `Dockerfile` mit Digest; `composer` und `node` als eigene Stufen, damit Dependabot sie erkennt | Erledigt |
+| Dependabot für `docker` (wöchentlich, Wartezeit 5 Tage). Einen PR für ein Basis-Image vor dem Merge mit `image` von Hand bauen (Branch wählen, «deploy» aus): Im PR baut die CI kein Image | Erledigt (Lauf erkennt die Images, noch kein Update) |
+| Neues Image auf test ausrollen, Image-Scan (MarKusSX-Operation #235) prüfen | Erledigt (22.12.2026, Commit 1267980, Lauf vollständig, 12 von 12 Images); die Auswertung der Befunde führt MarKusSX-Operation |
+| `codeql-erweitert.yml` auf Blueprint 0.15.0 mit CodeQL-Action 4.39.7 | Erledigt |
 | Eintrag `codeql-erweitert.yml` in `[aktualisieren] eigene_dateien` entfernt: Die Datei entspricht ab Blueprint 0.16.0-beta.4 wieder der Vorlage | Erledigt |
 | Kurztext des Meilensteins 0.6.0 (Regel M2): Entscheid Markus 22.12.2026, vorerst ohne, bis der Inhalt feststeht. «Konformität prüfen» meldet das bis dahin weiter | Offen |
 

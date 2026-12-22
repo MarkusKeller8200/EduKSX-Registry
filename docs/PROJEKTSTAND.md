@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-22: `eduksx/core` 0.10.0 mit Migration `2026_12_19_000100_add_erasable_to_security_events` und `league/commonmark` 2.11.1 (#407). Auflage 1277 für Core 0.10.0 geprüft.
+
 > 2026-12-22: Renovate entfernt, neue Versionen von `eduksx/core` schlägt Dependabot als eigenen PR ohne Wartezeit vor (#405, PR #406). Offen: Renovate-App den Zugriff entziehen.
 
 > 2026-12-22: Basis-Images im `Dockerfile` per Digest festgelegt, Dependabot für `docker` (#400); `codeql-erweitert.yml` auf Blueprint 0.15.0 mit CodeQL-Action 4.39.7 (#395). PR #401, keine Migration. Ausrollen auf test und Image-Scan offen.

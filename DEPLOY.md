@@ -254,7 +254,7 @@ Schlüssel kennt, kann die Prüfwerte nachrechnen und ältere Sicherungen lesen.
 
 ## Alle Sitzungen beenden (Notfall, #408)
 
-Status: Im Test (Übung auf test offen).
+Status: Erledigt (auf test geübt am 22.12.2026).
 
 Nötig, wenn Sitzungs-Cookies in fremde Hände gelangt sein können: Pflicht nach jeder Umleitung über einen externen
 Schutzdienst (MarKusSX-Operation, `docs/BETRIEB.md`, «N4 Sitzungen beenden»), sonst nach Entscheid im Vorfall. Alle

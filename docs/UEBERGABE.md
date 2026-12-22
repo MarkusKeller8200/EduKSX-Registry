@@ -13,12 +13,12 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Drei Migrationen aus Core 0.9 und `2026_12_22_000100` (`clear_erasable`); Core #404 ist dafür nicht nötig, eine spätere Folgemigration des Core findet die Spalte vor | Im Test |
-| Fristen: Rollen, Freigaben, Anlegen und Sperren von Konten 5 Jahre, sonst 365 Tage (`config/eduksx.php` › `security_log`, Auflage 1284) | Im Test |
-| Kontolöschung über `AccountDeletion`, Kennung auch aus dem Sicherheitsprotokoll entfernt (1285) | Im Test |
-| Befehl `registry:sitzungen-beenden`, Ablauf in `DEPLOY.md` (1287) | Im Test |
-| Auf test: `eduksx:sicherheitsprotokoll` vor und nach der Migration ausführen (Kette ohne Befund), dann den Befehl üben | Offen |
-| Verweis auf den Befehl in MarKusSX-Operation, `docs/BETRIEB.md` N4 | Offen (dem Koordinator gemeldet) |
+| Drei Migrationen aus Core 0.9 und `2026_12_22_000100` (`clear_erasable`); Core #404 ist dafür nicht nötig, eine spätere Folgemigration des Core findet die Spalte vor | Erledigt |
+| Fristen: Rollen, Freigaben, Anlegen und Sperren von Konten 5 Jahre, sonst 365 Tage (`config/eduksx.php` › `security_log`, Auflage 1284) | Erledigt |
+| Kontolöschung über `AccountDeletion`, Kennung auch aus dem Sicherheitsprotokoll entfernt (1285) | Erledigt |
+| Befehl `registry:sitzungen-beenden`, Ablauf in `DEPLOY.md` (1287) | Erledigt |
+| Auf test (Commit 1267980): Kette vor und nach der Migration gültig (29 bzw. 32 Einträge), Befehl geübt, 8 Sitzungen beendet, Browser verlangte die Anmeldung | Erledigt (22.12.2026) |
+| Verweis auf den Befehl in MarKusSX-Operation, `docs/BETRIEB.md` N4 (Operation #303) | Offen |
 | Halt im Sicherheitsprotokoll: wer setzt ihn wie, solange die Seite des Core aus ist (1286, #415) | Offen |
 | Primar-Konto: Status nach der Sperre nochmals prüfen, Löschlauf läuft nach einem Fehler weiter (#417) | Offen |
 | Rechtsgrundlage der 5 Jahre mit der Datenschutzberatung (1284, #45) | Offen |

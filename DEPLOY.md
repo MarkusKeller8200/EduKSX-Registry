@@ -568,8 +568,8 @@ Demo-Daten**: eigener `APP_KEY`, eigenes Volume und kein Zugriff auf die Datenba
   `APP_STUFE: beta`; statt Traefik die Caddy-Route des Servers, mit HSTS. `APP_URL` und `REGISTRY_DEMO_HOST` nennen beide die Adresse der Demo.
 - `APP_ENV=demo`, eigenes Docker-Netz, Grenzen wie oben; Spielwiesen nicht sichern, Logs höchstens 7 Tage
   (Auflage 986). `REGISTRY_DEMO_NOTIFY_TO` bleibt leer: kein Formular «Ich habe Interesse» (Auflage 989).
-  **Blockierend vor der Inbetriebnahme:** verantwortliche Stelle, Hoster, Datenstandort, Vertrag und IP-Logs von
-  eduksx-test-01 klären (Auflagen 829, 987).
+  Start befristet bis zum Echtbetrieb zugelassen (Entscheid Markus 22.12.2026). **Blockierend vor dem Echtbetrieb:**
+  verantwortliche Stelle, Hoster, Datenstandort, Vertrag und IP-Logs von eduksx-test-01 klären (Auflagen 829, 987).
 - Ein leeres Volume genügt: `APP_KEY` und Vorlage entstehen beim ersten Start.
 - In der Umgebung von `registry-test`: `REGISTRY_DEMO_LINK=https://registry-demo.eduksx.ch` zeigt auf der Startseite
   die Karte «Demo ansehen».

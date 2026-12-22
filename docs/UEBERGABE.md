@@ -22,7 +22,7 @@ dort nicht). `registry-test` bleibt.
 | Neue Demo prüfen, dann `registry-schulung` und `registry-demo-test` samt Daten löschen; vorher Rückfrage bei Projektverantwortliche:r | Offen |
 | Sobald `registry-demo` läuft: `[test_ausrollen] stacks` in `.github/blueprint.toml` umstellen, sonst ruft `test-freigeben` den alten Stack auf | Offen |
 | Danach Testliste in #242 auf der neuen Adresse prüfen | Offen |
-| Verantwortliche Stelle, Vertrag mit dem Hoster, IP-Logs (829, 987), **blockierend vor der Inbetriebnahme**; Vorabkontrolle (830) | Offen (Projektverantwortliche:r) |
+| Verantwortliche Stelle, Vertrag mit dem Hoster, IP-Logs (829, 987), **blockierend vor dem Echtbetrieb**; Start der Demo bis dahin befristet zugelassen (Entscheid Markus 22.12.2026); Vorabkontrolle (830) | Offen (Projektverantwortliche:r) |
 | Container-Logs der Demo höchstens 7 Tage (986), im Container und in der zentralen Protokollablage (dort 30 Tage); Umsetzung in MarKusSX-Operation | Offen |
 | Link ab Produktion, Formular «Ich habe Interesse» und Frist der Interesse-Mails (832): erst mit einer produktiven Registry | Offen |
 

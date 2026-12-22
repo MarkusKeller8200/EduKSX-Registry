@@ -133,6 +133,12 @@ Abweichend von Core erscheint bei «stabil» auch kein Commit im Tooltip (der St
 (kleinster offener Release-Meilenstein, Build-Nummer) und gibt sie als Build-Argument `APP_VERSION` mit. Die Stacks
 auf eduksx-test-01 und in Produktion setzen `APP_STUFE` im Repo MarKusSX-Operation.
 
+## Basis-Images aktualisieren (#400)
+
+Die Basis-Images im `Dockerfile` sind per Digest festgelegt; neue Stände schlägt Dependabot wöchentlich als Pull Request
+vor. Die CI im Pull Request baut kein Image. Darum vor dem Merge den Workflow **image** von Hand auf dem Branch des
+Pull Requests starten, «deploy» abwählen und den grünen Lauf abwarten.
+
 ## Signatur prüfen (#332)
 
 Der Workflow `image` signiert jedes Image mit cosign (ohne Schlüssel, über GitHub OIDC) und hängt einen

@@ -6,8 +6,18 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Sicherheit
+
+- **Basis-Images per Digest festgelegt (#400):** Alle `FROM`-Zeilen im `Dockerfile` nennen Tag und Digest
+  (`php:8.5-cli`, `php:8.5-apache`, dazu `composer:2` und `node:26-trixie-slim`, die bisher nur in `COPY --from`
+  standen). Jeder Build nimmt damit dieselbe Basis. Neue Stände, auch Sicherheitsupdates der Basis, schlägt Dependabot
+  wöchentlich als Pull Request vor (`[dependabot] oekosysteme` neu mit `docker`, Wartezeit 5 Tage wie bei den übrigen).
+
 ### Geändert
 
+- **«CodeQL erweitert» auf dem Stand des Blueprints 0.15.0 (#395):** Entwürfe analysiert CodeQL erst bei «Bereit zur
+  Prüfung», ein neuer Push bricht den laufenden PR-Lauf ab. CodeQL-Action 4.39.7 (Sicherheitsupdate); weil der Blueprint
+  noch 4.39.5 führt, steht die Datei vorerst in `[aktualisieren] eigene_dateien`.
 - **Elternzugang: Einmalcode bei jeder Anmeldung (#322, EduKSX-Architektur RO21 b, U76):** Der Code vom Brief
   genügt nicht mehr allein. Nach Link und Code vom Brief sendet die Registry einen Code mit 8 Zeichen an die
   bestätigte Adresse (10 Minuten, einmal, an die Sitzung gebunden); erst mit ihm sind Eltern angemeldet (neue Seite

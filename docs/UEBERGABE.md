@@ -9,6 +9,17 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-22: Basis-Images und Blueprint-Abweichungen (#400, #395)
+
+| Punkt | Status |
+| --- | --- |
+| Alle `FROM`-Zeilen im `Dockerfile` mit Digest; `composer` und `node` als eigene Stufen, damit Dependabot sie erkennt | Im Test |
+| Dependabot für `docker` (wöchentlich, Wartezeit 5 Tage). Einen PR für ein Basis-Image vor dem Merge mit `image` von Hand bauen (Branch wählen, «deploy» aus): Im PR baut die CI kein Image | Im Test |
+| Neues Image auf test ausrollen, Image-Scan (MarKusSX-Operation #235) prüfen | Offen |
+| `codeql-erweitert.yml` auf Blueprint 0.15.0 mit CodeQL-Action 4.39.7 | Im Test |
+| Eintrag in `[aktualisieren] eigene_dateien` entfernen, sobald der Blueprint mindestens 4.39.7 führt (my-github-blueprint PR #216) | Offen |
+| Kurztext des Meilensteins 0.6.0 (Regel M2): Entscheid Markus 22.12.2026, vorerst ohne, bis der Inhalt feststeht. «Konformität prüfen» meldet das bis dahin weiter | Offen |
+
 ## Nachtrag 2026-12-21: Einmalcode im Elternzugang (#322, RO21 b)
 
 Entscheid Markus (Kachel 21.12.2026): eigener zweiter Schritt jetzt, Umstieg auf Core `GuestAccess` später mit dem

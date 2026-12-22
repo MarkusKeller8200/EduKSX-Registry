@@ -376,7 +376,7 @@ audit = true
 audit_schwelle = "high"           # low, moderate, high oder critical
 
 [dependabot]
-oekosysteme = ["github-actions", "composer", "npm"] # z. B. ["github-actions", "composer", "npm", "pip", "docker"]
+oekosysteme = ["github-actions", "composer", "npm", "docker"] # z. B. ["github-actions", "composer", "npm", "pip", "docker"]
 intervall = "weekly"
 # Neue Paketversionen erst nach so vielen Tagen vorschlagen (Schutz vor frisch veröffentlichten, kompromittierten
 # Paketen); Sicherheits-Updates kommen trotzdem sofort. 0 = aus
@@ -491,7 +491,9 @@ workflow = true
 kanal = "beta"
 # Eigene Dateien (#139): Blueprint-Dateien, die das Projekt bewusst selbst pflegt (z. B. nach einem Konflikt von Hand
 # zusammengeführt). Updates ersetzen sie nicht und melden sie nicht als offen, nur als Hinweis im Update-PR.
-eigene_dateien = []               # z. B. [".github/workflows/pruefungen.yml"]
+# codeql-erweitert.yml (#395): Stand des Blueprints 0.15.0, nur mit neuerer CodeQL-Action (4.39.7, Sicherheitsupdate).
+# Eintrag entfernen, sobald der Blueprint diese Version führt; dann bringt der Update-PR die Datei wieder selbst.
+eigene_dateien = [".github/workflows/codeql-erweitert.yml"] # z. B. [".github/workflows/pruefungen.yml"]
 # Workflows als Referenz statt Kopie (#165): «kopie» (Standard) legt die Workflows des Blueprints ins Projekt;
 # «referenz» legt je Workflow nur einen kurzen Aufruf an (uses: …/my-github-blueprint/.github/workflows/x.yml@Commit),
 # der die Skripte aus demselben Blueprint-Commit holt. Der Update-PR setzt nur noch den Commit. Ausgenommen sind

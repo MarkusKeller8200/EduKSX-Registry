@@ -122,8 +122,8 @@ Build die Stufe fest, sondern jede Umgebung mit `APP_STUFE`:
 | Umgebung | `APP_STUFE` | Anzeige |
 |---|---|---|
 | dev (Hostinger) | nicht gesetzt oder `dev` | künftige Version aus dem Build, z. B. «0.5.0-dev.312», Stempel «DEV», Commit |
-| registry-test, Schulung (eduksx-test-01) | `beta` bzw. `rc` | Version aus `VERSION`, z. B. «0.5.0-beta.1», Stempel «Beta»/«RC», Commit |
-| Produktion, Instanzen der Schulen (`docker/schule.env.example`), Demo (`compose.demo.yaml`) | `stabil` | finale Version aus `VERSION`, ohne Stempel und ohne Commit |
+| registry-test, registry-demo (eduksx-test-01, Image `:test`) | `beta` bzw. `rc` | Version aus `VERSION`, z. B. «0.5.0-beta.1», Stempel «Beta»/«RC», Commit |
+| Produktion, Instanzen der Schulen (`docker/schule.env.example`), Demo neben Produktion (`compose.demo.yaml`) | `stabil` | finale Version aus `VERSION`, ohne Stempel und ohne Commit |
 
 Fehlt `APP_STUFE`, gilt `dev` (sicherer Standard: nie ein Stand ohne Stempel). **Vor dem ersten Ausrollen** dieses
 Stands muss deshalb jede Umgebung ausser dev `APP_STUFE` gesetzt haben, sonst zeigt sie «DEV». Steht in `VERSION` eine
@@ -467,6 +467,9 @@ Zustand und Protokoll ohne Shell: `ssh deploy@76.13.156.138 status` bzw. `logs` 
 
 ## Demo-Instanz (#162, #240, KONZEPT-ADMIN AD25, AD26)
 
+Solange es keine produktive Registry gibt, läuft die Demo auf eduksx-test-01 (AD29, Abschnitt «registry-demo» unten).
+Der folgende Aufbau gilt für eine Demo neben Produktion.
+
 Eigene Instanz für Interessierte: **gleiches Image** wie Produktion, auf **demselben Server**, aber eigenes
 Compose-Projekt, eigene Datenbank, eigener `APP_KEY`, eigenes Volume, eigenes Docker-Netz und eigene Adresse – eine
 **Nachbar-Subdomain** (z. B. `demo-registry.<domain>`), nie unterhalb des Hosts von Produktion (Auflagen 821, 828).
@@ -561,11 +564,12 @@ Es gibt **eine** Demo: `registry-demo.eduksx.ch`, für alle, die Registry anscha
 Gleiches Image-Tag `:test` (Actions → test-freigeben), also immer die Version, die auch auf TEST läuft. **Nur
 Demo-Daten**: eigener `APP_KEY`, eigenes Volume und kein Zugriff auf die Datenbank von `registry-test` (Auflage 984).
 
-- Stack in MarKusSX-Operation neben `eduksx-test/registry`, mit den Werten aus `docker/compose.demo.yaml`; statt
-  Traefik die Caddy-Route des Servers. `APP_URL` und `REGISTRY_DEMO_HOST` nennen beide die Adresse der Demo.
+- Stack in MarKusSX-Operation neben `eduksx-test/registry`, mit den Werten aus `docker/compose.demo.yaml`, aber
+  `APP_STUFE: beta`; statt Traefik die Caddy-Route des Servers, mit HSTS. `APP_URL` und `REGISTRY_DEMO_HOST` nennen beide die Adresse der Demo.
 - `APP_ENV=demo`, eigenes Docker-Netz, Grenzen wie oben; Spielwiesen nicht sichern, Logs höchstens 7 Tage
-  (Auflage 986). `REGISTRY_DEMO_NOTIFY_TO` bleibt leer: kein Formular «Ich habe Interesse» (Auflage 989). Hoster,
-  Datenstandort und Vertrag von eduksx-test-01 sind noch zu klären (Auflage 987).
+  (Auflage 986). `REGISTRY_DEMO_NOTIFY_TO` bleibt leer: kein Formular «Ich habe Interesse» (Auflage 989).
+  **Blockierend vor der Inbetriebnahme:** verantwortliche Stelle, Hoster, Datenstandort, Vertrag und IP-Logs von
+  eduksx-test-01 klären (Auflagen 829, 987).
 - Ein leeres Volume genügt: `APP_KEY` und Vorlage entstehen beim ersten Start.
 - In der Umgebung von `registry-test`: `REGISTRY_DEMO_LINK=https://registry-demo.eduksx.ch` zeigt auf der Startseite
   die Karte «Demo ansehen».

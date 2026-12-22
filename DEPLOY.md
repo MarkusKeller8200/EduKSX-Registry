@@ -548,6 +548,10 @@ docker compose -f compose.demo.yaml up -d
 
 ### Schulungs-Instanz auf TEST mit geführtem Rundgang (#271, AD27)
 
+**Status: Erledigt** – läuft unter `registry-schulung.eduksx.ch` (geprüft 22.12.2026, Stack
+`eduksx-test/registry-schulung` in MarKusSX-Operation); offene Auflagen 986 (Logs) und 987 in `docs/DATENSCHUTZ.md`. Nicht
+verwechseln mit `registry-demo-test.eduksx.ch`: Das ist das Muster einer Kundeninstanz ohne Demo-Modus.
+
 Für Schulungen und Interessierte läuft die Demo zusätzlich als **zweiter Dienst auf eduksx-test-01**, neben
 `registry-test` (Entscheid Markus 13.12.2026). Gleiches Image-Tag `:test` (Actions → test-freigeben), also immer die
 Version, die auch auf TEST läuft. **Nur Demo-Daten**: Die Schulungs-Instanz hat ihre eigene `.env`, ihren eigenen

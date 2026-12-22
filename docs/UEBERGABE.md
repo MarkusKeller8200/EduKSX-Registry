@@ -9,6 +9,20 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-22 (4): Demo-Instanz (#242)
+
+Zwei Instanzen auf eduksx-test-01 nicht verwechseln: `registry-schulung.eduksx.ch` ist die Demo mit Spielwiesen und
+Rundgang (`APP_ENV=demo`). `registry-demo-test.eduksx.ch` ist das Muster einer Kundeninstanz mit Konten
+(`APP_ENV=staging`, MarKusSX-Operation #175); `/demo` gibt es dort nicht.
+
+| Punkt | Status |
+| --- | --- |
+| `registry-schulung` läuft auf Commit 1267980, Einstieg ohne Konto, erfundene Daten vorhanden | Erledigt (geprüft 22.12.2026) |
+| Standort der Demo für Interessierte (#242); eine produktive Registry gibt es noch nicht | Offen (Entscheid Projektverantwortliche:r) |
+| Verantwortliche Stelle, Vertrag mit dem Hoster, IP-Logs (829, 987), Vorabkontrolle (830), Frist der Interesse-Mails (832) | Offen (Projektverantwortliche:r) |
+| Container-Logs der Schulungs-Instanz höchstens 7 Tage (986): bisher nur nach Grösse begrenzt; Umsetzung in MarKusSX-Operation | Offen |
+| `registry-demo-test` aktualisiert sich nicht (MarKusSX-Operation #308), betrifft die Demo nicht | Offen |
+
 ## Nachtrag 2026-12-22 (3): Sicherheitsprotokoll und Sitzungsende (#410, #408)
 
 | Punkt | Status |

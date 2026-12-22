@@ -6,8 +6,20 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Alle Sitzungen beenden (#408):** Notfallbefehl `registry:sitzungen-beenden`. Ohne `--ausfuehren` nur Vorschau mit
+  Anzahlen, ausführen mit Vorfallnummer (`--grund`). Offene Passwort-Links und Einmalcodes der Klassenlehrpersonen
+  gelten danach nicht mehr. Ablauf in `DEPLOY.md` «Alle Sitzungen beenden».
+
 ### Sicherheit
 
+- **Sicherheitsprotokoll mit Fristen je Kategorie (#410):** Einträge zu Rollen, Freigaben, Anlegen und Sperren von
+  Konten bleiben 5 Jahre, alle anderen wie bisher 365 Tage. Abgelaufene Einträge werden zur leeren Hülle, die Kette
+  bleibt prüfbar. Drei Migrationen aus Core 0.9 (`2026_12_18_000500`, `000800`, `000900`) und
+  `2026_12_22_000100`; bestehende Einträge ändern sich nicht. Auflagen 1284–1287.
+- **Kontolöschung (#410):** Wird ein Konto der Primar-Verwaltung gelöscht, verschwindet seine Kennung auch aus dem
+  Sicherheitsprotokoll; der Nachweis trägt nur ein Pseudonym.
 - **`league/commonmark` 2.11.1 (#407):** schliesst eine gemeldete Lücke (GHSA-3jp3-hwvj-8g9p, Stufe mittel).
 - **Basis-Images per Digest festgelegt (#400):** Alle `FROM`-Zeilen im `Dockerfile` nennen Tag und Digest
   (`php:8.5-cli`, `php:8.5-apache`, dazu `composer:2` und `node:26-trixie-slim`, die bisher nur in `COPY --from`

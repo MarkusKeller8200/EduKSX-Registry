@@ -152,7 +152,8 @@ return [
     | - approver_role_days: wer seit weniger Tagen Administration hat, bestätigt keine Rollenanträge.
     | - downgrade_protection_hours: nach dem Entzug einer geschützten Rolle (admin, school_head, special_needs, secretariat) bleibt
     |   das Konto so lange geschützt (keine E-Mail-Änderung, kein 2FA-Reset durch die Administration).
-    | - role_request_retention_days: entschiedene Anträge werden nach dieser Frist gelöscht (wie Sicherheitsprotokoll).
+    | - role_request_retention_days: entschiedene Anträge werden nach dieser Frist gelöscht; die Einträge im
+    |   Sicherheitsprotokoll bleiben länger (config/eduksx.php › security_log).
     */
     'accounts' => [
         'invitation_hours' => 72,

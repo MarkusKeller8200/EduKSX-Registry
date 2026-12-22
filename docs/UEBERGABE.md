@@ -9,13 +9,26 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-22 (3): Sicherheitsprotokoll und Sitzungsende (#410, #408)
+
+| Punkt | Status |
+| --- | --- |
+| Drei Migrationen aus Core 0.9 und `2026_12_22_000100` (`clear_erasable`); Core #404 ist dafür nicht nötig, eine spätere Folgemigration des Core findet die Spalte vor | Im Test |
+| Fristen: Rollen, Freigaben, Anlegen und Sperren von Konten 5 Jahre, sonst 365 Tage (`config/eduksx.php` › `security_log`, Auflage 1284) | Im Test |
+| Kontolöschung über `AccountDeletion`, Kennung auch aus dem Sicherheitsprotokoll entfernt (1285) | Im Test |
+| Befehl `registry:sitzungen-beenden`, Ablauf in `DEPLOY.md` (1287) | Im Test |
+| Auf test: `eduksx:sicherheitsprotokoll` vor und nach der Migration ausführen (Kette ohne Befund), dann den Befehl üben | Offen |
+| Verweis auf den Befehl in MarKusSX-Operation, `docs/BETRIEB.md` N4 | Offen (dem Koordinator gemeldet) |
+| Halt im Sicherheitsprotokoll: wer setzt ihn wie, solange die Seite des Core aus ist (1286) | Offen |
+| Rechtsgrundlage der 5 Jahre mit der Datenschutzberatung (1284, #45) | Offen |
+
 ## Nachtrag 2026-12-22 (2): Core-Updates über Dependabot (#405)
 
 | Punkt | Status |
 | --- | --- |
 | Renovate entfernt, Dependabot schlägt `eduksx/core` als eigenen PR ohne Wartezeit vor (Entscheid Markus 22.12.2026) | Im Test |
 | `eduksx/core` 0.10.0 mit Migration `2026_12_19_000100` für `security_events` (nur neue, leere Spalten; die Registry nutzt sie noch nicht), `league/commonmark` 2.11.1 (Sicherheitslücke) (#407) | Im Test |
-| Drei Migrationen zum Sicherheitsprotokoll aus Core 0.9.0 fehlen (Fristen je Kategorie, leere Hülle, Halt); braucht einen Entscheid zu den Fristen. Vorher das Löschregister und die eingeschränkte Bearbeitung des Core nicht einschalten (Auflage 1284, #410) | Offen |
+| Drei Migrationen zum Sicherheitsprotokoll aus Core 0.9.0 (Auflage 1284, #410): siehe Nachtrag (3) | Im Test |
 | Vor dem Merge eines Core-PR die Versionshinweise von Core auf Brüche und neue Migrationen prüfen, nie automatisch mergen | Offen (Daueraufgabe) |
 | Renovate-App (laut bisheriger `blueprint.toml` installiert): Zugriff auf dieses Repository entziehen und bestätigen (Projektverantwortliche:r) | Offen |
 | Sofort-Ausrollen auf test (`test-freigeben`) endete mit HTTP 403; behoben im Blueprint 0.16.0-beta.4 (my-github-blueprint #222). Der nächste Lauf muss für beide Stacks HTTP 2xx melden | Im Test |

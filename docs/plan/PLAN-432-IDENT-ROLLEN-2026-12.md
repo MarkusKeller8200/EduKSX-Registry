@@ -96,6 +96,7 @@ der Schalter; ruhende Rollen leben dabei nicht wieder auf.
 | Lokale und Ident-Rollen nebeneinander: Konzept | EduKSX-Architektur #325 | 🟢 Erledigt |
 | Quelle je Sitzung, Ruhen, Sperrstand je Quelle | EduKSX-Core #442 | Offen |
 | Organisation beim Anmelden anfordern und **vor** der Anmeldung gegen die eigene Schule prüfen. Auf test zu prüfen: ob Zitadel die Angabe an Ident weitergibt | EduKSX-Core #439 (ab 0.11.0-beta.4), EduKSX-Ident | Im Test |
+| Personen mit Rollen in mehreren Schulen: Ident nennt für sie heute keine Schule, die Registry weist sie darum ab. Wie Ident die Schule bestimmt, ist offen; für die Registry empfohlen ist eine eigene Anwendung in Zitadel je Schule | EduKSX-Architektur #335 | Offen |
 | Primar-Konten: Führt Ident die Schule, ruhen auch ihre Rollen (MX9). Entschieden (MX19): keine Ausnahme; zugeordnet wird erst, wenn die Primar-Konten über Ident laufen. Vorher zeigt die Registry die Konten ohne Verknüpfung mit Rollen und verlangt eine Bestätigung (nur wer zuordnen darf, zweiter Faktor, nicht gespeichert) | #433, EduKSX-Ident #37 | Offen |
 | Anmeldung ohne belegten Faktor abweisen (R9): zulässig nach KONZEPT-ANMELDUNG §4 FA2, erst nach gültiger Anmeldung bei Ident, gleiche Meldung mit und ohne Konto, `login.failed` mit festem Code | EduKSX-Architektur #329 | 🟢 Erledigt |
 | Sekretariat zu `administration.pupils` statt `administration.clerk` (MX20) | EduKSX-Architektur #329 | 🟢 Erledigt |

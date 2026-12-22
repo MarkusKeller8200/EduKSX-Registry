@@ -16,7 +16,7 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Punkt | Status |
 | --- | --- |
 | Etappe 1 für bestehende Konten, ab Werk aus (#430) | Im Test |
-| Gemeldete Löschungen nach Prüfung ausführen, Löschfrist (#436, `triage`; 1296, 1297, 1312) | Offen (Frist: Projektverantwortliche:r) |
+| Gemeldete Löschungen nach Prüfung ausführen, Löschfrist (#436, `triage`; 1296, 1297, 1312) | Offen (Frist entschieden: 30 Tage nach der Sperre, nach Prüfung) |
 | Einträge des Core zu Ident tragen keine Organisation und fallen nicht unter einen Halt (1311) | Offen (Core, gemeldet 22.12.2026) |
 | Anwendung «Registry» in Zitadel auf test, danach Prüfschritte im Plan Abschnitt 3 | Offen |
 | Bestandsabgleich mit Ident, auch nach einer Wiederherstellung (#431, `triage`) | Offen |

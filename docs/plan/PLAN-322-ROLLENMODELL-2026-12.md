@@ -69,9 +69,12 @@ heisst `sensitive` (M6), immer mit zweiter Person und Protokoll.
 | Nicht im Manifest | `administration.access` (abgeleitet), `roles.confirm` (Rechte des Core) | – | – | – |
 
 Neu heikel sind `escola_transfers.write` (überträgt die Rückseite mit sonderpädagogischen Angaben) und
-`placement_decisions.board_write` (Rekurs und Abteilung). Die AHV-Nummer bleibt vorerst heikel, obwohl der DB-Standard nur «erhöhter
-Schutz» verlangt; darüber entscheidet EduKSX-Architektur #332. Bis dahin ist ihre Einstufung nur eine Zeile im Manifest. Mit
-«heikel» gelten auch Einträge über 5 Jahre, verschlüsselte Ablage und Löschen statt Pseudonymisieren.
+`placement_decisions.board_write` (Rekurs und Abteilung). Die AHV-Nummer bleibt
+heikel; das ist entschieden (DB-Standard B2a, DB-E35, EduKSX-Architektur #332). Damit gilt die Klasse ganz: löschen statt
+pseudonymisieren, verschlüsselte Ablage, Lesezugriffe im Protokoll (5 Jahre), Folgenabschätzung. Sie behält ein eigenes Recht, nie
+zusammen mit anderen besonderen Angaben; Begründung an der Spalte und im Steckbrief. Den Schlüssel (`read_ahv` oder nach dem
+Muster `*_sensitive`) legt Paket 1 fest. Der Export für CMI und Escola enthält die AHV-Nummer zusammen mit besonderen Angaben;
+Paket 1 prüft, ob er dafür ein zweites Recht verlangt.
 Nationalität und Erstsprache teilen sich ein Recht nur, wenn sie demselben Zweck dienen und dieselben Rollen beide brauchen
 (DB-Standard B2b, RS1 und RS2); sonst werden es in Paket 1 zwei Rechte. `transition_students.read_protected` erhält jede Rolle,
 die heute `read_personal` hat.

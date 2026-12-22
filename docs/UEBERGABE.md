@@ -41,7 +41,7 @@ dort nicht). `registry-test` bleibt.
 | Fällige Überprüfungen von Halt und Zuweisungen per Mail melden (1294, #425, `triage`) | Offen |
 | Rollen für den Halt je Schule vergeben, in Produktion `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true` (1286, 1291, #45) | Offen (vor Echtbetrieb) |
 | Bei jedem Core-Update: Positivliste in `AuditHoldPages` und Rahmen `resources/views/vendor/eduksx/access/layout.blade.php` mit dem Core abgleichen | Offen (Daueraufgabe) |
-| Primar-Konto: Status nach der Sperre nochmals prüfen, Löschlauf läuft nach einem Fehler weiter (#417, PR 423) | Im Test |
+| Primar-Konto: Status nach der Sperre nochmals prüfen, Löschlauf läuft nach einem Fehler weiter (#417, PR 423) | Erledigt (22.12.2026) |
 | Rechtsgrundlage der 5 Jahre mit der Datenschutzberatung (1284, #45) | Offen |
 
 ## Nachtrag 2026-12-22 (2): Core-Updates über Dependabot (#405)

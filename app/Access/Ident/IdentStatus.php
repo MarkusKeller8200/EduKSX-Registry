@@ -2,9 +2,10 @@
 
 namespace App\Access\Ident;
 
+use App\Models\User;
+use App\Support\Organization;
 use EduKSX\Core\Events\IdentAccountEvents;
 use EduKSX\Core\Federation\Federation;
-use EduKSX\Core\Settings\Settings;
 use Illuminate\Support\Facades\DB;
 
 /** Zustand der Anbindung an EduKSX-Ident für Administration › System (#430): nur Status und Zahlen, nie Werte. */
@@ -25,11 +26,16 @@ final class IdentStatus
             $checks[] = ['name' => 'Verknüpfungen', ...self::error('Es bestehen Verknüpfungen mit einem anderen Aussteller: Für diese Konten wirken Sperren und Löschungen nicht. EDUKSX_IDENT_ISSUER prüfen.')];
         }
         $held = IdentHeld::open();
-        if ($held[IdentHeld::DELETE] > 0) {
-            $checks[] = ['name' => 'Gemeldete Löschungen', ...self::error("Konten: {$held[IdentHeld::DELETE]}. In EduKSX-Ident gelöscht, in der Registry gesperrt und nicht gelöscht. Einträge «".IdentHeld::ACTION.'» im Sicherheitsprotokoll nennen die Konten; über die Löschung entscheidet die Schule.')];
+        $deleted = array_keys($held, IdentHeld::DELETE, true);
+        $active = $deleted === [] ? 0 : User::query()->whereIn('id', $deleted)->whereNull('disabled_at')->count();
+        if ($active > 0) {
+            $checks[] = ['name' => 'Gelöscht, hier noch aktiv', ...self::error("Konten: {$active}. In EduKSX-Ident gelöscht, in der Registry aber noch aktiv. Unter Benutzer sperren; ist es das letzte Konto mit Administration, zuerst ein weiteres anlegen.")];
         }
-        if ($held[IdentHeld::LOCK] > 0) {
-            $checks[] = ['name' => 'Zurückgehaltene Sperren', ...self::error('Das letzte Konto mit Administration ist in EduKSX-Ident gesperrt, hier aber noch aktiv. Ein weiteres Konto mit Administration anlegen, danach dieses unter Benutzer sperren.')];
+        if (count($deleted) > $active) {
+            $checks[] = ['name' => 'Gemeldete Löschungen', ...self::warning('Konten: '.(count($deleted) - $active).'. In EduKSX-Ident gelöscht, in der Registry gesperrt und nicht gelöscht. Unter Benutzer sind sie bezeichnet; über die Löschung entscheidet die Schule.')];
+        }
+        if (in_array(IdentHeld::LOCK, $held, true)) {
+            $checks[] = ['name' => 'Zurückgehaltene Sperren', ...self::error('EduKSX-Ident hat das letzte Konto mit Administration als gesperrt gemeldet, hier blieb es aktiv. Ein weiteres Konto mit Administration anlegen und dieses unter Benutzer sperren; danach lässt es sich bei Bedarf wieder entsperren.')];
         }
 
         return $checks;
@@ -39,9 +45,9 @@ final class IdentStatus
     private static function login(bool $on): array
     {
         if (! $on) {
-            return self::ok('ausgeschaltet');
+            return count(Organization::tenants()) > 1 ? self::ok('ausgeschaltet; mit mehreren Schulen in einer Datenbank nicht möglich') : self::ok('ausgeschaltet');
         }
-        if ((string) app(Settings::class)->get('federation.'.IdentLogin::PROVIDER.'.client_secret') === '') {
+        if (! IdentLogin::hasSecret()) {
             return self::warning('Es fehlt: EDUKSX_FEDERATION_IDENT_SECRET.');
         }
 

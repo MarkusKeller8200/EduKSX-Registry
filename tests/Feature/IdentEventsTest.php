@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\Ident\IdentHeld;
+use App\Auth\TwoFactor;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
 use EduKSX\Core\Federation\Federation;
@@ -72,9 +73,14 @@ final class IdentEventsTest extends TestCase
         $this->assertFalse($user->fresh()?->isActive());
         $this->assertDatabaseHas(Federation::TABLE, ['account_id' => $user->id]);
         $this->assertSame(1, $this->held(), 'ein Eintrag je Konto, Art und Tag');
-        $this->assertSame(['delete' => 1, 'lock' => 0], IdentHeld::open());
+        $this->assertSame([$user->id => IdentHeld::DELETE], IdentHeld::open());
         $this->signIn('admin');
-        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.2.name', 'Gemeldete Löschungen')->where('ident.2.status', 'error'));
+        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.2.name', 'Gemeldete Löschungen')->has('ident', 3));
+        $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('account.ident_held', 'delete'));
+
+        // wieder entsperrt: die Anzeige sagt nicht mehr «gesperrt»
+        $user->forceFill(['disabled_at' => null])->save();
+        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.2.name', 'Gelöscht, hier noch aktiv')->has('ident', 3));
     }
 
     public function test_unbekannte_kennung_hat_keine_wirkung(): void
@@ -91,15 +97,31 @@ final class IdentEventsTest extends TestCase
         $admin = $this->linked('admin');
 
         $this->send('ident.user.disabled')->assertStatus(500);
+
+        $this->assertTrue($admin->fresh()?->isActive());
+        $this->assertSame([$admin->id => IdentHeld::LOCK], IdentHeld::open());
+
+        $other = User::factory()->role('admin')->withTwoFactor()->create();
+        $this->actingAs($other)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->get('/admin/benutzer')->assertInertia(fn (Assert $p) => $p->where('users', fn ($users): bool => collect($users)->firstWhere('id', $admin->id)['ident_held'] === IdentHeld::LOCK));
+        $this->send('ident.user.disabled')->assertNoContent();
+        $this->assertFalse($admin->fresh()?->isActive());
+        $this->assertSame([], IdentHeld::open());
+
+        // war es seit der Meldung gesperrt, bleibt sie nach dem Entsperren erledigt
+        $admin->fresh()?->forceFill(['disabled_at' => null])->save();
+        $this->assertSame([], IdentHeld::open());
+    }
+
+    public function test_geloeschtes_letztes_konto_der_administration_steht_als_noch_aktiv(): void
+    {
+        $admin = $this->linked('admin');
+
         $this->send('ident.user.deleted')->assertStatus(500);
 
         $this->assertTrue($admin->fresh()?->isActive());
-        $this->assertSame(['delete' => 1, 'lock' => 1], IdentHeld::open());
-
-        User::factory()->withTwoFactor()->create();
-        $this->send('ident.user.disabled')->assertNoContent();
-        $this->assertFalse($admin->fresh()?->isActive());
-        $this->assertSame(0, IdentHeld::open()['lock']);
+        $this->actingAs($admin)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.2.name', 'Gelöscht, hier noch aktiv')->where('ident.2.status', 'error')->has('ident', 3));
     }
 
     /** Sperren wirken auch bei Konten, die sich nicht mehr über Ident anmelden dürfen (Auflage 1302). */

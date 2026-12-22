@@ -104,9 +104,22 @@ final class IdentLoginTest extends TestCase
         $this->linkIdent($this->person());
         $this->viaIdent();
 
-        $this->post('/anmelden/code/abbrechen')->assertRedirect('/anmelden')->assertSessionMissing(Federation::SESSION_PROVIDER);
+        // auch bei Ident abmelden, sonst führt der Knopf auf einem geteilten Gerät wieder zum vorigen Konto
+        $this->post('/anmelden/code/abbrechen')->assertRedirectContains(FakeIdent::ISSUER.'/oidc/v1/end_session')->assertSessionMissing(Federation::SESSION_PROVIDER);
+        $this->get('/anmelden/code')->assertRedirect('/anmelden');
 
         $this->assertSame(1, $this->events('login.failed'));
+    }
+
+    public function test_abbrechen_nach_sperre_meldet_trotzdem_bei_ident_ab(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        $this->viaIdent()->assertRedirect('/anmelden/code');
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        $this->post('/anmelden/code/abbrechen')->assertRedirectContains(FakeIdent::ISSUER.'/oidc/v1/end_session');
+        $this->assertGuest();
     }
 
     public function test_verknuepfen_mit_passwort_und_code_ohne_neues_konto(): void
@@ -144,7 +157,10 @@ final class IdentLoginTest extends TestCase
         $blocked->forceFill(['disabled_at' => now()])->save();
         $noFactor = User::factory()->role('editor')->create(['email' => 'neu@schule.example']);
 
-        foreach ([$office, $blocked, $noFactor] as $index => $user) {
+        $persona = $this->person('lea@testpersonen.registry.example');
+        $persona->forceFill(['is_test_persona' => true])->save();
+
+        foreach ([$office, $blocked, $noFactor, $persona] as $index => $user) {
             $this->ident->subject = "fake-sub-{$index}";
             $this->viaIdent()->assertRedirect(self::LINK);
             $this->confirmLink($user, ['code' => $user->hasTwoFactor() ? $this->code($user) : '123456'])->assertSessionHasErrors('login');
@@ -245,6 +261,7 @@ final class IdentLoginTest extends TestCase
     public function test_aenderungen_am_konto_loesen_die_verknuepfung(): void
     {
         $municipality = SendingMunicipality::factory()->create();
+        Mail::fake();
         foreach ([
             ['email' => 'andere@schule.example'],
             ['two_factor_secret' => null, 'two_factor_confirmed_at' => null],
@@ -261,6 +278,7 @@ final class IdentLoginTest extends TestCase
             $user->forceFill(['name' => 'Noch ein Name'])->save();
         }
         $this->assertSame(3, $this->events('identity.unlinked'));
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $m): bool => $m->kind === 'ident_unlinked' && $m->hasTo('person0@schule.example'));
     }
 
     public function test_kontoloeschung_entfernt_die_verknuepfung(): void
@@ -294,5 +312,15 @@ final class IdentLoginTest extends TestCase
         config(['eduksx.events.keys' => []]);
         $this->linkIdent($this->person(), issuer: 'https://frueher.example');
         $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.1.status', 'warning')->where('ident.2.name', 'Verknüpfungen'));
+    }
+
+    public function test_ohne_client_geheimnis_kein_knopf(): void
+    {
+        unset($_ENV['EDUKSX_FEDERATION_IDENT_SECRET'], $_SERVER['EDUKSX_FEDERATION_IDENT_SECRET']);
+        putenv('EDUKSX_FEDERATION_IDENT_SECRET');
+
+        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('ident', false));
+        $this->signIn('admin');
+        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.0.status', 'warning'));
     }
 }

@@ -158,8 +158,7 @@ final class IdentAccounts implements AccountLifecycle, AccountResolver
     public static function block(string $accountId): bool
     {
         return DB::transaction(function () use ($accountId): bool {
-            // alle Konten der Administration in fester Reihenfolge sperren: Zwei Meldungen zugleich sperren nie beide letzten
-            $rows = User::query()->where(fn ($q) => $q->where('role', 'admin')->orWhere('id', $accountId))->orderBy('id')->lockForUpdate()->get();
+            $rows = AccountAdministration::lockAdministrators($accountId);
             $user = $rows->firstWhere('id', $accountId);
             if (! $user instanceof User || ! $user->isActive()) {
                 return true;

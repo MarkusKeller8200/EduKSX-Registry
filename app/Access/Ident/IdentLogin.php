@@ -12,6 +12,7 @@ use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Http\Controllers\FederationController;
+use EduKSX\Core\Settings\Settings;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use InvalidArgumentException;
@@ -32,7 +33,7 @@ final class IdentLogin
     /** Eingeschaltet und gültig eingerichtet? Eine ungültige Einrichtung blendet den Weg aus (IdentStatus nennt den Grund). */
     public static function enabled(): bool
     {
-        if (! Federation::enabled()) {
+        if (! Federation::enabled() || ! self::hasSecret()) {
             return false;
         }
         try {
@@ -40,6 +41,12 @@ final class IdentLogin
         } catch (InvalidArgumentException) {
             return false;
         }
+    }
+
+    /** Ohne Client-Geheimnis scheitert die Anmeldung erst nach dem Weg über Ident; darum kein Knopf. */
+    public static function hasSecret(): bool
+    {
+        return (string) app(Settings::class)->get('federation.'.self::PROVIDER.'.client_secret') !== '';
     }
 
     /**
@@ -90,13 +97,26 @@ final class IdentLogin
         return $request->session()->pull(self::SESSION_PENDING) === true;
     }
 
-    /** Code-Abfrage abgebrochen: festhalten und den Anbieter der Sitzung vergessen. */
-    public static function aborted(Request $request, ?User $user): void
+    /**
+     * Code-Abfrage abgebrochen: festhalten. Nach einer Anmeldung mit Ident auch dort abmelden, sonst führt der Knopf auf
+     * einem geteilten Gerät wieder zum vorigen Konto.
+     *
+     * @return Response|null null = keine Anmeldung mit Ident
+     */
+    public static function aborted(Request $request, ?User $user, bool $viaIdent): ?Response
     {
-        if ($user !== null && self::awaiting($request)) {
+        if (! $viaIdent) {
+            self::forget($request);
+
+            return null;
+        }
+        if ($user !== null) {
             LocalLogin::log('login.failed', $user->organization_id, new Actor('user', $user->id), ['step' => 'totp', 'provider' => self::PROVIDER, 'aborted' => true]);
         }
-        self::forget($request);
+
+        $request->session()->put(Federation::SESSION_PROVIDER, self::PROVIDER);
+
+        return self::enabled() ? self::logout($request) : null;
     }
 
     /**

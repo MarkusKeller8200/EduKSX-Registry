@@ -5,7 +5,7 @@
 (AN2, AN4, AN6), KONZEPT-PLATTFORM S3 und S4; Muster EduKSX-Glossary (Plan 185). Der Plan ändert keine beschlossene
 Regel. **Status je Punkt:** Offen, In Arbeit, Im Test, 🟢 Erledigt.
 
-Datenschutzprüfung des Plans vom 22.12.2026: mit Auflagen, siehe [DATENSCHUTZ](../DATENSCHUTZ.md) 1295–1308.
+Datenschutzprüfungen vom 22.12.2026, beide mit Auflagen: Plan 1295–1308, Umsetzung 1309–1312 ([DATENSCHUTZ](../DATENSCHUTZ.md)).
 
 **Umfang:** Bestehende Konten der Verwaltung Sek melden sich wahlweise über EduKSX-Ident an. Ab Werk ausgeschaltet; ohne
 die beiden Umgebungsvariablen gibt es keine Route, keinen Knopf und keine Verbindung nach aussen.

@@ -325,7 +325,7 @@ In der Demo sind die Seiten aus.
 ## Anmeldung mit EduKSX-Ident (#430)
 
 Status: Im Test, ab Werk ausgeschaltet. Nur für bestehende Konten der Verwaltung Sek, zusätzlich zum lokalen Login. Vor
-dem Echtbetrieb sind die Auflagen 1296, 1306 und 1307 zu erfüllen (`docs/DATENSCHUTZ.md`).
+dem Echtbetrieb sind die Auflagen 1296, 1306, 1307 und 1311 zu erfüllen (`docs/DATENSCHUTZ.md`).
 
 1. In Ident die Anwendung «Registry» anlegen: Code mit PKCE, vertraulicher Client, Scope `openid`; Rücksprung
    `https://<adresse>/anmelden/extern/ident/rueck`, nach dem Abmelden `https://<adresse>/anmelden`.
@@ -337,8 +337,15 @@ dem Echtbetrieb sind die Auflagen 1296, 1306 und 1307 zu erfüllen (`docs/DATENS
 5. Im Protokoll des vorgelagerten Proxys prüfen, dass `/anmelden/extern/ident/rueck` ohne Abfrage steht.
 
 **Gemeldete Löschung:** Ident meldet die Zustellung als gescheitert, das ist gewollt. Das Konto ist gesperrt, die Seite
-«System» nennt die Zahl, das Sicherheitsprotokoll (`account.ident_held`) das Konto. Gelöscht wird erst nach einem
-Entscheid der Schule (1296).
+«System» nennt die Zahl, Administration › Benutzer bezeichnet das Konto. Gelöscht wird erst nach einem Entscheid der Schule
+(1296). Wird es entsperrt, sperrt die nächste Wiederholung von Ident es wieder. Das letzte Konto mit Administration bleibt
+aktiv und steht unter «Gelöscht, hier noch aktiv»: zuerst ein weiteres anlegen, dann sperren.
+
+**Wöchentlich prüfen** (Administration, bis #431 steht): Abschnitt «EduKSX-Ident» unter System und die gescheiterten
+Zustellungen in Ident.
+
+**Grenzen:** Mit mehreren Domains in `REGISTRY_TENANTS` bleibt die Anbindung aus. Anmeldungen über Ident fallen noch nicht
+unter einen Halt im Sicherheitsprotokoll (1311). `EDUKSX_ERASURE_KEY` vorerst nicht setzen (1312).
 
 **Ausschalten:** Umgebungsvariablen leeren. Bestehende Verknüpfungen bleiben und lassen sich weiter lösen; solange es
 welche gibt, weist die Registry Sperren und Löschungen aus Ident ab, damit sie nicht still verloren gehen.

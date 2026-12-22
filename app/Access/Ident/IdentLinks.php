@@ -66,7 +66,8 @@ final class IdentLinks
             'user_id' => $user->id,
             'via' => $actor === null ? 'account_changed' : 'self',
         ]);
-        Mail::to($user->email)->queue((new AccountNoticeMail('ident_unlinked', $user->name))->afterCommit());
+        // bei einer neuen E-Mail-Adresse an die bisherige, die noch zur verknüpften Person gehört
+        Mail::to((string) $user->getOriginal('email'))->queue((new AccountNoticeMail('ident_unlinked', $user->name))->afterCommit());
 
         return true;
     }

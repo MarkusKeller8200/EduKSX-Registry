@@ -39,24 +39,40 @@ final class IdentHeld
     }
 
     /**
-     * Offene Meldungen: Löschung, solange das Konto besteht; Sperre, solange es aktiv ist.
+     * Offene Meldungen je Konto: Löschung, solange das Konto besteht (auch wenn es wieder entsperrt wurde); Sperre, bis
+     * das Konto seither einmal gesperrt war.
      *
-     * @return array{delete: int, lock: int}
+     * @return array<string, 'delete'|'lock'> Konto-ID → Art; eine Löschung geht vor
      */
     public static function open(): array
     {
-        $rows = DB::table('security_events')->where('action', self::ACTION)->whereNotNull('target_id')->get(['target_id', 'details']);
+        $rows = DB::table('security_events')->where('action', self::ACTION)->whereNotNull('target_id')->orderBy('occurred_at')->get(['target_id', 'details', 'occurred_at']);
+        if ($rows->isEmpty()) {
+            return [];
+        }
         $users = User::query()->whereIn('id', $rows->pluck('target_id')->unique()->all())->get()->keyBy('id');
-        $open = [self::DELETE => [], self::LOCK => []];
+        $open = [];
         foreach ($rows as $row) {
             $user = $users->get((string) $row->target_id);
             $kind = self::kind($row->details);
-            if ($user !== null && ($kind === self::DELETE || ($kind === self::LOCK && $user->isActive()))) {
-                $open[$kind][$user->id] = true;
+            if ($user === null) {
+                continue;
+            }
+            if ($kind === self::DELETE) {
+                $open[$user->id] = self::DELETE;
+            } elseif ($kind === self::LOCK && ! isset($open[$user->id]) && $user->isActive() && ! self::disabledSince($user, (string) $row->occurred_at)) {
+                $open[$user->id] = self::LOCK;
             }
         }
 
-        return [self::DELETE => count($open[self::DELETE]), self::LOCK => count($open[self::LOCK])];
+        return $open;
+    }
+
+    /** Wurde das Konto seit der Meldung gesperrt? Dann ist sie erledigt, auch wenn es heute wieder aktiv ist. */
+    private static function disabledSince(User $user, string $since): bool
+    {
+        return DB::table('security_events')->where('action', 'account.disabled')->where('occurred_at', '>=', $since)->pluck('details')
+            ->contains(fn (mixed $details): bool => is_string($details) && (json_decode($details, true)['user_id'] ?? null) === $user->id);
     }
 
     private static function kind(mixed $details): ?string

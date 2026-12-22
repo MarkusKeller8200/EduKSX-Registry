@@ -12,7 +12,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   der Verwaltung Sek verknüpfen sich einmal mit Passwort und Code; danach gilt die Anmeldung über Ident, der eigene zweite
   Faktor bleibt Pflicht. Verknüpfung ansehen und lösen im Personenmenü. Eine Sperre aus Ident sperrt das Konto; eine
   Löschung sperrt es und wird unter Administration › System gemeldet, gelöscht wird nichts. Drei Migrationen aus Core
-  (`2026_11_14_000100`, `2026_12_18_030000`, `2026_12_18_040000`), nur neue Tabellen. Auflagen 1295–1308.
+  (`2026_11_14_000100`, `2026_12_18_030000`, `2026_12_18_040000`), nur neue Tabellen. Auflagen 1295–1312.
 - **Halt im Sicherheitsprotokoll (#415):** Bei Vorfall, Gesuch oder Verfahren nehmen zwei Personen der Schule benannte
   Einträge von der Löschung aus. Neues Menü «Sicherheitsprotokoll» mit «Halt», «Zuweisungen» und «Überprüfung» (Seiten
   aus Core), sichtbar nur mit einer Zuweisung; bestehende Rollen bleiben unverändert. Sieben Migrationen aus Core 0.9/0.10

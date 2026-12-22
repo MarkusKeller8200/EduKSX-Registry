@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Alert, Button } from '@eduksx/ui';
+import { Alert, AlertDialog, Button } from '@eduksx/ui';
 import { useState } from 'react';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
@@ -19,6 +19,7 @@ export default function IdentAccount({
     links: Link[];
 }) {
     const [busy, setBusy] = useState(false);
+    const [confirm, setConfirm] = useState(false);
 
     return (
         <AdminLayout>
@@ -72,13 +73,7 @@ export default function IdentAccount({
                             <Button
                                 variant="outline"
                                 loading={busy}
-                                onClick={() =>
-                                    router.delete('/konto/ident', {
-                                        preserveScroll: true,
-                                        onStart: () => setBusy(true),
-                                        onFinish: () => setBusy(false),
-                                    })
-                                }
+                                onClick={() => setConfirm(true)}
                             >
                                 Verknüpfung lösen
                             </Button>
@@ -86,6 +81,21 @@ export default function IdentAccount({
                     </>
                 )}
             </PageSection>
+            <AlertDialog
+                open={confirm}
+                onOpenChange={setConfirm}
+                title="Verknüpfung lösen?"
+                description="Sie melden sich danach mit E-Mail und Passwort an. Neu verknüpfen können Sie jederzeit über die Anmeldeseite."
+                confirmLabel="Lösen"
+                onConfirm={() => {
+                    setConfirm(false);
+                    router.delete('/konto/ident', {
+                        preserveScroll: true,
+                        onStart: () => setBusy(true),
+                        onFinish: () => setBusy(false),
+                    });
+                }}
+            />
         </AdminLayout>
     );
 }

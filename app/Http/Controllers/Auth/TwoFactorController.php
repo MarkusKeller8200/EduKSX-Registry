@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Zweiter Schritt der Anmeldung (TOTP-Pflicht, Entscheid U6): Code abfragen bzw. beim ersten Anmelden einrichten.
@@ -53,12 +54,14 @@ class TwoFactorController extends Controller
     }
 
     /** Schritt 2 abbrechen, z. B. um ein anderes Konto zu verwenden. */
-    public function cancel(Request $request): RedirectResponse
+    public function cancel(Request $request): SymfonyResponse
     {
-        IdentLogin::aborted($request, $this->twoFactor->pendingUser($request));
+        // zuerst lesen: pendingUser() vergisst Ident, wenn das Konto inzwischen gesperrt ist
+        $viaIdent = IdentLogin::awaiting($request);
+        $user = $this->twoFactor->pendingUser($request);
         $this->twoFactor->forgetPending($request);
 
-        return redirect()->route('login');
+        return IdentLogin::aborted($request, $user, $viaIdent) ?? redirect()->route('login');
     }
 
     /** Einrichtung beim ersten Anmelden: Schlüssel anzeigen (Passwort war richtig). */

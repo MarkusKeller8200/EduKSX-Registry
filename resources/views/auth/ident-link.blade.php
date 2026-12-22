@@ -27,6 +27,8 @@
     <h1>Konto verknüpfen</h1>
     <p>Sie sind bei EduKSX-Ident angemeldet, aber noch mit keinem Konto der Registry verknüpft. Bestätigen Sie einmal Ihr
         bestehendes Konto. Danach melden Sie sich bei EduKSX-Ident an und geben hier nur noch den Code ein.</p>
+    <p><strong>Fahren Sie nur fort, wenn Sie sich eben selbst bei EduKSX-Ident angemeldet haben.</strong> Sonst wählen Sie
+        unten «Abbrechen» und melden sich mit Ihrem eigenen Konto an.</p>
     <form method="post" action="{{ $action }}">
         @csrf
         @if($errors->any())

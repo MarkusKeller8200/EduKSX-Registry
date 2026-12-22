@@ -176,6 +176,14 @@ export default function UsersIndex({
                                             {user.disabled
                                                 ? 'gesperrt'
                                                 : 'nein'}
+                                            {user.ident_held ? (
+                                                <span className="block text-sm text-muted-foreground">
+                                                    {user.ident_held ===
+                                                    'delete'
+                                                        ? 'in Ident gelöscht'
+                                                        : 'in Ident gesperrt'}
+                                                </span>
+                                            ) : null}
                                         </TableCell>
                                         <TableCell>
                                             {formatDate(user.last_login_on)}

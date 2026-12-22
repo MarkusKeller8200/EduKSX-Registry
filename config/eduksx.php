@@ -5,8 +5,10 @@ use App\Http\Middleware\IdentSession;
 
 // Konfiguration von eduksx/core (Vorlage: vendor/eduksx/core/config/eduksx.php); Modulschlüssel fest «registry».
 
-// Anmeldung mit EduKSX-Ident (#430): ein, sobald Aussteller und Client-ID gesetzt sind; ergänzt das lokale Login
-$ident = (bool) env('EDUKSX_AUTH_LOCAL', false) && (string) env('EDUKSX_IDENT_ISSUER') !== '' && (string) env('EDUKSX_IDENT_CLIENT_ID') !== '';
+// Anmeldung mit EduKSX-Ident (#430): ein, sobald Aussteller und Client-ID gesetzt sind; ergänzt das lokale Login. Mit
+// mehreren Domains in REGISTRY_TENANTS aus: Ident meldet Sperren an eine Adresse, andere Schulen erreichte sie nicht
+$ident = (bool) env('EDUKSX_AUTH_LOCAL', false) && (string) env('EDUKSX_IDENT_ISSUER') !== '' && (string) env('EDUKSX_IDENT_CLIENT_ID') !== ''
+    && ! str_contains(trim((string) env('REGISTRY_TENANTS', ''), ', '), ',');
 
 return [
     /*

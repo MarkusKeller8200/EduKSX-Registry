@@ -37,6 +37,31 @@ final class IdentOffTest extends TestCase
         $this->assertDatabaseEmpty(Federation::TABLE);
     }
 
+    /** Ident meldet Sperren an eine Adresse; mit mehreren Schulen in einer Datenbank bleibt die Anbindung darum aus. */
+    public function test_mit_mehreren_schulen_bleibt_die_anbindung_aus(): void
+    {
+        $environment = [
+            'EDUKSX_AUTH_LOCAL' => 'true', 'EDUKSX_IDENT_ISSUER' => 'https://ident.eduksx.example', 'EDUKSX_IDENT_CLIENT_ID' => 'fake-client-1',
+            'REGISTRY_TENANTS' => 'a.example='.Str::uuid7().',b.example='.Str::uuid7(),
+        ];
+        $before = array_intersect_key($_ENV, $environment);
+        try {
+            foreach ($environment as $name => $value) {
+                $_ENV[$name] = $_SERVER[$name] = $value;
+            }
+            $this->assertFalse((require config_path('eduksx.php'))['federation']['routes']);
+            unset($_ENV['REGISTRY_TENANTS'], $_SERVER['REGISTRY_TENANTS']);
+            $this->assertTrue((require config_path('eduksx.php'))['federation']['routes']);
+        } finally {
+            foreach (array_keys($environment) as $name) {
+                unset($_ENV[$name], $_SERVER[$name]);
+            }
+            foreach ($before as $name => $value) {
+                $_ENV[$name] = $_SERVER[$name] = $value;
+            }
+        }
+    }
+
     public function test_ereignisse_werden_nur_mit_verknuepfungen_abgewiesen(): void
     {
         $this->link(User::factory()->withTwoFactor()->create());

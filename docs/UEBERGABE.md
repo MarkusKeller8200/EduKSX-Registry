@@ -16,7 +16,8 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Punkt | Status |
 | --- | --- |
 | Etappe 1 für bestehende Konten, ab Werk aus (#430) | Im Test |
-| Löschfrist gesperrter Konten der Verwaltung Sek und Ablauf der endgültigen Löschung (1296, 1297) | Offen (Projektverantwortliche:r) |
+| Gemeldete Löschungen nach Prüfung ausführen, Löschfrist (#436, `triage`; 1296, 1297, 1312) | Offen (Frist: Projektverantwortliche:r) |
+| Einträge des Core zu Ident tragen keine Organisation und fallen nicht unter einen Halt (1311) | Offen (Core, gemeldet 22.12.2026) |
 | Anwendung «Registry» in Zitadel auf test, danach Prüfschritte im Plan Abschnitt 3 | Offen |
 | Bestandsabgleich mit Ident, auch nach einer Wiederherstellung (#431, `triage`) | Offen |
 | Rollen, Organisation und neue Konten aus Ident (#432, `triage`; wartet auf Core und Ident) | Offen |

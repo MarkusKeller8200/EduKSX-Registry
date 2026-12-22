@@ -22,7 +22,7 @@ updates:
       default-days: 5
       exclude: ["eduksx/core"] # eigenes Paket: ohne Wartezeit
     groups:
-      # eduksx/core kommt als eigener PR (#405): vor dem Merge Brüche in den Versionshinweisen von Core prüfen
+      # eduksx/core kommt als eigener PR (#405): vor dem Merge Brüche und Migrationen in den Versionshinweisen prüfen
       # (https://markuskeller8200.github.io/EduKSX-Core/versionen.html), nie automatisch mergen
       composer:
         patterns: ["*"]

@@ -37,7 +37,7 @@ dort nicht). `registry-test` bleibt.
 | Befehl `registry:sitzungen-beenden`, Ablauf in `DEPLOY.md` (1287) | Erledigt |
 | Auf test (Commit 1267980): Kette vor und nach der Migration gültig (29 bzw. 32 Einträge), Befehl geübt, 8 Sitzungen beendet, Browser verlangte die Anmeldung | Erledigt (22.12.2026) |
 | Verweis auf den Befehl in MarKusSX-Operation, `docs/BETRIEB.md` N4 (Operation #303) | Offen |
-| Halt im Sicherheitsprotokoll: Seiten «Halt», «Zuweisungen», «Überprüfung» des Core unter `/verwaltung/rechte`, Ablauf in `docs/DATENSCHUTZ.md`, Einrichtung in `DEPLOY.md` (AD30, 1286, 1288–1294, #415) | Im Test |
+| Halt im Sicherheitsprotokoll: Seiten «Halt», «Zuweisungen», «Überprüfung» des Core unter `/verwaltung/rechte`, Ablauf in `docs/DATENSCHUTZ.md`, Einrichtung in `DEPLOY.md` (AD30, 1286, 1288–1294, #415) | Erledigt (22.12.2026, von Hand auf dev noch nicht bedient) |
 | Fällige Überprüfungen von Halt und Zuweisungen per Mail melden (1294, #425, `triage`) | Offen |
 | Rollen für den Halt je Schule vergeben, in Produktion `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true` (1286, 1291, #45) | Offen (vor Echtbetrieb) |
 | Bei jedem Core-Update: Positivliste in `AuditHoldPages` und Rahmen `resources/views/vendor/eduksx/access/layout.blade.php` mit dem Core abgleichen | Offen (Daueraufgabe) |
@@ -51,7 +51,7 @@ dort nicht). `registry-test` bleibt.
 | Renovate entfernt, Dependabot schlägt `eduksx/core` als eigenen PR ohne Wartezeit vor (Entscheid Markus 22.12.2026) | Erledigt (22.12.2026) |
 | `eduksx/core` 0.10.0 mit Migration `2026_12_19_000100` für `security_events` (nur neue, leere Spalten; die Registry nutzt sie noch nicht), `league/commonmark` 2.11.1 (Sicherheitslücke) (#407) | Erledigt (auf test geprüft 22.12.2026) |
 | Drei Migrationen zum Sicherheitsprotokoll aus Core 0.9.0 (Auflage 1284, #410): siehe Nachtrag (3) | Erledigt |
-| Umstieg auf Core 0.11.0: Migrationen zum Sicherheitsprotokoll von Hand kopieren, `vendor:publish` legt sie sonst doppelt an (#420, wartet auf Freigabe) | Offen |
+| Umstieg auf Core 0.11.0 (#420): Entwurf gegen 0.11.0-beta.1 mit vier Migrationsdateien, Update und Neuinstallation ergeben auf SQLite und PostgreSQL dasselbe Schema. Vor dem Merge auf `^0.11.0` stellen, danach Protokollkette auf test prüfen | In Arbeit |
 | Vor dem Merge eines Core-PR die Versionshinweise von Core auf Brüche und neue Migrationen prüfen, nie automatisch mergen | Offen (Daueraufgabe) |
 | Renovate-App (laut bisheriger `blueprint.toml` installiert): Zugriff entzogen, App deinstalliert (Projektverantwortliche:r) | Erledigt (22.12.2026) |
 | Sofort-Ausrollen auf test (`test-freigeben`) endete mit HTTP 403; behoben im Blueprint 0.16.0-beta.4 (my-github-blueprint #222). Lauf vom 22.12.2026: beide Stacks HTTP 200 und auf dem neuen Stand | Erledigt |

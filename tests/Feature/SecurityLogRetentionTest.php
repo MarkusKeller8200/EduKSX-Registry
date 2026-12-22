@@ -10,6 +10,7 @@ use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Security\SecurityRetention;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -45,10 +46,14 @@ final class SecurityLogRetentionTest extends TestCase
         $this->migrate('2026_12_18_000500_add_target_and_result_to_security_events');
         $this->migrate('2026_12_18_000800_add_retention_to_security_events');
         $this->migrate('2026_12_18_000900_create_security_hold_requests_table');
-        $this->assertFalse(Schema::hasColumn('security_hold_entries', 'clear_erasable'), 'Lücke aus Core #404');
         $this->migrate('2026_12_22_000100_add_clear_erasable_to_security_hold_entries');
         $this->migrate('2026_12_22_000100_add_clear_erasable_to_security_hold_entries');   // zweiter Lauf ohne Wirkung
+        // Core 0.11 (#420)
+        $this->migrate('2026_12_21_000200_add_ref_salts_to_security_events');
+        $this->migrate('2026_12_22_000100_complete_security_log_columns');
 
+        $this->assertTrue(Schema::hasColumns('security_events', ['actor_salt', 'target_salt', 'erased_at', 'hash_version']));
+        $this->assertTrue(Schema::hasIndex('security_events', 'security_events_target_index'));
         $this->assertTrue(Schema::hasColumn('security_hold_entries', 'clear_erasable'));
         $this->assertTrue(Schema::hasTable('security_hold_requests'));
         $this->assertEquals($rows, DB::table('security_events')->orderBy('id')->get(['id', 'event_id', 'hash', 'previous_hash', 'details'])->all());
@@ -58,6 +63,19 @@ final class SecurityLogRetentionTest extends TestCase
         $after = SecurityLog::verify();
         $this->assertTrue($after['valid']);
         $this->assertSame(3, $after['entries']);
+    }
+
+    /** Core #404, #420: Wer die Migrationen in anderer Reihenfolge ausgeführt hat, erhält fehlende Spalten und den Index nachträglich. */
+    public function test_abschlussmigration_schliesst_luecken_einer_anderen_reihenfolge(): void
+    {
+        Schema::table('security_hold_entries', fn (Blueprint $t) => $t->dropColumn('clear_erasable'));
+        Schema::table('security_events', fn (Blueprint $t) => $t->dropIndex('security_events_target_index'));
+
+        $this->migrate('2026_12_22_000100_complete_security_log_columns');
+
+        $this->assertTrue(Schema::hasColumn('security_hold_entries', 'clear_erasable'));
+        $this->assertTrue(Schema::hasIndex('security_events', 'security_events_target_index'));
+        $this->assertTrue(SecurityLog::verify()['valid']);
     }
 
     public function test_frist_je_aktion(): void
@@ -111,6 +129,7 @@ final class SecurityLogRetentionTest extends TestCase
         SecurityLog::record('login.succeeded', Organization::id(), [], null, new Actor('user', $user->id));
         SecurityLog::record('primary_staff.admin_revoked', Organization::id(), ['user_id' => $user->id]);
         SecurityLog::record('login.failed', Organization::id(), ['step' => 'password']);
+        $this->assertNotNull(DB::table('security_events')->where('action', 'login.succeeded')->value('actor_salt'));
 
         AccountDeletion::delete($user, 'primary_staff.rejected', ['municipality_id' => $municipality->id]);
 
@@ -120,6 +139,8 @@ final class SecurityLogRetentionTest extends TestCase
         }
         $proof = DB::table('security_events')->where('action', 'primary_staff.rejected')->sole();
         $this->assertNotNull($proof->target_ref);
+        // ohne Salz lässt sich das Pseudonym nicht mehr nachrechnen (#420, Core E104)
+        $this->assertNull($proof->target_salt);
         $this->assertSame(['municipality_id' => $municipality->id], json_decode((string) $proof->details, true));
         $this->assertTrue(DB::table('security_events')->where('action', 'login.succeeded')->exists(), 'Eintrag bleibt ohne Bezug');
         $check = SecurityLog::verify();

@@ -40,6 +40,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **GitHub-Blueprint 0.16.0:** Regeln für KI-Agenten in `AGENTS.md` und `CLAUDE.md`, Abschlussregeln in
   `docs/GITHUB-ABLAUF.md` (mit den Projekttexten zusammengeführt). `test-freigeben` ruft Komodo mit eigener
   Kennung auf (bisher HTTP 403). Abschnitt `[renovate]` entfällt.
+- **`eduksx/core` 0.11.0-beta.1 (#420):** Zwei neue Migrationen für das Sicherheitsprotokoll
+  (`2026_12_21_000200_add_ref_salts_to_security_events`, `2026_12_22_000100_complete_security_log_columns`), dazu die
+  angepassten Fassungen von `2026_12_18_000500` und `000800`; bestehende Einträge und ihre Kette bleiben gleich. Wird ein
+  Konto gelöscht, lässt sich sein Pseudonym im Protokoll nicht mehr nachrechnen. Die täglichen Löschläufe des Core (Sicherheitsprotokoll, Mail-Protokoll)
+  brechen nicht mehr ab und holen beim ersten Lauf nach, was inzwischen fällig ist.
 - **`eduksx/core` 0.10.0 (#407):** Neue Migration `2026_12_19_000100_add_erasable_to_security_events` aus Core: zwei
   leere Spalten in `security_events`, bestehende Einträge und ihre Kette bleiben unverändert. Am Baustein für
   Sicherungen ändert sich nichts (Auflage 1277 geprüft).

@@ -1,6 +1,6 @@
 # Plan: Rollen, Organisation und neue Konten aus EduKSX-Ident (#432)
 
-**Stand:** 22.12.2026. **Entwurf, noch nicht freigegeben.** Vor der Freigabe wird nichts gebaut. Fortsetzung von
+**Stand:** 22.12.2026. **Freigegeben am 22.12.2026** von Projektverantwortliche:r mit Weg A (Kachel «Ja, zuerst das Rollenmodell»). Fortsetzung von
 [PLAN-430-IDENT-ANBINDUNG-2026-12.md](PLAN-430-IDENT-ANBINDUNG-2026-12.md). Grundlagen im Architektur-Repository:
 [KONZEPT-ROLLEN](https://github.com/MarkusKeller8200/EduKSX-Architektur/blob/main/docs/KONZEPT-ROLLEN.md) §8h (MX1–MX18),
 [KONZEPT-ANMELDUNG](https://github.com/MarkusKeller8200/EduKSX-Architektur/blob/main/docs/KONZEPT-ANMELDUNG.md) §2 und §4;
@@ -60,7 +60,7 @@ Die folgenden Punkte gelten für Weg A. #322 erhält einen eigenen Plan mit eige
 
 ## 4. Vorlage der Zuordnung
 
-Entscheidet der Plan zu #322; hier steht der Vorschlag, den auch das Issue nennt.
+Massgebend ist [Plan 322](PLAN-322-ROLLENMODELL-2026-12.md), Abschnitt 4; hier steht der Vorschlag, den auch das Issue nennt.
 
 | Funktion in Ident | Schlüssel | Rolle in der Registry | Status |
 | --- | --- | --- | --- |
@@ -71,14 +71,14 @@ Entscheidet der Plan zu #322; hier steht der Vorschlag, den auch das Issue nennt
 | Leitung Fachbereich Lernende | `administration.pupils_head` | fachlicher Teil von `admin` (Export, Einteilung, Abschluss), jedes Recht einzeln zugeteilt | Offen |
 | Systemadministration | `ict.system_admin` | technischer Teil von `admin` (Einstellungen, System, Servicekonten), ohne Daten der Lernenden | Offen |
 | Datenschutz, Informationssicherheit | `governance.data_protection_officer`, `governance.security_officer` | kleine Rolle nur für den Halt, ohne Daten der Lernenden | Offen |
-| Organisations-Admin | `org_admin` | keine Fachrolle; verwaltet Zuweisungen in Ident | Offen |
+| Organisations-Admin | `org_admin` | keine Fachrolle; Benutzerverwaltung der Registry, Zuweisungen in Ident | Offen |
 | Primar-Verwaltung | `transition.administration`, `transition.administration_head` | nicht in #432, aber vor der Zuordnung der Schule nötig (#433) | Offen |
 
 ## 5. Pakete
 
 | Nr. | Inhalt | Braucht | Status |
 | --- | --- | --- | --- |
-| 0 | Rest von #322: Rechte einstufen, Manifest nach neuem Modell für **alle** Rollen (auch Primar), mehrere Zuweisungen, Zugriffsprotokoll, Listen und Exporte prüfen; hinter einem Schalter, ab Werk aus | eigener Plan und Freigabe | Offen |
+| 0 | Rest von #322, Pakete 1 bis 4 aus [Plan 322](PLAN-322-ROLLENMODELL-2026-12.md); hinter einem Schalter, ab Werk aus | eigene Freigabe | Offen |
 | A | Rechte je Sitzung aus dem Token, Ruhen, Sperrstand, Prüfungen ohne Sitzung (R1–R6, R11, R13–R20) | 0, veröffentlichter Core mit #442, #439, #379 und #431, PR 429 gemergt. Vorher auch nicht in Teilen | Offen |
 | B | Zweiter Faktor von Ident (R9, R10) | Erprobung mit echtem Ident auf test (EduKSX-Core #402) | Offen |
 | C | Neues Konto, Austritt und fehlende Zuweisung (R7, R8, R12) | A, B, #431, #436 | Offen |
@@ -107,9 +107,9 @@ der Schalter; ruhende Rollen leben dabei nicht wieder auf.
 
 | Nr. | Frage | Empfehlung | Status |
 | --- | --- | --- | --- |
-| O1 | Weg A oder B (Abschnitt 2) | A | Offen – Entscheid Projektverantwortliche:r |
+| O1 | Weg A oder B (Abschnitt 2) | A | 🟢 Erledigt – A, 22.12.2026 |
 | O2 | Konten ohne Verknüpfung und ohne wirksame lokale Rolle fallen aus dem Abgleich. Nach welcher Zeit ohne Anmeldung melden, sperren und löschen? | 12 Monate, wie bei anderen ungenutzten Konten | Offen – vor Paket C |
-| O3 | Wer öffnet die Übersicht der Administration, wenn `admin` geteilt ist? | Beide Teile, jeder sieht nur seine Kacheln | Offen – Plan #322 |
+| O3 | Wer öffnet die Übersicht der Administration, wenn `admin` geteilt ist? | Wer eine Seite der Administration darf; Zahlen zu Kindern nur mit Fachrecht (Plan 322, M3) | Offen – Plan #322 |
 
 ## 8. Nicht in #432
 

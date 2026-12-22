@@ -17,7 +17,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Dependabot für `docker` (wöchentlich, Wartezeit 5 Tage). Einen PR für ein Basis-Image vor dem Merge mit `image` von Hand bauen (Branch wählen, «deploy» aus): Im PR baut die CI kein Image | Im Test |
 | Neues Image auf test ausrollen, Image-Scan (MarKusSX-Operation #235) prüfen | Offen |
 | `codeql-erweitert.yml` auf Blueprint 0.15.0 mit CodeQL-Action 4.39.7 | Im Test |
-| Eintrag in `[aktualisieren] eigene_dateien` entfernen, sobald der Blueprint mindestens 4.39.7 führt (my-github-blueprint PR #216) | Offen |
+| Sobald der Blueprint mindestens 4.39.7 führt (my-github-blueprint PR #216): Datei durch seinen Stand ersetzen und den Eintrag in `[aktualisieren] eigene_dateien` entfernen, sonst meldet das nächste Update wieder einen Konflikt | Offen |
 | Kurztext des Meilensteins 0.6.0 (Regel M2): Entscheid Markus 22.12.2026, vorerst ohne, bis der Inhalt feststeht. «Konformität prüfen» meldet das bis dahin weiter | Offen |
 
 ## Nachtrag 2026-12-21: Einmalcode im Elternzugang (#322, RO21 b)

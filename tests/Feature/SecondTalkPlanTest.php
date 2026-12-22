@@ -210,7 +210,11 @@ final class SecondTalkPlanTest extends TestCase
     {
         $this->firstDecision($this->student);
         // zweite KLP mit Adresse ausserhalb der erlaubten Domains: wird nicht angeschrieben
-        $outside = TransitionTeacher::factory()->create(['transition_round_id' => $this->round->id, 'email' => 'klp.privat@freemail.example']);
+        // (fester Name: er steht als Kontakt in der Mail und darf nicht zufällig wie das Kind heissen)
+        $outside = TransitionTeacher::factory()->create([
+            'transition_round_id' => $this->round->id, 'email' => 'klp.privat@freemail.example',
+            'family_name' => 'Zweitlehrperson', 'given_name' => 'Karin',
+        ]);
         TransitionClassTeacher::factory()->create(['transition_class_id' => $this->class->id, 'transition_teacher_id' => $outside->id]);
         $this->signIn('admin');
         $this->put($this->planUrl(), $this->planData())->assertSessionHasNoErrors();

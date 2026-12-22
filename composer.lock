@@ -446,16 +446,16 @@
         },
         {
             "name": "eduksx/core",
-            "version": "v0.11.0-beta.1",
+            "version": "v0.11.0-beta.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MarkusKeller8200/EduKSX-Core.git",
-                "reference": "ead4246b4eadbe928ff52ea4914b30af370ea7eb"
+                "reference": "53f7b4cc206956f2151896af8b647b4566afb4b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/ead4246b4eadbe928ff52ea4914b30af370ea7eb",
-                "reference": "ead4246b4eadbe928ff52ea4914b30af370ea7eb",
+                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/53f7b4cc206956f2151896af8b647b4566afb4b5",
+                "reference": "53f7b4cc206956f2151896af8b647b4566afb4b5",
                 "shasum": ""
             },
             "require": {
@@ -517,7 +517,7 @@
             "description": "Gemeinsame Bausteine der EduKSX-Plattform für Laravel-Module (Fehler, Sicherheit, Datenbank, Listen, Prüfungen, Steckbrief, Ereignisse, Historie).",
             "support": {
                 "issues": "https://github.com/MarkusKeller8200/EduKSX-Core/issues",
-                "source": "https://github.com/MarkusKeller8200/EduKSX-Core/tree/v0.11.0-beta.1"
+                "source": "https://github.com/MarkusKeller8200/EduKSX-Core/tree/v0.11.0-beta.2"
             },
             "funding": [
                 {
@@ -529,7 +529,7 @@
                     "type": "ko_fi"
                 }
             ],
-            "time": "2026-12-22T18:53:39+00:00"
+            "time": "2026-12-22T21:34:17+00:00"
         },
         {
             "name": "egulias/email-validator",

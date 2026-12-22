@@ -407,6 +407,7 @@ return [
         'guard' => null,
         'mixed_allowed' => false,               // lokale Anmeldung sperren: später, braucht Notfallkonten (#28)
         'profile_claims' => [],
+        'backchannel_logout' => false,          // Abmeldung von Ident an die Registry: folgt mit #434
         'link_view' => 'auth.ident-link',
         'ident_provider' => $ident ? 'ident' : null,
         'providers' => $ident ? [

@@ -546,26 +546,28 @@ docker compose -f compose.demo.yaml up -d
 - Lokal: `REGISTRY_DEMO=true` mit `APP_ENV=local`, `APP_URL=http://localhost` und `php artisan
   registry:demo-zuruecksetzen --force` startet die Demo ebenfalls (Spielwiesen unter `storage/demo`).
 
-### Schulungs-Instanz auf TEST mit geführtem Rundgang (#271, AD27)
+### Demo auf eduksx-test-01: registry-demo (#242, AD29)
 
-**Status: Erledigt** – läuft unter `registry-schulung.eduksx.ch` (geprüft 22.12.2026, Stack
-`eduksx-test/registry-schulung` in MarKusSX-Operation); offene Auflagen 986 (Logs) und 987 in `docs/DATENSCHUTZ.md`. Nicht
-verwechseln mit `registry-demo-test.eduksx.ch`: Das ist das Muster einer Kundeninstanz ohne Demo-Modus.
+Es gibt **eine** Demo: `registry-demo.eduksx.ch`, für alle, die Registry anschauen wollen, mit geführtem Rundgang
+(Entscheid Markus 22.12.2026). Sie ersetzt `registry-schulung.eduksx.ch` (gleicher Demo-Modus, bisheriger Name) und
+`registry-demo-test.eduksx.ch` (Muster einer Kundeninstanz ohne Demo-Modus). `registry-test` bleibt davon getrennt.
 
-Für Schulungen und Interessierte läuft die Demo zusätzlich als **zweiter Dienst auf eduksx-test-01**, neben
-`registry-test` (Entscheid Markus 13.12.2026). Gleiches Image-Tag `:test` (Actions → test-freigeben), also immer die
-Version, die auch auf TEST läuft. **Nur Demo-Daten**: Die Schulungs-Instanz hat ihre eigene `.env`, ihren eigenen
-`APP_KEY`, ihr eigenes Volume und keinen Zugriff auf die Datenbank von `registry-test` (Auflage 984).
+| Schritt | Status |
+| --- | --- |
+| Stack, Adresse und Webhook `registry-demo` in MarKusSX-Operation | Offen |
+| `[test_ausrollen] stacks` in `.github/blueprint.toml` auf den neuen Stack umstellen (erst, wenn er läuft) | Offen |
+| `registry-schulung` und `registry-demo-test` abschalten | Offen |
 
-- Stack im Repo MarKusSX-Operation neben `eduksx-test/registry` anlegen, auf Basis von `docker/compose.demo.yaml`:
-  `REGISTRY_IMAGE=ghcr.io/markuskeller8200/eduksx-registry:test`, `REGISTRY_DEMO_HOST=<eigene Adresse>` (z. B.
-  `registry-schulung.eduksx.ch`), statt Traefik die Caddy-Route des Servers; `.env` wie oben unter «Demo einrichten».
-- `APP_ENV=demo` (setzt `compose.demo.yaml`), eigenes Docker-Netz, Grenzen wie oben; Spielwiesen nicht sichern,
-  Logs (auch Zugriffslogs von Caddy) höchstens 7 Tage (Auflage 986). `REGISTRY_DEMO_NOTIFY_TO` leer lassen: kein
-  Formular «Ich habe Interesse» auf der Schulungs-Instanz (Auflage 989). Vor der Inbetriebnahme Hoster, Datenstandort
-  und Vertrag von eduksx-test-01 klären (Auflage 987).
-- DNS-Eintrag der Adresse auf eduksx-test-01; Komodo holt `:test` wie bei `registry-test`.
-- Optional in der `.env` von `registry-test`: `REGISTRY_DEMO_LINK=https://<eigene Adresse>` zeigt auf der Startseite
+Gleiches Image-Tag `:test` (Actions → test-freigeben), also immer die Version, die auch auf TEST läuft. **Nur
+Demo-Daten**: eigener `APP_KEY`, eigenes Volume und kein Zugriff auf die Datenbank von `registry-test` (Auflage 984).
+
+- Stack in MarKusSX-Operation neben `eduksx-test/registry`, mit den Werten aus `docker/compose.demo.yaml`; statt
+  Traefik die Caddy-Route des Servers. `APP_URL` und `REGISTRY_DEMO_HOST` nennen beide die Adresse der Demo.
+- `APP_ENV=demo`, eigenes Docker-Netz, Grenzen wie oben; Spielwiesen nicht sichern, Logs höchstens 7 Tage
+  (Auflage 986). `REGISTRY_DEMO_NOTIFY_TO` bleibt leer: kein Formular «Ich habe Interesse» (Auflage 989). Hoster,
+  Datenstandort und Vertrag von eduksx-test-01 sind noch zu klären (Auflage 987).
+- Ein leeres Volume genügt: `APP_KEY` und Vorlage entstehen beim ersten Start.
+- In der Umgebung von `registry-test`: `REGISTRY_DEMO_LINK=https://registry-demo.eduksx.ch` zeigt auf der Startseite
   die Karte «Demo ansehen».
 - Auf dem Demo-Start wählen Besuchende «Geführter Rundgang» (Karte unten rechts, Schritt für Schritt mit Beispielen)
   oder «Frei ausprobieren». Nach dem Einstieg startet der Rundgang auch über «Geführter Rundgang» im Banner.

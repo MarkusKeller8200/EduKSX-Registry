@@ -9,19 +9,22 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
-## Nachtrag 2026-12-22 (4): Demo-Instanz (#242)
+## Nachtrag 2026-12-22 (4): Eine Demo «registry-demo» (#242)
 
-Zwei Instanzen auf eduksx-test-01 nicht verwechseln: `registry-schulung.eduksx.ch` ist die Demo mit Spielwiesen und
-Rundgang (`APP_ENV=demo`). `registry-demo-test.eduksx.ch` ist das Muster einer Kundeninstanz mit Konten
-(`APP_ENV=staging`, MarKusSX-Operation #175); `/demo` gibt es dort nicht.
+Entscheid Markus 22.12.2026 (AD29): Eine Demo reicht, eine Schulungsplattform braucht es nicht. `registry-demo` ersetzt
+`registry-schulung` (bisherige Demo mit Rundgang) und `registry-demo-test` (Muster einer Kundeninstanz, `/demo` gibt es
+dort nicht). `registry-test` bleibt.
 
 | Punkt | Status |
 | --- | --- |
-| `registry-schulung` läuft auf Commit 1267980, Einstieg ohne Konto, erfundene Daten vorhanden | Erledigt (geprüft 22.12.2026) |
-| Standort der Demo für Interessierte (#242); eine produktive Registry gibt es noch nicht | Offen (Entscheid Projektverantwortliche:r) |
-| Verantwortliche Stelle, Vertrag mit dem Hoster, IP-Logs (829, 987), Vorabkontrolle (830), Frist der Interesse-Mails (832) | Offen (Projektverantwortliche:r) |
-| Container-Logs der Schulungs-Instanz höchstens 7 Tage (986): bisher nur nach Grösse begrenzt; Umsetzung in MarKusSX-Operation | Offen |
-| `registry-demo-test` aktualisiert sich nicht (MarKusSX-Operation #308), betrifft die Demo nicht | Offen |
+| Bisherige Demo `registry-schulung` geprüft: Commit 1267980, Einstieg ohne Konto, erfundene Daten | Erledigt (22.12.2026) |
+| Stack und Adresse `registry-demo` (MarKusSX-Operation) | Offen |
+| Neue Demo prüfen, dann `registry-schulung` und `registry-demo-test` samt Daten löschen; vorher Rückfrage bei Projektverantwortliche:r | Offen |
+| Sobald `registry-demo` läuft: `[test_ausrollen] stacks` in `.github/blueprint.toml` umstellen, sonst ruft `test-freigeben` den alten Stack auf | Offen |
+| Danach Testliste in #242 auf der neuen Adresse prüfen | Offen |
+| Verantwortliche Stelle, Vertrag mit dem Hoster, IP-Logs (829, 987), Vorabkontrolle (830) | Offen (Projektverantwortliche:r) |
+| Container-Logs der Demo höchstens 7 Tage (986): bisher nur nach Grösse begrenzt; Umsetzung in MarKusSX-Operation | Offen |
+| Link ab Produktion, Formular «Ich habe Interesse» und Frist der Interesse-Mails (832): erst mit einer produktiven Registry | Offen |
 
 ## Nachtrag 2026-12-22 (3): Sicherheitsprotokoll und Sitzungsende (#410, #408)
 

@@ -59,7 +59,7 @@ heisst `sensitive` (M6), immer mit zweiter Person und Protokoll.
 | --- | --- | --- | --- | --- |
 | Lesen ohne besondere Angaben | `transition_rounds.read`, `placement_decisions.read`, `transition_students.read_personal`, `career_events.read` | fachlich | normal | nein |
 | Tägliche Arbeit | `transition_rounds.write`, `imports.write`, `invitations.write`, `signature_requests.write`, `career_events.write`, `placement_wishes.write`, `parent_access.write`, `parent_reports.write` (mit Protokoll), `second_talks.write`, `second_talk_teachers.write`, `primary_deliveries.write` | fachlich | normal | nein |
-| Erhöhter Schutz (E77) | neu `transition_students.read_protected`: Nationalität und Erstsprache, bisher in `read_personal`; mit Protokoll. Schlüssel und Schnitt bestätigt Paket 1 gegen das Schema | fachlich | privilegiert | nein, `elevated` |
+| Erhöhter Schutz (E77) | neu `transition_students.read_protected`: Nationalität und Erstsprache, bisher in `read_personal`; mit Protokoll. ein oder zwei Rechte je nach Zweck, geklärt in Paket 1 | fachlich | privilegiert | nein, `elevated` |
 | Folgenreich | `transition_rounds.admin`, `transition_students.mark_not_entering`, `career_events.admin`, `learners.delete`, `organizations.write`, `statistics.read` | fachlich | privilegiert | nein |
 | Besondere Angaben | `placement_decisions.read_sensitive`, `transition_students.read_ahv`, `transition_students.read_special_needs`, `transition_students.read_special_details`, `signature_requests.write_special_needs`, `career_events.read_sensitive`, `career_measures.read`, `career_measures.write`, `class_assignments.write`, `placement_decisions.board_write` | fachlich | normal | **ja** |
 | Weitergabe und Auswertung | `transition_students.export`, `escola_transfers.write`, `statistics.read_sensitive` | fachlich | privilegiert | **ja** |
@@ -69,8 +69,11 @@ heisst `sensitive` (M6), immer mit zweiter Person und Protokoll.
 | Nicht im Manifest | `administration.access` (abgeleitet), `roles.confirm` (Rechte des Core) | – | – | – |
 
 Neu heikel sind `escola_transfers.write` (überträgt die Rückseite mit sonderpädagogischen Angaben) und
-`placement_decisions.board_write` (Rekurs und Abteilung). Die AHV-Nummer bleibt heikel, obwohl der DB-Standard nur «erhöhter
-Schutz» verlangt; die strengere Einstufung bestätigt EduKSX-Architektur. `transition_students.read_protected` erhält jede Rolle,
+`placement_decisions.board_write` (Rekurs und Abteilung). Die AHV-Nummer bleibt vorerst heikel, obwohl der DB-Standard nur «erhöhter
+Schutz» verlangt; darüber entscheidet EduKSX-Architektur #332. Bis dahin ist ihre Einstufung nur eine Zeile im Manifest. Mit
+«heikel» gelten auch Einträge über 5 Jahre, verschlüsselte Ablage und Löschen statt Pseudonymisieren.
+Nationalität und Erstsprache teilen sich ein Recht nur, wenn sie demselben Zweck dienen und dieselben Rollen beide brauchen
+(DB-Standard B2b, RS1 und RS2); sonst werden es in Paket 1 zwei Rechte. `transition_students.read_protected` erhält jede Rolle,
 die heute `read_personal` hat.
 
 ## 4. Rollen und Vorlage der Zuordnung

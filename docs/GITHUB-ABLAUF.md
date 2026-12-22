@@ -241,7 +241,7 @@ Pull Requests anlegen, brauchen das Secret `BLUEPRINT_ADMIN_TOKEN`; ohne Secret 
 | **Einstellungen anwenden** | Nach einer Änderung an `.github/blueprint.toml` auf main die Repository-Einstellungen setzen (Secret `BLUEPRINT_ADMIN_TOKEN`). | `[einstellungen]` |
 | **Blueprint aktualisieren** | Montags: neuer Blueprint-Stand als Pull Request mit Release-Notes; im Projekt angepasste Dateien als Konflikt (`.github/blueprint/DATEIEN`, Ausnahmen in `eigene_dateien`). | `[aktualisieren]` |
 | **Pakete aus Releases** | Täglich: Pakete, die als Datei aus einem GitHub-Release kommen (hier `@eduksx/ui`), bei neuer Version als Pull Request mit den CHANGELOG-Einträgen. | `[paket_releases]` |
-| **Renovate** (App, kein Workflow) | Interne Pakete aus eigenen Repositorys (hier `eduksx/core`) über `renovate.json`; Dependabot nimmt sie aus. Die Renovate-App wird von Hand installiert. | `[renovate]` |
+| **Renovate** (App, kein Workflow) | Interne Pakete aus eigenen Repositorys über `renovate.json`; Dependabot nimmt sie aus. Die Renovate-App wird von Hand installiert. In diesem Projekt nicht genutzt: `eduksx/core` schlägt Dependabot vor (#405). | `[renovate]` |
 | **test-ausrollen** | Nach `test-freigeben`: Komodo-Webhook der Test-Stacks aufrufen, damit registry-test und die Schulungs-Instanz sofort ausrollen (Variablen `KOMODO_URL`, `KOMODO_TEST_STACKS`; Secret `KOMODO_WEBHOOK_SECRET` nur von Hand). Ohne Secret grün mit Hinweis. | `[test_ausrollen]` |
 
 **Regel – reine Doku-Änderungen:** Ändert ein Pull Request bzw. Push nur Dokumentation (`*.md`, `docs/**`, `LICENSE`,

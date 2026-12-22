@@ -1545,18 +1545,6 @@
       }
     },
     {
-      "id": "dienst:renovate",
-      "group": "dienst",
-      "name": "Renovate (Mend, GitHub-App)",
-      "use": "Schlägt neue Versionen von eduksx/core als Pull Request vor (#173); liest das Repository und legt Branches und Pull Requests an, keine Personendaten",
-      "license": "Nutzungsbedingungen",
-      "url": "https://github.com/apps/renovate",
-      "vermarkten": {
-        "stufe": "frei",
-        "hinweis": "Für eigene Repositorys kostenlos; nur Entwicklung, nicht ausgeliefert"
-      }
-    },
-    {
       "id": "dienst:deepsign",
       "group": "dienst",
       "name": "Deepsign",

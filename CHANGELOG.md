@@ -16,6 +16,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Core-Updates über Dependabot statt Renovate (#405):** `eduksx/core` kommt von Packagist, darum schlägt Dependabot
+  neue Versionen vor, als eigenen Pull Request und ohne Wartezeit. Beide Renovate-Dateien entfallen, der Dienst steht
+  nicht mehr in den Verzeichnissen (`docs/DATENSCHUTZ.md`, `docs/LIZENZEN.md`).
 - **«CodeQL erweitert» auf dem Stand des Blueprints 0.15.0 (#395):** Entwürfe analysiert CodeQL erst bei «Bereit zur
   Prüfung», ein neuer Push bricht den laufenden PR-Lauf ab. CodeQL-Action 4.39.7 (Sicherheitsupdate); weil der Blueprint
   noch 4.39.5 führt, steht die Datei vorerst in `[aktualisieren] eigene_dateien`.

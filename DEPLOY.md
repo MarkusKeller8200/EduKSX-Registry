@@ -344,8 +344,8 @@ aktiv und steht unter «Gelöscht, hier noch aktiv»: zuerst ein weiteres anlege
 **Wöchentlich prüfen** (Administration, bis #431 steht): Abschnitt «EduKSX-Ident» unter System und die gescheiterten
 Zustellungen in Ident.
 
-**Grenzen:** Mit mehreren Domains in `REGISTRY_TENANTS` bleibt die Anbindung aus. Anmeldungen über Ident fallen noch nicht
-unter einen Halt im Sicherheitsprotokoll (1311). `EDUKSX_ERASURE_KEY` vorerst nicht setzen (1312).
+**Grenzen:** Mit mehreren Domains in `REGISTRY_TENANTS` bleibt die Anbindung aus. Von Anmeldungen über Ident
+fällt vorerst nur der Abschluss mit dem zweiten Faktor unter einen Halt im Sicherheitsprotokoll (1311, folgt mit #432). `EDUKSX_ERASURE_KEY` vorerst nicht setzen (1312).
 
 **Ausschalten:** Umgebungsvariablen leeren. Bestehende Verknüpfungen bleiben und lassen sich weiter lösen; solange es
 welche gibt, weist die Registry Sperren und Löschungen aus Ident ab, damit sie nicht still verloren gehen.

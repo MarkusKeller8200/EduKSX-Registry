@@ -1,6 +1,6 @@
 # Plan: Rollenmodell aus dem Core übernehmen (#322)
 
-**Stand:** 22.12.2026. **Entwurf, noch nicht freigegeben.** Vor der Freigabe wird nichts gebaut. Grundlage ist
+**Stand:** 22.12.2026. **Freigegeben am 22.12.2026** von Projektverantwortliche:r (Kachel «Ja, Schulhaus danach»): Pakete 1 bis 4, gebaut nach dem Merge von PR 429. Grundlage ist
 `docs/KONZEPT-ROLLEN.md` in [EduKSX-Core](https://github.com/MarkusKeller8200/EduKSX-Core/blob/main/docs/KONZEPT-ROLLEN.md)
 (Etappe 6; E21, E32, E35, E43, E50, E83) mit der Anleitung `docs/ANLEITUNG-ROLLENMODELL.md`; Muster ist EduKSX-Glossary #682.
 Voraussetzung für [Plan 432](PLAN-432-IDENT-ROLLEN-2026-12.md), dort Paket 0. **Status je Punkt:** Offen, In Arbeit, Im Test,
@@ -120,7 +120,7 @@ Schulhaus haben die Kinder erst nach der Einteilung oder über eine Regel; der Z
 | 2 | Stille Prüfung und Umbau der Stellen ohne Sitzung, noch mit dem heutigen Modell (M3, M8) | 1 | Offen |
 | 3 | Neue Rechte, Zugriffsprotokoll, Stellung «vorbereiten» (M1, M5–M7, M9, M21) | 2; veröffentlichter Core mit #379 und #431 | Offen |
 | 4 | Freigabe, Vorschläge, Seiten, Prüfung, Umschalten, Rückweg, Primar-Konten, Befehle, Testpersonen, Mail zu Überprüfungen (M10–M20) | 3, #425 | Offen |
-| 5 | Schulhaus als Geltungsbereich der Schulleitung: Prüfung je Kind, eingeschränkte Listen. Eigener Plan, weil fast alle Seiten der Schulleitung betroffen sind | 4 auf test erprobt | Offen |
+| 5 | Schulhaus als Geltungsbereich der Schulleitung: Prüfung je Kind, eingeschränkte Listen. #439, eigener Plan, weil fast alle Seiten der Schulleitung betroffen sind | 4 auf test erprobt | Offen |
 | 6 | Heutiges Modell entfernen (`users.role`, `role_requests`, `Abilities`) | 4 auf prod erprobt | Offen |
 
 Je Paket ein Pull Request mit `reviewer` und `privacy-reviewer`; das Datenmodell der Pakete 3 und 4 plant vorher der
@@ -131,7 +131,7 @@ und ein. Eingeschaltet wird zuerst nur auf test. Plan 432 braucht die Pakete 1 b
 
 | Punkt | Wo | Status |
 | --- | --- | --- |
-| Zugang der Eltern und Klassenlehrpersonen auf den Baustein «Zugang ohne Konto» | eigenes Issue, aus #322 herausgelöst; der heutige Zugang mit Einmalcode bleibt | Offen |
+| Zugang der Eltern und Klassenlehrpersonen auf den Baustein «Zugang ohne Konto» | #440, aus #322 herausgelöst; der heutige Zugang mit Einmalcode bleibt | Offen |
 | Rollen aus Ident | #432 | Offen |
 | Primar-Konten über Ident, Geltungsbereich Gemeinde | #433 | Offen |
 | Aufrufe durch Dienste (`scopes_offered`, Akteur `service`) | #438. Die Registry hat noch keine solchen Schnittstellen; bis dahin lässt kein Recht Dienste zu | Offen |

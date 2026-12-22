@@ -96,9 +96,9 @@ der Schalter; ruhende Rollen leben dabei nicht wieder auf.
 | Lokale und Ident-Rollen nebeneinander: Konzept | EduKSX-Architektur #325 | 🟢 Erledigt |
 | Quelle je Sitzung, Ruhen, Sperrstand je Quelle | EduKSX-Core #442 | Offen |
 | Organisation beim Anmelden anfordern und **vor** der Anmeldung gegen die eigene Schule prüfen | EduKSX-Core #439 | Offen |
-| Primar-Konten: Führt Ident die Schule, ruhen auch ihre Rollen (MX9), und die Gemeinden könnten keine Listen mehr liefern. Vor der Zuordnung #433 umsetzen oder im Konzept eine Ausnahme beschliessen | #433, EduKSX-Architektur #329 (Empfehlung: keine Ausnahme) | Offen |
-| Anmeldung ohne belegten Faktor: Das Konzept lässt dann den eigenen Faktor des Moduls zu, R9 ist strenger | EduKSX-Architektur #329 | Offen |
-| Sekretariat zu `administration.pupils` statt `administration.clerk` | EduKSX-Architektur #329 | Offen |
+| Primar-Konten: Führt Ident die Schule, ruhen auch ihre Rollen (MX9). Entschieden (MX19): keine Ausnahme; zugeordnet wird erst, wenn die Primar-Konten über Ident laufen. Vorher zeigt die Registry die Konten ohne Verknüpfung mit Rollen und verlangt eine Bestätigung (nur wer zuordnen darf, zweiter Faktor, nicht gespeichert) | #433, EduKSX-Ident #37 | Offen |
+| Anmeldung ohne belegten Faktor abweisen (R9): zulässig nach KONZEPT-ANMELDUNG §4 FA2, erst nach gültiger Anmeldung bei Ident, gleiche Meldung mit und ohne Konto, `login.failed` mit festem Code | EduKSX-Architektur #329 | 🟢 Erledigt |
+| Sekretariat zu `administration.pupils` statt `administration.clerk` (MX20) | EduKSX-Architektur #329 | 🟢 Erledigt |
 | Zuweisungen in Ident auf test durchspielen, Manifest der Registry freigeben | EduKSX-Ident #36 | Im Test |
 | Bestandsabgleich: einziger Auslöser für «keine Zuweisung mehr», dazu verpasste Entzüge | #431 | Offen – vor Paket C |
 | Etappe 1 auf prod nicht allein einschalten: MX5 und MX7 gelten, sobald Ident angeschlossen ist | PR 429, Plan 430 Abschnitt 3 | Offen |

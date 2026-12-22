@@ -1,0 +1,298 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\AccountNoticeMail;
+use App\Models\SendingMunicipality;
+use App\Models\User;
+use Database\Factories\UserFactory;
+use EduKSX\Core\Federation\FederatedLogin;
+use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Testing\FakeIdent;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+use Tests\WithIdent;
+
+/** Anmeldung bestehender Konten mit EduKSX-Ident (#430): anmelden, verknüpfen, lösen, abmelden. Nur erfundene Konten. */
+final class IdentLoginTest extends TestCase
+{
+    use RefreshDatabase, WithIdent;
+
+    private const LINK = '/anmelden/extern/verknuepfen';
+
+    private function person(string $email = 'lea@schule.example', string $role = 'editor'): User
+    {
+        return User::factory()->role($role)->withTwoFactor()->create(['email' => $email]);
+    }
+
+    /** @param  array<string, string>  $data */
+    private function confirmLink(User $user, array $data = []): TestResponse
+    {
+        return $this->post(self::LINK, $data + ['login' => $user->email, 'password' => UserFactory::PASSWORD, 'code' => $this->code($user)]);
+    }
+
+    private function events(string $action): int
+    {
+        return DB::table('security_events')->where('action', $action)->count();
+    }
+
+    public function test_knopf_und_nur_openid(): void
+    {
+        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('ident', true)->where('identFailed', false));
+
+        $this->viaIdent();
+
+        $this->assertSame('openid', $this->ident->authorizations[0]['scope']);
+        $this->assertSame('S256', $this->ident->authorizations[0]['code_challenge_method']);
+    }
+
+    public function test_verknuepftes_konto_braucht_den_eigenen_code_und_meldet_sich_bei_ident_ab(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+
+        $this->viaIdent()->assertRedirect('/anmelden/code');
+        $this->assertGuest();
+        $this->post('/anmelden/code', ['code' => $this->code($user)])->assertRedirect('/verwaltung/einschulungen');
+
+        $this->assertAuthenticatedAs($user);
+        $this->get('/verwaltung/einschulungen')->assertOk();
+        $this->assertSame([1, 1], [$this->events('login.succeeded'), $this->events('login.second_factor')]);
+        $this->assertSame(today()->toDateString(), $user->fresh()?->last_login_on?->toDateString());
+
+        $this->post('/abmelden')->assertRedirectContains(FakeIdent::ISSUER.'/oidc/v1/end_session');
+        $this->assertGuest();
+        $this->assertSame(1, $this->events('logout.succeeded'));
+    }
+
+    public function test_abmelden_aus_der_oberflaeche_verlaesst_die_seite(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        $this->viaIdent();
+        $this->post('/anmelden/code', ['code' => $this->code($user)]);
+
+        $response = $this->withHeaders(['X-Inertia' => 'true'])->post('/abmelden');
+
+        $response->assertStatus(409);
+        $this->assertStringStartsWith(FakeIdent::ISSUER, (string) $response->headers->get('X-Inertia-Location'));
+    }
+
+    public function test_lokale_anmeldung_nach_offenem_ident_vergisst_ident(): void
+    {
+        $this->linkIdent($this->person());
+        $remo = $this->person('remo@schule.example');
+        $this->viaIdent()->assertRedirect('/anmelden/code');
+
+        $this->post('/anmelden', ['email' => $remo->email, 'password' => UserFactory::PASSWORD])
+            ->assertSessionMissing(Federation::SESSION_PROVIDER)->assertSessionMissing(FederatedLogin::SESSION);
+        $this->post('/anmelden/code', ['code' => $this->code($remo)]);
+
+        $this->assertAuthenticatedAs($remo);
+        $this->assertSame(0, $this->events('login.second_factor'));
+        $this->post('/abmelden')->assertRedirect('/anmelden');
+    }
+
+    public function test_abgebrochener_code_vergisst_ident(): void
+    {
+        $this->linkIdent($this->person());
+        $this->viaIdent();
+
+        $this->post('/anmelden/code/abbrechen')->assertRedirect('/anmelden')->assertSessionMissing(Federation::SESSION_PROVIDER);
+
+        $this->assertSame(1, $this->events('login.failed'));
+    }
+
+    public function test_verknuepfen_mit_passwort_und_code_ohne_neues_konto(): void
+    {
+        Mail::fake();
+        $user = $this->person();
+
+        $this->viaIdent()->assertRedirect(self::LINK);
+        $this->assertGuest();
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        $this->get(self::LINK)->assertOk()->assertSee('Konto verknüpfen')->assertSee('Abbrechen und bei EduKSX-Ident abmelden');
+
+        $this->confirmLink($user, ['password' => 'falsch'])->assertSessionHasErrors('login');
+        $this->confirmLink($user, ['code' => ''])->assertSessionHasErrors('login');
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        $this->confirmLink($user, ['login' => 'Lea@Schule.example'])->assertRedirect('/verwaltung/einschulungen');
+
+        $this->assertAuthenticatedAs($user);
+        $this->get('/verwaltung/einschulungen')->assertOk();
+        $this->assertDatabaseHas(Federation::TABLE, ['account_id' => $user->id, 'subject' => 'fake-sub-0001']);
+        $this->assertSame(1, User::query()->count());
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $m): bool => $m->kind === 'ident_linked' && $m->hasTo($user->email));
+        // weder Kennung noch E-Mail-Adresse im Protokoll
+        $log = DB::table('security_events')->pluck('details')->implode('|');
+        $this->assertStringNotContainsString('fake-sub-0001', $log);
+        $this->assertStringNotContainsString($user->email, $log);
+    }
+
+    /** Auflagen 1299, 1302: diese Konten verknüpfen nicht und melden sich nicht über Ident an, bei gleicher Antwort. */
+    public function test_ausgenommene_konten(): void
+    {
+        $office = User::factory()->withTwoFactor()->make(['email' => 'p.meier@beispielhausen.example', 'role' => 'primary_office']);
+        $office->forceFill(['sending_municipality_id' => SendingMunicipality::factory()->create()->id])->save();
+        $blocked = $this->person('gesperrt@schule.example');
+        $blocked->forceFill(['disabled_at' => now()])->save();
+        $noFactor = User::factory()->role('editor')->create(['email' => 'neu@schule.example']);
+
+        foreach ([$office, $blocked, $noFactor] as $index => $user) {
+            $this->ident->subject = "fake-sub-{$index}";
+            $this->viaIdent()->assertRedirect(self::LINK);
+            $this->confirmLink($user, ['code' => $user->hasTwoFactor() ? $this->code($user) : '123456'])->assertSessionHasErrors('login');
+            $this->assertDatabaseEmpty(Federation::TABLE);
+
+            $this->linkIdent($user, "fake-sub-{$index}");
+            $this->viaIdent()->assertRedirect('/anmelden')->assertSessionHas(Federation::FAILURE);
+            $this->get('/anmelden/zwei-faktor')->assertRedirect('/anmelden');
+            $this->assertGuest();
+            DB::table(Federation::TABLE)->delete();
+        }
+    }
+
+    public function test_verknuepfung_endet_zwischen_ident_und_code(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        $this->viaIdent()->assertRedirect('/anmelden/code');
+        DB::table(Federation::TABLE)->delete();
+
+        $this->post('/anmelden/code', ['code' => $this->code($user)])->assertRedirect('/anmelden');
+
+        $this->assertGuest();
+    }
+
+    /** Auflage 1300: Passwort und Code zählen auf der Anmeldeseite und beim Verknüpfen gemeinsam. */
+    public function test_fehlversuche_zaehlen_auf_beiden_wegen(): void
+    {
+        $user = $this->person();
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/anmelden', ['email' => $user->email, 'password' => 'falsch']);
+        }
+        $this->viaIdent();
+        $this->confirmLink($user)->assertSessionHasErrors('login');
+        $this->assertDatabaseEmpty(Federation::TABLE);
+
+        $remo = $this->person('remo@schule.example');
+        for ($i = 0; $i < 3; $i++) {
+            $this->confirmLink($remo, ['code' => '000000'])->assertSessionHasErrors('login');
+        }
+        $this->post('/anmelden', ['email' => $remo->email, 'password' => UserFactory::PASSWORD])->assertRedirect('/anmelden/code');
+        $this->post('/anmelden/code', ['code' => '000000']);
+        $this->post('/anmelden/code', ['code' => '000000']);
+        $this->post('/anmelden/code', ['code' => $this->code($remo)])->assertSessionHasErrors('code');
+        $this->assertGuest();
+    }
+
+    public function test_angemeldete_sitzung_wechselt_nie_das_konto_und_verknuepft_nie(): void
+    {
+        $remo = $this->person('remo@schule.example');
+        $lea = $this->signIn('editor');
+        $this->viaIdent()->assertRedirect('/verwaltung/einschulungen');
+        $this->assertDatabaseEmpty(Federation::TABLE);
+
+        $this->linkIdent($remo);
+        $this->viaIdent()->assertRedirect('/verwaltung/einschulungen');
+        $this->get(self::LINK)->assertRedirect('/verwaltung/einschulungen');
+        $this->confirmLink($remo)->assertRedirect('/verwaltung/einschulungen');
+        $this->get('/anmelden/extern/ident/rueck?error=access_denied&state=falsch')->assertRedirect('/verwaltung/einschulungen')->assertSessionHas('status');
+
+        $this->assertAuthenticatedAs($lea);
+    }
+
+    public function test_abbrechen_verwirft_die_verknuepfung_und_meldet_bei_ident_ab(): void
+    {
+        $this->get('/anmelden/ident/abbrechen')->assertRedirect('/anmelden');
+        $this->viaIdent();
+
+        $this->get('/anmelden/ident/abbrechen')->assertRedirectContains(FakeIdent::ISSUER.'/oidc/v1/end_session');
+
+        $this->get(self::LINK)->assertRedirect('/anmelden');
+    }
+
+    public function test_eigene_verknuepfung_ansehen_und_loesen(): void
+    {
+        Mail::fake();
+        $remo = $this->person('remo@schule.example');
+        $this->linkIdent($remo, 'fake-sub-0002');
+        $lea = $this->signIn('editor');
+        $this->linkIdent($lea);
+
+        $this->get('/konto/ident')->assertInertia(fn (Assert $p) => $p->component('konto/ident')->where('enabled', true)
+            ->has('links', 1)->where('links.0.subject', 'fake-sub-0001')->where('auth.ident', true));
+
+        $this->travel(11)->minutes();
+        $this->delete('/konto/ident')->assertRedirect('/bestaetigen');
+        $this->assertDatabaseCount(Federation::TABLE, 2);
+        $this->post('/bestaetigen', ['code' => $this->code($lea)])->assertSessionHasNoErrors();
+        $this->delete('/konto/ident')->assertRedirect('/konto/ident')->assertSessionHas('status');
+
+        $this->assertSame([$remo->id], DB::table(Federation::TABLE)->pluck('account_id')->all());
+        $this->assertSame(1, $this->events('identity.unlinked'));
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $m): bool => $m->kind === 'ident_unlinked' && $m->hasTo($lea->email));
+        $this->delete('/konto/ident')->assertNotFound();
+    }
+
+    /** Auflagen 1301, 1302: Diese Änderungen am Konto lösen die Verknüpfung, eine andere nicht. */
+    public function test_aenderungen_am_konto_loesen_die_verknuepfung(): void
+    {
+        $municipality = SendingMunicipality::factory()->create();
+        foreach ([
+            ['email' => 'andere@schule.example'],
+            ['two_factor_secret' => null, 'two_factor_confirmed_at' => null],
+            ['role' => 'primary_office', 'sending_municipality_id' => $municipality->id],
+        ] as $index => $change) {
+            $user = $this->person("person{$index}@schule.example");
+            $this->linkIdent($user, "sub-{$index}");
+            $user->forceFill(['name' => 'Neuer Name'])->save();
+            $this->assertDatabaseCount(Federation::TABLE, 1);
+
+            $user->forceFill($change)->save();
+
+            $this->assertDatabaseEmpty(Federation::TABLE);
+            $user->forceFill(['name' => 'Noch ein Name'])->save();
+        }
+        $this->assertSame(3, $this->events('identity.unlinked'));
+    }
+
+    public function test_kontoloeschung_entfernt_die_verknuepfung(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+
+        $user->delete();
+
+        $this->assertDatabaseEmpty(Federation::TABLE);
+    }
+
+    public function test_ident_antwortet_nicht(): void
+    {
+        $this->app->forgetInstance(Factory::class);
+        Http::clearResolvedInstances();
+        Http::fake(['*' => Http::response('', 503)]);
+
+        $this->get('/anmelden/extern/ident')->assertRedirect('/anmelden');
+        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identFailed', true));
+        $user = $this->person();
+        $this->post('/anmelden', ['email' => $user->email, 'password' => UserFactory::PASSWORD])->assertRedirect('/anmelden/code');
+    }
+
+    public function test_system_nennt_den_zustand_ohne_geheimnis(): void
+    {
+        $this->signIn('admin');
+        $this->get('/admin/system')->assertOk()->assertDontSee('fake-secret')->assertDontSee('fake-client')
+            ->assertInertia(fn (Assert $p) => $p->where('ident.0.text', 'eingeschaltet')->where('ident.1.text', 'eingeschaltet')->has('ident', 2));
+
+        config(['eduksx.events.keys' => []]);
+        $this->linkIdent($this->person(), issuer: 'https://frueher.example');
+        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.1.status', 'warning')->where('ident.2.name', 'Verknüpfungen'));
+    }
+}

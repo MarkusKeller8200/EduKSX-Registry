@@ -6,6 +6,8 @@ export type SharedProps = {
     auth: {
         user: { name: string; role: string };
         can: Record<string, boolean>;
+        /** Seite «Anmeldung mit EduKSX-Ident» im Personenmenü (#430) */
+        ident?: boolean;
     } | null;
     flash: { status: string | null };
     /** Fusszeile (#93): Angaben für `AppFooter` aus `@eduksx/ui`, ohne Personendaten. */

@@ -48,18 +48,22 @@ FROM php:8.5-apache@sha256:482f5e761acf3dae9115046094165205ec33f6492de9d0f1fc714
 #. Kopfzeilen, die auch eduksx/core setzt, genau einmal: die Kopie aus PHP entfernen und für alle Antworten
 # (auch statische Dateien und Fehler) setzen. HSTS nur über HTTPS (hinter dem Proxy: X-Forwarded-Proto).
 # Abfragen von /version.json (Hinweis «Neue Version», alle 5 Minuten) nicht ins Zugriffsprotokoll (Auflage 862).
+# Rückkehr von EduKSX-Ident (#430): ohne Abfrage und Referrer protokollieren, sie enthält den Code der Anmeldung.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libzip-dev libpq-dev sqlite3 \
     && rm -rf /var/lib/apt/lists/* \
     && docker-php-ext-install zip pdo_pgsql \
     && a2enmod rewrite headers \
     && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/000-default.conf \
-    && sed -ri 's#^(\s*CustomLog .* combined)$#\1 env=!dontlog#' /etc/apache2/sites-available/000-default.conf \
+    && sed -ri 's#^(\s*CustomLog \S+ )combined$#\1combined "expr=-z reqenv('"'dontlog'"') \&\& -z reqenv('"'rueckkehr'"')"\n\1rueckkehr env=rueckkehr#' /etc/apache2/sites-available/000-default.conf \
+    && grep -q 'env=rueckkehr' /etc/apache2/sites-available/000-default.conf \
     && printf '%s\n' \
         'ServerName localhost' \
         'ServerTokens Prod' \
         'ServerSignature Off' \
         'SetEnvIf Request_URI "^/version\.json$" dontlog' \
+        'SetEnvIf Request_URI "^/anmelden/extern/[a-z0-9]+/rueck" rueckkehr' \
+        'LogFormat "%h %l %u %t \"%m %U %H\" %>s %O \"-\" \"%{User-Agent}i\"" rueckkehr' \
         '<Directory /var/www/html/public>' \
         '    AllowOverride All' \
         '</Directory>' \

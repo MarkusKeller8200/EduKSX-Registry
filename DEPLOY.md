@@ -322,6 +322,27 @@ Ist das einzige `org_admin` betroffen, macht das `governance.security_officer` o
 `eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer>`.
 In der Demo sind die Seiten aus.
 
+## Anmeldung mit EduKSX-Ident (#430)
+
+Status: Im Test, ab Werk ausgeschaltet. Nur für bestehende Konten der Verwaltung Sek, zusätzlich zum lokalen Login. Vor
+dem Echtbetrieb sind die Auflagen 1296, 1306 und 1307 zu erfüllen (`docs/DATENSCHUTZ.md`).
+
+1. In Ident die Anwendung «Registry» anlegen: Code mit PKCE, vertraulicher Client, Scope `openid`; Rücksprung
+   `https://<adresse>/anmelden/extern/ident/rueck`, nach dem Abmelden `https://<adresse>/anmelden`.
+2. In der Umgebung setzen: `EDUKSX_IDENT_ISSUER` (https-Adresse des Ausstellers), `EDUKSX_IDENT_CLIENT_ID` und
+   `EDUKSX_FEDERATION_IDENT_SECRET`. Das Geheimnis trägt Projektverantwortliche:r selbst ein.
+3. Ident als Absender der Ereignisse eintragen: `EDUKSX_EVENTS_KEYS`, `EDUKSX_EVENTS_SOURCES`; abonniert sind nur
+   `ident.user.disabled` und `ident.user.deleted`, Adresse `https://<adresse>/api/v1/platform-events`.
+4. Administration › Einstellungen › System, Abschnitt «EduKSX-Ident»: beide Zeilen «eingeschaltet».
+5. Im Protokoll des vorgelagerten Proxys prüfen, dass `/anmelden/extern/ident/rueck` ohne Abfrage steht.
+
+**Gemeldete Löschung:** Ident meldet die Zustellung als gescheitert, das ist gewollt. Das Konto ist gesperrt, die Seite
+«System» nennt die Zahl, das Sicherheitsprotokoll (`account.ident_held`) das Konto. Gelöscht wird erst nach einem
+Entscheid der Schule (1296).
+
+**Ausschalten:** Umgebungsvariablen leeren. Bestehende Verknüpfungen bleiben und lassen sich weiter lösen; solange es
+welche gibt, weist die Registry Sperren und Löschungen aus Ident ab, damit sie nicht still verloren gehen.
+
 ## PostgreSQL im Betrieb (#333)
 
 Module mit Personendaten laufen im Betrieb auf **PostgreSQL 18** (EduKSX-Architektur #184). SQLite bleibt für lokale

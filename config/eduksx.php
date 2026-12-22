@@ -1,8 +1,12 @@
 <?php
 
 use App\Http\Middleware\AuditHoldPages;
+use App\Http\Middleware\IdentSession;
 
 // Konfiguration von eduksx/core (Vorlage: vendor/eduksx/core/config/eduksx.php); Modulschlüssel fest «registry».
+
+// Anmeldung mit EduKSX-Ident (#430): ein, sobald Aussteller und Client-ID gesetzt sind; ergänzt das lokale Login
+$ident = (bool) env('EDUKSX_AUTH_LOCAL', false) && (string) env('EDUKSX_IDENT_ISSUER') !== '' && (string) env('EDUKSX_IDENT_CLIENT_ID') !== '';
 
 return [
     /*
@@ -380,6 +384,39 @@ return [
         'admin_paths' => ['verwaltung', 'verwaltung/*', 'admin', 'admin/*'],
         'login_path' => '/anmelden',
         'password_blocklist' => env('EDUKSX_PASSWORD_BLOCKLIST'),
+    ],
+
+    /*
+    | Anmeldung mit EduKSX-Ident (#430, docs/plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md) über eduksx/core. Ab Werk aus:
+    | keine Route, kein Knopf, keine Verbindung nach aussen. Das Client-Geheimnis steht in EDUKSX_FEDERATION_IDENT_SECRET.
+    | Art `generic`: nur `openid`, kein Refresh-Token, keine Profilangaben, keine Rollen (die folgen mit #432). Der eigene
+    | zweite Faktor gilt weiter (`second_factor` aus). Ganzer Abschnitt, weil die Konfiguration des Core nur auf oberster
+    | Ebene zusammengeführt wird. In der Demo schaltet DemoMode::applyConfig den Weg aus.
+    */
+    'federation' => [
+        'routes' => $ident,
+        'prefix' => 'anmelden/extern',
+        'middleware' => ['web', IdentSession::class],
+        'discovery_ttl' => 3600,
+        'jwks_ttl' => 3600,
+        'jwks_refresh_seconds' => 60,
+        'leeway' => 60,
+        'after_logout' => '/anmelden',
+        'guard' => null,
+        'mixed_allowed' => false,               // lokale Anmeldung sperren: später, braucht Notfallkonten (#28)
+        'profile_claims' => [],
+        'link_view' => 'auth.ident-link',
+        'ident_provider' => $ident ? 'ident' : null,
+        'providers' => $ident ? [
+            'ident' => [
+                'kind' => 'generic',
+                'issuer' => env('EDUKSX_IDENT_ISSUER'),
+                'client_id' => env('EDUKSX_IDENT_CLIENT_ID'),
+                'scopes' => ['openid'],
+                'second_factor' => false,
+                'label' => 'EduKSX-Ident',
+            ],
+        ] : [],
     ],
 
     /*

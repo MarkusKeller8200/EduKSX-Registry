@@ -422,7 +422,7 @@ export function countSitemap(sections: SitemapSection[]): {
 /** Eigene Abschnitte ausserhalb der Seitenleiste, je nach Recht (S3) */
 type Can = Record<string, boolean> | undefined;
 
-export function extraSections(can: Can): SitemapSection[] {
+export function extraSections(can: Can, ident = false): SitemapSection[] {
     const sections: SitemapSection[] = [];
     const info: SitemapPage[] = [
         { path: '/', label: 'Startseite', reach: 'menu' },
@@ -472,6 +472,14 @@ export function extraSections(can: Can): SitemapSection[] {
         { path: '/hilfe', label: 'Hilfe', reach: 'menu' },
         { path: '/rechtliches', label: 'Rechtliches', reach: 'menu' },
     );
+    // Eigene Verknüpfung mit EduKSX-Ident (#430): im Personenmenü, nur wenn eingeschaltet oder verknüpft
+    if (ident) {
+        info.push({
+            path: '/konto/ident',
+            label: 'Anmeldung mit EduKSX-Ident',
+            reach: 'menu',
+        });
+    }
     // Mit Administration steht die Sitemap dort im Menü (admin-nav.ts), sonst nur im Personenmenü
     if (can?.['administration.access'] !== true) {
         info.push({ path: '/sitemap', label: 'Sitemap', reach: 'menu' });

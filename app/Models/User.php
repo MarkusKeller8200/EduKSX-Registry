@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use App\Access\AuditHoldArea;
+use App\Access\Ident\IdentLinks;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Testing\TestMode;
 use Database\Factories\UserFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
+use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -212,9 +214,13 @@ class User extends Authenticatable
                 $user->subjectAccessRevokedVia = $via;
             }
         });
+        static::deleted(fn (User $user): int => IdentityLinks::forgetAccount($user->id));   // Verknüpfung mit Ident (#430)
         static::saved(function (User $user): void {
             if ($user->wasChanged('disabled_at') && $user->disabled_at !== null) {
                 AuditHoldArea::lock($user);
+            }
+            if (IdentLinks::outdated($user)) {
+                IdentLinks::dissolve($user);
             }
             if ($user->subjectAccessRevokedVia !== null) {
                 SecurityLog::record('subject_access.role_revoked', $user->organization_id, ['user_id' => $user->id, 'via' => $user->subjectAccessRevokedVia]);

@@ -1,13 +1,19 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Button, Field, Input } from '@eduksx/ui';
+import { Alert, Button, buttonClasses, Field, Input } from '@eduksx/ui';
 import type { FormEvent } from 'react';
 import AuthLayout from '@/layouts/auth-layout';
 
 /**
  * Anmeldung der Verwaltung Sek mit lokalem Konto (Entscheid U6). Danach folgt immer der zweite Faktor.
- * Keine Registrierung: Konten legt die Fachstelle ICT an.
+ * Keine Registrierung: Konten legt die Fachstelle ICT an. Mit eingeschalteter Anbindung auch über EduKSX-Ident (#430).
  */
-export default function Login() {
+export default function Login({
+    ident = false,
+    identFailed = false,
+}: {
+    ident?: boolean;
+    identFailed?: boolean;
+}) {
     const form = useForm({ email: '', password: '' });
 
     const submit = (event: FormEvent) => {
@@ -22,6 +28,12 @@ export default function Login() {
                 Verwaltung Übertritt der Sekundarschule. Nach dem Passwort folgt
                 der Code aus der Authenticator-App.
             </p>
+            {identFailed ? (
+                <Alert variant="destructive" announce>
+                    Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte
+                    nochmals versuchen oder mit E-Mail und Passwort anmelden.
+                </Alert>
+            ) : null}
             <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
                 <Field label="E-Mail" error={form.errors.email} required>
                     <Input
@@ -46,6 +58,21 @@ export default function Login() {
                     Anmelden
                 </Button>
             </form>
+            {ident ? (
+                <div className="flex flex-col gap-3 border-t border-border pt-4">
+                    {/* volle Seitennavigation: Weiterleitung zum Anmeldedienst */}
+                    <a
+                        href="/anmelden/extern/ident"
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        Mit EduKSX-Ident anmelden
+                    </a>
+                    <p className="text-sm text-muted-foreground">
+                        Beim ersten Mal bestätigen Sie Ihr bestehendes Konto
+                        einmal mit Passwort und Code.
+                    </p>
+                </div>
+            ) : null}
             <p className="text-sm text-muted-foreground">
                 Kein Konto oder Passwort vergessen? Bitte bei der Fachstelle ICT
                 melden.

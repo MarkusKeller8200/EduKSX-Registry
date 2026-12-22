@@ -2,6 +2,7 @@
 
 namespace App\Auth;
 
+use App\Access\Ident\IdentLogin;
 use App\Models\User;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\RecoveryCodes;
@@ -108,8 +109,10 @@ final class TwoFactor
             return null;
         }
         $user = User::query()->find($id);
-        if ($user === null || ! $user->isActive()) {
+        // über EduKSX-Ident begonnen (#430): die Verknüpfung muss noch gelten, und Ident allein richtet nie einen Faktor ein
+        if ($user === null || ! $user->isActive() || (IdentLogin::awaiting($request) && ! IdentLogin::accepts($user))) {
             $this->forgetPending($request);
+            IdentLogin::forget($request);
 
             return null;
         }

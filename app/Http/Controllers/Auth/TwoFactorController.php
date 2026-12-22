@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Access\Ident\IdentLogin;
 use App\Auth\TwoFactor;
+use App\Auth\TwoFactorThrottle;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\HomeRoute;
@@ -12,7 +14,6 @@ use EduKSX\Core\Data\Actor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,10 +24,6 @@ use Inertia\Response;
  */
 class TwoFactorController extends Controller
 {
-    private const ATTEMPTS = 5;
-
-    private const ACCOUNT_ATTEMPTS = 10;
-
     public function __construct(private readonly TwoFactor $twoFactor) {}
 
     /** Code aus der App oder Wiederherstellungscode eingeben. */
@@ -58,6 +55,7 @@ class TwoFactorController extends Controller
     /** Schritt 2 abbrechen, z. B. um ein anderes Konto zu verwenden. */
     public function cancel(Request $request): RedirectResponse
     {
+        IdentLogin::aborted($request, $this->twoFactor->pendingUser($request));
         $this->twoFactor->forgetPending($request);
 
         return redirect()->route('login');
@@ -116,23 +114,17 @@ class TwoFactorController extends Controller
 
     private function throttle(Request $request, User $user): void
     {
-        $key = $this->throttleKey($request, $user);
-        $accountKey = 'registry-2fa-account:'.$user->id;
-        if (RateLimiter::tooManyAttempts($accountKey, self::ACCOUNT_ATTEMPTS)) {
-            $key = $accountKey;
-        }
-        if (RateLimiter::tooManyAttempts($key, $key === $accountKey ? self::ACCOUNT_ATTEMPTS : self::ATTEMPTS)) {
+        $wait = TwoFactorThrottle::blockedFor($user, $request->ip());
+        if ($wait > 0) {
             LocalLogin::log('login.locked', $user->organization_id, new Actor('user', $user->id), ['step' => 'totp']);
 
-            throw ValidationException::withMessages(['code' => 'Zu viele Versuche. Bitte in '.RateLimiter::availableIn($key).' Sekunden nochmals.']);
+            throw ValidationException::withMessages(['code' => "Zu viele Versuche. Bitte in {$wait} Sekunden nochmals."]);
         }
     }
 
     private function failed(Request $request, User $user, string $message = 'Der Code stimmt nicht.'): never
     {
-        RateLimiter::hit($this->throttleKey($request, $user), 60);
-        // zusätzlich je Konto über alle Adressen: 10 Fehlversuche in 15 Minuten
-        RateLimiter::hit('registry-2fa-account:'.$user->id, 900);
+        TwoFactorThrottle::hit($user, $request->ip());
         LocalLogin::log('login.failed', $user->organization_id, new Actor('user', $user->id), ['step' => 'totp']);
 
         throw ValidationException::withMessages(['code' => $message]);
@@ -140,20 +132,15 @@ class TwoFactorController extends Controller
 
     private function signIn(Request $request, User $user): RedirectResponse
     {
-        RateLimiter::clear($this->throttleKey($request, $user));
-        RateLimiter::clear('registry-2fa-account:'.$user->id);
+        TwoFactorThrottle::clear($user, $request->ip());
         $this->twoFactor->forgetPending($request);
         Auth::login($user);
         $request->session()->regenerate();
         $request->session()->put(TwoFactor::SESSION_CONFIRMED, now()->getTimestamp());
         $user->forceFill(['last_login_on' => today()])->save();
-        LocalLogin::log('login.succeeded', $user->organization_id, new Actor('user', $user->id));
+        // über EduKSX-Ident hat der Core `login.succeeded` schon geschrieben; hier folgt der Abschluss (#430)
+        LocalLogin::log(IdentLogin::completed($request) ? 'login.second_factor' : 'login.succeeded', $user->organization_id, new Actor('user', $user->id));
 
         return redirect()->intended(HomeRoute::for($user));
-    }
-
-    private function throttleKey(Request $request, User $user): string
-    {
-        return 'registry-2fa:'.$user->id.'|'.$request->ip();
     }
 }

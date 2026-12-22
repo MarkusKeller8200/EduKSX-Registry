@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Access\Ident\IdentLogin;
 use App\Auth\TwoFactor;
 use App\Escola\EscolaSession;
 use App\Http\Controllers\Controller;
@@ -11,6 +12,7 @@ use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\LoginThrottle;
 use EduKSX\Core\Auth\PasswordRules;
 use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Federation\Federation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +21,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Anmeldung der Verwaltung Sek mit lokalem Konto (Entscheid U6): Schritt 1 Passwort, Schritt 2 TOTP bzw. beim ersten
@@ -27,9 +30,13 @@ use Inertia\Response;
  */
 class LoginController extends Controller
 {
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('auth/login');
+        return Inertia::render('auth/login', [
+            // Anmeldung mit EduKSX-Ident (#430): Knopf nur, wenn eingeschaltet; nach einem Fehler ein allgemeiner Hinweis
+            'ident' => IdentLogin::enabled(),
+            'identFailed' => $request->session()->has(Federation::FAILURE),
+        ]);
     }
 
     public function store(Request $request, TwoFactor $twoFactor): RedirectResponse
@@ -60,6 +67,7 @@ class LoginController extends Controller
         LoginThrottle::clear($email, $address);
 
         $request->session()->regenerate();
+        IdentLogin::forget($request);   // Reste einer angefangenen Anmeldung mit Ident gelten nicht für diese Sitzung
         $request->session()->put([TwoFactor::SESSION_PENDING_ID => $user->id, TwoFactor::SESSION_PENDING_AT => now()->getTimestamp()]);
 
         // Zweiter Faktor ist Pflicht: eingerichtet → Code abfragen, sonst zuerst einrichten
@@ -75,11 +83,14 @@ class LoginController extends Controller
         return $hash ??= Hash::make(bin2hex(random_bytes(16)));
     }
 
-    public function destroy(Request $request, EscolaSession $escola): RedirectResponse
+    public function destroy(Request $request, EscolaSession $escola): SymfonyResponse
     {
         $user = $request->user();
         // Laufende Escola-Sitzung zuerst bei Escola abmelden (#17, Auflage 156)
         $escola->end($request, 'registry_logout');
+        if (IdentLogin::session($request)) {
+            return IdentLogin::logout($request);   // danach auch bei EduKSX-Ident abmelden (#430)
+        }
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

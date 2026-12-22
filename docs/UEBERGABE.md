@@ -9,6 +9,21 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-22 (5): Anmeldung mit EduKSX-Ident (#430)
+
+Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), Einrichtung in `DEPLOY.md`, KONZEPT-ADMIN AD31.
+
+| Punkt | Status |
+| --- | --- |
+| Etappe 1 für bestehende Konten, ab Werk aus (#430) | Im Test |
+| Löschfrist gesperrter Konten der Verwaltung Sek und Ablauf der endgültigen Löschung (1296, 1297) | Offen (Projektverantwortliche:r) |
+| Anwendung «Registry» in Zitadel auf test, danach Prüfschritte im Plan Abschnitt 3 | Offen |
+| Bestandsabgleich mit Ident, auch nach einer Wiederherstellung (#431, `triage`) | Offen |
+| Rollen, Organisation und neue Konten aus Ident (#432, `triage`; wartet auf Core und Ident) | Offen |
+| Konten der Primar-Verwaltung über Ident (#433, `triage`) | Offen |
+| Back-Channel-Logout (#434, `triage`; wartet auf Core) | Offen |
+| «Nur noch Ident» mit zwei Notfallkonten (#28) | Offen |
+
 ## Nachtrag 2026-12-22 (4): Eine Demo «registry-demo» (#242)
 
 Entscheid Markus 22.12.2026 (AD29): Eine Demo reicht, eine Schulungsplattform braucht es nicht. `registry-demo` ersetzt

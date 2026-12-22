@@ -16,6 +16,7 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Punkt | Status |
 | --- | --- |
 | Etappe 1 für bestehende Konten, ab Werk aus (#430) | Im Test |
+| Meldungen geplanter Befehle fehlen im Protokoll (#441, freigegeben, Start nach dem Merge von PR 429, vor #436) | Offen |
 | Gemeldete Löschungen nach Prüfung ausführen, Löschfrist (#436, freigegeben, Start nach dem Merge von PR 429; 1296, 1297, 1312) | Offen (Frist entschieden: 30 Tage nach der Sperre, nach Prüfung) |
 | Einträge des Core zu Ident tragen keine Organisation und fallen nicht unter einen Halt (1311); im Core seit 0.11.0-beta.3 gelöst, wirkt hier erst mit der Anbieterart `ident` (#432) | Offen |
 | Anwendung «Registry» in Zitadel auf test, danach Prüfschritte im Plan Abschnitt 3 | Offen |

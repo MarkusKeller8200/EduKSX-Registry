@@ -52,3 +52,4 @@ die beiden Umgebungsvariablen gibt es keine Route, keinen Knopf und keine Verbin
 | test | Protokoll des vorgelagerten Proxys: Rückkehr ohne Abfrage | Offen |
 | prod | Vorabkontrolle nachgeführt, Verantwortung und Vertrag für Ident, Datenschutzerklärung und Verzeichnis | Offen |
 | prod | Nach einer Wiederherstellung: Sperren und Löschungen seit der Sicherung nachziehen (#431) | Offen |
+| prod | Etappe 1 nicht allein einschalten: Ein verknüpftes Konto hätte mit dem Passwort noch alle Rechte (KONZEPT-ROLLEN §8h MX5), und die lokale Anmeldung neben Ident ist auf 30 Tage befristet (MX7). Erst zusammen mit #432 | Offen |

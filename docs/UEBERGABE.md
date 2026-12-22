@@ -16,11 +16,11 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Punkt | Status |
 | --- | --- |
 | Etappe 1 für bestehende Konten, ab Werk aus (#430) | Im Test |
-| Gemeldete Löschungen nach Prüfung ausführen, Löschfrist (#436, `triage`; 1296, 1297, 1312) | Offen (Frist entschieden: 30 Tage nach der Sperre, nach Prüfung) |
+| Gemeldete Löschungen nach Prüfung ausführen, Löschfrist (#436, freigegeben, Start nach dem Merge von PR 429; 1296, 1297, 1312) | Offen (Frist entschieden: 30 Tage nach der Sperre, nach Prüfung) |
 | Einträge des Core zu Ident tragen keine Organisation und fallen nicht unter einen Halt (1311) | Offen (Core, gemeldet 22.12.2026) |
 | Anwendung «Registry» in Zitadel auf test, danach Prüfschritte im Plan Abschnitt 3 | Offen |
 | Bestandsabgleich mit Ident, auch nach einer Wiederherstellung (#431, `triage`) | Offen |
-| Rollen, Organisation und neue Konten aus Ident (#432, `triage`; wartet auf Core und Ident) | Offen |
+| Rollen, Organisation und neue Konten aus Ident (#432): Planentwurf `docs/plan/PLAN-432-IDENT-ROLLEN-2026-12.md`, Freigabe und Weg (zuerst Rest von #322) offen; Auflagen 1313–1322 | Offen |
 | Konten der Primar-Verwaltung über Ident (#433, `triage`) | Offen |
 | Back-Channel-Logout (#434, `triage`; im Core seit 0.11.0-beta.2, hier ausgeschaltet) | Offen |
 | «Nur noch Ident» mit zwei Notfallkonten (#28) | Offen |

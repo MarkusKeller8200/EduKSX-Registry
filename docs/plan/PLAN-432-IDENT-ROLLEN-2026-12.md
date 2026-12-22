@@ -1,0 +1,118 @@
+# Plan: Rollen, Organisation und neue Konten aus EduKSX-Ident (#432)
+
+**Stand:** 22.12.2026. **Entwurf, noch nicht freigegeben.** Vor der Freigabe wird nichts gebaut. Fortsetzung von
+[PLAN-430-IDENT-ANBINDUNG-2026-12.md](PLAN-430-IDENT-ANBINDUNG-2026-12.md). Grundlagen im Architektur-Repository:
+[KONZEPT-ROLLEN](https://github.com/MarkusKeller8200/EduKSX-Architektur/blob/main/docs/KONZEPT-ROLLEN.md) §8h (MX1–MX18),
+[KONZEPT-ANMELDUNG](https://github.com/MarkusKeller8200/EduKSX-Architektur/blob/main/docs/KONZEPT-ANMELDUNG.md) §2 und §4;
+dazu `docs/KONZEPT-ROLLEN.md` in EduKSX-Core (E21, E32, E50). Muster: EduKSX-Glossary, Plan 185, Etappe 2.
+**Status je Punkt:** Offen, In Arbeit, Im Test, 🟢 Erledigt.
+
+Datenschutzprüfung vom 22.12.2026: mit Auflagen 1313–1322 ([DATENSCHUTZ](../DATENSCHUTZ.md)), Befunde eingearbeitet;
+Architekturprüfung vom selben Tag ebenso. Beide sprechen sich für Weg A aus.
+
+**Ziel:** Die Schule führt Konten und Rollen der Verwaltung Sek in Ident. Wer dort eine Zuweisung hat, erhält in der Registry
+ein Konto mit den richtigen Rechten; wird sie entzogen, endet der Zugang.
+
+## 1. Ausgangslage
+
+| Punkt | Heute in der Registry | Folge |
+| --- | --- | --- |
+| Rollenmodell | Bisheriges Modell: genau eine Rolle je Konto (`users.role`), Zusatzrolle «Auskunft» daneben. Das Manifest nennt keine `access.schema = 2` und keine Zuordnung von Funktionsrollen | Ident kennt keine Rollen der Registry und kann keine vergeben |
+| Rolle `admin` | Vereint Fachrechte, Technik und Benutzerverwaltung | Das neue Manifest weist eine solche Mischung ab (E21). `admin` muss aufgeteilt werden |
+| Übrige Rollen | `school_head` enthält auch «Rollenanträge bestätigen»; je nach Einstufung der Rechte sind weitere Rollen betroffen. Mehrere Rollen bauen auf anderen auf | Zuerst alle Rechte einstufen, dann die Rollen schneiden; jede Rolle nennt ihre Rechte einzeln |
+| Prüfungen ohne Sitzung | Rund 40 Stellen lesen die gespeicherte Rolle, z. B. Schulleitung je Schulhaus, letztes Konto mit Administration, Anträge | Rollen aus Ident stehen nur im Token der laufenden Sitzung; diese Stellen sähen sie nicht (MX14) |
+| Halt im Protokoll (AD30) | Lokale Zuweisungen im Core, nur für diese Seiten | Sobald Ident die Organisation führt, ruhen sie (MX9). Ohne Ersatz in Ident wäre der Halt nicht bedienbar |
+
+## 2. Weg (Entscheid Projektverantwortliche:r)
+
+| Weg | Inhalt | Dafür | Dagegen |
+| --- | --- | --- | --- |
+| **A – zuerst das Rollenmodell (Empfehlung)** | Zuerst den Rest von #322 (Manifest, aufgeteilte Rollen, lokale Zuweisungen, hinter einem Schalter), danach #432 | Entspricht dem Konzept; Rechte werden einmal umgebaut; lokal und mit Ident gilt dieselbe Prüfung (R44) | #432 kommt später; mehr Arbeit vor dem ersten Nutzen |
+| B – Zwischenlösung | Rollen aus dem Token auf die heutigen Rollen abbilden, ohne `admin` | Schneller sichtbar | Spart kaum etwas: Ident nimmt nur ein gültiges Manifest nach dem neuen Modell an, und mit ihm schaltet der Core die heutigen Rechte ab. Es bräuchte zwei Manifeste nebeneinander und die aufgeteilten Rollen trotzdem. Weicht vom Konzept ab und braucht dort zuerst einen Entscheid |
+
+Die folgenden Punkte gelten für Weg A. #322 erhält einen eigenen Plan mit eigener Freigabe und Datenschutzprüfung.
+
+## 3. Festlegungen
+
+| Nr. | Punkt | Vorschlag | Status |
+| --- | --- | --- | --- |
+| R1 | Wessen Rollen gelten | Je Sitzung eine Quelle: über Ident angemeldet nur die Rollen aus dem geprüften Token, sonst nur die lokalen. Nie beide zusammen, auch nicht für die Anzeige (MX2, MX3). Die Quelle entscheidet der Core an einer Stelle | Offen |
+| R2 | Kein Rückfall | Fehlt das Token oder ist es abgelaufen, gilt keine lokale Rolle. Ist der Sperrstand veraltet, sind sensible und privilegierte Rechte verweigert; normale gelten bis zum Ablauf des Tokens (Core R38). Die Person sieht den Hinweis, sich neu anzumelden (MX4) | Offen |
+| R3 | Verknüpftes Konto mit Passwort angemeldet | Keine Rechte in der Registry. Nach der Anmeldung erscheint eine Seite mit dem Grund und dem Knopf «Mit EduKSX-Ident anmelden»; offen bleiben nur eigenes Konto und Abmelden (MX5) | Offen |
+| R4 | Bisherige lokale Rollen | Ruhen ab dem Verknüpfen (die Person sieht das vorher) und ab der Zuordnung der Schule nach R20. Wirksam werden sie nur nach dem Lösen **und** der Bestätigung durch eine andere Person, nie, solange Ident die Schule führt. Sie enden nach 12 Monaten, bei Ablauf, Austritt oder Löschung und stehen in der Auskunft. Verknüpfung und Ruhen stehen auch in einem Register, das nach einer Wiederherstellung zuerst angewendet wird (MX6, MX9) | Offen |
+| R5 | Organisation | Das Token muss genau die Schule der Instanz nennen (`EDUKSX_ORGANIZATION_ID`), geprüft **vor** der Anmeldung und vor dem Anlegen eines Kontos. Der Core bietet das für bestehende Konten noch nicht (Abschnitt 6). Zuordnung von Hand durch den Betrieb, nie über den Namen. Instanzen mit mehreren Schulen bleiben ausgenommen, bis #127 steht | Offen |
+| R6 | Zuordnung der Funktionen | Vorlage im Manifest, Tabelle in Abschnitt 4. Die Schule kann sie in Ident anpassen | Offen |
+| R7 | Neues Konto | Nur mit wirksamer Zuweisung zur Registry in dieser Schule. Ohne Zuweisung entsteht kein Datensatz. «Kein Passwort» ist ein eigener Zustand des Kontos: «Passwort vergessen», Einladung und Befehle heben ihn nicht auf und verraten ihn nicht. Die Verknüpfung lässt sich bei solchen Konten nicht selbst lösen; für eine neue Adresse gibt es einen festgelegten Weg mit geprüfter Identität | Offen |
+| R8 | Angaben für das neue Konto | Name und bestätigte E-Mail-Adresse, nur beim Anlegen; die Person wird dabei informiert. Bestehende Konten werden nie überschrieben. Ohne Zuweisung und bei vergebener Adresse erscheint derselbe Text, in beiden Fällen mit dem Hinweis auf das Verknüpfen | Offen |
+| R9 | Zweiter Faktor | Für Sitzungen über Ident gilt der von Ident belegte Faktor. Ist keiner belegt, keine Anmeldung und kein neues Konto; das setzt die Registry selbst durch, weil der Core ohne Beleg weitermacht. Der eigene Faktor bleibt für die Anmeldung mit Passwort. Löst R6 der Etappe 1 und Auflage 1299 ab, erst mit Paket B | Offen |
+| R10 | Frische Bestätigung | Aktionen mit frischem zweitem Faktor verlangen bei Sitzungen über Ident eine neue Bestätigung bei Ident, mit dem Zeitpunkt aus dem Token | Offen |
+| R11 | Entzug und Sperre | Sensible und privilegierte Rechte enden sofort mit der Meldung von Ident, spätestens mit dem Abgleich jede Minute; normale spätestens mit dem Ablauf des Tokens. Sperren gelten immer aus beiden Quellen (MX13), bei verknüpften Konten auch für das letzte Konto mit Administration. Das löst R13 der Etappe 1 für sie ab; den Rückweg sichern die Notfallkonten | Offen |
+| R12 | Austritt und fehlende Zuweisung | Austritt aus der Schule: Konto sperren. Keine Zuweisung zur Registry mehr: Der Abgleich mit Ident meldet das ohne Nennung einer Rolle; der Zugang ruht sofort, nach Bestätigung (frühestens 24 Stunden) gilt es als Austritt. In beiden Fällen Löschung 30 Tage nach der Sperre, nach Prüfung durch die Schule (#436); bleibt sie aus, wird erinnert. Ruhende Rollen zählen nicht als Zuweisung (KONZEPT-BESTANDSABGLEICH BA6, BA10) | Offen |
+| R13 | Kein Auszug aus Ident | Die Registry speichert Rollen aus Ident nicht am Konto. Unter Benutzer steht «Rollen in EduKSX-Ident» statt einer Rolle (MX12) | Offen |
+| R14 | Prüfungen ohne Sitzung | Verknüpfte Konten gelten als geschützt, weil ihre Rechte unbekannt sind. «Letztes Konto mit Administration» zählt nur lokale, wirksame Rollen. Hintergrundläufe handeln ohne Rechte einer Person (MX14) | Offen |
+| R15 | Schulleitung je Schulhaus | Bleibt eine fachliche Zuordnung in der Registry. Wählbar sind aktive Konten der Verwaltung Sek; die Rechte prüft erst die Sitzung der Person. Mails dazu enthalten nur einen Link, keine Angaben zu Kindern | Offen |
+| R16 | Rollen vergeben | Für verknüpfte Konten und nach der Zuordnung der Schule nur in Ident. Anlegen, Rollenwechsel und Anträge sind in der Registry dann geschlossen, mit Verweis auf Ident; sperren bleibt möglich | Offen |
+| R17 | Halt (AD30) | Mit der Zuordnung kommen die Rollen für den Halt aus Ident; vergeben und überprüft werden sie nur noch dort. Damit das Recht im Token ankommt, braucht jede dieser Funktionen eine kleine Rolle in der Registry (Abschnitt 4). Zugeordnet wird erst, wenn in Ident zwei Personen mit diesen Rollen besetzt sind | Offen |
+| R18 | Protokoll | Einträge zu Zugriff und Rechten nennen die Quelle (`local`, `ident`), ohne Kennung aus Ident und ohne Token. Ruhen, Bestätigen, Ablauf und die lokale Anmeldung eines verknüpften Kontos erhalten eigene Einträge mit Frist nach Auflage 1284 (MX16) | Offen |
+| R19 | Servicekonten | Wird die verantwortliche Person gesperrt, ruht das Servicekonto sofort. Bei Austritt Meldung und Fristen nach MX15 | Offen |
+| R20 | Übergang | **Ab dem Eintragen von Ident:** lokale Anmeldung mit Rollen höchstens 30 Tage (MX7). **Ab der Zuordnung der Schule:** Lokale Rollen mit privilegierten oder sensiblen Rechten ruhen sofort, das betrifft fast alle Rollen der Registry; übrige höchstens 30 Tage (MX9). Am Tag der Zuordnung müssen darum alle nötigen Zuweisungen in Ident wirksam sein | Offen |
+| R21 | Notfallkonten | Zwei lokale Notfallkonten ohne Fachdaten, bereit **vor** der Zuordnung der Schule. Sie prüfen den Anbieter und stellen den Modus zurück (MX10). Dieser Teil von #28 wird vorgezogen; der Hinweis «E-Mail und Passwort» bei einem Ausfall (R10 der Etappe 1) wird angepasst | Offen |
+
+## 4. Vorlage der Zuordnung
+
+Entscheidet der Plan zu #322; hier steht der Vorschlag, den auch das Issue nennt.
+
+| Funktion in Ident | Schlüssel | Rolle in der Registry | Status |
+| --- | --- | --- | --- |
+| Schulleitung | `pedagogy.principal` | Schulleitung, ohne «Rollenanträge bestätigen» | Offen |
+| Fachbereich Lernende | `administration.pupils` | Sekretariat (AHV-Nummer, besondere Angaben). Nicht `administration.clerk`, wie bisher im Issue und im Beispiel des Core: Diese Funktion haben zu viele Personen | Offen |
+| Fachbereich Sonderpädagogik | `administration.special_needs` | Sonderpädagogik | Offen |
+| Auskunft nach § 20 IDG | `governance.subject_access` | Auskunft, nur zusammen mit einer Fachrolle der Registry. Der Core vergibt sie nur an Personen mit einer Funktion der Schulverwaltung; Schulleitung und Systemadministration verlören sie. Bestehende Zuweisungen vorher prüfen | Offen |
+| Leitung Fachbereich Lernende | `administration.pupils_head` | fachlicher Teil von `admin` (Export, Einteilung, Abschluss), jedes Recht einzeln zugeteilt | Offen |
+| Systemadministration | `ict.system_admin` | technischer Teil von `admin` (Einstellungen, System, Servicekonten), ohne Daten der Lernenden | Offen |
+| Datenschutz, Informationssicherheit | `governance.data_protection_officer`, `governance.security_officer` | kleine Rolle nur für den Halt, ohne Daten der Lernenden | Offen |
+| Organisations-Admin | `org_admin` | keine Fachrolle; verwaltet Zuweisungen in Ident | Offen |
+| Primar-Verwaltung | `transition.administration`, `transition.administration_head` | nicht in #432, aber vor der Zuordnung der Schule nötig (#433) | Offen |
+
+## 5. Pakete
+
+| Nr. | Inhalt | Braucht | Status |
+| --- | --- | --- | --- |
+| 0 | Rest von #322: Rechte einstufen, Manifest nach neuem Modell für **alle** Rollen (auch Primar), mehrere Zuweisungen, Zugriffsprotokoll, Listen und Exporte prüfen; hinter einem Schalter, ab Werk aus | eigener Plan und Freigabe | Offen |
+| A | Rechte je Sitzung aus dem Token, Ruhen, Sperrstand, Prüfungen ohne Sitzung (R1–R6, R11, R13–R20) | 0, veröffentlichter Core mit #442, #439, #379 und #431, PR 429 gemergt. Vorher auch nicht in Teilen | Offen |
+| B | Zweiter Faktor von Ident (R9, R10) | Erprobung mit echtem Ident auf test (EduKSX-Core #402) | Offen |
+| C | Neues Konto, Austritt und fehlende Zuweisung (R7, R8, R12) | A, B, #431, #436 | Offen |
+| D | Zwei Notfallkonten (R21) | Teil von #28; vor der Zuordnung der Schule | Offen |
+
+**Reihenfolge auf test:** 0 bauen und einschalten, Manifest in Ident freigeben, Zuweisungen dort erfassen, Notfallkonten
+einrichten, dann A und B zusammen einschalten, zuletzt C. A nie ohne B: Der Core gäbe privilegierte Rechte aus dem Token auch
+ohne belegten zweiten Faktor. Alles bleibt hinter den Umgebungsvariablen der Etappe 1 und einem eigenen Schalter, ab Werk aus. Der Rückweg ist
+der Schalter; ruhende Rollen leben dabei nicht wieder auf.
+
+## 6. Voraussetzungen
+
+| Punkt | Wo | Status |
+| --- | --- | --- |
+| Lokale und Ident-Rollen nebeneinander: Konzept | EduKSX-Architektur #325 | 🟢 Erledigt |
+| Quelle je Sitzung, Ruhen, Sperrstand je Quelle | EduKSX-Core #442 | Offen |
+| Organisation beim Anmelden anfordern und **vor** der Anmeldung gegen die eigene Schule prüfen | EduKSX-Core #439 (Prüfung zu ergänzen) | Offen |
+| Primar-Konten: Führt Ident die Schule, ruhen auch ihre Rollen (MX9), und die Gemeinden könnten keine Listen mehr liefern. Vor der Zuordnung #433 umsetzen oder im Konzept eine Ausnahme beschliessen | #433, EduKSX-Architektur | Offen |
+| Anmeldung ohne belegten Faktor: Das Konzept lässt dann den eigenen Faktor des Moduls zu, R9 ist strenger | EduKSX-Architektur, zu bestätigen | Offen |
+| Sekretariat zu `administration.pupils` statt `administration.clerk` | EduKSX-Architektur und EduKSX-Core, zu bestätigen | Offen |
+| Zuweisungen in Ident auf test durchspielen, Manifest der Registry freigeben | EduKSX-Ident #36 | Im Test |
+| Bestandsabgleich: einziger Auslöser für «keine Zuweisung mehr», dazu verpasste Entzüge | #431 | Offen – vor Paket C |
+| Etappe 1 auf prod nicht allein einschalten: MX5 und MX7 gelten, sobald Ident angeschlossen ist | PR 429, Plan 430 Abschnitt 3 | Offen |
+
+## 7. Offene Punkte
+
+| Nr. | Frage | Empfehlung | Status |
+| --- | --- | --- | --- |
+| O1 | Weg A oder B (Abschnitt 2) | A | Offen – Entscheid Projektverantwortliche:r |
+| O2 | Konten ohne Verknüpfung und ohne wirksame lokale Rolle fallen aus dem Abgleich. Nach welcher Zeit ohne Anmeldung melden, sperren und löschen? | 12 Monate, wie bei anderen ungenutzten Konten | Offen – vor Paket C |
+| O3 | Wer öffnet die Übersicht der Administration, wenn `admin` geteilt ist? | Beide Teile, jeder sieht nur seine Kacheln | Offen – Plan #322 |
+
+## 8. Nicht in #432
+
+Eigene Issues, zum Teil Voraussetzung (Abschnitt 6): Primar-Konten (#433), Bestandsabgleich (#431). Ohne Bezug: Back-Channel-Logout
+(#434), Umschalten auf «Nur noch Ident» (#28, ohne die Notfallkonten), Eltern und
+Klassenlehrpersonen (Zugang ohne Konto), Passkey-Pflicht (#435).

@@ -68,7 +68,10 @@ class EndAllSessionsCommand extends Command
         }
         // nochmals: Wer inzwischen mit einem offenen Code oder Link hereinkam, hat eine neue Sitzung
         $ended += $this->sessions()->delete();
-        SecurityLog::record('system.sessions_ended', null, ['count' => $ended, 'password_links' => $links] + ($failed === [] ? [] : ['failed' => $failed]), $reason);
+        // Brach der Widerruf ab, ist die Zahl der Links unbekannt und fehlt im Nachweis
+        SecurityLog::record('system.sessions_ended', null, ['count' => $ended]
+            + (in_array('password_links', $failed, true) ? [] : ['password_links' => $links])
+            + ($failed === [] ? [] : ['failed' => $failed]), $reason);
         if ($failed !== []) {
             $this->error("{$ended} Sitzungen beendet, aber nicht alle Codes und Passwort-Links sind ungültig (".implode(', ', $failed).'). Befehl wiederholen.');
 

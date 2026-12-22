@@ -10,11 +10,13 @@ use App\Models\User;
 use App\Transition\Access\OneTimeCodes;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -162,6 +164,28 @@ final class EndAllSessionsTest extends TestCase
         Auth::logout();
         $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => $user->email, '--rolle' => 'reader', '--zuruecksetzen' => true]));
         $this->assertSame([], PasswordLinks::open());
+    }
+
+    public function test_alter_eintrag_ohne_angabe_gilt_als_offen_und_neues_passwort_bleibt(): void
+    {
+        $admin = $this->signIn('admin');
+        $user = User::factory()->role('reader')->create();
+        // Eintrag von vor #408: ohne die Angabe password_link
+        SecurityLog::record('delivery.reminded', null, ['user_id' => $user->id], null, new Actor('user', $admin->id));
+        $this->assertSame([$user->id], PasswordLinks::open());
+
+        // Während des Widerrufs setzt die Person ihr Passwort: Es wird nicht überschrieben
+        $new = null;
+        DB::listen(function (QueryExecuted $query) use (&$new, $user): void {
+            if ($new === null && str_starts_with($query->sql, 'select') && str_contains($query->sql, 'security_events')) {
+                $new = Hash::make('Neues-Passwort-2026');
+                DB::table('users')->where('id', $user->id)->update(['password' => $new]);
+            }
+        });
+        $this->assertSame(0, PasswordLinks::revokeOpen());
+        $this->assertNotNull($new);
+        $this->assertSame($new, $user->refresh()->password);
+        $this->assertSame(1, PasswordLinks::revokeOpen());
     }
 
     public function test_teilfehler_wird_gemeldet_und_protokolliert(): void

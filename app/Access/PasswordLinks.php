@@ -39,7 +39,8 @@ final class PasswordLinks
             if ($event->action === self::USED) {
                 unset($open[$id]);
             } elseif (in_array($event->action, self::ISSUED_IF_MARKED, true)) {
-                if (($details['password_link'] ?? false) === true) {
+                // Einträge von vor #408 haben die Angabe nicht: im Zweifel gilt der Link als offen
+                if (($details['password_link'] ?? true) === true) {
                     $open[$id] = true;
                 }
             } elseif ($event->actor_type === 'user') {
@@ -56,12 +57,15 @@ final class PasswordLinks
     /** Alle offenen Links ungültig machen; gibt die Anzahl der Konten zurück. */
     public static function revokeOpen(): int
     {
+        // ohne Eloquent: der Notfall betrifft alle Schulen der Instanz. Hashes vor dem Protokoll lesen und nur bei
+        // unverändertem Hash ersetzen: Ein inzwischen gesetztes Passwort hat den Link schon ungültig gemacht
+        $hashes = DB::table('users')->pluck('password', 'id');
         $count = 0;
         foreach (self::open() as $id) {
-            // ohne Eloquent: der Notfall betrifft alle Schulen der Instanz. Nur bei unverändertem Hash: Ein gerade
-            // gesetztes Passwort hat den Link schon ungültig gemacht
-            $hash = DB::table('users')->where('id', $id)->value('password');
-            $count += DB::table('users')->where('id', $id)->where('password', $hash)
+            if (! $hashes->has($id)) {
+                continue;
+            }
+            $count += DB::table('users')->where('id', $id)->where('password', $hashes->get($id))
                 ->update(['password' => Hash::make(AccountAdministration::unusablePassword())]);
         }
 

@@ -15,7 +15,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | Renovate entfernt, Dependabot schlägt `eduksx/core` als eigenen PR ohne Wartezeit vor (Entscheid Markus 22.12.2026) | Im Test |
 | Vor dem Merge eines Core-PR die Versionshinweise von Core auf Brüche prüfen, nie automatisch mergen | Offen (Daueraufgabe) |
-| Falls die Renovate-App installiert ist: Zugriff auf dieses Repository entziehen (Projektverantwortliche:r) | Offen |
+| Renovate-App (laut bisheriger `blueprint.toml` installiert): Zugriff auf dieses Repository entziehen und bestätigen (Projektverantwortliche:r) | Offen |
 | Sofort-Ausrollen auf test (`test-freigeben`) endet mit HTTP 403, Ursache im Baustein des Blueprints (my-github-blueprint #222); Komodo holt `:test` über die regelmässige Abfrage | Offen |
 
 ## Nachtrag 2026-12-22: Basis-Images und Blueprint-Abweichungen (#400, #395)

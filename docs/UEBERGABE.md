@@ -3,7 +3,7 @@
 Stand: **2026-12-11 (Version 0.3.0, Arbeit an 0.4.0)** – Release 0.3.0, nächste Version 0.4.0 (Meilenstein Nr. 8).
 In Arbeit für 0.4.0: Menü Übertritt neu und Bereich «Zuteilung» (Sammel-Issue #189, Pakete Z0–Z9, siehe Nachtrag
 2026-12-11) sowie Leitfaden Zweitgespräche (#213–#218, siehe Nachtrag 2026-12-11, Leitfaden). Neu in 0.3.0: Klasseneinteilung (#31), Primar-Verwaltung von Hand (#180), Versand nach Mailart (#131),
-Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Updates per Renovate (#173), Wartung (#105,
+Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Updates per Renovate (#173, bis #405), Wartung (#105,
 #172, #2). DEV wird bei jedem Push auf `main` ausgerollt.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
@@ -43,7 +43,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | Alle `FROM`-Zeilen im `Dockerfile` mit Digest; `composer` und `node` als eigene Stufen, damit Dependabot sie erkennt | Erledigt |
 | Dependabot für `docker` (wöchentlich, Wartezeit 5 Tage). Einen PR für ein Basis-Image vor dem Merge mit `image` von Hand bauen (Branch wählen, «deploy» aus): Im PR baut die CI kein Image | Erledigt (Lauf erkennt die Images, noch kein Update) |
-| Neues Image auf test ausrollen, Image-Scan (MarKusSX-Operation #235) prüfen | Erledigt (22.12.2026, Commit 1267980, 12 von 12 Images ohne Fehler geprüft) |
+| Neues Image auf test ausrollen, Image-Scan (MarKusSX-Operation #235) prüfen | Erledigt (22.12.2026, Commit 1267980, Lauf vollständig, 12 von 12 Images); die Auswertung der Befunde führt MarKusSX-Operation |
 | `codeql-erweitert.yml` auf Blueprint 0.15.0 mit CodeQL-Action 4.39.7 | Erledigt |
 | Eintrag `codeql-erweitert.yml` in `[aktualisieren] eigene_dateien` entfernt: Die Datei entspricht ab Blueprint 0.16.0-beta.4 wieder der Vorlage | Erledigt |
 | Kurztext des Meilensteins 0.6.0 (Regel M2): Entscheid Markus 22.12.2026, vorerst ohne, bis der Inhalt feststeht. «Konformität prüfen» meldet das bis dahin weiter | Offen |

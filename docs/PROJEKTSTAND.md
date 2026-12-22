@@ -14,11 +14,11 @@
 
 > 2026-12-22: GitHub-Blueprint 0.16.0 (Regeln für KI-Agenten, Abschlussregeln, Sofort-Ausrollen auf test).
 >
-> 2026-12-22: `eduksx/core` 0.10.0 mit Migration `2026_12_19_000100_add_erasable_to_security_events` und `league/commonmark` 2.11.1 (#407). Auflage 1277 für Core 0.10.0 geprüft, auf test geprüft.
+> 2026-12-22: `eduksx/core` 0.10.0 mit Migration `2026_12_19_000100_add_erasable_to_security_events` und `league/commonmark` 2.11.1 (#407). Auflage 1277 für Core 0.10.0 geprüft. Migration auf test gelaufen.
 
 > 2026-12-22: Renovate entfernt, neue Versionen von `eduksx/core` schlägt Dependabot als eigenen PR ohne Wartezeit vor (#405, PR #406). Renovate-App deinstalliert.
 
-> 2026-12-22: Basis-Images im `Dockerfile` per Digest festgelegt, Dependabot für `docker` (#400); `codeql-erweitert.yml` auf Blueprint 0.15.0 mit CodeQL-Action 4.39.7 (#395). PR #401, keine Migration. Auf test ausgerollt, Image-Scan ohne Fehler.
+> 2026-12-22: Basis-Images im `Dockerfile` per Digest festgelegt, Dependabot für `docker` (#400); `codeql-erweitert.yml` auf Blueprint 0.15.0 mit CodeQL-Action 4.39.7 (#395). PR #401, keine Migration. Auf test ausgerollt, Image-Scan vollständig gelaufen.
 
 > 2026-12-16: Rückmeldung Leitung Verwaltung (#324–#330): Resultat nach dem Abschluss mit «nicht einzuteilen», Sportschule, Aktennotiz ZE2, Frist und Erinnerung Unterschriften, Prüfliste Elternadressen und «keine Zustellung», Excel-Vorlage der Liste, Begriffe, weitere Termine mit Ferienwarnung und Terminliste, Elterninformation zur Unterschrift (Seite und PDF). Auflagen 1220–1246, Entscheide U65–U74.
 

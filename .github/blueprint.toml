@@ -315,7 +315,7 @@ label = "blueprint"
 startseite_geprueft = true
 # Erledigte Einstellungen «von Hand» (Kennungen aus .github/blueprint/von_hand.py, z. B. ["release_immutability",
 # "push_limit"]). Auch durch einen KI-Agenten im eingebauten Browser – nur mit Zustimmung der verantwortlichen Person.
-von_hand_erledigt = ["release_immutability", "push_limit", "auto_close_issues", "code_review_limits", "sponsorships", "klassischer_branch_schutz", "renovate_app"]
+von_hand_erledigt = ["release_immutability", "push_limit", "auto_close_issues", "code_review_limits", "sponsorships", "klassischer_branch_schutz"]
 # Nach jeder Prüfung (auch nach dem Merge eines Update-PRs) das Ergebnis an den Blueprint melden, der seine Seite
 # «Projekte» nachführt. Secret BLUEPRINT_MELDE_TOKEN (nur my-github-blueprint, «Contents: Read and write») oder
 # BLUEPRINT_ADMIN_TOKEN mit Zugriff auf den Blueprint; private Repositorys melden ohne Namen.
@@ -515,7 +515,8 @@ pakete = [{ name = "@eduksx/ui", repo = "MarkusKeller8200/EduKSX-UI", kennung = 
 # Label «abhaengigkeiten», kein Automerge), und dependabot.yml nimmt sie per «ignore» aus (keine doppelten PRs).
 # Voraussetzung: Renovate-GitHub-App für das Repository installieren (von Hand, Kennung renovate_app). Bei Composer
 # braucht der vcs-Eintrag in composer.json den Paketnamen («"name": "eduksx/core"»).
-pakete = ["eduksx/core"]          # z. B. ["eduksx/core"] oder ["@eduksx/ui"]
+# Leer seit #405: eduksx/core kommt von Packagist, Dependabot schlägt es vor (.github/dependabot.yml).
+pakete = []                       # z. B. ["eduksx/core"] oder ["@eduksx/ui"]
 intervall = "weekly"              # "daily", "weekly" oder "monthly"
 
 [test_ausrollen]

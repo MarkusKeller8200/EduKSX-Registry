@@ -9,6 +9,16 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-22 (2): Core-Updates über Dependabot (#405)
+
+| Punkt | Status |
+| --- | --- |
+| Renovate entfernt, Dependabot schlägt `eduksx/core` als eigenen PR ohne Wartezeit vor (Entscheid Markus 22.12.2026) | Im Test |
+| Core 0.10.0 braucht eine Migration für `security_events`, die Dependabot nicht mitbringt: den PR nicht allein mergen (#407) | Offen |
+| Vor dem Merge eines Core-PR die Versionshinweise von Core auf Brüche und neue Migrationen prüfen, nie automatisch mergen | Offen (Daueraufgabe) |
+| Renovate-App (laut bisheriger `blueprint.toml` installiert): Zugriff auf dieses Repository entziehen und bestätigen (Projektverantwortliche:r) | Offen |
+| Sofort-Ausrollen auf test (`test-freigeben`) endet mit HTTP 403, Ursache im Baustein des Blueprints (my-github-blueprint #222); Komodo holt `:test` über die regelmässige Abfrage | Offen |
+
 ## Nachtrag 2026-12-22: Basis-Images und Blueprint-Abweichungen (#400, #395)
 
 | Punkt | Status |

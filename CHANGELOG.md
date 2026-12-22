@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Halt im Sicherheitsprotokoll (#415):** Bei Vorfall, Gesuch oder Verfahren nehmen zwei Personen der Schule benannte
+  Einträge von der Löschung aus. Neues Menü «Sicherheitsprotokoll» mit «Halt», «Zuweisungen» und «Überprüfung» (Seiten
+  aus Core), sichtbar nur mit einer Zuweisung; bestehende Rollen bleiben unverändert. Sieben Migrationen aus Core 0.9/0.10
+  (`2026_12_18_000100` bis `000400`, `000600`, `000700`, `004000`). In Produktion erst mit
+  `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true`; Einrichtung in `DEPLOY.md`. Auflagen 1286, 1288–1294.
 - **Alle Sitzungen beenden (#408):** Notfallbefehl `registry:sitzungen-beenden`. Ohne `--ausfuehren` nur Vorschau mit
   Anzahlen, ausführen mit Vorfallnummer (`--grund`). Offene Passwort-Links und Einmalcodes der Klassenlehrpersonen
   gelten danach nicht mehr. Ablauf in `DEPLOY.md` «Alle Sitzungen beenden».

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Access\AccountAdministration;
+use App\Access\AuditHoldArea;
 use App\Models\RoleRequest;
 use App\Models\User;
 use App\Testing\TestMode;
@@ -16,7 +17,7 @@ use Illuminate\Support\Str;
  * Lokales Konto der Verwaltung Sek anlegen bzw. zurücksetzen (Entscheid U6). Gibt ein einmaliges Passwort aus; den
  * zweiten Faktor (TOTP) richtet die Person beim ersten Anmelden ein. Keine Registrierung über die Oberfläche.
  * Sensible Rollen (school_head, special_needs, secretariat) nur mit --auftrag (Referenz des schriftlichen Auftrags, Auflage 84:
- * Geschäftsnummer, keine Namen); die Referenz steht im Sicherheitsprotokoll. E-Mail nur aus den erlaubten Domains
+ * Geschäftsnummer, keine Namen), ebenso Konten mit einer Zuweisung für den Halt im Sicherheitsprotokoll (#415); die Referenz steht im Sicherheitsprotokoll. E-Mail nur aus den erlaubten Domains
  * (Administration › Einstellungen «Erlaubte Domains der Schule», #320). Ein Rollenwechsel setzt role_changed_at (Sperrfrist für Bestätigungen).
  */
 class CreateAccountCommand extends Command
@@ -26,7 +27,7 @@ class CreateAccountCommand extends Command
         {--name= : Anzeigename (Vorgabe: Teil vor dem @)}
         {--rolle=reader : reader, editor, admin, school_head, special_needs oder secretariat}
         {--zuruecksetzen : Bestehendes Konto: neues Passwort, zweiten Faktor neu einrichten}
-        {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht für school_head, special_needs und secretariat)}';
+        {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht für school_head, special_needs, secretariat und Konten mit Zuweisung für den Halt)}';
 
     protected $description = 'Lokales Konto der Verwaltung anlegen oder zurücksetzen (einmaliges Passwort, TOTP beim ersten Anmelden)';
 
@@ -81,6 +82,11 @@ class CreateAccountCommand extends Command
 
                 return self::FAILURE;
             }
+            if (mb_strlen($mandate) < 3 && AuditHoldArea::assigned($user)) {
+                $this->error('Dieses Konto hat eine Zuweisung für den Halt im Sicherheitsprotokoll. Dafür ist --auftrag mit der Referenz des schriftlichen Auftrags nötig.');
+
+                return self::FAILURE;
+            }
             $previousRole = $user->role;
             $user->forceFill([
                 'password' => $password,
@@ -92,8 +98,8 @@ class CreateAccountCommand extends Command
                 'two_factor_last_step' => null,
                 'disabled_at' => null,
             ])->save();
-            LocalLogin::log('password.reset', $user->organization_id, null, ['user_id' => $user->id], 'registry:konto-anlegen');
-            LocalLogin::log('mfa.reset', $user->organization_id, null, ['user_id' => $user->id], 'registry:konto-anlegen');
+            LocalLogin::log('password.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
+            LocalLogin::log('mfa.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
             if ($previousRole !== $role) {
                 LocalLogin::log('roles.changed', $user->organization_id, null, ['user_id' => $user->id, 'from' => $previousRole, 'to' => $role, 'via' => 'command'], $this->reason($mandate));
             }

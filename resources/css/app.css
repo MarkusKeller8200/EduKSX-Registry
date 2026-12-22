@@ -9,3 +9,141 @@
 
 @source '../views';
 @source '../../node_modules/@eduksx/ui/dist';
+
+/*
+ * Seiten aus eduksx/core für den Halt im Sicherheitsprotokoll (#415). Der Core liefert die Inhalte ohne Klassen, darum
+ * Regeln je Element, begrenzt auf den Rahmen resources/views/vendor/eduksx/access/layout.blade.php.
+ */
+@layer components {
+    .rechte {
+        @apply mx-auto flex max-w-6xl flex-col gap-6 p-4 text-sm sm:p-6;
+    }
+
+    .rechte :where(a, button, input, select):focus-visible {
+        @apply outline-2 outline-offset-2 outline-ring;
+    }
+
+    .rechte a {
+        @apply underline underline-offset-4;
+    }
+
+    .rechte .rechte-sprung {
+        @apply sr-only focus:not-sr-only;
+    }
+
+    .rechte header {
+        @apply flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-border pb-3;
+    }
+
+    .rechte nav ul {
+        @apply flex flex-wrap gap-4;
+    }
+
+    .rechte nav a {
+        @apply inline-block py-1 no-underline hover:underline;
+    }
+
+    .rechte nav a[aria-current='page'] {
+        @apply border-b-2 border-current font-semibold;
+    }
+
+    .rechte main,
+    .rechte .rechte-inhalt {
+        @apply flex min-w-0 flex-col gap-4;
+    }
+
+    .rechte .rechte-inhalt {
+        @apply overflow-x-auto p-1 focus-visible:outline-2 focus-visible:outline-ring;
+    }
+
+    .rechte h1 {
+        @apply text-2xl font-semibold;
+    }
+
+    .rechte h2 {
+        @apply mt-4 text-lg font-semibold;
+    }
+
+    .rechte .rechte-meldung,
+    .rechte .rechte-fehler,
+    .rechte .rechte-hinweis {
+        @apply rounded-md border border-border bg-muted p-3;
+    }
+
+    .rechte .rechte-fehler {
+        @apply border-destructive;
+    }
+
+    .rechte dl {
+        @apply mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr];
+    }
+
+    .rechte dt {
+        @apply font-medium;
+    }
+
+    .rechte table {
+        @apply w-full;
+    }
+
+    .rechte caption {
+        @apply py-2 text-left text-muted-foreground;
+    }
+
+    .rechte :where(th, td) {
+        @apply border-b border-border px-3 py-2 text-left align-top font-normal;
+    }
+
+    .rechte thead th {
+        @apply font-semibold;
+    }
+
+    .rechte tbody th {
+        @apply min-w-48 break-all;
+    }
+
+    .rechte td form {
+        @apply mb-2 flex flex-wrap items-center gap-2;
+    }
+
+    .rechte :where(main, .rechte-inhalt) > form {
+        @apply flex max-w-xl flex-col gap-4;
+    }
+
+    .rechte form p {
+        @apply flex flex-col gap-1;
+    }
+
+    .rechte fieldset {
+        @apply flex flex-col gap-3 rounded-md border border-border p-3;
+    }
+
+    .rechte legend,
+    .rechte label {
+        @apply font-medium;
+    }
+
+    .rechte form span {
+        @apply text-muted-foreground;
+    }
+
+    .rechte :where(input:not([type='checkbox'], [type='hidden']), select) {
+        @apply min-h-9 rounded-md border border-input bg-background px-3 py-1;
+    }
+
+    .rechte button {
+        @apply min-h-9 w-fit cursor-pointer rounded-md border border-input bg-background px-3 py-1 font-medium hover:bg-muted;
+    }
+
+    .rechte .rechte-inhalt > form > button {
+        @apply border-transparent bg-primary text-primary-foreground hover:bg-primary/90;
+    }
+
+    /* «Konto sperren» steht als eigenes Formular mit verborgenem Konto: kein Hauptknopf */
+    .rechte
+        .rechte-inhalt
+        > form:has(> input[type='hidden'][name='konto'])
+        > button {
+        @apply border-input bg-background text-foreground hover:bg-muted;
+    }
+}

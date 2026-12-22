@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Access\AuditHoldArea;
 use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Demo\DemoTour;
@@ -133,6 +134,9 @@ class HandleInertiaRequests extends Middleware
             $can['parent_access.write'] = false;
             $can['parent_reports.write'] = false;
         }
+
+        // Halt im Sicherheitsprotokoll (#415): Menüpunkte nach den Zuweisungen des Core, nicht nach der Rolle
+        $can += AuditHoldArea::links($user);
 
         // Ruhende Bereiche (#345, #346): kein Menüpunkt; das Gate bleibt (Auskunft)
         return Features::hide($can);

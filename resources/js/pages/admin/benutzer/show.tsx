@@ -111,7 +111,7 @@ export default function UserShow({
                 <Alert variant="info">
                     {account.protected_until && !escalating
                         ? `Geschütztes Konto bis ${account.protected_until} Uhr (Rolle mit erweiterten Rechten kürzlich entzogen): `
-                        : 'Geschütztes Konto (Administration oder sensible Rolle): '}
+                        : 'Geschütztes Konto (Administration, sensible Rolle oder Zuweisung für den Halt im Sicherheitsprotokoll): '}
                     E-Mail, Passwort und zweiter Faktor werden hier nicht
                     geändert, nur per Befehl mit Auftragsreferenz.
                 </Alert>
@@ -131,6 +131,9 @@ export default function UserShow({
                     <dd>{account.disabled ? 'ja' : 'nein'}</dd>
                     <dt className="text-muted-foreground">Letzte Anmeldung</dt>
                     <dd>{formatDate(account.last_login_on)}</dd>
+                    {/* für Halt und Zuweisungen (#415): dort stehen Konten nur mit Kennung */}
+                    <dt className="text-muted-foreground">Kennung</dt>
+                    <dd className="break-all">{account.id}</dd>
                 </dl>
             </PageSection>
 

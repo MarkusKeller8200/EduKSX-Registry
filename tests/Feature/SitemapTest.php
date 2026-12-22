@@ -36,6 +36,11 @@ final class SitemapTest extends TestCase
         // Kennzahlen aus eduksx/core ab 0.9.0 (Core #161), keine Seite (#381); siehe CORE_ROUTES
         '/metrics',
         '/_inertia/devtools/entries', '/_inertia/devtools/entries/{id}',
+        // Rechteverwaltung aus eduksx/core: nur Halt, Zuweisungen und Überprüfung sind offen, der Rest antwortet mit 404
+        // (#415, geprüft in AuditHoldPagesTest::test_uebrige_seiten_der_rechteverwaltung_bleiben_zu)
+        '/verwaltung/rechte', '/verwaltung/rechte/zuordnung', '/verwaltung/rechte/zuordnung/{id}', '/verwaltung/rechte/inspektor',
+        '/verwaltung/rechte/protokoll', '/verwaltung/rechte/plattform', '/verwaltung/rechte/vorschlaege', '/verwaltung/rechte/rollen',
+        '/verwaltung/rechte/rollen/{key}',
         // unbekannte Adresse: Seite «Seite nicht gefunden» (#308)
         '/{fallbackPlaceholder}',
         // feste Menüadressen und alte Adressen: Weiterleitung

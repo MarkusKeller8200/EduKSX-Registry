@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\AccountAdministration;
+use App\Access\PrimaryStaff;
 use App\Auth\TwoFactor;
 use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
@@ -16,11 +17,13 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -211,6 +214,49 @@ final class PrimaryStaffTest extends TestCase
         $this->assertNotNull(User::query()->find($person->id));
     }
 
+    public function test_gleichzeitig_bestaetigt_wird_nicht_mehr_abgelehnt(): void
+    {
+        $pending = $this->person('n.muster@beispielhausen.example', confirmed: false);
+        $sek = User::factory()->role('editor')->withTwoFactor()->create();
+        // Stand der zweiten Anfrage: vor der Bestätigung gelesen, Konto noch «wartend»
+        $stale = User::query()->with('primaryProfile')->findOrFail($pending->id);
+        $staff = app(PrimaryStaff::class);
+
+        $staff->confirm($sek, $pending);
+        try {
+            $staff->reject($sek, $stale);
+            $this->fail('bestätigtes Konto abgelehnt');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('account', $e->errors());
+        }
+
+        $this->assertTrue($pending->refresh()->isActive());
+        $this->assertTrue((bool) $pending->primaryProfile?->isConfirmed());
+        $this->assertFalse(DB::table('security_events')->where('action', 'primary_staff.rejected')->exists());
+    }
+
+    public function test_gleichzeitig_abgelehnt_wird_nicht_mehr_bestaetigt(): void
+    {
+        $pending = $this->person('n.muster@beispielhausen.example', confirmed: false);
+        $sek = User::factory()->role('editor')->withTwoFactor()->create();
+        $stale = User::query()->with('primaryProfile')->findOrFail($pending->id);
+        $staff = app(PrimaryStaff::class);
+
+        $staff->reject($sek, $pending);
+        foreach (['confirm', 'reject'] as $step) {
+            try {
+                $staff->{$step}($sek, $stale);
+                $this->fail($step.' auf ein gelöschtes Konto');
+            } catch (ValidationException $e) {
+                $this->assertStringContainsString('inzwischen gelöscht', $e->errors()['account'][0]);
+            }
+        }
+
+        Mail::assertNotQueued(AccountInvitationMail::class);
+        $this->assertSame(1, DB::table('security_events')->where('action', 'primary_staff.rejected')->count());
+        $this->assertFalse(DB::table('security_events')->where('action', 'primary_staff.confirmed')->exists());
+    }
+
     public function test_bearbeiten_ohne_email_und_notiz_nicht_im_protokoll(): void
     {
         $person = $this->person('n.muster@beispielhausen.example');
@@ -356,6 +402,38 @@ final class PrimaryStaffTest extends TestCase
         $this->assertNull(User::query()->find($old->id));
         $this->assertNotNull(User::query()->find($fresh->id));
         $this->assertNotNull(User::query()->find($confirmed->id));
+    }
+
+    public function test_loeschlauf_prueft_nach_der_sperre_und_laeuft_nach_einem_fehler_weiter(): void
+    {
+        $people = [];
+        foreach (['a', 'b', 'c', 'd'] as $name) {
+            $people[] = $this->person($name.'@beispielhausen.example', confirmed: false);
+        }
+        DB::table('primary_office_profiles')->update(['created_at' => now()->subDays(31)]);
+        // der Lauf hat alle vier gelesen: Das erste Löschen scheitert, beim zweiten wird ein weiteres Konto bestätigt
+        $order = [];
+        $confirmed = null;
+        User::deleting(function (User $user) use (&$order, &$confirmed, $people): void {
+            $order[] = $user->id;
+            if (count($order) === 1) {
+                throw new RuntimeException('Erfundener Fehler mit '.$user->email);
+            }
+            if ($confirmed === null) {
+                $confirmed = collect($people)->pluck('id')->diff($order)->first();
+                DB::table('primary_office_profiles')->where('user_id', $confirmed)->update(['confirmed_at' => now()]);
+            }
+        });
+        Log::spy();
+
+        $this->artisan('registry:primar-personen-aufraeumen')
+            ->expectsOutputToContain('Unbestätigte Personen gelöscht: 2.')
+            ->expectsOutputToContain('Nicht gelöscht wegen eines Fehlers: 1.')
+            ->assertFailed();
+
+        $this->assertEqualsCanonicalizing([$order[0], $confirmed], User::query()->whereIn('id', collect($people)->pluck('id'))->pluck('id')->all());
+        Log::shouldHaveReceived('error')->once()->with('registry.primary_staff.purge_failed', ['exception' => RuntimeException::class]);
+        $this->assertSame(2, DB::table('security_events')->where('action', 'primary_staff.expired')->count());
     }
 
     public function test_ohne_frischen_zweiten_faktor_keine_aenderung(): void

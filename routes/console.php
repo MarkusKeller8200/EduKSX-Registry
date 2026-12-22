@@ -6,8 +6,8 @@ use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Facades\Schedule;
 
 // Mehrere Schulen (KONZEPT-MANDANTEN, #123): jeder Befehl läuft für jede zugeordnete Schule, sonst wie bisher einmal
-// $reportFailures: Fehlercodes der Schulen sammeln und am Schluss als Ausnahme (nur Anzahl) melden, bisher nur für
-// registry:loeschfristen (#22); mit einer Schule meldet Schedule::command den Fehlercode selbst
+// $reportFailures: Fehlercodes der Schulen sammeln und am Schluss als Ausnahme (nur Anzahl) melden, für
+// registry:loeschfristen (#22) und registry:primar-personen-aufraeumen (#417); mit einer Schule meldet Schedule::command den Fehlercode selbst
 $perSchool = static fn (string $command, bool $reportFailures = false): Event => Organization::multiTenant()
     ? Schedule::call(static fn () => Organization::callForEachTenant($command, $reportFailures))
     : Schedule::command($command);
@@ -19,7 +19,7 @@ $perSchool('registry:import-aufraeumen')->hourly()->name('registry-import-stagin
 $perSchool('registry:rollenantraege-aufraeumen')->dailyAt('03:17')->name('registry-role-requests-prune')->withoutOverlapping();
 
 // Unbestätigte Personen der Primar-Verwaltung nach 30 Tagen löschen (#159 Teil A, Auflage 436)
-$perSchool('registry:primar-personen-aufraeumen')->dailyAt('03:23')->name('registry-primary-staff-prune')->withoutOverlapping();
+$perSchool('registry:primar-personen-aufraeumen', true)->dailyAt('03:23')->name('registry-primary-staff-prune')->withoutOverlapping();
 
 // Entschiedene Meldungen der Eltern 30 Tage nach dem Entscheid löschen (#225, Auflage 741)
 $perSchool('registry:elternmeldungen-aufraeumen')->dailyAt('03:29')->name('registry-parent-reports-prune')->withoutOverlapping();

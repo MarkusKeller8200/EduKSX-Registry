@@ -17,8 +17,13 @@ class PrunePendingPrimaryStaffCommand extends Command
 
     public function handle(): int
     {
-        $deleted = PrimaryStaff::purgePending();
+        ['deleted' => $deleted, 'failed' => $failed] = PrimaryStaff::purgePending();
         $this->info("Unbestätigte Personen gelöscht: {$deleted}.");
+        if ($failed > 0) {
+            $this->error("Nicht gelöscht wegen eines Fehlers: {$failed}. Der nächste Lauf versucht es erneut.");
+
+            return self::FAILURE;
+        }
 
         return self::SUCCESS;
     }

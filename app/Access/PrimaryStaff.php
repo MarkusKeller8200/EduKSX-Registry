@@ -13,10 +13,13 @@ use App\Testing\TestMode;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Personen der Schulverwaltung einer Primarschulgemeinde (#159 Teil A, Auflagen 430–436).
@@ -117,6 +120,8 @@ final class PrimaryStaff
         $profile->assertLockVersion($lockVersion);
         $fields = self::fields($data);
         DB::transaction(function () use ($actor, $target, $profile, $fields): void {
+            // zuerst das Konto sperren, wie beim Bestätigen und Löschen (sonst gegenseitiges Warten möglich)
+            User::query()->whereKey($target->id)->lockForUpdate()->first();
             $profile->fill($fields);
             $changed = array_keys($profile->getDirty());
             $profile->save();
@@ -151,32 +156,39 @@ final class PrimaryStaff
         ))->signedBy($municipality));
     }
 
-    /** Sek bestätigt eine wartende Person: entsperren, Einladung mit Link zum Setzen des Passworts. */
+    /**
+     * Sek bestätigt eine wartende Person: entsperren, Einladung mit Link zum Setzen des Passworts. Der Status zählt erst
+     * nach der Sperre des Kontos, damit gleichzeitiges Bestätigen und Ablehnen nicht beide wirken (#417).
+     */
     public function confirm(User $actor, User $target): void
     {
         $this->denyTestMode($actor, $target);
-        $this->denyNotPending($target);
         DB::transaction(function () use ($actor, $target): void {
-            $target->forceFill(['disabled_at' => null, 'password' => AccountAdministration::unusablePassword()])->save();
-            $profile = $target->primaryProfile;
-            if ($profile instanceof PrimaryOfficeProfile) {
-                $profile->forceFill(['confirmed_at' => now(), 'confirmed_by_id' => $actor->id])->save();
+            $locked = User::query()->lockForUpdate()->find($target->id);
+            if (! $locked instanceof User) {
+                $this->denyDeleted();
             }
-            SecurityLog::record('primary_staff.confirmed', $target->organization_id, [
-                'user_id' => $target->id, 'municipality_id' => $target->sending_municipality_id,
+            $this->denyNotPending($locked);
+            $locked->forceFill(['disabled_at' => null, 'password' => AccountAdministration::unusablePassword()])->save();
+            $locked->primaryProfile?->forceFill(['confirmed_at' => now(), 'confirmed_by_id' => $actor->id])->save();
+            SecurityLog::record('primary_staff.confirmed', $locked->organization_id, [
+                'user_id' => $locked->id, 'municipality_id' => $locked->sending_municipality_id,
             ], actor: self::actor($actor));
             // Link zum Passwort erst nach dem Commit (bei einem Rollback keine Einladung)
-            $mail = AccountAdministration::invitationMail($target);
-            DB::afterCommit(fn () => Mail::to($target->email)->queue($mail));
+            $mail = AccountAdministration::invitationMail($locked);
+            DB::afterCommit(fn () => Mail::to($locked->email)->queue($mail));
         });
     }
 
-    /** Sek lehnt eine wartende Person ab: Konto und Profil löschen (nie angemeldet). */
+    /** Sek lehnt eine wartende Person ab: Konto und Profil löschen (nie angemeldet); Status wie bei confirm(). */
     public function reject(User $actor, User $target): void
     {
         $this->denyTestMode($actor, $target);
-        $this->denyNotPending($target);
-        AccountDeletion::delete($target, 'primary_staff.rejected', ['municipality_id' => $target->sending_municipality_id], self::actor($actor));
+        $deleted = AccountDeletion::delete($target, 'primary_staff.rejected', ['municipality_id' => $target->sending_municipality_id],
+            self::actor($actor), $this->denyNotPending(...));
+        if (! $deleted) {
+            $this->denyDeleted();
+        }
     }
 
     /** Sek setzt bzw. entzieht «Admin» (Auflage 432); nur bestätigte Konten der Primar-Verwaltung. */
@@ -200,24 +212,38 @@ final class PrimaryStaff
         Mail::to($target->email)->queue(new AccountNoticeMail('role_changed', $target->name, User::ROLE_LABELS[$role]));
     }
 
-    /** Unbestätigte Konten nach PENDING_DAYS löschen (Auflage 436); gibt die Zahl zurück. */
-    public static function purgePending(): int
+    /**
+     * Unbestätigte Konten nach PENDING_DAYS löschen (Auflage 436). Die Bedingungen gelten nochmals nach der Sperre des
+     * Kontos; ein Fehler bei einem Konto hält die übrigen nicht auf (#417).
+     *
+     * @return array{deleted: int, failed: int}
+     */
+    public static function purgePending(): array
     {
         $limit = now()->subDays(self::PENDING_DAYS);
         // je Schule über den Zeitplan (eachTenant): nur die aktuelle Organisation
-        $ids = PrimaryOfficeProfile::query()
-            ->whereNull('confirmed_at')->where('created_at', '<', $limit)->pluck('user_id');
+        $due = fn (): Builder => User::query()
+            ->whereIn('role', User::PRIMARY_OFFICE_ROLES)->whereNull('last_login_on')
+            ->whereHas('primaryProfile', fn (Builder $q) => $q->whereNull('confirmed_at')->where('created_at', '<', $limit));
         $deleted = 0;
-        foreach ($ids as $id) {
-            $user = User::query()->whereKey($id)
-                ->whereIn('role', User::PRIMARY_OFFICE_ROLES)->whereNull('last_login_on')->first();
-            if ($user instanceof User) {
-                AccountDeletion::delete($user, 'primary_staff.expired');
-                $deleted++;
+        $failed = 0;
+        foreach ($due()->pluck('id') as $id) {
+            try {
+                // mit Sperre neu gelesen: inzwischen bestätigte oder gelöschte Konten fallen hier weg
+                $deleted += DB::transaction(function () use ($due, $id): int {
+                    $user = User::query()->lockForUpdate()->find($id);
+
+                    return $user instanceof User && $due()->whereKey($id)->exists()
+                        && AccountDeletion::delete($user, 'primary_staff.expired') ? 1 : 0;
+                });
+            } catch (Throwable $e) {
+                // nur die Art des Fehlers: Die Meldung kann Angaben des Kontos enthalten
+                Log::error('registry.primary_staff.purge_failed', ['exception' => $e::class]);
+                $failed++;
             }
         }
 
-        return $deleted;
+        return ['deleted' => $deleted, 'failed' => $failed];
     }
 
     /** Gemeinde des Primar-Admins; ohne aktive Gemeinde kein Zugriff. */
@@ -251,6 +277,11 @@ final class PrimaryStaff
         if (! self::isPending($target)) {
             $this->deny('account', 'Die Person wartet nicht auf Bestätigung.');
         }
+    }
+
+    private function denyDeleted(): never
+    {
+        $this->deny('account', 'Das Konto wurde inzwischen gelöscht. Bitte die Seite neu laden.');
     }
 
     private function newProfile(User $target): PrimaryOfficeProfile

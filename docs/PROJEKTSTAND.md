@@ -10,7 +10,7 @@
 
 ## Umgesetzt
 
-> 2026-12-22: Eine Demo «registry-demo» ersetzt `registry-schulung` und `registry-demo-test` (#242, AD29). Doku umgestellt, Stack in MarKusSX-Operation offen.
+> 2026-12-22: Eine Demo «registry-demo» ersetzt `registry-schulung` und `registry-demo-test` (#242, AD29). Stack läuft; Sofort-Ausrollen und Abschalten der alten Instanzen offen.
 
 > 2026-12-22: Sicherheitsprotokoll mit Fristen je Kategorie, leerer Hülle und Halt (#410, vier Migrationen), Kontolöschung ohne Rest im Protokoll, Notfallbefehl `registry:sitzungen-beenden` (#408). Auflagen 1284–1287.
 

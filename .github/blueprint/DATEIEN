@@ -31,5 +31,5 @@ ec98dc0f5d1f98358b1275d7f3e93bd0690904fb062a5f9af29fafb6d1be8e72  ok  .github/wo
 36a59f309b1766fa79bbd72a59c3cf4a57716b6bd1989c390efdf0a9c3b33ef1  ok  .github/workflows/milestone-admin.yml
 3984b39b155628470fc7ac89cefa136edf8326ae4f019986f734c629849c20b4  ok  .github/workflows/paket-releases.yml
 5906f4190b1f0c0831a8a3cb3c7fbf0d6f7606728a6d973b81b502ce0478a1d7  ok  .github/workflows/release.yml
-99cd98d07154020d2b49a741e7d74e97783cb8e914d626fea7a60f29314e8c59  ok  .github/workflows/test-ausrollen.yml
+896735fa71db4918defacd488549171e1814001c5fe473294b97b0ccb2b81378  ok  .github/workflows/test-ausrollen.yml
 -  eigen  docs/GITHUB-ABLAUF.md

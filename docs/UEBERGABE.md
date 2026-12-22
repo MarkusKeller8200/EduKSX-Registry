@@ -20,6 +20,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Auf test: `eduksx:sicherheitsprotokoll` vor und nach der Migration ausführen (Kette ohne Befund), dann den Befehl üben | Offen |
 | Verweis auf den Befehl in MarKusSX-Operation, `docs/BETRIEB.md` N4 | Offen (dem Koordinator gemeldet) |
 | Halt im Sicherheitsprotokoll: wer setzt ihn wie, solange die Seite des Core aus ist (1286, #415) | Offen |
+| Primar-Konto: Status nach der Sperre nochmals prüfen, Löschlauf läuft nach einem Fehler weiter (#417) | Offen |
 | Rechtsgrundlage der 5 Jahre mit der Datenschutzberatung (1284, #45) | Offen |
 
 ## Nachtrag 2026-12-22 (2): Core-Updates über Dependabot (#405)

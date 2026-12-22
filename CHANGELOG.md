@@ -8,6 +8,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **`league/commonmark` 2.11.1 (#407):** schliesst eine gemeldete Lücke (GHSA-3jp3-hwvj-8g9p, Stufe mittel).
 - **Basis-Images per Digest festgelegt (#400):** Alle `FROM`-Zeilen im `Dockerfile` nennen Tag und Digest
   (`php:8.5-cli`, `php:8.5-apache`, dazu `composer:2` und `node:26-trixie-slim`, die bisher nur in `COPY --from`
   standen). Jeder Build nimmt damit dieselbe Basis. Neue Stände, auch Sicherheitsupdates der Basis, schlägt Dependabot
@@ -16,6 +17,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **`eduksx/core` 0.10.0 (#407):** Neue Migration `2026_12_19_000100_add_erasable_to_security_events` aus Core: zwei
+  leere Spalten in `security_events`, bestehende Einträge und ihre Kette bleiben unverändert. Am Baustein für
+  Sicherungen ändert sich nichts (Auflage 1277 geprüft).
 - **Core-Updates über Dependabot statt Renovate (#405):** `eduksx/core` kommt von Packagist, darum schlägt Dependabot
   neue Versionen vor, als eigenen Pull Request und ohne Wartezeit. Beide Renovate-Dateien entfallen, der Dienst steht
   nicht mehr in den Verzeichnissen (`docs/DATENSCHUTZ.md`, `docs/LIZENZEN.md`).

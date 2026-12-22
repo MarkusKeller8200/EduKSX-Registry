@@ -20,7 +20,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Auf test (Commit 1267980): Kette vor und nach der Migration gültig (29 bzw. 32 Einträge), Befehl geübt, 8 Sitzungen beendet, Browser verlangte die Anmeldung | Erledigt (22.12.2026) |
 | Verweis auf den Befehl in MarKusSX-Operation, `docs/BETRIEB.md` N4 (Operation #303) | Offen |
 | Halt im Sicherheitsprotokoll: wer setzt ihn wie, solange die Seite des Core aus ist (1286, #415) | Offen |
-| Primar-Konto: Status nach der Sperre nochmals prüfen, Löschlauf läuft nach einem Fehler weiter (#417) | Offen |
+| Primar-Konto: Status nach der Sperre nochmals prüfen, Löschlauf läuft nach einem Fehler weiter (#417) | Im Test |
 | Rechtsgrundlage der 5 Jahre mit der Datenschutzberatung (1284, #45) | Offen |
 
 ## Nachtrag 2026-12-22 (2): Core-Updates über Dependabot (#405)

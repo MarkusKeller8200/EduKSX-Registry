@@ -53,6 +53,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   des Core aus. Neue Variable `EDUKSX_BACKUP_OPERATION_PATH`; `REGISTRY_BACKUP_PATH` gilt weiter als Ersatz.
   Braucht `eduksx/core` 0.9.0 (`composer.json` neu `^0.9.0`).
 
+### Behoben
+
+- **Wartende Konten der Primar-Verwaltung (#417):** Klicken zwei Personen fast gleichzeitig auf «Bestätigen» und
+  «Ablehnen», zählt der erste Entscheid; ein eben bestätigtes Konto wird nicht mehr gelöscht. Der tägliche Löschlauf
+  prüft jedes Konto vor dem Löschen nochmals, läuft nach einem Fehler weiter und meldet ihn.
+
 ## [0.5.0] – 2026-12-18
 
 ### Geändert

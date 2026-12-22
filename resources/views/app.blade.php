@@ -24,7 +24,7 @@
              `colorSchemeInitScript()` aus @eduksx/ui (Gleichheit prüft AppearanceScriptTest). Liest nur feste Werte aus
              localStorage, kein Cookie und weder location noch das URL-Fragment (Token #t= im Zugang, Auflage 96).
              Nonce, sobald eine Script-CSP gilt (eduksx/core setzt heute keine script-src). --}}
-        <script @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif>(function(){try{var s=localStorage.getItem('eduksx:farbschema');if(s!=='light'&&s!=='dark')s='system';var d=s==='dark'||(s==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.classList.toggle('dark',d);r.style.colorScheme=d?'dark':'light';if(localStorage.getItem('eduksx:kontrast')==='an')r.setAttribute('data-kontrast','an');var t=localStorage.getItem('eduksx:theme');if(t==='eduksx')r.removeAttribute('data-theme');else if(t&&/^[a-z0-9-]{1,40}$/.test(t))r.setAttribute('data-theme',t);var k=localStorage.getItem('eduksx:dichte');if(k==='normal')r.removeAttribute('data-dichte');else if(k==='kompakt'||k==='komfortabel')r.setAttribute('data-dichte',k);if(localStorage.getItem('eduksx:bewegung')==='aus')r.setAttribute('data-bewegung','aus');if(localStorage.getItem('eduksx:transparenz')==='aus')r.setAttribute('data-transparenz','aus');}catch(e){}})();</script>
+        @include('partials.color-scheme')
 
         {{-- Laufende Version für den Hinweis «Neue Version verfügbar» (DS30); Vergleich mit /version.json (docker/entrypoint.sh) --}}
         @php($appVersion = \App\Support\AppVersion::current())

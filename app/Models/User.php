@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Access\AuditHoldArea;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Testing\TestMode;
 use Database\Factories\UserFactory;
@@ -183,13 +184,14 @@ class User extends Authenticatable
 
     /**
      * Geschütztes Konto (Auflage 85): sensible Rolle oder Administration, dazu während der Schutzfrist nach dem Entzug
-     * einer solchen Rolle (protected_until). Hier ändert die Administration weder E-Mail noch setzt sie Passwort oder
-     * zweiten Faktor zurück – nur per Befehl.
+     * einer solchen Rolle (protected_until) oder eine Zuweisung für den Halt im Sicherheitsprotokoll (#415). Hier ändert
+     * die Administration weder E-Mail noch setzt sie Passwort oder zweiten Faktor zurück – nur per Befehl.
      */
     public function isProtectedAccount(): bool
     {
         return in_array($this->role, self::ESCALATING_ROLES, true) || $this->role === self::TEST_ALL
-            || ($this->protected_until !== null && $this->protected_until->isFuture());
+            || ($this->protected_until !== null && $this->protected_until->isFuture())
+            || AuditHoldArea::assigned($this);
     }
 
     protected static function booted(): void
@@ -211,6 +213,9 @@ class User extends Authenticatable
             }
         });
         static::saved(function (User $user): void {
+            if ($user->wasChanged('disabled_at') && $user->disabled_at !== null) {
+                AuditHoldArea::lock($user);
+            }
             if ($user->subjectAccessRevokedVia !== null) {
                 SecurityLog::record('subject_access.role_revoked', $user->organization_id, ['user_id' => $user->id, 'via' => $user->subjectAccessRevokedVia]);
                 $user->subjectAccessRevokedVia = null;

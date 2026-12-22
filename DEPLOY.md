@@ -287,6 +287,41 @@ Liefen Daten über einen fremden Dienst, zusätzlich ersetzen (Schritt 6):
 
 Die Demo-Instanz speichert Sitzungen in Dateien; dort bricht der Befehl ohne Änderung ab.
 
+## Halt im Sicherheitsprotokoll (#415)
+
+Status: Im Test.
+
+Ein Halt nimmt benannte Einträge des Sicherheitsprotokolls von der Löschung aus, solange ein Vorfall, ein Gesuch oder ein
+Verfahren läuft. Ihn setzt die Schule, nie der Betrieb; Zuständigkeit und Ablauf stehen in `docs/DATENSCHUTZ.md`
+«Halt im Sicherheitsprotokoll». Nötig sind vier Personen mit eigenem Konto der Verwaltung und zweitem Faktor:
+
+| Rolle | Aufgabe |
+| --- | --- |
+| `org_admin` | vergibt die Zuweisungen; hat selbst kein Recht auf den Halt. Möglichst zwei Personen: Fällt die einzige aus, kann niemand mehr Rollen vergeben |
+| `board.president` oder ein zweites `org_admin` | genehmigt als zweite Person |
+| `governance.data_protection_officer` | setzt und bestätigt einen Halt (Datenschutz) |
+| `governance.security_officer` | setzt und bestätigt einen Halt (Informationssicherheit) |
+
+Einmal je Instanz, vor dem Echtbetrieb:
+
+| Nr. | Schritt | Wer |
+| --- | --- | --- |
+| 1 | Nur Produktion: `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true` in `.env`, dann neu ausrollen. Der Wert bestätigt den Betrieb ohne Ident; ohne ihn gibt es die Seiten nicht (404) | Betrieb, auf Auftrag der Schule |
+| 2 | Kennung des Kontos für `org_admin` ablesen: Administration › Benutzer › Konto, «Kennung» | Schule |
+| 3 | Im Ordner der Instanz: `docker compose exec -T app php artisan registry:halt-einrichten <Kennung> --auftrag=<Geschäftsnummer>`. Erwartet: «Organisations-Admin gesetzt, Zuweisung …». Geht nur einmal je Schule; der Befehl prüft zuerst das Konto. `eduksx:erster-admin` nicht direkt verwenden | Betrieb, mit schriftlichem Auftrag |
+| 4 | Menü «Sicherheitsprotokoll» › Zuweisungen: `board.president` vergeben (sofort wirksam), danach die beiden `governance`-Rollen beantragen | `org_admin` |
+| 5 | Dieselbe Seite, «Offene Anträge»: beide Anträge genehmigen | `board.president` |
+| 6 | Prüfen: Beide Personen sehen im Menü «Halt» | Datenschutz und Informationssicherheit |
+
+Zuweisungen ohne Enddatum bestätigt `org_admin` jedes Jahr ab 1. Juni unter «Überprüfung»; sonst sperrt sie der tägliche Lauf
+30 Tage nach Beginn des Schuljahres. Eine Mail dazu gibt es noch nicht: Termin im Kalender der Schule eintragen, ebenso das
+Datum der Überprüfung jedes Halts. Verlässt eine Person die Schule, zuerst ihre Zuweisung entziehen, dann das Konto sperren.
+Wird ein Konto gesperrt, ruhen seine Zuweisungen; nach dem Entsperren hebt eine andere berechtigte Person die Kontosperre
+unter «Zuweisungen» auf. Voraussetzung: Das Konto ist in der Registry wieder aktiv.
+Ist das einzige `org_admin` betroffen, macht das `governance.security_officer` oder als letzter Weg der Betrieb mit
+`eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer>`.
+In der Demo sind die Seiten aus.
+
 ## PostgreSQL im Betrieb (#333)
 
 Module mit Personendaten laufen im Betrieb auf **PostgreSQL 18** (EduKSX-Architektur #184). SQLite bleibt für lokale

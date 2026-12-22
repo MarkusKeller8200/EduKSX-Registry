@@ -1,6 +1,7 @@
 <?php
 
 use App\Demo\DemoMode;
+use App\Http\Controllers\AccountReferenceController;
 use App\Http\Controllers\Admin\DeveloperController;
 use App\Http\Controllers\Admin\EnvironmentController;
 use App\Http\Controllers\Admin\MailCommunicationController;
@@ -301,6 +302,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     */
     Route::prefix('verwaltung')->name('verwaltung.')->group(function (): void {
         Route::redirect('/', '/verwaltung/einschulungen');
+
+        // Kennung eines Kontos für den Halt im Sicherheitsprotokoll (#415); das Recht prüft der Controller
+        Route::post('/halt/kennung', AccountReferenceController::class)->middleware(['two-factor.fresh', 'throttle:20,1'])->name('halt.kennung');
 
         // Leere Vorlagen als Hilfestellung (Auflagen 82, 83): nur angemeldet, feste Allowlist
         Route::get('/vorlagen/{template}', TemplateController::class)->name('vorlagen');

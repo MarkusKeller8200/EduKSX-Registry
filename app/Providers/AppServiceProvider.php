@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Access\AuditHoldArea;
 use App\Data\RegistryDataClasses;
 use App\Demo\DemoMode;
 use App\Demo\DemoRateLimiter;
@@ -168,6 +169,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Rechte aus config/eduksx.php (access); Rollen der lokalen Konten aus der Spalte users.role
         Abilities::registerGates(fn (mixed $user): array => $user instanceof User ? $user->roleNames() : []);
+
+        // Halt im Sicherheitsprotokoll (#415): wer auf den Seiten des Core handelt und welche Rollen dort wählbar sind
+        AuditHoldArea::register();
 
         // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): developer.read nie in Produktion –
         // erlaubt nur in den Umgebungen local, staging (dev) und testing, damit auch eine falsch benannte Produktion sperrt

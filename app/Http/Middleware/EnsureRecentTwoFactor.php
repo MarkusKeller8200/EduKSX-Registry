@@ -23,6 +23,13 @@ final class EnsureRecentTwoFactor
         if (TwoFactor::isFresh($request, max(1, (int) config('registry.accounts.step_up_minutes', 10)))) {
             return $next($request);
         }
+
+        return self::stepUp($request);
+    }
+
+    /** Zur Bestätigung und danach zurück zur Seite; die Aktion wird nicht nachgeholt. */
+    public static function stepUp(Request $request): Response
+    {
         $back = $request->isMethod('GET') ? $request->fullUrl() : url()->previous();
         $request->session()->put('url.intended', $back);
 

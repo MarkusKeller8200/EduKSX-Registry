@@ -109,6 +109,9 @@ final class DemoMode
             'registry.features.deepsign' => true,
             'registry.features.onsite_signature' => true,
             'outbox.target_url' => '',
+            // Halt im Sicherheitsprotokoll (#415): in der Demo aus, dort gibt es nur erfundene Konten je Spielwiese
+            'eduksx.access_admin.enabled' => false,
+            'eduksx.access_state.enabled' => false,
             'eduksx.mail.environment' => true,
             'queue.default' => 'sync',
             'registry.school.name' => 'Sekundarschule Beispiel',

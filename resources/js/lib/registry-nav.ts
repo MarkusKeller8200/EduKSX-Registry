@@ -1,5 +1,6 @@
 import type { NavGroup, NavLink } from '@eduksx/ui';
 import {
+    Archive,
     ArrowRightLeft,
     Building2,
     CalendarRange,
@@ -365,6 +366,39 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                     icon: icon(Send),
                 },
             ],
+        });
+    }
+
+    // Halt im Sicherheitsprotokoll (#415): Seiten des Core, sichtbar nach den Zuweisungen dort, nicht nach der Rolle
+    const audit = (
+        [
+            has(can, 'audit_holds.open') && {
+                id: 'halt',
+                label: 'Halt',
+                href: '/verwaltung/rechte/protokoll/halt',
+                icon: icon(Archive),
+            },
+            has(can, 'access_assignments.open') && {
+                id: 'zuweisungen',
+                label: 'Zuweisungen',
+                href: '/verwaltung/rechte/zuweisungen',
+                icon: icon(UserCheck),
+            },
+            has(can, 'access_reviews.open') && {
+                id: 'zuweisungen-ueberpruefung',
+                label: 'Überprüfung',
+                href: '/verwaltung/rechte/ueberpruefung',
+                icon: icon(ListChecks),
+            },
+        ] as (NavLink | false)[]
+    ).filter((item): item is NavLink => item !== false);
+    if (audit.length > 0) {
+        groups.push({
+            id: 'sicherheitsprotokoll',
+            label: 'Sicherheitsprotokoll',
+            icon: icon(ScrollText),
+            color: 'var(--muted-foreground)',
+            items: audit,
         });
     }
 

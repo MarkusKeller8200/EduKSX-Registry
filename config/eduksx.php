@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\AuditHoldPages;
+
 // Konfiguration von eduksx/core (Vorlage: vendor/eduksx/core/config/eduksx.php); Modulschlüssel fest «registry».
 
 return [
@@ -378,6 +380,34 @@ return [
         'admin_paths' => ['verwaltung', 'verwaltung/*', 'admin', 'admin/*'],
         'login_path' => '/anmelden',
         'password_blocklist' => env('EDUKSX_PASSWORD_BLOCKLIST'),
+    ],
+
+    /*
+    | Halt im Sicherheitsprotokoll (#415, KONZEPT-ADMIN AD30, KONZEPT-ROLLEN §8a): Seiten «Halt», «Zuweisungen» und
+    | «Überprüfung» aus eduksx/core. Alle übrigen Seiten der Rechteverwaltung sperrt App\Http\Middleware\AuditHoldPages.
+    | - access_state: lokaler Betrieb ohne Ident. In Produktion gilt er erst mit
+    |   EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true (Core E59); bis dahin antworten die Seiten mit 404.
+    | - access_mappings: verlangt der Core für die Seiten. Die Rechte der Registry kommen weiter aus `access` oben
+    |   (kein `access.schema`): Eine Zuweisung hier ändert an ihnen nichts.
+    */
+    'access_state' => [
+        'enabled' => true,
+        'local' => true,
+        'local_production' => (bool) env('EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION', false),
+        'ident_url' => null,
+        'token' => null,
+        'origin_store' => null,
+    ],
+    'access_mappings' => [
+        'enabled' => true,
+    ],
+    'access_assignments' => [
+        'retention_years' => 5,
+    ],
+    'access_admin' => [
+        'enabled' => true,
+        'path' => 'verwaltung/rechte',
+        'middleware' => ['web', 'auth', 'two-factor', AuditHoldPages::class],
     ],
 
     'rate_limit' => [

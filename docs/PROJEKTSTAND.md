@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-22: GitHub-Blueprint 0.16.0-beta.4 (Regeln für KI-Agenten, Abschlussregeln, Sofort-Ausrollen auf test).
+>
 > 2026-12-22: `eduksx/core` 0.10.0 mit Migration `2026_12_19_000100_add_erasable_to_security_events` und `league/commonmark` 2.11.1 (#407). Auflage 1277 für Core 0.10.0 geprüft.
 
 > 2026-12-22: Renovate entfernt, neue Versionen von `eduksx/core` schlägt Dependabot als eigenen PR ohne Wartezeit vor (#405, PR #406). Offen: Renovate-App den Zugriff entziehen.

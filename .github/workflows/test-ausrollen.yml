@@ -7,7 +7,9 @@ name: test-ausrollen
 #     uses: ./.github/workflows/test-ausrollen.yml
 # Einstellungen in [test_ausrollen] der .github/blueprint.toml; apply.py legt die Umgebung «test» (nur main) mit den
 # Variablen KOMODO_URL und KOMODO_TEST_STACKS an. Das Secret KOMODO_WEBHOOK_SECRET liegt nur in der Umgebung «test»
-# und wird nie ausgegeben. Ohne Secret endet der Job grün mit Hinweis. Nur Stacks mit «-test» im Namen.
+# und wird nie ausgegeben. Der Aufruf nennt eine eigene Kennung (User-Agent, #222): Cloudflare weist die Standard-Kennung
+# von Python mit 403 ab. Bei einer Absage steht nur die Fehlernummer von Cloudflare im Protokoll, nie der Antworttext.
+# Ohne Secret endet der Job grün mit Hinweis. Nur Stacks mit «-test» im Namen.
 on:
   workflow_call:
     inputs:
@@ -36,6 +38,9 @@ jobs:
           python3 - <<'PY'
           # --- test-ausrollen (nur Python-Standardbibliothek) ---
           import hashlib, hmac, json, os, re, sys, urllib.error, urllib.request
+
+
+          KENNUNG = "github-blueprint-test-ausrollen"
 
 
           def stacks_lesen(text):
@@ -72,23 +77,37 @@ jobs:
               body = json.dumps({"ref": f"refs/heads/{env.get('KOMODO_BRANCH') or 'main'}"}).encode()
               fehler = 0
               for stack in namen:
-                  status = senden(ziel(url, stack), body, {"Content-Type": "application/json", "X-GitHub-Event": "push",
-                                                           "X-Hub-Signature-256": signatur(secret, body)})
+                  status, cloudflare = senden(ziel(url, stack), body, {
+                      "Content-Type": "application/json", "User-Agent": KENNUNG, "X-GitHub-Event": "push",
+                      "X-Hub-Signature-256": signatur(secret, body)})
                   ok = 200 <= status < 300
                   fehler += not ok
-                  print(f"{'✓' if ok else '✗'} {stack}: HTTP {status}")
+                  print(f"{'✓' if ok else '✗'} {stack}: HTTP {status}" + (f" (Cloudflare-Fehler {cloudflare})" if cloudflare else ""))
               return 1 if fehler else 0
 
 
+          def cloudflare_nummer(kopf, text):
+              """Fehlernummer (1xxx) aus einer Absage von Cloudflare; leer, wenn die Antwort nicht von dort kommt."""
+              if "cloudflare" not in str(kopf.get("Server") or "").lower():
+                  return ""
+              m = re.search(r"error code:?\s*(1\d{3})\b", re.sub(r"<[^>]*>", " ", text), re.I)
+              return m.group(1) if m else ""
+
+
           def senden(adresse, body, kopf):
+              """→ (HTTP-Status, Fehlernummer von Cloudflare bzw. leer); Status 0 = nicht erreichbar."""
               req = urllib.request.Request(adresse, data=body, headers=kopf, method="POST")
               try:
                   with urllib.request.urlopen(req, timeout=30) as r:
-                      return r.status
+                      return r.status, ""
               except urllib.error.HTTPError as e:
-                  return e.code
+                  try:
+                      text = e.read(20000).decode("utf-8", errors="replace")
+                  except OSError:
+                      text = ""
+                  return e.code, cloudflare_nummer(e.headers, text)
               except (urllib.error.URLError, TimeoutError):
-                  return 0
+                  return 0, ""
 
 
           if __name__ == "__main__":

@@ -18,7 +18,8 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Drei Migrationen zum Sicherheitsprotokoll aus Core 0.9.0 fehlen (Fristen je Kategorie, leere Hülle, Halt); braucht einen Entscheid zu den Fristen. Vorher das Löschregister und die eingeschränkte Bearbeitung des Core nicht einschalten (Auflage 1284, #410) | Offen |
 | Vor dem Merge eines Core-PR die Versionshinweise von Core auf Brüche und neue Migrationen prüfen, nie automatisch mergen | Offen (Daueraufgabe) |
 | Renovate-App (laut bisheriger `blueprint.toml` installiert): Zugriff auf dieses Repository entziehen und bestätigen (Projektverantwortliche:r) | Offen |
-| Sofort-Ausrollen auf test (`test-freigeben`) endet mit HTTP 403, Ursache im Baustein des Blueprints (my-github-blueprint #222); Komodo holt `:test` über die regelmässige Abfrage | Offen |
+| Sofort-Ausrollen auf test (`test-freigeben`) endete mit HTTP 403; behoben im Blueprint 0.16.0-beta.4 (my-github-blueprint #222). Der nächste Lauf muss für beide Stacks HTTP 2xx melden | Im Test |
+| Blueprint 0.16.0-beta.4 übernommen, `docs/GITHUB-ABLAUF.md` mit der Vorlage zusammengeführt und als eigene Datei eingetragen: bei jedem Update von Hand abgleichen | Im Test |
 
 ## Nachtrag 2026-12-22: Basis-Images und Blueprint-Abweichungen (#400, #395)
 
@@ -28,7 +29,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Dependabot für `docker` (wöchentlich, Wartezeit 5 Tage). Einen PR für ein Basis-Image vor dem Merge mit `image` von Hand bauen (Branch wählen, «deploy» aus): Im PR baut die CI kein Image | Im Test |
 | Neues Image auf test ausrollen, Image-Scan (MarKusSX-Operation #235) prüfen | Offen |
 | `codeql-erweitert.yml` auf Blueprint 0.15.0 mit CodeQL-Action 4.39.7 | Im Test |
-| Sobald der Blueprint mindestens 4.39.7 führt (my-github-blueprint PR #216): Datei durch seinen Stand ersetzen und den Eintrag in `[aktualisieren] eigene_dateien` entfernen, sonst meldet das nächste Update wieder einen Konflikt | Offen |
+| Eintrag `codeql-erweitert.yml` in `[aktualisieren] eigene_dateien` entfernt: Die Datei entspricht ab Blueprint 0.16.0-beta.4 wieder der Vorlage | Erledigt |
 | Kurztext des Meilensteins 0.6.0 (Regel M2): Entscheid Markus 22.12.2026, vorerst ohne, bis der Inhalt feststeht. «Konformität prüfen» meldet das bis dahin weiter | Offen |
 
 ## Nachtrag 2026-12-21: Einmalcode im Elternzugang (#322, RO21 b)

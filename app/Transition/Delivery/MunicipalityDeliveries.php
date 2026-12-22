@@ -67,13 +67,14 @@ final class MunicipalityDeliveries
             ])->save();
 
             // ohne erste Anmeldung (z. B. Link abgelaufen): wieder mit Link zum Setzen des Passworts
-            $mail = $created || $user->last_login_on === null
+            $withLink = $created || $user->last_login_on === null;
+            $mail = $withLink
                 ? AccountAdministration::invitationMail($user, $round->name, $dueOn->format('d.m.Y'), $subject, $text)
                 : new DeliveryInvitationMail($user->name, $municipality->name, $round->name, $dueOn->format('d.m.Y'), route('primar.index'), customSubject: $subject, customText: $text);
             $this->send($round, 'delivery_invitation', $user->email, $mail);
             SecurityLog::record('delivery.invited', $round->organization_id, [
                 'delivery_id' => $delivery->id, 'round_id' => $round->id, 'municipality_id' => $municipality->id,
-                'user_id' => $user->id, 'account_created' => $created, 'custom_text' => $text !== null,
+                'user_id' => $user->id, 'account_created' => $created, 'password_link' => $withLink, 'custom_text' => $text !== null,
             ], actor: new Actor('user', $actor->id));
 
             return $delivery;
@@ -100,7 +101,7 @@ final class MunicipalityDeliveries
                 ? AccountAdministration::invitationMail($user, $round->name, $delivery->due_on->format('d.m.Y'))
                 : new DeliveryInvitationMail($user->name, $delivery->municipality->name, $round->name, $delivery->due_on->format('d.m.Y'), route('primar.index'), reminder: true));
             SecurityLog::record('delivery.reminded', $round->organization_id, [
-                'delivery_id' => $delivery->id, 'user_id' => $user->id,
+                'delivery_id' => $delivery->id, 'user_id' => $user->id, 'password_link' => $user->last_login_on === null,
             ], actor: new Actor('user', $actor->id));
         });
     }

@@ -362,7 +362,7 @@ final class AccountAdministration
         );
     }
 
-    private static function invitationHours(): int
+    public static function invitationHours(): int
     {
         return max(1, (int) config('registry.accounts.invitation_hours', 72));
     }

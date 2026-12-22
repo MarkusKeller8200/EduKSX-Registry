@@ -257,9 +257,36 @@ return [
         ],
     ],
 
+    /*
+    | Sicherheitsprotokoll: Fristen je Kategorie in Tagen (#410, Entscheid Markus 22.12.2026; docs/DATENSCHUTZ.md §2,
+    | Auflage 1284). Nach Ablauf wird ein Eintrag zur leeren Hülle (DB-Standard A7a). Ohne Zuordnung gilt die Grundfrist,
+    | auch für Leseprotokolle, Exporte und Auskünfte.
+    | - categories: Aktionen der Registry zu Rollen, Freigaben und Konten; `roles.*` ordnet Core selbst zu
+    | - Diese Aktionen ohne Ziel schreiben (SecurityLog::record): Mit einem Ziel ohne Ende gälte `max_days` statt der Frist
+    | - end_actions bleibt leer: sonst stünde die Kennung gelöschter Konten in `security_target_ends` (Auflage 1285)
+    */
     'security_log' => [
         'table' => 'security_events',
         'retention_days' => 365,
+        'retention' => [
+            'roles' => 1825,
+            'approvals' => 1825,
+            'sensitive' => 1825,
+            'emergency' => 1825,
+            'holds' => 365,
+        ],
+        'categories' => [
+            'account.created' => 'roles',
+            'account.disabled' => 'roles',
+            'account.enabled' => 'roles',
+            'subject_access.role_' => 'roles',
+            'primary_staff.admin_' => 'roles',
+            'primary_staff.confirmed' => 'roles',
+            'primary_staff.rejected' => 'roles',
+        ],
+        'end_actions' => [],
+        'max_days' => 3650,
+        'denied_window_minutes' => 60,
     ],
 
     /*

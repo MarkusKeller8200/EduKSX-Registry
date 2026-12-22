@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-22: Sicherheitsprotokoll mit Fristen je Kategorie, leerer Hülle und Halt (#410, vier Migrationen), Kontolöschung ohne Rest im Protokoll, Notfallbefehl `registry:sitzungen-beenden` (#408). Auflagen 1284–1287.
+
 > 2026-12-22: GitHub-Blueprint 0.16.0-beta.4 (Regeln für KI-Agenten, Abschlussregeln, Sofort-Ausrollen auf test).
 >
 > 2026-12-22: `eduksx/core` 0.10.0 mit Migration `2026_12_19_000100_add_erasable_to_security_events` und `league/commonmark` 2.11.1 (#407). Auflage 1277 für Core 0.10.0 geprüft.

@@ -252,6 +252,41 @@ Schlüssel kennt, kann die Prüfwerte nachrechnen und ältere Sicherungen lesen.
 - Sicherungen, die mit dem alten Schlüssel lesbar sind, nach der Aufbewahrungsregel vorzeitig vernichten oder gesondert
   schützen. Den Vorfall nach `SECURITY.md` melden.
 
+## Alle Sitzungen beenden (Notfall, #408)
+
+Status: Im Test (Übung auf test offen).
+
+Nötig, wenn Sitzungs-Cookies in fremde Hände gelangt sein können: Pflicht nach jeder Umleitung über einen externen
+Schutzdienst (MarKusSX-Operation, `docs/BETRIEB.md`, «N4 Sitzungen beenden»), sonst nach Entscheid im Vorfall. Alle
+werden abgemeldet: Verwaltung, Klassenlehrpersonen und Eltern. Nicht gespeicherte Eingaben gehen verloren. Konten,
+bestehende Passwörter, zweiter Faktor und Zugangslinks bleiben.
+
+| Nr. | Schritt | Wer |
+| --- | --- | --- |
+| 1 | Entscheid: auf test der Betrieb (auch zum Üben), auf prod Projektverantwortliche:r | Betrieb bzw. Projektverantwortliche:r |
+| 2 | Nach einer Umleitung zuerst den Rückweg abschliessen und 5 Minuten warten; vorher laufen auch die neuen Cookies über den Schutzdienst | Betrieb |
+| 3 | Vorschau: `docker compose exec -T app php artisan registry:sitzungen-beenden` im Ordner der Instanz. Sie zeigt nur Anzahlen | Betrieb |
+| 4 | Ausführen: derselbe Befehl mit `--ausfuehren --grund="Vorfall 2026-01"`. Der Grund ist eine Vorfall- oder Geschäftsnummer mit mindestens einer Ziffer, nie ein Name | Betrieb |
+| 5 | Prüfen: Ein vorher angemeldeter Browser landet auf `/anmelden`, die neue Anmeldung mit zweitem Faktor geht. Die Vorschau zeigt nur noch neue Sitzungen (auch Gäste erhalten eine) | Betrieb |
+| 6 | Übrige Zugangsdaten nach der Liste unten ersetzen; Ausnahmen im Vorfall begründen | Projektverantwortliche:r |
+
+Der Befehl macht auch offene Links zum Setzen des Passworts und offene Einmalcodes der Klassenlehrpersonen ungültig. Die
+Einladung lässt sich unter Administration › Benutzer neu senden, bei der Primar-Verwaltung über «Passwort zurücksetzen»
+bzw. eine neue Einladung. Geschützte Konten (Administration, Schulleitung und weitere sensible Rollen) erhalten ein
+neues Passwort mit `registry:konto-anlegen … --zuruecksetzen`. Meldet der Befehl einen Fehler, sofort wiederholen. In den ersten 72 Stunden nach dem
+Update auf diese Version kann er auch einzelne schon benutzte Passwörter ungültig machen, weil ältere Protokolleinträge
+nicht sagen, ob ein Link dabei war; Betroffene erhalten auf dieselbe Art ein neues. Anmeldungen bei Escola beendet der Zeitplan spätestens nach 15 Minuten. Zugangslinks der
+Klassenlehrpersonen und Eltern bleiben gültig: Jede Anmeldung braucht zusätzlich einen Einmalcode aus dem Postfach.
+
+Liefen Daten über einen fremden Dienst, zusätzlich ersetzen (Schritt 6):
+
+- **Passwörter** aller Konten, die sich in dieser Zeit angemeldet oder das Passwort geändert haben.
+- **Zweite Faktoren**, die in dieser Zeit eingerichtet wurden, samt Wiederherstellungscodes: zurücksetzen.
+- **Zugangslinks**, die in dieser Zeit geöffnet wurden: widerrufen und neu senden, wenn auch das Postfach betroffen
+  sein kann.
+
+Die Demo-Instanz speichert Sitzungen in Dateien; dort bricht der Befehl ohne Änderung ab.
+
 ## PostgreSQL im Betrieb (#333)
 
 Module mit Personendaten laufen im Betrieb auf **PostgreSQL 18** (EduKSX-Architektur #184). SQLite bleibt für lokale

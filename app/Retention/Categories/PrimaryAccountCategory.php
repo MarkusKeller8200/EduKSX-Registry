@@ -2,6 +2,7 @@
 
 namespace App\Retention\Categories;
 
+use App\Access\AccountDeletion;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Retention\OrganizationRetentionCategory;
@@ -9,7 +10,6 @@ use App\Retention\RetentionCount;
 use App\Retention\RetentionDates;
 use App\Support\Organization;
 use Carbon\CarbonImmutable;
-use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -24,12 +24,12 @@ use Throwable;
  *   durch die Sek). Sitzungen werden beendet. Ohne Einschulung wird nichts gesperrt.
  * - «primary_accounts» löschen: 12 Monate nach der letzten Anmeldung (ohne Anmeldung: nach der Anlage), gesperrt oder
  *   nicht. Profil und Rollenanträge gehen über den Fremdschlüssel mit, Verweise auf das Konto werden leer (SET NULL);
- *   der Bezug in der Historie wird pseudonymisiert (DataChanges::forget). Zurückgestellt («andere Frist», Auflage
+ *   der Bezug in Historie und Sicherheitsprotokoll wird entfernt (AccountDeletion). Zurückgestellt («andere Frist», Auflage
  *   962), solange ein offener Lieferauftrag (nicht geliefert, Stichtag der Einschulung nicht erreicht) das Konto
  *   einlädt.
  *
- * Nie: Testpersonen und geschützte Konten (Auflage 85). Nachweis je Konto nur mit Konto-ID (account.disabled bzw.
- * primary_staff.expired, via «retention»), dazu die Zahlen in retention.deleted; nie Name oder Adresse.
+ * Nie: Testpersonen und geschützte Konten (Auflage 85). Nachweis je Konto ohne Name (account.disabled mit Konto-ID,
+ * primary_staff.expired nur mit Pseudonym, via «retention»), dazu die Zahlen in retention.deleted.
  */
 final class PrimaryAccountCategory implements OrganizationRetentionCategory
 {
@@ -140,10 +140,8 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
 
     private function erase(User $user): void
     {
-        SecurityLog::record('primary_staff.expired', $user->organization_id, ['user_id' => $user->id, 'via' => 'retention']);
         self::endSessions($user);
-        DataChanges::forget($user->id);
-        $user->delete();
+        AccountDeletion::delete($user, 'primary_staff.expired', ['via' => 'retention']);
     }
 
     private static function endSessions(User $user): void

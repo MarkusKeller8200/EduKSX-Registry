@@ -700,7 +700,9 @@ final class RetentionTest extends TestCase
         $this->assertSame(1, $event['deferred_dependency']);
         $expired = DB::table('security_events')->where('action', 'primary_staff.expired')->first();
         $this->assertNotNull($expired);
-        $this->assertStringContainsString($stale->id, (string) $expired->details);
+        $this->assertSame(['via' => 'retention'], json_decode((string) $expired->details, true));
+        $this->assertNull($expired->target_id, 'Kennung entfernt, Pseudonym bleibt (Auflage 1285)');
+        $this->assertNotNull($expired->target_ref);
         $this->assertStringNotContainsString('gemeinde.example', (string) $expired->details);
     }
 

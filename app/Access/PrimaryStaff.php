@@ -176,12 +176,7 @@ final class PrimaryStaff
     {
         $this->denyTestMode($actor, $target);
         $this->denyNotPending($target);
-        DB::transaction(function () use ($actor, $target): void {
-            SecurityLog::record('primary_staff.rejected', $target->organization_id, [
-                'user_id' => $target->id, 'municipality_id' => $target->sending_municipality_id,
-            ], actor: self::actor($actor));
-            $target->delete();
-        });
+        AccountDeletion::delete($target, 'primary_staff.rejected', ['municipality_id' => $target->sending_municipality_id], self::actor($actor));
     }
 
     /** Sek setzt bzw. entzieht «Admin» (Auflage 432); nur bestätigte Konten der Primar-Verwaltung. */
@@ -217,8 +212,7 @@ final class PrimaryStaff
             $user = User::query()->whereKey($id)
                 ->whereIn('role', User::PRIMARY_OFFICE_ROLES)->whereNull('last_login_on')->first();
             if ($user instanceof User) {
-                SecurityLog::record('primary_staff.expired', $user->organization_id, ['user_id' => $user->id]);
-                $user->delete();
+                AccountDeletion::delete($user, 'primary_staff.expired');
                 $deleted++;
             }
         }

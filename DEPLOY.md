@@ -558,11 +558,11 @@ Es gibt **eine** Demo: `registry-demo.eduksx.ch`, für alle, die Registry anscha
 | Schritt | Status |
 | --- | --- |
 | Stack und Adresse `registry-demo` in MarKusSX-Operation (#312 dort) | Erledigt (geprüft 22.12.2026) |
-| Webhook-Secret am neuen Stack in Komodo setzen (Projektverantwortliche:r) | Offen |
-| `[test_ausrollen] stacks` in `.github/blueprint.toml` auf den neuen Stack umstellen, dazu die Variable `KOMODO_TEST_STACKS` der Umgebung «test» (erst nach dem Webhook-Secret) | In Arbeit |
+| Alten Stack aus dem Sofort-Ausrollen nehmen: `[test_ausrollen] stacks` und Variable `KOMODO_TEST_STACKS` der Umgebung «test» nennen nur noch `eduksx-test-registry` | In Arbeit |
 | `registry-schulung` und `registry-demo-test` abschalten | Offen |
 
-Gleiches Image-Tag `:test` (Actions → test-freigeben), also immer die Version, die auch auf TEST läuft. **Nur
+Gleiches Image-Tag `:test` (Actions → test-freigeben), also immer die Version, die auch auf TEST läuft. Komodo holt neue
+Images für die Demo innert 10 Minuten selbst, ohne Webhook. **Nur
 Demo-Daten**: eigener `APP_KEY`, eigenes Volume und kein Zugriff auf die Datenbank von `registry-test` (Auflage 984).
 
 - Stack in MarKusSX-Operation neben `eduksx-test/registry`, mit den Werten aus `docker/compose.demo.yaml`, aber

@@ -21,8 +21,8 @@ dort nicht). `registry-test` bleibt.
 | Stack und Adresse `registry-demo` (MarKusSX-Operation), gleicher Stand wie `registry-test` (Commit 1267980) | Erledigt (geprüft 22.12.2026) |
 | Im Browser geprüft: Link ab `registry-test`, Einstieg ohne Konto, erfundene Daten, Rollenwechsel, Mail im Demo-Postfach mit funktionierendem Link | Erledigt (geprüft 22.12.2026) |
 | `registry-schulung` und `registry-demo-test` samt Daten löschen; vorher Rückfrage bei Projektverantwortliche:r | Offen |
-| Webhook-Secret am Stack `eduksx-test-registry-demo` in Komodo setzen, danach `[test_ausrollen] stacks` und die Variable `KOMODO_TEST_STACKS` umstellen; bis dahin holt Komodo neue Images alle 10 Minuten | In Arbeit |
-| Rest der Testliste in #242: zweiter Browser, neue Daten nach Mitternacht, `test-freigeben` rollt die Demo aus | Offen |
+| Sofort-Ausrollen nur noch für `eduksx-test-registry`: `[test_ausrollen] stacks` und Variable `KOMODO_TEST_STACKS`; die Demo holt neue Images innert 10 Minuten selbst. Erst danach `registry-schulung` löschen, sonst wird `test-freigeben` rot | In Arbeit |
+| Rest der Testliste in #242: zweiter Browser, neue Daten nach Mitternacht, neues Test-Image kommt innert 10 Minuten auf die Demo | Offen |
 | Verantwortliche Stelle, Vertrag mit dem Hoster, IP-Logs (829, 987), **blockierend vor dem Echtbetrieb**; Start der Demo bis dahin befristet zugelassen (Entscheid Markus 22.12.2026); Vorabkontrolle (830) | Offen (Projektverantwortliche:r) |
 | Container-Logs der Demo höchstens 7 Tage (986): eingerichtet, erster Lauf am 24.12.2026 prüfen | Im Test |
 | Link ab Produktion, Formular «Ich habe Interesse» und Frist der Interesse-Mails (832): erst mit einer produktiven Registry | Offen |

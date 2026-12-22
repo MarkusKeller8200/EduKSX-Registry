@@ -523,7 +523,7 @@ pakete = [{ name = "@eduksx/ui", repo = "MarkusKeller8200/EduKSX-UI", kennung = 
 # Eigentümerin bzw. der Eigentümer; fehlt es, endet der Job grün mit Hinweis. Nur Stacks mit «-test» im Namen.
 aktiv = true
 url = "https://komodo.markussx.ch" # Adresse von Komodo, z. B. "https://komodo.example.ch" (nur https)
-stacks = ["eduksx-test-registry", "eduksx-test-registry-demo"] # Namen bzw. IDs der Test-Stacks, z. B. ["projekt-test-app"]
+stacks = ["eduksx-test-registry"] # Namen bzw. IDs der Test-Stacks, z. B. ["projekt-test-app"]
 branch = "main"                   # Branch, den die Stacks in Komodo erwarten (Feld «ref» der Webhook-Nachricht)
 
 [geschuetzte_pfade]

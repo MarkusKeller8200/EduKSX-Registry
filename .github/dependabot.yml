@@ -39,6 +39,9 @@ updates:
     ignore:
       - dependency-name: "eduksx/core"
       - dependency-name: "@eduksx/ui"
+  # Basis-Images im Dockerfile, mit Digest festgelegt (#400). Neue PHP- und Node-Hauptstände sind ausgenommen: Sonst
+  # schlüge Dependabot nur php:8.6 bzw. node:27 vor statt der Sicherheitsupdates für die verwendete Version. Den Wechsel
+  # auf eine neue PHP- oder Node-Version macht ein eigenes Issue (Dockerfile, composer.json und ci.yml gemeinsam).
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
@@ -51,4 +54,7 @@ updates:
       docker:
         patterns: ["*"]
     ignore:
-      - dependency-name: "eduksx/core"
+      - dependency-name: "php"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]

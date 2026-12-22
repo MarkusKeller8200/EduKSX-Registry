@@ -11,7 +11,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Basis-Images per Digest festgelegt (#400):** Alle `FROM`-Zeilen im `Dockerfile` nennen Tag und Digest
   (`php:8.5-cli`, `php:8.5-apache`, dazu `composer:2` und `node:26-trixie-slim`, die bisher nur in `COPY --from`
   standen). Jeder Build nimmt damit dieselbe Basis. Neue Stände, auch Sicherheitsupdates der Basis, schlägt Dependabot
-  wöchentlich als Pull Request vor (`[dependabot] oekosysteme` neu mit `docker`, Wartezeit 5 Tage wie bei den übrigen).
+  wöchentlich als Pull Request vor (`[dependabot] oekosysteme` neu mit `docker`, Wartezeit 5 Tage wie bei den übrigen). Neue
+  PHP- und Node-Versionen (8.6, 27) sind ausgenommen, damit die Updates für 8.5 und 26 nicht ausbleiben.
 
 ### Geändert
 

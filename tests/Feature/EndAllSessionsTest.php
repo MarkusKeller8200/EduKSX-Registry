@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Access\AccountAdministration;
+use App\Access\PasswordLinks;
 use App\Auth\TwoFactor;
 use App\Models\AccessLink;
 use App\Models\User;
 use App\Transition\Access\OneTimeCodes;
+use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\StartSession;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\TransitionFixtures;
@@ -137,6 +140,43 @@ final class EndAllSessionsTest extends TestCase
         $this->assertStringContainsString('1 offene Passwort-Links', Artisan::output());
         $this->get($link)->assertForbidden();
         $this->assertSame($kept, [$done->refresh()->password, $command->refresh()->password]);
+    }
+
+    public function test_link_aus_erinnerung_und_neu_gesetztes_passwort_per_befehl(): void
+    {
+        $admin = $this->signIn('admin');
+        $user = User::factory()->role('reader')->create(['email' => 'erinnert@schule.example']);
+        $marked = fn (bool $link): string => SecurityLog::record('delivery.reminded', null, ['user_id' => $user->id, 'password_link' => $link], null, new Actor('user', $admin->id));
+        // Erinnerung mit Link, danach mit dem bisherigen Passwort angemeldet: Der Link gilt weiter
+        $marked(true);
+        $user->forceFill(['last_login_on' => now()])->save();
+        $this->assertSame([$user->id], PasswordLinks::open());
+        SecurityLog::record('password.set', null, ['user_id' => $user->id], null, new Actor('user', $user->id));
+        $marked(false);
+        $this->assertSame([], PasswordLinks::open());
+
+        // Einladung, danach neues Passwort über den Befehl: Das bekannte Passwort bleibt
+        $user->forceFill(['last_login_on' => null])->save();
+        app(AccountAdministration::class)->resendInvitation($admin, $user);
+        $this->assertSame([$user->id], PasswordLinks::open());
+        Auth::logout();
+        $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => $user->email, '--rolle' => 'reader', '--zuruecksetzen' => true]));
+        $this->assertSame([], PasswordLinks::open());
+    }
+
+    public function test_teilfehler_wird_gemeldet_und_protokolliert(): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            $this->markTestSkipped('PostgreSQL bricht nach dem Fehler die Transaktion des Tests ab.');
+        }
+        $this->addSession(null);
+        Schema::rename('one_time_codes', 'one_time_codes_weg');
+
+        $this->assertSame(1, $this->run_());
+        $this->assertStringContainsString('Befehl wiederholen', Artisan::output());
+        $this->assertSame(0, DB::table('sessions')->count());
+        $event = DB::table('security_events')->where('action', 'system.sessions_ended')->sole();
+        $this->assertSame(['one_time_codes'], json_decode((string) $event->details, true)['failed']);
     }
 
     public function test_offene_einmalcodes_gelten_nicht_mehr(): void

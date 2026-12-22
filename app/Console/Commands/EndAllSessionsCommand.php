@@ -9,6 +9,7 @@ use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Console\Command;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Notfall (#408): alle Sitzungen dieser Instanz beenden (Verwaltung, Klassenlehrpersonen, Eltern), damit sich alle neu
@@ -52,10 +53,27 @@ class EndAllSessionsCommand extends Command
         // Alle Zeilen, auch ohne Konto: Klassenlehrpersonen, Eltern und Anmeldungen vor dem zweiten Faktor. Zuerst
         // beenden, dann protokollieren: Scheitert ein späterer Schritt, sind die Sitzungen trotzdem weg.
         $ended = $this->sessions()->delete();
-        // Einmalcodes der Klassenlehrpersonen hängen nicht an der Sitzung (OneTimeCodes::verify)
-        DB::table('one_time_codes')->whereNull('consumed_at')->update(['consumed_at' => now()]);
-        $links = PasswordLinks::revokeOpen();
-        SecurityLog::record('system.sessions_ended', null, ['count' => $ended, 'password_links' => $links], $reason);
+        $links = 0;
+        $failed = [];
+        try {
+            // Einmalcodes der Klassenlehrpersonen hängen nicht an der Sitzung (OneTimeCodes::verify)
+            DB::table('one_time_codes')->whereNull('consumed_at')->update(['consumed_at' => now()]);
+        } catch (Throwable) {
+            $failed[] = 'one_time_codes';
+        }
+        try {
+            $links = PasswordLinks::revokeOpen();
+        } catch (Throwable) {
+            $failed[] = 'password_links';
+        }
+        // nochmals: Wer inzwischen mit einem offenen Code oder Link hereinkam, hat eine neue Sitzung
+        $ended += $this->sessions()->delete();
+        SecurityLog::record('system.sessions_ended', null, ['count' => $ended, 'password_links' => $links] + ($failed === [] ? [] : ['failed' => $failed]), $reason);
+        if ($failed !== []) {
+            $this->error("{$ended} Sitzungen beendet, aber nicht alle Codes und Passwort-Links sind ungültig (".implode(', ', $failed).'). Befehl wiederholen.');
+
+            return self::FAILURE;
+        }
         $this->info("{$ended} Sitzungen beendet, {$links} offene Passwort-Links ungültig (Einladung neu senden). Alle müssen sich neu anmelden.");
 
         return self::SUCCESS;

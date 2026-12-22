@@ -272,7 +272,8 @@ bestehende Passwörter, zweiter Faktor und Zugangslinks bleiben.
 
 Der Befehl macht auch offene Links zum Setzen des Passworts und offene Einmalcodes der Klassenlehrpersonen ungültig. Die
 Einladung lässt sich unter Administration › Benutzer neu senden, bei der Primar-Verwaltung über «Passwort zurücksetzen»
-bzw. eine neue Einladung. Anmeldungen bei Escola beendet der Zeitplan spätestens nach 15 Minuten. Zugangslinks der
+bzw. eine neue Einladung. Geschützte Konten (Administration, Schulleitung und weitere sensible Rollen) erhalten ein
+neues Passwort mit `registry:konto-anlegen … --zuruecksetzen`. Meldet der Befehl einen Fehler, sofort wiederholen. Anmeldungen bei Escola beendet der Zeitplan spätestens nach 15 Minuten. Zugangslinks der
 Klassenlehrpersonen und Eltern bleiben gültig: Jede Anmeldung braucht zusätzlich einen Einmalcode aus dem Postfach.
 
 Liefen Daten über einen fremden Dienst, zusätzlich ersetzen (Schritt 6):

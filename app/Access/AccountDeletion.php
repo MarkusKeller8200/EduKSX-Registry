@@ -19,6 +19,8 @@ final class AccountDeletion
     public static function delete(User $user, string $action, array $details = [], ?Actor $actor = null): void
     {
         DB::transaction(function () use ($user, $action, $details, $actor): void {
+            // zuerst das Konto sperren, wie beim Bestätigen: gleiche Reihenfolge Konto, dann Protokoll
+            User::query()->whereKey($user->id)->lockForUpdate()->first();
             SecurityLog::step($action, ['type' => 'account', 'id' => $user->id], 'ok', $user->organization_id, $details, null, $actor);
             DataChanges::forget($user->id);
             SecurityLog::forget($user->id);

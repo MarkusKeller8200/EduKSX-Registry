@@ -17,8 +17,8 @@ final class PasswordLinks
     /** Diese Schritte senden einen Link. */
     private const ISSUED = ['account.created', 'password.reset', 'primary_staff.confirmed', 'primary_staff.password_reset'];
 
-    /** Diese Schritte senden einen Link nur an Konten, die sich noch nie angemeldet haben. */
-    private const ISSUED_BEFORE_LOGIN = ['delivery.invited', 'delivery.reminded'];
+    /** Diese Schritte senden einen Link nur mit der Angabe `password_link` (Konten ohne bisherige Anmeldung). */
+    private const ISSUED_IF_MARKED = ['delivery.invited', 'delivery.reminded'];
 
     private const USED = 'password.set';
 
@@ -26,9 +26,8 @@ final class PasswordLinks
     public static function open(): array
     {
         $open = [];
-        $beforeLogin = [];
         $events = DB::table(SecurityLog::table())
-            ->whereIn('action', [...self::ISSUED, ...self::ISSUED_BEFORE_LOGIN, self::USED])
+            ->whereIn('action', [...self::ISSUED, ...self::ISSUED_IF_MARKED, self::USED])
             ->where('occurred_at', '>=', now()->utc()->subHours(AccountAdministration::invitationHours())->toDateTimeString())
             ->orderBy('id')->get(['action', 'actor_type', 'details']);
         foreach ($events as $event) {
@@ -38,18 +37,16 @@ final class PasswordLinks
                 continue;
             }
             if ($event->action === self::USED) {
-                unset($open[$id], $beforeLogin[$id]);
-            } elseif (in_array($event->action, self::ISSUED_BEFORE_LOGIN, true)) {
-                $beforeLogin[$id] = true;
+                unset($open[$id]);
+            } elseif (in_array($event->action, self::ISSUED_IF_MARKED, true)) {
+                if (($details['password_link'] ?? false) === true) {
+                    $open[$id] = true;
+                }
             } elseif ($event->actor_type === 'user') {
-                // ohne handelnde Person: registry:konto-anlegen, zeigt das Passwort an und sendet keinen Link
                 $open[$id] = true;
-            }
-        }
-        if ($beforeLogin !== []) {
-            // ohne Eloquent: der Notfall betrifft alle Schulen der Instanz
-            foreach (DB::table('users')->whereIn('id', array_keys($beforeLogin))->whereNull('last_login_on')->pluck('id') as $id) {
-                $open[(string) $id] = true;
+            } else {
+                // registry:konto-anlegen (keine angemeldete Person) setzt ein Passwort: frühere Links gelten nicht mehr
+                unset($open[$id]);
             }
         }
 
@@ -61,7 +58,11 @@ final class PasswordLinks
     {
         $count = 0;
         foreach (self::open() as $id) {
-            $count += DB::table('users')->where('id', $id)->update(['password' => Hash::make(AccountAdministration::unusablePassword())]);
+            // ohne Eloquent: der Notfall betrifft alle Schulen der Instanz. Nur bei unverändertem Hash: Ein gerade
+            // gesetztes Passwort hat den Link schon ungültig gemacht
+            $hash = DB::table('users')->where('id', $id)->value('password');
+            $count += DB::table('users')->where('id', $id)->where('password', $hash)
+                ->update(['password' => Hash::make(AccountAdministration::unusablePassword())]);
         }
 
         return $count;

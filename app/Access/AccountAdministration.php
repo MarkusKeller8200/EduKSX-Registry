@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Access\Ident\IdentRoles;
 use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
 use App\Mail\RoleRequestMail;
@@ -37,9 +38,14 @@ use Illuminate\Validation\ValidationException;
  */
 final class AccountAdministration
 {
+    private const NOT_HERE = 'Neue Konten entstehen hier nicht mehr: Die Schule führt Personen und Funktionen in EduKSX-Ident.';
+
     /** Neues Konto mit Einladungslink (kein Passwort im Klartext). Administration und sensible Rollen nur über einen Antrag. */
     public function create(User $actor, string $name, string $email, string $role): User
     {
+        if (IdentRoles::leads()) {
+            $this->deny('email', self::NOT_HERE);
+        }
         if (RoleModel::active()) {
             $role = 'reader';   // ohne Wirkung: Rechte gibt nur eine Zuweisung (#322 M20)
         }
@@ -101,6 +107,9 @@ final class AccountAdministration
             }
 
             return [$existing, false];
+        }
+        if (IdentRoles::leads()) {
+            $this->deny('email', self::NOT_HERE);   // MX19: keine Ausnahme für Primar-Konten
         }
         // erste Person ohne aktiven Admin der Gemeinde wird Admin (#159 Teil A); die Sek lädt ein, also bestätigt
         $role = PrimaryStaff::hasActiveAdmin($municipality) ? User::PRIMARY_OFFICE : User::PRIMARY_OFFICE_ADMIN;
@@ -216,7 +225,7 @@ final class AccountAdministration
     public function changeRole(User $actor, User $target, string $role): void
     {
         if (RoleModel::active()) {
-            $this->deny('role', RoleModel::MOVED);
+            $this->deny('role', RoleModel::moved($target));
         }
         $this->denyTestMode($actor, $target, 'change');
         $this->denySelf($actor, $target, 'role', 'Die eigene Rolle ändert eine andere Person der Administration.');

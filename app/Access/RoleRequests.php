@@ -206,7 +206,7 @@ final class RoleRequests
     private function denyMoved(string $field): void
     {
         if (RoleModel::active()) {
-            $this->deny($field, RoleModel::MOVED);
+            $this->deny($field, RoleModel::moved());
         }
     }
 

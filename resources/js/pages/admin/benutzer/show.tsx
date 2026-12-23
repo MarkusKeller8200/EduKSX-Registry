@@ -46,6 +46,7 @@ export default function UserShow({
     ident,
     roles,
     assignmentsOnly,
+    functionsHint,
     escalatingRoles,
     schoolHeadAddressMissing,
     allowedDomains,
@@ -60,6 +61,8 @@ export default function UserShow({
     roles: Option[];
     /** Rechte geben nur noch die Zuweisungen (#322) */
     assignmentsOnly: boolean;
+    /** wo Funktionen vergeben werden */
+    functionsHint: string;
     escalatingRoles: Option[];
     schoolHeadAddressMissing: boolean;
     allowedDomains: string[];
@@ -217,9 +220,7 @@ export default function UserShow({
             {assignmentsOnly ? (
                 <PageSection id="funktionen" title="Funktionen" columns={1}>
                     <p>
-                        {account.role_label}. Funktionen vergibt und entzieht
-                        der Organisations-Admin unter «Sicherheitsprotokoll» ›
-                        «Zuweisungen».
+                        {account.role_label}. {functionsHint}
                     </p>
                 </PageSection>
             ) : null}

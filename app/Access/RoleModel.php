@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
@@ -23,6 +24,7 @@ use EduKSX\Core\Access\ClaimEntry;
 use EduKSX\Core\Access\LocalClaim;
 use EduKSX\Core\Access\ManifestReleases;
 use EduKSX\Core\Access\RoleClaim;
+use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +55,7 @@ final class RoleModel
     public const ENDED = 'access.core_ended_at';
 
     /** Hinweis, wo Funktionen vergeben werden, sobald die Zuweisungen gelten. */
-    public const MOVED = 'Funktionen vergibt der Organisations-Admin unter «Sicherheitsprotokoll» › «Zuweisungen».';
+    private const MOVED = 'Funktionen vergibt der Organisations-Admin unter «Sicherheitsprotokoll» › «Zuweisungen».';
 
     /** Rechte, die eine Seite der Administration öffnen; daraus folgt `administration.access` (M3). */
     public const ADMINISTRATION = ['users.manage', 'settings.write', 'system.read', 'service_accounts.manage', 'statistics.read', 'developer.read'];
@@ -168,6 +170,9 @@ final class RoleModel
      */
     public static function today(User $user): array
     {
+        if (self::withheld($user)) {
+            return [];
+        }
         $roles = self::stage() === self::OFF ? Abilities::roles() : self::$today;
 
         return array_values(array_unique(array_merge(...array_map(fn (string $role): array => $roles[$role] ?? [], self::roles($user)))));
@@ -371,9 +376,16 @@ final class RoleModel
         }
     }
 
+    /** Rollen aus Ident eingeschaltet, aber unvollständig: kein Rückfall auf lokale Rollen, auch nicht auf die bisherigen (1384). */
+    public static function withheld(User $user): bool
+    {
+        // jede Verknüpfung zählt: Fehlt der Aussteller in der Umgebung, kennt der Core ihn nicht
+        return IdentRoles::broken() && DB::table(Federation::TABLE)->where('account_id', $user->id)->exists();
+    }
+
     private static function eligible(User $user): bool
     {
-        return self::state() === self::SWITCHED && self::present($user);
+        return self::state() === self::SWITCHED && self::present($user) && ! self::withheld($user);
     }
 
     private static function present(User $user): bool
@@ -441,6 +453,12 @@ final class RoleModel
         $view = self::view($user);
 
         return array_values(array_unique(array_map(fn (ClaimEntry $entry): string => $entry->role, $view['stale'] ? [] : $view['entries'])));
+    }
+
+    /** Wo Funktionen vergeben werden, seit sie nicht mehr am Konto stehen. */
+    public static function moved(?User $user = null): string
+    {
+        return IdentRoles::leads() || ($user !== null && AccountRights::managedInIdent($user)) ? IdentRoles::GRANTED_THERE : self::MOVED;
     }
 
     /** Bezeichnung eines Rechts. */

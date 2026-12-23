@@ -8,6 +8,7 @@ use App\Access\AccountRights;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentRoles;
 use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Access\SubjectAccessRole;
@@ -48,6 +49,8 @@ class UserController extends Controller
             'openRequests' => $open,
             'roles' => $this->roleOptions(),
             'assignmentsOnly' => RoleModel::active(),
+            'functionsHint' => RoleModel::moved(),
+            'accountsFromIdent' => IdentRoles::leads(),
             'schoolHeadAddressMissing' => RoleRequests::schoolHeadAddress() === null,
             'allowedDomains' => AccountAdministration::allowedDomains(),
             'allowedDomainsMissing' => app()->isProduction() && AccountAdministration::allowedDomains() === [],
@@ -114,6 +117,7 @@ class UserController extends Controller
             'ident' => IdentLinks::managed($actor, $user),
             'roles' => $this->roleOptions(),
             'assignmentsOnly' => RoleModel::active(),
+            'functionsHint' => RoleModel::moved($user),
             'escalatingRoles' => array_map(fn (string $role): array => ['value' => $role, 'label' => User::ROLE_LABELS[$role]], User::ESCALATING_ROLES),
             'schoolHeadAddressMissing' => RoleRequests::schoolHeadAddress() === null,
             'allowedDomains' => AccountAdministration::allowedDomains(),

@@ -423,7 +423,8 @@ ausserhalb von test 1335 und 1336 (Testliste #442 abgehakt) und 1377 (`docs/DATE
    `EDUKSX_FEDERATION_IDENT_SECRET`. Das Geheimnis trägt Projektverantwortliche:r selbst ein.
 3. Ident als Absender der Ereignisse eintragen: `EDUKSX_EVENTS_KEYS`, `EDUKSX_EVENTS_SOURCES`; abonniert sind nur
    `ident.user.disabled` und `ident.user.deleted`, Adresse `https://<adresse>/api/v1/platform-events`.
-   `ident.access.changed` bis #432 nicht abonnieren: Eine Sperre daraus liesse sich in der Registry nicht aufheben (1379).
+   `ident.access.changed` erst mit den Rollen aus Ident abonnieren (nächster Abschnitt): Vorher liesse sich eine Sperre
+   daraus in der Registry nicht aufheben (1379).
 4. Administration › Einstellungen › System, Abschnitt «EduKSX-Ident»: beide Zeilen «eingeschaltet».
 5. Im Protokoll des vorgelagerten Proxys prüfen, dass `/anmelden/extern/ident/rueck` ohne Abfrage steht.
 
@@ -445,6 +446,31 @@ fällt vorerst nur der Abschluss mit dem zweiten Faktor unter einen Halt im Sich
 
 **Ausschalten:** Umgebungsvariablen leeren. Bestehende Verknüpfungen bleiben und lassen sich weiter lösen; solange es
 welche gibt, weist die Registry Sperren und Löschungen aus Ident ab, damit sie nicht still verloren gehen.
+
+## Rollen aus EduKSX-Ident (#432)
+
+Status: Im Test, ab Werk ausgeschaltet. **Mit echten Daten nicht setzen,** solange Auflagen offen sind (1319–1321,
+1380–1387): Rollen aus Ident gelten dann nicht, und verknüpfte Konten verlieren ihre Rechte. Voraussetzung: Anmeldung mit EduKSX-Ident eingerichtet, `REGISTRY_ACCESS_CORE=ein`, Umschalt-Befehl
+ausgeführt und das aktuelle Manifest in der Registry freigegeben.
+
+1. In der Umgebung setzen: `REGISTRY_IDENT_ROLES=true`, `EDUKSX_IDENT_URL` (https-Adresse von EduKSX-Ident) und
+   `EDUKSX_IDENT_TOKEN` (Dienst-Token der Registry für den Sperrstand). Das Token trägt Projektverantwortliche:r selbst ein.
+2. Neu starten, dann alle Sitzungen beenden: `registry:sitzungen-beenden --ausfuehren --grund="Rollen aus Ident 432"`.
+   Laufende Sitzungen über Ident tragen noch keine Rollen. Danach sofort `eduksx:zuweisungen-pruefen` ausführen: Erst
+   damit ist festgehalten, dass die lokalen Funktionen schon verknüpfter Konten ruhen (sonst täglich um 04:10). Ohne
+   diesen Schritt lebten sie beim Ausschalten ohne Bestätigung wieder auf.
+3. In Ident für die Registry zusätzlich `ident.access.changed` abonnieren.
+4. Administration › Einstellungen › System, Zeile «Rollen und zweiter Faktor»: keine Lücke. «Schule nicht zugeordnet» ist bis zur
+   Zuordnung richtig; bis dahin meldet sich niemand über Ident an, und verknüpfte Konten haben keine Rechte. Den Befehl zum
+   Zuordnen gibt es noch nicht (Paket D, nach #433).
+
+**Wirkung ab Schritt 2:** Lokale Funktionen verknüpfter Konten ruhen. Andere Konten arbeiten weiter wie bisher.
+
+**Lücke in der Umgebung:** Fehlt eine Angabe, haben verknüpfte Konten keine Rechte; ihre früheren Rollen gelten nicht still
+wieder. «System» nennt den Grund.
+
+**Ausschalten:** Zuerst `ident.access.changed` in Ident abbestellen, dann `REGISTRY_IDENT_ROLES` leeren und alle Sitzungen beenden. Ruhende Funktionen
+werden erst nach dem Lösen der Verknüpfung und der Bestätigung durch eine andere Person wieder wirksam.
 
 ## PostgreSQL im Betrieb (#333)
 

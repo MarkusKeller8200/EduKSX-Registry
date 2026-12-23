@@ -26,7 +26,11 @@
 <main>
     <h1>Konto verknüpfen</h1>
     <p>Sie sind bei EduKSX-Ident angemeldet, aber noch mit keinem Konto der Registry verknüpft. Bestätigen Sie einmal Ihr
-        bestehendes Konto. Danach melden Sie sich bei EduKSX-Ident an und geben hier nur noch den Code ein.</p>
+        bestehendes Konto. @if(\App\Access\Ident\IdentRoles::enabled())Danach melden Sie sich immer bei EduKSX-Ident an.@else Danach melden Sie sich bei EduKSX-Ident an und geben hier nur noch den Code ein.@endif</p>
+    @if(\App\Access\Ident\IdentRoles::enabled())
+        <p>Ihre Rechte kommen danach aus EduKSX-Ident. Bisherige Funktionen in der Registry ruhen; mit E-Mail und Passwort
+            angemeldet haben Sie keine Rechte mehr.</p>
+    @endif
     <p><strong>Fahren Sie nur fort, wenn Sie sich eben selbst bei EduKSX-Ident angemeldet haben.</strong> Sonst wählen Sie
         unten «Abbrechen» und melden sich mit Ihrem eigenen Konto an.</p>
     <form method="post" action="{{ $action }}">

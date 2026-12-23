@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Access\Ident\IdentRoles;
 use App\Mail\AccountNoticeMail;
 use App\Mail\PrimaryPasswordResetMail;
 use App\Mail\PrimaryStaffPendingMail;
@@ -71,6 +72,9 @@ final class PrimaryStaff
         $municipality = $this->municipalityOfAdmin($actor);
         $email = Str::lower(trim((string) ($data['email'] ?? '')));
         $this->denyTestMode($actor, null, $email);
+        if (IdentRoles::leads()) {
+            $this->deny('email', IdentRoles::GRANTED_THERE);   // auch keine Primar-Konten (MX19)
+        }
         if (! AccountAdministration::isAllowedPrimaryEmail($municipality, $email)) {
             $this->deny('email', 'Bitte eine Adresse in der Domain Ihrer Gemeinde verwenden (keine private Adresse).');
         }
@@ -162,6 +166,9 @@ final class PrimaryStaff
     public function confirm(User $actor, User $target): void
     {
         $this->denyTestMode($actor, $target);
+        if (IdentRoles::leads()) {
+            $this->deny('email', IdentRoles::GRANTED_THERE);   // auch keine Primar-Konten (MX19)
+        }
         DB::transaction(function () use ($actor, $target): void {
             $locked = User::query()->lockForUpdate()->find($target->id);
             if (! $locked instanceof User) {
@@ -201,7 +208,7 @@ final class PrimaryStaff
             $this->deny('account', 'Die Person wartet noch auf Bestätigung.');
         }
         if (RoleModel::active()) {
-            $this->deny('account', RoleModel::MOVED);
+            $this->deny('account', RoleModel::moved());
         }
         $role = $admin ? User::PRIMARY_OFFICE_ADMIN : User::PRIMARY_OFFICE;
         if ($target->role === $role && ! RoleModel::dormant($target)) {

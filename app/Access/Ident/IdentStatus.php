@@ -5,6 +5,8 @@ namespace App\Access\Ident;
 use App\Access\AccountErasure;
 use App\Models\User;
 use App\Support\Organization;
+use EduKSX\Core\Access\AccessState;
+use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Events\IdentAccountEvents;
 use EduKSX\Core\Federation\Federation;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +24,9 @@ final class IdentStatus
             ['name' => 'Anmeldung', ...self::login($on)],
             ['name' => 'Sperren und Löschungen', ...self::events($on, $links)],
         ];
+        if (config(IdentRoles::SWITCH.'.enabled') === true) {
+            $checks[] = ['name' => 'Rollen und zweiter Faktor', ...self::roles()];
+        }
         $issuer = config('eduksx.federation.providers.'.IdentLogin::PROVIDER.'.issuer');
         if ($on && DB::table(Federation::TABLE)->where('issuer', '!=', rtrim(trim((string) $issuer), '/'))->exists()) {
             $checks[] = ['name' => 'Verknüpfungen', ...self::error('Es bestehen Verknüpfungen mit einem anderen Aussteller: Für diese Konten wirken Sperren und Löschungen nicht. EDUKSX_IDENT_ISSUER prüfen.')];
@@ -58,6 +63,25 @@ final class IdentStatus
         return IdentAccountEvents::misconfiguration() === null
             ? self::ok('eingeschaltet')
             : self::error('Ungültig eingerichtet: Aussteller (https-Adresse) und Client-ID prüfen.');
+    }
+
+    /** @return array{status: 'ok'|'warning'|'error', text: string} */
+    private static function roles(): array
+    {
+        $problems = IdentRoles::problems();
+        if ($problems !== []) {
+            // ohne Wirkung heisst: Verknüpfte Konten haben keine Rechte, andere ihre lokalen (Auflage 1384)
+            return self::error('Eingeschaltet, aber ohne Wirkung; verknüpfte Konten haben keine Rechte. Grund: '.implode(' ', $problems));
+        }
+        $since = IdentTransitions::ledSince(Organization::id());
+        if ($since === null) {
+            return self::warning('Eingeschaltet. Anmelden über EduKSX-Ident geht erst, wenn der Betrieb die Schule zuordnet.');
+        }
+        if (AccessState::isStale(Organization::id(), AccessState::IDENT)) {
+            return self::error('Der Sperrstand aus EduKSX-Ident ist veraltet: Rechte auf besonders geschützte Daten sind bis zum nächsten Abgleich verweigert.');
+        }
+
+        return self::ok('eingeschaltet; EduKSX-Ident führt die Schule seit '.$since->setTimezone('Europe/Zurich')->format('d.m.Y'));
     }
 
     /** @return array{status: 'ok'|'warning'|'error', text: string} */

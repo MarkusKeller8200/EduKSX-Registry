@@ -20,7 +20,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   aus Core, nur neue Tabellen (`2026_11_14_000100`, `2026_12_18_030000`, `2026_12_18_040000`; `2026_12_22_000200` für
   spätere Abmeldungen von Ident ist noch ungenutzt, #434). Auflagen 1295–1312.
 - **Rollen aus EduKSX-Ident vorbereitet (#432):** Mit Ident gelten je Sitzung nur die Rollen und der zweite Faktor von
-  dort. Noch nicht einschaltbar; ohne Ident ändert sich nichts. Auflagen 1381–1383.
+  dort. Wer sich trotz Verknüpfung mit dem Passwort anmeldet, sieht den Grund und den Weg zur Anmeldung mit Ident.
+  Funktionen vergibt dann nur Ident; ruhende stehen auf der eigenen Seite. Schalter `REGISTRY_IDENT_ROLES`, ab Werk aus und
+  mit echten Daten noch gesperrt; ohne Ident ändert sich an den Rechten nichts. Das Manifest erhält die Rolle `audit_hold` ohne
+  Rechte: Wo das neue Rollenmodell schon freigegeben ist, lassen sich die meisten Funktionen erst nach einer neuen Freigabe
+  wieder vergeben; bestehende bleiben. Auflagen 1380–1387.
 - **Neue Verknüpfung mit EduKSX-Ident erst nach Freigabe (#442):** Löst die Administration eine Verknüpfung, setzt sie den
   zweiten Faktor zurück oder ändert sie die E-Mail-Adresse, verknüpft die Person erst nach einer Freigabe neu (7 Tage
   gültig). Lösen und freigeben unter Administration › Benutzer, nie am eigenen Konto; geschützte Konten mit

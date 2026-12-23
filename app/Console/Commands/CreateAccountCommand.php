@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
 use App\Access\AuditHoldArea;
+use App\Access\Ident\IdentRoles;
 use App\Access\RoleModel;
 use App\Models\RoleRequest;
 use App\Models\User;
@@ -38,7 +39,7 @@ class CreateAccountCommand extends Command
         $role = $this->text($this->option('rolle'));
         $assigned = RoleModel::active();   // Rechte geben nur die Zuweisungen (#322 M18)
         if ($assigned && $role !== 'reader') {
-            $this->error('--rolle gibt es nicht mehr. '.RoleModel::MOVED.' Ohne Organisations-Admin siehe DEPLOY.md.');
+            $this->error('--rolle gibt es nicht mehr. '.RoleModel::moved().' Ohne Organisations-Admin siehe DEPLOY.md.');
 
             return self::FAILURE;
         }
@@ -80,8 +81,13 @@ class CreateAccountCommand extends Command
             return self::FAILURE;
         }
 
-        $password = $this->newPassword();
         $user = User::query()->where('email', $email)->first();
+        if ($user === null && IdentRoles::leads()) {
+            $this->error(IdentRoles::GRANTED_THERE);   // Ausnahme für die Notfallkonten folgt mit Paket D (#432 R21)
+
+            return self::FAILURE;
+        }
+        $password = $this->newPassword();
 
         if ($user !== null) {
             if (! $this->option('zuruecksetzen')) {
@@ -127,7 +133,7 @@ class CreateAccountCommand extends Command
             $this->info('Konto angelegt.');
         }
 
-        $this->line($assigned ? 'Ohne Rechte, bis eine Funktion zugewiesen ist. '.RoleModel::MOVED : 'Rolle: '.$role);
+        $this->line($assigned ? 'Ohne Rechte, bis eine Funktion zugewiesen ist. '.RoleModel::moved() : 'Rolle: '.$role);
         $this->line('Einmaliges Passwort (wird nur jetzt angezeigt): '.$password);
         $this->line('Beim ersten Anmelden unter /anmelden richtet die Person den zweiten Faktor (TOTP) ein.');
 

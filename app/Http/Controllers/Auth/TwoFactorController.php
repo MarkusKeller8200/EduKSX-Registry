@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Access\Ident\IdentLogin;
+use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
 use App\Auth\TwoFactorThrottle;
 use App\Http\Controllers\Controller;
@@ -11,6 +12,7 @@ use App\Support\HomeRoute;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Federation\AuthMode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -143,6 +145,10 @@ class TwoFactorController extends Controller
         $user->forceFill(['last_login_on' => today()])->save();
         // über EduKSX-Ident hat der Core `login.succeeded` schon geschrieben; hier folgt der Abschluss (#430)
         LocalLogin::log(IdentLogin::completed($request) ? 'login.second_factor' : 'login.succeeded', $user->organization_id, new Actor('user', $user->id));
+
+        if (IdentRoles::enabled()) {
+            AuthMode::localLoginSucceeded($user);   // hält fest, wenn sich ein verknüpftes Konto lokal anmeldet (#432 R18)
+        }
 
         return redirect()->intended(HomeRoute::for($user));
     }

@@ -521,11 +521,14 @@ final class IdentReconciliationTest extends TestCase
     public function test_migration_der_frist_laesst_sich_zuruecknehmen(): void
     {
         $this->user->forceFill(['disabled_at' => now(), 'lock_reason' => IdentReturn::NOT_RETURNED])->save();
+        $later = require database_path('migrations/2026_12_23_001300_allow_replaced_lock_reason_on_users.php');
+        $later->down();   // in umgekehrter Reihenfolge: Beide ändern dieselbe Prüfung
         $migration = require database_path('migrations/2026_12_23_001100_add_ident_login_due_on_to_users.php');
         $migration->down();
         $this->assertFalse(Schema::hasColumn('users', 'ident_login_due_on'));
         $this->assertSame(IdentReturn::UNUSED, DB::table('users')->where('id', $this->user->id)->value('lock_reason'));
         $migration->up();
+        $later->up();
         $this->assertSame(1, DB::table('users')->where('id', $this->user->id)->update(['lock_reason' => IdentReturn::NOT_RETURNED]));
     }
 

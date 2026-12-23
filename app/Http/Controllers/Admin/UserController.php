@@ -111,6 +111,7 @@ class UserController extends Controller
                 'is_protected' => $user->isProtectedAccount(),
                 // Öffnen von Hand nach abgelaufener Frist (#481, 1472)
                 'reopening' => IdentReturn::manualHint($user),
+                'replaced' => $user->lock_reason === IdentReturn::REPLACED,
                 'never_signed_in' => $user->last_login_on === null,
                 'protected_until' => $user->protected_until !== null && $user->protected_until->isFuture()
                     ? $user->protected_until->copy()->timezone('Europe/Zurich')->format('d.m.Y, H:i')
@@ -120,6 +121,7 @@ class UserController extends Controller
             'deletion' => $this->deletionProps($user, $actor),
             'subjectAccess' => $this->subjectAccessProps($user),
             'ident' => IdentLinks::managed($actor, $user),
+            'identRequest' => ($found = $request->session()->get('identRequest')) !== null && $found['account'] === $user->id ? $found : null,
             'roles' => $this->roleOptions(),
             'assignmentsOnly' => RoleModel::active(),
             'functionsHint' => RoleModel::moved($user),

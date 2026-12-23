@@ -57,6 +57,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   keine Mitteilungen zu Kindern oder Anträgen. Danach sperrt die Registry es wieder und legt es der Schule vor; öffnen kann es die
   Person mit einer solchen Anmeldung oder die Administration, mit neuer Frist. Das Datum steht auf der Seite des Kontos. Migration
   `2026_12_23_001100`. Auflagen 1469, 1471–1474.
+- **Gelöste Anmeldung zu zweit einem neuen oder anderen Konto zuordnen (#477):** Kann eine Person ihr bisheriges Konto nach dem
+  Lösen nicht mehr bestätigen, fordert sie bei der Anmeldung mit EduKSX-Ident einen Code an. Eine zweite Person der Administration
+  gibt damit unter Administration › Benutzer ein neues Konto frei oder stimmt dem richtigen anderen Konto zu. Rechte gehen nie über;
+  das ersetzte Konto wird gesperrt und zur Prüfung vorgelegt. Drei neue Mailtexte, Migration `2026_12_23_001300`. Auflagen 1463, 1483–1490.
 - **Konto nach abgelaufener Frist von Hand öffnen (#481):** Das Sicherheitsprotokoll zählt die Öffnungen in Folge. Hat sich die Person
   12 Monate nicht angemeldet oder enden diese vor der neuen Frist, lässt sich das Konto nach einem Hinweis noch einmal für 90 Tage
   öffnen; danach öffnet es nur noch eine Anmeldung mit passender Funktion. Neue Mailvorlage, Migration `2026_12_23_001200`.
@@ -66,7 +70,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Sperren bleiben. Migration `2026_12_23_001000`. Auflagen 1462, 1466.
 - **Nach der Freigabe nur das bisherige Konto (#432, Core 0.12.0-beta.10):** Eine gelöste Anmeldung bei EduKSX-Ident lässt sich nach der
   Freigabe nur wieder mit demselben Konto verknüpfen. Festgehalten wird auch, wer gelöst hat. Migration `2026_12_23_000500`. Neues Konto
-  und Berichtigen einer falschen Verknüpfung durch die Administration: #477.
+  und Berichtigen einer falschen Verknüpfung durch die Administration: siehe #477 oben.
 - **Prüffrist gesperrter Konten aus EduKSX-Ident (#432):** Die 90 Tage zählen ab dem Beginn des Ruhens nach dem Bestandsabgleich, nicht
   erst ab der Sperre. Migration `2026_12_23_000900` (eine leere Spalte); bereits gesperrte Konten zählen weiter ab der Sperre.
 - **Kein neues Konto für eine gelöste Verknüpfung (#432, Core 0.12.0-beta.9):** Löst die Administration eine Verknüpfung mit EduKSX-Ident,

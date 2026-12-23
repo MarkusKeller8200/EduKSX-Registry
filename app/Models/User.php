@@ -65,7 +65,7 @@ use LogicException;
  * @property Carbon|null $ident_login_due_on letzter Tag für die Anmeldung mit passender Funktion, nachdem der Bestandsabgleich das Konto geöffnet hat (#432, 1469)
  * @property int|null $ident_reopened_count Öffnungen von Hand in Folge, seit der Bestandsabgleich das Konto geöffnet hat; leer = seither angemeldet oder nie geöffnet (#481, 1472)
  * @property bool $ident_last_reopening das eine Öffnen trotz 12 Monaten ohne Anmeldung ist gebraucht (#481, 1472)
- * @property 'role_ended'|'unused'|'not_returned'|null $lock_reason weshalb die Registry das Konto selbst gesperrt hat (#432 C2)
+ * @property 'role_ended'|'unused'|'not_returned'|'replaced'|null $lock_reason weshalb die Registry das Konto selbst gesperrt hat (#432 C2)
  */
 class User extends Authenticatable
 {

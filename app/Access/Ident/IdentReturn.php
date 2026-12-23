@@ -39,6 +39,9 @@ final class IdentReturn
     /** Nach dem Öffnen durch den Bestandsabgleich nicht rechtzeitig angemeldet */
     public const NOT_RETURNED = 'not_returned';
 
+    /** Die Person hat ein neues Konto; dieses öffnet niemand mehr (VK4 a, #477) */
+    public const REPLACED = 'replaced';
+
     /** Tage für die Anmeldung nach dem Öffnen (GR11, ZU PRÜFEN) */
     public const LOGIN_DAYS = 90;
 
@@ -234,7 +237,7 @@ final class IdentReturn
     /** Eine strengere Sperre geht vor: Danach entscheidet die Schule. */
     public static function harden(User $user): void
     {
-        if (! $user->isActive() && $user->lock_reason !== null) {
+        if (! $user->isActive() && $user->lock_reason !== null && $user->lock_reason !== self::REPLACED) {
             $user->forceFill(['lock_reason' => null, 'ident_ended_at' => null])->save();
         }
     }

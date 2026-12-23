@@ -64,7 +64,7 @@ final class AccountErasure
      */
     public static function isOverdue(User $user): bool
     {
-        return self::applies($user) && ($user->isIdentOnly() || in_array($user->lock_reason, [IdentReturn::ROLE_ENDED, IdentReturn::NOT_RETURNED], true) || $user->ident_held !== null || $user->ident_reopened_count !== null)
+        return self::applies($user) && ($user->isIdentOnly() || in_array($user->lock_reason, [IdentReturn::ROLE_ENDED, IdentReturn::NOT_RETURNED, IdentReturn::REPLACED], true) || $user->ident_held !== null || $user->ident_reopened_count !== null)
             && $user->disabled_at !== null && ($user->ident_rested_at ?? $user->disabled_at)->copy()->addDays(self::REVIEW_DAYS)->isPast();
     }
 

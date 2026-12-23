@@ -85,7 +85,7 @@ final class IdentLinks
         $issuer = IdentLogin::enabled() ? Federation::provider(IdentLogin::PROVIDER)?->issuer : null;
         $rows = fn (string $table): QueryBuilder => DB::table($table)->where('account_id', $user->id)->when($issuer !== null, fn (QueryBuilder $q) => $q->where('issuer', $issuer));
         $linked = $rows(Federation::TABLE)->orderByDesc('linked_at')->value('linked_at');
-        $block = $rows(IdentityLinks::BLOCKS)->orderByDesc('blocked_at')->first(['blocked_at', 'released_until']);
+        $block = $rows(IdentityLinks::BLOCKS)->orderByDesc('blocked_at')->first(['blocked_at', 'released_until', 'released_to_id']);
         $released = $block?->released_until !== null ? Carbon::parse((string) $block->released_until) : null;
 
         return [
@@ -93,6 +93,8 @@ final class IdentLinks
             'blocked_at' => $block !== null ? Carbon::parse((string) $block->blocked_at)->toDateString() : null,
             // abgelaufen zählt wie nicht freigegeben
             'released_until' => $released?->isFuture() === true ? $released->format('d.m.Y, H:i') : null,
+            // für ein anderes Konto freigegeben: Mit diesem lässt sich dann nicht verknüpfen (VK4 d, #477)
+            'released_elsewhere' => $released?->isFuture() === true && $block->released_to_id !== null,
         ];
     }
 
@@ -124,7 +126,7 @@ final class IdentLinks
      * Stand für die Kontoseite der Administration; null bei ausgeschalteter Anbindung und bei Konten, die sich nie mit
      * Ident anmelden, solange nichts gespeichert ist.
      *
-     * @return array{linked_at: string|null, blocked_at: string|null, released_until: string|null, problem: string|null}|null
+     * @return array<string, mixed>|null
      */
     public static function managed(User $manager, User $target): ?array
     {
@@ -135,10 +137,12 @@ final class IdentLinks
 
         $changed = in_array(strtolower($manager->id), array_map(strtolower(...), self::changedByIds($target)), true);
 
+        $problem = self::managementProblem($manager, $target);
+
         return $state + [
-            'problem' => self::managementProblem($manager, $target),
+            'problem' => $problem,
             'release_problem' => $changed ? self::RELEASE_BY_OTHER : null,
-        ];
+        ] + IdentReplacement::managed($manager, $target, $state['blocked_at'] !== null && $problem === null && ! $changed && $target->isActive());
     }
 
     /**
@@ -220,10 +224,10 @@ final class IdentLinks
         return self::mandators($target)->whereKeyNot(self::changedByIds($target));
     }
 
-    /** Erteilte Freigabe zurücknehmen; die Sperre bleibt. Auch wenn das Konto gesperrt wird (Auflage 1336). */
+    /** Erteilte Freigabe samt genanntem Konto und offenen Entscheiden zurücknehmen (#477); die Sperre bleibt. Auch wenn das Konto gesperrt wird (Auflage 1336). */
     public static function withdrawRelease(User $user): int
     {
-        return DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->whereNotNull('released_until')->update(['released_until' => null]);
+        return IdentReplacement::withdraw($user);
     }
 
     /**

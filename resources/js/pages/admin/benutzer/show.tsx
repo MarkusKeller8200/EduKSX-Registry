@@ -19,6 +19,7 @@ import type {
     Account,
     DeletionState,
     IdentLinkState,
+    IdentRequest,
     Option,
     RoleRequestRow,
     SubjectAccessState,
@@ -31,6 +32,8 @@ type Detail = Account & {
     never_signed_in: boolean;
     /** Öffnen von Hand nach langer Nichtbenutzung: noch dieses eine Mal oder nicht mehr (#481) */
     reopening: 'last' | 'never' | null;
+    /** Die Person hat ein neues Konto; dieses öffnet niemand mehr (#477) */
+    replaced: boolean;
     protected_until: string | null;
 };
 
@@ -46,6 +49,7 @@ export default function UserShow({
     deletion,
     subjectAccess,
     ident,
+    identRequest,
     roles,
     assignmentsOnly,
     functionsHint,
@@ -60,6 +64,7 @@ export default function UserShow({
     subjectAccess: SubjectAccessState;
     /** null, solange die Anbindung aus ist */
     ident: IdentLinkState | null;
+    identRequest: IdentRequest | null;
     roles: Option[];
     /** Rechte geben nur noch die Zuweisungen (#322) */
     assignmentsOnly: boolean;
@@ -176,6 +181,12 @@ export default function UserShow({
                     Person dort den Zugang oder ändert sich ihre E-Mail-Adresse,
                     stellt der Betrieb das Konto um, mit schriftlichem Auftrag
                     der Schule (registry:ident-konto-umstellen).
+                </Alert>
+            ) : null}
+            {account.replaced ? (
+                <Alert variant="warning">
+                    Die Person hat ein neues Konto erhalten. Dieses öffnet
+                    niemand mehr; bitte unter «Löschen» entscheiden.
                 </Alert>
             ) : null}
             {account.reopening === 'never' ? (
@@ -577,7 +588,8 @@ export default function UserShow({
                             >
                                 Sperren
                             </Button>
-                        ) : account.reopening !== 'never' ? (
+                        ) : account.reopening !== 'never' &&
+                          !account.replaced ? (
                             <Button variant="outline" onClick={enable}>
                                 Entsperren
                             </Button>
@@ -608,7 +620,9 @@ export default function UserShow({
                 <IdentLinkSection
                     base={base}
                     ident={ident}
+                    request={identRequest}
                     disabled={account.disabled}
+                    replaced={account.replaced}
                 />
             ) : null}
 

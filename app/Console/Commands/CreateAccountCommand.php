@@ -111,6 +111,11 @@ class CreateAccountCommand extends Command
 
                 return self::FAILURE;
             }
+            if ($user->lock_reason === IdentReturn::REPLACED) {
+                $this->error(AccountAdministration::REPLACED);
+
+                return self::FAILURE;
+            }
             if (IdentReturn::onlyByLogin($user)) {
                 $this->error(AccountAdministration::RETURN_BY_LOGIN);
 

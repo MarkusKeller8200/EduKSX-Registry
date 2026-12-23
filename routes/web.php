@@ -723,6 +723,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 // Verknüpfung mit EduKSX-Ident lösen und eine neue freigeben (#442)
                 Route::post('/{user}/ident-loesen', [IdentLinkController::class, 'unlink'])->name('ident.unlink');
                 Route::post('/{user}/ident-freigeben', [IdentLinkController::class, 'release'])->name('ident.release');
+                // zu zweit ein neues Konto freigeben oder die Anmeldung einem anderen Konto zuordnen (#477)
+                Route::post('/{user}/ident-anderes-konto', [IdentLinkController::class, 'releaseTo'])->name('ident.release-to');
+                Route::post('/{user}/ident-anfrage', [IdentLinkController::class, 'request'])->name('ident.request');
+                Route::post('/{user}/ident-entscheid', [IdentLinkController::class, 'decide'])->name('ident.decide');
             });
         });
         // Primarschulgemeinden (#44) seit #158 unter /verwaltung/schulen; frühere Pfade leiten dauerhaft weiter

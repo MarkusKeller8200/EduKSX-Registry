@@ -21,10 +21,13 @@ use EduKSX\Core\Federation\AccountResolver;
 use EduKSX\Core\Federation\AuthMode;
 use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\Identity;
+use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\ManagesIdentityLinks;
 use EduKSX\Core\Federation\ModeAccounts;
 use EduKSX\Core\Federation\ModuleAssignment;
 use EduKSX\Core\Federation\OffersAccount;
+use EduKSX\Core\Federation\RedirectsLinks;
+use EduKSX\Core\Federation\RetiresAccounts;
 use EduKSX\Core\Federation\WakesMemberships;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
@@ -41,7 +44,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Konten der Registry für die Anmeldung über eduksx/core und für Sperren und Löschungen aus EduKSX-Ident (#430).
  * Bestehende Konten verknüpft nur die Person selbst; neue entstehen nur nach dem Hinweis ({@see IdentNewAccounts}).
  */
-final class IdentAccounts implements AccountResolver, ManagesIdentityLinks, ModeAccounts, OffersAccount, WakesMemberships
+final class IdentAccounts implements AccountResolver, ManagesIdentityLinks, ModeAccounts, OffersAccount, RedirectsLinks, RetiresAccounts, WakesMemberships
 {
     public function find(string $accountId): ?User
     {
@@ -150,7 +153,7 @@ final class IdentAccounts implements AccountResolver, ManagesIdentityLinks, Mode
 
     public function provisionWithProfile(Identity $identity, #[\SensitiveParameter] array $profile, ModuleAssignment $assignment): ?Authenticatable
     {
-        return $identity->provider === IdentLogin::PROVIDER && $identity->providerFactor ? IdentNewAccounts::create($profile, $assignment) : null;
+        return $identity->provider === IdentLogin::PROVIDER && $identity->providerFactor ? IdentNewAccounts::create($profile, $assignment, IdentityLinks::replacedAccount($identity)) : null;
     }
 
     public function accountProfile(Authenticatable $account): array
@@ -224,10 +227,22 @@ final class IdentAccounts implements AccountResolver, ManagesIdentityLinks, Mode
 
     public function linkChanged(Authenticatable $account, string $provider, string $change): void
     {
-        if ($change !== 'released' && $change !== 'unlinked') {
-            throw new LogicException('Bestätigen, neues und anderes Konto bietet die Registry noch nicht an (#477).');   // eigene Mitteilung nötig
-        }
-        IdentLinks::notify(self::user($account), $change);
+        match ($change) {
+            'released', 'unlinked' => IdentLinks::notify(self::user($account), $change),
+            'new_account', 'corrected', 'target' => IdentReplacement::notify(self::user($account), $change),
+            // gelöste Konten haben ein eigenes Passwort: Die Person bestätigt selbst
+            default => throw new LogicException('Bestätigen durch die Administration bietet die Registry nicht an (#477).'),
+        };
+    }
+
+    public function retireAccount(string $accountId): void
+    {
+        IdentReplacement::retire($accountId);
+    }
+
+    public function mayRedirectLink(Authenticatable $previous, Authenticatable $target): bool
+    {
+        return IdentReplacement::allowed(self::user($previous), self::user($target));
     }
 
     /** `ident.user.disabled`: sperren wie in der Administration; ohne Rollenmodell aus dem Core bleibt das letzte Konto der Administration. */

@@ -1148,7 +1148,7 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1347 | Importdateien für CMI und Escola verlangen für die AHV-Nummer ein eigenes Recht zusätzlich zum Export (DB-Standard SE1) | `transition_students.export_ahv_sensitive`, `routes/web.php`; `EscolaImportFileTest::test_ohne_eigenes_recht_fuer_die_ahv_nummer_keine_datei` | Im Test |
 | 1348 | Neues Berechtigungsmanifest wirkt erst nach Freigabe und Umschalten; bis dahin gilt die heutige Matrix, Abweichungen stehen einzeln im Test | `config/access/core.php`; `AccessManifestTest` | Im Test |
 | 1349 | Nationalität und Erstsprache: Bedarf je Rolle und Feld belegen (DB-Standard B2b, RS2) oder in zwei Rechte teilen; prüfen, ob weitere Felder aus `transition_students.read_personal` erhöhten Schutz brauchen, das Sorgerecht getrennt | Plan 322 Abschnitt 3 | OFFEN – vor der Freigabe des Manifests |
-| 1350 | Eingescannte Formulare: AHV-Nummer nicht auf das Unterschriftsblatt drucken, Einsicht in bestehende Blätter und ihre Kopien wie bei der AHV-Nummer selbst regeln | Issue siehe Plan 322 | OFFEN – blockierend vor Echtbetrieb |
+| 1350 | Eingescannte Formulare: AHV-Nummer nicht auf das Unterschriftsblatt drucken, Einsicht in bestehende Blätter und ihre Kopien wie bei der AHV-Nummer selbst regeln | #446 | OFFEN – blockierend vor Echtbetrieb |
 | 1351 | Importdateien CMI und Escola: Rechte auch für besondere Angaben (K5) und Felder mit erhöhtem Schutz | Plan 322 Paket 3; ergänzt 780 | OFFEN – vor dem Umschalten |
 | 1352 | Erfassen der AHV-Nummer und der Felder mit erhöhtem Schutz über `imports.write`: eigene Rechte oder begründete Ausnahme in EduKSX-Architektur | Plan 322 Paket 3 | OFFEN – vor der Freigabe des Manifests |
 

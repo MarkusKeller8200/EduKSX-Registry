@@ -13,8 +13,6 @@ return [
         'token' => env('EDUKSX_IDENT_TOKEN'),
         // Neue Konten der Verwaltung Sek bei der ersten Anmeldung (App\Access\Ident\IdentNewAccounts)
         'new_accounts' => filter_var(env('REGISTRY_IDENT_NEW_ACCOUNTS', false), FILTER_VALIDATE_BOOL),
-        // Bewusst ohne Umgebungsvariable: wird mit der Sperre je Identität aus eduksx/core (#497) eingeschaltet
-        'identity_block' => false,
     ],
 
     // Funktionsadressen für Meldungen zu den Notfallkonten (#432 R21, NK5): mindestens zwei, mit Komma getrennt

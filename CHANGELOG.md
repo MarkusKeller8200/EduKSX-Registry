@@ -51,8 +51,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   `2026_12_23_000700` für die Gemeinde nicht mehr sichtbar. Auflagen 1421, 1433–1437.
 - **Neue Konten aus EduKSX-Ident vorbereitet (#432):** Wer in Ident eine Funktion der Verwaltung Sek hat und noch kein Konto, legt es bei
   der ersten Anmeldung selbst an, nach einem Hinweis zu Zweck, Frist und Rechten. Erst danach holt die Registry Name und dienstliche
-  Adresse. Das Konto hat kein Passwort; umstellen geht nur mit Auftrag der Schule (`registry:ident-konto-umstellen`). Schalter `REGISTRY_IDENT_NEW_ACCOUNTS`, ab Werk aus und bis EduKSX-Core #497 ohne
-  Wirkung. Migration `2026_12_23_000800`. Auflagen 1315, 1316, 1445–1448.
+  Adresse. Das Konto hat kein Passwort; umstellen geht nur mit Auftrag der Schule (`registry:ident-konto-umstellen`). Schalter `REGISTRY_IDENT_NEW_ACCOUNTS`, ab Werk aus. Migration `2026_12_23_000800`. Auflagen 1315, 1316, 1445–1448.
+- **Kein neues Konto für eine gelöste Verknüpfung (#432, Core 0.12.0-beta.9):** Löst die Administration eine Verknüpfung mit EduKSX-Ident,
+  entsteht für diese Anmeldung bis zur Freigabe auch kein neues Konto. Gespeichert wird nur ein Prüfwert, höchstens 12 Monate; die
+  Person sieht die Frist unter «Anmeldung mit EduKSX-Ident». Zwei Migrationen (`2026_12_23_000400`). Öffnet eine Anmeldung über Ident ein
+  Konto mit offenem Löschantrag, erhalten die antragstellende Person und die Schulleitung eine Mitteilung. Auflagen 1444, 1455, 1458.
 - **Sperren nach entfallener Funktion oder Nichtgebrauch (#432):** Gilt, sobald Ident die Schule führt, auch für bestehende verknüpfte Konten:
   Das Konto öffnet sich nur mit einer gültigen Anmeldung über Ident wieder, nicht von Hand. «Dauerhaft sperren» unter Administration ›
   Benutzer schliesst auch diesen Weg. Nach 90 Tagen ohne Prüfung nennen «System» und die Wochenmeldung die Zahl. Auflagen 1451, 1452, 1457.

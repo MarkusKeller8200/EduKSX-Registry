@@ -34,7 +34,7 @@ class IdentController extends Controller
         $user = $this->account($request);
         abort_unless(IdentLinks::visible($user), 404);
 
-        return Inertia::render('konto/ident', ['enabled' => IdentLogin::enabled(), 'links' => IdentLinks::of($user), 'state' => IdentLinks::state($user), 'rolesFromIdent' => IdentRoles::enabled() || IdentRoles::broken(), 'dormant' => IdentLinks::dormant($user), 'identOnlySince' => $user->ident_only_at?->toDateString()]);
+        return Inertia::render('konto/ident', ['enabled' => IdentLogin::enabled(), 'links' => IdentLinks::of($user), 'state' => IdentLinks::state($user), 'identityBlockedUntil' => IdentLinks::identityBlockedUntil($user), 'rolesFromIdent' => IdentRoles::enabled() || IdentRoles::broken(), 'dormant' => IdentLinks::dormant($user), 'identOnlySince' => $user->ident_only_at?->toDateString()]);
     }
 
     public function unlink(Request $request, EscolaSession $escola): SymfonyResponse

@@ -18,7 +18,7 @@ final class AccountDeletionMail extends Mailable implements ShouldQueue
     use RoutedMail;
     use TemplatedMail;
 
-    /** @param  'requested'|'deleted'|'deleted_last_org_admin'|'rejected'  $kind */
+    /** @param  'requested'|'deleted'|'deleted_last_org_admin'|'rejected'|'returned'  $kind */
     public function __construct(
         public readonly string $kind,
         public readonly string $accountName,

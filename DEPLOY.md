@@ -205,8 +205,11 @@ Rückseite.
    - der Befehl läuft nicht in einer Transaktion: nach einem Abbruch einfach erneut starten;
    - der Lauf steht mit Anzahlen im Sicherheitsprotokoll (`keys.rewritten`, auch ein unvollständiger Lauf, Auflage 1270);
      die Anzahlen gehören nicht in ein öffentliches Issue.
-5. **Vorgänger entfernen**, sobald Schritt 4 ohne Rest durchgelaufen ist. Die neuen Werte in die Schlüsselsicherung
-   aufnehmen (`docs/BETRIEB-SCHULE.md` § 6).
+5. **Vorgänger entfernen**, sobald Schritt 4 ohne Rest durchgelaufen ist. Ausnahme `APP_PREVIOUS_KEYS`: Enthält
+   `identity_link_block_identities` noch Einträge von vor dem Wechsel, den bisherigen `APP_KEY` dort lassen, bis sie abgelaufen sind
+   (`expires_at`, höchstens 12 Monate). Sonst greift die Sperre für gelöste Verknüpfungen mit EduKSX-Ident nicht mehr. Ist der
+   bisherige Schlüssel bekannt geworden, trotzdem entfernen und `REGISTRY_IDENT_NEW_ACCOUNTS` ausschalten, bis die
+   alten Einträge abgelaufen sind. Die neuen Werte in die Schlüsselsicherung aufnehmen (`docs/BETRIEB-SCHULE.md` § 6).
 
 Angemeldete Personen müssen sich nach einem Wechsel des `APP_KEY` unter Umständen neu anmelden; offene Links zum
 Zurücksetzen des Passworts verfallen.
@@ -228,14 +231,15 @@ storage/app/.hash_key'`.
 | --- | --- |
 | `.hash_key` | `REGISTRY_HASH_KEY` (bleibt nach dem Wechsel) |
 | `.special_needs_hash_key` | `REGISTRY_SPECIAL_NEEDS_HASH_KEY` (bleibt nach dem Wechsel) |
-| `.app_previous_keys` | `APP_PREVIOUS_KEYS` (nur bis Schritt 5) |
+| `.app_previous_keys` | `APP_PREVIOUS_KEYS` (bis Schritt 5, Ausnahme dort) |
 | `.special_needs_previous_keys` | `REGISTRY_SPECIAL_NEEDS_PREVIOUS_KEYS` (nur bis Schritt 5) |
 | `.special_details_previous_keys` | `REGISTRY_SPECIAL_DETAILS_PREVIOUS_KEYS` (nur bis Schritt 5) |
 
 Ablauf wie oben, nur im App-Container (`docker compose exec app …`): Schritt 2 schreibt den bisherigen Inhalt von
 `.app_key` nach `.hash_key` und von `.special_needs_key` nach `.special_needs_hash_key`; Schritt 3 legt die bisherigen
 Werte in die `…previous_keys`-Dateien und schreibt neue Werte in `.app_key`, `.special_needs_key` und
-`.special_details_key`; Schritt 5 löscht die `…previous_keys`-Dateien und startet die Container neu. Die Prüfwert-
+`.special_details_key`; Schritt 5 löscht die `…previous_keys`-Dateien (`.app_previous_keys` erst, wenn die Ausnahme in Schritt 5 nicht
+mehr gilt) und startet die Container neu. Die Prüfwert-
 Schlüssel liegen damit wie der `APP_KEY` in derselben Sicherung wie die Daten – für erfundene Daten in Ordnung, in
 Produktion gehören alle Schlüssel in die Umgebung bzw. ein Secret. Sicherungen des Volumes aus der Zeit des Wechsels
 enthalten auch die Vorgänger-Schlüssel; das Verfahren nicht auf Produktion übertragen.
@@ -245,6 +249,7 @@ enthalten auch die Vorgänger-Schlüssel; das Verfahren nicht auf Produktion üb
 Ist ein Schlüssel in fremde Hände gelangt oder besteht der Verdacht, genügt der geplante Ablauf nicht: Wer den alten
 Schlüssel kennt, kann die Prüfwerte nachrechnen und ältere Sicherungen lesen. Dann zusätzlich:
 
+- `REGISTRY_IDENT_NEW_ACCOUNTS` ausschalten, solange `identity_link_block_identities` Einträge von vor dem Wechsel enthält;
 - `REGISTRY_HASH_KEY` und `REGISTRY_SPECIAL_NEEDS_HASH_KEY` auf **neue, eigene** Werte setzen (nicht auf den alten
   Schlüssel). Das entwertet alle offenen Einmalcodes, Elterncodes, Kalender-Abos und die Dokumentcodes auf bereits
   gedruckten Blättern: Formulare neu drucken, Zugänge neu versenden.
@@ -377,6 +382,15 @@ Kann nach dem Umschalten niemand mehr Funktionen vergeben:
 | Letztes `org_admin` abgelaufen | `registry:halt-einrichten <Kennung> --auftrag=<Geschäftsnummer>` |
 | Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben. Mit EduKSX-Ident verknüpft: zusätzlich `--person=<E-Mail der auftraggebenden Person>` |
 | Anderes | Rückweg wie oben |
+
+## Update auf `eduksx/core` 0.12.0-beta.9 (#432)
+
+Status: Im Test.
+
+Die Migrationen `2026_12_23_000400_create_identity_link_block_identities_table` und
+`2026_12_23_000400_add_confirmed_by_to_ident_reconciliation_marks` laufen beim Start des Containers. Ohne sie scheitern
+bei verknüpften Konten das Lösen durch die Administration, eine neue Adresse und das Zurücksetzen des zweiten Faktors. Früher gelöste Verknüpfungen sperren weiterhin nur das Konto: Ihre Kennung ist nicht mehr bekannt.
+EduKSX-Ident braucht mindestens denselben Stand des Core nur für Module mit Zugangsrolle; die Registry hat keine.
 
 ## Update auf `eduksx/core` 0.12.0-beta.5 (#432)
 
@@ -535,8 +549,8 @@ kontrollieren, dass die Schule nicht wieder zugeordnet ist (sonst nochmals aufhe
 
 ## Neue Konten aus EduKSX-Ident (#432)
 
-Status: Im Test, noch nicht einschaltbar. Es fehlt die Sperre für gelöste Identitäten (EduKSX-Core #497); bis dahin bleibt
-`REGISTRY_IDENT_NEW_ACCOUNTS=true` ohne Wirkung, «System» nennt den Grund.
+Status: Im Test, mit echten Daten gesperrt. `REGISTRY_IDENT_NEW_ACCOUNTS=true` wirkt nur mit eingeschalteten Rollen aus Ident und
+zugeordneter Schule; fehlt etwas, nennt «System» den Grund.
 
 Wer in Ident eine Funktion der Verwaltung Sek hat und hier kein Konto, legt es bei der ersten Anmeldung selbst an, nach einem Hinweis. Das
 Konto hat kein Passwort. Die Migration `2026_12_23_000800` läuft beim Start und ergänzt zwei leere Spalten.
@@ -545,9 +559,11 @@ Konto hat kein Passwort. Die Migration `2026_12_23_000800` läuft beim Start und
 
 | Punkt | Status |
 | --- | --- |
-| EduKSX-Core #497 übernommen | Offen |
+| `eduksx/core` ab 0.12.0-beta.9: kein neues Konto für eine gelöste, nicht freigegebene Verknüpfung | Im Test |
 | Rollen aus Ident eingeschaltet und Schule zugeordnet (Abschnitte oben) | Offen |
 | Unter Administration › Einstellungen erlaubte Domains und Adresse des Datenschutzhinweises gesetzt | Offen |
+| Auflage 1453 (Lernende) und die Punkte ZU PRÜFEN im Plan geklärt; nach der Freigabe nur das bisherige Konto (EduKSX-Architektur #380, VK4 a) | Offen |
+| Auf test nur erfundene Personen in Ident; `APP_ENV` allein stellt das nicht sicher | Offen |
 | Mitarbeitende informiert; Freigabe der Schule in Ident; der Datenschutzhinweis nennt die Registry | Offen – Schule |
 
 **Unabhängig vom Schalter,** sobald Ident die Schule führt: Verknüpfte Konten, die wegen entfallener Funktion oder nach 12 Monaten
@@ -562,6 +578,9 @@ Schule, die die Person geprüft hat.
 Das löst die Verknüpfung, beendet alle Sitzungen und sendet eine Einladung für Passwort und zweiten Faktor. Führt Ident die Schule, hat das
 Konto bis zur neuen Verknüpfung keine Rechte; diese gibt eine andere Person frei. Ist die Einladung verfallen, denselben Befehl mit der
 aktuellen Adresse nochmals ausführen. Ein gesperrtes Konto stellt der Befehl nicht um.
+
+**Verdacht auf Missbrauch einer Anmeldung bei Ident:** die Person zuerst in Ident sperren. Wird hier das Konto gelöscht, endet auch die
+Sperre für neue Konten.
 
 **Rückweg:** Den Schalter leeren stoppt nur neue Konten. Vor `registry:ident-zuordnung aufheben` nennt der Befehl die Zahl der Konten ohne
 Passwort: Sie können sich danach nicht anmelden, bis sie umgestellt sind.

@@ -2,6 +2,7 @@
 
 namespace App\Access\Ident;
 
+use App\Access\AccountErasure;
 use App\Access\AccountLog;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
@@ -46,10 +47,14 @@ final class IdentReturn
                 return;
             }
             $reason = $user->lock_reason;
-            $request = $user->deletion_requested_at !== null;   // fällt mit dem Entsperren weg (#436)
+            $request = AccountErasure::isRequested($user) ? (string) $user->deletion_reference : null;   // fällt mit dem Entsperren weg (#436)
+            $requesterId = $user->deletion_requested_by_id;
             $user->forceFill(['disabled_at' => null])->save();
-            AccountLog::log('account.enabled', $user->organization_id, Actor::system(), ['user_id' => $user->id, 'via' => IdentLogin::PROVIDER, 'lock_reason' => $reason] + ($request ? ['deletion_request' => 'dropped'] : []));
+            AccountLog::log('account.enabled', $user->organization_id, Actor::system(), ['user_id' => $user->id, 'via' => IdentLogin::PROVIDER, 'lock_reason' => $reason] + ($request !== null ? ['deletion_request' => 'dropped'] : []));
             Mail::to($user->email)->queue((new AccountNoticeMail('ident_enabled', $user->name))->afterCommit());
+            if ($request !== null) {
+                DB::afterCommit(fn () => app(AccountErasure::class)->droppedByLogin($user, $request, $requesterId));
+            }
         });
     }
 

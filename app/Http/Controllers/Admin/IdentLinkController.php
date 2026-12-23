@@ -58,10 +58,11 @@ class IdentLinkController extends Controller
             if ($e->reason === 'step_up_failed') {
                 return EnsureRecentTwoFactor::stepUp($request);
             }
-            throw ValidationException::withMessages(['ident' => $e->reason === 'release_by_other'
-                ? IdentLinks::RELEASE_BY_OTHER
-                : IdentLinks::managementProblem($actor, $target)
-                ?? 'Der Stand hat sich inzwischen geändert. Bitte die Seite neu laden.']);
+            throw ValidationException::withMessages(['ident' => match ($e->reason) {
+                'release_by_other' => IdentLinks::RELEASE_BY_OTHER,
+                'unlink_no_other_login' => IdentLinks::ONLY_LOGIN,
+                default => IdentLinks::managementProblem($actor, $target) ?? 'Der Stand hat sich inzwischen geändert. Bitte die Seite neu laden.',
+            }]);
         }
 
         return back()->with('status', $done);

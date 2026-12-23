@@ -16,6 +16,7 @@ export default function IdentAccount({
     enabled,
     links,
     state,
+    identityBlockedUntil,
     rolesFromIdent,
     dormant,
     identOnlySince,
@@ -24,6 +25,8 @@ export default function IdentAccount({
     links: Link[];
     /** Sperre nach dem Lösen durch die Administration (#442) */
     state: State;
+    /** Bis dann entsteht für die gelöste Anmeldung kein neues Konto (#432) */
+    identityBlockedUntil: string | null;
     /** Rollen und zweiter Faktor kommen aus Ident (#432) */
     rolesFromIdent: boolean;
     /** Funktionen in der Registry, die seit dem Verknüpfen ruhen */
@@ -57,6 +60,9 @@ export default function IdentAccount({
                         {state.released_until
                             ? `Neu verknüpfen können Sie bis ${state.released_until} Uhr.`
                             : 'Neu verknüpfen können Sie erst, wenn die Administration es freigibt.'}
+                        {identityBlockedUntil
+                            ? ` Ohne Freigabe entsteht für Ihre bisherige Anmeldung bei EduKSX-Ident auch kein neues Konto. Dafür speichert die Registry einen Prüfwert, nicht Ihre Kennung, längstens bis ${formatDate(identityBlockedUntil)}.`
+                            : null}
                     </Alert>
                 ) : null}
                 {links.length === 0 ? (

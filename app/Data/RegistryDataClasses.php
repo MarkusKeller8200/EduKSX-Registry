@@ -116,6 +116,7 @@ final class RegistryDataClasses
                 // Abschluss der Lieferung (#159 Teil B, Paket I2)
                 'completed_at' => self::I,
                 'completed_by_id' => self::I,
+                'completed_automatically' => self::I,
                 'lock_version' => self::I,
             ],
             'role_requests' => $standard + [
@@ -233,6 +234,8 @@ final class RegistryDataClasses
                 'sending_municipality_id' => self::I,
                 // BISTA-Ampel (#159 Teil B): nur ob Pflichtfelder fehlen, nie Werte
                 'bista_missing_mask' => self::P,
+                // von der Primarverwaltung selbst erfasste Felder (RS9): nur Feldnamen
+                'delivery_fields' => self::P,
                 'import_run_id' => self::I,
                 'family_name' => self::P,
                 'given_name' => self::P,
@@ -274,6 +277,7 @@ final class RegistryDataClasses
                 'lock_version' => self::I,
             ],
             'transition_guardians' => $standard + [
+                'delivery_fields' => self::P,
                 'transition_student_id' => self::I,
                 'import_run_id' => self::I,
                 'position' => self::I,

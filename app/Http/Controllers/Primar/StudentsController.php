@@ -13,6 +13,7 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\User;
 use App\Transition\Bista;
+use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Import\CodeLists;
@@ -28,7 +29,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -55,6 +55,9 @@ class StudentsController extends Controller
      * gesperrt. Die Meldung nennt den Vermerk bewusst nicht (die Primar sieht ihn sonst nirgends).
      */
     public const GUARDIAN_LOCKED = 'Diese erziehungsberechtigte Person kann nur die Schulverwaltung der Sekundarschule ändern oder entfernen. E-Mail-Adresse und Mobilnummer lassen sich hier weiterhin anpassen.';
+
+    /** Person mit Kontaktangaben von anderer Seite (RS9): Die Gemeinde sieht sie nicht und kann die Person nicht ersetzen. */
+    public const GUARDIAN_COMPLETED = 'Die Kontaktangaben dieser erziehungsberechtigten Person hat die Sekundarschule ergänzt oder geändert. Name und Position kann darum nur sie ändern.';
 
     public const STUDENT_LOCKED = 'Dieses Kind kann nur die Schulverwaltung der Sekundarschule löschen.';
 
@@ -84,8 +87,10 @@ class StudentsController extends Controller
             'delivery' => [
                 'delivered_on' => $delivery->delivered_at?->toDateString(),
                 'completed_on' => $delivery->completed_at?->toDateString(),
+                'completed_automatically' => $delivery->completed_automatically,
+                'expired' => $delivery->isExpired(),
                 'bista_incomplete' => $missing,
-                'can_complete' => $delivery->delivered_at !== null && $delivery->completed_at === null && $missing === 0,
+                'can_complete' => $delivery->delivered_at !== null && ! $delivery->isClosed() && $missing === 0,
                 'editable' => ManualEntry::editable($delivery),
             ],
             'students' => $students->map(fn (TransitionStudent $student): array => [
@@ -96,8 +101,8 @@ class StudentsController extends Controller
                 'class_locked' => ! self::classChangeable($student),
                 'class' => $student->className(),
                 'school' => $student->schoolName(),
-                'not_entering' => $student->isNotEntering(),
-                'missing' => Bista::missing($student->bista_missing_mask),
+                // «nicht eintretend» setzt die Sek: Die Gemeinde sieht nur, dass nichts nachzutragen ist (RS9, Auflage 1435)
+                'missing' => $student->isNotEntering() ? [] : Bista::missing($student->bista_missing_mask),
             ])->values()->all(),
             'classes' => $classes->map(fn (TransitionClass $class): array => [
                 'id' => $class->id, 'name' => $class->name, 'school' => $class->school->name,
@@ -129,20 +134,20 @@ class StudentsController extends Controller
         ]);
         /** @var list<string> $ids */
         $ids = array_values(array_unique($data['student_ids']));
-        // nur Kinder ohne Klasse; eine bestehende Zuteilung ändert die Sekundarschule
-        $students = $this->students($delivery)->withoutClass()->whereIn('id', $ids)->get();
-        if ($students->count() !== count($ids)) {
-            abort(404);
-        }
-
-        $class = DB::transaction(function () use ($data, $delivery, $round, $students): TransitionClass {
+        // nach dem Abschluss gesperrt wie jede Eingabe (Auflage 1421)
+        [$class, $students] = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($data, $ids, $round): array {
+            // nur Kinder ohne Klasse; eine bestehende Zuteilung ändert die Sekundarschule
+            $students = $this->students($delivery)->withoutClass()->whereIn('id', $ids)->get();
+            if ($students->count() !== count($ids)) {
+                abort(404);
+            }
             $class = $this->targetClass($data, $delivery, $round);
             foreach ($students as $student) {
                 $student->transition_class_id = $class->id;
                 $student->save();
             }
 
-            return $class;
+            return [$class, $students];
         });
         SecurityLog::record('delivery.students_assigned', $round->organization_id, [
             'delivery_id' => $delivery->id, 'class_id' => $class->id, 'students' => $students->count(),
@@ -162,7 +167,6 @@ class StudentsController extends Controller
         if (! $this->students($delivery)->whereKey($student->id)->exists()) {
             abort(404);
         }
-        $missing = Bista::missing($student->bista_missing_mask);
         $data = $request->validate([
             'social_security_number' => ['nullable', 'string', 'max:20'],
             'gender' => ['nullable', Rule::in(['male', 'female'])],
@@ -173,10 +177,11 @@ class StudentsController extends Controller
             'given_name' => ['nullable', 'string', 'max:60'],
             'born_on' => ['nullable', 'date_format:Y-m-d'],
         ]);
-        $values = array_filter(
-            array_intersect_key($data, array_flip($missing)),
+        $given = fn (TransitionStudent $child): array => array_filter(
+            array_intersect_key($data, array_flip(Bista::missing($child->bista_missing_mask))),
             fn (mixed $value): bool => is_string($value) && trim($value) !== '',
         );
+        $values = $given($student);
         if ($values === []) {
             throw ValidationException::withMessages(['bista' => 'Bitte mindestens eine fehlende Angabe erfassen.']);
         }
@@ -214,14 +219,18 @@ class StudentsController extends Controller
             throw ValidationException::withMessages($errors);
         }
 
-        DB::transaction(function () use ($student, $studentValues, $values): void {
+        $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($student, $studentValues, $values, $given): void {
+            // hat die Sek eine Angabe inzwischen ergänzt, überschreibt der Nachtrag sie nicht
+            $student = $this->students($delivery)->whereKey($student->id)->lockForUpdate()->firstOrFail();
+            if (array_diff_key($values, $given($student)) !== []) {
+                throw ValidationException::withMessages(['bista' => ManualEntry::STALE]);
+            }
             $details = array_intersect_key($values, array_flip(['gender', 'isr']));
             if ($details !== []) {
                 $detail = TransitionStudentDetail::query()->firstOrNew(['transition_student_id' => $student->id]);
                 $detail->fill($details)->save();
             }
             $plain = array_diff_key($studentValues, array_flip(['gender', 'isr']));
-            $student->refresh();
             $student->forceFill($plain);
             // speichert auch ohne geänderte Spalte, damit die Ampel neu berechnet wird
             $student->isDirty() ? $student->save() : Bista::refresh($student->id);
@@ -238,7 +247,7 @@ class StudentsController extends Controller
     {
         $delivery = ManualEntry::delivery($this->user($request), $round);
         if (! ManualEntry::editable($delivery)) {
-            return redirect()->route('primar.kinder', $round)->withErrors(['delivery' => ManualEntry::COMPLETED]);
+            return redirect()->route('primar.kinder', $round)->withErrors(['delivery' => ManualEntry::closedMessage($delivery)]);
         }
 
         return $this->page($round, $delivery, null);
@@ -279,7 +288,7 @@ class StudentsController extends Controller
         $delivery = ManualEntry::delivery($user, $round);
         $target = ManualEntry::students($delivery)->whereKey($student)->firstOrFail();
         if (! ManualEntry::editable($delivery)) {
-            return redirect()->route('primar.kinder', $round)->withErrors(['delivery' => ManualEntry::COMPLETED]);
+            return redirect()->route('primar.kinder', $round)->withErrors(['delivery' => ManualEntry::closedMessage($delivery)]);
         }
         ManualEntry::log('student_read', $user, $delivery, ['student_id' => $target->id]);
 
@@ -295,7 +304,9 @@ class StudentsController extends Controller
         $fields = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target, $input, $request): array {
             $fresh = ManualEntry::students($delivery)->whereKey($target->id)->lockForUpdate()->firstOrFail();
             $fresh->assertLockVersion($request->input('lock_version'));
-            StudentInput::assertNoDuplicate($delivery, $input['student'], $fresh->id);
+            // was die Sek ergänzt oder geändert hat, sieht und überschreibt die Gemeinde nicht (RS9, Auflage 1421)
+            $values = array_diff_key($input['student'], array_flip(DeliveryFields::hidden($fresh)));
+            StudentInput::assertNoDuplicate($delivery, $values, $fresh->id);
             $classId = $this->classId($delivery, $input['class_id']);
             // Klasse wechseln nur, solange die bisherige Klasse offen und ohne Einladung ist und beim Kind nichts begonnen
             // ist; sonst ändert die Sek die Zuteilung (#180)
@@ -303,9 +314,13 @@ class StudentsController extends Controller
                 throw ValidationException::withMessages(['class_id' => self::CLASS_LOCKED]);
             }
             // nur Felder des Formulars: AHV-Nummer, Geschlecht, ISR und weitere Angaben bleiben (Entscheid D3)
-            $fresh->fill($input['student'] + ['transition_class_id' => $classId]);
+            $fresh->fill($values + ['transition_class_id' => $classId]);
             $fields = array_keys($fresh->getDirty());
             $fresh->save();
+            $version = $request->input('guardians_version');
+            if (is_string($version) && $version !== self::guardiansVersion($fresh)) {
+                throw ValidationException::withMessages(['delivery' => ManualEntry::STALE]);
+            }
             if ($this->saveGuardians($fresh, $input['guardians'])) {
                 $fields[] = 'guardians';
             }
@@ -334,7 +349,7 @@ class StudentsController extends Controller
                 throw ValidationException::withMessages(['student' => self::STUDENT_LOCKED]);
             }
             if (! self::deletable($fresh)) {
-                throw ValidationException::withMessages(['student' => 'Dieses Kind lässt sich nicht löschen: Es stammt aus der hochgeladenen Liste oder die Arbeit am Übertritt hat schon begonnen.']);
+                throw ValidationException::withMessages(['student' => 'Dieses Kind lässt sich nicht löschen: Es stammt aus der hochgeladenen Liste, die Sekundarschule hat Angaben ergänzt oder die Arbeit am Übertritt hat schon begonnen.']);
             }
             $fresh->guardians()->get()->each(fn (TransitionGuardian $guardian) => $guardian->delete());
             $fresh->details()->first()?->delete();
@@ -347,7 +362,20 @@ class StudentsController extends Controller
 
     public static function deletable(TransitionStudent $student): bool
     {
-        return $student->import_run_id === null && ! self::begun($student);
+        return $student->import_run_id === null && ! self::begun($student)
+            // Angaben von anderer Seite gehen nicht mit verloren (RS9)
+            && DeliveryFields::hidden($student) === []
+            && $student->guardians()->get()->every(fn (TransitionGuardian $guardian): bool => DeliveryFields::hidden($guardian) === []);
+    }
+
+    /**
+     * Stand der Erziehungsberechtigten samt Vermerken: Ändert die Sek eine Person oder endet die Sicht, während die Seite offen
+     * ist, wird die Eingabe abgelehnt statt die Person ein zweites Mal angelegt.
+     */
+    private static function guardiansVersion(TransitionStudent $student): string
+    {
+        return hash('sha256', (string) json_encode($student->guardians()->orderBy('position')->get()
+            ->map(fn (TransitionGuardian $guardian): array => [$guardian->id, $guardian->lock_version, $guardian->delivery_fields])->all()));
     }
 
     /** Hat die Arbeit am Übertritt begonnen (Formular, Entscheid, Unterschrift, Gespräch, Wunsch, Massnahme, Personalien geprüft)? */
@@ -375,7 +403,10 @@ class StudentsController extends Controller
     {
         $classes = ManualEntry::classes($delivery)->with('school')->get()
             ->sortBy(fn (TransitionClass $class): string => $class->school->name.' '.$class->name)->values();
-        $guardians = $student?->guardians()->get() ?? collect();
+        $guardians = $student?->guardians()->orderBy('position')->get() ?? collect();
+        $hidden = $student === null ? [] : DeliveryFields::hidden($student);
+        // nur selbst erfasste, unveränderte Werte (RS9, Auflage 1421)
+        $own = fn (string $field): ?string => in_array($field, $hidden, true) ? null : $student?->getAttribute($field);
 
         return Inertia::render('primar/kind', [
             'round' => ['id' => $round->id, 'name' => $round->name],
@@ -386,6 +417,7 @@ class StudentsController extends Controller
             'student' => $student === null ? null : [
                 'id' => $student->id,
                 'lock_version' => $student->lock_version,
+                'guardians_version' => self::guardiansVersion($student),
                 'deletable' => self::deletable($student),
                 'from_import' => $student->import_run_id !== null,
                 'class_id' => $student->transition_class_id,
@@ -395,20 +427,17 @@ class StudentsController extends Controller
                     'family_name' => $student->family_name,
                     'given_name' => $student->given_name,
                     'born_on' => $student->born_on->toDateString(),
-                    'external_ref' => $student->external_ref,
-                    'nationality_code' => $student->nationality_code,
-                    'first_language_code' => $student->first_language_code,
-                    'street_address' => $student->street_address,
-                    'postal_code' => $student->postal_code,
-                    'locality' => $student->locality,
-                    'phone' => $student->phone,
-                ],
-                'guardians' => $guardians->map(fn (TransitionGuardian $guardian): array => [
+                ] + array_combine(DeliveryFields::STUDENT, array_map($own, DeliveryFields::STUDENT)),
+                // Felder mit einem Wert von anderer Seite: nur der Name des Felds
+                'hidden' => $hidden,
+                'hidden_guardians' => $guardians->filter(DeliveryFields::hiddenPerson(...))->count(),
+                'guardians' => $guardians->reject(DeliveryFields::hiddenPerson(...))->map(fn (TransitionGuardian $guardian): array => [
                     'relationship' => $guardian->relationship_type->value,
                     'last_name' => $guardian->last_name,
                     'first_name' => $guardian->first_name,
-                    'email' => $guardian->email,
-                    'mobile_phone' => $guardian->mobile_phone,
+                    'email' => in_array('email', DeliveryFields::hidden($guardian), true) ? null : $guardian->email,
+                    'mobile_phone' => in_array('mobile_phone', DeliveryFields::hidden($guardian), true) ? null : $guardian->mobile_phone,
+                    'hidden' => array_values(array_intersect(DeliveryFields::hidden($guardian), ['email', 'mobile_phone'])),
                 ])->values()->all(),
             ],
             'relationships' => collect(RelationshipType::cases())->map(fn (RelationshipType $type): array => [
@@ -448,8 +477,13 @@ class StudentsController extends Controller
         $existing = $student->guardians()->get()->keyBy('position');
         // ohne Lücke: die zweite Person rückt auf Position 1, wenn die erste fehlt
         $byPosition = [];
+        // Personen von anderer Seite bleiben unberührt; die Eingabe füllt die übrigen Positionen (RS9)
+        $free = array_values(array_diff([1, 2], $existing->filter(DeliveryFields::hiddenPerson(...))->keys()->all()));
+        if (count($guardians) > count($free)) {
+            throw ValidationException::withMessages(['student' => 'Höchstens zwei Erziehungsberechtigte.']);
+        }
         foreach (array_values($guardians) as $index => $values) {
-            $byPosition[$index + 1] = $values;
+            $byPosition[$free[$index]] = $values;
         }
         $same = fn (TransitionGuardian $guardian, ?array $values): bool => $values !== null
             && mb_strtolower($guardian->last_name) === mb_strtolower((string) $values['last_name'])
@@ -457,12 +491,16 @@ class StudentsController extends Controller
         $marked = ParentAccess::query()->whereIn('transition_guardian_id', $existing->pluck('id'))
             ->whereNotNull('no_access_at')->lockForUpdate()->pluck('transition_guardian_id')->all();
         foreach ($existing as $position => $guardian) {
-            if (in_array($guardian->id, $marked, true) && ! $same($guardian, $byPosition[$position] ?? null)) {
+            if (in_array($guardian->id, $marked, true) && in_array($position, $free, true) && ! $same($guardian, $byPosition[$position] ?? null)) {
                 // Schlüssel «student»: die Seite zeigt ihn als Meldung über dem Formular
                 throw ValidationException::withMessages(['student' => self::GUARDIAN_LOCKED]);
             }
+            // Kontakt von anderer Seite: Die Person bleibt, ihr Kontakt auch
+            if (in_array($position, $free, true) && DeliveryFields::hidden($guardian) !== [] && ! $same($guardian, $byPosition[$position] ?? null)) {
+                throw ValidationException::withMessages(['student' => self::GUARDIAN_COMPLETED]);
+            }
         }
-        foreach ([1, 2] as $position) {
+        foreach ($free as $position) {
             /** @var TransitionGuardian|null $current */
             $current = $existing->get($position);
             $values = $byPosition[$position] ?? null;
@@ -482,7 +520,7 @@ class StudentsController extends Controller
                 'mobile_phone' => $values['mobile_phone'],
             ];
             if ($current !== null && $same($current, $values)) {
-                $current->fill($attributes);
+                $current->fill(array_diff_key($attributes, array_flip(DeliveryFields::hidden($current))));
                 if ($current->isDirty()) {
                     $current->save();
                     $changed = true;

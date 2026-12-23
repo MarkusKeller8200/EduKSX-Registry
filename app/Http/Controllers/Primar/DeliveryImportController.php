@@ -7,10 +7,13 @@ use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\Import\ImportApplier;
 use App\Transition\Import\ImportFileException;
 use App\Transition\Import\ImportPreparer;
 use App\Transition\Import\ImportStarter;
+use App\Transition\Manual\ManualEntry;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -86,6 +89,12 @@ class DeliveryImportController extends ImportController
 
     protected function authorizeRun(Request $request, ImportRun $run): void
     {
+        $this->denyExpired($this->ownRun($request, $run));
+    }
+
+    /** Lauf der eigenen Gemeinde (Auflage 250), sonst 404. */
+    private function ownRun(Request $request, ImportRun $run): MunicipalityDelivery
+    {
         $user = $this->user($request);
         $delivery = MunicipalityDeliveries::openFor($user, $run->round);
         $starter = $run->started_by_id !== null ? User::query()->find($run->started_by_id) : null;
@@ -94,11 +103,28 @@ class DeliveryImportController extends ImportController
             || $starter->sending_municipality_id !== $delivery->sending_municipality_id) {
             abort(404);
         }
+
+        return $delivery;
     }
 
     protected function authorizeDiscard(Request $request, ImportRun $run): void
     {
-        $this->authorizeRun($request, $run);
+        $this->ownRun($request, $run);
+    }
+
+    public function apply(Request $request, ImportRun $run, ImportApplier $applier): RedirectResponse
+    {
+        // übernommene Werte gelten als selbst erfasst (RS9, Auflage 1421)
+        return DeliveryFields::record(fn (): RedirectResponse => parent::apply($request, $run, $applier));
+    }
+
+    /** Nach Ablauf der Frist nimmt die Lieferung keine Liste mehr an; nach einem Abschluss öffnet eine neue Liste sie wieder. */
+    private function denyExpired(MunicipalityDelivery $delivery): void
+    {
+        if ($delivery->isExpired()) {
+            throw ValidationException::withMessages(['delivery' => ManualEntry::EXPIRED])
+                ->redirectTo(route('primar.kinder', $delivery->transition_round_id));
+        }
     }
 
     /** Die liefernde Stelle erfasst Sprache, Herkunft und AHV-Nummer nach der Ausnahme RS9, ohne Schreibrecht je Gruppe. */
@@ -138,6 +164,7 @@ class DeliveryImportController extends ImportController
         if ($delivery === null) {
             abort(404);
         }
+        $this->denyExpired($delivery);
 
         return $delivery;
     }

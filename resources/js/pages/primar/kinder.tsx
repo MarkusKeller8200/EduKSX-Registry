@@ -42,7 +42,6 @@ type Student = {
     class_id: string | null;
     class: string;
     school: string;
-    not_entering: boolean;
     missing: BistaField[];
 };
 
@@ -52,6 +51,7 @@ type Props = {
     delivery: {
         delivered_on: string | null;
         completed_on: string | null;
+        expired: boolean;
         bista_incomplete: number;
         can_complete: boolean;
         editable: boolean;
@@ -78,13 +78,11 @@ const EMPTY_BISTA: Record<BistaField, string> = {
 /** BISTA-Ampel als Text (WCAG 1.4.1): vollständig, fehlt …, zählt nicht. */
 function bistaText(student: Student, labels: Props['labels']): string {
     if (student.missing.length === 0) {
-        return 'vollständig';
+        return 'nichts nachzutragen';
     }
     const fields = student.missing.map((f) => labels[f]).join(', ');
 
-    return student.not_entering
-        ? `fehlt: ${fields} (zählt nicht, tritt nicht ein)`
-        : `fehlt: ${fields}`;
+    return `fehlt: ${fields}`;
 }
 
 /**
@@ -204,7 +202,7 @@ export default function PrimaryStudents({
                         >
                             Schulhäuser und Klassen
                         </Link>
-                        {delivery.delivered_on === null ? (
+                        {delivery.delivered_on === null && !delivery.expired ? (
                             <Link
                                 href={`${base}/liste`}
                                 className={buttonClasses({
@@ -218,12 +216,18 @@ export default function PrimaryStudents({
                 }
             />
 
-            {delivery.completed_on !== null ? (
+            {delivery.expired ? (
+                <Alert variant="info">
+                    Die Frist ist abgelaufen, die Lieferung ist geschlossen. Für
+                    Änderungen braucht es eine neue Frist der Sekundarschule.
+                </Alert>
+            ) : delivery.completed_on !== null ? (
                 <Alert variant="success">
                     Lieferung abgeschlossen am{' '}
                     {formatDate(delivery.completed_on)}. Wenn Sie die Liste
                     erneut hochladen, ist die Lieferung wieder offen und muss
-                    neu abgeschlossen werden.
+                    neu abgeschlossen werden. Früher erfasste Angaben sehen Sie
+                    dann nicht mehr.
                 </Alert>
             ) : delivery.bista_incomplete > 0 ? (
                 <Alert variant="warning">
@@ -231,8 +235,6 @@ export default function PrimaryStudents({
                     {delivery.bista_incomplete === 1 ? 'Kind' : 'Kindern'}{' '}
                     fehlen noch Angaben für die Bildungsstatistik (BISTA). Bitte
                     nachtragen; erst dann können Sie die Lieferung abschliessen.
-                    Kinder, die nicht in die Sekundarschule eintreten, zählen
-                    nicht.
                 </Alert>
             ) : null}
             {errors.delivery !== undefined ? (
@@ -244,7 +246,7 @@ export default function PrimaryStudents({
                 number={1}
                 title={`Kinder ohne Klasse (${unassigned.length})`}
                 description={
-                    unassigned.length > 0 ? (
+                    unassigned.length > 0 && delivery.editable ? (
                         <p>
                             Wählen Sie Kinder und teilen Sie sie einer Klasse
                             zu. Die Sekundarschule kann die Klassen erst prüfen,
@@ -254,7 +256,12 @@ export default function PrimaryStudents({
                 }
                 columns={1}
             >
-                {unassigned.length > 0 ? (
+                {unassigned.length > 0 && !delivery.editable ? (
+                    <p>
+                        Die Lieferung ist geschlossen. Diese Kinder teilt die
+                        Sekundarschule zu.
+                    </p>
+                ) : unassigned.length > 0 ? (
                     <>
                         <div className="flex flex-wrap items-center gap-3">
                             <Checkbox
@@ -328,18 +335,13 @@ export default function PrimaryStudents({
                                             {s.school !== ''
                                                 ? `${s.school}, ${s.class}`
                                                 : s.class}
-                                            {s.not_entering
-                                                ? ' (tritt nicht ein)'
-                                                : ''}
                                         </TableCell>
                                         <TableCell>
                                             <span
                                                 className={
                                                     s.missing.length === 0
                                                         ? 'text-success'
-                                                        : s.not_entering
-                                                          ? ''
-                                                          : 'text-destructive'
+                                                        : 'text-destructive'
                                                 }
                                             >
                                                 {bistaText(s, labels)}
@@ -361,7 +363,8 @@ export default function PrimaryStudents({
                                                         Bearbeiten
                                                     </Link>
                                                 ) : null}
-                                                {s.missing.length > 0 ? (
+                                                {delivery.editable &&
+                                                s.missing.length > 0 ? (
                                                     <Button
                                                         variant="outline"
                                                         onClick={() =>
@@ -382,8 +385,8 @@ export default function PrimaryStudents({
                 </TablePanel>
             </PageSection>
 
-            {delivery.completed_on === null &&
-            delivery.delivered_on !== null ? (
+            {delivery.expired ? null : delivery.completed_on === null &&
+              delivery.delivered_on !== null ? (
                 <PageSection
                     number={3}
                     title="Lieferung abschliessen"
@@ -391,6 +394,7 @@ export default function PrimaryStudents({
                         <p>
                             Mit dem Abschluss bestätigen Sie, dass die Liste
                             vollständig ist. Die Sekundarschule sieht den Stand.
+                            Die erfassten Angaben sehen Sie danach nicht mehr.
                         </p>
                     }
                     columns={1}

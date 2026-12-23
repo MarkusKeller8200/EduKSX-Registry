@@ -68,6 +68,7 @@ type Props = {
     municipality: string;
     editable: boolean;
     completed_on: string | null;
+    expired: boolean;
     schools: School[];
     teachers: Teacher[];
     domains: string[];
@@ -113,6 +114,7 @@ export default function PrimaryClasses({
     municipality,
     editable,
     completed_on: completedOn,
+    expired,
     schools,
     teachers,
     domains,
@@ -276,7 +278,7 @@ export default function PrimaryClasses({
                     </>
                 }
             >
-                {completedOn === null ? (
+                {editable ? (
                     <p>
                         Erfassen Sie die Schulhäuser, die 6. Klassen dieser
                         Einschulung und ihre Klassenlehrpersonen. Die
@@ -286,7 +288,12 @@ export default function PrimaryClasses({
                 ) : null}
             </PageBand>
 
-            {completedOn !== null ? (
+            {expired ? (
+                <Alert variant="info">
+                    Die Frist ist abgelaufen, die Lieferung ist geschlossen. Für
+                    Änderungen braucht es eine neue Frist der Sekundarschule.
+                </Alert>
+            ) : completedOn !== null ? (
                 <Alert variant="info">
                     Lieferung abgeschlossen am {formatDate(completedOn)}. Die
                     Angaben lassen sich nicht mehr ändern.

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\Delivery\DeliveryFields;
 use App\Transition\RelationshipType;
 use Database\Factories\TransitionGuardianFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -30,7 +31,9 @@ use Illuminate\Support\Carbon;
  * @property array<string, string>|null $details weitere Angaben der Gemeindeliste (#159 Teil B)
  * @property string|null $platform_id
  * @property Carbon|null $no_delivery_at Vermerk «keine Zustellung» (#327, U70, Auflage 1235), ohne Grund
+ * @property list<string>|null $delivery_fields von der Primarverwaltung selbst erfasste Felder (RS9, Auflage 1421), nur Namen
  * @property int $lock_version
+ * @property-read TransitionStudent $student
  */
 class TransitionGuardian extends Model
 {
@@ -48,6 +51,11 @@ class TransitionGuardian extends Model
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0];
 
+    protected static function booted(): void
+    {
+        static::saving(DeliveryFields::track(...));
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
@@ -58,6 +66,7 @@ class TransitionGuardian extends Model
             'mobile_phone' => 'encrypted',
             // weitere Angaben der Gemeindeliste (#159 Teil B): Adresse, Telefone, sorge-/korrespondenzberechtigt
             'details' => 'encrypted:array',
+            'delivery_fields' => 'array',
             'lock_version' => 'integer',
             'no_delivery_at' => 'datetime',
         ];

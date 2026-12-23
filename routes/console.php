@@ -30,6 +30,9 @@ $perSchool('registry:faellige-konten-melden', true)->weeklyOn(1, '08:15')->name(
 // Unbestätigte Personen der Primar-Verwaltung nach 30 Tagen löschen (#159 Teil A, Auflage 436)
 $perSchool('registry:primar-personen-aufraeumen', true)->dailyAt('03:23')->name('registry-primary-staff-prune')->withoutOverlapping();
 
+// Lieferungen der Gemeinden nach Ablauf der Frist schliessen und Vermerke löschen (#322, Auflage 1421)
+$perSchool('registry:lieferungen-abschliessen', true)->dailyAt('00:20')->name('registry-deliveries-close')->withoutOverlapping()->onOneServer();
+
 // Entschiedene Meldungen der Eltern 30 Tage nach dem Entscheid löschen (#225, Auflage 741)
 $perSchool('registry:elternmeldungen-aufraeumen')->dailyAt('03:29')->name('registry-parent-reports-prune')->withoutOverlapping();
 

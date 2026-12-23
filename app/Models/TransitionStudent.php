@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\Bista;
+use App\Transition\Delivery\DeliveryFields;
 use App\Transition\ExitOutcome;
 use App\Transition\Provisional\ProvisionalPlacements;
 use Database\Factories\TransitionStudentFactory;
@@ -51,6 +52,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $exit_outcome Resultat nach dem Abschluss (#324, U66), Wert von ExitOutcome
  * @property Carbon|null $exit_outcome_at
  * @property string|null $exit_outcome_by_id
+ * @property list<string>|null $delivery_fields von der Primarverwaltung selbst erfasste Felder (RS9, Auflage 1421), nur Namen
  * @property int $lock_version
  * @property int|null $escola_student_id
  * @property Carbon|null $escola_link_confirmed_at
@@ -108,11 +110,16 @@ class TransitionStudent extends Model
             }
             // BISTA-Ampel bei jedem Schreiben neu (Variante A)
             $student->bista_missing_mask = Bista::forStudent($student);
+            DeliveryFields::track($student);
         });
         // Provisorische Zuteilung der früheren KLP (#288): beim Wechsel der Klasse gelöscht, die neue KLP sieht sie nicht
         static::updated(function (TransitionStudent $student): void {
             if ($student->wasChanged('transition_class_id')) {
                 ProvisionalPlacements::forgetStudent($student);
+            }
+            // neue Gemeinde: auch die Vermerke der Erziehungsberechtigten gelten nicht mehr (RS9)
+            if ($student->wasChanged('sending_municipality_id')) {
+                TransitionGuardian::query()->where('transition_student_id', $student->id)->toBase()->update(['delivery_fields' => null]);
             }
         });
     }
@@ -137,6 +144,7 @@ class TransitionStudent extends Model
             'not_entering_at' => 'datetime',
             'exit_outcome_at' => 'datetime',
             'bista_missing_mask' => 'integer',
+            'delivery_fields' => 'array',
         ];
     }
 

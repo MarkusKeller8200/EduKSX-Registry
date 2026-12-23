@@ -54,6 +54,16 @@ final class RoleModel
     /** Referenz für die Anzeige eines Rechts mit erhöhtem Schutz ohne bestimmten Datensatz; steht nie im Protokoll. */
     private const NO_RECORD = '00000000-0000-7000-8000-000000000000';
 
+    /**
+     * Auflagen, die vor der Freigabe des Manifests erfüllt sein müssen (docs/DATENSCHUTZ.md). In Produktion gibt es bis
+     * dahin keine Freigabe, auf anderen Umgebungen steht der Hinweis auf der Seite.
+     */
+    private const OPEN_BEFORE_RELEASE = [
+        '1349' => 'Nationalität und Erstsprache: Bedarf je Rolle belegen oder in zwei Rechte teilen.',
+        '1352' => 'Import: eigene Rechte für die AHV-Nummer und die Felder mit erhöhtem Schutz oder eine begründete Ausnahme.',
+        '1357' => 'Primar-Maske: Nationalität und Erstsprache regeln.',
+    ];
+
     private const MEMO = 'registry.role_model.state';
 
     private const BEFORE = 'nicht umgeschaltet';
@@ -214,6 +224,12 @@ final class RoleModel
             RoleRequests::schoolHeadAddress() === null ? 'Die Funktionsadresse der Schulleitung fehlt (Administration › Einstellungen).' : null,
             ! SecurityLog::installed() ? 'Das Sicherheitsprotokoll ist nicht eingerichtet.' : null,
         ]));
+    }
+
+    /** @return array<int, string> Nummer → offene Auflage vor der Freigabe des Manifests */
+    public static function openBeforeRelease(): array
+    {
+        return self::OPEN_BEFORE_RELEASE;
     }
 
     private static function decide(mixed $user, string $ability, mixed $subject): bool

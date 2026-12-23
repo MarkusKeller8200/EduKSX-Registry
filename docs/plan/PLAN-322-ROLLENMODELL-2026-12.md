@@ -37,17 +37,17 @@ Fachrechte sind getrennt, eine Person kann mehrere Funktionen haben, und Ident k
 | M7 | Konto aktiv | Ein gesperrtes Konto und eine Testperson ausserhalb des Testmodus haben keine Rechte, auch mit gültiger Zuweisung. In `AccountRights` gilt es schon | Im Test |
 | M8 | Prüfungen zu anderen Personen | Eine einzige Stelle beantwortet still und ohne Sitzung: «Wer hat diese Funktion?», «Hat dieses Konto das Recht?», «Ist das Konto geschützt?». Die rund 40 Stellen, die heute `users.role` lesen, und alle Prüfungen für fremde Konten gehen darüber. Das Gate gilt nur für die angemeldete Person. Umgesetzt in `AccountRights` (Paket 2); wer Rollen vergibt oder entzieht, liest `users.role` bis Paket 4 weiter | Im Test |
 | M9 | Letztes Konto | Der letzte Organisations-Admin lässt sich nicht entziehen. Sperren geht sofort und wird gemeldet (Core E69) | Im Test |
-| M10 | Übernahme | Nichts wird still übernommen (E83). Ein Befehl legt Vorschläge an, der Organisations-Admin bestätigt jeden einzeln, bei heiklen Funktionen dazu eine zweite Person. «Administration» ergibt drei Vorschläge. Bei «Sonderpädagogik» und «Lesen» wählt die Schule die Funktion je Person. Auch ein Organisations-Admin aus der Einrichtung des Halts erhält die Benutzerverwaltung erst nach neuer Bestätigung (1325) | Offen |
+| M10 | Übernahme | Nichts wird still übernommen (E83). Ein Befehl legt Vorschläge an, der Organisations-Admin bestätigt jeden einzeln, bei heiklen Funktionen dazu eine zweite Person. «Administration» ergibt drei Vorschläge. Bei «Sonderpädagogik» und «Lesen» wählt die Schule die Funktion je Person. Auch ein Organisations-Admin aus der Einrichtung des Halts erhält die Benutzerverwaltung erst nach neuer Bestätigung (1325) | Im Test (Paket 4b, Teil 1) |
 | M11 | Umschalten | Reihenfolge: vorbereiten, Manifest freigeben (Datenverantwortung und eine zweite Person), Vorschläge bestätigen, Prüfung, umschalten. Die Prüfung verlangt: Manifest freigegeben, jedes aktive Konto mit bestätigter Zuweisung oder ausdrücklich ohne, mindestens drei Personen für die Vergabe (zwei Organisations-Admins und eine weitere genehmigende, z. B. das Präsidium), niemand mit mehr Rechten als vorher. Ausnahmen nennt der Bericht einzeln | Offen |
 | M12 | Rückweg | Schalter zurück auf «aus». Eine heutige Rolle gilt dann nur, wenn alle daraus entstandenen Zuweisungen bestätigt und noch wirksam sind; sonst hat das Konto keine Rechte, ebenso «Auskunft». Seither angelegte Konten haben keine (1327) | Offen |
 | M13 | Rollenanträge | Offene Anträge verfallen beim Umschalten. Neue laufen über die Seiten «Zuweisungen» des Core. Der Verlauf der alten Anträge bleibt nach heutiger Frist | Offen |
-| M14 | Seiten des Core | Dazu geöffnet: «Vorschläge», «Zuordnung» und die Freigabe des Manifests, wählbar auch die Datenverantwortung. Es gelten dieselben Prüfungen wie heute bei «Zuweisungen». Geschlossen bleiben Einsicht und Export des Sicherheitsprotokolls, Inspektor, eigene Rollen und Plattform (Auflage 1288) | Offen |
+| M14 | Seiten des Core | Dazu geöffnet: «Vorschläge», «Zuordnung» und die Freigabe des Manifests, wählbar auch die Datenverantwortung. Es gelten dieselben Prüfungen wie heute bei «Zuweisungen». Geschlossen bleiben Einsicht und Export des Sicherheitsprotokolls, Inspektor, eigene Rollen und Plattform (Auflage 1288) | Im Test (Paket 4b, Teil 1) |
 | M15 | Halt (AD30) | Die bestehenden Zuweisungen für den Halt gelten weiter, ohne neue Rechte (M10). Kontrolle und Verwaltung liegen nie bei derselben Person (E47) | Offen |
 | M16 | Überprüfung und Mail | Fällige Überprüfungen meldet eine Mail (#425). Ohne sie könnten zum Schuljahreswechsel alle Konten gesperrt sein; #425 kommt darum vor dem Umschalten | Im Test |
 | M17 | Testpersonen, Demo | Jede Testperson erhält feste Zuweisungen im Testmodus; «Alle Rollen» entspricht allen Fachfunktionen der Sek | Offen |
 | M18 | Befehle | `registry:konto` und `registry:auskunft-rolle` legen bei eingeschaltetem Modell keine Rolle mehr an, sondern verweisen auf `eduksx:erster-admin` und die Seite «Zuweisungen» | Offen |
-| M19 | Heutiger Schutz | Auftragsnummer, Mail an Person und Schulleitung, keine Bestätigung durch kürzlich Ernannte oder selbst angelegte Konten, 24 Stunden Schutz nach einem Entzug und kein Zurücksetzen geschützter Konten durch die Benutzerverwaltung bleiben erhalten (84, 85, 928, 1328) | Offen |
-| M20 | Primar-Konten | Zuweisung durch den Organisations-Admin, mit Grundlage und Enddatum (höchstens bis Ende Schuljahr) und Prüfung der Gemeinde. Einladen und Erfassen allein geben keine Rechte (1326) | Offen |
+| M19 | Heutiger Schutz | Auftragsnummer, Mail an Person und Schulleitung, keine Bestätigung durch kürzlich Ernannte oder selbst angelegte Konten, 24 Stunden Schutz nach einem Entzug und kein Zurücksetzen geschützter Konten durch die Benutzerverwaltung bleiben erhalten (84, 85, 928, 1328) | Im Test (Paket 4b, Teil 1) |
+| M20 | Primar-Konten | Zuweisung durch den Organisations-Admin, mit Grundlage und Enddatum (höchstens bis Ende Schuljahr) und Prüfung der Gemeinde. Einladen und Erfassen allein geben keine Rechte (1326) | In Arbeit: Regeln im Test, Einladen und Erfassen mit Teil 2 |
 | M21 | Produktion | Fehlt die Bestätigung des lokalen Betriebs (`EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION`) oder das Protokoll, startet das neue Modell nicht; die Prüfung vor dem Umschalten nennt den Grund. Umgesetzt in `RoleModel::blockers()`, sichtbar unter Administration › System | Im Test |
 
 ## 3. Eigenschaften der Rechte
@@ -96,6 +96,16 @@ die heute `read_personal` hat.
 | `roles.confirm` und `administration.access` | im neuen Modell nicht im Manifest: Genehmigung des Core bzw. abgeleitet aus den Rechten, die eine Seite der Administration öffnen | Im Test |
 | Angaben der Technik auf Übersicht, System und Mail-Protokoll (1330) | mit Paket 4a, blockierend vor dem Umschalten | Im Test |
 
+**Festgelegt in Paket 4b, Teil 1:**
+
+| Punkt | Festlegung | Status |
+| --- | --- | --- |
+| Reihenfolge | Funktionen der Registry lassen sich erst nach der Freigabe des Manifests vergeben (1364) | Im Test |
+| `users.manage` | verlangt eine zweite Person (`approval`), damit `org_admin` niemand allein vergibt (1325) | Im Test |
+| Seite «Freigabe» | eigene Seite der Registry (`/verwaltung/rechte-freigabe`), weil der Core keine hat; «von selbst freigeben» gibt es nicht | Im Test |
+| Datenverantwortung | `governance.data_owner` ist wählbar. Sie darf nicht zugleich `org_admin` oder `ict.system_admin` haben (E47) | Im Test |
+| Genehmigen | erst 7 Tage nach der eigenen Zuweisung (`registry.accounts.approver_role_days`), wie heute bei den Rollenanträgen | Im Test |
+
 ## 4. Rollen und Vorlage der Zuordnung
 
 | Funktion (Schlüssel) | Rollen im Modul | Rechte | Entsteht aus | Status |
@@ -140,7 +150,8 @@ Schulhaus haben die Kinder erst nach der Einteilung oder über eine Regel; der Z
 | 2 | Stille Prüfung und Umbau der Stellen ohne Sitzung, noch mit dem heutigen Modell (M3, M8): `App\Access\AccountRights` | 1 | Im Test |
 | 3 | Neue Rechte, Zugriffsprotokoll, Stellung «vorbereiten» (M1, M5–M7, M9, M21) | 2; veröffentlichter Core mit #379 und #431 | Im Test |
 | 4a | Ausgaben und Sicht der Technik (1330, 1354, 1357, 1359), Mail zu Überprüfungen (M16, #425) | 3 | Im Test |
-| 4b | Freigabe, Vorschläge, Seiten, Prüfung, Umschalten, Rückweg, Primar-Konten, Befehle, Testpersonen (M10–M15, M17–M20) | 4a | Offen |
+| 4b, Teil 1 | Vorbereiten: Freigabe des Manifests, Vorschläge, Zuordnung, Vergabe mit den heutigen Schutzregeln (M10, M14, M19, Regeln aus M20) | 4a | Im Test |
+| 4b, Teil 2 | Prüfung, Umschalten, Rückweg, Konten ohne Rolle, Primar-Konten einladen und erfassen, Befehle, Testpersonen (M11–M13, M15, M17, M18, M20) | 4b, Teil 1 | Offen |
 | 5 | Schulhaus als Geltungsbereich der Schulleitung: Prüfung je Kind, eingeschränkte Listen. #439, eigener Plan, weil fast alle Seiten der Schulleitung betroffen sind | 4 auf test erprobt | Offen |
 | 6 | Heutiges Modell entfernen (`users.role`, `role_requests`, `Abilities`) | 4 auf prod erprobt | Offen |
 

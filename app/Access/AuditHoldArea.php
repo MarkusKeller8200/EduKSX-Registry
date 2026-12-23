@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View as ViewFactory;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -46,8 +47,32 @@ final class AuditHoldArea
                 : null;
         });
         ViewFactory::composer('eduksx::access.assignments', static fn (View $view): View => $view
-            ->with('roles', self::ROLES)
+            ->with('roles', AccessFunctions::assignable())
             ->with('scopeTypes', [self::SCOPE]));
+        ViewFactory::composer('eduksx::access.proposals', static fn (View $view): View => $view
+            ->with('accounts', User::query()->with('municipality')->where('organization_id', Organization::id())
+                ->whereKey(array_column((array) $view->getData()['proposals'], 'subject'))->get()->keyBy('id'))
+            ->with('end', AccessFunctions::schoolYearEnd()));
+    }
+
+    /**
+     * Personen zu den Kennungen auf den Seiten «Zuweisungen» und «Überprüfung»: Wer Funktionen vergibt oder genehmigt,
+     * muss wissen, für wen (#322).
+     *
+     * @param  mixed  ...$found  Listen mit `subject` oder eine einzelne Kennung, wie sie die Seiten des Core erhalten
+     * @return list<array{id: string, name: string, role: string}>
+     */
+    public static function people(mixed ...$found): array
+    {
+        $ids = [];
+        foreach ($found as $item) {
+            $ids = [...$ids, ...(is_array($item) ? array_column($item, 'subject') : [$item])];
+        }
+        $ids = array_values(array_unique(array_filter($ids, fn (mixed $id): bool => is_string($id) && Str::isUuid($id))));
+
+        return $ids === [] ? [] : array_values(User::query()->with('municipality')->where('organization_id', Organization::id())->whereKey($ids)->orderBy('name')->get()
+            ->map(fn (User $user): array => ['id' => $user->id, 'name' => $user->name,
+                'role' => AccountRights::label($user).($user->municipality !== null ? ' ('.$user->municipality->name.')' : '')])->all());
     }
 
     /** Aktive Konten der Verwaltung Sek; nie Konten einer Primarschulgemeinde. */
@@ -57,9 +82,20 @@ final class AuditHoldArea
     }
 
     /**
-     * Hat das Konto eine beantragte, wirksame oder gesperrte Zuweisung? Dann gilt es als geschütztes Konto
-     * (User::isProtectedAccount).
+     * Hat das Konto eine Zuweisung mit erweiterten Rechten, beantragt, wirksam, gesperrt oder erst seit kurzem entzogen?
+     * Dann gilt es als geschütztes Konto (User::isProtectedAccount, Auflage 1328).
      */
+    public static function protects(User $user): bool
+    {
+        $hours = max(1, (int) config('registry.accounts.downgrade_protection_hours', 24));
+
+        return config('eduksx.access_admin.enabled') === true && DB::table('access_assignments')
+            ->where('organization_id', $user->organization_id)->where('subject', $user->id)->whereIn('function_role', AccessFunctions::elevated())
+            ->where(fn (Builder $q) => $q->whereIn('state', [Assignments::REQUESTED, Assignments::ACTIVE, Assignments::SUSPENDED])
+                ->orWhere('ended_at', '>', now()->utc()->subHours($hours)->toDateTimeString()))->exists();
+    }
+
+    /** Hat das Konto eine beantragte, wirksame oder gesperrte Zuweisung? */
     public static function assigned(User $user): bool
     {
         return config('eduksx.access_admin.enabled') === true && DB::table('access_assignments')
@@ -67,13 +103,14 @@ final class AuditHoldArea
             ->whereIn('state', [Assignments::REQUESTED, Assignments::ACTIVE, Assignments::SUSPENDED])->exists();
     }
 
-    /** Hatte das Konto seit diesem Zeitpunkt eine wirksame oder beantragte Zuweisung, auch eine inzwischen beendete? (#436) */
+    /** Hatte das Konto seit diesem Zeitpunkt eine Zuweisung mit erweiterten Rechten, auch eine inzwischen beendete? (#436) */
     public static function assignedSince(User $user, Carbon $since): bool
     {
         $before = $since->copy()->utc()->toDateTimeString();
 
         return config('eduksx.access_admin.enabled') === true && DB::table('access_assignments')
             ->where('organization_id', $user->organization_id)->where('subject', $user->id)->where('state', '!=', Assignments::REJECTED)
+            ->whereIn('function_role', AccessFunctions::elevated())
             ->where(fn (Builder $q) => $q->whereNull('ended_at')->orWhere('ended_at', '>=', $before))
             ->where(fn (Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>=', $before))->exists();
     }
@@ -149,6 +186,9 @@ final class AuditHoldArea
             'access_assignments.open' => $open && $can(AccessAdministration::ASSIGNMENTS_READ, AccessAdministration::ASSIGNMENTS_CREATE,
                 AccessAdministration::APPROVALS_REVIEW, AccessAdministration::APPROVALS_APPROVE),
             'access_reviews.open' => $open && $can(AccessAdministration::REVIEWS_MANAGE),
+            'access_proposals.open' => $open && AccessFunctions::open() && $can(AccessAdministration::ASSIGNMENTS_CREATE),
+            'access_mapping.open' => $open && AccessFunctions::open() && $can(AccessAdministration::MAPPINGS_READ),
+            'access_release.open' => $open && AccessFunctions::open() && $can(AccessAdministration::MAPPINGS_READ, AccessAdministration::APPROVALS_APPROVE),
         ];
     }
 }

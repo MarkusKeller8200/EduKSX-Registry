@@ -103,7 +103,8 @@ return [
         'subject_access.export' => $sensitive('Auskunft nach § 20 IDG erstellen (Inhalt nach den eigenen Leserechten)', 'privileged', 'governance'),
 
         // Konten
-        'users.manage' => $right('Benutzer verwalten', 'access', 'privileged'),
+        // zweite Person: Der Organisations-Admin aus der Einrichtung des Halts erhält das Recht nicht von selbst (1325)
+        'users.manage' => $right('Benutzer verwalten', 'access', 'privileged', ['approval' => true]),
         'primary_offices.invite' => $right('Schulverwaltung einer Primarschulgemeinde einladen und erinnern', 'access', 'privileged'),
         'primary_staff.manage' => $right('Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen', 'access', 'privileged', ['expiry_required' => true]),
 

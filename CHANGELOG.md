@@ -62,6 +62,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Klassen und Kindern und im Mail-Protokoll weder Empfänger noch Art und Uhrzeit. Änderungen am Mailversand (auch
   Vorlagen, Signatur, erlaubte Domains und die Adresse selbst) gehen per Mail an die Funktionsadresse der Schulleitung. Lässt sich ein Zugriff nicht festhalten, brechen Auskunft und Formular-PDF mit einer
   Meldung ab. Auflagen 1330, 1354, 1357, 1359, 1361–1363.
+- **Rollenmodell der Plattform, Paket 4b Teil 1 (#322):** Mit `REGISTRY_ACCESS_CORE=vorbereiten` lassen sich die neuen
+  Funktionen vor dem Umschalten vergeben: neue Seiten «Vorschläge», «Zuordnung» und «Freigabe» im Menü
+  «Sicherheitsprotokoll», Befehl `eduksx:rollen-uebernehmen` für Vorschläge aus den bisherigen Rollen, Mitteilung an Person
+  und Schulleitung bei Funktionen mit erweiterten Rechten (Mailvorlage «Funktion zugewiesen oder entzogen»). Nach dem
+  Entzug bleibt ein Konto 24 Stunden geschützt, neu auch bei den Rollen für den Halt. Es gelten weiter die bisherigen
+  Rollen. Zwei Migrationen aus Core (`2026_12_18_001000`, `2026_12_18_002000`), Ablauf in `DEPLOY.md`. Auflagen 1325,
+  1326, 1328, 1364–1366.
 - **Mail bei fälligen Überprüfungen (#425):** Offene jährliche Überprüfungen meldet eine Mail an die Organisations-Admins,
   überfällige Überprüfungen und Halte sowie die Sperre des letzten Organisations-Admins an Schulpräsidium,
   Informationssicherheit und Datenschutz. Offene Überprüfungen kommen höchstens einmal je Woche. Ohne zuständige Person geht sie an die

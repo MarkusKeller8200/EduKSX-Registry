@@ -390,6 +390,25 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                 href: '/verwaltung/rechte/ueberpruefung',
                 icon: icon(ListChecks),
             },
+            // nur solange das neue Rollenmodell vorbereitet wird oder gilt (#322)
+            has(can, 'access_proposals.open') && {
+                id: 'rollen-vorschlaege',
+                label: 'Vorschläge',
+                href: '/verwaltung/rechte/vorschlaege',
+                icon: icon(Users),
+            },
+            has(can, 'access_mapping.open') && {
+                id: 'rollen-zuordnung',
+                label: 'Zuordnung',
+                href: '/verwaltung/rechte/zuordnung',
+                icon: icon(Settings),
+            },
+            has(can, 'access_release.open') && {
+                id: 'rechte-freigabe',
+                label: 'Freigabe',
+                href: '/verwaltung/rechte-freigabe',
+                icon: icon(UserCheck),
+            },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);
     if (audit.length > 0) {

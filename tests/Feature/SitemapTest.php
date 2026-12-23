@@ -38,8 +38,8 @@ final class SitemapTest extends TestCase
         '/_inertia/devtools/entries', '/_inertia/devtools/entries/{id}',
         // Rechteverwaltung aus eduksx/core: nur Halt, Zuweisungen und Überprüfung sind offen, der Rest antwortet mit 404
         // (#415, geprüft in AuditHoldPagesTest::test_uebrige_seiten_der_rechteverwaltung_bleiben_zu)
-        '/verwaltung/rechte', '/verwaltung/rechte/zuordnung', '/verwaltung/rechte/zuordnung/{id}', '/verwaltung/rechte/inspektor',
-        '/verwaltung/rechte/protokoll', '/verwaltung/rechte/plattform', '/verwaltung/rechte/vorschlaege', '/verwaltung/rechte/rollen',
+        '/verwaltung/rechte', '/verwaltung/rechte/zuordnung/{id}', '/verwaltung/rechte/inspektor',
+        '/verwaltung/rechte/protokoll', '/verwaltung/rechte/plattform', '/verwaltung/rechte/rollen',
         '/verwaltung/rechte/rollen/{key}',
         // Verknüpfen mit EduKSX-Ident abbrechen: Weiterleitung (#430)
         '/anmelden/ident/abbrechen',

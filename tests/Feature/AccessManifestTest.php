@@ -118,7 +118,8 @@ final class AccessManifestTest extends TestCase
         $this->assertSame(['primary_deliveries.write', 'primary_staff.manage'], $where('expiry_required', true));
         $this->assertSame(['subject_access.export'], $where('category', 'governance'));
         $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'parent_reports.write', 'transition_students.read_protected', 'transition_students.export_protected'], $where('audit', true));
-        $this->assertSame($where('sensitive', true), $where('approval', true));
+        // die Benutzerverwaltung vergibt auch niemand allein (1325)
+        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'users.manage'], $where('approval', true));
     }
 
     public function test_grundregeln_je_recht(): void

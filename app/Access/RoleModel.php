@@ -72,7 +72,6 @@ final class RoleModel
      */
     private const OPEN_BEFORE_RELEASE = [
         '1424' => 'Aufenthaltsbewilligung: gelöscht; Zahlen je Umgebung und Ablauf der Sicherungen festhalten.',
-        '1432' => 'Import besonderer Angaben (K5): nur das Sekretariat; Entscheid Projektverantwortliche:r offen.',
         '1440' => 'Übertrittsformular: Aufgabe nennen, für die es die Nationalität braucht (Schule).',
     ];
 

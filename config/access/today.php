@@ -86,7 +86,7 @@ return [
         'transition_students.export_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer in den Importdateien für CMI und Escola weitergeben', 'sensitive' => true],
         // dazu die besonderen Angaben der Gemeindeliste und die Felder mit erhöhtem Schutz (Auflage 1351)
         'transition_students.export_special_details' => ['scope_action' => 'admin', 'label' => 'Besondere Angaben der Gemeindeliste in den Importdateien für CMI und Escola weitergeben (K5)', 'sensitive' => true],
-        // Import je Feldgruppe (RS8): dieselben Rollen wie beim Lesen
+        // Import je Feldgruppe (RS8): Rollen wie beim Lesen; besondere Angaben importiert auch admin (1432)
         'student_languages.write_protected' => ['scope_action' => 'admin', 'label' => 'Erstsprache und Umgangssprache importieren'],
         'student_origins.write_protected' => ['scope_action' => 'admin', 'label' => 'Nationalität, Heimatort und Herkunftsland importieren'],
         'transition_students.write_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer importieren und bearbeiten (K3)', 'sensitive' => true],
@@ -137,7 +137,7 @@ return [
             'transition_students.mark_not_entering',
             // das Formular als Dokument (RS10, Auflage 1422); «Bearbeiten» öffnet es nicht
             'transition_students.read_protected',
-            'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details',
+            'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected',
             'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write',

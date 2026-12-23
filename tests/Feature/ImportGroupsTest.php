@@ -108,15 +108,64 @@ final class ImportGroupsTest extends TestCase
         $this->assertStringNotContainsString('MERK', (string) json_encode(DB::table('security_events')->get()));
     }
 
-    /** AHV-Nummer (U15) und besondere Angaben (1432) liest und schreibt nur das Sekretariat. */
-    public function test_administration_ohne_ahv_nummer_und_besondere_angaben(): void
+    /** Die AHV-Nummer liest und schreibt nur das Sekretariat (U15); besondere Angaben importiert auch die Administration, ohne sie zu sehen (1432). */
+    public function test_administration_ohne_ahv_nummer_mit_besonderen_angaben(): void
     {
         $this->signIn('admin');
         $run = $this->upload();
-        $this->assertSame(['social_security_number', 'special_details'], $run->denied_groups);
+        $this->assertSame(['social_security_number'], $run->denied_groups);
         $this->assertStringNotContainsString('756.', $this->stored($run));
-        $this->assertStringNotContainsString('MERK-ALLERGIE', $this->stored($run));
+        $this->assertStringContainsString('MERK-ALLERGIE', $this->stored($run));
         $this->assertStringContainsString('Portugal', $this->stored($run));
+
+        $this->assertStringNotContainsString('MERK-ALLERGIE', (string) $this->get('/verwaltung/importe/'.$run->id.'/zuordnung')->assertOk()->getContent());
+        $this->map($run);
+        foreach (['vorschau', 'fehler.csv'] as $page) {
+            $response = $this->get('/verwaltung/importe/'.$run->id.'/'.$page)->assertOk();
+            $this->assertStringNotContainsString('MERK-ALLERGIE', $page === 'vorschau' ? (string) $response->getContent() : $response->streamedContent());
+        }
+        $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect();
+        $this->assertSame('MERK-ALLERGIE', TransitionStudentDetail::query()->sole()->special['allergies'] ?? null);
+        $student = TransitionStudent::query()->sole();
+        $this->assertStringNotContainsString('MERK-ALLERGIE', (string) $this->get(route('verwaltung.kinder.show', $student))->assertOk()->getContent());
+        $this->assertStringNotContainsString('MERK', (string) json_encode(DB::table('security_events')->get()));
+        $this->assertSame(['languages', 'origins', 'special_details'], $this->applied()['written_groups']);
+    }
+
+    /** 1432: Die Vorschau verrät der Administration je Kind nichts über besondere Angaben. */
+    public function test_vorschau_ohne_hinweise_zu_besonderen_angaben(): void
+    {
+        $content = "Name;Vorname;Geburtsdatum;Name Vater;ISR;Medikamente\nBeispiel;Noah;01.07.2015;Elternteil;Setting im Haus;".str_repeat('x', 600)."\n"
+            ."Muster;Lea;02.07.2015;Elternteil;Nein;\n";
+        foreach (['admin' => true, 'secretariat' => false] as $role => $hidden) {
+            $this->signIn($role);
+            $this->post('/verwaltung/einschulungen/'.$this->round->id.'/import', ['file' => UploadedFile::fake()->createWithContent('liste.csv', $content), 'new_municipality_name' => 'Primarschule Beispielhausen '.$role])
+                ->assertSessionHasNoErrors();
+            $run = ImportRun::query()->where('status', ImportStatus::Mapping)->firstOrFail();
+            $this->map($run);
+            $this->get('/verwaltung/importe/'.$run->id.'/vorschau')->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('hiddenWarnings', $hidden)
+                ->where('summary.warnings', $hidden ? 0 : 1)
+                ->has('validRows', 2)
+                ->has('validRows.0.warnings', $hidden ? 0 : 2));
+            $this->assertCount(2, $run->rows()->orderBy('line_number')->firstOrFail()->warning_codes ?? []);
+            $this->post('/verwaltung/importe/'.$run->id.'/verwerfen')->assertRedirect();
+        }
+    }
+
+    /** 1432: Eine Spalte mit besonderen Angaben geht ohne Leserecht in kein sichtbares Feld. */
+    public function test_besondere_angaben_nicht_als_anderes_feld(): void
+    {
+        $this->signIn('admin');
+        $run = $this->upload();
+        $column = array_search('Allergien', $run->source_columns, true);
+        $map = ['allergies' => null, 'class' => $column] + ImportFields::suggest($run->source_columns, null);
+        $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => $map, 'confirmed' => ImportFields::keys()])->assertSessionHasErrors('map.class');
+        $this->assertSame(ImportStatus::Mapping, $run->refresh()->status);
+
+        // auch nach dem gemerkten Spaltennamen der Gemeinde
+        $this->assertSame([1], ImportGroups::specialColumns(['Name', 'Besonderes X'], ['allergies' => 'Besonderes X']));
+        $this->assertSame([], ImportGroups::specialColumns(['Name', 'Vorname', 'Klasse', 'Schulhaus', 'Geburtsdatum', 'Strasse', 'Ort'], null));
     }
 
     public function test_lauf_mit_mehr_rechten_fuehrt_niemand_mit_weniger_weiter(): void
@@ -139,9 +188,9 @@ final class ImportGroupsTest extends TestCase
     /** Ein Lauf von vor dem Schreibrecht für besondere Angaben (1432) kann solche enthalten. */
     public function test_frueherer_lauf_mit_besonderen_angaben_bleibt_gesperrt(): void
     {
-        $this->signIn('admin');
+        $this->signIn('editor');
         $run = $this->upload();
-        $run->forceFill(['denied_groups' => ['social_security_number']])->save();
+        $run->forceFill(['denied_groups' => ['languages', 'origins', 'social_security_number']])->save();
         $this->get('/verwaltung/importe/'.$run->id.'/zuordnung')->assertForbidden();
         $this->post('/verwaltung/importe/'.$run->id.'/verwerfen')->assertRedirect();
         $this->assertSame(0, $run->rows()->count());
@@ -237,7 +286,7 @@ final class ImportGroupsTest extends TestCase
 
         $this->login($this->account('administration.pupils_head'));
         $run = $this->upload();
-        $this->assertSame(['social_security_number', 'special_details'], $run->denied_groups);
+        $this->assertSame(['social_security_number'], $run->denied_groups);
         $this->map($run);
         AccessAudit::using(function (mixed ...$arguments): void {
             if (str_contains((string) json_encode($arguments), 'write_protected')) {
@@ -252,6 +301,7 @@ final class ImportGroupsTest extends TestCase
         $written = array_values(array_filter($this->entries(), fn (array $entry): bool => str_ends_with((string) $entry['ability'], '.write_protected')));
         $this->assertSame(['student_languages.write_protected', 'student_origins.write_protected'], array_column($written, 'ability'));
         $this->assertSame([[$run->id], [$run->id]], array_column($written, 'records'));
+        $this->assertCount(1, array_filter($this->entries(), fn (array $entry): bool => $entry['ability'] === 'transition_students.write_special_details'));
     }
 
     public function test_migration_loescht_gespeicherte_aufenthaltsbewilligungen(): void

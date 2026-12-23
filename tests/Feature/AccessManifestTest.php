@@ -87,7 +87,8 @@ final class AccessManifestTest extends TestCase
         $this->assertSame(['secretariat', 'manager'], $with('student_languages.write_protected'));
         $this->assertSame(['secretariat', 'manager'], $with('student_origins.write_protected'));
         $this->assertSame(['secretariat'], $with('transition_students.write_ahv_sensitive'));
-        $this->assertSame(['secretariat'], $with('transition_students.write_special_details'));
+        $this->assertSame(['secretariat', 'manager'], $with('transition_students.write_special_details'));
+        $this->assertSame(['secretariat'], $with('transition_students.read_special_details'));
         $this->assertSame(['subject_access'], $with('subject_access.export'));
         $this->assertNotContains('reader', array_merge(...array_values($functions)));
     }

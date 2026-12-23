@@ -85,6 +85,8 @@ type Props = {
     };
     suggestions: Suggestion[];
     ignoredColumns: string[];
+    /** Hinweise zu besonderen Angaben, die diese Person nicht ansehen darf (1432) */
+    hiddenWarnings: boolean;
     errorRows: Row[];
     duplicateRows: Row[];
     validRows: Row[];
@@ -194,6 +196,7 @@ export default function ImportPreview({
     duplicateRows,
     validRows,
     ignoredColumns,
+    hiddenWarnings,
     suggestions,
 }: Props) {
     const [confirming, setConfirming] = useState(false);
@@ -344,6 +347,13 @@ export default function ImportPreview({
                     der AHV-Nummer). Sie werden übernommen. Die
                     Klassenlehrperson prüft die Personalien, die AHV-Nummer das
                     Sekretariat auf der Seite des Kindes.
+                </Alert>
+            ) : null}
+            {hiddenWarnings ? (
+                <Alert variant="info">
+                    Bei den besonderen Angaben gibt es Hinweise. Ansehen und
+                    prüfen kann sie nur das Sekretariat, nach der Übernahme auf
+                    der Seite des Kindes.
                 </Alert>
             ) : null}
             {summary.bista_incomplete > 0 ? (

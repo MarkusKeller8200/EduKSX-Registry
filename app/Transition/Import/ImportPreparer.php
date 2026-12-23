@@ -94,7 +94,8 @@ final class ImportPreparer
             ])->save();
 
             // Spaltenprofil der Gemeinde: nur Spaltennamen (keine Werte)
-            $profile = [];
+            // (Felder ohne Schreibrecht behalten ihren Eintrag: Ihre Spalte hat dieser Lauf nie gesehen)
+            $profile = array_intersect_key($run->municipality->import_column_map ?? [], array_flip(ImportGroups::fields($run->denied_groups ?? [])));
             foreach ($map as $field => $index) {
                 if ($index !== null && isset($headers[$index])) {
                     $profile[$field] = $headers[$index];

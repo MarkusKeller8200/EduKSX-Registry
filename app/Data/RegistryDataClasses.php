@@ -343,6 +343,7 @@ final class RegistryDataClasses
                 'status' => self::I,
                 'source_columns' => self::I,
                 'dropped_columns' => self::I,
+                'denied_groups' => self::I,
                 'column_map' => self::I,
                 'row_count' => self::I,
                 'error_count' => self::I,

@@ -16,6 +16,7 @@ use App\Transition\Bista;
 use App\Transition\Import\ImportFields;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -239,13 +240,16 @@ final class PrimaryDeliveryTest extends TestCase
     public function test_neuer_import_setzt_den_abschluss_zurueck(): void
     {
         $this->delivery->forceFill(['completed_at' => now(), 'completed_by_id' => $this->office->id])->save();
-        $content = "Name;Vorname;Geburtsdatum;Name Mutter\r\nNeuimport;Lou;12.03.2015;Elternteil\r\n";
+        $content = "Name;Vorname;Geburtsdatum;Name Mutter;Nationalität;Erstsprache\r\nNeuimport;Lou;12.03.2015;Elternteil;Portugal;Portugiesisch\r\n";
         $location = (string) $this->post($this->url('/liste'), [
             'file' => UploadedFile::fake()->createWithContent('liste.csv', $content),
         ])->assertRedirect()->headers->get('Location');
         $run = ImportRun::query()->findOrFail(explode('/', $location)[5]);
         $this->post('/primar/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null)])->assertRedirect();
         $this->post('/primar/importe/'.$run->id.'/uebernehmen')->assertRedirect('/primar');
+        // Ausnahme RS9: kein Schreibrecht je Gruppe nötig, das Protokoll nennt sie trotzdem
+        $applied = (array) json_decode((string) DB::table('security_events')->where('action', 'imports.applied')->value('details'), true);
+        $this->assertSame([['languages', 'origins'], []], [$applied['written_groups'], $applied['denied_groups']]);
 
         $this->delivery->refresh();
         $this->assertNull($this->delivery->completed_at);

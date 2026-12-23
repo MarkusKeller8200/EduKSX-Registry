@@ -14,11 +14,14 @@ use App\Transition\Import\ImportApplier;
 use App\Transition\Import\ImportErrors;
 use App\Transition\Import\ImportFields;
 use App\Transition\Import\ImportFileException;
+use App\Transition\Import\ImportGroups;
 use App\Transition\Import\ImportMatcher;
 use App\Transition\Import\ImportPreparer;
 use App\Transition\Import\ImportStarter;
 use App\Transition\ImportStatus;
 use App\Transition\RoundStatus;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -81,18 +84,23 @@ class ImportController extends Controller
         $path = (string) $file->getRealPath();
 
         $userId = $request->user()?->getAuthIdentifier();
+        $denied = $this->deniedGroups($request);
 
         try {
             // neue Gemeinde nur, wenn die Datei lesbar ist (eine Transaktion)
-            $run = DB::transaction(function () use ($data, $round, $path, $userId, $starter): ImportRun {
+            $run = DB::transaction(function () use ($data, $round, $path, $userId, $starter, $denied): ImportRun {
                 $municipality = isset($data['sending_municipality_id'])
                     ? SendingMunicipality::query()->findOrFail((string) $data['sending_municipality_id'])
                     : $this->municipalityByName(trim((string) $data['new_municipality_name']));
 
-                return $starter->start($round, $municipality, $path, is_string($userId) ? $userId : null);
+                return $starter->start($round, $municipality, $path, is_string($userId) ? $userId : null, $denied);
             });
         } catch (ImportFileException $e) {
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
+        }
+
+        if ($denied !== []) {
+            SecurityLog::record('imports.groups_denied', $run->organization_id, ['import_run_id' => $run->id, 'denied_groups' => $denied], actor: new Actor('user', (string) $request->user()?->getAuthIdentifier()));
         }
 
         return redirect()->route($this->route('mapping'), $run);
@@ -134,7 +142,7 @@ class ImportController extends Controller
             // Spalten ohne Namen (Trennspalten der Vorlage, «Spalte N»): nicht melden
             'emptyColumns' => array_values(array_filter($run->source_columns, fn (string $c): bool => preg_match('/^Spalte \d+$/', $c) === 1)),
             'groups' => ImportFields::GROUPS,
-            'fields' => collect(ImportFields::all())->map(fn (array $field, string $key): array => [
+            'fields' => collect(array_diff_key(ImportFields::all(), array_flip(ImportGroups::fields($run->denied_groups ?? []))))->map(fn (array $field, string $key): array => [
                 'key' => $key,
                 'label' => $field['label'],
                 'group' => $field['group'],
@@ -159,7 +167,11 @@ class ImportController extends Controller
         }
         $rules['confirmed'] = ['nullable', 'array'];
         $rules['confirmed.*'] = ['string'];
-        $data = $request->validate($rules, ['map.*.required' => 'Bitte eine Spalte wählen.']);
+        // Felder ohne Schreibrecht sind kein Ziel (RS8)
+        foreach (ImportGroups::fields($run->denied_groups ?? []) as $key) {
+            $rules['map.'.$key] = ['prohibited'];
+        }
+        $data = $request->validate($rules, ['map.*.required' => 'Bitte eine Spalte wählen.', 'map.*.prohibited' => 'Diese Angabe darfst du nicht erfassen.']);
 
         /** @var array<string, int|null> $map */
         $map = [];
@@ -297,7 +309,17 @@ class ImportController extends Controller
             }
         }
         $accepted = array_values(array_filter((array) ($data['accept_suggestions'] ?? []), is_string(...)));
-        $counts = $applier->apply($run, $include, $accepted);
+        $this->authorizeWrite($request, $run);
+        // Übernahme und Eintrag gemeinsam oder gar nicht (Auflage 1430): wer welche Feldgruppe geschrieben hat, ohne Werte
+        $counts = DB::transaction(function () use ($applier, $run, $include, $accepted, $request): array {
+            $counts = $applier->apply($run, $include, $accepted);
+            SecurityLog::record('imports.applied', $run->organization_id, [
+                'import_run_id' => $run->id, 'students' => $counts['students'] ?? 0,
+                'written_groups' => ImportGroups::mapped($run), 'denied_groups' => $run->denied_groups ?? [],
+            ], actor: new Actor('user', (string) $request->user()?->getAuthIdentifier()));
+
+            return $counts;
+        });
         $this->afterApply($request, $run);
 
         return $this->finished($run)->with('status', sprintf(
@@ -309,7 +331,7 @@ class ImportController extends Controller
 
     public function discard(Request $request, ImportRun $run, ImportApplier $applier): RedirectResponse
     {
-        $this->authorizeRun($request, $run);
+        $this->authorizeDiscard($request, $run);
         if ($run->status->isOpen()) {
             $applier->discard($run);
             $this->afterDiscard($request, $run);
@@ -323,8 +345,33 @@ class ImportController extends Controller
     | Prüfung je Lauf (Auflage 250), Ziel nach Abschluss, Layout und Folgeschritte nach dem Übernehmen.
     */
 
-    /** Prüfung je Lauf; die Verwaltung Sek darf jeden Lauf ihrer Organisation (Recht imports.write an der Route). */
-    protected function authorizeRun(Request $request, ImportRun $run): void {}
+    /**
+     * Prüfung je Lauf; die Verwaltung Sek darf jeden Lauf ihrer Organisation (Recht imports.write an der Route), aber keinen
+     * weiterführen, der Angaben ohne eigenes Schreibrecht enthalten kann (RS8, Auflage 1420).
+     */
+    protected function authorizeRun(Request $request, ImportRun $run): void
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User && ImportGroups::mayContinue($user, $run), 403, 'Dieser Import kann Angaben enthalten, die du nicht erfassen darfst. Bitte die Liste selbst neu hochladen oder den Import von einer Person mit diesem Recht abschliessen lassen.');
+    }
+
+    /** Verwerfen löscht nur und bleibt darum möglich. */
+    protected function authorizeDiscard(Request $request, ImportRun $run): void {}
+
+    /** @return list<string> Feldgruppen, die beim Einlesen verworfen werden */
+    protected function deniedGroups(Request $request): array
+    {
+        $user = $request->user();
+
+        return $user instanceof User ? ImportGroups::denied($user) : ImportGroups::keys();
+    }
+
+    protected function authorizeWrite(Request $request, ImportRun $run): void
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        ImportGroups::authorizeWrite($user, $run);
+    }
 
     /** Import der Sek: ein Abschluss der Lieferung der Gemeinde gilt nicht mehr (#159 Teil B, Entscheid 3). */
     protected function afterApply(Request $request, ImportRun $run): void
@@ -383,6 +430,8 @@ class ImportController extends Controller
             'municipality' => $run->municipality->name,
             'row_count' => $run->row_count,
             'file_encoding' => $run->file_encoding,
+            // abgewiesene Feldgruppen mit Namen (RS8)
+            'denied_groups' => ImportGroups::labels($run->denied_groups ?? []),
         ];
     }
 

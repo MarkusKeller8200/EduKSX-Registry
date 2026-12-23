@@ -96,6 +96,14 @@ class DeliveryImportController extends ImportController
         }
     }
 
+    protected function authorizeDiscard(Request $request, ImportRun $run): void
+    {
+        $this->authorizeRun($request, $run);
+    }
+
+    /** Die liefernde Stelle erfasst Sprache, Herkunft und AHV-Nummer nach der Ausnahme RS9, ohne Schreibrecht je Gruppe. */
+    protected function authorizeWrite(Request $request, ImportRun $run): void {}
+
     protected function afterApply(Request $request, ImportRun $run): void
     {
         $delivery = MunicipalityDeliveries::openFor($this->user($request), $run->round);

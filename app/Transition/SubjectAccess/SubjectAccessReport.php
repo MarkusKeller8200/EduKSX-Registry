@@ -176,8 +176,11 @@ final class SubjectAccessReport
     /** @var list<string> Angaben der Gemeindeliste zur Verständigung (RS7) */
     private const LANGUAGE_DETAILS = ['first_language_text', 'colloquial_language'];
 
-    /** @var list<string> Angaben der Gemeindeliste zur Herkunft, dazu die Aufenthaltsbewilligung, bis sie gelöscht ist (#322 Z6) */
-    private const ORIGIN_DETAILS = ['nationality_text', 'place_of_origin', 'origin_country', 'residence_permit'];
+    /** @var list<string> Angaben der Gemeindeliste zur Herkunft */
+    private const ORIGIN_DETAILS = ['nationality_text', 'place_of_origin', 'origin_country'];
+
+    /** Aufenthaltsbewilligung: nicht mehr erfasst und gelöscht (#322); ein Rest, etwa aus einer Sicherung, erscheint nirgends (1431) */
+    private const REMOVED_DETAIL = 'residence_permit';
 
     /** @var list<string> Rechte mit erhöhtem Schutz: Das Protokoll nennt das Kind */
     private const ELEVATED = ['student_languages.read_protected', 'student_origins.read_protected', 'transition_students.read_protected'];
@@ -514,7 +517,7 @@ final class SubjectAccessReport
         ]));
 
         $categories[] = $this->category('details', 'Weitere Angaben der Gemeindeliste', 'transition_student_details', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
-            $this->detailFields(array_merge(array_diff_key($listed, array_flip([...self::LANGUAGE_DETAILS, ...self::ORIGIN_DETAILS])), $s->details->schooling ?? [])),
+            $this->detailFields(array_merge(array_diff_key($listed, array_flip([...self::LANGUAGE_DETAILS, ...self::ORIGIN_DETAILS, self::REMOVED_DETAIL])), $s->details->schooling ?? [])),
         ]));
 
         $categories[] = $this->category('ahv', 'AHV-Nummer (K3)', 'transition_students', 'transition_students.read_ahv_sensitive', function () use ($s): array {

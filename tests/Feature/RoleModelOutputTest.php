@@ -68,10 +68,13 @@ final class RoleModelOutputTest extends TestCase
         $scan->save();
     }
 
+    /** Nur der Eintrag zu Nationalität und Erstsprache lässt sich nicht schreiben. */
     private function brokenAudit(): void
     {
-        AccessAudit::using(function (): void {
-            throw new \RuntimeException('nicht schreibbar');
+        AccessAudit::using(function (array $entry): void {
+            if (str_contains((string) json_encode($entry), 'read_protected')) {
+                throw new \RuntimeException('nicht schreibbar');
+            }
         });
     }
 
@@ -98,8 +101,7 @@ final class RoleModelOutputTest extends TestCase
         $this->assertStringContainsString($this->student->id, (string) json_encode($protected));
 
         $this->brokenAudit();
-        $response = $this->get($url);
-        $this->assertContains($response->status(), [403, 404, 503]);
+        $response = $this->get($url)->assertStatus(503)->assertSee(AccountRights::NOT_LOGGED);
         $this->assertStringNotContainsString('%PDF', (string) $response->getContent());
     }
 
@@ -123,7 +125,7 @@ final class RoleModelOutputTest extends TestCase
     public function test_technik_sieht_keine_zahlen_zu_kindern_und_keine_empfaenger(): void
     {
         $this->createClassWithStudents();
-        EmailDispatch::factory()->create(['transition_round_id' => $this->round->id, 'recipient_email' => 'eltern@example.org']);
+        EmailDispatch::factory()->create(['transition_round_id' => $this->round->id, 'recipient_email' => 'eltern@example.org', 'message_type' => 'second_talk_invite', 'sent_at' => now()]);
         $this->switchOn();
 
         $this->login($this->account('ict.system_admin'));
@@ -132,7 +134,9 @@ final class RoleModelOutputTest extends TestCase
         $this->assertStringNotContainsString($this->round->name, (string) $response->getContent());
         $this->get('/admin/system')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('retentionVisible', false)->missing('retention')->missing('deferredProps.retention'));
-        $this->assertStringNotContainsString('eltern@example.org', (string) $this->get('/admin/mail/protokoll')->assertOk()->getContent());
+        // weder Empfänger noch Art und Uhrzeit: Sonst liessen sich Zweitgespräche und Anhörungen zählen
+        $this->get('/admin/mail/protokoll')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->has('mails', 1)
+            ->where('mails.0.recipient', null)->where('mails.0.type', null)->where('mails.0.at', now()->setTimezone('Europe/Zurich')->toDateString()));
 
         $this->login($this->account('ict.system_admin', 'administration.pupils_head'));
         $this->get('/admin')->assertInertia(fn (AssertableInertia $page) => $page->where('rounds_visible', true)->where('round.name', $this->round->name));
@@ -158,6 +162,38 @@ final class RoleModelOutputTest extends TestCase
 
         $this->postJson('/admin/einstellungen/e-mail-verbindungen', ['name' => 'Nur Protokoll', 'provider' => 'log', 'from_address' => 'versand@schule.example'])->assertSuccessful();
         Mail::assertQueued(MailSettingsChangedMail::class, 2);
+
+        $this->put('/admin/mail/signatur', ['signature' => 'Erfundene Signatur'])->assertSessionHasNoErrors();
+        Mail::assertQueued(MailSettingsChangedMail::class, 3);
+        // der Text der Mitteilung selbst ist fest
+        $this->put('/admin/mail/vorlagen/'.MailSettingsChangedMail::TEMPLATE.'/standard', ['subject' => 'x', 'body' => '{signatur}'])->assertSessionHasErrors('body');
+        Mail::assertQueued(MailSettingsChangedMail::class, 3);
+    }
+
+    /** Die Technik kann die Mitteilung nicht umgehen, indem sie zuerst die Adresse ändert oder leert. */
+    public function test_neue_adresse_der_schulleitung_geht_auch_an_die_bisherige(): void
+    {
+        $this->switchOn();
+        $this->login($this->account('ict.system_admin'));
+        $this->put('/admin/einstellungen', ['values' => [RegistrySettings::SCHOOL_HEAD_EMAIL => '']])->assertSessionHasErrors(RegistrySettings::SCHOOL_HEAD_EMAIL);
+        Mail::assertNotQueued(MailSettingsChangedMail::class);
+        $this->put('/admin/einstellungen', ['values' => [RegistrySettings::SCHOOL_HEAD_EMAIL => 'neu@schule.example']])->assertSessionHasNoErrors();
+        foreach (['schulleitung@schule.example', 'neu@schule.example'] as $address) {
+            Mail::assertQueued(MailSettingsChangedMail::class, fn (MailSettingsChangedMail $mail): bool => $mail->hasTo($address));
+        }
+    }
+
+    public function test_jeder_ueberfaellige_halt_wird_gemeldet_und_ohne_adresse_wiederholt(): void
+    {
+        foreach (['halt-eins', 'halt-zwei'] as $hold) {
+            SecurityHoldOverdue::dispatch(Organization::id(), $hold, '2027-02-01');
+        }
+        Mail::assertQueued(AccessReviewMail::class, 2);
+
+        app(Settings::class)->set([RegistrySettings::SCHOOL_HEAD_EMAIL => ''], null);
+        LastOrgAdminSuspended::dispatch(Organization::id(), 'zuweisung');   // hält die Sperre nicht auf
+        $this->expectException(\RuntimeException::class);   // der Core wiederholt den Halt mit dem nächsten Lauf
+        SecurityHoldOverdue::dispatch(Organization::id(), 'halt-drei', '2027-02-01');
     }
 
     public function test_faellige_ueberpruefung_geht_einmal_je_woche_an_die_zustaendigen(): void

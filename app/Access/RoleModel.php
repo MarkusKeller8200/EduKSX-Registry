@@ -35,7 +35,7 @@ use Throwable;
  * - **vorbereiten:** Es gelten dieselben Rechte wie bei «aus». Der Core kennt aber schon das neue Manifest
  *   (config/access/core.php) und verlangt für heikle Funktionen eine zweite Person; Zuweisungen wirken noch nicht.
  * - **ein:** nur noch die Zuweisungen des Core, jeder heikle Zugriff im Sicherheitsprotokoll (M6). Das neue Modell startet
- *   erst mit dem Vermerk des Umschalt-Befehls ({@see self::SINCE}, Paket 4). Bis dahin verhält sich «ein» wie «vorbereiten».
+ *   erst mit dem Vermerk des Umschalt-Befehls ({@see self::SINCE}, Paket 4b). Bis dahin verhält sich «ein» wie «vorbereiten».
  */
 final class RoleModel
 {
@@ -211,6 +211,7 @@ final class RoleModel
             AccessManifest::problems((array) config('access.core')) !== [] ? 'Das Berechtigungsmanifest ist ungültig.' : null,
             ! AccessState::enabled() ? 'Der Sperrstand des Core ist ausgeschaltet.' : null,
             AccessState::localUnconfirmed() ? 'In Produktion fehlt EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true.' : null,
+            RoleRequests::schoolHeadAddress() === null ? 'Die Funktionsadresse der Schulleitung fehlt (Administration › Einstellungen).' : null,
             ! SecurityLog::installed() ? 'Das Sicherheitsprotokoll ist nicht eingerichtet.' : null,
         ]));
     }

@@ -158,9 +158,10 @@ final class SubjectAccessReport
     public const COPIES_FOLDER = 'Kopien';
 
     /** Ohne Recht K4: keine Kopie der Rückseite, ohne Angabe, ob es eine gibt (Auflage 1006, wie U61) */
-    public const COPIES_FORM_OMITTED = 'Kopien des Formulars: nicht enthalten, weil es Nationalität und Erstsprache zeigt – separat durch eine berechtigte Person.';
-
     public const COPIES_SPECIAL_OMITTED = 'Kopien der Rückseite «Sonderpädagogische Massnahmen» (K4): nicht enthalten – separat durch eine berechtigte Person.';
+
+    /** Das Formular zeigt Nationalität und Erstsprache (#322, Auflage 1357) */
+    public const COPIES_FORM_OMITTED = 'Kopien des Formulars: nicht enthalten, weil es Nationalität und Erstsprache zeigt – separat durch eine berechtigte Person.';
 
     /** Kopien sind die Originale ohne Schwärzung (Auflage 1007) */
     public const COPIES_NOTICE = 'Die Kopien im Ordner «Kopien» sind die gespeicherten Originale ohne Schwärzung. Sie können Angaben Dritter enthalten (z. B. die andere erziehungsberechtigte Person, Freitexte, Unterschriften); signierte PDF können zudem ein Signaturprotokoll mit E-Mail- und IP-Adressen anderer Personen enthalten (weitere Unterzeichnende). Vor der Übergabe prüfen und nötigenfalls schwärzen.';

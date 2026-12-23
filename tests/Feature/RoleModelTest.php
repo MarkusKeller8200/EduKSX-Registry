@@ -285,6 +285,8 @@ final class RoleModelTest extends TestCase
     {
         $this->switchOn();
         $user = $this->login($this->account('administration.pupils'));
+        $this->assertSame(['Die Funktionsadresse der Schulleitung fehlt (Administration › Einstellungen).'], RoleModel::blockers());
+        config(['registry.accounts.school_head_email' => 'schulleitung@schule.example']);
         $this->assertSame([], RoleModel::blockers());
         app()->detectEnvironment(fn (): string => 'production');
         $this->assertSame(['In Produktion fehlt EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true.'], RoleModel::blockers());

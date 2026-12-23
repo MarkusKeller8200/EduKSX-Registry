@@ -15,10 +15,14 @@ use Illuminate\Support\Facades\Gate;
  *   angemeldeten Person steht weiter das Gate.
  * - Ein gesperrtes Konto hat keine Rechte (M7).
  *
- * Rechte liefert {@see RoleModel}. Die Funktionen (Schulleitung, Primar-Verwaltung …) kommen bis Paket 4 aus users.role.
+ * Rechte liefert {@see RoleModel}. Die Funktionen (Schulleitung, Primar-Verwaltung …) kommen bis Paket 4b aus users.role.
  */
 final class AccountRights
 {
+    public const NOT_LOGGED = 'Der Zugriff lässt sich zurzeit nicht festhalten. Bitte später erneut versuchen.';
+
+    private const PROTECTED = 'transition_students.read_protected';
+
     private const SCHOOL_HEAD = 'school_head';
 
     /** Hat dieses Konto das Recht? */
@@ -63,7 +67,7 @@ final class AccountRights
             return false;
         }
         $allowed = $records === null ? Gate::forUser($user)->allows($ability) : RoleModel::allowsRecords($user, $ability, $records);
-        abort_unless($allowed, 503, 'Der Zugriff lässt sich zurzeit nicht festhalten. Bitte später erneut versuchen.');
+        abort_unless($allowed, 503, self::NOT_LOGGED);
 
         return true;
     }
@@ -73,7 +77,10 @@ final class AccountRights
      */
     public static function authorizeSignedForm(User $user, string $studentId): void
     {
-        abort_unless(RoleModel::allowsRecords($user, 'transition_students.read_protected', [$studentId]), 403);
+        if (! self::grantedOrFail($user, self::PROTECTED, [$studentId])) {
+            RoleModel::allowsRecords($user, self::PROTECTED, [$studentId]);   // gezielter Zugriff: Ablehnung steht im Protokoll
+            abort(403);
+        }
     }
 
     /**

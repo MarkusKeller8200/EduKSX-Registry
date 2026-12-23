@@ -5,25 +5,34 @@ namespace App\Access;
 use App\Mail\AccessReviewMail;
 use App\Models\User;
 use App\Support\Organization;
+use App\Testing\TestMode;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\AssignmentReviewOverdue;
 use EduKSX\Core\Access\AssignmentReviewsDue;
 use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\LastOrgAdminSuspended;
 use EduKSX\Core\Security\SecurityHoldOverdue;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use RuntimeException;
 use Throwable;
 
 /**
  * Fällige Überprüfungen von Zuweisungen und Halten per Mail melden (#425, Plan 322 M16). Der Core löst die Ereignisse in
  * seinem täglichen Lauf aus; hier steht, wer sie erhält und wie oft.
  *
- * - Mail ohne Kennung, Namen und Geschäftsnummer; höchstens eine je Woche und Anlass.
+ * - Mail ohne Kennung, Namen und Geschäftsnummer.
+ * - Offene Überprüfungen meldet der Core täglich: höchstens eine Mail je Woche. Die übrigen Ereignisse löst er je Vorgang einmal
+ *   aus, darum geht jedes hinaus.
  * - Hat niemand die zuständige Funktion, geht sie an die Funktionsadresse der Schulleitung.
+ * - Lässt sich eine Mail nicht einreihen oder fehlt jede Adresse, steht das im Log. Beim Halt versucht es der Core mit dem
+ *   nächsten Lauf wieder.
  */
 final class AccessReviewNotice
 {
@@ -39,31 +48,48 @@ final class AccessReviewNotice
         ]));
         Event::listen(fn (AssignmentReviewOverdue $event) => self::send($event->escalated ? 'review_escalated' : 'review_overdue', $event->organizationId, self::CONTROL));
         Event::listen(fn (LastOrgAdminSuspended $event) => self::send('last_admin_suspended', $event->organizationId, self::CONTROL));
-        Event::listen(fn (SecurityHoldOverdue $event) => self::send('hold_overdue', $event->organizationId, self::CONTROL));
+        Event::listen(function (SecurityHoldOverdue $event): void {
+            if (! self::send('hold_overdue', $event->organizationId, self::CONTROL)) {
+                throw new RuntimeException('Überfälliger Halt: Mail nicht eingereiht.');   // der Core wiederholt
+            }
+        });
     }
 
     /**
      * @param  list<string>  $functions
      * @param  array<string, string>  $values
+     * @return bool false, wenn die Meldung niemanden erreicht
      */
-    private static function send(string $kind, string $organizationId, array $functions, array $values = []): void
+    private static function send(string $kind, string $organizationId, array $functions, array $values = []): bool
     {
+        $key = 'registry.access_review_notice.'.$organizationId.'.'.$kind;
+        $weekly = $kind === 'reviews_due';
         try {
             // bei mehreren Schulen läuft der Befehl je Schule; eine fremde meldet ihr eigener Lauf
             if ($organizationId !== Organization::id()) {
-                return;
+                return true;
             }
             $recipients = self::recipients($functions);
-            $key = 'registry.access_review_notice.'.$organizationId.'.'.$kind;
-            if ($recipients === [] || ! Cache::add($key, true, now()->addDays(self::DAYS))) {
-                return;
+            if ($recipients === []) {
+                Log::warning('registry.access_review_notice.no_recipient', ['kind' => $kind]);
+
+                return false;
+            }
+            if ($weekly && ! Cache::add($key, true, now()->addDays(self::DAYS))) {
+                return true;
             }
             foreach ($recipients as $address) {
                 Mail::to($address)->queue(new AccessReviewMail($kind, $values));
             }
+
+            return true;
         } catch (Throwable $e) {
-            isset($key) && Cache::forget($key);   // nicht eingereiht: der nächste Lauf versucht es wieder
+            if ($weekly) {
+                Cache::forget($key);   // der nächste Lauf versucht es wieder
+            }
             report($e);   // der Lauf des Core geht weiter
+
+            return false;
         }
     }
 
@@ -79,7 +105,9 @@ final class AccessReviewNotice
         $subjects = DB::table('access_assignments')->where('organization_id', Organization::id())->whereIn('function_role', $functions)
             ->where('state', Assignments::ACTIVE)->where('valid_from', '<=', $now)
             ->where(fn (Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>', $now))->pluck('subject');
-        $addresses = User::query()->whereKey($subjects)->whereNull('disabled_at')->orderBy('id')->pluck('email')->all();
+        $addresses = User::query()->whereKey($subjects)->whereNull('disabled_at')
+            ->when(! TestMode::enabled(), fn (EloquentBuilder $q) => $q->where('is_test_persona', false))->orderBy('id')->get(['id', 'email'])
+            ->reject(fn (User $user): bool => AccessState::isBlocked(Organization::id(), AccessState::ACCOUNT, $user->id))->pluck('email')->all();
         $head = $addresses === [] ? RoleRequests::schoolHeadAddress() : null;
 
         return $head !== null ? [$head] : array_values(array_unique($addresses));

@@ -90,11 +90,11 @@ final class MailConnectionAudit
         if ($action === 'deleted' && is_string($id)) {
             MailRoutes::forget($id, (string) $request->user()?->getAuthIdentifier());
         }
+        // auch nach einer erfolgreichen Testmail: «geprüft» schaltet die Standard-Verbindung für den Versand frei
+        $this->restartWorkers();
         if ($action !== 'tested') {
             MailSettingsChangedMail::notify();
         }
-        // auch nach einer erfolgreichen Testmail: «geprüft» schaltet die Standard-Verbindung für den Versand frei
-        $this->restartWorkers();
 
         return $response;
     }

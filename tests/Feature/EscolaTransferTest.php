@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Auth\TwoFactor;
 use App\Escola\ConnectorsEscolaClient;
 use App\Escola\EscolaAllowlist;
+use App\Escola\EscolaBatch;
 use App\Escola\EscolaClient;
 use App\Escola\EscolaException;
 use App\Escola\FakeEscolaClient;
@@ -450,13 +451,16 @@ final class EscolaTransferTest extends TestCase
         $this->signIn('admin');
         $this->linked();
         $this->escolaLogin();
+        $this->post($this->page().'/probelauf')->assertOk();   // gültiger Probelauf, danach fällt das Recht weg
         /** @var array<string, list<string>> $roles */
         $roles = config('eduksx.access.roles');
         config(['eduksx.access.roles' => array_map(fn (array $rights): array => array_values(array_diff($rights, ['transition_students.read_protected'])), $roles)]);
+        $this->from($this->page())->post($this->page().'/uebertragen', ['confirm' => true])
+            ->assertSessionHasErrors(['transfer' => EscolaBatch::LABELS['form_right_missing']]);
+        $this->escolaLogin();
         $this->from($this->page())->post($this->page().'/probelauf')->assertSessionHasErrors();
-        $this->from($this->page())->post($this->page().'/uebertragen', ['confirm' => true])->assertSessionHasErrors();
-        $this->assertSame([], $this->fake->uploads);
-        $this->assertSame(0, EscolaTransfer::query()->count());
+        $this->assertSame([], array_filter($this->fake->uploads, fn (array $upload): bool => ! $upload['dry_run']));
+        $this->assertSame(0, EscolaTransfer::query()->where('dry_run', false)->count());
     }
 
     /** Auflage 342: abgelegter ZE2 (eigenes Dokument, #124) geht mit neutralem Dateinamen in den Ordner des Formulars. */

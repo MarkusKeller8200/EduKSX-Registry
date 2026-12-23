@@ -2,7 +2,7 @@
 
 namespace App\Escola;
 
-use App\Access\RoleModel;
+use App\Access\AccountRights;
 use App\Models\EscolaTransfer;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
@@ -198,7 +198,7 @@ final class EscolaTransfers
         }
         // das Formular zeigt Nationalität und Erstsprache: eigenes Recht, Eintrag mit dem Kind (#322, Auflage 1357);
         // auch im Probelauf, denn schon er schickt das Dokument an die Connectors-API
-        if (isset($documents[SignatureRequest::KIND_FORM]) && ! RoleModel::allowsRecords($user, 'transition_students.read_protected', [$student->id])) {
+        if (isset($documents[SignatureRequest::KIND_FORM]) && ! AccountRights::grantedOrFail($user, 'transition_students.read_protected', [$student->id])) {
             throw new FormRightMissingException;
         }
         $items = [];

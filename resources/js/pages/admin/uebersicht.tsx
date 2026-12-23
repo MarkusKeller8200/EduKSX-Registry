@@ -225,7 +225,11 @@ export default function AdminOverview({
             ) : null}
 
             {system !== null ? (
-                <PageSection number={4} title="Systemzustand" columns={1}>
+                <PageSection
+                    number={roundsVisible ? 4 : 2}
+                    title="Systemzustand"
+                    columns={1}
+                >
                     {system.status !== 'ok' ? (
                         <Alert variant="warning">
                             Der Systemzustand ist{' '}

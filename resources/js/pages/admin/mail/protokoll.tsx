@@ -14,10 +14,10 @@ import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 
 type Mail = {
-    /** null ohne Fachrecht (#322) */
+    /** Empfänger und Art null, Zeit nur als Tag ohne Fachrecht (#322) */
     recipient: string | null;
     at: string | null;
-    type: string;
+    type: string | null;
     status: string;
     mailer: string;
 };
@@ -25,6 +25,11 @@ type Mail = {
 function formatTime(value: string | null): string {
     if (!value) {
         return '–';
+    }
+
+    // nur der Tag (JJJJ-MM-TT)
+    if (value.length === 10) {
+        return value.split('-').reverse().join('.');
     }
 
     return new Date(value).toLocaleString('de-CH', {
@@ -85,7 +90,9 @@ export default function MailProtocolPage({ mails }: { mails: Mail[] }) {
                                         <TableCell>
                                             {mail.recipient ?? 'ausgeblendet'}
                                         </TableCell>
-                                        <TableCell>{mail.type}</TableCell>
+                                        <TableCell>
+                                            {mail.type ?? 'ausgeblendet'}
+                                        </TableCell>
                                         <TableCell>{mail.status}</TableCell>
                                         <TableCell>{mail.mailer}</TableCell>
                                     </TableRow>

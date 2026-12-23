@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountAdministration;
+use App\Access\RoleModel;
+use App\Access\RoleRequests;
 use App\Http\Controllers\Controller;
+use App\Mail\MailSettingsChangedMail;
 use App\Support\Appearance;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
@@ -156,6 +159,12 @@ class SettingsController extends Controller
             throw ValidationException::withMessages($errors);
         }
 
+        // Mitteilungen an die zweite Stelle brauchen im neuen Rollenmodell eine Adresse (#322, Auflage 1362)
+        if (RoleModel::active() && array_key_exists(RegistrySettings::SCHOOL_HEAD_EMAIL, $values) && trim((string) $values[RegistrySettings::SCHOOL_HEAD_EMAIL]) === '') {
+            throw ValidationException::withMessages([RegistrySettings::SCHOOL_HEAD_EMAIL => 'Die Funktionsadresse der Schulleitung darf nicht leer sein.']);
+        }
+        $previous = RoleRequests::schoolHeadAddress();
+
         $changed = $settings->set($values, (string) $request->user()?->getAuthIdentifier());
         if ($changed === []) {
             return redirect()->route('admin.einstellungen')->with('status', 'Keine Änderung.');
@@ -168,6 +177,10 @@ class SettingsController extends Controller
         SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, 'mail_sender_changed' => false,
             // erlaubte Domains der Schule bestimmen, wer ein Konto erhält (#320, Auflage 1212): eigens gekennzeichnet
             'allowed_domains_changed' => in_array(RegistrySettings::ALLOWED_DOMAINS, $changed, true)]);
+
+        if (array_intersect([RegistrySettings::SCHOOL_HEAD_EMAIL, RegistrySettings::ALLOWED_DOMAINS, 'school.email'], $changed) !== []) {
+            MailSettingsChangedMail::notify($previous);
+        }
 
         return redirect()->route('admin.einstellungen')->with('status', 'Einstellungen gespeichert.');
     }

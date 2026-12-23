@@ -238,6 +238,7 @@ class MailCommunicationController extends Controller
         $changed = $settings->set([MailTemplates::SIGNATURE_SECONDARY => $text === '' ? MailTemplates::DEFAULT_SIGNATURE : $text], (string) $request->user()?->getAuthIdentifier());
         if ($changed !== []) {
             SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, 'mail_template_changed' => true]);
+            MailSettingsChangedMail::notify();
         }
 
         return redirect()->route('admin.mail.vorlagen')->with('status', $changed === [] ? 'Keine Änderung.' : 'Signatur gespeichert.');
@@ -289,6 +290,9 @@ class MailCommunicationController extends Controller
         $subject = trim((string) preg_replace('/\s+/', ' ', (string) $request->input('subject', '')));
         $body = trim(str_replace(["\r\n", "\r"], "\n", (string) $request->input('body', '')));
         $errors = [];
+        if ($key === MailSettingsChangedMail::TEMPLATE) {
+            $errors['body'] = 'Dieser Text ist fest: Er meldet der Schulleitung Änderungen am E-Mail-Versand.';
+        }
         if ($subject === '') {
             $errors['subject'] = 'Der Betreff fehlt.';
         } elseif (mb_strlen($subject) > MailTemplates::MAX_SUBJECT) {
@@ -323,6 +327,7 @@ class MailCommunicationController extends Controller
         if ($changed !== []) {
             // nur Schlüssel, nie Inhalte (Auflage 553 sinngemäss)
             SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, 'mail_template_changed' => true]);
+            MailSettingsChangedMail::notify();
         }
         $back = redirect()->route('admin.mail.vorlage', count($template['variants']) > 1 ? ['key' => $key, 'variant' => $variant] : ['key' => $key]);
 
@@ -409,7 +414,7 @@ class MailCommunicationController extends Controller
      * Letzte 50 Mails der aktuellen Einschulung (AD11, Auflage 187): dienstlicher Empfänger, Zeit, Art, Status und
      * Versandweg (#107, `MailRouting::label`).
      *
-     * @return list<array{recipient: string|null, at: string|null, type: string, status: string, mailer: string}>
+     * @return list<array{recipient: string|null, at: string|null, type: string|null, status: string, mailer: string}>
      */
     private function mails(): array
     {
@@ -417,17 +422,18 @@ class MailCommunicationController extends Controller
         if ($round === null) {
             return [];
         }
-        // ohne Fachrecht (Technik) nur, dass eine Mail hinausging: Adressen von Eltern und Lehrpersonen bleiben verborgen (1330)
-        $recipients = AccountRights::granted(request()->user(), 'transition_rounds.read');
+        // ohne Fachrecht (Technik) nur Tag, Status und Versandweg: Aus Adresse, Art und Uhrzeit liesse sich auf Kinder, Zweitgespräche
+        // und Anhörungen schliessen (1330, 1361)
+        $full = AccountRights::granted(request()->user(), 'transition_rounds.read');
         $labels = [];
         $mailer = function (?string $mailer) use (&$labels): string {
             return $labels[(string) $mailer] ??= MailRouting::label($mailer);
         };
 
         return array_values(EmailDispatch::query()->where('transition_round_id', $round->id)->latest()->limit(50)->get()->map(fn (EmailDispatch $mail): array => [
-            'recipient' => $recipients ? $mail->recipient_email : null,
-            'at' => ($mail->sent_at ?? $mail->created_at)?->toIso8601String(),
-            'type' => self::MAIL_TYPES[$mail->message_type] ?? $mail->message_type,
+            'recipient' => $full ? $mail->recipient_email : null,
+            'at' => $full ? ($mail->sent_at ?? $mail->created_at)?->toIso8601String() : ($mail->sent_at ?? $mail->created_at)?->setTimezone('Europe/Zurich')->toDateString(),
+            'type' => ! $full ? null : self::MAIL_TYPES[$mail->message_type] ?? $mail->message_type,
             'status' => self::MAIL_STATUS[$mail->status] ?? $mail->status,
             'mailer' => $mailer($mail->mailer),
         ])->all());

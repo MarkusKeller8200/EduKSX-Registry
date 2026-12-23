@@ -4,15 +4,19 @@ namespace App\Mail;
 
 use App\Access\RoleModel;
 use App\Access\RoleRequests;
+use App\Mail\Templates\MailTemplateCatalog;
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 /**
- * Mitteilung an die Funktionsadresse der Schulleitung, wenn die Technik den E-Mail-Versand ändert (#322, Auflage 1330):
- * Verbindung, Absender oder Versandweg. Ohne Werte, Namen und Links.
+ * Mitteilung an die Funktionsadresse der Schulleitung, wenn die Technik etwas am E-Mail-Versand ändert (#322, Auflage 1330):
+ * Verbindung, Absender, Versandweg, Vorlagen, Signatur, erlaubte Domains oder diese Adresse selbst. Ohne Werte, Namen und Links;
+ * der Text ist fest, damit ihn niemand vorher ändert.
  */
 final class MailSettingsChangedMail extends Mailable implements ShouldQueue
 {
@@ -20,18 +24,35 @@ final class MailSettingsChangedMail extends Mailable implements ShouldQueue
     use RoutedMail;
     use TemplatedMail;
 
-    /** Nur im neuen Rollenmodell: Bis dahin ändert die Administration, die auch das Fachliche verantwortet. */
-    public static function notify(): void
+    public const TEMPLATE = 'mailversand-geaendert';
+
+    /**
+     * Nur im neuen Rollenmodell: Bis dahin ändert die Administration, die auch das Fachliche verantwortet. Ein Fehler beim Einreihen
+     * hält die gespeicherte Änderung nicht auf; sie steht im Sicherheitsprotokoll.
+     *
+     * @param  string|null  $previous  bisherige Adresse, wenn sie sich ändert: Die Mitteilung geht an beide
+     */
+    public static function notify(?string $previous = null): void
     {
-        $address = RoleModel::active() ? RoleRequests::schoolHeadAddress() : null;
-        if ($address !== null) {
-            Mail::to($address)->queue(new self);
+        try {
+            if (! RoleModel::active()) {
+                return;
+            }
+            $addresses = array_values(array_unique(array_filter([$previous, RoleRequests::schoolHeadAddress()])));
+            if ($addresses === []) {
+                Log::warning('registry.mail_settings_changed.no_recipient');
+            }
+            foreach ($addresses as $address) {
+                Mail::to($address)->queue(new self);
+            }
+        } catch (Throwable $e) {
+            report($e);
         }
     }
 
     protected function template(): array
     {
-        return ['mailversand-geaendert', 'standard'];
+        return [self::TEMPLATE, MailTemplateCatalog::STANDARD];
     }
 
     protected function templateValues(): array

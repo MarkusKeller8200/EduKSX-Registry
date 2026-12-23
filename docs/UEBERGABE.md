@@ -675,7 +675,7 @@ P3 260–269, P4 270–279. Offen, alle vor dem Echtbetrieb in #45:
   unterzeichnende Person.
 - Servicekonten, Löschfristen #22, Export #23, Entra #28; Echtbetrieb nicht freigegeben (DSFA, Vereinbarungen,
   Hosting CH; abschliessende Prüfung #45).
-- `BLUEPRINT_ADMIN_TOKEN` bis 23.12.2026 erneuern.
+- `BLUEPRINT_ADMIN_TOKEN` ist erneuert (Erledigt); nächste Erneuerung bis 23.12.2027.
 - Kopien im Claude-Projekt (`claude/uebergabe.md`, `claude/projektstand.md`) nachführen.
 
 **Arbeitsregeln** (siehe AGENTS.md)

@@ -40,9 +40,11 @@
 | `student_languages.export_protected` | Erstsprache und Umgangssprache in den Importdateien für CMI und Escola weitergeben | `registry:student_languages.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `student_languages.read` | Sprache der Lernenden: Grundrecht, zeigt allein keine Angaben | `registry:student_languages.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `student_languages.read_protected` | Verständigung lesen: Erstsprache und Umgangssprache | `registry:student_languages.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
+| `student_languages.write_protected` | Erstsprache und Umgangssprache importieren | `registry:student_languages.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `student_origins.export_protected` | Nationalität, Heimatort und Herkunftsland in den Importdateien für CMI und Escola weitergeben | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `student_origins.read` | Herkunft der Lernenden: Grundrecht, zeigt allein keine Angaben | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `student_origins.read_protected` | Herkunft lesen: Nationalität, Heimatort und Herkunftsland | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
+| `student_origins.write_protected` | Nationalität, Heimatort und Herkunftsland importieren | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `subject_access.export` | Auskunft nach § 20 IDG über ein Kind, eine erziehungsberechtigte Person oder eine Person der Schullaufbahn erstellen (Inhalt nach den eigenen Leserechten) | `registry:subject_access.admin` | privileged, besonders schützenswert |  |  |  |  |  |  |  |  | ✓ | – |
 | `system.read` | Systemzustand und Sicherungen ansehen | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `system.write` | System bedienen (Warteschlange, Wartung) | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
@@ -58,6 +60,7 @@
 | `transition_students.read_protected` | Übertrittsformular mit Nationalität und Erstsprache öffnen | `registry:transition_students.read` | normal |  | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ |
 | `transition_students.read_special_details` | Besondere Angaben der Gemeindeliste lesen (K5) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  |  |  | ✓ |  |  |  | – |
 | `transition_students.read_special_needs` | Sonderpädagogische Massnahmen lesen (K4) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  |  |  |  | – |
+| `transition_students.write_ahv_sensitive` | AHV-Nummer importieren (K3) | `registry:transition_students.admin` | privileged, besonders schützenswert |  |  |  |  |  | ✓ |  |  |  | – |
 | `users.manage` | Benutzer und Rollen verwalten | `registry:users.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 
 Schutzklassen: `normal`; `privileged` verlangt den zweiten Faktor; `system` nur Super-Admin.

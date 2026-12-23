@@ -49,7 +49,7 @@ final class ImportAbgleichTest extends TestCase
             'transition_round_id' => $this->round->id, 'family_name' => 'Kälin', 'given_name' => 'Jürg', 'email' => 'k.kaelin@schule.example',
         ]);
         TransitionClassTeacher::factory()->create(['transition_class_id' => $this->class->id, 'transition_teacher_id' => $this->teacher->id]);
-        $this->signIn('editor');
+        $this->signIn('secretariat');
     }
 
     /**

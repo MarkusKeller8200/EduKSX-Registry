@@ -44,7 +44,7 @@ final class ImportTest extends TestCase
         parent::setUp();
         Storage::fake('local');
         $this->round = TransitionRound::factory()->create(['school_year_start' => 2027]);
-        $this->signIn('editor');
+        $this->signIn('secretariat');   // darf alle Feldgruppen erfassen (RS8); ohne diese Rechte: ImportGroupsTest
     }
 
     /**

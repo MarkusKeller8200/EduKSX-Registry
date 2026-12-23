@@ -64,7 +64,6 @@ final class ImportFields
         'country' => ['Land', 'student', 'K2', 'text', false, 60, 'personal', ['land']],
         'origin_country' => ['Herkunftsland', 'student', 'K2', 'text', false, 60, 'personal', ['herkunftsland']],
         'place_of_origin' => ['Heimatort', 'student', 'K2', 'text', false, 100, 'personal', ['heimatort']],
-        'residence_permit' => ['Aufenthaltsbewilligung', 'student', 'K2', 'text', false, 40, 'personal', ['aufenthaltsbewilligung']],
         'moved_in_on' => ['Zuzugsdatum', 'student', 'K2', 'any_date', false, 30, 'personal', ['zuzugsdatum']],
         'image_use' => ['Bildverwendung', 'student', 'K2', 'text', false, 100, 'personal', ['bildverwendung']],
         // Schule und Klasse
@@ -160,11 +159,12 @@ final class ImportFields
 
     /**
      * Spaltennamen, die nie übernommen werden dürfen, weil sie in keiner Vorlage vorkommen (Diagnosen, Abklärungen,
-     * Förderangaben). Solche Spalten werden schon beim Lesen verworfen, bevor ein Zwischenstand entsteht; gemeldet wird
+     * Förderangaben), und die Aufenthaltsbewilligung (ab Werk nicht erfasst, DB-Standard RS7, #322). Solche Spalten werden schon beim Lesen verworfen, bevor ein Zwischenstand entsteht; gemeldet wird
      * nur der Spaltenname. Geschlecht, Konfession, Allergien und Medikamente sind seit #159 Teil B Felder (K2/K5).
      */
     public const FORBIDDEN_COLUMN_PARTS = [
         'diagnose', 'gesundheit', 'krankheit', 'behinderung', 'therapie', 'iq', 'abklaerung', 'spd', 'foerderplan', 'massnahme',
+        'aufenthalt', 'niederlassungsbewilligung', 'auslaenderausweis',
     ];
 
     /** @var array<string, array{label: string, group: string, category: string, type: string, required: bool, max: int, store: string, bista: bool, reject?: array<string, string>, synonyms: list<string>, unscoped: list<string>}>|null */

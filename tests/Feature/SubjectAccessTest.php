@@ -788,7 +788,7 @@ final class SubjectAccessTest extends TestCase
         $detail = TransitionStudentDetail::query()->firstOrNew(['transition_student_id' => $this->student->id]);
         $detail->forceFill(['personal' => ['colloquial_language' => 'MERK-UMGANG', 'first_language_text' => 'MERK-ERST', 'nationality_text' => 'MERK-NATION',
             'place_of_origin' => 'MERK-HEIMAT', 'origin_country' => 'MERK-LAND', 'residence_permit' => 'MERK-AUFENTHALT', 'image_use' => 'MERK-BILD']])->save();
-        $groups = ['languages' => ['MERK-UMGANG', 'MERK-ERST'], 'origins' => ['MERK-NATION', 'MERK-HEIMAT', 'MERK-LAND', 'MERK-AUFENTHALT']];
+        $groups = ['languages' => ['MERK-UMGANG', 'MERK-ERST'], 'origins' => ['MERK-NATION', 'MERK-HEIMAT', 'MERK-LAND']];
 
         $this->signInWithSubjectAccess('secretariat');
         $full = $this->decode($this->post($this->url(), $this->valid())->assertOk());
@@ -798,6 +798,8 @@ final class SubjectAccessTest extends TestCase
                 $this->assertSame([$group], $holders, $mark);
             }
         }
+
+        $this->assertStringNotContainsString('MERK-AUFENTHALT', (string) json_encode($full));   // nicht mehr erfasst (1431)
 
         $this->signInWithSubjectAccess('school_head');
         $json = $this->decode($this->post($this->url(), $this->valid())->assertOk());

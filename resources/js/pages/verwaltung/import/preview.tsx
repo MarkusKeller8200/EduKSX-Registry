@@ -69,6 +69,7 @@ type Props = {
         municipality: string;
         row_count: number;
         file_encoding: string;
+        denied_groups: string[];
     };
     summary: {
         rows: number;
@@ -275,6 +276,17 @@ export default function ImportPreview({
                     <dd>{summary.unassigned}</dd>
                 </dl>
             </PageSection>
+            {run.denied_groups.length > 0 ? (
+                <Alert variant="warning">
+                    Mit deiner Rolle lassen sich diese Angaben nicht
+                    importieren: {run.denied_groups.join(', ')}. Diese Spalten
+                    und Spalten mit unklarem Namen wurden nicht gespeichert.
+                    Fehlt eine andere Spalte, sie in der Datei eindeutig
+                    benennen und die Liste neu hochladen. Sollen auch die
+                    genannten Angaben mitkommen, lädt sie eine Person mit diesem
+                    Recht hoch.
+                </Alert>
+            ) : null}
             {summary.unassigned > 0 ? (
                 <Alert variant="info">
                     {summary.unassigned === 1

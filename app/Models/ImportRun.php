@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property ImportStatus $status
  * @property list<string> $source_columns
  * @property list<string>|null $dropped_columns
+ * @property list<string>|null $denied_groups Feldgruppen ohne Schreibrecht (ImportGroups)
  * @property array<string, int>|null $column_map
  * @property int $row_count
  * @property int $error_count
@@ -52,7 +53,7 @@ class ImportRun extends Model
     /** @var list<string> */
     protected $fillable = [
         'transition_round_id', 'sending_municipality_id', 'started_by_id', 'file_sha256', 'file_format', 'file_encoding',
-        'status', 'source_columns', 'dropped_columns', 'column_map', 'row_count', 'error_count', 'duplicate_count', 'created_count',
+        'status', 'source_columns', 'dropped_columns', 'denied_groups', 'column_map', 'row_count', 'error_count', 'duplicate_count', 'created_count',
         'applied_at', 'discarded_at',
     ];
 
@@ -66,6 +67,7 @@ class ImportRun extends Model
             'status' => ImportStatus::class,
             'source_columns' => 'array',
             'dropped_columns' => 'array',
+            'denied_groups' => 'array',
             'column_map' => 'array',
             'row_count' => 'integer',
             'error_count' => 'integer',

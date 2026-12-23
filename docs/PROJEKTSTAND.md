@@ -10,7 +10,7 @@
 
 ## Umgesetzt
 
-> 2026-12-23: Sprache und Herkunft der Lernenden haben je ein eigenes Lese- und Exportrecht, nur noch für die Schulverwaltung für Lernende (#322, Paket 5a, Plan `docs/plan/PLAN-322-FELDER-NACH-ZWECK-2026-12.md`). Es fehlen Import (5b), Primarverwaltung (5c) und das Formular (5d, wartet auf EduKSX-Architektur #368). Auflagen 1419–1424. Status: Im Test.
+> 2026-12-23: Sprache und Herkunft der Lernenden haben je ein eigenes Lese- und Exportrecht, nur noch für die Schulverwaltung für Lernende (#322, Pakete 5a und 5b, Plan `docs/plan/PLAN-322-FELDER-NACH-ZWECK-2026-12.md`). Der Import prüft das Schreibrecht je Feldgruppe, die Aufenthaltsbewilligung ist gelöscht und wird nicht mehr erfasst. Es fehlen Primarverwaltung (5c) und Formular (5d, EduKSX-Architektur RS10, RS11). Auflagen 1419–1424. Status: Im Test.
 >
 > 2026-12-23: Core 0.12.0-beta.3 übernommen (#432): eigener Hinweis bei fehlendem zweitem Faktor aus EduKSX-Ident; eine ungültige Einrichtung von Ident fängt der Core nun auch selbst ab. Keine Migration. Status: Im Test.
 >

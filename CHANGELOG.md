@@ -63,6 +63,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **Import je Feldgruppe (#322):** Sprache, Herkunft und AHV-Nummer importiert nur, wer das Schreibrecht der Gruppe hat: Sekretariat
+  alle drei, Administration ohne AHV-Nummer, «Bearbeiten» keine. Ohne Recht verwirft der Import die Spalten vor dem Speichern
+  und nennt sie, ebenso Spalten mit unklarem Namen; die übrigen laufen weiter. Die Aufenthaltsbewilligung wird nicht mehr erfasst.
+  Migration `2026_12_23_000600` löscht gespeicherte Werte endgültig und schreibt die Anzahl ins Protokoll der Anwendung.
+  Primarschulgemeinden importieren wie bisher. Das Manifest braucht eine neue Freigabe. Auflagen 1352, 1420, 1424, 1428–1431.
 - **Sprache und Herkunft nach Zweck getrennt (#322):** Erstsprache und Umgangssprache einerseits, Nationalität, Heimatort und
   Herkunftsland andererseits haben je ein eigenes Lese- und Exportrecht. Nur Sekretariat und Administration bzw. die
   Schulverwaltung für Lernende sehen sie; «Bearbeiten», Schulleitung, Sonderpädagogik und «Lesen» verlieren sie sofort, auch im

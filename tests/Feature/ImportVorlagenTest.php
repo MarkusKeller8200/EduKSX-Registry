@@ -74,7 +74,7 @@ final class ImportVorlagenTest extends TestCase
         parent::setUp();
         Storage::fake('local');
         $this->round = TransitionRound::factory()->create(['school_year_start' => 2027]);
-        $this->signIn('editor');
+        $this->signIn('secretariat');
     }
 
     /** @return array<string, string> erfundenes Kind in der Vorlage der Sek */
@@ -86,7 +86,7 @@ final class ImportVorlagenTest extends TestCase
             'S_Name' => $family, 'S_Vorname' => $given, 'S_Rufname' => $given, 'S_Vornamen' => $given.' Erfunden',
             'S_Geschlecht' => 'weiblich', 'S_Konfession' => 'Erfundene-Konfession', 'S_Geb-Datum' => '12.03.2015',
             'S_Sozialversicherungsnummer' => '756.0000.0000.02', 'S_Strasse' => 'Musterweg 1', 'S_PLZ' => '8000',
-            'S_Ort' => 'Beispielstadt', 'S_Land' => 'Schweiz', 'S_Umgangssprache' => 'Deutsch', 'S_Sprache' => 'Albanisch',
+            'S_Ort' => 'Beispielstadt', 'S_Land' => 'Schweiz', 'S_Aufenthaltsbewilligung' => 'MERK-AUFENTHALT', 'S_Umgangssprache' => 'Deutsch', 'S_Sprache' => 'Albanisch',
             'S_Herkunfstsland' => 'Kosovo', 'S_Heimatort' => 'Beispieldorf', 'S_Nationalität' => 'Kosovo',
             'Vertreter_zusammengefasst' => 'Erfunden zusammengefasst', 'A_Anrede' => 'Frau', 'A_Name' => $family, 'A_Vorname' => 'Erika',
             'A_Mobil' => '079 000 00 01', 'A_Email_Privat' => 'erika@example.org', 'A_Strasse' => 'Musterweg 1', 'A_PLZ' => '8000',
@@ -154,7 +154,8 @@ final class ImportVorlagenTest extends TestCase
         $this->assertSame(2, $run->row_count);
         $this->assertSame('Schulgemeinde', $run->source_columns[0]);
         $this->assertSame('Spalte 3', $run->source_columns[2]);
-        $this->assertSame([], $run->dropped_columns ?? []);
+        $this->assertSame(['S_Aufenthaltsbewilligung'], $run->dropped_columns);   // RS7: nicht erfasst
+        $this->assertStringNotContainsString('MERK-AUFENTHALT', (string) json_encode($run->rows()->get()->pluck('values')));
 
         $suggestion = ImportFields::suggestWithCertainty($run->source_columns, null);
         $index = fn (string $column): int => (int) array_search($column, $run->source_columns, true);

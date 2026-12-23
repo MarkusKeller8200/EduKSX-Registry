@@ -708,6 +708,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             // jede Änderung an Konten verlangt eine frische Bestätigung (AD8, Auflage 85)
             Route::middleware('two-factor.fresh')->group(function (): void {
                 Route::post('/', [UserController::class, 'store'])->name('store');
+                // Auskunft zum Konto, auch gesperrt oder ersetzt (#486)
+                Route::post('/{user}/auskunft', [UserController::class, 'requestDisclosure'])->name('disclosure.request');
+                Route::get('/{user}/auskunft', [UserController::class, 'disclosure'])->middleware(['throttle:30,1', TransitionHeaders::class, EncryptHistoryMiddleware::class])->name('disclosure');
                 Route::post('/{user}/sperren', [UserController::class, 'disable'])->name('disable');
                 Route::post('/{user}/entsperren', [UserController::class, 'enable'])->name('enable');
                 // nach dem letzten Öffnen von Hand noch einmal, zu zweit (#484)

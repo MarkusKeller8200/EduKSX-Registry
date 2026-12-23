@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountDisclosure;
 use App\Access\AccountErasure;
+use App\Access\AccountLog;
 use App\Access\AccountRights;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentAbsence;
@@ -112,6 +114,7 @@ class UserController extends Controller
         return Inertia::render('admin/benutzer/show', [
             'account' => $this->row($user, IdentHeld::open(), IdentAbsence::open()) + [
                 'is_self' => $actor->is($user),
+                'disclosable' => AccountDisclosure::blockReason($actor, $user) === null,
                 'is_protected' => $user->isProtectedAccount(),
                 // Öffnen von Hand nach abgelaufener Frist (#481, 1472)
                 'reopening' => IdentReturn::manualHint($user),
@@ -136,6 +139,45 @@ class UserController extends Controller
             'allowedDomains' => AccountAdministration::allowedDomains(),
             'requestDays' => RoleRequests::validDays(),
         ]);
+    }
+
+    /** Auskunft nach § 20 IDG zum Konto (#486): zuerst die Geschäftsnummer des Gesuchs, nie in der Adresse der Seite. */
+    public function requestDisclosure(Request $request, User $user): RedirectResponse
+    {
+        $this->denyDisclosure($this->actor($request), $user);
+        $data = $request->validate(['disclosure_reference' => ['required', 'string', 'max:50', 'regex:'.RoleRequest::REFERENCE_PATTERN]], [
+            'disclosure_reference.required' => 'Bitte die Geschäftsnummer des Gesuchs angeben.',
+            'disclosure_reference.*' => 'Bitte nur die Geschäftsnummer angeben, höchstens 50 Zeichen ohne Umlaute, keine Namen.',
+        ]);
+        $request->session()->put('account_disclosure', ['account' => $user->id, 'reference' => (string) $data['disclosure_reference'], 'until' => now()->addMinutes(10)->getTimestamp()]);
+
+        return redirect()->route('admin.benutzer.disclosure', $user);
+    }
+
+    /** Die Auskunft, auch wenn das Konto gesperrt oder ersetzt ist. Jeder Aufruf steht mit Geschäftsnummer im Sicherheitsprotokoll. */
+    public function disclosure(Request $request, User $user): Response|RedirectResponse
+    {
+        $actor = $this->actor($request);
+        $this->denyDisclosure($actor, $user);
+        $asked = $request->session()->get('account_disclosure');
+        if (! is_array($asked) || ($asked['account'] ?? null) !== $user->id || (int) ($asked['until'] ?? 0) < now()->getTimestamp()) {
+            return redirect()->route('admin.benutzer.show', $user)->withErrors(['disclosure_reference' => 'Bitte die Geschäftsnummer des Gesuchs angeben.']);
+        }
+        // zuerst der Nachweis: Ohne ihn keine Auskunft
+        AccountLog::log('subject_access.account_viewed', $user->organization_id, AccountAdministration::actor($actor), ['user_id' => $user->id], (string) $asked['reference']);
+
+        return Inertia::render('admin/benutzer/auskunft', [
+            'account' => ['id' => $user->id, 'name' => $user->name],
+            'reference' => (string) $asked['reference'],
+            'sections' => AccountDisclosure::of($user),
+            'createdAt' => now()->timezone('Europe/Zurich')->format('d.m.Y, H:i'),
+        ]);
+    }
+
+    private function denyDisclosure(User $actor, User $user): void
+    {
+        $problem = AccountDisclosure::blockReason($actor, $user);
+        abort_if($problem !== null, 403, (string) $problem);
     }
 
     public function update(Request $request, User $user): RedirectResponse

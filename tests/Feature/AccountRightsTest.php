@@ -118,11 +118,11 @@ final class AccountRightsTest extends TestCase
         $this->assertEqualsCanonicalizing($allowed, $found);
     }
 
-    /** users.role lesen nur AccountRights, das Konto selbst und die Verwaltung der Rollen, die mit dem neuen Modell entfällt. */
+    /** users.role lesen nur AccountRights, das Konto selbst und die Verwaltung der Rollen, die mit dem neuen Modell entfällt; AccountDisclosure zeigt sie nur an. */
     public function test_spalte_der_rolle_nur_an_wenigen_stellen(): void
     {
         $allowed = [
-            'Access/AccountAdministration.php', 'Access/AccountErasure.php', 'Access/AccountRights.php', 'Access/Ident/IdentAccounts.php',
+            'Access/AccountDisclosure.php', 'Access/AccountAdministration.php', 'Access/AccountErasure.php', 'Access/AccountRights.php', 'Access/Ident/IdentAccounts.php',
             'Access/PrimaryStaff.php', 'Access/RoleModel.php', 'Access/RoleRequests.php', 'Access/SubjectAccessRole.php', 'Console/Commands/CreateAccountCommand.php',
             'Console/Commands/SubjectAccessRoleCommand.php', 'Http/Controllers/Admin/UserController.php', 'Http/Controllers/TestModeController.php',
             'Models/User.php',

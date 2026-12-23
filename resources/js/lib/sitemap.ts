@@ -265,6 +265,12 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             via: 'Benutzer › Person',
         },
         {
+            path: '/admin/benutzer/{user}/auskunft',
+            label: 'Auskunft zum Konto',
+            reach: 'link',
+            via: 'Benutzer › Person › Auskunft zum Konto, mit Geschäftsnummer',
+        },
+        {
             path: '/admin/benutzer/ident-zuordnung',
             label: 'Zuordnung zu Ident (nur Organisations-Admin)',
             reach: 'link',

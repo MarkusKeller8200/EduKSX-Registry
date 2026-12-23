@@ -105,6 +105,9 @@ return [
             'postal_code', 'locality', 'phone', 'mobile_phone', 'last_name', 'first_name', 'remarks',
             'disadvantage_compensation', 'disadvantage_compensation_note', 'special_attention', 'special_attention_note',
             'measure_type', 'detail', 'provider_name', 'recommendation',
+            // weitere Personalien (Plan «Felder nach Zweck», Z9)
+            'nationality_text', 'first_language_text', 'colloquial_language', 'origin_country', 'place_of_origin', 'moved_in_on', 'country', 'call_name', 'all_given_names',
+            'image_use', 'emergency1_phone', 'emergency1_person', 'emergency2_phone', 'emergency2_person', 'gender',
             // Schullaufbahn (#32)
             'note', 'origin_school', 'destination_school',
             // Personen der Primar-Verwaltung (#159, Auflage 431)

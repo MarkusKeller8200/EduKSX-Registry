@@ -91,7 +91,7 @@ final class PaperCodeTest extends TestCase
         $student = $this->prepared();
         $pdf = app(FormPdf::class);
         foreach ([
-            DocumentCodes::FORM => $pdf->formBytes($student, true),
+            DocumentCodes::FORM => $pdf->formBytes($student),
             DocumentCodes::SPECIAL_NEEDS => $pdf->specialNeedsBytes($student),
             DocumentCodes::FIRST_DECISION => $pdf->placementDecisionBytes($student, 1),
             DocumentCodes::SECOND_DECISION => $pdf->placementDecisionBytes($student, 2),
@@ -158,8 +158,8 @@ final class PaperCodeTest extends TestCase
         $first = DocumentCodeModel::query()->where('document', 'ze1')->sole()->code;
         // erneut drucken, auch mit anderen Rechten (Formular ohne Personalien): derselbe Code
         $pdf->placementDecisionBytes($student->refresh(), 1);
-        $pdf->formBytes($student, true, true);
-        $pdf->formBytes($student, false, false);
+        $pdf->formBytes($student, true);
+        $pdf->formBytes($student, false);
         $this->assertSame(1, DocumentCodeModel::query()->where('document', 'ze1')->count());
         $this->assertSame(1, DocumentCodeModel::query()->where('document', 'formular')->count());
 
@@ -238,7 +238,7 @@ final class PaperCodeTest extends TestCase
         $student = $this->prepared();
         PlacementDecision::query()->where('transition_student_id', $student->id)->update(['submitted_at' => now(), 'status' => 'submitted']);
         $pdf = app(FormPdf::class);
-        $pdf->formBytes($student, true);
+        $pdf->formBytes($student);
         $pdf->placementDecisionBytes($student, 2);
         $form = DocumentCodeModel::query()->where('document', 'formular')->sole()->code;
         $second = DocumentCodeModel::query()->where('document', 'ze2')->sole()->code;
@@ -385,7 +385,7 @@ final class PaperCodeTest extends TestCase
 
         // Verwaltung: Ausdruck mit Dokumentcode, Papier zuordnen und bestätigen
         $pdf = app(FormPdf::class);
-        $pdf->formBytes($student, true);
+        $pdf->formBytes($student);
         $pdf->placementDecisionBytes($student, 2);
         $this->signIn('admin');
         $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/formular/erneut-senden')->assertNotFound();

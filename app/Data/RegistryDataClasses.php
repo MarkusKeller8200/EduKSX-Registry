@@ -271,7 +271,8 @@ final class RegistryDataClasses
                 'transition_student_id' => self::I,
                 'gender' => self::S,
                 'isr' => self::S,
-                'personal' => self::P,
+                // enthält auch Herkunftsland, Heimatort und Umgangssprache (B2b, Plan «Felder nach Zweck» Z9)
+                'personal' => self::S,
                 'schooling' => self::S,
                 'special' => self::S,
                 'lock_version' => self::I,

@@ -1,4 +1,11 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import {
+    Head,
+    Link,
+    router,
+    useForm,
+    usePage,
+    type InertiaFormProps,
+} from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
@@ -48,7 +55,6 @@ type Personal = {
     family_name: string;
     given_name: string;
     born_on: string;
-    social_security_number: string;
     nationality_code: string;
     first_language_code: string;
     street_address: string;
@@ -117,6 +123,10 @@ type FormData = {
 type Option = { value: string; label: string };
 
 type Props = Omit<FormData, 'remarks'> & {
+    /** Herkunft nur bis zum Abschluss der Klasse (RS10) */
+    origin_visible: boolean;
+    /** AHV-Nummer (RS11): nur ob sie fehlt und ob sie hier nachgetragen werden kann, nie der Wert */
+    social_security_number: { recorded: boolean; editable: boolean };
     /** ohne Formular der Sekundarschule null (#124, M6) */
     remarks: FormData['remarks'] | null;
     /** Datum des Vermerks «Mit den Eltern geprüft» (Y-m-d, Europe/Zurich), sonst null */
@@ -378,10 +388,91 @@ function StepPart({
     );
 }
 
+/**
+ * Fehlende AHV-Nummer nachtragen (RS11): eigener Weg neben dem Formular. Die Nummer wird nach dem Speichern nicht mehr angezeigt;
+ * ungespeicherte Angaben im Formular bleiben stehen.
+ */
+function MissingSocialSecurityNumber({
+    studentId,
+    recorded,
+    editable,
+    form,
+}: {
+    studentId: string;
+    recorded: boolean;
+    editable: boolean;
+    /** in der Seite geführt, damit die Eingabe einen Schrittwechsel übersteht */
+    form: InertiaFormProps<{ social_security_number: string }>;
+}) {
+    if (!editable) {
+        return (
+            <StepPart title="AHV-Nummer">
+                <p className="text-sm">
+                    {recorded
+                        ? 'Die AHV-Nummer ist erfasst. Sie wird hier aus Datenschutzgründen nicht angezeigt. Korrekturen macht die Schulverwaltung.'
+                        : 'Die AHV-Nummer fehlt. Die Schulverwaltung ergänzt sie.'}
+                </p>
+            </StepPart>
+        );
+    }
+
+    return (
+        <StepPart title="AHV-Nummer">
+            <Field
+                label="Fehlende AHV-Nummer"
+                hint="Beispiel: 756.1234.5678.97. Nach dem Speichern wird die Nummer hier nicht mehr angezeigt. Ohne Nummer können Sie das Formular trotzdem abschliessen."
+                error={form.errors.social_security_number}
+            >
+                <Input
+                    type="text"
+                    name="ahv-nummer"
+                    autoComplete="off"
+                    maxLength={16}
+                    value={form.data.social_security_number}
+                    onChange={(e) =>
+                        form.setData('social_security_number', e.target.value)
+                    }
+                />
+            </Field>
+            <div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    disabled={
+                        form.processing ||
+                        form.data.social_security_number.trim() === ''
+                    }
+                    onClick={() =>
+                        form.put(
+                            `/uebertritt/kinder/${studentId}/ahv-nummer${STEP_PREFIX}daten`,
+                            {
+                                preserveScroll: true,
+                                preserveState: true,
+                                // lock_version bleibt beim Ladestand, sonst übersähe das Formular eine Änderung von anderswo
+                                only: [
+                                    'social_security_number',
+                                    'errors',
+                                    'flash',
+                                ],
+                                onSuccess: () => form.reset(),
+                            },
+                        )
+                    }
+                >
+                    AHV-Nummer speichern
+                </Button>
+            </div>
+        </StepPart>
+    );
+}
+
 export default function TransitionStudentForm(props: Props) {
     const { student, missing } = props;
     // nach dem Abschluss oder nach Ablauf der Frist (H1) nur noch lesen
     const readOnly = student.submitted || student.locked;
+    const ssnForm = useForm({ social_security_number: '' });
+    // Stand beim Laden: Wird die Klasse inzwischen wieder geöffnet, darf ein nicht angezeigtes Feld nichts überschreiben
+    const [originVisible] = useState(props.origin_visible);
     const [confirming, setConfirming] = useState(false);
     const [sending, setSending] = useState(false);
     const sendable = props.signature.documents.filter(
@@ -496,9 +587,35 @@ export default function TransitionStudentForm(props: Props) {
 
     /** Entwurf speichern; mit `then` danach zu diesem Schritt («Weiter»). */
     const save = (then?: StepId) => {
+        // eigener Knopf neben dem Formular: eine getippte Nummer nicht stillschweigend liegen lassen
+        if (
+            step === 'daten' &&
+            ssnForm.data.social_security_number.trim() !== ''
+        ) {
+            ssnForm.setError(
+                'social_security_number',
+                'Die AHV-Nummer ist noch nicht gespeichert. Bitte zuerst «AHV-Nummer speichern» wählen oder das Feld leeren.',
+            );
+            document
+                .querySelector<HTMLInputElement>('input[name="ahv-nummer"]')
+                ?.focus();
+
+            return;
+        }
         // ohne Formular der Sekundarschule keine Bemerkungen und kein Gymnasium/Privatschule senden (#124)
         form.transform(
-            ({ remarks, special_needs_required: required, ...data }) => {
+            ({
+                remarks,
+                special_needs_required: required,
+                personal: { nationality_code: nationality, ...personal },
+                ...rest
+            }) => {
+                const data = {
+                    ...rest,
+                    personal: originVisible
+                        ? { ...personal, nationality_code: nationality }
+                        : personal,
+                };
                 // Zusatzformular nur mit Rückseite in der Einschulung (Z7)
                 const specialNeeds = specialNeedsPage
                     ? {
@@ -798,26 +915,16 @@ export default function TransitionStudentForm(props: Props) {
                                     type: 'date',
                                     required: true,
                                 })}
-                                {text(
-                                    'personal',
-                                    'social_security_number',
-                                    'AHV-Nummer',
-                                    {
-                                        max: 16,
-                                        // Prüfziffer falsch (#161): Hinweis vom Server, Abschluss erst nach Korrektur
-                                        hint: missing[
-                                            'personal.social_security_number'
-                                        ],
-                                    },
-                                )}
-                                {text(
-                                    'personal',
-                                    'nationality_code',
-                                    'Nationalität (z. B. CH)',
-                                    {
-                                        max: 2,
-                                    },
-                                )}
+                                {originVisible
+                                    ? text(
+                                          'personal',
+                                          'nationality_code',
+                                          'Nationalität (z. B. CH)',
+                                          {
+                                              max: 2,
+                                          },
+                                      )
+                                    : null}
                                 {text(
                                     'personal',
                                     'first_language_code',
@@ -853,6 +960,12 @@ export default function TransitionStudentForm(props: Props) {
                                 error={errors['personal.reviewed']}
                             />
                         </StepPart>
+                        <MissingSocialSecurityNumber
+                            studentId={student.id}
+                            recorded={props.social_security_number.recorded}
+                            editable={props.social_security_number.editable}
+                            form={ssnForm}
+                        />
 
                         <StepPart title="Erziehungsberechtigte">
                             {props.parent_reports &&

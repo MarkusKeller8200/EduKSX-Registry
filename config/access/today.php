@@ -89,7 +89,7 @@ return [
         // Import je Feldgruppe (RS8): dieselben Rollen wie beim Lesen
         'student_languages.write_protected' => ['scope_action' => 'admin', 'label' => 'Erstsprache und Umgangssprache importieren'],
         'student_origins.write_protected' => ['scope_action' => 'admin', 'label' => 'Nationalität, Heimatort und Herkunftsland importieren'],
-        'transition_students.write_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer importieren (K3)', 'sensitive' => true],
+        'transition_students.write_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer importieren und bearbeiten (K3)', 'sensitive' => true],
         'student_languages.export_protected' => ['scope_action' => 'admin', 'label' => 'Erstsprache und Umgangssprache in den Importdateien für CMI und Escola weitergeben'],
         'student_origins.export_protected' => ['scope_action' => 'admin', 'label' => 'Nationalität, Heimatort und Herkunftsland in den Importdateien für CMI und Escola weitergeben'],
         // Lieferung der Listen durch die Primarschulgemeinden (#111, Entscheid Markus 2026-12-08): Einladen ist eine
@@ -122,7 +122,7 @@ return [
     ],
     'roles' => [
         'reader' => ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'],
-        'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'transition_students.read_protected', 'signature_requests.write', 'career_events.write', 'primary_offices.invite',
+        'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'signature_requests.write', 'career_events.write', 'primary_offices.invite',
             // Schulen erfassen (#158, Entscheid Markus 2026-12-09): Primarschulgemeinden pflegt auch die Schulverwaltung Sek
             'organizations.write'],
         // U15: admin (Verwaltung, Fachstelle ICT) ohne K3 und K4; «Administration» für die Importdateien CMI/Escola ist
@@ -134,6 +134,8 @@ return [
             'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
             'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'developer.read',
             'transition_students.mark_not_entering',
+            // das Formular als Dokument (RS10, Auflage 1422); «Bearbeiten» öffnet es nicht
+            'transition_students.read_protected',
             'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected',
             'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
@@ -151,11 +153,11 @@ return [
             'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write',
         ],
-        'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_protected', 'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'career_measures.read', 'career_measures.write'],
+        'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'career_measures.read', 'career_measures.write'],
         // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
         // nie die Rückseite K4 (U15). Personen der Schullaufbahn löschen wie admin (#256, Auflage 970, bestätigt
         // Markus 14.12.2026)
-        'secretariat' => ['editor', 'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write',
+        'secretariat' => ['editor', 'transition_students.read_protected', 'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write',
             'learners.delete'],
         // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die
         // eigene Startseite /primar und den Upload der eigenen Gemeinde (Auflage 250)

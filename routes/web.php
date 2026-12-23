@@ -86,6 +86,7 @@ use App\Http\Controllers\Verwaltung\SecondTalkInvitationController;
 use App\Http\Controllers\Verwaltung\SecondTalkRequestController;
 use App\Http\Controllers\Verwaltung\SecondTalkTeacherController;
 use App\Http\Controllers\Verwaltung\SignatureController;
+use App\Http\Controllers\Verwaltung\SocialSecurityNumberController;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
@@ -432,6 +433,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Vermerk «keine Zustellung» je erziehungsberechtigte Person (#327, U70)
         Route::put('/kinder/{student}/eltern/{position}/zustellung', [GuardianDeliveryController::class, 'update'])->whereUuid('student')->whereIn('position', ['1', '2'])
             ->middleware(['can:transition_rounds.write', 'can:transition_students.read_personal'])->name('kinder.no-delivery');
+        // AHV-Nummer erfassen, korrigieren, löschen (RS11): Schulverwaltung für Lernende
+        Route::put('/kinder/{student}/ahv-nummer', [SocialSecurityNumberController::class, 'update'])->whereUuid('student')
+            ->middleware(['can:transition_students.write_ahv_sensitive', 'throttle:30,1'])->name('kinder.ssn');
         // Resultat nach dem Abschluss (#324, U65): Gymiprüfung, Sportschule, Privatschule
         Route::put('/kinder/{student}/resultat', [ExitOutcomeController::class, 'update'])->whereUuid('student')->middleware('can:transition_rounds.write')->name('kinder.exit-outcome');
         Route::get('/kinder/{student}', [TransitionClassController::class, 'student'])->middleware('can:placement_decisions.read')->name('kinder.show');
@@ -834,6 +838,8 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::post('/kinder/{student}/zweitgespraech-anfrage', [UebertrittSecondTalkRequestController::class, 'store'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk-request');
         Route::get('/kinder/{student}', [StudentController::class, 'show'])->name('uebertritt.student');
         Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
+        // fehlende AHV-Nummer nachtragen (RS11): eigener Endpunkt, die Antwort enthält den Wert nie
+        Route::put('/kinder/{student}/ahv-nummer', [StudentController::class, 'recordSocialSecurityNumber'])->middleware('throttle:20,1')->name('uebertritt.student.ssn');
         Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');
         Route::get('/kinder/{student}/formular.pdf', [StudentController::class, 'pdf'])->name('uebertritt.student.pdf');
         Route::get('/kinder/{student}/zuteilungsentscheid-{stage}.pdf', [StudentController::class, 'placementDecisionPdf'])->whereIn('stage', ['1', '2'])->name('uebertritt.student.placement-decision-pdf');

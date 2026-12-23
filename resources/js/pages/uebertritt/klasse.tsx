@@ -308,7 +308,14 @@ export default function TransitionClass({
             </PageSection>
             <PageSection number={3} title="Abschluss" columns={1}>
                 {!klass.submitted ? (
-                    <div>
+                    <div className="flex flex-col items-start gap-3">
+                        <p className="text-sm">
+                            Nach dem Abschluss der Klasse zeigen Seite und PDF
+                            die Nationalität der Kinder nicht mehr. Drucken Sie
+                            Formulare, die noch auf Papier unterschrieben
+                            werden, vorher. Fehlende AHV-Nummern können Sie
+                            danach nicht mehr nachtragen.
+                        </p>
                         <Button
                             variant="outline"
                             onClick={() =>

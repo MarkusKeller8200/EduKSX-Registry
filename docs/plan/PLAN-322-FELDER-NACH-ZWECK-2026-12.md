@@ -32,8 +32,8 @@ aus dem Manifest. Der Dolmetschbedarf wird nicht gespeichert. Der Import prüft 
 | Z6 | Aufenthalt | Ab Werk aus: Die Spalte wird beim Import abgewiesen, nichts wird gespeichert, gezeigt oder ausgegeben. Bestehende Werte: O3. Einschalten (Aufgabe, Rechtsgrundlage, zweite Person, eigenes Recht `*_sensitive`) ist nicht Teil dieses Plans | Im Test |
 | Z7 | Primarverwaltung | Keine Rechte aus Z1 und Z4, sondern die Ausnahme nach RS9, auch für ihren Import: Sie erfasst Verständigung, Herkunft und AHV-Nummer (Aufenthalt nie) und sieht nur Werte, die sie in dieser Lieferung selbst erfasst hat und die niemand geändert hat. Dafür hält ein Vermerk je Feld fest, wer es erfasst hat. Die AHV-Nummer erscheint nach dem Speichern nie mehr. Nach der Frist (O2) schliesst die Lieferung selbsttätig, auch mit BISTA-Lücken; ein Import der Sek öffnet die Sicht nicht wieder. BISTA-Nachtrag und Klassenzuteilung sind danach gesperrt (1421). Der Abschluss löscht die Vermerke, darum bleibt Früheres auch nach einem Öffnen unsichtbar (1433). Der Vermerk gilt für alle Angaben ausser Name, Vorname und Geburtsdatum des Kindes, auch für die Erziehungsberechtigten (1434) | Im Test |
 | Z8 | Ausgaben | Auskunft und alle übrigen Ausgaben ausser dem Formular lassen eine Gruppe ohne Recht weg und nennen das; Umgangssprache, Heimatort und Herkunftsland gehören dort neu zu ihrer Gruppe. In den Importdateien bleibt die Spalte Aufenthalt leer. Unterschriebene Formulare, Scans, ihre Kopien und die Übertragung ins Escola-Dossier: siehe Z8a | Im Test |
-| Z8a | Formular | Nationalität und Erstsprache bleiben im Formular (O1), auf der Seite der Klassenlehrperson, in PDF, Deepsign und Papierformular. Bis zur Ausnahme in EduKSX-Architektur bleibt der heutige Stand; wer unterschriebene Originale öffnen darf, regelt die Ausnahme (1422) | Offen – Ausnahme beschlossen (EduKSX-Architektur RS10, #368), Umsetzung mit 5d |
-| Z9 | Umstellung | Die Rollen erhalten die neuen Rechte nach Z2. Datenklassen und Maskierung (`mask_keys`) gelten neu auch für die Felder aus `personal`. Das Manifest braucht eine neue Freigabe. `RoleModel::OPEN_BEFORE_RELEASE` verliert 1349, 1352 und 1357 erst, wenn alle Punkte gebaut und geprüft sind | Offen |
+| Z8a | Formular | Nationalität und Erstsprache bleiben im Formular (O1), als Dokument nach RS10. Die Klassenlehrperson sieht die Nationalität auf Seite und PDF nur bis zum Abschluss der Klasse; danach wird sie auch beim Speichern nicht berührt. Unterschriebene Originale öffnen Schulleitung und Administration, nach dem Umschalten Schulleitung und `administration.pupils_head`, je mit Eintrag; «Bearbeiten» (`administration.clerk`) und die Fachstelle verlieren das Recht. Die Fachstelle öffnet wie bisher nur die Rückseite. Die AHV-Nummer steht nicht mehr im Formular; die Klassenlehrperson trägt nur eine fehlende nach (RS11), korrigieren und löschen kann die Schulverwaltung für Lernende (1422, 1423, 1438). Steckbrief: `docs/DATENSCHUTZ.md` Abschnitt 3a | Im Test |
+| Z9 | Umstellung | Die Rollen erhalten die neuen Rechte nach Z2. Datenklassen und Maskierung (`mask_keys`) gelten neu auch für die Felder aus `personal`. Das Manifest braucht eine neue Freigabe. `RoleModel::OPEN_BEFORE_RELEASE` nennt nur noch 1424 (Zahlen je Umgebung, Sicherungen) und 1432 (besondere Angaben) und 1440 (Aufgabe für die Nationalität) | Im Test |
 
 ## 3. Offene Fragen
 
@@ -51,7 +51,7 @@ aus dem Manifest. Der Dolmetschbedarf wird nicht gespeichert. Der Import prüft 
 | 5a | Rechte und Leseseite: Z1 bis Z3, Z8 | Im Test |
 | 5b | Import und Schreibrechte: Z4 bis Z6 | Im Test |
 | 5c | Primarverwaltung: Z7 | Im Test |
-| 5d | Formular nach der Ausnahme (Z8a, O4), danach Z9 | Offen – EduKSX-Architektur RS10, RS11 (#368) liegen vor |
+| 5d | Formular nach der Ausnahme (Z8a, O4), danach Z9 | Im Test |
 
 ## 5. Tests
 

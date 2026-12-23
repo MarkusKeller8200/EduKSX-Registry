@@ -33,7 +33,7 @@ $sensitive = fn (string $label, string $protection = 'normal', string $category 
 $reader = ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'];
 $editor = [
     ...$reader,
-    'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'transition_students.read_protected',
+    'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal',
     'signature_requests.write', 'career_events.write', 'organizations.write',
 ];
 
@@ -110,7 +110,7 @@ return [
         'student_origins.write_protected' => $right('Nationalität, Heimatort und Herkunftsland importieren', protection: 'privileged', more: [
             'audit' => true, 'elevated' => true,
         ]),
-        'transition_students.write_ahv_sensitive' => $sensitive('AHV-Nummer importieren (K3)'),
+        'transition_students.write_ahv_sensitive' => $sensitive('AHV-Nummer importieren und bearbeiten (K3)'),
         'student_languages.export_protected' => $right('Erstsprache und Umgangssprache in den Importdateien für CMI und Escola weitergeben', protection: 'privileged', more: [
             'audit' => true, 'elevated' => true, 'step_up' => true,
         ]),
@@ -150,6 +150,8 @@ return [
         'editor' => $editor,
         'secretariat' => [
             ...$editor,
+            // das Formular als Dokument (RS10, Auflage 1422); «Bearbeiten» öffnet es nicht
+            'transition_students.read_protected',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected',
             'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write', 'learners.delete',
         ],
@@ -158,7 +160,7 @@ return [
             ...$editor,
             'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive',
             'escola_transfers.write', 'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'transition_students.mark_not_entering',
-            'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details',
+            'transition_students.read_protected', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected', 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write', 'parent_access.write', 'parent_reports.write',
         ],
@@ -173,7 +175,7 @@ return [
         ],
         'special_needs' => [
             ...$reader,
-            'transition_students.read_personal', 'transition_students.read_protected', 'transition_students.read_special_needs', 'signature_requests.write_special_needs',
+            'transition_students.read_personal', 'transition_students.read_special_needs', 'signature_requests.write_special_needs',
             'career_measures.read', 'career_measures.write',
         ],
         'approver' => ['roles.confirm'],

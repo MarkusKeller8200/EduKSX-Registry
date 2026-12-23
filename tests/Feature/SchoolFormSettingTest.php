@@ -90,7 +90,7 @@ final class SchoolFormSettingTest extends TestCase
         return [
             'lock_version' => TransitionFormService::version(TransitionStudent::query()->with('form')->findOrFail($this->student->id)),
             'personal' => [
-                'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12', 'social_security_number' => '',
+                'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12',
                 'nationality_code' => 'CH', 'first_language_code' => 'de', 'street_address' => 'Musterweg 1', 'postal_code' => '8000',
                 'locality' => 'Beispielstadt', 'phone' => '', 'reviewed' => true,
             ],
@@ -136,11 +136,11 @@ final class SchoolFormSettingTest extends TestCase
             /** @var list<string> */
             public array $calls = [];
 
-            public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true, bool $withProtected = true): string
+            public function formBytes(TransitionStudent $student, bool $withPersonal = true, bool $withOnsite = true, bool $withProtected = true, bool $withOrigin = true): string
             {
-                $this->calls[] = 'form:'.($withSocialSecurityNumber ? 'ahv' : 'ohne-ahv');
+                $this->calls[] = 'form:'.($this->formValues($student)['social_security_number'] !== null ? 'ahv' : 'ohne-ahv');
 
-                return parent::formBytes($student, $withSocialSecurityNumber, $withPersonal, $withOnsite, $withProtected);
+                return parent::formBytes($student, $withPersonal, $withOnsite, $withProtected, $withOrigin);
             }
 
             public function placementDecisionBytes(TransitionStudent $student, int $stage, bool $withOnsite = true, ?string $password = null): string

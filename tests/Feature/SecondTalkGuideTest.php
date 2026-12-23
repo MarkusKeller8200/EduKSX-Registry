@@ -142,7 +142,7 @@ final class SecondTalkGuideTest extends TestCase
         $payload = fn (array $ze1): array => [
             'lock_version' => TransitionFormService::version(TransitionStudent::query()->with('form')->findOrFail($this->student->id)),
             'personal' => [
-                'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12', 'social_security_number' => '',
+                'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12',
                 'nationality_code' => 'CH', 'first_language_code' => 'de', 'street_address' => 'Musterweg 1', 'postal_code' => '8000',
                 'locality' => 'Beispielstadt', 'phone' => '', 'reviewed' => true,
             ],

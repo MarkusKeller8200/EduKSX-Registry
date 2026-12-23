@@ -155,8 +155,19 @@ type StudentView = {
     } | null;
 };
 
+type SocialSecurityNumberProps = {
+    editable: boolean;
+    /** Stand des Kindes beim Laden, gegen Überschreiben */
+    version: number;
+    /** Fehler der gespeicherten Nummer, nur mit Leserecht */
+    problem: string | null;
+    /** andere Kinder derselben Einschulung mit derselben Nummer, nur mit Leserecht */
+    duplicates: { id: string; name: string }[];
+};
+
 type Props = {
     student: StudentView;
+    social_security_number: SocialSecurityNumberProps;
     round_id: string;
     status_label: string;
     decisions:
@@ -385,6 +396,133 @@ function NoDeliveryToggle({
                 description={`${name} erhält danach keine Mitteilungen der Registry mehr (digitale Unterschrift, Elternzugang, Zuteilungsentscheid, Zweitgespräch). Bitte keinen Grund notieren.`}
                 confirmLabel="Vermerken"
                 onConfirm={submit}
+            />
+        </>
+    );
+}
+
+/** AHV-Nummer erfassen, korrigieren oder löschen (RS11); leer speichern löscht sie. */
+function SocialSecurityNumberEditor({
+    studentId,
+    current,
+    info,
+}: {
+    studentId: string;
+    current: string | null;
+    info: SocialSecurityNumberProps;
+}) {
+    const [open, setOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const form = useForm({ social_security_number: current ?? '' });
+    const save = () =>
+        new Promise<void>((resolve) => {
+            form.transform((data) => ({ ...data, version: info.version }));
+            form.put(`/verwaltung/kinder/${studentId}/ahv-nummer`, {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => setOpen(false),
+                // Fehler stehen beim Feld; der Dialog schliesst so oder so
+                onFinish: () => resolve(),
+            });
+        });
+
+    return (
+        <>
+            {info.problem ? (
+                <Alert variant="warning" title="AHV-Nummer prüfen">
+                    {info.problem}
+                </Alert>
+            ) : null}
+            {info.duplicates.length > 0 ? (
+                <Alert variant="warning" title="AHV-Nummer mehrfach erfasst">
+                    <p>Dieselbe Nummer steht auch bei:</p>
+                    <ul className="list-disc pl-5">
+                        {info.duplicates.map((d) => (
+                            <li key={d.id}>
+                                <Link
+                                    href={`/verwaltung/kinder/${d.id}`}
+                                    className="underline underline-offset-4"
+                                >
+                                    {d.name}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </Alert>
+            ) : null}
+            {info.editable && !open ? (
+                <div>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                            form.setData(
+                                'social_security_number',
+                                current ?? '',
+                            );
+                            form.clearErrors();
+                            setOpen(true);
+                        }}
+                    >
+                        AHV-Nummer bearbeiten
+                    </Button>
+                </div>
+            ) : null}
+            {info.editable && open ? (
+                <form
+                    className="flex max-w-md flex-col gap-3"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        if (
+                            current &&
+                            form.data.social_security_number.trim() === ''
+                        ) {
+                            setDeleting(true);
+                        } else {
+                            void save();
+                        }
+                    }}
+                >
+                    <Field
+                        label="AHV-Nummer"
+                        hint="Beispiel: 756.1234.5678.97. Leer speichern löscht die Nummer."
+                        error={form.errors.social_security_number}
+                    >
+                        <Input
+                            type="text"
+                            autoComplete="off"
+                            maxLength={16}
+                            value={form.data.social_security_number}
+                            onChange={(e) =>
+                                form.setData(
+                                    'social_security_number',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </Field>
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="submit" disabled={form.processing}>
+                            Speichern
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setOpen(false)}
+                        >
+                            Abbrechen
+                        </Button>
+                    </div>
+                </form>
+            ) : null}
+            <AlertDialog
+                open={deleting}
+                onOpenChange={setDeleting}
+                title="AHV-Nummer löschen?"
+                description="Die Nummer wird bei diesem Kind entfernt und gilt danach als fehlend."
+                tone="destructive"
+                confirmLabel="Löschen"
+                onConfirm={save}
             />
         </>
     );
@@ -752,6 +890,11 @@ export default function AdminStudentShow(props: Props) {
                         </>
                     ) : null}
                 </dl>
+                <SocialSecurityNumberEditor
+                    studentId={student.id}
+                    current={student.social_security_number ?? null}
+                    info={props.social_security_number}
+                />
             </PageSection>
 
             {notEntering ? (

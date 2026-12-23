@@ -152,7 +152,7 @@ final class ParentReportsTest extends TestCase
         $this->assertSame('+41 79 000 00 01', $this->mother->refresh()->mobile_phone);
         $this->assertStringNotContainsString('Bärtschi-Neu', (string) DB::table('parent_report_items')->where('field', 'family_name')->value('new_value'));
         // Ungeprüftes geht nicht ins Formular-PDF (und damit nicht zu Escola, das das unterschriebene PDF ablegt)
-        $values = app(FormPdf::class)->formValues($this->student->refresh(), false, true);
+        $values = app(FormPdf::class)->formValues($this->student->refresh(), true);
         $this->assertSame('Bärtschi', $values['family_name']);
         $this->assertStringNotContainsString('Bärtschi-Neu', (string) json_encode(app(FormPdf::class)->documentValues($this->student, DocumentCodes::FORM), JSON_UNESCAPED_UNICODE));
 

@@ -47,7 +47,7 @@ final class TransitionFormTest extends TestCase
             'lock_version' => $this->version(),
             'personal' => [
                 'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12',
-                'social_security_number' => '', 'nationality_code' => 'CH', 'first_language_code' => 'de',
+                'nationality_code' => 'CH', 'first_language_code' => 'de',
                 'street_address' => 'Musterweg 1', 'postal_code' => '8000', 'locality' => 'Beispielstadt', 'phone' => '',
                 'reviewed' => true,
             ],
@@ -258,7 +258,7 @@ final class TransitionFormTest extends TestCase
         $student = TransitionStudent::query()->findOrFail($this->student->id);
         TransitionForm::factory()->create(['transition_student_id' => $student->id]);
 
-        $this->assertStringStartsWith('%PDF', app(FormPdf::class)->formBytes($student, false));
+        $this->assertStringStartsWith('%PDF', app(FormPdf::class)->formBytes($student));
         $this->assertStringStartsWith('%PDF', app(FormPdf::class)->specialNeedsBytes($student));
         $this->assertSame(['teacher_ze1', 'teacher_conversation', 'parents_conversation'], array_keys(FormPdf::formSignatures(false)));
         $this->assertCount(7, FormPdf::formSignatures(true));
@@ -358,8 +358,8 @@ final class TransitionFormTest extends TestCase
         $student = TransitionStudent::query()->findOrFail($this->student->id);
         $student->forceFill(['street_address' => 'Erfundener Weg 9'])->save();
 
-        $with = implode(' ', array_map('strval', app(FormPdf::class)->formValues($student, false, true)));
-        $without = app(FormPdf::class)->formValues($student->refresh(), false, false);
+        $with = implode(' ', array_map('strval', app(FormPdf::class)->formValues($student, true)));
+        $without = app(FormPdf::class)->formValues($student->refresh(), false);
 
         $this->assertStringContainsString('Erfundener Weg 9', $with);
         $this->assertStringNotContainsString('Erfundener Weg 9', implode(' ', array_map('strval', $without)));

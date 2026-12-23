@@ -116,7 +116,7 @@ final class RoleTakeoverTest extends TestCase
     public function test_rechte_freigeben_zu_zweit(): void
     {
         $this->prepare(released: false);
-        $this->as($this->granter)->get(self::RELEASE)->assertOk()->assertSee('Auflage 1349')->assertDontSee('Freigabe beantragen');
+        $this->as($this->granter)->get(self::RELEASE)->assertOk()->assertSee('Auflage 1424')->assertDontSee('Freigabe beantragen');
         $this->as($this->granter)->post(self::RELEASE)->assertForbidden();
         // ohne Freigabe keine Funktion der Registry: Der Core wüsste nicht, dass sie heikel ist
         $this->grant($this->granter, User::factory()->create(), 'administration.pupils')->assertSessionHasErrors('schritt');

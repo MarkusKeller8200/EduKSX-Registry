@@ -1323,6 +1323,7 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1501 | Blieb die Sitzung bei EduKSX-Ident nach dem Abmelden offen, führt auf einem geteilten Gerät keine neue Anmeldung ohne erneute Prüfung ins vorige Konto. Mit Rollen aus Ident entfällt der eigene Code; die Seite «Abgemeldet» warnt und bietet darum keinen Knopf zum Anmelden | Anfrage bei Ident (`prompt=login`), eduksx/core; #461, #432 | OFFEN – vor dem Einschalten |
 | 1502 | Abmeldung durch Ident mit Zitadel auf test erproben: mit Sitzung, nur mit Person, mit offener Anmeldung bei Escola, Erreichbarkeit der Adresse | #434; `DEPLOY.md` | OFFEN – vor dem Einschalten |
 | 1503 | Verlauf des Browsers für alle Seiten mit Personendaten der Verwaltung verschlüsseln, nicht nur für einzelne (ergänzt 1407) | `config/inertia.php`; `OnsiteSignatureTest`; im Browser geprüft; Seiten mit Anmeldung mit `no-store` (`HandleInertiaRequests`). Restrisiko: Der Schlüssel gilt je Tab, Abmelden in einem Tab leert ihn in einem anderen erst mit dessen nächster Seite der Anmeldung (#492) | Umgesetzt – Im Test |
+| 1504 | Texte der Auskunft (Zweck, Rechtsgrundlage, Löschfrist je Kategorie) fachlich und rechtlich bestätigen und beim Ändern einer Frist zusammen mit `App\Data\Purposes` nachführen (#497) | `SubjectAccessTexts`; Dauern aus derselben Konfiguration wie der Lösch-Job; `SubjectAccessKeysTest`, `SubjectAccessTest` | OFFEN – vor Echtbetrieb (#45) |
 
 ## Entscheide
 

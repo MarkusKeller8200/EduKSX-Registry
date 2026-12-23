@@ -28,12 +28,19 @@ final class RetentionDates
         return self::cutoff($round)->addMonths(self::int('personal_months_after_cutoff', 6));
     }
 
+    /** @return array{0: int, 1: int} Monat und Tag der Frist für die Rückseite */
+    public static function specialNeedsDay(): array
+    {
+        $value = (string) config('registry.retention.special_needs_on', '10-31');
+
+        return preg_match('/^(\d{1,2})-(\d{1,2})$/', $value, $m) === 1 && checkdate((int) $m[1], (int) $m[2], 2001)
+            ? [(int) $m[1], (int) $m[2]] : [10, 31];
+    }
+
     /** K4 (Rückseite): 31.10. 00:00 im Jahr des Sek-Beginns (U14, A2). */
     public static function specialNeedsDue(TransitionRound $round): CarbonImmutable
     {
-        $value = (string) config('registry.retention.special_needs_on', '10-31');
-        [$month, $day] = preg_match('/^(\d{1,2})-(\d{1,2})$/', $value, $m) === 1 && checkdate((int) $m[1], (int) $m[2], 2001)
-            ? [(int) $m[1], (int) $m[2]] : [10, 31];
+        [$month, $day] = self::specialNeedsDay();
 
         return CarbonImmutable::create($round->school_year_start, $month, $day, 0, 0, 0, self::TIMEZONE)
             ?? throw new \LogicException('Frist der Rückseite ungültig.');

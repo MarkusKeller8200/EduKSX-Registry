@@ -164,6 +164,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Verständliche Texte in der Auskunft (#497):** Zweck, Rechtsgrundlage und Löschfrist stehen je Kategorie in einfacher Sprache, ohne
+  interne Nummern und Kürzel, und nur mit der Frist, die dort gilt. Noch nicht bestätigte Angaben tragen «(vorläufig)».
 - **Suchmaschinen über den Core (#394):** `robots.txt`, `sitemap.xml` und die Kennzeichnung der Seiten kommen aus dem Helfer von
   `eduksx/core`. Neu trägt jede Seite und Datei, die nicht in den Suchindex darf, `X-Robots-Tag: noindex, nofollow`; Adressen mit Parametern
   bleiben draussen, und eine Produktion ohne `https`-Adresse sperrt alles. Schalter und öffentliche Seiten bleiben gleich.
